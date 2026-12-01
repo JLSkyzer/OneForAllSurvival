@@ -297,7 +297,7 @@
       {"type": "shot", "img": "shots/telephone/tel-messages-ecrit.webp", "alt": "Le fil avec trois points gris : Maëlle est en train d'écrire", "note": "Les trois points : l'autre écrit (ils s'effacent quelques secondes après la dernière touche)."}]},
     {"type": "step", "title": "Quand ça ne part pas", "blocks": [
       {"type": "text", "text": "Sans trajet (mode avion, plus de réseau, batterie vide, carte suspendue ou opérateur supprimé), le message reste chez toi en rouge, « Non distribué », avec le motif dans le bandeau noir de l'île, en haut."},
-      {"type": "text", "text": "Le bouton « Renvoyer », sous la bulle, retente le même message quand ça va mieux : il garde sa place dans le fil."},
+      {"type": "text", "text": "Le bouton « Renvoyer », sous la bulle, retente le même message quand ça va mieux : s'il part, il reprend l'heure d'à présent et se place en bas du fil."},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-messages-non-distribue.webp", "alt": "Une bulle rouge Non distribué, avec le bouton Renvoyer", "points": [{"at": "mt-resend-4"}], "caption": "Non distribué, « Renvoyer »"},
         {"img": "shots/telephone/tel-messages-renvoye.webp", "alt": "Le même message renvoyé, devenu bleu", "caption": "Renvoyé : il part"}]},
@@ -310,7 +310,7 @@
       {"type": "text", "text": "La corbeille, en haut du fil, efface la conversation après confirmation, de ta carte seulement : l'autre garde la sienne. C'est immédiat et sans retour."},
       {"type": "shot", "img": "shots/telephone/tel-messages-supprimer.webp", "alt": "Supprimer la conversation ? Annuler ou Supprimer", "points": [{"at": "alert-1"}], "note": "La confirmation avant d'effacer."}]},
     {"type": "numbers", "title": "À retenir", "list": [
-      {"k": "Un message", "v": "280 caractères"}, {"k": "Conversations par carte", "v": "50"},
+      {"k": "Un message", "v": "280 caractères (un émoji en compte deux)"}, {"k": "Conversations par carte", "v": "50"},
       {"k": "Messages par conversation", "v": "200, le plus ancien tombe"}, {"k": "Envois", "v": "20 par minute"},
       {"k": "Antenne, par message", "v": "100 FE d'un coup, à chaque antenne du trajet"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
@@ -319,7 +319,7 @@
       {"msg": "Vous ne pouvez pas vous écrire à vous-même", "text": "C'est ton propre numéro."},
       {"msg": "Trop de messages : attendez un peu", "text": "Au-delà de 20 par minute, distribués ou non."},
       {"msg": "Messagerie pleine", "text": "50 conversations sur la carte : supprime-en une avant d'en ouvrir une nouvelle."},
-      {"msg": "Mode avion · Pas de réseau · Injoignable · Hors réseau", "text": "Le message est « Non distribué » : règle le réseau puis « Renvoyer ».", "link": "#telephone/antenne"},
+      {"msg": "Mode avion · Pas de réseau · Carte SIM inactive · Injoignable", "text": "Le message est « Non distribué ». « Injoignable » précise la cause : hors réseau, carte suspendue, opérateur supprimé ou antenne hors tension. Règle le réseau, la carte ou l'antenne, puis « Renvoyer ».", "link": "#telephone/antenne"},
       {"msg": "Un numéro inconnu dit « Injoignable · Hors réseau »", "text": "Le jeu ne dit jamais si un numéro existe : tu lis le même motif pour un numéro qui n'existe pas."}]}
    ],
    "staff": [
