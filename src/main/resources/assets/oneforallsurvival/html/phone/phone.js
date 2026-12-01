@@ -35,8 +35,10 @@
 //   tel-close, tel-tab-recents, tel-tab-contacts, tel-tab-keypad, contact-add, recent-<n>, contact-<n>,
 //   contact-info-<n>, dial-0 à dial-9, dial-back, dial-call, dial-add, cform-cancel, cform-save, cform-name,
 //   cform-number, cform-delete, call-answer, call-decline, call-hangup, call-mute, call-speaker, island.
-//   Retours d'essai du 27/11 (clavier) : page -> Java : {"a":"textFocus","on":true|false} quand un champ de saisie
-//   prend ou perd la main (Java lui laisse alors sa saisie). Java -> page : phone.key(touche, répétée), touche "0" à
+//   Retours d'essai du 27/11 (clavier) : page -> Java : {"a":"textFocus","field":"none"|"text"|"digits"} quand un champ
+//   de saisie prend ou perd la main ("digits" : inputmode numeric ; Java lui laisse alors sa saisie et y tape lui-même
+//   les chiffres du pavé, et ceux de la rangée du haut dans un champ de chiffres, essai du 30/11 : Chromium prenait le
+//   pavé pour Fin, Origine ou une flèche). Java -> page : phone.key(touche, répétée), touche "0" à
 //   "9", "back" ou "enter", traduite par le jeu (PhoneKeys) et passée aux mêmes règles qu'une touche du navigateur :
 //   dans MCEF, Chromium reçoit le code de touche de GLFW tel quel et ne reconnaît pas le pavé numérique ; le jeu ne lui
 //   donne plus ces touches hors d'un champ.
@@ -3184,14 +3186,23 @@
     return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable === true);
   }
 
-  // Le jeu laisse sa saisie à un champ qui a la main : il l'apprend ici (au départ, aucun champ n'a la main).
-  var textFocusSent = false;
+  // Le jeu laisse sa saisie à un champ qui a la main et y tape lui-même les chiffres du pavé (et, dans un champ de
+  // chiffres, ceux de la rangée du haut) : il apprend ici quel genre de champ a la main (au départ, aucun).
+  var textFocusSent = 'none';
+
+  function fieldKind(el) {
+    if (!editable(el)) {
+      return 'none';
+    }
+    var mode = (el.getAttribute('inputmode') || '').toLowerCase();
+    return mode === 'numeric' || mode === 'decimal' || el.type === 'tel' || el.type === 'number' ? 'digits' : 'text';
+  }
 
   function reportTextFocus() {
-    var on = editable(document.activeElement);
-    if (on !== textFocusSent) {
-      textFocusSent = on;
-      send({ a: 'textFocus', on: on });
+    var kind = fieldKind(document.activeElement);
+    if (kind !== textFocusSent) {
+      textFocusSent = kind;
+      send({ a: 'textFocus', field: kind });
     }
   }
 

@@ -38,7 +38,25 @@ public final class PhoneKeys {
         /** À la page, traduite ({@link Decision#key()}). */
         PAGE,
         /** Au navigateur telle quelle (saisie d'un champ, touches sans sens pour le téléphone). */
-        BROWSER
+        BROWSER,
+        /**
+         * Le chiffre {@link Decision#key()} tapé par le jeu dans le champ qui a la main (caractère donné au navigateur) ;
+         * la touche ne part pas au navigateur, et le caractère que le système envoie ensuite pour elle est avalé
+         * ({@link Typed}).
+         */
+        TYPE,
+        /** La touche ne part pas au navigateur ; son caractère, s'il en vient un, va au champ comme d'habitude. */
+        CHAR_ONLY
+    }
+
+    /** Le champ de saisie de la page qui a la main (message {@code textFocus}). */
+    public enum Field {
+        /** Aucun champ : les touches du téléphone vont à la page. */
+        NONE,
+        /** Texte libre (le nom d'un contact) : la rangée du haut reste la saisie normale (é, &, '…). */
+        TEXT,
+        /** Chiffres ({@code inputmode="numeric"}, le numéro d'un contact) : la rangée du haut tape des chiffres. */
+        DIGITS
     }
 
     /** Une décision : la route, et la touche traduite pour {@link Route#PAGE} (nulle sinon). */
@@ -81,19 +99,85 @@ public final class PhoneKeys {
 
     /**
      * Où va une touche enfoncée dans la page du téléphone. Une touche du voice chat ({@code voice}) reste au jeu, quelle
-     * qu'elle soit. Un champ de texte qui a la main ({@code textFocus}) garde sa saisie : seule Entrée y est traduite
-     * (elle valide la feuille). Sinon, chiffres, Retour arrière et Entrée vont à la page traduits, et jamais aussi au
-     * navigateur : un chiffre ne compte qu'une fois.
+     * qu'elle soit. Sans champ qui a la main, chiffres, Retour arrière et Entrée vont à la page traduits, et jamais aussi
+     * au navigateur : un chiffre ne compte qu'une fois.
+     *
+     * <p>Dans un champ ({@code field} autre que {@link Field#NONE}), Entrée va à la page (elle valide la feuille) et le
+     * reste garde la saisie du champ, sauf (essai du 30/11, vrai client MCEF) : un chiffre du pavé est tapé par le jeu
+     * ({@link Route#TYPE}), car Chromium le recevait comme Fin, Origine, Inser ou une flèche (MCEF donne le code de
+     * balayage sans l'état du verrouillage numérique), qui déplaçait le curseur et faisait perdre le chiffre ; le
+     * séparateur du pavé ne donne que son caractère ({@link Route#CHAR_ONLY}, sinon Chromium y voit Suppr). Dans un champ
+     * de chiffres, la rangée du haut tape aussi son chiffre, avec ou sans Maj (« & » sur un clavier AZERTY sinon).
      */
-    public static Decision press(int glfwKey, int modifiers, boolean voice, boolean textFocus) {
+    public static Decision press(int glfwKey, int modifiers, boolean voice, Field field) {
         if (voice) {
             return VOICE;
         }
         String k = key(glfwKey, modifiers);
-        if (k == null || (textFocus && !ENTER.equals(k))) {
+        if (field == Field.NONE) {
+            return k == null ? BROWSER : new Decision(Route.PAGE, k);
+        }
+        if (ENTER.equals(k)) {
+            return new Decision(Route.PAGE, k);
+        }
+        if ((modifiers & CHORD) != 0) {
             return BROWSER;
         }
-        return new Decision(Route.PAGE, k);
+        if (glfwKey >= GLFW.GLFW_KEY_KP_0 && glfwKey <= GLFW.GLFW_KEY_KP_9) {
+            return new Decision(Route.TYPE, k);
+        }
+        if (glfwKey == GLFW.GLFW_KEY_KP_DECIMAL) {
+            return CHAR_ONLY;
+        }
+        if (field == Field.DIGITS && glfwKey >= GLFW.GLFW_KEY_0 && glfwKey <= GLFW.GLFW_KEY_9) {
+            return new Decision(Route.TYPE, k);
+        }
+        return BROWSER;
+    }
+
+    private static final Decision CHAR_ONLY = new Decision(Route.CHAR_ONLY, null);
+
+    /**
+     * Les touches retenues (jamais données au navigateur) et le caractère à avaler. Le système envoie le caractère d'une
+     * touche juste après elle (rappels de GLFW : touche, puis caractère) ; quand le jeu a tapé lui-même le chiffre
+     * ({@link Route#TYPE}), ce caractère-là (« & », ou le chiffre du pavé) est avalé une fois. L'attente tombe à la touche
+     * suivante : une touche qui ne donne pas de caractère (pavé sans verrouillage numérique) ne fait rien avaler d'autre.
+     * Le relâchement d'une touche retenue ne part pas non plus.
+     */
+    public static final class Typed {
+        private final Set<Integer> withheld = new HashSet<>();
+        private boolean swallow;
+
+        /** Une touche enfoncée ; {@code typed} : le jeu vient de taper son chiffre (la touche est retenue). */
+        public void keyPressed(int glfwKey, boolean typed) {
+            swallow = typed;
+            if (typed) {
+                withheld.add(glfwKey);
+            }
+        }
+
+        /** Une touche retenue dont le caractère, s'il vient, va au champ ({@link Route#CHAR_ONLY}). */
+        public void withhold(int glfwKey) {
+            swallow = false;
+            withheld.add(glfwKey);
+        }
+
+        /** Vrai si ce caractère est celui de la touche tapée par le jeu : il ne part pas (une seule fois). */
+        public boolean swallowChar() {
+            boolean s = swallow;
+            swallow = false;
+            return s;
+        }
+
+        /** Vrai si la touche relâchée était retenue : son relâchement ne part pas au navigateur. */
+        public boolean keyReleased(int glfwKey) {
+            return withheld.remove(glfwKey);
+        }
+
+        public void clear() {
+            withheld.clear();
+            swallow = false;
+        }
     }
 
     /**

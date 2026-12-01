@@ -304,22 +304,26 @@ class PhoneBridgeMessagesTest {
     /** Retours d'essai du 27/11 : la page dit quand un champ de texte a la main ; rien n'en part vers le serveur. */
     @Test
     void textFocusSeLitEtNePartPas() {
-        JsonObject on = JsonParser.parseString("{\"a\":\"textFocus\",\"on\":true}").getAsJsonObject();
-        JsonObject off = JsonParser.parseString("{\"a\":\"textFocus\",\"on\":false}").getAsJsonObject();
-        assertEquals(Optional.of(true), PhoneBridgeMessages.textFocus(on));
-        assertEquals(Optional.of(false), PhoneBridgeMessages.textFocus(off));
-        assertEquals(Optional.empty(), PhoneBridgeMessages.toAction(on, SESSION), "rien pour le serveur");
+        JsonObject text = JsonParser.parseString("{\"a\":\"textFocus\",\"field\":\"text\"}").getAsJsonObject();
+        JsonObject digits = JsonParser.parseString("{\"a\":\"textFocus\",\"field\":\"digits\"}").getAsJsonObject();
+        JsonObject none = JsonParser.parseString("{\"a\":\"textFocus\",\"field\":\"none\"}").getAsJsonObject();
+        assertEquals(Optional.of(PhoneKeys.Field.TEXT), PhoneBridgeMessages.textFocus(text));
+        assertEquals(Optional.of(PhoneKeys.Field.DIGITS), PhoneBridgeMessages.textFocus(digits));
+        assertEquals(Optional.of(PhoneKeys.Field.NONE), PhoneBridgeMessages.textFocus(none));
+        assertEquals(Optional.empty(), PhoneBridgeMessages.toAction(text, SESSION), "rien pour le serveur");
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
             "{\"a\":\"textFocus\"}",
-            "{\"a\":\"textFocus\",\"on\":\"true\"}",
-            "{\"a\":\"textFocus\",\"on\":1}",
-            "{\"a\":\"textFocus\",\"on\":null}",
-            "{\"a\":\"textFocus\",\"on\":true,\"x\":1}",
-            "{\"a\":\"lock\",\"on\":true}",
-            "{\"on\":true}"
+            "{\"a\":\"textFocus\",\"on\":true}",
+            "{\"a\":\"textFocus\",\"field\":\"TEXT\"}",
+            "{\"a\":\"textFocus\",\"field\":\"nombre\"}",
+            "{\"a\":\"textFocus\",\"field\":1}",
+            "{\"a\":\"textFocus\",\"field\":null}",
+            "{\"a\":\"textFocus\",\"field\":\"text\",\"x\":1}",
+            "{\"a\":\"lock\",\"field\":\"text\"}",
+            "{\"field\":\"text\"}"
     })
     void textFocusMalFormeNeSeLitPas(String json) {
         assertEquals(Optional.empty(), PhoneBridgeMessages.textFocus(JsonParser.parseString(json).getAsJsonObject()));

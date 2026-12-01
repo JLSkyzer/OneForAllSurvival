@@ -71,9 +71,10 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     /** Le panneau de l'appli « Antenne » montré par la page (son numéro), et sa dernière vue. */
     private final AntennaSession antenna = new AntennaSession();
     @Nullable private OperatorView antennaView;
-    /** Un champ de texte de la page a la main (dernier {@code textFocus} reçu). */
-    private boolean textFocus;
+    /** Le champ de saisie de la page qui a la main (dernier {@code textFocus} reçu). */
+    private PhoneKeys.Field textFocus = PhoneKeys.Field.NONE;
     private final PhoneKeys.Held held = new PhoneKeys.Held();
+    private final PhoneKeys.Typed typed = new PhoneKeys.Typed();
 
     public PhoneWebScreen(PhoneStatePacket state) {
         this(state, new Bridge());
@@ -284,9 +285,18 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             return super.keyPressed(key, scan, modifiers);
         }
         PhoneKeys.Decision d = PhoneKeys.press(key, modifiers, voiceKey(minecraft, key, scan), textFocus);
+        typed.keyPressed(key, d.route() == PhoneKeys.Route.TYPE);
         switch (d.route()) {
             case VOICE -> {
                 return false;
+            }
+            case TYPE -> {
+                typeInPage(d.key().charAt(0));
+                return true;
+            }
+            case CHAR_ONLY -> {
+                typed.withhold(key);
+                return true;
             }
             case PAGE -> {
                 boolean repeat = held.press(key);
@@ -307,7 +317,18 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         if (key != org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && voiceKey(minecraft, key, scan)) {
             return false;
         }
+        if (typed.keyReleased(key)) {
+            return true; // touche retenue : son appui n'est pas parti au navigateur, son relâchement non plus
+        }
         return super.keyReleased(key, scan, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char c, int modifiers) {
+        if (typed.swallowChar()) {
+            return true; // caractère de la touche dont le jeu vient de taper le chiffre
+        }
+        return super.charTyped(c, modifiers);
     }
 
     @Override
@@ -335,8 +356,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         String a = message.get("a").getAsString();
         switch (a) {
             case "ready" -> {
-                textFocus = false; // page (re)chargée : aucun champ n'a la main
+                textFocus = PhoneKeys.Field.NONE; // page (re)chargée : aucun champ n'a la main
                 held.clear();
+                typed.clear();
                 render();
                 if (call != null && call.here() && call.phase() != PhoneCallStatePacket.Phase.NONE) {
                     // Un appel en cours au chargement de la page : montré tout de suite (sans carnet, l'appli le demande).

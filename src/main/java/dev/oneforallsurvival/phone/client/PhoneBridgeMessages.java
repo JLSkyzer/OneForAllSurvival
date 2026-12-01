@@ -38,7 +38,7 @@ public final class PhoneBridgeMessages {
     private static final Set<String> CHANGE = Set.of("a", "old", "new");
     private static final Set<String> WALLPAPER = Set.of("a", "id");
     private static final Set<String> AIRPLANE = Set.of("a", "on");
-    private static final Set<String> TEXT_FOCUS = Set.of("a", "on");
+    private static final Set<String> TEXT_FOCUS = Set.of("a", "field");
     private static final Set<String> SLOT = Set.of("a", "slot");
     private static final Set<String> OPERATOR = Set.of("a", "op");
     private static final Set<String> FACE_ON = Set.of("a", "on", "code");
@@ -156,17 +156,25 @@ public final class PhoneBridgeMessages {
     }
 
     /**
-     * Retours d'essai du 27/11 : {@code {"a":"textFocus","on":true|false}}, la page dit qu'un champ de texte a la main
-     * (ou ne l'a plus), pour que l'écran laisse sa saisie au champ ({@link PhoneKeys#press}). Exactement ces deux champs,
-     * {@code on} booléen JSON ; sinon rien. Ce message reste dans le client.
+     * Retours d'essai du 27/11 et du 30/11 : {@code {"a":"textFocus","field":"none"|"text"|"digits"}}, la page dit quel
+     * genre de champ de saisie a la main (aucun, texte libre, chiffres : {@code inputmode="numeric"}), pour que l'écran
+     * laisse sa saisie au champ et y tape lui-même les chiffres ({@link PhoneKeys#press}). Exactement ces deux champs,
+     * {@code field} l'un de ces trois textes ; sinon rien. Ce message reste dans le client.
      */
-    public static Optional<Boolean> textFocus(@Nullable JsonObject message) {
+    public static Optional<PhoneKeys.Field> textFocus(@Nullable JsonObject message) {
         if (message == null || !"textFocus".equals(string(message.get("a"))) || !exactly(message, TEXT_FOCUS)) {
             return Optional.empty();
         }
-        JsonElement on = message.get("on");
-        return on.isJsonPrimitive() && on.getAsJsonPrimitive().isBoolean()
-                ? Optional.of(on.getAsBoolean()) : Optional.empty();
+        String field = string(message.get("field"));
+        if (field == null) {
+            return Optional.empty();
+        }
+        return switch (field) {
+            case "none" -> Optional.of(PhoneKeys.Field.NONE);
+            case "text" -> Optional.of(PhoneKeys.Field.TEXT);
+            case "digits" -> Optional.of(PhoneKeys.Field.DIGITS);
+            default -> Optional.empty();
+        };
     }
 
     /**

@@ -65,6 +65,13 @@ public abstract class WebScreen extends Screen {
         }
     }
 
+    /** Donne un caractère tapé à la page, comme le rappel de caractère du système ({@link #charTyped}). */
+    protected final void typeInPage(char c) {
+        if (view != null && !closed) {
+            view.charTyped(c, 0);
+        }
+    }
+
     /** Vrai une fois le signal {@code ready} reçu. */
     protected final boolean isReady() {
         return ready;

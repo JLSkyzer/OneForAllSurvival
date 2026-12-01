@@ -16,6 +16,25 @@ Cause relevée le 27/11 : le navigateur du jeu (MCEF 2.1.6) reçoit le code de t
 reconnaît pas le pavé ; l'écran de repli ne lit que le caractère tapé, donc pas la rangée du haut sans Maj. Le jeu
 traduit lui-même la touche et la donne à la page, au lieu de compter sur la traduction du navigateur.
 
+Essai de Killian du 30/11 (jar du 28/11) : dans le champ « Numéro » de « Nouveau contact », le pavé numérique
+n'écrit pas. Attendu, dans **tout champ de saisie** de la page (nom et numéro d'un contact ; les montants de l'appli
+Antenne sont un champ dessiné par la page, sans champ natif, et suivent déjà la règle du pavé du code) :
+
+- le pavé numérique écrit son chiffre, une seule fois ;
+- dans un champ de chiffres (`inputmode="numeric"`, le numéro), la rangée du haut écrit aussi des chiffres, sans Maj
+  (AZERTY) comme avec ;
+- dans un champ de texte libre (le nom), la rangée du haut reste la saisie normale (é, &, ', accents) ;
+- Effacer, flèches, Entrée et Tab gardent leur comportement.
+
+Cause mesurée le 01/12 dans un vrai client MCEF (touches réelles par `KeyboardHandler.keyPress`, codes de balayage de
+`glfwGetKeyScancode`) : Chromium reçoit une touche du pavé comme Fin, Origine, Inser, Page suivante ou une flèche (le
+code de balayage sans l'état du verrouillage numérique) ; Fin, Origine et les flèches déplacent le curseur et Chromium
+jette alors le caractère qui suit (« 1 » perdu), Inser et Page suivante le laissent passer. Relevé : « 30 » au lieu des
+cinq chiffres tapés au pavé. La page dit désormais quel genre de champ a la main (`textFocus` : aucun, texte,
+chiffres) ; le jeu tape lui-même le chiffre (pavé dans tout champ, rangée du haut dans un champ de chiffres) sans donner
+la touche au navigateur, et avale le caractère que le système envoie ensuite pour elle (`PhoneKeys.Typed`). Le
+séparateur du pavé ne donne que son caractère (Chromium y verrait Suppr).
+
 ## 2. Parler avec le voice chat, téléphone ouvert
 
 Les touches « parler » et « chuchoter » de Simple Voice Chat (`key.push_to_talk`, `key.whisper`) fonctionnent
