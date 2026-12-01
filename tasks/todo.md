@@ -66,7 +66,9 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
   client ; Face ID et partage à deux ; fond animé avec la fenêtre de Forge ; panneau Reggadium réactivé.
 - [ ] **En attente de son accord** : le launcher pose `earlyWindowProvider = "lostisland"` dans `config/fml.toml`
   (écran de chargement animé).
-- [ ] Défaut ancien : à 1920 × 1040, échelle 2, le bouton « Solo » recouvre la devise de l'écran titre.
+- [x] Essai du 30/11 (corrigé le 01/12, [vérification](../docs/verifications/essai-30-11.md)) : pavé numérique dans les champs
+  du téléphone, devise de l'écran titre sous « Solo » ; fluidité : plafond de 30 images par s de MCEF 2.1.6 prouvé, 60
+  demande un autre MCEF.
 
 ## Idées pour plus tard
 

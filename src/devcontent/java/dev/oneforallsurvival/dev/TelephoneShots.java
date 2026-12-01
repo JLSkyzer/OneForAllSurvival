@@ -223,6 +223,8 @@ public final class TelephoneShots {
     private static final Map<String, Integer> SORTES_DU_PONT = new LinkedHashMap<>();
     // Performance : images comptées à chaque fin de rendu.
     private static long imagesRendues;
+    /** Instant de fin de chaque image du jeu (tampon tournant, indice = numéro de l'image modulo la taille). */
+    private static final long[] FINS_IMAGES = new long[8192];
     private static long imagesDebut;
     private static long mesureDebutNs;
     private static long ouvertureNs;
@@ -255,6 +257,7 @@ public final class TelephoneShots {
             return;
         }
         imagesRendues++;
+        FINS_IMAGES[(int) (imagesRendues % FINS_IMAGES.length)] = System.nanoTime();
         Minecraft mc = Minecraft.getInstance();
         if (secondes(DEBUT_NS) > GARDE_S) {
             echec("garde", "délai de garde dépassé à la phase " + phase);
@@ -347,6 +350,7 @@ public final class TelephoneShots {
                         case "signal" -> composerSignal(mc);
                         case "appel" -> composerAppel(mc);
                         case "clavier" -> composerClavier(mc);
+                        case "fluidite" -> composerFluidite(mc);
                         case "faceid" -> composerFaceId(mc);
                         case "urgence" -> composerUrgence(mc);
                         case "prise" -> composerPriseMur(mc);
@@ -1366,6 +1370,8 @@ public final class TelephoneShots {
 
     /** Les caractères que tape la rangée du haut d'un clavier AZERTY sans Maj, de 0 à 9. */
     private static final String AZERTY = "à&é\"'(-è_ç";
+    /** Le nom tapé par de vraies touches dans la feuille « Nouveau contact » (mode {@code clavier}). */
+    private static final String NOM_AU_CLAVIER = "é&'èçà a12";
     /** Les événements {@code InputEvent.Key} de Forge relevés pendant le mode {@code clavier} : « touche:action ». */
     private static final List<String> TOUCHES_FORGE = new ArrayList<>();
 
@@ -1506,6 +1512,55 @@ public final class TelephoneShots {
         clic(mc, "clavier-raccrocher", "call-hangup",
                 () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.NONE) && attendu(2.5), 10, null);
 
+        // 3 bis. Les champs de saisie de la feuille « Nouveau contact » (essai du 30/11) : nom tapé par de vraies touches
+        // (rangée du haut AZERTY sans Maj, lettre, espace, pavé numérique), numéro au pavé puis à la rangée du haut sans
+        // Maj, un chiffre de trop effacé. Les événements reçus par la page sont relevés (diagnostic).
+        clic(mc, "clavier-onglet-contacts", "tel-tab-contacts", () -> stable(mc, "contact-add") && attendu(0.6), 10, null);
+        clic(mc, "clavier-contact-nouveau", "contact-add", () -> stable(mc, "cform-name") && attendu(0.6), 10, null);
+        pas("clavier-contact-temoin", () -> executerDansLaPage((PhoneWebScreen) mc.screen,
+                "window.__k=[];['keydown','keypress','keyup'].forEach(function(t){document.addEventListener(t,function(e){"
+                + "window.__k.push(t.charAt(3)+':'+e.key+':'+e.keyCode+':'+e.code+(e.defaultPrevented?':x':''));},true);});"
+                + "document.addEventListener('input',function(e){window.__k.push('i:'+e.inputType+':'+e.data);},true);"),
+                () -> attendu(0.2), 3, null);
+        clic(mc, "clavier-contact-champ-nom", "cform-name", () -> attendu(0.4), 5, null);
+        pas("clavier-contact-nom", () -> {
+            int[][] touches = {{GLFW.GLFW_KEY_2, 'é'}, {GLFW.GLFW_KEY_1, '&'}, {GLFW.GLFW_KEY_4, '\''},
+                    {GLFW.GLFW_KEY_7, 'è'}, {GLFW.GLFW_KEY_9, 'ç'}, {GLFW.GLFW_KEY_0, 'à'}, {GLFW.GLFW_KEY_SPACE, ' '},
+                    {GLFW.GLFW_KEY_Q, 'a'}, {GLFW.GLFW_KEY_KP_1, '1'}, {GLFW.GLFW_KEY_KP_2, '2'}};
+            for (int[] t : touches) {
+                toucheReelle(mc, t[0], (char) t[1]);
+            }
+        }, () -> attendu(0.5), 3, null);
+        clic(mc, "clavier-contact-champ-numero", "cform-number", () -> attendu(0.4), 5, null);
+        pas("clavier-contact-numero", () -> {
+            int moitie = numeroCorr.length() / 2;
+            auPave(mc, numeroCorr.substring(0, moitie));
+            rangeeAzerty(mc, numeroCorr.substring(moitie) + "4");
+            toucheReelle(mc, GLFW.GLFW_KEY_BACKSPACE, (char) 0);
+        }, () -> attendu(0.6), 3, "k03b-contact-au-clavier");
+        pas("clavier-contact-relu", () -> releveDemande = false, () -> {
+            JsonObject r = demander(mc, "{nom:(document.getElementById('cform-name')||{}).value||'',numero:"
+                    + "((document.getElementById('cform-number')||{}).value||''),evenements:(window.__k||[]).join(' ')}");
+            if (r == null) {
+                return false;
+            }
+            String nom = r.get("nom").getAsString();
+            String chiffres = r.get("numero").getAsString().replaceAll("\\s+", "");
+            journal("feuille au clavier : nom « " + nom + " » (attendu « " + NOM_AU_CLAVIER + " »), numéro « "
+                    + r.get("numero").getAsString() + " » (" + (chiffres.equals(numeroCorr) ? "identique" : "différent")
+                    + ") ; événements de la page : " + r.get("evenements").getAsString());
+            if (!NOM_AU_CLAVIER.equals(nom)) {
+                echec("clavier-contact-relu", "nom « " + nom + " »");
+            }
+            if (!chiffres.equals(numeroCorr)) {
+                echec("clavier-contact-relu", "numéro « " + chiffres + " » au lieu de " + numeroCorr.length()
+                        + " chiffres attendus");
+            }
+            return true;
+        }, 5, null);
+        clic(mc, "clavier-contact-annuler", "cform-cancel", () -> !cible(mc, "cform-name") && attendu(0.6), 10, null);
+        clic(mc, "clavier-onglet-clavier-2", "tel-tab-keypad", () -> stable(mc, "dial-call") && attendu(0.4), 10, null);
+
         // 4. Le voice chat, téléphone ouvert : l'événement de Forge part pour « parler » (appui et relâchement), pas
         // pour un chiffre, et l'écran reste le téléphone.
         pas("clavier-voix", () -> mc.screen instanceof PhoneWebScreen, () -> {
@@ -1573,6 +1628,203 @@ public final class TelephoneShots {
             correspondant = null;
         }), () -> correspondant == null, 5, null);
         bilanDuPont();
+    }
+
+    // --- Fluidité (essai du 30/11) -------------------------------------------------------------------------------------
+
+    /** Passes de mesure du mode {@code fluidite}. */
+    private static final int PASSES_FLUIDITE = 3;
+    /** Sonde de la page : instants de {@code requestAnimationFrame} pendant {@code ms} millisecondes. */
+    private static final String SONDE_RAF = "window.__raf=[];window.__rafFin=performance.now()+%d;(function f(t){"
+            + "window.__raf.push(t);if(t<window.__rafFin){requestAnimationFrame(f);}})(performance.now());";
+    private static long fenetreDebutNs;
+
+    /**
+     * Mode {@code fluidite} : monde solo, MCEF, synchro verticale et plafond coupés en mémoire. Images du jeu (durée
+     * moyenne, 95e centile, pire), images peintes par le navigateur ({@code onPaint}, par seconde, coût de l'envoi de la
+     * texture sur le fil du rendu, surface), et cadence de {@code requestAnimationFrame} dans la page : téléphone fermé,
+     * écran verrouillé au repos, déverrouillage au clavier, accueil au repos, ouverture de l'appli Téléphone, feuille
+     * « Nouveau contact », fermeture de l'appli, puis une animation CSS continue (plafond de cadence), trois passes ;
+     * téléphone fermé à la fin.
+     */
+    private static void composerFluidite(Minecraft mc) {
+        if (SERVEUR != null || !web) {
+            echec("fluidite", "le mode fluidite se joue en monde solo, dans la page (MCEF)");
+            return;
+        }
+        preparerAppels(mc, "fluidite");
+        pas("fluidite-reglages", () -> {
+            // En mémoire seulement : options.txt n'est pas réécrit.
+            mc.options.enableVsync().set(false);
+            mc.getWindow().updateVsync(false);
+            mc.options.framerateLimit().set(260);
+            mc.getWindow().setFramerateLimit(260);
+            var f = mc.getWindow();
+            journal(String.format(Locale.ROOT, "fluidite réglages : fenêtre %dx%d, échelle %.0f, synchro verticale %s, "
+                    + "plafond %d (illimité), distance %d, graphismes %s", f.getWidth(), f.getHeight(), f.getGuiScale(),
+                    mc.options.enableVsync().get(), mc.options.framerateLimit().get(), mc.options.renderDistance().get(),
+                    mc.options.graphicsMode().get()));
+        }, () -> attendu(20), 25, null);
+        repos(mc, "fluidite-ferme-avant", 10, false);
+        for (int p = 1; p <= PASSES_FLUIDITE; p++) {
+            String pre = "fluidite-" + p;
+            ouvrir(mc, pre + "-ouverture", Lock.LOCKED, null);
+            pas(pre + "-taille", () -> {
+                PhoneWebScreen w = (PhoneWebScreen) mc.screen;
+                WebScreenSize t = WebScreenSize.of(mc, w);
+                journal(String.format(Locale.ROOT, "%s : page %d x %d px réels (cadre %d x %d d'interface, échelle %.2f,"
+                        + " agrandissement %.3f)", pre, t.w, t.h, w.frameRect().width(), w.frameRect().height(),
+                        mc.getWindow().getGuiScale(), w.pageScale()));
+            }, () -> attendu(1.5), 3, null);
+            repos(mc, pre + "-verrouille-repos", 5, true);
+            animation(mc, pre + "-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE), 1.5,
+                    () -> etat(Lock.UNLOCKED));
+            pas(pre + "-accueil", () -> {}, () -> cible(mc, "app-phone") && attendu(1.0), 10, null);
+            repos(mc, pre + "-accueil-repos", 5, true);
+            animation(mc, pre + "-appli-ouverture", () -> stable(mc, "app-phone"), () -> toucher(mc, "app-phone"), 1.2,
+                    () -> cible(mc, "tel-close"));
+            pas(pre + "-appli-contacts", () -> toucher(mc, "tel-tab-contacts"),
+                    () -> stable(mc, "contact-add") && attendu(0.8), 10, null);
+            animation(mc, pre + "-feuille-ouverture", () -> stable(mc, "contact-add"), () -> toucher(mc, "contact-add"),
+                    1.2, () -> cible(mc, "cform-cancel"));
+            animation(mc, pre + "-feuille-fermeture", () -> stable(mc, "cform-cancel"),
+                    () -> toucher(mc, "cform-cancel"), 1.2, () -> !cible(mc, "cform-cancel"));
+            animation(mc, pre + "-appli-fermeture", () -> stable(mc, "tel-close"), () -> toucher(mc, "tel-close"), 1.2,
+                    () -> cible(mc, "app-phone"));
+            pas(pre + "-animation-continue-pose", () -> executerDansLaPage((PhoneWebScreen) mc.screen,
+                    "(function(){var s=document.createElement('style');s.id='__animS';s.textContent='@keyframes __va{"
+                    + "from{transform:translateX(0)}to{transform:translateX(200px)}}';document.head.appendChild(s);"
+                    + "var d=document.createElement('div');d.id='__anim';d.style.cssText='position:absolute;left:20px;"
+                    + "top:300px;width:40px;height:40px;background:#f33;z-index:9999;pointer-events:none;"
+                    + "animation:__va 1s linear infinite alternate';document.body.appendChild(d);})();"),
+                    () -> attendu(0.5), 3, null);
+            animation(mc, pre + "-animation-continue", () -> true, () -> {}, 5.0, () -> true);
+            pas(pre + "-animation-continue-retrait", () -> executerDansLaPage((PhoneWebScreen) mc.screen,
+                    "['__anim','__animS'].forEach(function(i){var e=document.getElementById(i);if(e){e.remove();}});"),
+                    () -> attendu(0.5), 3, null);
+            repos(mc, pre + "-accueil-repos-2", 5, true);
+            echap(mc, pre + "-fermeture");
+            repos(mc, pre + "-ferme", 5, false);
+        }
+        pas("fluidite-bilan", () -> {
+            StringBuilder b = new StringBuilder("fluidite bilan :");
+            for (Map.Entry<String, Double> e : MESURES.entrySet()) {
+                if (e.getKey().startsWith("fluidite")) {
+                    b.append(String.format(Locale.ROOT, " %s=%.2f", e.getKey(), e.getValue()));
+                }
+            }
+            journal(b.toString());
+        }, () -> true, 1, null);
+    }
+
+    /** La taille de la page en pixels réels (cadre x échelle d'interface, arrondi comme {@code WebScreen}). */
+    private record WebScreenSize(int w, int h) {
+        static WebScreenSize of(Minecraft mc, PhoneWebScreen s) {
+            double g = mc.getWindow().getGuiScale();
+            return new WebScreenSize((int) Math.round(s.frameRect().width() * g),
+                    (int) Math.round(s.frameRect().height() * g));
+        }
+    }
+
+    private static void toucher(Minecraft mc, String id) {
+        cliquer(mc, id);
+    }
+
+    /** Repos de {@code s} secondes : images du jeu, et images peintes par le navigateur si le téléphone est ouvert. */
+    private static void repos(Minecraft mc, String nom, double s, boolean ouvert) {
+        pas(nom, () -> fenetreDebutNs = System.nanoTime(), () -> {
+            if (!attendu(s)) {
+                return false;
+            }
+            bilanFenetre(nom, fenetreDebutNs, System.nanoTime(), -1, -1);
+            return true;
+        }, s + 5, null);
+    }
+
+    /**
+     * Une animation : la sonde de {@code requestAnimationFrame} posée, puis le geste ; mesure pendant {@code s} secondes
+     * à partir du geste. {@code atteint} : l'état visé par le geste (relevé, échec sinon).
+     */
+    private static void animation(Minecraft mc, String nom, BooleanSupplier pret, Runnable geste, double s,
+            BooleanSupplier atteint) {
+        pas(nom, pret, () -> {
+            if (mc.screen instanceof PhoneWebScreen w) {
+                executerDansLaPage(w, String.format(Locale.ROOT, SONDE_RAF, (long) (s * 1000)));
+            }
+            fenetreDebutNs = System.nanoTime();
+            geste.run();
+        }, () -> attendu(s + 0.1), s + 5, null);
+        pas(nom + "-releve", () -> releveDemande = false, () -> {
+            JsonObject r = demander(mc, "{n:(window.__raf||[]).length,d:(function(a){return a.length>1?a[a.length-1]-a[0]"
+                    + ":0;})(window.__raf||[]),pire:(function(a){var m=0;for(var i=1;i<a.length;i++){m=Math.max(m,"
+                    + "a[i]-a[i-1]);}return m;})(window.__raf||[])}");
+            if (r == null) {
+                return false;
+            }
+            long fin = fenetreDebutNs + (long) (s * 1e9);
+            int n = r.get("n").getAsInt();
+            double d = r.get("d").getAsDouble();
+            double raf = n > 1 && d > 0 ? (n - 1) * 1000.0 / d : 0;
+            MESURES.put(nom + "-raf", raf);
+            bilanFenetre(nom, fenetreDebutNs, fin, raf, r.get("pire").getAsDouble());
+            if (!atteint.getAsBoolean()) {
+                echec(nom, "état visé non atteint");
+            }
+            return true;
+        }, 5, null);
+    }
+
+    /** Relevé d'une fenêtre : images du jeu, images peintes, et cadence de la page si mesurée ({@code raf} >= 0). */
+    private static void bilanFenetre(String nom, long debut, long fin, double raf, double rafPire) {
+        List<Double> durees = new ArrayList<>();
+        long n = imagesRendues;
+        long premier = Math.max(1, n - FINS_IMAGES.length + 2);
+        for (long k = premier; k <= n; k++) {
+            long a = FINS_IMAGES[(int) ((k - 1) % FINS_IMAGES.length)];
+            long b = FINS_IMAGES[(int) (k % FINS_IMAGES.length)];
+            if (a >= debut && b <= fin) {
+                durees.add((b - a) / 1e6);
+            }
+        }
+        durees.sort(Comparator.naturalOrder());
+        double somme = 0;
+        for (double x : durees) {
+            somme += x;
+        }
+        double moy = durees.isEmpty() ? 0 : somme / durees.size();
+        double p95 = durees.isEmpty() ? 0 : durees.get((int) Math.min(durees.size() - 1, Math.floor(durees.size() * 0.95)));
+        double pire = durees.isEmpty() ? 0 : durees.get(durees.size() - 1);
+        long[][] peintes = dev.oneforallsurvival.client.web.mcef.PaintLog.between(debut, fin);
+        double secondes = (fin - debut) / 1e9;
+        double cout = 0;
+        double coutPire = 0;
+        double surface = 0;
+        double ecartPire = 0;
+        for (int i = 0; i < peintes.length; i++) {
+            cout += peintes[i][1] / 1e6;
+            coutPire = Math.max(coutPire, peintes[i][1] / 1e6);
+            surface += peintes[i][2];
+            if (i > 0) {
+                ecartPire = Math.max(ecartPire, (peintes[i][0] - peintes[i - 1][0]) / 1e6);
+            }
+        }
+        double parSeconde = peintes.length / secondes;
+        StringBuilder instants = new StringBuilder();
+        for (int i = 0; i < Math.min(60, peintes.length); i++) {
+            instants.append(i == 0 ? "" : ",").append((peintes[i][0] - debut) / 1_000_000);
+        }
+        journal(nom + " : images peintes à (ms depuis le début) " + instants);
+        MESURES.put(nom + "-jeu-ms", moy);
+        MESURES.put(nom + "-jeu-p95", p95);
+        MESURES.put(nom + "-peintes-s", parSeconde);
+        journal(String.format(Locale.ROOT, "%s : %.2f s ; jeu %d images, %.2f ms en moyenne (%.0f img/s), 95e centile "
+                + "%.2f ms, pire %.2f ms ; navigateur %d images peintes (%.1f par s, plus long écart %.1f ms), envoi %.3f ms "
+                + "en moyenne (pire %.3f ms), %.0f px par image%s", nom, secondes, durees.size(), moy,
+                moy > 0 ? 1000 / moy : 0, p95, pire, peintes.length, parSeconde, ecartPire,
+                peintes.length == 0 ? 0 : cout / peintes.length, coutPire, peintes.length == 0 ? 0
+                        : surface / peintes.length,
+                raf >= 0 ? String.format(Locale.ROOT, " ; page : requestAnimationFrame %.1f par s (plus long écart %.1f "
+                        + "ms)", raf, rafPire) : ""));
     }
 
     // --- Les urgences (lot T3, tâche 11b) -----------------------------------------------------------------------------
@@ -3606,7 +3858,7 @@ public final class TelephoneShots {
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
-            "op", "value", "n", "number", "name", "to");
+            "op", "value", "n", "number", "name", "to", "field");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut

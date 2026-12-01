@@ -4,6 +4,7 @@
   "package": "dev.oneforallsurvival.dev.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "CefArgsEssaiMixin",
     "CurseurIntactMixin",
     "FenetreSansFocusMixin"
   ],

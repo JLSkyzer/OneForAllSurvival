@@ -180,9 +180,15 @@ public final class McefWebView implements WebView {
 
         @Override
         public void onPaint(CefBrowser source, boolean popup, Rectangle[] dirty, ByteBuffer buffer, int width, int height) {
+            long start = System.nanoTime();
             super.onPaint(source, popup, dirty, buffer, width, height);
             if (!popup && width > 0 && height > 0) {
                 painted = true;
+                long pixels = 0;
+                for (Rectangle r : dirty) {
+                    pixels += (long) r.width * r.height;
+                }
+                PaintLog.record(start, System.nanoTime() - start, pixels);
             }
         }
     }
