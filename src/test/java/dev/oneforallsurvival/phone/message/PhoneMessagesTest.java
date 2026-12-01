@@ -289,6 +289,32 @@ class PhoneMessagesTest {
         assertEquals(List.of(), messages.conversations(SIM));
     }
 
+    /**
+     * Trouvé par l'essai de bout en bout sur serveur dédié (lot T3, tâche 11) : un message reçu non lu, puis une réponse non
+     * distribuée ; la renvoyer la retire puis la range de nouveau, et le message reçu ne doit pas devenir « lu » pour autant
+     * (les non lus sont les derniers messages reçus, pas les derniers messages du fil).
+     */
+    @Test
+    void retirerSonPropreMessageNeLitPasUnMessageRecu() {
+        PhoneMessages messages = new PhoneMessages();
+        Message premier = out("un", 1);
+        Message recu = in("deux", 2);
+        Message perdu = new Message(UUID.randomUUID(), Direction.OUT, "trois", 3, Status.UNDELIVERED);
+        messages.add(SIM, ALICE, premier, false);
+        messages.add(SIM, ALICE, recu, true);
+        messages.add(SIM, ALICE, perdu, false);
+        assertEquals(1, messages.unread(SIM, ALICE));
+        assertTrue(messages.remove(SIM, ALICE, perdu.id()));
+        assertEquals(1, messages.unread(SIM, ALICE), "le message reçu reste non lu");
+        // Un message reçu retiré en laisse un de moins ; l'ancien, déjà lu, n'en retire aucun.
+        Message ancienLu = in("ancien", 0);
+        PhoneMessages autre = new PhoneMessages();
+        autre.add(SIM, ALICE, ancienLu, false);
+        autre.add(SIM, ALICE, in("neuf", 5), true);
+        assertTrue(autre.remove(SIM, ALICE, ancienLu.id()));
+        assertEquals(1, autre.unread(SIM, ALICE), "retirer un message déjà lu ne change pas les non lus");
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Sauvegarde
     // ---------------------------------------------------------------------------------------------

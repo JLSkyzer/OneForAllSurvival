@@ -20,6 +20,11 @@ import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.PhoneService;
 import dev.oneforallsurvival.phone.PhoneSession;
+import dev.oneforallsurvival.phone.message.Message;
+import dev.oneforallsurvival.phone.message.MessageUpdates;
+import dev.oneforallsurvival.phone.message.PhoneMessageActionPacket;
+import dev.oneforallsurvival.phone.message.PhoneMessageStatePacket;
+import dev.oneforallsurvival.phone.message.PhoneMessages;
 import dev.oneforallsurvival.phone.net.AntennaBlock;
 import dev.oneforallsurvival.phone.net.AntennaBlockEntity;
 import dev.oneforallsurvival.phone.net.AntennaChunks;
@@ -96,7 +101,10 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>{@code maire supprimer <operateur> <motif>} et {@code maire motifvide <operateur>} : un maire simulé, élu le
  *       temps d'un tic, joue {@code /operator remove} (puis {@code confirm}) ;
  *   <li>{@code operateur <nom>}, {@code antenne <pos>}, {@code attente <nom>}, {@code jour} : ce que le serveur garde,
- *       lu sans rien changer.
+ *       lu sans rien changer ;
+ *   <li>{@code msg envoyer|renvoyer|ouvrir|ecrit|fermer|fil|miroir ...} et {@code protocole} : l'application Messages
+ *       (lot T3, tâche 11), jouée par les vrais paquets {@link PhoneMessageActionPacket} d'un joueur simulé ; les
+ *       réponses ne portent ni numéro ni texte (des tailles, des sens, des états et des clés de langue).
  * </ul>
  *
  * <p>Ni numéro de carte ni jeton n'entre dans une réponse (une réponse finit au journal du client). Chaque réponse est une
@@ -173,7 +181,30 @@ public final class E2eTelephoneServeur {
                         .executes(E2eTelephoneServeur::antenne)))
                 .then(Commands.literal("attente").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eTelephoneServeur::attente)))
-                .then(Commands.literal("jour").executes(E2eTelephoneServeur::jour)));
+                .then(Commands.literal("jour").executes(E2eTelephoneServeur::jour))
+                .then(Commands.literal("protocole").executes(E2eTelephoneServeur::protocole))
+                .then(Commands.literal("msg")
+                        .then(Commands.literal("envoyer").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("vers", StringArgumentType.word())
+                                        .then(Commands.argument("code", StringArgumentType.word())
+                                                .executes(E2eTelephoneServeur::msgEnvoyer)))))
+                        .then(Commands.literal("renvoyer").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("vers", StringArgumentType.word())
+                                        .executes(E2eTelephoneServeur::msgRenvoyer))))
+                        .then(Commands.literal("ouvrir").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("vers", StringArgumentType.word())
+                                        .executes(E2eTelephoneServeur::msgOuvrir))))
+                        .then(Commands.literal("ecrit").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("vers", StringArgumentType.word())
+                                        .executes(E2eTelephoneServeur::msgEcrit))))
+                        .then(Commands.literal("fermer").then(Commands.argument("nom", StringArgumentType.word())
+                                .executes(E2eTelephoneServeur::msgFermer)))
+                        .then(Commands.literal("fil").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("vers", StringArgumentType.word())
+                                        .executes(E2eTelephoneServeur::msgFil))))
+                        .then(Commands.literal("miroir").then(Commands.argument("nom", StringArgumentType.word())
+                                .then(Commands.argument("autre", StringArgumentType.word())
+                                        .executes(E2eTelephoneServeur::msgMiroir))))));
     }
 
     // --------------------------------------------------------------------------------------------- outils
@@ -815,5 +846,248 @@ public final class E2eTelephoneServeur {
         LocalDate jour = EconomyCalendar.payDay(EconomyClock.now(), EconomyCalendar.configuredZone(), EconomyConfig.payHour());
         long minutes = Math.floorDiv(HorlogeDEssai.decalage() + 59_999L, 60_000L);
         return dire(ctx, "JOUR jour=" + jour + " decalage=" + minutes);
+    }
+
+    // --------------------------------------------------------------------------------------------- messages (lot T3, tâche 11)
+
+    /** Le numéro de chaque joueur vu en ligne avec une carte, pour écrire à un joueur parti ({@code nom -> numéro}). */
+    private static final Map<String, String> NUMEROS = new LinkedHashMap<>();
+
+    private static String texteDe(String code) {
+        return "Essai T3 " + code;
+    }
+
+    /** La carte du téléphone tenu par ce joueur en ligne, ou, à défaut, celle dont on a gardé le numéro. */
+    private static Optional<SimCard> carte(MinecraftServer serveur, String nom) {
+        Optional<ServerPlayer> p = joueur(serveur, nom);
+        if (p.isPresent()) {
+            Optional<SimCard> c = PhoneSims.line(serveur, p.get().getMainHandItem());
+            c.ifPresent(x -> NUMEROS.put(nom, x.number()));
+            if (c.isPresent()) {
+                return c;
+            }
+        }
+        String numero = NUMEROS.get(nom);
+        return numero == null ? Optional.empty() : PhoneNetwork.lineOf(serveur, numero);
+    }
+
+    /** Le fil de {@code carte} avec {@code numero} : sens et état de chaque message, non lus ; jamais le texte. */
+    private static String resume(MinecraftServer serveur, SimCard carte, String numero, String suffixe) {
+        PhoneMessages store = PhoneMessages.get(serveur);
+        List<Message> fil = store.thread(carte.simId(), numero);
+        List<String> etats = new ArrayList<>();
+        for (Message m : fil) {
+            etats.add(m.dir() + "." + m.status());
+        }
+        return "n" + suffixe + "=" + fil.size() + " fil" + suffixe + "=[" + String.join(";", etats) + "] nonLus" + suffixe + "="
+                + store.unread(carte.simId(), numero);
+    }
+
+    private static String genres(List<PhoneMessageStatePacket> recus) {
+        List<String> out = new ArrayList<>();
+        for (PhoneMessageStatePacket r : recus) {
+            out.add(r.kind().name());
+        }
+        return "[" + String.join(";", out) + "]";
+    }
+
+    private static String cleDe(Component c) {
+        return c != null && c.getContents() instanceof TranslatableContents t ? t.getKey() : "-";
+    }
+
+    /** Un geste de messagerie par le vrai paquet, session ouverte et déverrouillée, frein des gestes oublié. */
+    private static boolean geste(JoueurDeTest j, PhoneMessageActionPacket.Action action, String numero, String texte) {
+        Optional<PhoneSession> s = session(j.joueur());
+        if (s.isEmpty()) {
+            return false;
+        }
+        sansFrein(j.uuid());
+        j.envoyer(new PhoneMessageActionPacket(s.get().id(), action, numero, texte));
+        return true;
+    }
+
+    /** « nom » écrit à « vers » : issue, paquets reçus des deux côtés, fil rangé des deux côtés. */
+    private static int msgEnvoyer(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        String vers = StringArgumentType.getString(ctx, "vers");
+        String code = StringArgumentType.getString(ctx, "code");
+        Optional<JoueurDeTest> de = present(nom);
+        Optional<SimCard> carteDe = carte(serveur, nom);
+        Optional<SimCard> carteVers = carte(serveur, vers);
+        String numeroVers = carteVers.map(SimCard::number).orElse(NUMEROS.get(vers));
+        if (de.isEmpty() || carteDe.isEmpty() || numeroVers == null) {
+            return dire(ctx, "ABSENT de=" + de.isPresent() + " carteDe=" + carteDe.isPresent() + " numeroVers=" + (numeroVers != null));
+        }
+        Optional<JoueurDeTest> cible = present(vers);
+        de.get().etatsMessageRecus();
+        cible.ifPresent(c -> {
+            c.etatsMessageRecus();
+            c.clesRecues();
+            c.sonsNommesRecus();
+        });
+        if (!geste(de.get(), PhoneMessageActionPacket.Action.SEND, numeroVers, texteDe(code))) {
+            return dire(ctx, "REFUS pas de session");
+        }
+        List<PhoneMessageStatePacket> recusDe = de.get().etatsMessageRecus();
+        PhoneMessageStatePacket issue = recusDe.stream().filter(r -> r.kind() == PhoneMessageStatePacket.Kind.OUTCOME).findFirst()
+                .orElse(null);
+        List<Message> fil = PhoneMessages.get(serveur).thread(carteDe.get().simId(), numeroVers);
+        boolean texteOk = !fil.isEmpty() && fil.get(fil.size() - 1).text().equals(texteDe(code));
+        String cote = cible.map(c -> {
+            List<PhoneMessageStatePacket> recus = c.etatsMessageRecus();
+            return " genresVers=" + genres(recus) + " barreVers=" + c.clesRecues().contains(MessageUpdates.INCOMING) + " sonVers="
+                    + c.sonsNommesRecus().contains("minecraft:block.note_block.chime");
+        }).orElse(" genresVers=hors_ligne barreVers=false sonVers=false");
+        return dire(ctx, "MSG_ENVOYER issue=" + (issue == null ? "-" : issue.outcome().name()) + " cle=" + (issue == null ? "-" : cleDe(issue.message()))
+                + " texteOk=" + texteOk + " genresDe=" + genres(recusDe) + cote + " "
+                + resume(serveur, carteDe.get(), numeroVers, "De") + " "
+                + carteVers.map(c -> resume(serveur, c, carteDe.get().number(), "Vers")).orElse("nVers=-1 filVers=[] nonLusVers=-1"));
+    }
+
+    /** « nom » renvoie le premier message non distribué de sa conversation avec « vers ». */
+    private static int msgRenvoyer(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        String vers = StringArgumentType.getString(ctx, "vers");
+        Optional<JoueurDeTest> de = present(nom);
+        Optional<SimCard> carteDe = carte(serveur, nom);
+        Optional<SimCard> carteVers = carte(serveur, vers);
+        if (de.isEmpty() || carteDe.isEmpty() || carteVers.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        List<Message> avant = PhoneMessages.get(serveur).thread(carteDe.get().simId(), carteVers.get().number());
+        Optional<Message> cible = avant.stream().filter(m -> m.dir() == Message.Direction.OUT
+                && m.status() == Message.Status.UNDELIVERED).findFirst();
+        if (cible.isEmpty()) {
+            return dire(ctx, "REFUS aucun message non distribue");
+        }
+        present(vers).ifPresent(JoueurDeTest::etatsMessageRecus);
+        de.get().etatsMessageRecus();
+        if (!geste(de.get(), PhoneMessageActionPacket.Action.RESEND, carteVers.get().number(), cible.get().id().toString())) {
+            return dire(ctx, "REFUS pas de session");
+        }
+        List<PhoneMessageStatePacket> recusDe = de.get().etatsMessageRecus();
+        PhoneMessageStatePacket issue = recusDe.stream().filter(r -> r.kind() == PhoneMessageStatePacket.Kind.OUTCOME).findFirst()
+                .orElse(null);
+        List<Message> apres = PhoneMessages.get(serveur).thread(carteDe.get().simId(), carteVers.get().number());
+        boolean memeId = apres.stream().anyMatch(m -> m.id().equals(cible.get().id()) && m.status() == Message.Status.SENT);
+        return dire(ctx, "MSG_RENVOYER issue=" + (issue == null ? "-" : issue.outcome().name()) + " cle=" + (issue == null ? "-" : cleDe(issue.message()))
+                + " memeId=" + memeId + " genresDe=" + genres(recusDe) + " " + resume(serveur, carteDe.get(), carteVers.get().number(), "De")
+                + " " + resume(serveur, carteVers.get(), carteDe.get().number(), "Vers"));
+    }
+
+    /** « nom » ouvre sa conversation avec « vers » : elle est marquée lue, le fil et la liste lui reviennent. */
+    private static int msgOuvrir(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<SimCard> moi = carte(serveur, nom);
+        Optional<SimCard> lui = carte(serveur, StringArgumentType.getString(ctx, "vers"));
+        if (j.isEmpty() || moi.isEmpty() || lui.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        int avant = PhoneMessages.get(serveur).unread(moi.get().simId(), lui.get().number());
+        j.get().etatsMessageRecus();
+        if (!geste(j.get(), PhoneMessageActionPacket.Action.OPEN, lui.get().number(), "")) {
+            return dire(ctx, "REFUS pas de session");
+        }
+        List<PhoneMessageStatePacket> recus = j.get().etatsMessageRecus();
+        return dire(ctx, "MSG_OUVRIR nonLusAvant=" + avant + " nonLusApres=" + PhoneMessages.get(serveur).unread(moi.get().simId(), lui.get().number())
+                + " genres=" + genres(recus));
+    }
+
+    /** « nom » signale qu'il écrit à « vers » : le signal n'arrive que si l'écran de « vers » est ouvert et déverrouillé. */
+    private static int msgEcrit(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        String vers = StringArgumentType.getString(ctx, "vers");
+        Optional<JoueurDeTest> de = present(nom);
+        Optional<JoueurDeTest> dest = present(vers);
+        Optional<SimCard> lui = carte(serveur, vers);
+        if (de.isEmpty() || dest.isEmpty() || lui.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        dest.get().etatsMessageRecus();
+        if (!geste(de.get(), PhoneMessageActionPacket.Action.TYPING, lui.get().number(), "")) {
+            return dire(ctx, "REFUS pas de session");
+        }
+        List<PhoneMessageStatePacket> recus = dest.get().etatsMessageRecus();
+        boolean signal = recus.stream().anyMatch(r -> r.kind() == PhoneMessageStatePacket.Kind.TYPING);
+        return dire(ctx, "MSG_ECRIT signal=" + signal + " genresVers=" + genres(recus) + " ecranVers="
+                + PhoneService.session(dest.get().uuid()).isPresent());
+    }
+
+    private static int msgFermer(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        if (j.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        PhoneService.close(j.get().joueur(), dev.oneforallsurvival.phone.PhoneStatePacket.CloseReason.CLOSED);
+        return dire(ctx, "MSG_FERMER ecran=" + PhoneService.session(j.get().uuid()).isPresent());
+    }
+
+    /** Le fil de « nom » avec « vers » (« vers » peut être parti : son numéro est gardé), sans rien changer. */
+    private static int msgFil(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<SimCard> moi = carte(serveur, nom(ctx));
+        Optional<SimCard> lui = carte(serveur, StringArgumentType.getString(ctx, "vers"));
+        if (moi.isEmpty() || lui.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        return dire(ctx, "MSG_FIL " + resume(serveur, moi.get(), lui.get().number(), "De") + " "
+                + resume(serveur, lui.get(), moi.get().number(), "Vers"));
+    }
+
+    /**
+     * Après une relance : l'unique conversation de « nom » et son miroir chez l'autre carte (retrouvée par le numéro, sans
+     * qu'elle soit en ligne) ; le numéro de l'autre est gardé sous le nom {@code autre} pour les envois suivants.
+     */
+    private static int msgMiroir(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<SimCard> moi = carte(serveur, nom(ctx));
+        if (moi.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        List<PhoneMessages.Conversation> conversations = PhoneMessages.get(serveur).conversations(moi.get().simId());
+        if (conversations.size() != 1) {
+            return dire(ctx, "REFUS conversations=" + conversations.size());
+        }
+        String numero = conversations.get(0).number();
+        Optional<SimCard> lui = PhoneNetwork.lineOf(serveur, numero);
+        if (lui.isEmpty()) {
+            return dire(ctx, "REFUS carte_de_l_autre_introuvable");
+        }
+        NUMEROS.put(StringArgumentType.getString(ctx, "autre"), numero);
+        return dire(ctx, "MSG_MIROIR conversations=1 " + resume(serveur, moi.get(), numero, "De") + " "
+                + resume(serveur, lui.get(), moi.get().number(), "Vers"));
+    }
+
+    /**
+     * Le canal du mod vu du serveur dédié avec le pack : sa version, puis ce que Forge répond à un client ou à un serveur
+     * d'un protocole plus ancien (les fonctions mêmes que Forge appelle à la connexion, par réflexion : ce n'est pas la
+     * connexion d'un vrai client ancien).
+     */
+    private static int protocole(CommandContext<CommandSourceStack> ctx) {
+        try {
+            java.lang.reflect.Field champ = net.minecraftforge.network.simple.SimpleChannel.class.getDeclaredField("instance");
+            champ.setAccessible(true);
+            Object instance = champ.get(dev.oneforallsurvival.bench.BenchNetwork.CHANNEL);
+            Method version = instance.getClass().getDeclaredMethod("getNetworkProtocolVersion");
+            Method client = instance.getClass().getDeclaredMethod("tryClientVersionOnServer", String.class);
+            Method serveur = instance.getClass().getDeclaredMethod("tryServerVersionOnClient", String.class);
+            version.setAccessible(true);
+            client.setAccessible(true);
+            serveur.setAccessible(true);
+            StringBuilder refuses = new StringBuilder();
+            for (String ancien : new String[] {"10", "11", "12", "13"}) {
+                refuses.append(ancien).append(':').append(!(Boolean) client.invoke(instance, ancien) && !(Boolean) serveur.invoke(instance, ancien))
+                        .append(';');
+            }
+            return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte14="
+                    + ((Boolean) client.invoke(instance, "14") && (Boolean) serveur.invoke(instance, "14")));
+        } catch (ReflectiveOperationException e) {
+            return dire(ctx, "PROTOCOLE illisible=" + nettoyer(String.valueOf(e)));
+        }
     }
 }

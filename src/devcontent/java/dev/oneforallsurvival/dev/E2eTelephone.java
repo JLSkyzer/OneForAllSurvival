@@ -725,6 +725,110 @@ final class E2eTelephone {
     }
 
     // ================================================================================================
+    // Messages (lot T3, tâche 11) : Usager (Mairie) et Fondatrice (Lagon), par les vrais paquets de l'application
+    // ================================================================================================
+
+    /** Vérifie des paires {@code clé, valeur attendue} dans une réponse de console ; sinon, la réponse (sans texte) dit pourquoi. */
+    private static void attendu(String reponseRcon, String... paires) {
+        Map<String, String> r = lire(reponseRcon);
+        for (int i = 0; i < paires.length; i += 2) {
+            if (!paires[i + 1].equals(r.get(paires[i]))) {
+                throw new IllegalStateException(paires[i] + " = " + r.get(paires[i]) + " (attendu " + paires[i + 1] + ") dans "
+                        + sans(reponseRcon));
+            }
+        }
+    }
+
+    private static final String[] CLES_FIL = {"nDe", "filDe", "nonLusDe", "nVers", "filVers", "nonLusVers"};
+
+    private static void messages() {
+        pas("Messages : Usager écrit à Fondatrice (en ligne, son écran fermé) : rangé des deux côtés, barre d'action et son chez elle",
+                () -> reponse = rcon("e2etel msg fermer " + FONDATRICE) + " | " + rcon("e2etel msg envoyer " + USAGER + " " + FONDATRICE + " un"),
+                () -> ecoule() >= 0.5, () -> "", () -> {
+                    String r = reponse.split(" \\| ")[1];
+                    attendu(r, "issue", "DELIVERED", "texteOk", "true", "genresDe", "[OUTCOME;THREAD;LIST]", "genresVers", "[LIST]",
+                            "barreVers", "true", "sonVers", "true", "nDe", "1", "filDe", "[OUT.SENT]", "nonLusDe", "0", "nVers", "1",
+                            "filVers", "[IN.SENT]", "nonLusVers", "1");
+                    return "message 1 : " + sans(r);
+                });
+        pas("Messages : « Usager écrit… » arrive chez Fondatrice seulement si son écran est ouvert (écran fermé : rien)", () ->
+                reponse = rcon("e2etel msg ecrit " + USAGER + " " + FONDATRICE), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "signal", "false", "ecranVers", "false");
+                    return "ecran ferme : " + sans(reponse);
+                });
+        pas("Messages : Fondatrice ouvre sa conversation (écran déverrouillé) : le non lu repasse à 0, fil et liste lui reviennent", () ->
+                reponse = rcon("e2etel msg ouvrir " + FONDATRICE + " " + USAGER), () -> ecoule() >= 2.5, () -> "", () -> {
+                    attendu(reponse, "nonLusAvant", "1", "nonLusApres", "0", "genres", "[THREAD;LIST]");
+                    return "ouverte : " + sans(reponse);
+                });
+        pas("Messages : « Usager écrit… » arrive chez Fondatrice, écran ouvert (les deux secondes du frein sont passées)", () ->
+                reponse = rcon("e2etel msg ecrit " + USAGER + " " + FONDATRICE), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "signal", "true", "ecranVers", "true");
+                    return "ecran ouvert : " + sans(reponse);
+                });
+        pas("Messages : Fondatrice répond ; l'écran d'Usager est ouvert : ni barre d'action ni son, la liste à jour", () ->
+                reponse = rcon("e2etel msg envoyer " + FONDATRICE + " " + USAGER + " deux"), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "issue", "DELIVERED", "texteOk", "true", "genresVers", "[LIST]", "barreVers", "false", "sonVers",
+                            "false", "nDe", "2", "filDe", "[IN.SENT;OUT.SENT]", "nonLusDe", "0", "nVers", "2", "filVers",
+                            "[OUT.SENT;IN.SENT]", "nonLusVers", "1");
+                    return "reponse : " + sans(reponse);
+                });
+        pasD(30, "Messages : la source de Lagon est coupée (réserve vidée) : Lagon hors service", () ->
+                reponse = rcon("e2etel source " + xyz(sourceLagon()) + " false") + " | " + rcon("e2etel vider " + xyz(lagon())),
+                () -> ecoule() >= 1.0 && "0".equals(operateurLu(LAGON).get("enService")), () -> reponse + " ; " + antenneLue(lagon()),
+                () -> "source de Lagon coupee : " + antenneLue(lagon()));
+        pas("Messages : Usager écrit à Fondatrice, antenne de Lagon hors tension : « non distribué », rien chez elle", () ->
+                reponse = rcon("e2etel msg envoyer " + USAGER + " " + FONDATRICE + " trois"), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "issue", "UNDELIVERED", "texteOk", "true", "genresVers", "[]", "barreVers", "false", "nDe", "3",
+                            "filDe", "[OUT.SENT;IN.SENT;OUT.UNDELIVERED]", "nonLusDe", "1", "nVers", "2", "filVers", "[IN.SENT;OUT.SENT]",
+                            "nonLusVers", "0");
+                    if ("-".equals(lire(reponse).get("cle"))) {
+                        throw new IllegalStateException("aucune raison donnee : " + sans(reponse));
+                    }
+                    return "non distribue : " + sans(reponse);
+                });
+        pasD(30, "Messages : la source de Lagon est rétablie : Lagon de nouveau en service", () ->
+                reponse = rcon("e2etel source " + xyz(sourceLagon()) + " true"),
+                () -> ecoule() >= 1.0 && "1".equals(operateurLu(LAGON).get("enService")), () -> reponse + " ; " + antenneLue(lagon()),
+                () -> "Lagon retablie : " + antenneLue(lagon()));
+        pas("Messages : Usager renvoie le message non distribué : il part (même identifiant), Fondatrice le reçoit non lu", () ->
+                reponse = rcon("e2etel msg renvoyer " + USAGER + " " + FONDATRICE), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "issue", "DELIVERED", "memeId", "true", "nDe", "3", "filDe", "[OUT.SENT;IN.SENT;OUT.SENT]", "nVers", "3",
+                            "filVers", "[IN.SENT;OUT.SENT;IN.SENT]", "nonLusVers", "1");
+                    return "renvoye : " + sans(reponse);
+                });
+        pas("Messages : Fondatrice se déconnecte ; Usager lui écrit : le serveur garde le message pour elle", () ->
+                reponse = rcon("e2etel quitter " + FONDATRICE) + " | " + rcon("e2etel msg envoyer " + USAGER + " " + FONDATRICE + " quatre"),
+                () -> ecoule() >= 0.5, () -> "", () -> {
+                    String r = reponse.split(" \\| ")[1];
+                    attendu(reponse.split(" \\| ")[0], "nom", FONDATRICE);
+                    attendu(r, "issue", "DELIVERED", "genresVers", "hors_ligne", "nDe", "4", "nVers", "4", "nonLusVers", "2");
+                    return "hors ligne : " + sans(r);
+                });
+        pas("Messages : Fondatrice revient : son téléphone a gardé la conversation, deux messages non lus ; elle l'ouvre", () ->
+                reponse = rcon("e2etel entrer " + FONDATRICE + " " + xyz(p(52, 0, 6))) + " | " + rcon("e2etel msg fil " + FONDATRICE + " " + USAGER)
+                        + " | " + rcon("e2etel msg ouvrir " + FONDATRICE + " " + USAGER),
+                () -> ecoule() >= 1.0, () -> "", () -> {
+                    String[] r = reponse.split(" \\| ");
+                    attendu(r[1], "nDe", "4", "filDe", "[IN.SENT;OUT.SENT;IN.SENT;IN.SENT]", "nonLusDe", "2", "nVers", "4", "filVers",
+                            "[OUT.SENT;IN.SENT;OUT.SENT;OUT.SENT]");
+                    attendu(r[2], "nonLusAvant", "2", "nonLusApres", "0");
+                    return "revenue : " + sans(r[1]) + " ; ouverte : " + sans(r[2]);
+                });
+        pas("Messages : le canal du mod est au protocole 14 ; Forge refuse 10, 11, 12 et 13 et accepte 14 (réflexion, serveur dédié)", () ->
+                reponse = rcon("e2etel protocole"), () -> ecoule() >= 0.3, () -> "", () -> {
+                    attendu(reponse, "version", "14", "refuses", "[10:true;11:true;12:true;13:true;]", "accepte14", "true");
+                    return sans(reponse);
+                });
+        pas("Messages : l'état des deux fils relevé avant l'arrêt (sans texte)", () ->
+                reponse = rcon("e2etel msg fil " + USAGER + " " + FONDATRICE), () -> ecoule() >= 0.3, () -> "", () -> {
+                    attendu(reponse, "nDe", "4", "nonLusDe", "1", "nVers", "4", "nonLusVers", "0");
+                    VU.put("msgFil", sans(reponse).replace("MSG_FIL ", ""));
+                    return sans(reponse);
+                });
+    }
+
+    // ================================================================================================
     // Premier passage
     // ================================================================================================
 
@@ -1154,6 +1258,8 @@ final class E2eTelephone {
                 () -> ecoule() >= 1.0 && "1".equals(operateurLu(LAGON).get("enService")), () -> reponse + " ; " + antenneLue(lagon()),
                 () -> "Lagon retablie : " + sans(rcon("e2etel antenne " + xyz(lagon()))));
 
+        messages();
+
         // --- Le joueur sans droit.
         pas("Voisin (sans droit) tente d'ouvrir puis de casser l'antenne de Mairie : refusé", () ->
                 reponse = rcon("e2etel intrus " + VOISIN + " " + xyz(mairie())), () -> ecoule() >= 0.5, () -> "", () -> {
@@ -1193,6 +1299,7 @@ final class E2eTelephone {
             lignes.add("anonyme=" + idAnonyme);
             lignes.add("consommation=" + VU.get("conso"));
             lignes.add("usagerSim=" + u.get("sim"));
+            lignes.add("msgFil=" + VU.get("msgFil"));
             lignes.add("fondee=" + fondee);
             try {
                 Files.write(fichier(), lignes, StandardCharsets.UTF_8);
@@ -1269,6 +1376,18 @@ final class E2eTelephone {
             return "Usager : sim " + u.get("sim") + ", " + u.get("operateur") + ", " + u.get("barres") + " barres ; Voisin : copie "
                     + v.get("cartes") + ", glissee de nouveau : " + g.get("issue") + " / " + g.get("validite");
         });
+        pas("Relance : les messages ont survécu à l'arrêt : le fil d'Usager et son miroir chez Fondatrice (hors ligne) sont relus tels quels", () ->
+                reponse = rcon("e2etel msg miroir " + USAGER + " " + FONDATRICE), () -> ecoule() >= 0.5, () -> "", () -> {
+                    Map<String, String> avant = lire(lireFichier().get("msgFil"));
+                    Map<String, String> apres = lire(reponse);
+                    for (String cle : CLES_FIL) {
+                        if (!avant.get(cle).equals(apres.get(cle))) {
+                            throw new IllegalStateException(cle + " : " + apres.get(cle) + " (avant l'arret " + avant.get(cle) + ")");
+                        }
+                    }
+                    attendu(reponse, "conversations", "1");
+                    return "relu : " + sans(reponse) + " (avant l'arret : " + avant + ")";
+                });
         pas("Relance : un maire simulé tente « /operator remove Lagon » sans motif lisible : refusé", () ->
                 reponse = rcon("e2etel maire motifvide " + LAGON), () -> ecoule() >= 0.3, () -> "", () -> {
                     Map<String, String> r = lire(reponse);
@@ -1300,6 +1419,15 @@ final class E2eTelephone {
             }
             return "cartes de Lagon relues au registre : " + sans(rcon("e2etel cartesde " + f.get("idLagon")));
         });
+        pas("Relance : Usager écrit à Fondatrice dont l'opérateur est supprimé : non distribué, rien chez elle", () ->
+                reponse = rcon("e2etel msg envoyer " + USAGER + " " + FONDATRICE + " cinq"), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "issue", "UNDELIVERED", "texteOk", "true", "nDe", "5");
+                    Map<String, String> r = lire(reponse);
+                    if (!r.get("filDe").endsWith("OUT.UNDELIVERED]") || "-".equals(r.get("cle"))) {
+                        throw new IllegalStateException(sans(reponse));
+                    }
+                    return "operateur supprime : " + sans(reponse);
+                });
         pasD(20, "Relance : l'antenne de Lagon s'arrête (STOPPED), désinscrite, ticket rendu", () -> {},
                 () -> ecoule() >= 1.0 && "STOPPED".equals(antenneLue(lagon()).get("etat")), () -> antenneLue(lagon()).toString(), () -> {
                     Map<String, String> a = antenneLue(lagon());

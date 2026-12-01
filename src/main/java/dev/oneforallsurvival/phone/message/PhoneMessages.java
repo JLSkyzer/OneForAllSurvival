@@ -233,9 +233,18 @@ public final class PhoneMessages extends SavedData {
         if (thread.messages.size() == 1) {
             return delete(simId, number);
         }
-        // Les non lus sont les plus récents : un message retiré parmi eux en fait un de moins.
-        if (index >= thread.messages.size() - thread.unread) {
-            thread.unread--;
+        // Les non lus sont les derniers messages REÇUS (les siens ne comptent jamais) : seul un message reçu retiré parmi
+        // eux en fait un de moins. Retirer son propre message (le renvoi) ne lit aucun message reçu.
+        if (thread.messages.get(index).dir() == Message.Direction.IN) {
+            int recusDepuisLa = 0;
+            for (int i = index; i < thread.messages.size(); i++) {
+                if (thread.messages.get(i).dir() == Message.Direction.IN) {
+                    recusDepuisLa++;
+                }
+            }
+            if (recusDepuisLa <= thread.unread) {
+                thread.unread--;
+            }
         }
         thread.messages.remove(index);
         setDirty();
