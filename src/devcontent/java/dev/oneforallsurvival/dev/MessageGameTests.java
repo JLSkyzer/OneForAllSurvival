@@ -74,7 +74,8 @@ public final class MessageGameTests {
         ecoute = true;
         MessageService.addListener(new MessageListener() {
             @Override
-            public void delivered(UUID recipientPlayer, String fromNumber, Message message) {
+            public void delivered(UUID recipientPlayer, UUID phoneId, UUID simId, String fromNumber,
+                    Message message) {
                 int ouvert = 0;
                 PhoneOperators registre = PhoneOperators.get(serveur);
                 for (var antenne : registre.antennas()) {
@@ -84,7 +85,7 @@ public final class MessageGameTests {
             }
 
             @Override
-            public void typing(UUID recipientPlayer, String fromNumber) {
+            public void typing(UUID recipientPlayer, UUID phoneId, UUID simId, String fromNumber) {
                 SAISIES.add(new Saisie(recipientPlayer, fromNumber));
             }
         });

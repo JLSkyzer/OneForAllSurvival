@@ -70,6 +70,8 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.phone.call.PhoneCallStatePacket> etatsAppel = new ArrayList<>();
     /** Les listes « Partager mon numéro » reçues (retours d'essai du 27/11), décodées depuis les octets envoyés. */
     private final List<dev.oneforallsurvival.phone.call.PhoneSharePacket> partages = new ArrayList<>();
+    /** Les états de la messagerie reçus (lot T3, tâche 10), décodés depuis les octets réellement envoyés. */
+    private final List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> etatsMessage = new ArrayList<>();
     /** Les noms des sons joués au joueur (« minecraft:block.note_block.bell »…), dans l'ordre. */
     private final List<String> sonsNommes = new ArrayList<>();
     /** Ceux que l'entrée en jeu elle-même a envoyés, avant qu'on ne les oublie. */
@@ -296,6 +298,8 @@ public final class JoueurDeTest {
                     panneauxOperateur.add(dev.oneforallsurvival.phone.net.OperatorPanelPacket.decode(donnees).view());
                 } else if (discriminant == BenchNetwork.ID_PHONE_CALL_STATE) {
                     etatsAppel.add(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_MESSAGE_STATE) {
+                    etatsMessage.add(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_SHARE) {
                     partages.add(dev.oneforallsurvival.phone.call.PhoneSharePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_OPERATOR_NOTICE) {
@@ -322,6 +326,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.call.PhoneCallStatePacket> out = new ArrayList<>(etatsAppel);
         etatsAppel.clear();
+        return out;
+    }
+
+    /** Les états de la messagerie reçus depuis le dernier appel (décodés comme le client les lit), retirés. */
+    public List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> etatsMessageRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> out = new ArrayList<>(etatsMessage);
+        etatsMessage.clear();
         return out;
     }
 

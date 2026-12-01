@@ -489,7 +489,8 @@ class PhoneFallbackLayoutTest {
         PhoneFallbackLayout.Home home = PhoneFallbackLayout.home(zone, true, true);
         dedans(home.phone(), zone, "Téléphone");
         assertTrue(home.phone().y() + home.phone().height() < home.settings().y(), "Téléphone sur Réglages");
-        assertTrue(home.antenna().y() + home.antenna().height() < home.phone().y(), "Antenne sur Téléphone");
+        assertTrue(home.messages().y() + home.messages().height() < home.phone().y(), "Messages sur Téléphone");
+        assertTrue(home.antenna().y() + home.antenna().height() < home.messages().y(), "Antenne sur Messages");
         // L'heure en grand, le propriétaire et un message de deux lignes (drawHome) restent au-dessus des boutons.
         float big = Math.max(1f, Math.min(3f, zone.width() / 45f));
         int texte = zone.y() + 10 + Math.round(LH * big) + 6 + LH + 4 + 2 * (LH + 1);

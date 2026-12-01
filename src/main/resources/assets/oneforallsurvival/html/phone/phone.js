@@ -51,6 +51,14 @@
 //   numéro d'entité d'une ligne reçue). Java -> page : phone.share({rows: [{id, name}], message}) : les personnes à
 //   proximité telles que le serveur les liste (les plus proches d'abord) et le mot du dernier envoi (texte traduit ou
 //   ""). Boîtes de layout : contact-share, share-close, share-<id>.
+//   Lot T3, tâche 10 (Messages) : page -> Java : {"a":"msgList"} (la liste) ; {"a":"msgOpen"|"msgDelete"|"msgTyping",
+//   "number":"<10 chiffres>"} (ouvrir marque lu) ; {"a":"msgSend","number":"…","text":"…"} (1 à 280 caractères) ;
+//   {"a":"msgResend","number":"…","id":"<uuid du message non distribué>"}. Java -> page : phone.messages(objet) avec
+//   objet.kind : "LIST" {chats: [{number, name, preview, at, out, undelivered, unread}]}, "THREAD" {number, name, lines:
+//   [{id, out, text, at, undelivered}]}, "OUTCOME" {number, outcome: "DELIVERED"|"UNDELIVERED"|"BAD_NUMBER"|"SELF"|
+//   "EMPTY"|"TOO_FAST"|"FULL", message (texte du serveur, déjà traduit)}, "TYPING" {number, name}. Boîtes de layout :
+//   app-messages, msg-close, msg-add, msg-chat-<n>, mt-back, mt-delete, mt-input, mt-send, mt-resend-<n>, nform-cancel,
+//   nform-ok, nform-number, nform-contact-<n>. Champ de saisie : textFocus "text" (le fil), "digits" (le numéro).
 // Le serveur fait foi : la page ne juge aucun code, elle les transmet. Tout texte venu de la vue passe par textContent.
 // Un téléphone neuf (lock SETUP) montre l'assistant de première configuration : Bonjour, Configuration rapide, Fond
 // d'écran, le code (écran #lock), puis Tout est prêt. Rien n'est configuré avant l'envoi du code : fermer avant laisse
@@ -539,7 +547,8 @@
   function paintChrome() {
     var light = (state.screen === 'settings' || phoneEl.classList.contains('sheet-open')
       || phoneEl.classList.contains('sim-open') || phoneEl.classList.contains('ant-open')
-      || phoneEl.classList.contains('tel-open')) && !phoneEl.classList.contains('call-open');
+      || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open'))
+      && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
     phoneEl.classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
   }
@@ -562,6 +571,9 @@
     }
     if (screen !== 'home' && tel.open) {
       closeTel();
+    }
+    if (screen !== 'home' && msgs.open) {
+      closeMsg();
     }
     if (screen !== 'settings' && state.simOpen) {
       state.simOpen = false;
@@ -1046,6 +1058,9 @@
       phoneEl.classList.remove('sheet-open', 'alert-open', 'sim-open');
       closeAntenna(false);
       closeTel();
+      closeMsg();
+      msgs.requested = false;
+      msgs.loaded = false;
       stopEnding();
       call.view = null;
       call.shown = false;
@@ -1093,6 +1108,15 @@
     }
 
     handleLast(v);
+    // La liste des conversations (la pastille de l'icône) : une demande par session déverrouillée.
+    if (v.lock === 'UNLOCKED') {
+      if (!msgs.requested) {
+        msgs.requested = true;
+        send({ a: 'msgList' });
+      }
+    } else {
+      msgs.requested = false;
+    }
     paintCall(); // le verrou change ce que l'écran d'appel permet (silence, haut-parleur)
 
     if (state.screen === 'lock' || state.screen === 'setup') {
@@ -2370,6 +2394,10 @@
       paintTel();
       scheduleLayout(150);
     }
+    if (msgs.newOpen) {
+      paintNForm();
+      scheduleLayout(150);
+    }
   }
 
   function openTel() {
@@ -2757,6 +2785,575 @@
     }
   }
 
+  // ------------------------------------------------------------------------------------------- Application Messages (T3, tâche 10)
+
+  // Java appelle window.phone.messages(objet) à chaque état de la messagerie : la liste des conversations (LIST), le fil
+  // ouvert (THREAD), l'issue d'un envoi (OUTCOME) et « X écrit… » (TYPING), écran ouvert ou non (la liste y arrive aussi
+  // à la livraison d'un message). La page n'a aucune règle : elle montre ce qu'elle reçoit et envoie des gestes que Java
+  // relit puis que le serveur rejoue. Seules bornes écrites ici : les limites du serveur (280 caractères), pour ne pas
+  // proposer ce qu'il refuserait. Tout texte vient de textContent ; aucun message ni numéro n'est écrit dans un journal.
+  var MSG_MAX = 280; // MessageRules.MAX_TEXT
+  var MSG_CHATS = 50; // MessageRules.MAX_CONVERSATIONS
+  var MSG_LINES = 200; // MessageRules.MAX_MESSAGES
+  var NUMBER_RE = /^06[0-9]{8}$/; // un numéro de carte : dix chiffres, « 06 » devant (SimNumbers.parse)
+  var UUID_RE_ANY = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+  var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL'];
+  var MSG_TYPING_SHOW_MS = 3500; // « écrit… » reste ce temps après le dernier signal (le serveur en relaie un toutes les 2 s)
+  var MSG_TYPING_SEND_MS = 2000;
+  var MSG_SEND_GAP_MS = 400; // deux envois plus proches ne partent pas (touche maintenue, double toucher)
+  var MSG_GAP_LABEL_MS = 3600000; // une heure d'écart : une étiquette de temps dans le fil
+  var MSG_TEXTS = { BAD_NUMBER: 'Numéro invalide', EMPTY: 'Message vide' };
+
+  var msgs = {
+    open: false,
+    loaded: false, // une liste est arrivée
+    chats: [],
+    unread: {}, // numéro -> non lus de la dernière liste
+    thread: null, // { number, name, lines, loaded } : le fil ouvert
+    newOpen: false, // la feuille « Nouveau message »
+    requested: false, // la liste a été demandée à cette session déverrouillée
+    typingUntil: 0,
+    typingSent: 0,
+    sentAt: 0,
+    gesture: '' // 'send' | 'resend' : le dernier geste d'envoi (seul un envoi vide le champ)
+  };
+
+  function cleanChats(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < MSG_CHATS; i++) {
+      var c = list[i];
+      if (c && typeof c === 'object' && typeof c.number === 'string' && NUMBER_RE.test(c.number)) {
+        out.push({
+          number: c.number,
+          name: text(c.name, MAX_TEXT),
+          preview: text(c.preview, 80),
+          at: finite(c.at) ? Math.max(0, c.at) : 0,
+          out: c.out === true,
+          undelivered: c.undelivered === true,
+          unread: num(c.unread, 0, MSG_LINES, 0)
+        });
+      }
+    }
+    return out;
+  }
+
+  function cleanLines(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = Math.max(0, list.length - MSG_LINES); i < list.length; i++) {
+      var l = list[i];
+      if (l && typeof l === 'object' && typeof l.id === 'string' && UUID_RE_ANY.test(l.id) && typeof l.text === 'string') {
+        out.push({
+          id: l.id,
+          out: l.out === true,
+          text: text(l.text, MSG_MAX),
+          at: finite(l.at) ? Math.max(0, l.at) : 0,
+          undelivered: l.undelivered === true
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Le nom d'un numéro : le carnet reçu, puis celui d'une conversation (le serveur le met à jour avec la liste). */
+  function msgNameOf(number) {
+    var n = nameOf(number);
+    if (n) {
+      return n;
+    }
+    for (var i = 0; i < msgs.chats.length; i++) {
+      if (msgs.chats[i].number === number) {
+        return msgs.chats[i].name;
+      }
+    }
+    return '';
+  }
+
+  function chatOf(number) {
+    for (var i = 0; i < msgs.chats.length; i++) {
+      if (msgs.chats[i].number === number) {
+        return msgs.chats[i];
+      }
+    }
+    return null;
+  }
+
+  function paintBadge(total) {
+    var b = $('msg-badge');
+    b.textContent = total > 99 ? '99+' : String(total);
+    b.classList.toggle('gone', total <= 0);
+  }
+
+  /** Java appelle window.phone.messages(objet) : voir l'en-tête de cette section. */
+  function onMessages(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return;
+    }
+    var i;
+    if (raw.kind === 'LIST') {
+      var chats = cleanChats(raw.chats);
+      var before = msgs.unread;
+      var known = msgs.loaded;
+      var next = {};
+      var total = 0;
+      var fresh = null;
+      for (i = 0; i < chats.length; i++) {
+        var c = chats[i];
+        next[c.number] = c.unread;
+        total += c.unread;
+        var viewing = msgs.thread !== null && msgs.thread.number === c.number;
+        if (fresh === null && c.unread > (before[c.number] || 0) && !viewing) {
+          fresh = c;
+        }
+      }
+      msgs.chats = chats;
+      msgs.unread = next;
+      msgs.loaded = true;
+      paintBadge(total);
+      if (msgs.open && !msgs.thread) {
+        paintMsgList();
+      }
+      if (msgs.thread) {
+        var open = chatOf(msgs.thread.number);
+        if (open && open.unread > 0) {
+          send({ a: 'msgOpen', number: msgs.thread.number }); // le fil est sous les yeux : il est lu
+        }
+      }
+      if (fresh !== null && known && state.view && state.view.lock === 'UNLOCKED') {
+        toast('Message de ' + (fresh.name || formatNumber(fresh.number)));
+      }
+      scheduleLayout(150);
+    } else if (raw.kind === 'THREAD') {
+      var number = typeof raw.number === 'string' ? raw.number : '';
+      if (msgs.thread && msgs.thread.number === number) {
+        var lines = cleanLines(raw.lines);
+        var seen = msgs.thread.lines.length;
+        if (lines.length > seen && !lines[lines.length - 1].out) {
+          msgs.typingUntil = 0; // l'autre vient d'écrire : « écrit… » s'efface devant son message
+        }
+        msgs.thread.name = text(raw.name, MAX_TEXT);
+        msgs.thread.lines = lines;
+        msgs.thread.loaded = true;
+        paintThread(false);
+        scheduleLayout(150);
+      }
+    } else if (raw.kind === 'OUTCOME') {
+      onOutcome(raw);
+    } else if (raw.kind === 'TYPING') {
+      if (msgs.thread && msgs.thread.number === raw.number) {
+        msgs.typingUntil = performance.now() + MSG_TYPING_SHOW_MS;
+        paintTyping();
+      }
+    }
+  }
+
+  /** L'issue d'un envoi : rangé (distribué ou non), le champ se vide ; refusé, le texte reste et le serveur dit pourquoi. */
+  function onOutcome(raw) {
+    var outcome = MSG_OUTCOMES.indexOf(raw.outcome) >= 0 ? raw.outcome : '';
+    var message = text(raw.message, 200);
+    var stored = outcome === 'DELIVERED' || outcome === 'UNDELIVERED';
+    if (stored && msgs.gesture === 'send' && msgs.thread && msgs.thread.number === raw.number) {
+      $('mt-input').value = '';
+      paintCompose();
+    }
+    if (message) {
+      toast(message);
+    } else if (outcome && !stored) {
+      toast(MSG_TEXTS[outcome] || 'Message non envoyé');
+    }
+  }
+
+  /** L'heure d'un message, à l'heure locale du serveur : « 14:05 », ou « Hier 14:05 », « Lundi 14:05 », « 03/12 14:05 ». */
+  function threadWhen(at) {
+    if (!at || !state.view) {
+      return '';
+    }
+    var d = new Date(at + state.view.zoneOffsetSeconds * 1000);
+    var hm = two(d.getUTCHours()) + ':' + two(d.getUTCMinutes());
+    var day = recentWhen(at);
+    return day === hm ? hm : day + ' ' + hm;
+  }
+
+  function paintMsgList() {
+    phoneEl.classList.toggle('msg-waiting', !msgs.loaded);
+    var box = $('msg-list');
+    clearBox(box);
+    if (msgs.chats.length === 0) {
+      box.appendChild(emptyRow('Aucune conversation'));
+    }
+    for (var i = 0; i < msgs.chats.length; i++) {
+      var c = msgs.chats[i];
+      var sub = (c.undelivered ? 'Non distribué · ' : c.out ? 'Vous : ' : '') + c.preview.replace(/\s+/g, ' ');
+      var row = telRow('msg-chat-' + i, c.name || formatNumber(c.number), sub);
+      row.classList.add('msg-row');
+      row.classList.toggle('unread', c.unread > 0);
+      row.classList.toggle('bad', c.undelivered);
+      row.insertBefore(el('span', 'msg-dot'), row.firstChild);
+      row.appendChild(el('span', 'tel-when', recentWhen(c.at)));
+      if (c.unread > 0) {
+        row.appendChild(el('span', 'msg-count', c.unread > 99 ? '99+' : String(c.unread)));
+      }
+      row.setAttribute('data-open', c.number);
+      box.appendChild(row);
+    }
+  }
+
+  function paintThread(stick) {
+    var t = msgs.thread;
+    if (!t) {
+      return;
+    }
+    var shownName = t.name || msgNameOf(t.number);
+    $('mt-title').textContent = shownName ? shownName + ' · ' + formatNumber(t.number) : formatNumber(t.number);
+    paintAvatar($('mt-avatar'), shownName);
+    var sc = $('mt-scroll');
+    var near = stick || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 60;
+    var box = $('mt-bubbles');
+    clearBox(box);
+    if (t.loaded && t.lines.length === 0) {
+      box.appendChild(el('div', 'mt-empty', 'Aucun message'));
+    }
+    var last = 0;
+    for (var i = 0; i < t.lines.length; i++) {
+      var l = t.lines[i];
+      if (i === 0 || l.at - last > MSG_GAP_LABEL_MS) {
+        box.appendChild(el('div', 'mt-when', threadWhen(l.at)));
+      }
+      last = l.at;
+      var b = el('div', 'bubble ' + (l.out ? 'out' : 'in') + (l.undelivered ? ' bad' : ''), l.text);
+      b.id = 'bubble-' + i;
+      box.appendChild(b);
+      if (l.undelivered) {
+        var u = el('div', 'mt-undelivered');
+        u.appendChild(el('span', 'mt-undelivered-text', 'Non distribué'));
+        var again = el('span', 'mt-resend', 'Renvoyer');
+        again.id = 'mt-resend-' + i;
+        again.setAttribute('data-resend', l.id);
+        u.appendChild(again);
+        box.appendChild(u);
+      }
+    }
+    paintCompose();
+    paintTyping();
+    if (near) {
+      sc.scrollTop = sc.scrollHeight;
+    }
+  }
+
+  /** Le bouton d'envoi s'éteint quand il n'y a rien à envoyer. */
+  function paintCompose() {
+    $('mt-send').classList.toggle('off', $('mt-input').value.trim() === '');
+  }
+
+  function paintTyping() {
+    var on = msgs.thread !== null && performance.now() < msgs.typingUntil;
+    var sc = $('mt-scroll');
+    var near = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 60;
+    $('mt-typing').classList.toggle('show', on);
+    if (on && near) {
+      sc.scrollTop = sc.scrollHeight;
+    }
+  }
+
+  function tickMsg() {
+    if (msgs.typingUntil && performance.now() >= msgs.typingUntil) {
+      msgs.typingUntil = 0;
+      paintTyping();
+    }
+  }
+
+  function openMsg() {
+    if (state.screen !== 'home' || msgs.open || tel.open || ant.open || !state.view || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var icon = $('app-messages').querySelector('.app-icon').getBoundingClientRect();
+    var box = phoneEl.getBoundingClientRect();
+    $('msg').style.transformOrigin =
+      Math.round(icon.left - box.left + icon.width / 2) + 'px ' + Math.round(icon.top - box.top + icon.height / 2) + 'px';
+    msgs.open = true;
+    $('msg-scroll').scrollTop = 0;
+    paintMsgList();
+    phoneEl.classList.add('msg-open');
+    paintChrome();
+    send({ a: 'msgList' });
+    scheduleLayout();
+  }
+
+  function closeMsg() {
+    if (!msgs.open) {
+      return;
+    }
+    closeNForm();
+    closeThread();
+    msgs.open = false;
+    phoneEl.classList.remove('msg-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function openThread(number, name) {
+    if (!NUMBER_RE.test(number)) {
+      return;
+    }
+    msgs.thread = { number: number, name: name || '', lines: [], loaded: false };
+    msgs.typingUntil = 0;
+    msgs.typingSent = 0;
+    msgs.gesture = '';
+    $('mt-input').value = '';
+    $('mt-scroll').scrollTop = 0;
+    paintThread(true);
+    phoneEl.classList.add('msg-thread-open');
+    send({ a: 'msgOpen', number: number });
+    scheduleLayout();
+  }
+
+  function closeThread() {
+    if (!msgs.thread) {
+      return;
+    }
+    msgs.thread = null;
+    msgs.typingUntil = 0;
+    var focused = document.activeElement;
+    if (focused && focused.blur) {
+      focused.blur();
+    }
+    $('mt-input').value = '';
+    phoneEl.classList.remove('msg-thread-open');
+    paintMsgList();
+    scheduleLayout();
+  }
+
+  /** « Envoyer » : le texte part tel quel (borné à 280 par le champ) ; le champ ne se vide qu'à l'issue du serveur. */
+  function sendMsg() {
+    var t = msgs.thread;
+    if (!t) {
+      return;
+    }
+    var value = $('mt-input').value;
+    var now = performance.now();
+    if (value.trim() === '' || value.length > MSG_MAX || now - msgs.sentAt < MSG_SEND_GAP_MS) {
+      return;
+    }
+    msgs.sentAt = now;
+    msgs.gesture = 'send';
+    send({ a: 'msgSend', number: t.number, text: value });
+  }
+
+  function resendMsg(id) {
+    var t = msgs.thread;
+    if (!t || !UUID_RE_ANY.test(id)) {
+      return;
+    }
+    msgs.gesture = 'resend';
+    send({ a: 'msgResend', number: t.number, id: id });
+  }
+
+  /** Une saisie : le bouton se met à jour, et le serveur apprend (au plus toutes les 2 s) que l'on écrit. */
+  function onMsgInput() {
+    paintCompose();
+    var t = msgs.thread;
+    var now = performance.now();
+    if (t && $('mt-input').value !== '' && (msgs.typingSent === 0 || now - msgs.typingSent >= MSG_TYPING_SEND_MS)) {
+      msgs.typingSent = now;
+      send({ a: 'msgTyping', number: t.number });
+    }
+  }
+
+  function deleteThread() {
+    var t = msgs.thread;
+    if (!t) {
+      return;
+    }
+    var shownName = t.name || msgNameOf(t.number) || formatNumber(t.number);
+    showAlert('Supprimer la conversation ?', 'La conversation avec ' + shownName + ' sera effacée de cette carte SIM.',
+      [{ label: 'Annuler', strong: false, run: null },
+        { label: 'Supprimer', danger: true, run: function () {
+          send({ a: 'msgDelete', number: t.number });
+          closeThread();
+        } }]);
+  }
+
+  // La feuille « Nouveau message » : un numéro, ou un contact du carnet.
+
+  function openNForm() {
+    if (!msgs.open || msgs.newOpen) {
+      return;
+    }
+    msgs.newOpen = true;
+    $('nform-number').value = '';
+    $('nform-scroll').scrollTop = 0;
+    paintNForm();
+    phoneEl.classList.add('nform-open');
+    send({ a: 'phoneApp' }); // le carnet (phone.directory) : les contacts à choisir
+    scheduleLayout();
+  }
+
+  function closeNForm() {
+    if (!msgs.newOpen) {
+      return;
+    }
+    msgs.newOpen = false;
+    var focused = document.activeElement;
+    if (focused && focused.blur) {
+      focused.blur();
+    }
+    phoneEl.classList.remove('nform-open');
+    scheduleLayout();
+  }
+
+  function paintNForm() {
+    var box = $('nform-contacts');
+    clearBox(box);
+    $('nform-head').classList.toggle('gone', tel.contacts.length === 0);
+    for (var i = 0; i < tel.contacts.length; i++) {
+      var c = tel.contacts[i];
+      if (!NUMBER_RE.test(c.number)) {
+        continue;
+      }
+      var row = telRow('nform-contact-' + i, c.name || formatNumber(c.number), formatNumber(c.number));
+      row.setAttribute('data-new', c.number);
+      box.appendChild(row);
+    }
+  }
+
+  /** « Écrire » : le numéro saisi (sans espaces) ouvre son fil ; le serveur juge s'il part. */
+  function writeToNumber() {
+    var number = $('nform-number').value.replace(/\s+/g, '');
+    if (!NUMBER_RE.test(number)) {
+      toast(MSG_TEXTS.BAD_NUMBER);
+      return;
+    }
+    closeNForm();
+    openThread(number, msgNameOf(number));
+  }
+
+  function msgTap(t) {
+    if (msgs.newOpen) {
+      if (t.closest('#nform-cancel')) {
+        closeNForm();
+      } else if (t.closest('#nform-ok')) {
+        writeToNumber();
+      } else {
+        var pick = t.closest('[data-new]');
+        if (pick) {
+          var n = pick.getAttribute('data-new');
+          closeNForm();
+          openThread(n, msgNameOf(n));
+        } else if (!t.closest('input')) {
+          var f = document.activeElement;
+          if (f && f.tagName === 'INPUT' && f.blur) {
+            f.blur();
+          }
+        }
+      }
+      return;
+    }
+    if (t.closest('#home-bar')) {
+      closeMsg();
+      return;
+    }
+    if (msgs.thread) {
+      if (t.closest('#mt-back')) {
+        closeThread();
+      } else if (t.closest('#mt-delete')) {
+        deleteThread();
+      } else if (t.closest('#mt-send')) {
+        sendMsg();
+      } else {
+        var again = t.closest('[data-resend]');
+        if (again) {
+          resendMsg(again.getAttribute('data-resend'));
+        } else if (!t.closest('input')) {
+          var focused = document.activeElement;
+          if (focused && focused.tagName === 'INPUT' && focused.blur) {
+            focused.blur();
+          }
+        }
+      }
+      return;
+    }
+    if (t.closest('#msg-close')) {
+      closeMsg();
+    } else if (t.closest('#msg-add')) {
+      openNForm();
+    } else {
+      var row = t.closest('[data-open]');
+      if (row) {
+        var number = row.getAttribute('data-open');
+        openThread(number, msgNameOf(number));
+      }
+    }
+  }
+
+  /**
+   * Les touches quand la messagerie a la main : Entrée envoie (depuis le champ du fil) ou ouvre le fil du numéro saisi
+   * (depuis la feuille). Une touche maintenue (repeat) ne renvoie pas.
+   */
+  function msgKey(e) {
+    if (!msgs.open || call.shown || phoneEl.classList.contains('alert-open')) {
+      return false;
+    }
+    var c = e.keyCode || e.which || 0;
+    var enter = e.key === 'Enter' || c === 13;
+    if (!enter) {
+      return false;
+    }
+    if (msgs.newOpen) {
+      e.preventDefault();
+      if (!e.repeat) {
+        writeToNumber();
+      }
+      return true;
+    }
+    if (msgs.thread) {
+      e.preventDefault();
+      if (!e.repeat) {
+        sendMsg();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function msgRects(add) {
+    if (msgs.newOpen) {
+      add('nform-cancel');
+      add('nform-ok');
+      add('nform-number');
+      var ns = $('nform-scroll').getBoundingClientRect();
+      var nclip = { left: ns.left, top: ns.top, right: ns.right, bottom: ns.bottom };
+      var picks = $('nform-contacts').querySelectorAll('[id^="nform-contact-"]');
+      for (var p = 0; p < picks.length; p++) {
+        add(picks[p].id, nclip);
+      }
+      return;
+    }
+    if (msgs.thread) {
+      add('mt-back');
+      add('mt-delete');
+      add('mt-input');
+      add('mt-send');
+      var ts = $('mt-scroll').getBoundingClientRect();
+      var tclip = { left: ts.left, top: ts.top, right: ts.right, bottom: ts.bottom };
+      var agains = $('mt-bubbles').querySelectorAll('[id^="mt-resend-"]');
+      for (var a = 0; a < agains.length; a++) {
+        add(agains[a].id, tclip);
+      }
+      add('home-bar');
+      return;
+    }
+    add('msg-close');
+    add('msg-add');
+    var sc = $('msg-scroll').getBoundingClientRect();
+    var clip = { left: sc.left, top: sc.top, right: sc.right, bottom: sc.bottom };
+    var rows = $('msg-list').querySelectorAll('[id^="msg-chat-"]');
+    for (var i = 0; i < rows.length; i++) {
+      add(rows[i].id, clip);
+    }
+    add('home-bar');
+  }
+
   // ------------------------------------------------------------------------------------------- Mise en page envoyée
 
   var layoutTimer = null;
@@ -2822,6 +3419,10 @@
     if (islandCall()) {
       add('island');
     }
+    if (msgs.open) {
+      msgRects(add);
+      return rects;
+    }
     if (tel.open && share.open) {
       shareRects(add);
       return rects;
@@ -2886,6 +3487,7 @@
       }
     } else if (state.screen === 'home') {
       add('app-phone');
+      add('app-messages');
       add('app-settings');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
@@ -2953,6 +3555,10 @@
     if (wizardTap(t)) {
       return;
     }
+    if (msgs.open) {
+      msgTap(t);
+      return;
+    }
     if (tel.open) {
       telTap(t);
       return;
@@ -2985,6 +3591,10 @@
     }
     if (t.closest('#app-phone')) {
       openTel();
+      return;
+    }
+    if (t.closest('#app-messages')) {
+      openMsg();
       return;
     }
     if (t.closest('#app-antenna')) {
@@ -3152,7 +3762,7 @@
   }
 
   function onKey(e) {
-    if (antennaKey(e) || telKey(e)) {
+    if (antennaKey(e) || telKey(e) || msgKey(e)) {
       return;
     }
     var k = keyOf(e);
@@ -3976,7 +4586,7 @@
   // ------------------------------------------------------------------------------------------- Démarrage
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
-    key: gameKey, share: onShare };
+    key: gameKey, share: onShare, messages: onMessages };
 
   function start() {
     $('pad').classList.add('pad-park');
@@ -3994,6 +4604,11 @@
     setInterval(tickCall, 250);
     $('tel-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('share-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('msg-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('mt-input').addEventListener('input', onMsgInput);
+    setInterval(tickMsg, 500);
     if (mockMode && window.oneforall) {
       startMock();
     }

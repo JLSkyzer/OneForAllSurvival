@@ -10,6 +10,10 @@ import dev.oneforallsurvival.phone.PhoneStatePacket.Lock;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Result;
 import dev.oneforallsurvival.phone.PhoneWallpapers;
 import dev.oneforallsurvival.phone.call.PhoneCallActionPacket;
+import dev.oneforallsurvival.phone.message.MessageRules;
+import dev.oneforallsurvival.phone.message.MessageService;
+import dev.oneforallsurvival.phone.message.PhoneMessageActionPacket;
+import dev.oneforallsurvival.phone.message.PhoneMessageStatePacket;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import java.util.ArrayList;
 import java.time.Instant;
@@ -20,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -54,10 +59,16 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private static final int SOFT = 0xFFD8DCE4;
     private static final int RED = 0xFFFF6B6B;
 
-    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS }
+    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS, MESSAGES, THREAD, NEWMSG }
 
     /** Les chiffres au plus du clavier de l'appli « Téléphone » (comme {@code DIAL_MAX} de la page). */
     static final int DIAL_MAX = 15;
+    /** Un mot de la messagerie (issue d'un envoi) reste lisible ce temps (ms). */
+    static final long NOTE_MS = 4000L;
+    /** « X écrit… » reste ce temps après le dernier signal (ms) ; le serveur en relaie un toutes les deux secondes. */
+    static final long TYPING_MS = 3500L;
+    /** Au plus un signal « j'écris » toutes les 2 s (ms), comme le frein du serveur. */
+    static final long TYPING_EVERY_MS = 2000L;
 
     private PhoneStatePacket state;
     /** Le dernier état d'appel reçu (lot T3). */
@@ -93,6 +104,35 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private boolean requestsOpen;
     private int simScroll;
     @Nullable private PhoneFallbackLayout.SimSheet simLayout;
+    // --- Messages (lot T3, tâche 10) ---------------------------------------------------------------------------------
+    /** Les conversations reçues du serveur (la plus récente d'abord) ; le total des non lus fait la pastille de l'accueil. */
+    private List<PhoneMessageStatePacket.Chat> chats = PhoneClient.lastMessages()
+            .map(PhoneMessageStatePacket::chats).orElse(List.of());
+    /** La conversation ouverte : son numéro (dix chiffres), son nom du carnet, ses messages, ses bulles mises à la ligne. */
+    private String threadNumber = "";
+    private String threadName = "";
+    private List<PhoneMessageStatePacket.Line> threadLines = List.of();
+    private List<PhoneFallbackMessages.Bubble> bubbles = List.of();
+    /** Le texte en cours de saisie (gardé d'une reconstruction à l'autre) ; jamais écrit ailleurs qu'à l'écran. */
+    private String msgInput = "";
+    private int msgListScroll;
+    /** Le défilement du fil : 0 montre les messages les plus récents. */
+    private int threadScroll;
+    @Nullable private PhoneFallbackLayout.SimSheet msgLayout;
+    @Nullable private PhoneFallbackLayout.ThreadScreen threadLayout;
+    private Component msgNote = Component.empty();
+    private boolean msgNoteAlert;
+    private long msgNoteUntil;
+    private String typingName = "";
+    private long typingUntil;
+    private long typingSentAt;
+    private boolean deleteArmed;
+    private EditBox inputBox;
+    private EditBox numberBox;
+    /** Le champ de saisie avait la main avant la reconstruction : il la garde. */
+    private boolean inputFocused;
+    /** Le numéro en cours de saisie de « Nouvelle conversation ». */
+    private String newNumber = "";
     /** L'appli « Antenne » (panneau Minecraft) passe par-dessus : la session du téléphone reste ouverte. */
     private boolean toAntenna;
 
@@ -102,6 +142,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         this.page = state.lock() == Lock.UNLOCKED ? Page.HOME : Page.CODE;
         this.setupWallpaper = shownWallpaper(state.wallpaper());
         noteLockout();
+        if (state.lock() == Lock.UNLOCKED) {
+            sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
+        }
         // Face ID se joue à l'ouverture : l'issue arrive avec l'OPEN (déverrouillé par le visage, ou visage couvert).
         result(state);
     }
@@ -131,6 +174,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             simScroll = 0;
             message = Component.empty();
             page = next.lock() == Lock.UNLOCKED ? Page.HOME : Page.CODE;
+            if (next.lock() == Lock.UNLOCKED) {
+                sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
+            }
             if (next.lock() == Lock.SETUP) {
                 setupWallpaper = shownWallpaper(next.wallpaper());
             }
@@ -160,6 +206,59 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             messageFromCall = true;
         }
         rebuild();
+    }
+
+    /**
+     * Lot T3, tâche 10 : un état de la messagerie. La liste met à jour l'accueil et la liste des conversations (et
+     * ouvre le fil affiché s'il a reçu un message : il le marque lu) ; le fil ouvert remplace le fil montré ; l'issue d'un
+     * envoi s'écrit comme un mot (le champ se vide quand le message est rangé) ; « X écrit… » dure quelques secondes.
+     */
+    @Override
+    public void showMessage(PhoneMessageStatePacket next) {
+        switch (next.kind()) {
+            case LIST -> {
+                chats = next.chats();
+                if (page == Page.THREAD) {
+                    PhoneMessageStatePacket.Chat open = chatOf(threadNumber);
+                    if (open != null && open.unread() > 0) {
+                        sendMessage(PhoneMessageActionPacket.Action.OPEN, threadNumber, "");
+                    }
+                }
+                if (page == Page.HOME || page == Page.MESSAGES) {
+                    rebuild();
+                }
+            }
+            case THREAD -> {
+                if (page == Page.THREAD && next.number().equals(threadNumber)) {
+                    List<PhoneMessageStatePacket.Line> lines = next.lines();
+                    if (lines.size() > threadLines.size() && !lines.get(lines.size() - 1).out()) {
+                        typingUntil = 0L; // l'autre vient d'écrire : « écrit… » s'efface devant son message
+                    }
+                    threadName = next.name();
+                    threadLines = lines;
+                    rebuild();
+                }
+            }
+            case OUTCOME -> {
+                boolean stored = next.outcome() == MessageService.Outcome.DELIVERED
+                        || next.outcome() == MessageService.Outcome.UNDELIVERED;
+                msgNote = next.message();
+                msgNoteAlert = next.outcome() != MessageService.Outcome.DELIVERED;
+                msgNoteUntil = Util.getMillis() + NOTE_MS;
+                if (stored && page == Page.THREAD && next.number().equals(threadNumber)) {
+                    msgInput = "";
+                    if (inputBox != null) {
+                        inputBox.setValue("");
+                    }
+                }
+            }
+            case TYPING -> {
+                if (page == Page.THREAD && next.number().equals(threadNumber)) {
+                    typingName = PhoneFallbackMessages.title(next.name(), next.number());
+                    typingUntil = Util.getMillis() + TYPING_MS;
+                }
+            }
+        }
     }
 
     /** Le dernier état d'appel reçu par cet écran (nul avant le premier). */
@@ -243,9 +342,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         String keptConfirm = confirmBox == null ? "" : confirmBox.getValue();
         clearWidgets();
         named.clear();
+        inputFocused = inputBox != null && inputBox.isFocused();
         oldBox = newBox = confirmBox = null;
+        inputBox = numberBox = null;
         settingsLayout = null;
         simLayout = null;
+        msgLayout = null;
+        threadLayout = null;
         lockedOutShown = false;
         shownCall = calls.mode(Util.getMillis());
         if (shownCall != PhoneFallbackCall.Mode.NONE) {
@@ -259,6 +362,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case SIM -> buildSim();
             case DIAL -> buildDial();
             case SOS -> buildSos();
+            case MESSAGES -> buildMessages();
+            case THREAD -> buildThread();
+            case NEWMSG -> buildNewMessage();
         }
     }
 
@@ -439,6 +545,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             message = Component.empty();
             rebuild();
         }, null));
+        int unread = chats.stream().mapToInt(PhoneMessageStatePacket.Chat::unread).sum();
+        add("app-messages", new FitButton(home.messages(), unread > 0
+                ? Component.translatable(KEY + "messages.app_unread", unread)
+                : Component.translatable(KEY + "messages.app"), b -> {
+                    page = Page.MESSAGES;
+                    msgListScroll = 0;
+                    message = Component.empty();
+                    msgNote = Component.empty();
+                    sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
+                    rebuild();
+                }, null));
         if (home.antenna() != null) {
             // L'appli « Antenne » : le geste part ; la vue du serveur ouvre le panneau Minecraft par-dessus (tâche 10).
             // Grisée, elle part quand même : le serveur répond par son refus (tâche 13b).
@@ -447,6 +564,173 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             antenna.dimmed = home.antennaDimmed();
             add("app-antenna", antenna);
         }
+    }
+
+    // --- Messages (lot T3, tâche 10) ---------------------------------------------------------------------------------
+
+    private void sendMessage(PhoneMessageActionPacket.Action action, String number, String text) {
+        PhoneClient.sendMessage(new PhoneMessageActionPacket(state.session(), action, number, text));
+    }
+
+    @Nullable
+    private PhoneMessageStatePacket.Chat chatOf(String number) {
+        for (PhoneMessageStatePacket.Chat c : chats) {
+            if (c.number().equals(number)) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** La liste des conversations : « Nouveau » en tête, une ligne par conversation (qui défile), « Retour ». */
+    private void buildMessages() {
+        List<String> ids = new ArrayList<>();
+        Map<String, PhoneMessageStatePacket.Chat> byId = new LinkedHashMap<>();
+        for (PhoneMessageStatePacket.Chat c : chats) {
+            String id = "msg-chat-" + c.number();
+            ids.add(id);
+            byId.put(id, c);
+        }
+        PhoneFallbackLayout.SimSheet layout = PhoneFallbackLayout.messageSheet(inner, font.lineHeight, ids,
+                msgListScroll);
+        msgLayout = layout;
+        msgListScroll = layout.scroll();
+        add("msg-new", new FitButton(layout.remove(), Component.translatable(KEY + "messages.new"), b -> {
+            page = Page.NEWMSG;
+            msgNote = Component.empty();
+            rebuild();
+        }, null));
+        for (Map.Entry<String, Rect> row : layout.rows().entrySet()) {
+            PhoneMessageStatePacket.Chat c = byId.get(row.getKey());
+            String who = PhoneFallbackMessages.title(c.name(), c.number());
+            String label = (c.undelivered() ? "! " : "") + who + (c.unread() > 0 ? " (" + c.unread() + ")" : "");
+            Component full = Component.literal(label);
+            Component shown = fitted(full, row.getValue().width());
+            FitButton b = new FitButton(row.getValue(), shown, btn -> openThread(c.number(), c.name()), full);
+            b.setTooltip(Tooltip.create(Component.literal(who + " : " + c.preview())));
+            add(row.getKey(), b);
+        }
+        add("back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+            page = Page.HOME;
+            rebuild();
+        }, null));
+    }
+
+    private void openThread(String number, String name) {
+        threadNumber = number;
+        threadName = name;
+        threadLines = List.of();
+        threadScroll = 0;
+        msgInput = "";
+        msgNote = Component.empty();
+        typingUntil = 0L;
+        deleteArmed = false;
+        inputFocused = true;
+        page = Page.THREAD;
+        sendMessage(PhoneMessageActionPacket.Action.OPEN, number, "");
+        rebuild();
+    }
+
+    /** Un fil : ses bulles (dessinées), le champ de saisie, « Envoyer » (et « Renvoyer »), « Retour », « Supprimer ». */
+    private void buildThread() {
+        PhoneMessageStatePacket.Line undelivered = null;
+        for (PhoneMessageStatePacket.Line l : threadLines) {
+            if (l.out() && l.undelivered()) {
+                undelivered = l;
+            }
+        }
+        PhoneFallbackLayout.ThreadScreen layout = PhoneFallbackLayout.thread(inner, font.lineHeight,
+                undelivered != null);
+        threadLayout = layout;
+        bubbles = PhoneFallbackMessages.bubbles(threadLines, inner.width(), font::width);
+        threadScroll = PhoneFallbackMessages.clampScroll(threadScroll,
+                PhoneFallbackMessages.contentHeight(bubbles, font.lineHeight), layout.bubbles().height());
+        Rect r = layout.input();
+        EditBox box = new EditBox(font, r.x(), r.y(), r.width(), r.height(),
+                Component.translatable(KEY + "messages.placeholder"));
+        box.setMaxLength(MessageRules.MAX_TEXT);
+        box.setHint(Component.translatable(KEY + "messages.placeholder"));
+        box.setValue(PhoneFallbackMessages.limit(msgInput));
+        box.setResponder(value -> {
+            msgInput = value;
+            long now = Util.getMillis();
+            if (!value.isEmpty() && now - typingSentAt >= TYPING_EVERY_MS) {
+                typingSentAt = now;
+                sendMessage(PhoneMessageActionPacket.Action.TYPING, threadNumber, "");
+            }
+        });
+        inputBox = box;
+        add("msg-input", box);
+        if (inputFocused) {
+            setFocused(box);
+            box.setFocused(true);
+        }
+        add("msg-send", new FitButton(layout.send(), Component.translatable(KEY + "messages.send"),
+                b -> sendThread(), null));
+        if (undelivered != null && layout.resend() != null) {
+            UUID id = undelivered.id();
+            add("msg-resend", new FitButton(layout.resend(), Component.translatable(KEY + "messages.resend"),
+                    b -> sendMessage(PhoneMessageActionPacket.Action.RESEND, threadNumber, id.toString()), null));
+        }
+        add("back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+            page = Page.MESSAGES;
+            deleteArmed = false;
+            rebuild();
+        }, null));
+        add("msg-delete", new FitButton(layout.delete(), Component.translatable(KEY + "messages."
+                + (deleteArmed ? "confirm" : "delete")), b -> {
+                    if (!deleteArmed) {
+                        deleteArmed = true;
+                        rebuild();
+                        return;
+                    }
+                    sendMessage(PhoneMessageActionPacket.Action.DELETE, threadNumber, "");
+                    deleteArmed = false;
+                    page = Page.MESSAGES;
+                    rebuild();
+                }, null));
+    }
+
+    private void sendThread() {
+        if (PhoneFallbackMessages.canSend(msgInput)) {
+            sendMessage(PhoneMessageActionPacket.Action.SEND, threadNumber, msgInput);
+        }
+    }
+
+    /** « Nouvelle conversation » : le numéro (chiffres), « Écrire » ouvre le fil, « Retour ». */
+    private void buildNewMessage() {
+        PhoneFallbackLayout.NewMessage layout = PhoneFallbackLayout.newMessage(inner, font.lineHeight);
+        Rect r = layout.number();
+        EditBox box = new CodeBox(font, r.x(), r.y(), r.width(), r.height(),
+                Component.translatable(KEY + "messages.number"));
+        box.setMaxLength(DIAL_MAX);
+        box.setFilter(t -> t.chars().allMatch(c -> c >= '0' && c <= '9'));
+        box.setHint(Component.translatable(KEY + "messages.number"));
+        box.setValue(newNumber);
+        box.setResponder(value -> newNumber = value);
+        numberBox = box;
+        add("msg-number", box);
+        setFocused(box);
+        box.setFocused(true);
+        add("msg-write", new FitButton(layout.write(), Component.translatable(KEY + "messages.write"),
+                b -> writeToNumber(), null));
+        add("back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+            page = Page.MESSAGES;
+            rebuild();
+        }, null));
+    }
+
+    private void writeToNumber() {
+        java.util.Optional<String> number = dev.oneforallsurvival.phone.net.SimNumbers.parse(newNumber);
+        if (number.isEmpty()) {
+            msgNote = Component.translatable(MessageService.MESSAGE + "bad_number");
+            msgNoteAlert = true;
+            msgNoteUntil = Util.getMillis() + NOTE_MS;
+            return;
+        }
+        PhoneMessageStatePacket.Chat known = chatOf(number.get());
+        newNumber = "";
+        openThread(number.get(), known == null ? "" : known.name());
     }
 
     private void buildSettings(String keptOld, String keptNew, String keptConfirm) {
@@ -791,6 +1075,16 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
             return true;
         }
+        if (noCall && page == Page.THREAD && inputBox != null && inputBox.isFocused()
+                && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            sendThread();
+            return true;
+        }
+        if (noCall && page == Page.NEWMSG && numberBox != null && numberBox.isFocused()
+                && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            writeToNumber();
+            return true;
+        }
         if (noCall && page == Page.DIAL && k != null && !PhoneKeys.ENTER.equals(k)) {
             if (!PhoneKeys.BACK.equals(k)) {
                 dialDigit(k.charAt(0));
@@ -819,6 +1113,22 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 simScroll = next;
                 rebuild();
             }
+            return true;
+        }
+        if (page == Page.MESSAGES && msgLayout != null && msgLayout.maxScroll() > 0) {
+            int next = Math.max(0, Math.min(msgLayout.maxScroll(),
+                    msgListScroll - (int) Math.signum(delta) * msgLayout.rowStep()));
+            if (next != msgListScroll) {
+                msgListScroll = next;
+                rebuild();
+            }
+            return true;
+        }
+        if (page == Page.THREAD && threadLayout != null) {
+            int content = PhoneFallbackMessages.contentHeight(bubbles, font.lineHeight);
+            threadScroll = PhoneFallbackMessages.clampScroll(
+                    threadScroll + (int) Math.signum(delta) * font.lineHeight * 3, content,
+                    threadLayout.bubbles().height());
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
@@ -868,6 +1178,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 case SETTINGS -> drawSettings(g);
                 case SIM -> drawSim(g);
                 case DIAL -> drawDial(g);
+                case MESSAGES -> drawMessages(g);
+                case THREAD -> drawThread(g);
+                case NEWMSG -> drawNewMessage(g);
                 case SOS -> drawCentered(g, callText("sos"), inner.x() + inner.width() / 2,
                         PhoneFallbackLayout.sos(inner, font.lineHeight).titleY(), WHITE);
             }
@@ -904,6 +1217,108 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                     font::width);
             drawScaled(g, l, cx - Math.round(font.width(l.text()) * l.scale()) / 2, layout.messageY(),
                     messageAlert ? RED : WHITE);
+        }
+    }
+
+    // --- Messages : dessin -------------------------------------------------------------------------------------------
+
+    /** Une ligne de mot (issue d'un envoi, « X écrit… ») centrée, rétrécie au plancher puis coupée, jamais plus large. */
+    private void drawNote(GuiGraphics g, String text, int y, int color) {
+        if (text.isEmpty()) {
+            return;
+        }
+        PhoneFallbackLayout.StatusLine l = PhoneFallbackLayout.statusLine("", text, inner.width(), font::width);
+        int cx = inner.x() + inner.width() / 2;
+        drawScaled(g, l, cx - Math.round(font.width(l.text()) * l.scale()) / 2, y, color);
+    }
+
+    private void drawMessages(GuiGraphics g) {
+        boolean note = Util.getMillis() < msgNoteUntil && !msgNote.getString().isEmpty();
+        drawNote(g, note ? msgNote.getString() : "", inner.y(), msgNoteAlert ? RED : WHITE);
+        if (chats.isEmpty() && msgLayout != null) {
+            drawCentered(g, Component.translatable(KEY + "messages.none"), inner.x() + inner.width() / 2,
+                    msgLayout.list().y() + 4, SOFT);
+        }
+        if (msgLayout != null && msgLayout.track() != null && msgLayout.thumb() != null) {
+            Rect t = msgLayout.track();
+            Rect c = msgLayout.thumb();
+            g.fill(t.x(), t.y(), t.x() + t.width(), t.y() + t.height(), dev.oneforallsurvival.bench.client.BenchTheme.WELL);
+            g.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), dev.oneforallsurvival.bench.client.BenchTheme.BRASS);
+        }
+    }
+
+    private void drawNewMessage(GuiGraphics g) {
+        PhoneFallbackLayout.NewMessage layout = PhoneFallbackLayout.newMessage(inner, font.lineHeight);
+        drawNote(g, Component.translatable(KEY + "messages.title_new").getString(), layout.titleY(), WHITE);
+        if (Util.getMillis() < msgNoteUntil) {
+            drawNote(g, msgNote.getString(), layout.noteY(), msgNoteAlert ? RED : WHITE);
+        }
+    }
+
+    /** Un fil : le titre, les bulles (sortantes à droite en bleu, entrantes à gauche en gris, non distribuées en rouge). */
+    private void drawThread(GuiGraphics g) {
+        PhoneFallbackLayout.ThreadScreen layout = threadLayout;
+        if (layout == null) {
+            return;
+        }
+        drawNote(g, PhoneFallbackMessages.title(threadName, threadNumber), layout.titleY(), WHITE);
+        Rect area = layout.bubbles();
+        int lh = font.lineHeight;
+        int content = PhoneFallbackMessages.contentHeight(bubbles, lh);
+        int bottom = area.y() + area.height();
+        int y = bottom + threadScroll;
+        g.enableScissor(area.x(), area.y(), area.x() + area.width(), bottom);
+        for (int i = bubbles.size() - 1; i >= 0; i--) {
+            PhoneFallbackMessages.Bubble b = bubbles.get(i);
+            int h = b.height(lh);
+            y -= h;
+            if (y + h > area.y() && y < bottom) {
+                drawBubble(g, b, area, y, h);
+            }
+            y -= PhoneFallbackMessages.BUBBLE_GAP;
+        }
+        g.disableScissor();
+        if (content > area.height()) {
+            int track = area.height();
+            int thumbH = Math.max(6, track * track / content);
+            int range = content - area.height();
+            int thumbY = area.y() + (int) ((long) (track - thumbH) * (range - threadScroll) / range);
+            int tx = inner.x() + inner.width() + PhoneFallbackLayout.SIM_SCROLL_GAP;
+            g.fill(tx, area.y(), tx + PhoneFallbackLayout.SIM_SCROLL_W, bottom,
+                    dev.oneforallsurvival.bench.client.BenchTheme.WELL);
+            g.fill(tx, thumbY, tx + PhoneFallbackLayout.SIM_SCROLL_W, thumbY + thumbH,
+                    dev.oneforallsurvival.bench.client.BenchTheme.BRASS);
+        }
+        long now = Util.getMillis();
+        if (now < typingUntil) {
+            drawNote(g, Component.translatable(KEY + "messages.typing", typingName).getString(), layout.noteY(), SOFT);
+        } else if (now < msgNoteUntil) {
+            drawNote(g, msgNote.getString(), layout.noteY(), msgNoteAlert ? RED : WHITE);
+        }
+    }
+
+    private void drawBubble(GuiGraphics g, PhoneFallbackMessages.Bubble b, Rect area, int y, int h) {
+        int widest = 0;
+        for (String line : b.lines()) {
+            widest = Math.max(widest, font.width(line));
+        }
+        if (b.undelivered()) {
+            widest = Math.max(widest, font.width(Component.translatable(KEY + "messages.undelivered")));
+        }
+        int w = widest + 4;
+        int x = b.out() ? area.x() + area.width() - w : area.x();
+        int fill = b.undelivered() ? 0xFF7A2E2E : b.out() ? 0xFF2F6FDE : 0xFF4A4D54;
+        g.fill(x, y, x + w, y + h, fill);
+        if (b.undelivered()) {
+            g.renderOutline(x, y, w, h, RED);
+        }
+        int ty = y + PhoneFallbackMessages.BUBBLE_PAD;
+        for (String line : b.lines()) {
+            g.drawString(font, line, x + 2, ty, WHITE, false);
+            ty += font.lineHeight;
+        }
+        if (b.undelivered()) {
+            g.drawString(font, Component.translatable(KEY + "messages.undelivered"), x + 2, ty, 0xFFFFB4B4, false);
         }
     }
 

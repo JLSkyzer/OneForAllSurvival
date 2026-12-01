@@ -1,0 +1,86 @@
+package dev.oneforallsurvival.phone.message;
+
+import dev.oneforallsurvival.phone.call.PhoneCallActionPacket;
+import io.netty.handler.codec.DecoderException;
+import java.util.function.Supplier;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.network.NetworkEvent;
+
+/**
+ * Client vers serveur (lot T3, tâche 10) : un geste de l'application Messages depuis l'écran du téléphone ouvert sous le
+ * numéro {@link #session}. Rien n'est cru : {@link MessageActions#act} revérifie la session, le téléphone en main, le
+ * verrou et le frein, puis {@link MessageService} juge le geste.
+ *
+ * @param number le numéro du correspondant, en chiffres sans espaces ; vide pour {@link Action#LIST}
+ * @param text {@link Action#SEND} : le texte du message ; {@link Action#RESEND} : l'identifiant (UUID écrit) du message
+ *     non distribué ; sinon vide
+ */
+public record PhoneMessageActionPacket(int session, Action action, String number, String text) {
+
+    /** Borne d'un numéro, à la construction (coupé) et à la lecture (refusé au-delà). */
+    public static final int MAX_NUMBER = PhoneCallActionPacket.MAX_TEXT;
+    /** Borne d'un texte : celle d'un message ({@link MessageRules#MAX_TEXT}), qui couvre aussi un identifiant. */
+    public static final int MAX_TEXT = MessageRules.MAX_TEXT;
+
+    /**
+     * Les gestes : écrire, renvoyer un message non distribué, ouvrir une conversation (la marque lue), la supprimer,
+     * signaler qu'on écrit, demander la liste.
+     */
+    public enum Action { SEND, RESEND, OPEN, DELETE, TYPING, LIST }
+
+    public PhoneMessageActionPacket {
+        if (action == null) {
+            throw new IllegalArgumentException("action");
+        }
+        number = bound(number, MAX_NUMBER);
+        text = bound(text, MAX_TEXT);
+    }
+
+    /** {@code text} coupé à {@code max} unités UTF-16, sans couper un caractère en deux ; nul se lit vide. */
+    static String bound(String text, int max) {
+        if (text == null) {
+            return "";
+        }
+        if (text.length() <= max) {
+            return text;
+        }
+        int cut = max;
+        if (Character.isHighSurrogate(text.charAt(cut - 1))) {
+            cut--;
+        }
+        return text.substring(0, cut);
+    }
+
+    /** Ni numéro ni texte dans un journal : seules la session, le geste et la taille du texte restent. */
+    @Override
+    public String toString() {
+        return "PhoneMessageActionPacket[session=" + session + ", action=" + action + ", number=***, text=***("
+                + text.length() + ")]";
+    }
+
+    public void encode(FriendlyByteBuf buf) {
+        buf.writeVarInt(session);
+        buf.writeByte(action.ordinal());
+        buf.writeUtf(number, MAX_NUMBER);
+        buf.writeUtf(text, MAX_TEXT);
+    }
+
+    public static PhoneMessageActionPacket decode(FriendlyByteBuf buf) {
+        int session = buf.readVarInt();
+        int ordinal = buf.readUnsignedByte();
+        if (ordinal >= Action.values().length) {
+            throw new DecoderException("geste de messagerie inconnu : " + ordinal);
+        }
+        return new PhoneMessageActionPacket(session, Action.values()[ordinal], buf.readUtf(MAX_NUMBER),
+                buf.readUtf(MAX_TEXT));
+    }
+
+    /** Sur le fil du serveur (consommateur du fil principal). */
+    public static void handle(PhoneMessageActionPacket packet, Supplier<NetworkEvent.Context> context) {
+        ServerPlayer sender = context.get().getSender();
+        if (sender != null) {
+            MessageActions.act(sender, packet);
+        }
+    }
+}

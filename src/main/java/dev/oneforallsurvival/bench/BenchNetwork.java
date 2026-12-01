@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 13 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 14 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,12 +48,13 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 14 » depuis l'application Messages (lot T3, tâche 10 : gestes et état de la messagerie) ;
      * « 13 » depuis Face ID et « Partager mon numéro » (retours d'essai du 27/11 : état du téléphone, gestes, liste de
      * partage) ; « 12 » : les appels (lot T3, une seule montée pour tout le lot) ; « 11 » : vue réseau du téléphone, lot T2 ;
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "13";
+    private static final String PROTOCOL = "14";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -111,6 +112,9 @@ public final class BenchNetwork {
     public static final int ID_PHONE_CALL_STATE = 32;
     /** Retours d'essai du 27/11 : la liste « Partager mon numéro » et le mot d'un envoi (serveur vers client). */
     public static final int ID_PHONE_SHARE = 33;
+    /** Lot T3, tâche 10 : un geste de l'application Messages (client vers serveur) et l'état de la messagerie (serveur vers client). */
+    public static final int ID_PHONE_MESSAGE_ACTION = 34;
+    public static final int ID_PHONE_MESSAGE_STATE = 35;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -245,6 +249,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.call.PhoneSharePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.call.PhoneSharePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneSharePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.message.PhoneMessageActionPacket.class,
+                        ID_PHONE_MESSAGE_ACTION, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.message.PhoneMessageActionPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.message.PhoneMessageActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.message.PhoneMessageActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket.class,
+                        ID_PHONE_MESSAGE_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

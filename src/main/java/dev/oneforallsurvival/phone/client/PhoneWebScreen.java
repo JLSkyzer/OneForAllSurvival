@@ -144,6 +144,16 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         }
     }
 
+    /**
+     * Lot T3, tâche 10 : un état de la messagerie part à {@code window.phone.messages} ({@link PhoneMessageJson}).
+     */
+    @Override
+    public void showMessage(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket next) {
+        if (isReady()) {
+            run(WebScript.call("phone.messages", PhoneMessageJson.toJson(next, next.message().getString())));
+        }
+    }
+
     private void pushCall(PhoneCallStatePacket c) {
         run(WebScript.call("phone.call", PhoneCallJson.call(c, serverNow(), c.message().getString())));
         PhoneCallJson.directoryOf(c).ifPresent(d -> run(WebScript.call("phone.directory", d)));
@@ -364,6 +374,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                     // Un appel en cours au chargement de la page : montré tout de suite (sans carnet, l'appli le demande).
                     run(WebScript.call("phone.call", PhoneCallJson.call(call, serverNow(), "")));
                 }
+                // La dernière liste de conversations : la pastille de l'icône, sans attendre une demande.
+                PhoneClient.lastMessages().ifPresent(this::showMessage);
                 // Page (re)chargée : elle ne montre plus l'appli, le panneau encore ouvert se ferme (revue, mineur 4).
                 antennaView = null;
                 antenna.ready().ifPresent(this::closeAntennaPanel);
@@ -374,6 +386,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             default -> {
                 if (AntennaBridgeMessages.isAntenna(a)) {
                     onAntennaMessage(message);
+                } else if (MessageBridgeMessages.isMessage(a)) {
+                    // Lot T3, tâche 10 : la messagerie ; le serveur rejoue tout, au numéro de session de cet écran.
+                    MessageBridgeMessages.toAction(message, state.session()).ifPresent(PhoneClient::sendMessage);
                 } else if (CallBridgeMessages.isCall(a)) {
                     // Le numéro de l'appel visé vient du dernier état reçu ici, jamais de la page.
                     CallBridgeMessages.toAction(message, state.session(), call).ifPresent(this::sendToServer);

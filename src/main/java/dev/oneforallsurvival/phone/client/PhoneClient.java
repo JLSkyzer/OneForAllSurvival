@@ -45,11 +45,16 @@ public final class PhoneClient {
 
         /** Retours d'essai du 27/11 : la liste « Partager mon numéro » ; l'écran de repli n'en a pas (pas d'envoi). */
         default void showShare(dev.oneforallsurvival.phone.call.PhoneSharePacket share) {}
+
+        /** Lot T3, tâche 10 : un état de la messagerie (liste, fil, issue d'un envoi, « X écrit… »). */
+        default void showMessage(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket message) {}
     }
 
     @Nullable private static PhoneStatePacket last;
     /** Le dernier état d'appel reçu (lot T3) ; oublié à la déconnexion. */
     @Nullable private static PhoneCallStatePacket lastCall;
+    /** La dernière liste de conversations reçue (lot T3, tâche 10) ; oubliée à la déconnexion. */
+    @Nullable private static dev.oneforallsurvival.phone.message.PhoneMessageStatePacket lastMessages;
     /** Le dernier panneau de l'appli « Antenne » fermé par le joueur : une vue de ce numéro arrivée après ne le rouvre pas. */
     private static int closedAntenna = -1;
 
@@ -65,6 +70,7 @@ public final class PhoneClient {
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         last = null;
         lastCall = null;
+        lastMessages = null;
         // Les numéros de panneau repartent de 1 sur un serveur relancé (revue de la tâche 10, mineur 5).
         closedAntenna = -1;
         OperatorPanelScreen.forgetSessions();
@@ -88,6 +94,26 @@ public final class PhoneClient {
         Shown shown = shown(Minecraft.getInstance().screen);
         if (shown != null) {
             shown.showCall(call);
+        }
+    }
+
+    /** La dernière liste de conversations reçue du serveur (lot T3, tâche 10), écran ouvert ou non. */
+    public static Optional<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> lastMessages() {
+        return Optional.ofNullable(lastMessages);
+    }
+
+    /**
+     * Un état de la messagerie (lot T3, tâche 10) : la liste est gardée (pastille de l'icône, ouverture suivante), puis
+     * tout est passé à l'écran du téléphone s'il est ouvert. Écran fermé, le serveur passe lui-même « Message de … » en
+     * barre d'action.
+     */
+    public static void acceptMessage(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket message) {
+        if (message.kind() == dev.oneforallsurvival.phone.message.PhoneMessageStatePacket.Kind.LIST) {
+            lastMessages = message;
+        }
+        Shown shown = shown(Minecraft.getInstance().screen);
+        if (shown != null) {
+            shown.showMessage(message);
         }
     }
 
@@ -204,6 +230,13 @@ public final class PhoneClient {
 
     /** Envoie un geste d'appel au serveur (repli, lot T3 tâche 7 ; sans effet hors connexion). */
     static void sendCall(dev.oneforallsurvival.phone.call.PhoneCallActionPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
+    /** Envoie un geste de messagerie au serveur (page et repli, lot T3 tâche 10 ; sans effet hors connexion). */
+    static void sendMessage(dev.oneforallsurvival.phone.message.PhoneMessageActionPacket packet) {
         if (Minecraft.getInstance().getConnection() != null) {
             BenchNetwork.CHANNEL.sendToServer(packet);
         }

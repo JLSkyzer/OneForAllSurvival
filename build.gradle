@@ -173,7 +173,7 @@ minecraft {
             if (project.hasProperty('telephoneShots')) {
                 property 'oneforallsurvival.telephoneShots', project.telephoneShots ?: 'frames-telephone'
             }
-            // `-PtelephoneShotsMode=parcours|perf|webdisplays|reseau|antenne|signal|prise|appel|clavier|faceid|urgence|fluidite`
+            // `-PtelephoneShotsMode=parcours|perf|webdisplays|reseau|antenne|signal|prise|appel|clavier|faceid|urgence|fluidite|messages`
             // (parcours par defaut ; fluidite : images peintes par le navigateur et images du jeu, essai du 30/11 ; prise : la
             // prise a travers son mur, avec -PwithPack, lot T2 tache 16 ; reseau : carte SIM,
             // operateur et barres, lot T2 ; antenne : appli Antenne ou panneau du repli, lot T2 tache 10, aussi sur serveur

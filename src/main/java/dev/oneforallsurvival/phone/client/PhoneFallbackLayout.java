@@ -106,17 +106,21 @@ public final class PhoneFallbackLayout {
      * L'accueil : « Réglages » en bas et, au-dessus, le bouton de l'appli « Antenne » ({@code antenna}, nul s'il ne se
      * montre pas), dessiné grisé ({@code antennaDimmed}) quand le serveur refuserait de l'ouvrir.
      */
-    public record Home(Rect settings, Rect phone, @Nullable Rect antenna, boolean antennaDimmed) {}
+    public record Home(Rect settings, Rect phone, Rect messages, @Nullable Rect antenna, boolean antennaDimmed) {}
 
-    /** L'accueil, de bas en haut : « Réglages », « Téléphone » (lot T3, tâche 7), puis l'appli « Antenne ». */
+    /**
+     * L'accueil, de bas en haut : « Réglages », « Téléphone » (lot T3, tâche 7), « Messages » (lot T3, tâche 10), puis
+     * l'appli « Antenne ».
+     */
     public static Home home(Rect inner, boolean founderApp, boolean founderAppAvailable) {
         int y = inner.y() + inner.height() - HOME_BUTTON - 4;
         Rect settings = new Rect(inner.x(), y, inner.width(), HOME_BUTTON);
         Rect phone = new Rect(inner.x(), y - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
+        Rect messages = new Rect(inner.x(), phone.y() - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
         if (!founderApp) {
-            return new Home(settings, phone, null, false);
+            return new Home(settings, phone, messages, null, false);
         }
-        return new Home(settings, phone, new Rect(inner.x(), phone.y() - HOME_BUTTON - 4, inner.width(),
+        return new Home(settings, phone, messages, new Rect(inner.x(), messages.y() - HOME_BUTTON - 4, inner.width(),
                 HOME_BUTTON), !founderAppAvailable);
     }
 
@@ -238,9 +242,24 @@ public final class PhoneFallbackLayout {
     }
 
     public static SimSheet simSheet(Rect inner, int lineHeight, List<String> ids, int scroll) {
+        return sheet(inner, lineHeight, ids, scroll, SIM_TEXT_LINES);
+    }
+
+    /** Les lignes du haut au-dessus du premier bouton de la liste des conversations (le mot du dernier geste). */
+    public static final int MESSAGE_TEXT_LINES = 1;
+
+    /**
+     * La liste des conversations de l'appli « Messages » (lot T3, tâche 10) : même feuille que « Carte SIM » ({@code remove}
+     * est le bouton « Nouveau », en tête), une ligne de texte au-dessus, la liste qui défile, « Retour » en bas.
+     */
+    public static SimSheet messageSheet(Rect inner, int lineHeight, List<String> ids, int scroll) {
+        return sheet(inner, lineHeight, ids, scroll, MESSAGE_TEXT_LINES);
+    }
+
+    private static SimSheet sheet(Rect inner, int lineHeight, List<String> ids, int scroll, int textLines) {
         int rh = simRow(lineHeight);
         int step = rh + ROW_GAP;
-        int text = SIM_TEXT_LINES * (lineHeight + 1);
+        int text = textLines * (lineHeight + 1);
         Rect remove = new Rect(inner.x(), inner.y() + text, inner.width(), rh);
         Rect back = new Rect(inner.x(), inner.y() + inner.height() - rh, inner.width(), rh);
         int listTop = remove.y() + rh + ROW_GAP;
@@ -450,6 +469,43 @@ public final class PhoneFallbackLayout {
     /** Vrai si le libellé d'Effacer, rétréci pour tenir dans sa touche, deviendrait trop petit pour être lu. */
     public static boolean clearAsSymbol(int textWidth, int buttonWidth) {
         return fit(textWidth, textRoom(buttonWidth), 1f) < SYMBOL_BELOW;
+    }
+
+    /**
+     * Le fil d'une conversation (lot T3, tâche 10), de bas en haut : « Retour » et « Supprimer » côte à côte, « Envoyer »
+     * (et « Renvoyer » à sa droite quand un message est non distribué), le champ de saisie, une ligne de mot (issue d'un
+     * envoi, « X écrit… »), puis la zone des bulles sous le titre.
+     */
+    public record ThreadScreen(int titleY, Rect bubbles, int noteY, Rect input, Rect send, @Nullable Rect resend, Rect back,
+            Rect delete) {}
+
+    public static ThreadScreen thread(Rect inner, int lineHeight, boolean resend) {
+        int rh = simRow(lineHeight);
+        int bottom = inner.y() + inner.height();
+        int half = (inner.width() - ROW_GAP) / 2;
+        int rowBack = bottom - rh;
+        Rect back = new Rect(inner.x(), rowBack, half, rh);
+        Rect delete = new Rect(inner.x() + half + ROW_GAP, rowBack, inner.width() - half - ROW_GAP, rh);
+        int rowSend = rowBack - ROW_GAP - rh;
+        Rect send = resend ? new Rect(inner.x(), rowSend, half, rh) : new Rect(inner.x(), rowSend, inner.width(), rh);
+        Rect again = resend ? new Rect(inner.x() + half + ROW_GAP, rowSend, inner.width() - half - ROW_GAP, rh) : null;
+        Rect input = new Rect(inner.x(), rowSend - ROW_GAP - rh, inner.width(), rh);
+        int noteY = input.y() - 1 - lineHeight;
+        int top = inner.y() + lineHeight + 2;
+        Rect bubbles = new Rect(inner.x(), top, inner.width(), Math.max(0, noteY - 1 - top));
+        return new ThreadScreen(inner.y(), bubbles, noteY, input, send, again, back, delete);
+    }
+
+    /** « Nouvelle conversation » : le titre, le champ du numéro, « Écrire », puis « Retour » en bas. */
+    public record NewMessage(int titleY, Rect number, Rect write, int noteY, Rect back) {}
+
+    public static NewMessage newMessage(Rect inner, int lineHeight) {
+        int rh = simRow(lineHeight);
+        int number = inner.y() + lineHeight + 3;
+        Rect box = new Rect(inner.x(), number, inner.width(), rh);
+        Rect write = new Rect(inner.x(), number + rh + ROW_GAP, inner.width(), rh);
+        Rect back = new Rect(inner.x(), inner.y() + inner.height() - rh, inner.width(), rh);
+        return new NewMessage(inner.y(), box, write, write.y() + rh + 3, back);
     }
 
     private static int clamp(int rowHeight) {

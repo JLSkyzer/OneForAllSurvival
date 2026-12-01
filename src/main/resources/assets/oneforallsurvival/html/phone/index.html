@@ -38,6 +38,14 @@
           </div>
           <div class="app-name">Téléphone</div>
         </div>
+        <!-- L'application Messages (lot T3, tâche 10) : conversations, fil de bulles, envoi. -->
+        <div class="app" id="app-messages">
+          <div class="app-icon icon-messages">
+            <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 14c-9.4 0-17 6.2-17 13.9 0 4.4 2.5 8.3 6.4 10.8-.3 2.3-1.3 4.3-2.9 5.9 3.3-.1 6.3-1.2 8.5-3 1.6.4 3.3.6 5 .6 9.4 0 17-6.2 17-13.9S39.4 14 30 14z" fill="#fff"/></svg>
+          </div>
+          <i class="app-badge gone" id="msg-badge"></i>
+          <div class="app-name">Messages</div>
+        </div>
         <div class="app" id="app-settings">
           <div class="app-icon icon-settings">
             <svg viewBox="0 0 60 60" aria-hidden="true">
@@ -418,6 +426,53 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="6.5" cy="4.5" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="17.5" cy="4.5" r="2"/><circle cx="6.5" cy="10" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="17.5" cy="10" r="2"/><circle cx="6.5" cy="15.5" r="2"/><circle cx="12" cy="15.5" r="2"/><circle cx="17.5" cy="15.5" r="2"/><circle cx="12" cy="21" r="2"/></g></svg>
         <b>Clavier</b>
       </span>
+    </div>
+  </section>
+
+  <!-- Application Messages (lot T3, tâche 10) : la liste des conversations, puis le fil (#msg-thread). Les messages, leurs
+       numéros et leurs noms viennent du serveur (phone.messages) ; chaque toucher envoie un geste (msgOpen, msgSend,
+       msgResend, msgDelete, msgTyping), rien n'est décidé ici. -->
+  <section id="msg" class="layer">
+    <div class="tel-head">
+      <span class="ant-close" id="msg-close">Accueil</span>
+      <span class="tel-add msg-add" id="msg-add" aria-label="Nouvelle conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.2L16.4 4.6a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8zM14.6 6.4l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+      <div class="tel-title" id="msg-title">Messages</div>
+    </div>
+    <div class="msg-scroll" id="msg-scroll">
+      <div class="group" id="msg-list"></div>
+      <div class="tel-wait" id="msg-wait">Chargement…</div>
+    </div>
+    <div id="msg-thread">
+      <div class="mt-head">
+        <span class="ant-close" id="mt-back">Messages</span>
+        <span class="mt-delete" id="mt-delete" aria-label="Supprimer la conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="mt-avatar" id="mt-avatar"></div>
+        <div class="mt-title" id="mt-title"></div>
+      </div>
+      <div class="mt-scroll" id="mt-scroll">
+        <div class="mt-bubbles" id="mt-bubbles"></div>
+        <div class="mt-typing" id="mt-typing"><i></i><i></i><i></i></div>
+      </div>
+      <div class="mt-compose">
+        <input class="mt-input" id="mt-input" type="text" maxlength="280" placeholder="Message" autocomplete="off" spellcheck="false">
+        <span class="mt-send" id="mt-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feuille « Nouveau message » : un numéro à écrire, ou un contact du carnet (le carnet vient de phone.directory). -->
+  <section id="nform" class="layer">
+    <div class="sheet-nav">
+      <span class="sheet-cancel" id="nform-cancel">Annuler</span>
+      <span class="sheet-title">Nouveau message</span>
+      <span class="sheet-done" id="nform-ok">Écrire</span>
+    </div>
+    <div class="sim-scroll" id="nform-scroll">
+      <div class="group">
+        <div class="row"><input class="cform-input" id="nform-number" type="text" inputmode="numeric" maxlength="14" placeholder="Numéro" autocomplete="off" spellcheck="false"></div>
+      </div>
+      <div class="grp-head" id="nform-head">Contacts</div>
+      <div class="group" id="nform-contacts"></div>
     </div>
   </section>
 

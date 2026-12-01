@@ -13,10 +13,12 @@ public interface MessageListener {
     /**
      * Un message vient d'arriver chez ce joueur, déjà rangé par le serveur ({@link PhoneMessages}).
      *
+     * @param phoneId le téléphone qui porte la carte du destinataire
+     * @param simId la carte du destinataire, celle dont la conversation vient de changer
      * @param fromNumber le numéro de l'expéditeur, en dix chiffres sans espaces
      */
-    void delivered(UUID recipientPlayer, String fromNumber, Message message);
+    void delivered(UUID recipientPlayer, UUID phoneId, UUID simId, String fromNumber, Message message);
 
-    /** Le correspondant est en train d'écrire. Rien n'en est gardé. */
-    void typing(UUID recipientPlayer, String fromNumber);
+    /** Le correspondant est en train d'écrire. Rien n'en est gardé. Mêmes paramètres que {@link #delivered}. */
+    void typing(UUID recipientPlayer, UUID phoneId, UUID simId, String fromNumber);
 }

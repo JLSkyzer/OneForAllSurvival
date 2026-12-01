@@ -100,4 +100,12 @@ Voir `.superpowers/sdd/2026-11-27-lot-t3-appels-messages/questions.md`, reprises
 - **Simple Voice Chat devient obligatoire sur le serveur de jeu** (`voicechat` dans `mods.toml`,
   `[1.20.1-2.6.22,1.20.1-2.7)`) : le serveur ne démarrera pas sans lui. Seul le pack des joueurs a été vérifié
   (2.6.22 présent). Port UDP vocal à ouvrir (24454 par défaut).
-- Client et serveur se livrent ensemble : protocole `12`.
+- Client et serveur se livrent ensemble : protocole `12` au lot des appels, `14` avec les messages (tâche 10).
+
+## Application Messages : paquets, page, repli (tâche 10, 01/12)
+
+- Protocole réseau `14` (ids 34 et 35) : `PhoneMessageActionPacket` (`SEND`, `RESEND`, `OPEN`, `DELETE`, `TYPING`, `LIST`) et `PhoneMessageStatePacket` (liste, fil, issue d'un envoi, « X écrit… »), bornés à la construction, `toString` sans numéro ni texte. Un client du 13 est refusé (`unClientDUnAncienProtocoleEstRefuse`).
+- Serveur : `MessageActions` revérifie session, téléphone en main, verrou, frein (écrire, renvoyer, supprimer seulement) ; `MessageUpdates` pousse la liste à la livraison (écran fermé compris), « Message de … » en barre d'action et le son déjà employé pour une offre de numéro (`NOTE_BLOCK_CHIME`, aucun nouveau son).
+- Preuves : JUnit 1459 essais, 0 échec ; GameTests 1304 sur 1304 sans puis avec le pack (8 nouveaux, lot `telephone_messages_gestes`) ; deux mutations vues rouges (verrou retiré : `unGesteSansLeTelephoneEnMainOuVerrouilleEstRefuse` ; `markRead` retiré : `ouvrirMarqueLuEtRendLeFil`) ; client réel `TelephoneShots` mode `messages`, page (MCEF) puis repli, 0 échec, captures regardées (`run/frames-wiki-messages`, `run/frames-messages-repli`).
+- Non prouvé : le son et la barre d'action « Message de » (relus au serveur, jamais vus ni entendus), le bandeau « Message de » de la page quand un autre écran est ouvert, tout essai à deux vrais joueurs, le serveur dédié. Les textes de la page sont en français dans le HTML (aucun mécanisme de langue dans la page, comme les autres applis) ; ceux du repli et du serveur sont en `fr_fr` et `en_us`.
+- Le wiki (article « Envoyer un message ») est contrôlé (`check_wiki` 0 erreur, `shoot_wiki` 0 défaut) mais n'a pas eu la relecture par un autre agent exigée par `docs/wiki-instructions.md` : à faire avant de pousser le commit du wiki.

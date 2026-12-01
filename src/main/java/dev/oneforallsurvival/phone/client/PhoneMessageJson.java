@@ -1,0 +1,81 @@
+package dev.oneforallsurvival.phone.client;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import dev.oneforallsurvival.phone.message.PhoneMessageStatePacket;
+import javax.annotation.Nullable;
+
+/**
+ * Lot T3, tâche 10 : ce que Java passe à la page du téléphone par {@code window.phone.messages(objet)} (contrat de
+ * {@code html/phone/phone.js}). Aucune règle ici : l'état est recopié. {@code kind} vaut :
+ * <ul>
+ *   <li>{@code "LIST"} : {@code chats: [{number, name, preview, at (ms), out, undelivered, unread}]}, la plus récente
+ *       d'abord ;
+ *   <li>{@code "THREAD"} : {@code number, name, lines: [{id, out, text, at (ms), undelivered}]}, du plus ancien au plus
+ *       récent ;
+ *   <li>{@code "OUTCOME"} : {@code number, outcome ("DELIVERED", "UNDELIVERED", "BAD_NUMBER", "SELF", "EMPTY",
+ *       "TOO_FAST", "FULL"), message} (le texte du serveur, déjà traduit, "" sans texte) ;
+ *   <li>{@code "TYPING"} : {@code number, name}.
+ * </ul>
+ */
+public final class PhoneMessageJson {
+
+    private PhoneMessageJson() {}
+
+    /** @param message le message de l'état, déjà traduit ; nul se lit vide */
+    public static JsonObject toJson(PhoneMessageStatePacket packet, @Nullable String message) {
+        JsonObject v = new JsonObject();
+        v.addProperty("kind", packet.kind().name());
+        switch (packet.kind()) {
+            case LIST -> {
+                JsonArray chats = new JsonArray();
+                for (PhoneMessageStatePacket.Chat c : packet.chats()) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("number", c.number());
+                    o.addProperty("name", c.name());
+                    o.addProperty("preview", c.preview());
+                    o.addProperty("at", c.atMillis());
+                    o.addProperty("out", c.out());
+                    o.addProperty("undelivered", c.undelivered());
+                    o.addProperty("unread", c.unread());
+                    chats.add(o);
+                }
+                v.add("chats", chats);
+            }
+            case THREAD -> {
+                v.addProperty("number", packet.number());
+                v.addProperty("name", packet.name());
+                JsonArray lines = new JsonArray();
+                for (PhoneMessageStatePacket.Line l : packet.lines()) {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("id", l.id().toString());
+                    o.addProperty("out", l.out());
+                    o.addProperty("text", l.text());
+                    o.addProperty("at", l.atMillis());
+                    o.addProperty("undelivered", l.undelivered());
+                    lines.add(o);
+                }
+                v.add("lines", lines);
+            }
+            case OUTCOME -> {
+                v.addProperty("number", packet.number());
+                v.addProperty("outcome", packet.outcome().name());
+                v.addProperty("message", message == null ? "" : message);
+            }
+            case TYPING -> {
+                v.addProperty("number", packet.number());
+                v.addProperty("name", packet.name());
+            }
+        }
+        return v;
+    }
+
+    /** Le total des messages non lus d'une liste (la pastille de l'icône). */
+    public static int unread(PhoneMessageStatePacket list) {
+        int total = 0;
+        for (PhoneMessageStatePacket.Chat c : list.chats()) {
+            total += c.unread();
+        }
+        return total;
+    }
+}

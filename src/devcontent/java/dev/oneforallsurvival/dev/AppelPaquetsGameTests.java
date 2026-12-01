@@ -45,7 +45,7 @@ public final class AppelPaquetsGameTests {
 
     private static final String LOT = "telephone_appels_reseau";
     private static final String LOT_BATTERIE = "telephone_appels_batterie";
-    private static final String CODE = "4821";
+    static final String CODE = "4821";
     private static final String BELL = "minecraft:block.note_block.bell";
     private static final String BIT = "minecraft:block.note_block.bit";
 

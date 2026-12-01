@@ -354,6 +354,7 @@ public final class TelephoneShots {
                         case "faceid" -> composerFaceId(mc);
                         case "urgence" -> composerUrgence(mc);
                         case "prise" -> composerPriseMur(mc);
+                        case "messages" -> composerMessages(mc);
                         default -> composer(mc);
                     }
                     passer(Phase.ETAPES);
@@ -837,6 +838,243 @@ public final class TelephoneShots {
     private static ServerPlayer corr() {
         JoueurDeTest j = correspondant;
         return j == null ? null : j.joueur();
+    }
+
+
+    // --- Mode messages (lot T3, tâche 10) --------------------------------------------------------------------------
+
+    /** Les textes des messages d'essai, accentués (la page et le repli doivent les montrer tels quels). */
+    private static final String MSG_ARRIVEE_1 = "Salut ! Tu as bien atterri ?";
+    private static final String MSG_ARRIVEE_2 = "On se retrouve au phare à midi.";
+    private static final String MSG_ENVOYE = "Je suis au ponton, à bientôt !";
+    private static final String MSG_EN_DIRECT = "Parfait, j'arrive.";
+    private static final String MSG_RATE = "Tu me reçois ? é&'";
+    private static final String NOM_MAELLE = "Maëlle";
+    /** L'indice, dans le fil, du message non distribué (identifiant {@code mt-resend-<indice>} de la page). */
+    private static volatile int indiceNonDistribue = -1;
+
+    /** Le fil du joueur avec le correspondant, lu au serveur : « taille|non lus|sens|état|texte » du dernier message. */
+    private static String filDuJoueur(MinecraftServer srv, ServerPlayer sp) {
+        java.util.Optional<dev.oneforallsurvival.phone.net.SimCard> ligne = dev.oneforallsurvival.phone.net.PhoneSims
+                .line(srv, sp.getMainHandItem());
+        if (ligne.isEmpty()) {
+            return "?";
+        }
+        dev.oneforallsurvival.phone.message.PhoneMessages store = dev.oneforallsurvival.phone.message.PhoneMessages
+                .get(srv);
+        List<dev.oneforallsurvival.phone.message.Message> fil = store.thread(ligne.get().simId(), numeroCorr);
+        int nonLus = store.unread(ligne.get().simId(), numeroCorr);
+        if (fil.isEmpty()) {
+            return "0|" + nonLus + "|-|-|-";
+        }
+        dev.oneforallsurvival.phone.message.Message dernier = fil.get(fil.size() - 1);
+        return fil.size() + "|" + nonLus + "|" + dernier.dir() + "|" + dernier.status() + "|" + dernier.text();
+    }
+
+    private static void modeAvionDuJoueur(MinecraftServer srv, ServerPlayer sp, boolean on) {
+        ItemStack phone = sp.getMainHandItem();
+        PhoneItem.phoneId(phone).ifPresent(phoneId -> {
+            dev.oneforallsurvival.phone.PhoneData data = dev.oneforallsurvival.phone.PhoneData.get(srv);
+            dev.oneforallsurvival.phone.PhoneData.PhoneRecord r = data.record(phoneId);
+            data.put(phoneId, new dev.oneforallsurvival.phone.PhoneData.PhoneRecord(r.owner(), r.ownerName(), r.salt(),
+                    r.codeHash(), r.failures(), r.lockedUntil(), r.lockoutLevel(), r.wallpaper(), on));
+        });
+    }
+
+    /** Le correspondant écrit au joueur (le serveur juge le trajet comme pour tout message). */
+    private static void corrEcrit(Minecraft mc, String texte) {
+        serveur(mc, (srv, sp) -> {
+            ServerPlayer c = corr();
+            if (c != null) {
+                dev.oneforallsurvival.phone.message.MessageService.send(c, c.getMainHandItem(), false, numeroJoueur,
+                        texte);
+            }
+        });
+    }
+
+    /**
+     * Mode {@code messages} : page (MCEF) ou repli, monde solo. Téléphone configuré (code {@value #CODE}), correspondant
+     * simulé (Maëlle, carnet du joueur). Deux messages reçus écran fermé (pastille de l'icône), la liste, un fil lu, un
+     * message écrit au clavier et envoyé par Entrée, « X écrit… », un message reçu en direct, un message non distribué
+     * puis renvoyé, la suppression avec confirmation, un nouveau message par numéro. Effets relus au serveur.
+     */
+    private static void composerMessages(Minecraft mc) {
+        if (SERVEUR != null) {
+            echec("messages", "le mode messages se joue en monde solo");
+            return;
+        }
+        preparerAppels(mc, "messages");
+
+        // 1. Deux messages arrivent écran fermé : le serveur pousse la liste (pastille de l'icône).
+        pas("messages-carnet-et-arrivee", () -> serveur(mc, (srv, sp) -> {
+            if (simJoueur != null) {
+                dev.oneforallsurvival.phone.call.PhoneDirectory.get(srv).saveContact(simJoueur, numeroCorr,
+                        NOM_MAELLE);
+            }
+            ServerPlayer c = corr();
+            if (c != null) {
+                dev.oneforallsurvival.phone.message.MessageService.send(c, c.getMainHandItem(), false, numeroJoueur,
+                        MSG_ARRIVEE_1);
+                dev.oneforallsurvival.phone.message.MessageService.send(c, c.getMainHandItem(), false, numeroJoueur,
+                        MSG_ARRIVEE_2);
+            }
+        }), () -> PhoneClient.lastMessages().map(l -> dev.oneforallsurvival.phone.client.PhoneMessageJson.unread(l))
+                .orElse(0) == 2 && lu(mc, "arrivee", TelephoneShots::filDuJoueur).startsWith("2|2|IN"), 10, null);
+
+        // 2. Ouvrir le téléphone, le déverrouiller : l'accueil montre la pastille « 2 ».
+        ouvrir(mc, "messages-ouverture-1", Lock.LOCKED, null);
+        pas("messages-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, "app-messages") && attendu(0.9), 15, "m01-accueil-pastille");
+
+        // 3. La liste : une conversation au nom du carnet, deux non lus.
+        clic(mc, "messages-appli", "app-messages", () -> stable(mc, id("msg-add", "msg-new")) && attendu(1.0), 10,
+                "m02-liste");
+        pas("messages-liste-relue", () -> releveDemande = false, () -> {
+            if (!web) {
+                boolean ligne = mc.screen instanceof PhoneFallbackScreen r
+                        && r.widgets().containsKey("msg-chat-" + numeroCorr);
+                journal("liste du repli : conversation " + (ligne ? "présente" : "absente"));
+                if (!ligne) {
+                    echec("messages-liste-relue", "conversation absente du repli");
+                }
+                return true;
+            }
+            JsonObject r = demander(mc, "{lignes:document.querySelectorAll('.msg-row').length,nom:"
+                    + "((document.querySelector('#msg-chat-0 .tel-name')||{}).textContent||''),sous:"
+                    + "((document.querySelector('#msg-chat-0 .tel-sub')||{}).textContent||''),compte:"
+                    + "((document.querySelector('#msg-chat-0 .msg-count')||{}).textContent||''),pastille:"
+                    + "((document.getElementById('msg-badge')||{}).textContent||'')}");
+            if (r == null) {
+                return false;
+            }
+            journal("liste de la page : " + r.get("lignes") + " ligne(s), nom « " + r.get("nom").getAsString()
+                    + " », aperçu « " + r.get("sous").getAsString() + " », non lus « " + r.get("compte").getAsString()
+                    + " », pastille « " + r.get("pastille").getAsString() + " »");
+            if (r.get("lignes").getAsInt() != 1 || !NOM_MAELLE.equals(r.get("nom").getAsString())
+                    || !r.get("sous").getAsString().contains("midi") || !"2".equals(r.get("compte").getAsString())
+                    || !"2".equals(r.get("pastille").getAsString())) {
+                echec("messages-liste-relue", "liste de la page inattendue : " + r);
+            }
+            return true;
+        }, 5, null);
+
+        // 4. Le fil : ouvrir marque lu au serveur.
+        pas("messages-fil", () -> stable(mc, id("msg-chat-0", "msg-chat-" + numeroCorr)),
+                () -> cliquer(mc, id("msg-chat-0", "msg-chat-" + numeroCorr)),
+                () -> stable(mc, id("mt-input", "msg-input")) && lu(mc, "ouvert", TelephoneShots::filDuJoueur)
+                        .startsWith("2|0|IN") && attendu(1.2), 10, "m03-fil");
+
+        // 5. Écrire au clavier (lettres, accents, ponctuation) et envoyer par Entrée.
+        clic(mc, "messages-champ", id("mt-input", "msg-input"), () -> attendu(0.4), 5, null);
+        pas("messages-saisie", () -> ecrire(mc, MSG_ENVOYE), () -> attendu(0.6), 5, "m04a-saisie");
+        pas("messages-entree", () -> toucheReelle(mc, GLFW.GLFW_KEY_ENTER, (char) 0), () -> {
+            String f = lu(mc, "envoye", TelephoneShots::filDuJoueur);
+            return f.startsWith("3|0|OUT|SENT|") && f.endsWith("|" + MSG_ENVOYE) && attendu(1.2);
+        }, 10, "m04-fil-envoye");
+
+        // 6. « Maëlle écrit… » puis son message en direct (le fil est ouvert : il est lu aussitôt).
+        pas("messages-ecrit", () -> {
+            releveDemande = false;
+            serveur(mc, (srv, sp) -> {
+                ServerPlayer c = corr();
+                if (c != null) {
+                    dev.oneforallsurvival.phone.message.MessageService.typing(c, c.getMainHandItem(), false,
+                            numeroJoueur);
+                }
+            });
+        }, () -> {
+            if (!attendu(0.5)) {
+                return false;
+            }
+            if (!web) {
+                return true;
+            }
+            JsonObject r = demander(mc, "{ecrit:document.getElementById('mt-typing').classList.contains('show')}");
+            if (r == null) {
+                return false;
+            }
+            if (!r.get("ecrit").getAsBoolean()) {
+                echec("messages-ecrit", "l'indicateur « écrit… » n'est pas affiché");
+            }
+            return true;
+        }, 6, "m05-ecrit");
+        pas("messages-en-direct", () -> {
+            releveDemande = false;
+            corrEcrit(mc, MSG_EN_DIRECT);
+        }, () -> {
+            String f = lu(mc, "direct", TelephoneShots::filDuJoueur);
+            if (!(f.startsWith("4|0|IN|SENT|") && attendu(1.5))) {
+                return false;
+            }
+            if (!web) {
+                return true;
+            }
+            JsonObject r = demander(mc, "{bulles:document.querySelectorAll('.bubble').length}");
+            if (r == null) {
+                return false;
+            }
+            if (r.get("bulles").getAsInt() != 4) {
+                echec("messages-en-direct", "la page montre " + r.get("bulles") + " bulle(s), 4 attendues");
+            }
+            return true;
+        }, 10, "m06-reception-en-direct");
+
+        // 7. Sans trajet (mode avion) : « Non distribué », puis Renvoyer.
+        pas("messages-avion", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, true)), () -> attendu(0.4), 3,
+                null);
+        clic(mc, "messages-champ-2", id("mt-input", "msg-input"), () -> attendu(0.4), 5, null);
+        pas("messages-saisie-2", () -> ecrire(mc, MSG_RATE), () -> attendu(0.4), 5, null);
+        pas("messages-non-distribue", () -> toucheReelle(mc, GLFW.GLFW_KEY_ENTER, (char) 0), () -> {
+            String f = lu(mc, "rate", TelephoneShots::filDuJoueur);
+            if (f.startsWith("5|0|OUT|UNDELIVERED|")) {
+                indiceNonDistribue = 4;
+                return attendu(1.5);
+            }
+            return false;
+        }, 10, "m07-non-distribue");
+        pas("messages-renvoyer", () -> {
+            serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, false));
+        }, () -> attendu(0.4), 3, null);
+        pas("messages-renvoi", () -> stable(mc, id("mt-resend-" + indiceNonDistribue, "msg-resend")),
+                () -> cliquer(mc, id("mt-resend-" + indiceNonDistribue, "msg-resend")), () -> {
+                    String f = lu(mc, "renvoye", TelephoneShots::filDuJoueur);
+                    return f.startsWith("5|0|OUT|SENT|") && f.endsWith("|" + MSG_RATE) && attendu(1.5);
+                }, 10, "m08-renvoye");
+
+        // 8. Supprimer : confirmation, puis la conversation disparaît.
+        pas("messages-supprimer", () -> stable(mc, id("mt-delete", "msg-delete")),
+                () -> cliquer(mc, id("mt-delete", "msg-delete")),
+                () -> stable(mc, id("alert-1", "msg-delete")) && attendu(1.0), 10, "m09-confirmer-la-suppression");
+        pas("messages-supprimer-confirme", () -> stable(mc, id("alert-1", "msg-delete")),
+                () -> cliquer(mc, id("alert-1", "msg-delete")),
+                () -> lu(mc, "supprime", TelephoneShots::filDuJoueur).startsWith("0|0|") && attendu(1.0), 10, null);
+
+        // 9. Nouveau message par numéro : la feuille, le numéro saisi, le fil ouvert.
+        pas("messages-nouveau", () -> {
+            if (web) {
+                // Le fil supprimé est refermé par la page : la liste est vide, « + » ouvre la feuille.
+                return stable(mc, "msg-add");
+            }
+            return stable(mc, "msg-new");
+        }, () -> cliquer(mc, id("msg-add", "msg-new")), () -> stable(mc, id("nform-number", "msg-number"))
+                && attendu(1.0), 10, null);
+        clic(mc, "messages-nouveau-champ", id("nform-number", "msg-number"), () -> attendu(0.4), 5, null);
+        pas("messages-nouveau-numero", () -> taper(mc, numeroCorr), () -> attendu(0.8), 5, "m10-nouveau-message");
+        pas("messages-nouveau-ecrire", () -> stable(mc, id("nform-ok", "msg-write")),
+                () -> cliquer(mc, id("nform-ok", "msg-write")),
+                () -> stable(mc, id("mt-input", "msg-input")) && attendu(1.0), 10, null);
+        echap(mc, "messages-echap");
+        pas("messages-correspondant-sort", () -> serveur(mc, (srv, sp) -> {
+            if (ecouteAppels != null) {
+                dev.oneforallsurvival.phone.call.CallService.removeListener(ecouteAppels);
+            }
+            JoueurDeTest j = correspondant;
+            if (j != null && j.connecte()) {
+                j.quitter();
+            }
+            correspondant = null;
+        }), () -> correspondant == null, 5, null);
+        bilanDuPont();
     }
 
     /** Le correspondant compose le numéro du joueur ; l'identifiant de l'appel est gardé. */
@@ -3856,9 +4094,10 @@ public final class TelephoneShots {
             "changeCode", "wallpaper", "airplane", "insertSim", "removeSim", "requestSim", "antennaApp", "opTariff",
             "opIssue", "opRefuse", "opAnonymous", "opSuspend", "opReactivate", "opReplace", "opDeactivate", "opMain",
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker",
-            "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend");
+            "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
+            "msgSend", "msgResend", "msgDelete", "msgTyping");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
-            "op", "value", "n", "number", "name", "to", "field");
+            "op", "value", "n", "number", "name", "to", "field", "text");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut

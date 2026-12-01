@@ -137,8 +137,10 @@ public final class MessageService {
         }
         Either<RelayPlanner.Route, RelayFailure> route = PhoneNetwork.route(server, sender, phone, airplane, to.get(),
                 where(carrier.get().player()));
-        if (route.left().isPresent()) {
-            announce(listener -> listener.typing(carrier.get().player().getUUID(), mine.get().number()));
+        Optional<SimCard> target = PhoneNetwork.lineOf(server, to.get());
+        if (route.left().isPresent() && target.isPresent()) {
+            announce(listener -> listener.typing(carrier.get().player().getUUID(), target.get().phoneId(),
+                    target.get().simId(), mine.get().number()));
         }
     }
 
@@ -271,7 +273,8 @@ public final class MessageService {
                 Message incoming = new Message(id, Message.Direction.IN, text, at, Message.Status.SENT);
                 store.add(target.simId(), mine.number(), incoming, true);
                 if (carrier != null) {
-                    announce(listener -> listener.delivered(carrier.player().getUUID(), mine.number(), incoming));
+                    announce(listener -> listener.delivered(carrier.player().getUUID(), target.phoneId(),
+                            target.simId(), mine.number(), incoming));
                 }
             } finally {
                 if (handle != null) {

@@ -117,6 +117,13 @@ final class TelephoneBilan {
                     "urgence-active-releve", "urgence-raccrocher", "urgence-deverrouillage", "urgence-clavier",
                     "urgence-entrant", "urgence-repondre", "urgence-raccrocher-2", "urgence-correspondant-sort",
                     "bilan-du-pont");
+            case "messages" -> List.of("messages-correspondant", "messages-lignes", "messages-carnet-et-arrivee",
+                    "messages-deverrouillage", "messages-appli", "messages-liste-relue", "messages-fil",
+                    "messages-champ", "messages-saisie", "messages-entree", "messages-ecrit", "messages-en-direct",
+                    "messages-avion", "messages-saisie-2", "messages-non-distribue", "messages-renvoi",
+                    "messages-supprimer", "messages-supprimer-confirme", "messages-nouveau",
+                    "messages-nouveau-numero", "messages-nouveau-ecrire", "messages-correspondant-sort",
+                    "bilan-du-pont");
             case "prise" -> List.of("fil-decor", "fil-prise-posee", "fil-telephone-branche", "fil-connecteur-source",
                     "fil-connecteur-mur", "fil-sans-fil-releve", "fil-bobine-source", "fil-bobine-mur", "fil-en-charge",
                     "fil-en-charge-releve", "fil-cle", "fil-reste-sur-aucun");
