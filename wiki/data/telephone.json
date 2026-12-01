@@ -147,7 +147,7 @@
     "Les autres joueurs ne voient ni le numéro, ni le titulaire, ni l'opérateur d'un téléphone ou d'une carte tenus en main ou portés par un porte-armure, ni dans le survol de leur nom dans un message (message de mort d'un tueur qui les tient renommés) : seul le porteur les voit.",
     "Limite : posés au sol, dans un cadre, dans un conteneur ouvert ou dans une machine de Create (déployeur, dépôt, tapis), téléphone et carte gardent ces données, lisibles par qui les regarde.",
     "Un téléphone détruit emporte sa carte, qui reste active et comptée par les antennes tant qu'elle n'est ni suspendue, ni remplacée, ni désactivée.",
-    "Contacts (100 au plus) et appels récents (50) suivent la carte. Les conversations viendront avec les messages."
+    "Contacts (100 au plus), appels récents (50) et conversations (50) suivent la carte."
    ]},
 
   {"id": "appeler", "title": "Passer un appel", "group": "Les appels",
@@ -197,7 +197,7 @@
     "La voix de proximité n'est jamais coupée. À une barre de signal, la voix grésille.",
     "La voix des appels n'a pas encore été essayée avec deux vrais micros.",
     "Sonnerie, frein et distances du haut-parleur réglables dans `oneforallsurvival-phone.toml`.",
-    "Sans MCEF, l'écran de repli permet d'appeler au clavier et de répondre (ni contacts ni récents).",
+    "Sans MCEF, l'écran de repli permet d'appeler au clavier, de répondre et d'écrire des messages (ni contacts ni récents).",
     "Pendant un appel, l'antenne de l'appelant et celle de l'appelé consomment toutes les deux (+9 FE/t chacune) ; voir « Gérer son opérateur »."
    ]},
 
@@ -279,6 +279,58 @@
     "Essai réel le 28/11 (`TelephoneShots`, mode `faceid`) avec un second joueur simulé : son, chat et clic du destinataire non vus en vrai client ; serveur dédié pas essayé. Pas d'image du message reçu."
    ]},
 
+  {"id": "messages", "title": "Envoyer un message", "group": "Les appels",
+   "lead": "L'application « Messages » : écris à un numéro, lis ses réponses. Les conversations suivent ta carte SIM.",
+   "cover": "shots/telephone/couv-messages.webp", "covers": ["messages"],
+   "chips": [{"k": "Il faut", "v": "Une carte SIM active, du réseau"}, {"k": "Longueur", "v": "280 caractères"}],
+   "blocks": [
+    {"type": "player", "title": "Pas à pas", "hint": "Touche une étape : le cercle montre où appuyer.", "steps": [
+      {"img": "shots/telephone/tel-messages-accueil.webp", "alt": "Accueil du téléphone : l'icône Messages porte une pastille rouge 2", "label": "La pastille rouge de l'icône « Messages » compte les messages non lus. Touche l'icône", "points": [{"at": "app-messages"}]},
+      {"img": "shots/telephone/tel-messages-liste.webp", "alt": "La liste : Maëlle, deux messages non lus, début du dernier message", "label": "Les conversations, la plus récente en haut : le nom de ton carnet (sinon le numéro) et les non lus. Touche-en une", "points": [{"at": "msg-chat-0"}]},
+      {"img": "shots/telephone/tel-messages-fil.webp", "alt": "Le fil avec Maëlle : deux bulles grises reçues", "label": "Le fil : ce qu'on t'écrit à gauche, en gris. L'ouvrir le marque lu"},
+      {"img": "shots/telephone/tel-messages-saisie.webp", "alt": "Le message en cours de saisie dans le champ du bas", "label": "Tape ton message dans le champ du bas (280 caractères au plus)", "points": [{"at": "mt-input"}]},
+      {"img": "shots/telephone/tel-messages-envoye.webp", "alt": "Le message envoyé, en bleu à droite", "label": "Entrée, ou la flèche : le message part, en bleu à droite", "points": [{"at": "mt-send"}]},
+      {"img": "shots/telephone/tel-messages-direct.webp", "alt": "Une réponse de Maëlle arrivée pendant que le fil est ouvert", "label": "Une réponse qui arrive fil ouvert s'ajoute toute seule et se lit aussitôt"}]},
+    {"type": "step", "title": "Quand on t'écrit", "actor": "autre", "actorLabel": "Celui qui reçoit", "blocks": [
+      {"type": "text", "text": "Téléphone rangé ou écran fermé, même verrouillé : « Message de » suivi du nom (ou du numéro) s'affiche au-dessus de la barre d'objets, avec un petit son."},
+      {"type": "text", "text": "Écran ouvert, la liste se met à jour ; dans un autre écran du téléphone, un bandeau « Message de » apparaît. Tant que l'autre tape, un petit nuage « … » le dit dans le fil."},
+      {"type": "shot", "img": "shots/telephone/tel-messages-ecrit.webp", "alt": "Le fil avec trois points gris : Maëlle est en train d'écrire", "note": "Les trois points : l'autre écrit (ils s'effacent quelques secondes après la dernière touche)."}]},
+    {"type": "step", "title": "Quand ça ne part pas", "blocks": [
+      {"type": "text", "text": "Sans trajet (mode avion, plus de réseau, batterie vide, carte suspendue ou opérateur supprimé), le message reste chez toi en rouge, « Non distribué », avec le motif dans le bandeau noir de l'île, en haut."},
+      {"type": "text", "text": "Le bouton « Renvoyer », sous la bulle, retente le même message quand ça va mieux : il garde sa place dans le fil."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-messages-non-distribue.webp", "alt": "Une bulle rouge Non distribué, avec le bouton Renvoyer", "points": [{"at": "mt-resend-4"}], "caption": "Non distribué, « Renvoyer »"},
+        {"img": "shots/telephone/tel-messages-renvoye.webp", "alt": "Le même message renvoyé, devenu bleu", "caption": "Renvoyé : il part"}]},
+      {"type": "text", "text": "Écrire à quelqu'un hors ligne, ou dont le téléphone est rangé ailleurs, à plat ou en mode avion, marche : le serveur garde le message, il le lit à sa prochaine ouverture."}]},
+    {"type": "step", "title": "Écrire à un nouveau numéro", "blocks": [
+      {"type": "text", "text": "Le crayon, en haut de la liste : tape le numéro (dix chiffres, espaces permis) et « Écrire », ou touche un de tes contacts. Le fil s'ouvre ; rien n'existe tant que tu n'as rien envoyé."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-messages-nouveau.webp", "alt": "Nouveau message : le numéro saisi, la liste de tes contacts dessous", "points": [{"at": "nform-ok"}], "caption": "Nouveau message"}]}]},
+    {"type": "step", "title": "Supprimer une conversation", "blocks": [
+      {"type": "text", "text": "La corbeille, en haut du fil, efface la conversation après confirmation, de ta carte seulement : l'autre garde la sienne. C'est immédiat et sans retour."},
+      {"type": "shot", "img": "shots/telephone/tel-messages-supprimer.webp", "alt": "Supprimer la conversation ? Annuler ou Supprimer", "points": [{"at": "alert-1"}], "note": "La confirmation avant d'effacer."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Un message", "v": "280 caractères"}, {"k": "Conversations par carte", "v": "50"},
+      {"k": "Messages par conversation", "v": "200, le plus ancien tombe"}, {"k": "Envois", "v": "20 par minute"},
+      {"k": "Antenne, par message", "v": "100 FE d'un coup, à chaque antenne du trajet"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Message vide ou trop long", "text": "Il ne reste rien après nettoyage (le signe § et les caractères de contrôle sont retirés), ou plus de 280 caractères."},
+      {"msg": "Numéro invalide", "text": "Dix chiffres, en commençant par 06."},
+      {"msg": "Vous ne pouvez pas vous écrire à vous-même", "text": "C'est ton propre numéro."},
+      {"msg": "Trop de messages : attendez un peu", "text": "Au-delà de 20 par minute, distribués ou non."},
+      {"msg": "Messagerie pleine", "text": "50 conversations sur la carte : supprime-en une avant d'en ouvrir une nouvelle."},
+      {"msg": "Mode avion · Pas de réseau · Injoignable · Hors réseau", "text": "Le message est « Non distribué » : règle le réseau puis « Renvoyer ».", "link": "#telephone/antenne"},
+      {"msg": "Un numéro inconnu dit « Injoignable · Hors réseau »", "text": "Le jeu ne dit jamais si un numéro existe : tu lis le même motif pour un numéro qui n'existe pas."}]}
+   ],
+   "staff": [
+    "Conversations gardées par le serveur, par carte SIM (clé `oneforallsurvival_phone_messages`) : retirer la carte, ou changer de téléphone, les emporte avec elle. Une carte désactivée n'en reçoit plus ; au plafond de 2 048 cartes, celles des cartes mortes sont oubliées d'abord.",
+    "Un message reçu qui trouve les 50 conversations pleines fait tomber la plus ancienne (une lue de préférence) ; un message envoyé vers une 51e est refusé (« Messagerie pleine »).",
+    "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
+    "Protocole réseau « 14 » (nouveaux paquets de la messagerie) : un client ou un serveur du 13 est refusé à la connexion.",
+    "Sans MCEF, l'écran de repli a les mêmes fonctions : liste, fil qui défile à la molette, saisie, envoi par Entrée, Renvoyer, Supprimer (deux touchers) et Nouveau (numéro).",
+    "Essayé en vrai client avec un correspondant simulé (mode `messages` de `TelephoneShots`, page et repli). Pas vus en jeu : le son et la barre d'action « Message de » (relus au serveur seulement), le bandeau « Message de » de la page quand un autre écran du téléphone est ouvert, et l'essai à deux vrais joueurs."
+   ]},
+
   {"id": "telephone", "title": "Le téléphone", "group": "Le téléphone",
    "lead": "Fabriquer, allumer la première fois, le code à 4 chiffres et les Réglages.",
    "cover": "shots/telephone/couv-telephone.webp", "covers": ["telephone", "code-telephone", "reglages"],
@@ -322,7 +374,7 @@
       {"msg": "L'écran se ferme", "text": "Tu as changé d'objet en main, la batterie est vide, ou tu es mort."}]}
    ],
    "staff": [
-    "Cartes SIM et réseau : articles « Avoir une ligne » et « Poser une antenne ». Appels et urgences : « Passer un appel » et « Urgences ». Les messages ne sont pas encore codés.",
+    "Cartes SIM et réseau : articles « Avoir une ligne » et « Poser une antenne ». Appels et urgences : « Passer un appel » et « Urgences ». Messages : « Envoyer un message ».",
     "Interface HTML par MCEF 2.1.6, mod client seulement et facultatif ; le serveur n'en a pas besoin.",
     "Si MCEF est absent ou ne répond pas : écran de repli en interface classique, mêmes fonctions et mêmes réglages (carte SIM, mode avion, fond suivant, changement de code, verrouiller, effacer), un seul avis par session.",
     "MCEF télécharge Chromium au premier lancement d'un client (environ 100 Mo, chiffre externe) et fait à chaque démarrage une petite requête de somme de contrôle ; aucune page extérieure ne se charge.",
@@ -489,8 +541,6 @@
    "staff": ["Vient après le lot E6 de l'économie.", "Jours manqués rattrapés au démarrage."]},
   {"id": "facetime", "num": 94, "name": "FaceTime", "lot": "Lot T4", "what": "Appel avec le personnage de l'autre rendu en direct, pas une vidéo. On passe de l'appel vocal à FaceTime et inversement ; batterie vidée plus vite, +24 FE/t par antenne.",
    "staff": ["Scénario de performance prévu : images par seconde, mémoire."]},
-  {"id": "messages", "num": 96, "name": "Messages", "lot": "Lot T3", "what": "Conversations par numéro, avec indicateur de saisie ; elles suivent la carte SIM. Sans signal, ou destinataire suspendu ou supprimé : « non distribué ».",
-   "staff": ["Conversations gardées par le serveur."]},
   {"id": "photos", "num": 97, "name": "Appareil photo et Photos", "lot": "Lot T4", "what": "Photo ou selfie de la vue, sans interface, rangée dans le téléphone et partageable dans Messages ou Écho.",
    "staff": ["Quota de photos par joueur, taille non précisée.", "L'équipe peut retirer une photo.", "Chaque envoi est noté avec son auteur."]},
   {"id": "echo", "num": 98, "name": "Écho", "lot": "Lot T5", "what": "Fil d'actualité public de l'île, façon Twitter, signé du joueur : publier demande du réseau ; photos, mentions et « j'aime ». Le compte vérifié « Mairie » publie les annonces du maire.",
