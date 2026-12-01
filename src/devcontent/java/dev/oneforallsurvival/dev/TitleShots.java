@@ -98,7 +98,9 @@ public final class TitleShots {
     /** Fenêtre (px) et échelle d'interface demandée ; Minecraft ramène l'échelle à la plus grande qui tienne. */
     private static final int[][] CAS_PANNEAU = {
         {854, 480, 1}, {854, 480, 2}, {854, 480, 3}, {854, 480, 4},
-        {1920, 1040, 1}, {1920, 1040, 2}, {1920, 1040, 3}, {1920, 1040, 4}};
+        {1920, 1040, 1}, {1920, 1040, 2}, {1920, 1040, 3}, {1920, 1040, 4},
+        // fenêtre agrandie sur un écran de 2560 x 1440 (essai de Killian du 30/11)
+        {2560, 1377, 2}, {2560, 1377, 3}, {2560, 1377, 4}};
     private static int[] fenetreAvant;
     private static String bilanPanneau = "";
     private static String cliqueListe;

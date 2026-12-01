@@ -192,6 +192,82 @@ class TitleLayoutTest {
         assertTrue(Math.abs(g.x() * 2 - p.x()) <= 2 && Math.abs(g.right() * 2 - p.right()) <= 2);
     }
 
+    /**
+     * Devise « Where everything begins again. » de la scène, en pixels d'interface, calculée ici sans le code testé :
+     * {@code LogoEffect} la trace en x = 72 + 12, y = 58 + 298 - 6 de l'image de référence 1920 x 1080, police
+     * agrandie 3 fois sur une ligne de 18 px (54 px de haut), au plus large du logo (593 - 12).
+     */
+    private static Rect devise(int guiW, int guiH, int scale) {
+        int fbW = guiW * scale;
+        int fbH = guiH * scale;
+        double s = Math.max(fbW / 1920.0, fbH / 1080.0);
+        double x0 = (84 - 960) * s + fbW / 2.0;
+        double y0 = (350 - 540) * s + fbH / 2.0;
+        double x1 = (84 + 581 - 960) * s + fbW / 2.0;
+        double y1 = (350 + 54 - 540) * s + fbH / 2.0;
+        int x = (int) Math.floor(x0 / scale);
+        int y = (int) Math.floor(y0 / scale);
+        return new Rect(x, y, (int) Math.ceil(x1 / scale) - x, (int) Math.ceil(y1 / scale) - y);
+    }
+
+    @Test
+    void laDeviseNestJamaisSousLesBoutons() {
+        // Fenêtres de l'essai de Killian (2560 x 1440 agrandie : 2560 x 1377 utiles) et du wiki (1920 x 1040), plus
+        // un balayage de tailles, à toutes les échelles qui tiennent.
+        int[][] fenetres = {{2560, 1440}, {2560, 1377}, {1920, 1040}, {1920, 1080}, {1920, 1017}, {1280, 720},
+                {1366, 768}, {1600, 900}, {854, 480}, {3840, 2160}, {3440, 1440}, {1000, 700}, {1600, 600},
+                {1024, 768}, {800, 600}};
+        int vus = 0;
+        for (int[] f : fenetres) {
+            for (int scale = 1; scale <= 6; scale++) {
+                int w = f[0] / scale;
+                int h = f[1] / scale;
+                if (w < 320 || h < 240) {
+                    continue;
+                }
+                Rect devise = devise(w, h, scale);
+                Rect tete = TitleLayout.sceneHeader(w, h, scale, SCENE);
+                for (int n = 0; n <= 10; n++) {
+                    String ctx = f[0] + "x" + f[1] + " (échelle " + scale + "), " + n + " étrangers";
+                    List<int[]> sizes = new ArrayList<>(List.of(new int[] {44, 20}, new int[] {20, 20},
+                            new int[] {20, 20}));
+                    sizes.addAll(widgets(n, 20, 20));
+                    List<Rect> bottom = TitleLayout.bottomRow(w, h, sizes);
+                    List<Rect> main = TitleLayout.mainButtons(w, h, tete, bottom);
+                    for (Rect m : main) {
+                        assertFalse(m.intersects(devise), ctx + " : le bouton " + m + " recouvre la devise " + devise);
+                        assertTrue(m.x() >= 0 && m.y() >= 0 && m.right() <= w && m.bottom() <= h, ctx + " " + m);
+                        for (Rect r : bottom) {
+                            assertFalse(m.intersects(r), ctx + " : chevauchement " + m + " / " + r);
+                        }
+                    }
+                    // Panneau de Quick-Skin (aperçu 3D et ses boutons, ~120 x 150) : jamais sur la devise non plus.
+                    List<Rect> obstacles = new ArrayList<>(main);
+                    obstacles.addAll(bottom);
+                    obstacles.add(tete);
+                    TitleLayout.panel(w, h, new Rect(0, 0, 120, 150), obstacles).ifPresent(p ->
+                            assertFalse(p.intersects(devise), ctx + " : panneau " + p + " sur la devise " + devise));
+                    vus++;
+                }
+            }
+        }
+        assertTrue(vus > 300, "balayage trop court : " + vus);
+    }
+
+    @Test
+    void laTeteDeSceneCouvreLeLogoEtLaDevise() {
+        // 2560 x 1377 (fenêtre agrandie de Killian), échelle 4 : le premier bouton passe sous la devise.
+        Rect tete = TitleLayout.sceneHeader(640, 344, 4, SCENE);
+        Rect logo = logo(640, 344, 4);
+        Rect devise = devise(640, 344, 4);
+        assertEquals(logo.x(), tete.x());
+        assertEquals(logo.y(), tete.y());
+        assertTrue(tete.bottom() >= devise.bottom(), tete + " ne couvre pas " + devise);
+        assertTrue(tete.right() >= devise.right() && tete.right() >= logo.right());
+        List<Rect> main = TitleLayout.mainButtons(640, 344, tete, List.of());
+        assertEquals(tete.bottom() + TitleLayout.LOGO_GAP, main.get(0).y());
+    }
+
     @Test
     void logoDuManifesteReel() throws IOException {
         Path chemin = Path.of("art/loading-screen/assets/manifest.json");

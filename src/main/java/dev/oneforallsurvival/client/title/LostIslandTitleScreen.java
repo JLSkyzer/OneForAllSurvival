@@ -251,7 +251,7 @@ public class LostIslandTitleScreen extends TitleScreen {
         return widget.getClass().getName();
     }
 
-    /** Logo de la scène si elle est là (manifeste lu le temps de l'appel), sinon ancre de repli. */
+    /** Logo et devise de la scène si elle est là (manifeste lu le temps de l'appel), sinon ancre de repli. */
     private Rect logoRect() {
         Optional<?> scene = TitleScene.acquire();
         layoutWithScene = scene.isPresent();

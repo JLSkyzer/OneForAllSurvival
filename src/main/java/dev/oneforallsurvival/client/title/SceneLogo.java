@@ -10,8 +10,12 @@ import dev.oneforallsurvival.earlywindow.EarlyScene;
 final class SceneLogo {
     private SceneLogo() {}
 
-    /** @param scene la scène rendue par {@link TitleScene#acquire()} (une {@link EarlyScene}) */
+    /**
+     * Logo et devise de la scène ({@link TitleLayout#sceneHeader}).
+     *
+     * @param scene la scène rendue par {@link TitleScene#acquire()} (une {@link EarlyScene})
+     */
     static TitleLayout.Rect rect(Object scene, int guiW, int guiH, int guiScale) {
-        return TitleLayout.logoRect(guiW, guiH, guiScale, ((EarlyScene) scene).manifest());
+        return TitleLayout.sceneHeader(guiW, guiH, guiScale, ((EarlyScene) scene).manifest());
     }
 }

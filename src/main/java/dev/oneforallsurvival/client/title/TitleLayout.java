@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.client.title;
 
+import dev.oneforallsurvival.earlywindow.scene.BitmapFont;
 import dev.oneforallsurvival.earlywindow.scene.SceneManifest;
 import dev.oneforallsurvival.earlywindow.scene.SceneProjection;
 import java.util.ArrayList;
@@ -69,6 +70,26 @@ public final class TitleLayout {
     }
 
     /**
+     * Haut de la scène que rien ne doit recouvrir : le logo ({@link #logoRect}) et, sous lui, la devise
+     * (« Where everything begins again. ») que {@code LogoEffect} trace à
+     * ({@link SceneProjection#MOTTO_DX}, {@link SceneProjection#MOTTO_DY}) du coin bas-gauche du logo, sur une ligne
+     * de {@link BitmapFont#LINE} px agrandie {@link SceneProjection#MOTTO_SCALE} fois. La largeur de la devise est
+     * bornée par celle du logo (texte anglais ou français plus court que les lettres). Ancre des boutons
+     * principaux et obstacle du panneau d'un autre mod.
+     */
+    public static Rect sceneHeader(int guiW, int guiH, int guiScale, SceneManifest manifest) {
+        int logoH = manifest.logo().height();
+        int bottom = Math.max(logoH, logoH + SceneProjection.MOTTO_DY + BitmapFont.LINE * SceneProjection.MOTTO_SCALE);
+        int[] fb = SceneProjection.toWindow(guiW * guiScale, guiH * guiScale, manifest.outW(), manifest.outH(),
+                SceneProjection.LOGO_X, SceneProjection.LOGO_Y, manifest.logo().width(), bottom);
+        int x = Math.floorDiv(fb[0], guiScale);
+        int y = Math.floorDiv(fb[1], guiScale);
+        int right = Math.floorDiv(fb[0] + fb[2] + guiScale - 1, guiScale);
+        int bottomGui = Math.floorDiv(fb[1] + fb[3] + guiScale - 1, guiScale);
+        return new Rect(x, y, right - x, bottomGui - y);
+    }
+
+    /**
      * Position de repli du logo quand il n'y a pas de scène (jar de service absent, échec) : aucun logo n'est
      * dessiné, ce rectangle vide sert seulement d'ancre à la colonne de boutons, centrée verticalement, à la même
      * marge gauche relative que le logo de la scène (72 px sur 1920).
@@ -83,7 +104,8 @@ public final class TitleLayout {
     /**
      * Les quatre boutons principaux, l'un sous l'autre, alignés à gauche sur le logo et commençant
      * {@link #LOGO_GAP} px sous lui. Si la rangée du bas ({@code bottom}, vide si absente) gênerait, la colonne
-     * remonte jusqu'à la laisser libre, quitte à recouvrir le logo sur les très petits écrans.
+     * remonte jusqu'à la laisser libre ; si elle monte alors à hauteur du logo, elle passe à sa droite quand la
+     * largeur le permet, sinon elle le recouvre (très petits écrans seulement).
      */
     public static List<Rect> mainButtons(int screenW, int screenH, Rect logo, List<Rect> bottom) {
         int w = Math.max(MAIN_W_MIN, Math.min(MAIN_W, screenW - logo.x() - ROW_MARGIN));
@@ -98,6 +120,13 @@ public final class TitleLayout {
             y = Math.min(y, rowTop - ABOVE_ROW_GAP - total);
         }
         y = Math.max(0, y);
+        if (y < logo.bottom() && logo.w() > 0 && logo.h() > 0) {
+            // Pas de place sous le logo et la devise : la colonne passe à leur droite si l'écran le permet.
+            int besideX = logo.right() + LOGO_GAP;
+            if (besideX + w <= screenW - ROW_MARGIN) {
+                x = besideX;
+            }
+        }
         List<Rect> out = new ArrayList<>(MAIN_COUNT);
         for (int i = 0; i < MAIN_COUNT; i++) {
             out.add(new Rect(x, y + i * (MAIN_H + MAIN_GAP), w, MAIN_H));

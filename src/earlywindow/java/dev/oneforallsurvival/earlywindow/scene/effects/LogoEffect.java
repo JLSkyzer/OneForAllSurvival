@@ -144,7 +144,8 @@ public final class LogoEffect implements SceneEffect {
         // Devise du projet, une fois le chargement du récit terminé.
         double tag = Ambiance.sstep(LOAD_END + 0.6, LOAD_END + 1.5, t);
         if (tag > 0 && font != null) {
-            font.draw(program, view, Texts.current().get(Texts.UI_MOTTO), OX + 12, OY + m.height() - 6, 3, MOTTO, tag, false);
+            font.draw(program, view, Texts.current().get(Texts.UI_MOTTO), OX + SceneProjection.MOTTO_DX,
+                    OY + m.height() + SceneProjection.MOTTO_DY, SceneProjection.MOTTO_SCALE, MOTTO, tag, false);
         }
     }
 

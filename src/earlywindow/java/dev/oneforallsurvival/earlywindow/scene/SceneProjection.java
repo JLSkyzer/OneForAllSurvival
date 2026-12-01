@@ -9,6 +9,14 @@ public final class SceneProjection {
     /** Position du logo dans l'image de référence ({@code OX}, {@code OY} de compose.py). */
     public static final int LOGO_X = 72;
     public static final int LOGO_Y = 58;
+    /**
+     * Devise sous le logo ({@code LogoEffect}) : son coin haut-gauche est à ({@code LOGO_X + MOTTO_DX},
+     * {@code LOGO_Y + hauteur du logo + MOTTO_DY}), police agrandie {@code MOTTO_SCALE} fois, sur une ligne de
+     * {@link BitmapFont#LINE} px. L'écran titre lit les mêmes valeurs pour ne pas poser ses boutons dessus.
+     */
+    public static final int MOTTO_DX = 12;
+    public static final int MOTTO_DY = -6;
+    public static final int MOTTO_SCALE = 3;
 
     private SceneProjection() {}
 

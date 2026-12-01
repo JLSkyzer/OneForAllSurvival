@@ -122,4 +122,20 @@ class BitmapFontTest {
         IOException e = assertThrows(IOException.class, () -> BitmapFont.load(path -> null, png -> null));
         assertTrue(e.getMessage().contains("default.json"), e.getMessage());
     }
+
+    /**
+     * L'écran titre ({@code TitleLayout.sceneHeader}) compte la devise dans la largeur du logo (593 px de
+     * l'image de référence, moins le retrait de la devise) : chaque traduction doit y tenir.
+     */
+    @Test
+    void laDeviseTientDansLaLargeurDuLogo() throws IOException {
+        BitmapFont font = gameFont();
+        for (String lang : List.of("en_us", "fr_fr")) {
+            java.nio.file.Path file = java.nio.file.Path.of("src/earlywindow/resources/lostisland/lang/" + lang + ".json");
+            String motto = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(file,
+                    StandardCharsets.UTF_8)).getAsJsonObject().get(Texts.UI_MOTTO).getAsString();
+            int w = font.width(motto, SceneProjection.MOTTO_SCALE);
+            assertTrue(w > 200 && w <= 593 - SceneProjection.MOTTO_DX, lang + " : devise de " + w + " px");
+        }
+    }
 }
