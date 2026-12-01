@@ -166,6 +166,7 @@
       {"img": "shots/telephone/tel-raccroche.webp", "alt": "Écran Appel terminé", "label": "« Appel terminé » : l'appel est fini"}]},
     {"type": "step", "title": "Tes contacts", "blocks": [
       {"type": "text", "text": "Un contact s'ajoute par le bouton « + » de l'onglet Contacts, ou depuis le clavier par « Ajouter aux contacts ». On appelle aussi depuis les contacts et les appels récents."},
+      {"type": "text", "text": "Dans « Nouveau contact », les chiffres du pavé numérique s'écrivent dans les deux champs ; dans « Numéro », la rangée du haut écrit aussi des chiffres sans Maj (depuis le 01/12)."},
       {"type": "text", "text": "Plus court : « Partager mon numéro », en haut des Contacts, l'envoie à un joueur près de toi.", "link": "#telephone/partager"},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-contact-nouveau.webp", "alt": "Nouveau contact : nom Zoé Hélène et son numéro", "caption": "Nouveau contact"},
@@ -192,7 +193,7 @@
    "staff": [
     "Simple Voice Chat 2.6.22 obligatoire sur le serveur et les clients ; son port UDP (24454 par défaut) doit être ouvert.",
     "Depuis le 28/11, téléphone ouvert, l'écran laisse au jeu « Appuyer pour parler » et « Chuchoter » (`key.push_to_talk`, `key.whisper`), à l'appui et au relâchement ; muet et menus du chat vocal ne passent pas (un menu remplacerait le téléphone). Simple Voice Chat 2.6.22 ne leur donne aucune touche par défaut, V est « Interface utilisateur du chat vocal » (lu dans le jar). Prouvé par l'événement de Forge en vrai client ; voix pas entendue.",
-    "Clavier du téléphone (depuis le 28/11) : chiffres de la rangée du haut avec ou sans Maj (AZERTY compris), pavé numérique, Retour arrière, Entrée du clavier ou du pavé ; dans un champ de texte, la saisie reste celle du champ. Prouvé en vrai client MCEF (mode `clavier`, AZERTY simulé) ; l'écran de repli suit la même règle, pas joué en jeu.",
+    "Clavier du téléphone (depuis le 28/11) : chiffres de la rangée du haut avec ou sans Maj (AZERTY compris), pavé numérique, Retour arrière, Entrée du clavier ou du pavé ; dans un champ de saisie, la saisie reste celle du champ (Entrée va à la page), sauf les chiffres du pavé et, dans un champ de chiffres, ceux de la rangée du haut, que le jeu tape lui-même (mise à jour du 01/12). Prouvé en vrai client MCEF (mode `clavier`, AZERTY simulé) ; l'écran de repli prend aussi les chiffres à la touche, pas joué en jeu.",
     "La voix de proximité n'est jamais coupée. À une barre de signal, la voix grésille.",
     "La voix des appels n'a pas encore été essayée avec deux vrais micros.",
     "Sonnerie, frein et distances du haut-parleur réglables dans `oneforallsurvival-phone.toml`.",

@@ -117,7 +117,7 @@
         }
       ],
       "staff": [
-        "fml.toml : earlyWindowProvider = \"lostisland\". Ne jamais écrire fml.toml avec un BOM.",
+        "fml.toml : earlyWindowProvider = \"lostisland\". Le launcher 0.2.8 (01/12) pose cette ligne à chaque « Jouer » quand le jar de service est dans mods/ ; sans le jar, il remet « fmlearlywindow » si la ligne nommait « lostisland ». Ne jamais écrire fml.toml avec un BOM.",
         "Sans cette ligne (fenêtre de chargement de Forge), pas de récit au chargement ; depuis la mise à jour du 28/11, l'écran titre crée quand même son aube animée si le jar de service est présent (fond de repli le temps des textures, puis fondu). Essayé dans run-titre-forge (fmlearlywindow), pas avec earlyWindowControl = true ni le jar de production.",
         "Sans jar ni réglage : écran de Forge, sans plantage. Jar absent mais demandé : aucune fenêtre anticipée.",
         "Étapes de la barre : Forge démarre, mods, textures, bienvenue. Récit : chute de nuit sous la pluie, impact, feux, lever du jour.",
