@@ -3,8 +3,9 @@
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
 prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 01/12/2026.
 
-**Jars** : `export/2026-12-01/client/` (deux jars : mod + earlywindow) et `serveur/`. Ils **ne contiennent pas encore** les
-messages (protocole 14) : un export plus récent suivra (voir « Export à venir » en bas).
+**Jars** : `export/2026-12-01-messages/` (`client/` : mod + earlywindow ; `serveur/` : mod), protocole **14**, code `208982e`.
+Client et serveur se mettent à jour **ensemble** (un client du 13 est refusé). Les jars du 01/12 (`export/2026-12-01/`) sont au protocole 13,
+sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non) est dans `export/2026-12-01-messages/LISEZ-MOI.md`.
 
 ## Déjà livrés, jamais essayés dans ton jeu (jar du 01/12)
 
@@ -20,7 +21,7 @@ messages (protocole 14) : un export plus récent suivra (voir « Export à venir
 - [ ] **Panneau Reggadium réactivé** avec le nouveau jar : plus de micro-freezes (le correctif de compatibilité est dans le mod).
 - [ ] **Pavé numérique** dans « Nouveau contact » : écrit les chiffres dans le champ Numéro.
 
-## Messages (lot T3) : à partir de l'export à venir
+## Messages (lot T3) : dans les jars du 01/12 « messages »
 
 - [ ] Écrire à un second joueur (deux vrais joueurs, deux opérateurs ou le même) : le message arrive, pastille de non lus
   sur l'icône, bandeau dans la page ou barre d'action « Message de … » + son si l'écran est fermé.
@@ -38,6 +39,8 @@ messages (protocole 14) : un export plus récent suivra (voir « Export à venir
 - [ ] 17 et 15 : le policier ou le médecin connecté sonne et reçoit la position.
 - [ ] Couper l'antenne de l'autre en plein appel : l'appel s'arrête avec un message ; rétablir et rappeler.
 
-## Export à venir
+## Export
 
-À compléter quand un nouveau jar est exporté.
+Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460),
+les GameTests (1 304, sans et avec le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore
+été lancé hors développement. Un export plus récent sera ajouté ici.

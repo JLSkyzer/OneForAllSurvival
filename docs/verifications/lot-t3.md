@@ -2,8 +2,8 @@
 
 Plan : [2026-11-27-lot-t3-appels-messages](../superpowers/plans/2026-11-27-lot-t3-appels-messages.md).
 Lot **en cours** : les appels (feature 93, haut-parleur compris), les urgences (95) et leur repli Minecraft sont
-écrits et vus en jeu ; les **messages (96)**, le bout en bout sur serveur dédié avec le pack et l'essai de la voix à
-deux clients restent à faire. Wiki mis à jour et jars exportés pour un essai sur serveur le 27/11 (voir plus bas).
+écrits et vus en jeu ; les **messages (96)** sont écrits (tâches 9 et 10) et joués de bout en bout sur serveur dédié avec
+le pack (tâche 11, plus bas) ; l'essai de la voix à deux clients reste à faire. Wiki mis à jour et jars exportés pour un essai sur serveur le 27/11 (voir plus bas).
 
 ## Ce qui est livré
 
@@ -109,3 +109,48 @@ Voir `.superpowers/sdd/2026-11-27-lot-t3-appels-messages/questions.md`, reprises
 - Preuves : JUnit 1459 essais, 0 échec ; GameTests 1304 sur 1304 sans puis avec le pack (8 nouveaux, lot `telephone_messages_gestes`) ; deux mutations vues rouges (verrou retiré : `unGesteSansLeTelephoneEnMainOuVerrouilleEstRefuse` ; `markRead` retiré : `ouvrirMarqueLuEtRendLeFil`) ; client réel `TelephoneShots` mode `messages`, page (MCEF) puis repli, 0 échec, captures regardées (`run/frames-wiki-messages`, `run/frames-messages-repli`).
 - Non prouvé : le son et la barre d'action « Message de » (relus au serveur, jamais vus ni entendus), le bandeau « Message de » de la page quand un autre écran est ouvert, tout essai à deux vrais joueurs, le serveur dédié. Les textes de la page sont en français dans le HTML (aucun mécanisme de langue dans la page, comme les autres applis) ; ceux du repli et du serveur sont en `fr_fr` et `en_us`.
 - Le wiki (article « Envoyer un message ») est contrôlé (`check_wiki` 0 erreur, `shoot_wiki` 0 défaut) mais n'a pas eu la relecture par un autre agent exigée par `docs/wiki-instructions.md` : à faire avant de pousser le commit du wiki.
+
+## Messages sur serveur dédié avec le pack (tâche 11, 01/12 au 02/12)
+
+**Étape neuve** dans l'étape du téléphone (`E2eTelephone.messages()`, commandes de console `e2etel msg ...` et `e2etel protocole` dans `E2eTelephoneServeur`, développement seulement) : Usager (Mairie) et Fondatrice (Lagon), joueurs simulés, jouent l'application Messages **par les vrais paquets** `PhoneMessageActionPacket` (session, verrou et frein relus par le serveur). Les réponses ne portent ni numéro ni texte : des tailles, des sens, des états, des clés de langue ; les textes envoyés sont des mots de code fixes (« Essai T3 un »).
+
+Ce que l'étape joue, relu au serveur à chaque pas :
+
+| Geste | Relevé |
+|---|---|
+| Usager écrit, écran de Fondatrice fermé | `DELIVERED`, texte rangé tel quel, un exemplaire `OUT.SENT` chez Usager et un `IN.SENT` non lu chez elle (même fil des deux côtés) ; l'expéditeur reçoit issue, fil et liste ; elle reçoit la liste seule, « Message de … » en barre d'action et le son (`note_block.chime`) |
+| « Écrit… » | écran fermé : aucun signal ; écran ouvert et déverrouillé : signal `TYPING` |
+| Fondatrice ouvre la conversation | non lu 1 → 0, fil et liste renvoyés |
+| Réponse de Fondatrice, écran d'Usager ouvert | livrée, liste à jour, ni barre d'action ni son |
+| Source de Lagon coupée (antenne hors tension) | `UNDELIVERED`, clé `relay.callee_antenna_down`, message gardé chez Usager seul (`OUT.UNDELIVERED`), rien chez Fondatrice, aucune liste poussée |
+| Source rétablie, « Renvoyer » | `DELIVERED`, même identifiant, le message passe à `OUT.SENT`, un `IN.SENT` non lu chez Fondatrice |
+| Fondatrice déconnectée, Usager lui écrit | `DELIVERED`, gardé pour elle ; à sa reconnexion le fil est là, 2 non lus, remis à 0 à l'ouverture |
+| Canal du mod | version `14` ; Forge refuse 10, 11, 12 et 13 et accepte 14 (voir la limite plus bas) |
+| Relance du serveur (`-Pe2eHorloge`, un jour de plus) | fil d'Usager et son miroir chez Fondatrice (hors ligne) relus **identiques** (4 messages, sens, états, non lus) ; puis, l'opérateur de Lagon supprimé : un message d'Usager à Fondatrice reste `UNDELIVERED`, clé `relay.callee_operator_removed` |
+
+### Passages (serveur dédié `runServer`, client `runE2eClient` avec le pack, second écran, coupe-circuit sans alerte)
+
+| Passage | Heure | Résultat |
+|---|---|---|
+| Étape du téléphone seule, monde neuf (premier jeu de l'étape) | 23:34 à 23:38 | **1 échec**, trouvé par l'étape (défaut du mod, voir plus bas) ; relance 23:39 à 23:40 : 1 échec (même cause) |
+| Même étape, code corrigé, monde neuf | 23:42 à 23:46 | **TOUT PASSE, 70 PASS** ; relance (23:46 à 23:47) **TOUT PASSE, 14 PASS** |
+| Passage complet, monde neuf | 23:48 à 00:09 | **TOUT PASSE, 489 PASS** |
+| Relance complète (`-Pe2eHorloge=5756`) | 00:09 à 00:13 | 124 PASS, **1 échec dans les quêtes (E5)**, étape ancienne sans lien avec les messages ; ses pas des messages (fil relu, envoi vers l'opérateur supprimé) ont passé |
+
+Échec de la relance complète : « état d'avant l'arrêt relu » des quêtes, la quête hebdomadaire `kill_monsters` vaut 1/55 à l'arrêt et 2/55 à la relance (un monstre de plus compté pendant l'arrêt et le redémarrage). Cause non cherchée : étape des quêtes, autre lot, instabilité déjà connue de ce banc avec les monstres. Rien n'a été affaibli ; un seul passage complet avec relance a été joué, il n'a pas été rejoué.
+
+### Défaut du mod trouvé par cet essai, corrigé
+
+`PhoneMessages.remove` supposait que les non lus étaient « les derniers messages du fil » : en retirant son propre message non distribué pour le renvoyer, il comptait comme lu le message reçu juste avant. Cas réel : on reçoit un message, on répond, la réponse ne part pas, on la renvoie, et la conversation n'a plus de non lu. Corrigé : les non lus sont les derniers messages **reçus**, retirer un message qu'on a écrit n'y touche pas. JUnit `retirerSonPropreMessageNeLitPasUnMessageRecu` rouge puis vert ; l'étape de bout en bout, rouge sur ce point au premier passage, passe ensuite.
+
+### Preuves après correction
+
+- JUnit : 1460 essais, 0 échec.
+- GameTests (`runGameTestServer`, 02/12) : « All 1304 required tests passed » sans le pack (00:13 à 00:15), puis « All 1304 required tests passed » avec le pack (`-PwithPack`, 00:15 à 00:18).
+
+### Non prouvé et limites
+
+- **Le refus d'un client du protocole 13 n'est pas une vraie connexion** : l'étape appelle, sur le serveur dédié avec le pack, les fonctions de Forge qui jugent la version d'un canal (`tryClientVersionOnServer`, `tryServerVersionOnClient`, par réflexion, les mêmes que le GameTest `unClientDUnAncienProtocoleEstRefuse`). Aucun client d'un jar plus ancien n'a tenté de se connecter.
+- Les deux joueurs sont **simulés** (paquets réels dans un canal de test, sans vrai client ni vrai clic) : la page, le repli, le son entendu et la barre d'action vue ne sont pas rejoués ici (relevés au serveur : clé de langue et nom du son envoyés).
+- La suppression d'une conversation, le frein des envois et les numéros invalides ne sont pas rejoués sur serveur dédié (GameTests seulement).
+- À noter pour la décision ouverte (un numéro qui existe peut-il se deviner ?) : vers un numéro dont l'opérateur a été supprimé, l'expéditeur lit `relay.callee_operator_removed`, une raison que ne donne pas un numéro inconnu (`callee_no_coverage`) ; c'est relevé tel quel, rien n'a été changé.
