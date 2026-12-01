@@ -919,6 +919,12 @@ final class E2eQuetes {
         // --- Une pierre posée par Dev, laissée pour la relance ; état d'avant l'arrêt.
         poser("Dev pose une pierre et la laisse pour la relance", E2eQuetes::pierreGardee, Items.STONE, Blocks.STONE);
         pas("État d'avant l'arrêt écrit (carnet, ligne « Quêtes », /eco quests)", () -> {}, () -> ecoule() >= 1.0, () -> "", () -> {
+            // Une hebdomadaire de combat toujours présente (la série est tirée au hasard) : la relance vérifie ainsi à chaque
+            // passage le zombie que l'étape du butin tue après le redémarrage et que la quête doit compter.
+            String imposee = rcon("e2equetes imposer " + nom() + " weekly 2 kill_monsters 55");
+            if (imposee.contains("REFUS")) {
+                throw new IllegalStateException(imposee);
+            }
             Map<String, String> c = carnet();
             Map<String, String> r = registre();
             String q = rcon("eco quests").trim().replace('\n', '|');
@@ -1033,6 +1039,17 @@ final class E2eQuetes {
         return new BlockPos(Integer.parseInt(t[0]), Integer.parseInt(t[1]), Integer.parseInt(t[2]));
     }
 
+    /**
+     * Les hebdomadaires de l'arrêt, avec le zombie que l'étape du butin tue après le redémarrage (relance : butin avant les
+     * quêtes). Un zombie sauvage tué par Dev compte pour toute quête de combat sans cible (monstres) ou visant les zombies, une
+     * fois : le jeu a raison de le compter, l'état d'avant l'arrêt n'est donc pas celui de la relance sur ces quêtes.
+     */
+    private static List<Q> apresLeZombieDuButin(List<Q> hebdomadaires) {
+        return hebdomadaires.stream().map(q -> q.modele().equals("kill_monsters") || q.modele().equals("kill_zombies")
+                ? new Q(q.modele(), Math.min(q.progres() + 1, q.but()), q.but(), q.recompense(), q.reclamee(), q.origine(), q.cle())
+                : q).toList();
+    }
+
     /** Les hebdomadaires qui attendent, en texte trié pour se comparer. */
     private static List<String> hebdoEnAttente(List<Q> attente) {
         return attente.stream().filter(a -> "WEEKLY".equals(a.origine())).map(Q::toString).sorted().toList();
@@ -1069,7 +1086,7 @@ final class E2eQuetes {
                 hArret.stream().filter(a -> a.progres() >= a.but() && !a.reclamee()).forEach(a -> attendues.add(a.toString()));
             }
             Collections.sort(attendues);
-            boolean hebdoJuste = (memeSemaine ? h.equals(hArret) : c.get("semaine").equals(c.get("cettesemaine")) && h.size() == 5)
+            boolean hebdoJuste = (memeSemaine ? h.equals(apresLeZombieDuButin(hArret)) : c.get("semaine").equals(c.get("cettesemaine")) && h.size() == 5)
                     && hebdoEnAttente(attente).equals(attendues);
             if (!jourNeuf || planches == null || planches.recompense() != Long.parseLong(lu.get("planches")) || !hebdoJuste
                     || !q.equals(lu.get("quests")) || !sansCrochets(r.get("ligne")).equals(lu.get("ligne")) || !stats.contains(lu.get("ligne"))

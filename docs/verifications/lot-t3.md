@@ -137,7 +137,7 @@ Ce que l'étape joue, relu au serveur à chaque pas :
 | Passage complet, monde neuf | 23:48 à 00:09 | **TOUT PASSE, 489 PASS** |
 | Relance complète (`-Pe2eHorloge=5756`) | 00:09 à 00:13 | 124 PASS, **1 échec dans les quêtes (E5)**, étape ancienne sans lien avec les messages ; ses pas des messages (fil relu, envoi vers l'opérateur supprimé) ont passé |
 
-Échec de la relance complète : « état d'avant l'arrêt relu » des quêtes, la quête hebdomadaire `kill_monsters` vaut 1/55 à l'arrêt et 2/55 à la relance (un monstre de plus compté pendant l'arrêt et le redémarrage). Cause non cherchée : étape des quêtes, autre lot, instabilité déjà connue de ce banc avec les monstres. Rien n'a été affaibli ; un seul passage complet avec relance a été joué, il n'a pas été rejoué.
+Échec de la relance complète : « état d'avant l'arrêt relu » des quêtes, la quête hebdomadaire `kill_monsters` vaut 1/55 à l'arrêt et 2/55 à la relance (un monstre de plus compté pendant l'arrêt et le redémarrage). **Cause établie le 02/12** (défaut de l'étape, corrigé, pas du mod) : le zombie D tué par l'étape du butin à la relance compte pour la quête ; voir [lot E5](lot-e5.md). Rien n'a été affaibli ; un seul passage complet avec relance a été joué, il n'a pas été rejoué.
 
 ### Défaut du mod trouvé par cet essai, corrigé
 

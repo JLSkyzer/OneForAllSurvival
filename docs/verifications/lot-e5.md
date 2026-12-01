@@ -166,3 +166,22 @@ Le client de l'essai est en anglais (langue du dossier `run-e2e`) : « Quest com
 - **Un seul monde avec passage complet vert et relance verte** : aucun. Le passage complet vert de 23:13 a eu sa relance en échec (contrôle de l'essai, corrigé) ; celui de 23:51 a échoué au lot 5, après les quêtes. Pour E5 seul, le scénario du cahier (terminer, réclamer, relancer, retrouver, changer de date) est prouvé sur un même monde : passage de 23:51 (étape des quêtes verte) puis relance de 00:18.
 - **Cuisine dans les GameTests** : cuisson réelle mais accélérée (tic appelé à la suite, progression amenée à un tic de la fin) ; le transfert de JEI est imité par `Slot.safeTake` (ce que fait `BasicRecipeTransferHandlerServer.clearCraftingGrid`, lu au bytecode par la relecture), pas joué par JEI ; l'entonnoir est le gestionnaire d'objets du four (`IItemHandler`), pas un entonnoir de Create.
 - **Mode créatif et spectateur** : la réclamation y est refusée (`CREATIVE`, `SPECTATOR`), les gestes ne comptent pas ; la duplication par le clic milieu (leçon du 2026-11-12) n'est pas du ressort de ce lot.
+
+## Relance : « kill_monsters 1/55 à l'arrêt, 2/55 à la relance » (2026-12-02) : défaut de l'étape, pas du mod
+
+**Vu** le 01/12 à la relance complète du lot T3 (`-Pe2eHorloge=5756`, même semaine que l'arrêt) : la quête hebdomadaire `kill_monsters` valait 1/55 dans le fichier d'arrêt et 2/55 à la relance.
+
+**Cause établie.** À la relance, l'ordre des étapes est butin, électricité, téléphone, puis quêtes en dernier. L'étape du butin relue **tue le zombie D** (sauvage, marqué avant l'arrêt, relu du chunk) avec de vrais coups de Dev, à 00:12:19, alors que la relance des quêtes ne relit le carnet qu'à 00:12:59. Le jeu compte à raison ce zombie (`QuestProgress.onLivingDrops` : un monstre sauvage tué par un joueur compte pour toute quête de combat sans cible ou visant son type) ; l'étape des quêtes exigeait, elle, que les hebdomadaires de la même semaine soient **identiques** à l'arrêt (`h.equals(hArret)`). Quand la semaine change à la relance (cas des passages du 20 au 23/11), ce contrôle n'a pas lieu et le défaut ne se voit pas ; il ne se voit non plus que si une hebdomadaire de combat (`kill_monsters`, `kill_zombies`) a été tirée, ce qui est au hasard. Ni la désérialisation, ni la sauvegarde, ni un mort pendant la fenêtre d'arrêt ne sont en cause : aucun double comptage, le mod relit exactement ce qu'il a écrit.
+
+**Éliminé** par la relance corrigée : avec exactement +1 sur les quêtes de combat (le zombie D) et rien d'autre, tout passe, y compris un nouveau relevé du carnet à la connexion identique à l'arrêt pour le reste. Il n'y a donc ni double comptage à la désérialisation, ni mort comptée pendant l'arrêt, ni mob persistant mort au redémarrage dans ces essais (non démontré dans l'absolu : seul le butin tue à la relance avant les quêtes).
+
+**Reproduit puis corrigé** (sur un monde neuf, premier passage E1 à E5 puis relance `-Pe2eHorloge=5725`, même semaine). Pour que le défaut se voie à chaque passage, l'étape impose maintenant une hebdomadaire `kill_monsters` (55) au carnet juste avant l'arrêt (`e2equetes imposer ... weekly 2 kill_monsters 55`).
+
+| Relance du même monde (copie du monde et des fichiers d'arrêt restaurée avant chaque essai) | Résultat |
+|---|---|
+| Contrôle d'origine (`h.equals(hArret)`), 00:47 | **ÉCHEC** : hebdomadaires `kill_monsters 0/55 -> 1/55` (celle qu'on impose) et `1/55 -> 2/55`, journalière `kill_monsters 1/19`, tout le reste identique |
+| Contrôle corrigé (`apresLeZombieDuButin`), 00:51 | **TOUT PASSE**, 79 `PASS` : « hebdomadaires gardees [... kill_monsters 1/55, kill_monsters 2/55 ...] » |
+
+**Correction** (étape, `E2eQuetes.java`) : les hebdomadaires attendues à la relance sont celles de l'arrêt, plus un pour chaque quête `kill_monsters` ou `kill_zombies` (plafonné au but) : le zombie D de l'étape du butin. Aucun changement du mod. Un essai de relance du même jour s'est arrêté plus tôt (Dev tué par un zombie, « Dev was slain by Zombie », écran de mort à l'étape du trésor, vers minuit passé) : sans lien avec ce défaut, cause non étudiée ; l'essai suivant sur le même monde restauré n'a pas rejoué ce cas.
+
+Journaux (non versionnés) : `.superpowers/sdd/2026-12-02-quetes-relance/` (`client-relance-rouge.log`, `client-relance-vert.log`).
