@@ -29,7 +29,12 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
 - [ ] Couper l'antenne ou passer en mode avion : le message part en bulle rouge « Non distribué » ; rétablis, « Renvoyer » : il repart.
 - [ ] Écrire à un joueur hors ligne : le message l'attend à sa reconnexion.
 - [ ] Supprimer une conversation (confirmation) : seule ta carte la perd.
-- [ ] Repli sans MCEF : même chose en interface Minecraft (pas de choix de contact, numéro seulement).
+- [ ] Repli sans MCEF : même chose en interface Minecraft ; « Nouveau » offre le numéro **et** la liste des contacts du carnet
+  (clic sur un contact = son fil ; molette si plus de contacts que de place). Pas encore vu en vrai client (code du 02/12).
+- [ ] Repli sans MCEF, Réglages : ligne « Face ID : oui/non ». Couper = un clic. Activer = tape d'abord le code actuel dans le champ
+  « code actuel », puis clique la ligne (sans code : « Code actuel requis pour Face ID. »). Pas encore vu en vrai client.
+- [ ] Casser le tableau de la mairie (ou le trésor) en ingénieur **sans** l'outil de maintenance : le refus nomme maintenant l'outil.
+- [ ] Registre du trésor (`/treasury`, onglet du tableau) : « taxe sur l'électricité » et « taxe sur la vente à un étal » s'écrivent avec leurs accents.
 - [ ] **Décision à prendre** : un numéro existant hors ligne reçoit le message, un numéro inconnu donne « non distribué » : on
   peut deviner qu'un numéro existe. À laisser ou à rendre indiscernable ?
 

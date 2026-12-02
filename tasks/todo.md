@@ -79,3 +79,12 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
 
 - [ ] Retirer les PC, CPU et cartes graphiques d'Advanced Electricity, et les réacteurs nucléaires de New Age.
 - [ ] Figer les versions des mods du serveur.
+
+## Défauts mineurs (2026-12-02)
+
+- [x] Repli du téléphone : « Nouvelle conversation » liste les contacts du carnet (demandé par `OPEN_PHONE_APP`, comme la page).
+- [x] Repli du téléphone : ligne « Face ID » dans les Réglages (couper sans code ; activer avec le code actuel du champ).
+- [x] Motifs du registre du trésor accentués : taxe d'électricité (`PowerBilling`) et taxe de vente d'un étal (`StallTrade`). Ceux de `DirectDebit` l'étaient déjà (b86bdf6).
+- [x] Refus de casse du tableau de la mairie et du trésor : nomme l'outil de maintenance, comme le refus de pose.
+- [ ] `SceneLifecycle` : double scène rare sur le chemin de repli : cause non établie par la lecture, sautée (voir le rapport `.superpowers/sdd/2026-12-02-defauts-mineurs/report.md`).
+- Textes de la page du téléphone en français en dur : aucun mécanisme `en_us` côté page (le repli, lui, a `en_us.json`). Rien changé.
