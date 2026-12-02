@@ -342,7 +342,7 @@
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-photo-accueil.webp", "alt": "Accueil du téléphone : Téléphone, Messages, Réglages, Photos, et l'icône Appareil photo en dessous", "points": [{"at": "app-camera"}], "caption": "L'icône « Appareil photo »"}]}]},
     {"type": "step", "title": "Viser", "actor": "toi", "blocks": [
-      {"type": "text", "text": "Le monde passe en plein écran, sans main, sans barre d'objets : quatre coins blancs, un petit réticule, « PHOTO » en rouge, le déclencheur et l'aide en bas. Tu marches et tu vises à la souris."},
+      {"type": "text", "text": "Le monde passe en plein écran, sans main, sans barre d'objets : quatre coins blancs, un petit réticule, « PHOTO » et son point rouge, le déclencheur et l'aide en bas. Tu marches et tu vises à la souris."},
       {"type": "shot", "img": "shots/telephone/photo-couv.webp", "alt": "Le viseur : coins blancs, réticule, mot PHOTO en haut à gauche, déclencheur rond, aide en bas",
        "note": "Le viseur : l'aide du bas rappelle les gestes."}]},
     {"type": "step", "title": "Prendre la photo", "actor": "toi", "blocks": [
@@ -359,8 +359,8 @@
       {"k": "Photos gardées", "v": "60 par joueur"}, {"k": "Vitesse", "v": "6 par minute"},
       {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
-      {"msg": "Attends un peu", "text": "Plus de 6 photos dans la dernière minute : patiente, rien n'est parti."},
-      {"msg": "Mémoire pleine", "text": "Tu as déjà 60 photos gardées, ou le serveur a atteint son plafond, ou la galerie du téléphone est pleine (200). Supprime des photos dans « Photos ».", "link": "#telephone/galerie"},
+      {"msg": "Attends un peu", "text": "Déjà 6 photos dans la dernière minute : patiente, rien n'est parti."},
+      {"msg": "Mémoire pleine", "text": "60 photos gardées, serveur plein ou galerie pleine (200). Supprime des photos dans « Photos » : la galerie a de la place tout de suite, ton quota au minuit suivant (si aucun message ne les garde).", "link": "#telephone/galerie"},
       {"msg": "Photo refusée · Photo ratée", "text": "Le serveur a refusé l'image, ou la capture a échoué : reprends-la."},
       {"msg": "Le viseur est resté ouvert trop longtemps", "text": "Au bout de 5 minutes sans sortir du viseur, le téléphone se ferme : rouvre-le."},
       {"msg": "L'icône ne répond pas", "text": "Le téléphone est verrouillé, à plat, ou un autre écran est ouvert. Appareil photo : depuis l'accueil seulement."}]}
@@ -372,7 +372,7 @@
     "Retirer une photo : elle disparaît partout (galerie, fils, cache des clients connectés), l'auteur reçoit « Une de tes photos a été retirée par l'équipe. » sans ton nom et retrouve sa place au quota.",
     "Une photo vit tant qu'une galerie ou un message la cite ; un balayage (au démarrage, puis chaque minuit de l'horloge de l'économie) supprime les autres, sauf celles de moins de 5 minutes. Un téléphone volé garde ses photos, qui restent dans le quota de leur auteur.",
     "Le serveur juge tout : taille, JPEG, dimensions, quota, frein, téléphone en main, déverrouillé, chargé. Une photo que le joueur ne peut pas voir répond comme une photo inconnue. Aucune image n'est écrite sur le disque du client.",
-    "Non prouvé en jeu : la capture avec Embeddium, Oculus et shaders (la capture lit l'image du monde avant la main, elle n'a été vue que sans ces mods) ; la souris de Killian pendant le viseur ; la plus petite fenêtre du repli. Le visionneur de l'équipe (« voir ») est vu en jeu mais n'a pas d'image ici (c'est un outil d'équipe)."
+    "Non prouvé en jeu : la capture avec Embeddium, Oculus et shaders (la capture lit l'image du monde avant la main, elle n'a été vue que sans ces mods) ; la souris pendant le viseur sous un bureau à distance ; la plus petite fenêtre du repli. Le visionneur de l'équipe (« voir ») est vu en jeu mais n'a pas d'image ici (c'est un outil d'équipe)."
    ]},
 
   {"id": "galerie", "title": "Photos et partage", "group": "Les photos",
@@ -392,12 +392,12 @@
     {"type": "step", "title": "Partager dans Messages", "actor": "toi", "blocks": [
       {"type": "text", "text": "Photo en grand, bouton bleu **Partager** : Messages s'ouvre sur « Envoyer la photo à… ». Touche une conversation, ou le crayon pour un numéro ou un contact. « Annuler » : rien ne part."},
       {"type": "phones", "list": [
-        {"img": "shots/telephone/tel-photos-partager.webp", "alt": "Photo en grand avec le bouton Partager", "points": [{"at": "pv-share"}], "caption": "« Partager »"},
+        {"img": "shots/telephone/tel-photos-partager.webp", "alt": "Photo en grand avec le bouton Partager", "points": [{"at": "pv-share"}], "caption": "« Partager » (image d'essai)"},
         {"img": "shots/telephone/tel-photos-choisir.webp", "alt": "Envoyer la photo à… : la liste des conversations, Maëlle", "caption": "Choisir la conversation"},
         {"img": "shots/telephone/tel-photos-envoyee.webp", "alt": "Le fil avec Maëlle : la photo partie, en bleu à droite", "caption": "Envoyée (image d'essai)"}]},
-      {"type": "text", "text": "Un message peut porter une photo, un texte (la légende) ou les deux. Il compte dans les 20 messages par minute et coûte 400 FE à chaque antenne du trajet (100 pour un texte)."}]},
+      {"type": "text", "text": "La photo part seule, sans texte : pour la commenter, écris un message ensuite. Elle compte dans les 20 messages par minute et coûte 400 FE à chaque antenne du trajet (100 pour un texte)."}]},
     {"type": "step", "title": "Quand on t'en envoie une", "actor": "autre", "actorLabel": "Celui qui reçoit", "blocks": [
-      {"type": "text", "text": "Il voit l'image dans la bulle, avec la légende, et « Photo » dans la liste des conversations. Sans rien faire, elle n'est pas dans sa galerie : « Enregistrer » l'y ajoute."},
+      {"type": "text", "text": "Il voit l'image dans la bulle (la légende de l'image vient du correspondant simulé) et « Photo » dans la liste des conversations. Sans rien faire, elle n'est pas dans sa galerie : « Enregistrer » l'y ajoute."},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-photos-recue.webp", "alt": "Une photo reçue dans la bulle grise, la légende « Le phare, ce matin » et le bouton Enregistrer", "points": [{"at": "mt-save-2"}], "caption": "Reçue : « Enregistrer » (image d'essai)"},
         {"img": "shots/telephone/tel-photos-enregistree.webp", "alt": "Bandeau Photo enregistrée, puis la mention Enregistrée sous la photo", "caption": "Enregistrée"}]},
@@ -405,11 +405,11 @@
     {"type": "step", "title": "Photo retirée par l'équipe", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-retiree.webp", "alt": "Dans le fil, la photo reçue est remplacée par un cadre gris « Photo retirée », la légende reste", "caption": "« Photo retirée »"}]},
-        {"type": "text", "text": "L'équipe peut retirer une photo. Chez les deux joueurs la bulle devient « Photo retirée » (« Photo retirée par l'équipe » dans la galerie) et « Enregistrer » disparaît. L'auteur est prévenu, sans nom."}]}]},
+        {"type": "text", "text": "L'équipe peut retirer une photo. Chez les deux joueurs la bulle devient « Photo retirée », la photo quitte les galeries et « Enregistrer » disparaît. L'auteur est prévenu, sans nom."}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Galerie", "v": "200 photos", "item": "oneforallsurvival:phone"},
       {"k": "Message avec photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"},
-      {"k": "Messages", "v": "20 par minute, photos comprises"}, {"k": "Légende", "v": "280 caractères"}]},
+      {"k": "Messages", "v": "20 par minute, photos comprises"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Cette photo n'est plus disponible", "text": "La photo n'est plus dans la galerie de ce téléphone, ou l'équipe l'a retirée : rien n'est parti."},
       {"msg": "Non distribué", "text": "Sans réseau (mode avion, carte, antenne), le message reste chez toi avec sa photo ; « Renvoyer » le livre une fois le réseau revenu, sans doublon.", "link": "#telephone/messages"},
@@ -417,7 +417,7 @@
       {"msg": "Photo introuvable", "text": "La photo n'existe plus ou tu n'y as pas droit : seule une photo de ta galerie ou de tes fils s'ouvre."}]}
    ],
    "staff": [
-    "Partage : la photo doit être dans la galerie du téléphone porté ; une photo envoyée est déjà au serveur, elle ne compte dans le quota de personne d'autre. Elle vit tant qu'un fil ou une galerie la cite.",
+    "Partage : la photo doit être dans la galerie du téléphone porté ; une photo envoyée est déjà au serveur, elle ne compte dans le quota de personne d'autre. Elle vit tant qu'un fil ou une galerie la cite. Le serveur accepte une légende (280 caractères), mais ni la page ni le repli n'en proposent : une photo partagée part sans texte.",
     "Réglages : `antennaPhotoMessageFe` (400 FE, quatre fois un message), `messagesPerMinute`, `galleryMax`. Retrait, quota et commandes : voir « Prendre une photo ».",
     "Lecture sous contrôle de droit : une photo ne se lit que si elle est dans la galerie de ce téléphone ou citée par un fil de la carte ; tout refus répond « introuvable », le même pour une photo inconnue (rien ne dit si un identifiant existe).",
     "Écho (lot T5) pourra réutiliser l'identifiant de photo ; il n'existe pas encore. Les images des messages sont des dégradés d'essai, envoyés par un correspondant simulé : le bout en bout à deux vrais joueurs n'a pas été essayé.",
@@ -435,7 +435,7 @@
       {"img": "shots/telephone/tel-facetime-coupee.webp", "alt": "Cadre sombre : La caméra de Maelle est coupée, ta vignette en bas à droite ; Caméra en blanc", "label": "Ta caméra est allumée, pas la sienne : « La caméra de Maelle est coupée » et ta vignette", "points": [{"at": "call-camera"}]},
       {"img": "shots/telephone/tel-facetime-autre.webp", "alt": "Le personnage de Maelle dans le cadre, ta vignette en bas à droite", "label": "Il allume la sienne : son personnage apparaît dans le cadre, tête et regard comme les siens"},
       {"img": "shots/telephone/tel-facetime-tete.webp", "alt": "Le personnage de Maelle, la tête tournée de côté", "label": "Il tourne la tête : son personnage la tourne aussi, quelques fois par seconde"},
-      {"img": "shots/telephone/tel-facetime-parle.webp", "alt": "Le personnage dans un cadre à bord vert", "label": "Quand il parle, un anneau vert pulse autour du cadre et s'éteint une seconde après"},
+      {"img": "shots/telephone/tel-facetime-parle.webp", "alt": "Le personnage dans un cadre à bord vert", "label": "Quand il parle, un anneau vert pulse autour du cadre et s'éteint dès qu'il se tait (une demi-seconde au plus)"},
       {"img": "shots/telephone/tel-facetime-ma-camera-coupee.webp", "alt": "Le personnage de Maelle sans ta vignette ; Caméra grisé", "label": "Tu coupes ta caméra : plus de vignette, il ne te voit plus, tu le vois toujours", "points": [{"at": "call-camera"}]},
       {"img": "shots/telephone/tel-facetime-fin.webp", "alt": "Écran Appel terminé", "label": "Raccrocher : le cadre disparaît"}]},
     {"type": "text", "text": "Chacun allume ou coupe **sa** caméra, avec le bouton « Caméra » (blanc quand elle est allumée, grisé téléphone verrouillé). On ne voit l'autre que s'il a allumé la sienne."},
