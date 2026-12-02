@@ -327,7 +327,7 @@
     "Un message reçu qui trouve les 50 conversations pleines fait tomber la plus ancienne (une lue de préférence) ; un message envoyé vers une 51e est refusé (« Messagerie pleine »).",
     "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
     "Protocole réseau « 14 » (nouveaux paquets de la messagerie) : un client ou un serveur du 13 est refusé à la connexion.",
-    "Sans MCEF, l'écran de repli a les mêmes fonctions : liste, fil qui défile à la molette, saisie, envoi par Entrée, Renvoyer, Supprimer (deux touchers) et Nouveau (numéro).",
+    "Sans MCEF, l'écran de repli a les mêmes fonctions : liste, fil qui défile à la molette, saisie, envoi par Entrée, Renvoyer, Supprimer (deux touchers) et Nouveau (un numéro, ou un contact du carnet dans la liste dessous ; pas joué en vrai client).",
     "Essayé en vrai client avec un correspondant simulé (mode `messages` de `TelephoneShots`, page et repli). Pas vus en jeu : le son et la barre d'action « Message de » (relus au serveur seulement), le bandeau « Message de » de la page quand un autre écran du téléphone est ouvert, et l'essai à deux vrais joueurs."
    ]},
 
@@ -376,7 +376,7 @@
    "staff": [
     "Cartes SIM et réseau : articles « Avoir une ligne » et « Poser une antenne ». Appels et urgences : « Passer un appel » et « Urgences ». Messages : « Envoyer un message ».",
     "Interface HTML par MCEF 2.1.6, mod client seulement et facultatif ; le serveur n'en a pas besoin.",
-    "Si MCEF est absent ou ne répond pas : écran de repli en interface classique, mêmes fonctions et mêmes réglages (carte SIM, mode avion, fond suivant, changement de code, verrouiller, effacer), un seul avis par session.",
+    "Si MCEF est absent ou ne répond pas : écran de repli en interface classique, mêmes fonctions et mêmes réglages (carte SIM, mode avion, fond suivant, changement de code, Face ID, verrouiller, effacer), un seul avis par session.",
     "MCEF télécharge Chromium au premier lancement d'un client (environ 100 Mo, chiffre externe) et fait à chaque démarrage une petite requête de somme de contrôle ; aucune page extérieure ne se charge.",
     "Deux piles de même identifiant (copie en créatif) partagent propriétaire, code, blocage, mode avion et fond d'écran ; `/phone reset` (niveau 2, téléphone en main principale) efface code, propriétaire et réglages sans connaître le code, y compris la copie, et ferme ses écrans ouverts.",
     "Le code n'est écrit nulle part : le serveur ne le reçoit que dans le geste de l'écran, ne l'écrit ni dans l'objet ni au journal (il garde un sel et une empreinte), vérifie chaque geste, et le blocage survit à la fermeture de l'écran.",
@@ -421,7 +421,7 @@
     "Un autre joueur n'en profite jamais, même téléphone braqué sur le propriétaire, et n'apprend pas que Face ID est actif : l'écran verrouillé n'en dit rien.",
     "Tête couverte : la case de tête de Minecraft seulement ; un objet porté par Curios ou la coiffe d'un autre mod ne comptent pas (pas essayé avec un tel mod).",
     "Un faux code tapé pour l'activer compte dans les essais, et peut bloquer le téléphone. Effacer le téléphone ou `/phone reset` l'oublient (le nouveau propriétaire le retrouve coupé).",
-    "Écran de repli (sans MCEF) : il montre l'ouverture par le visage et « Visage non reconnu », sans interrupteur (pas joué en vrai client).",
+    "Écran de repli (sans MCEF) : il montre l'ouverture par le visage et « Visage non reconnu », et la ligne « Face ID » des Réglages : si Face ID est actif, la toucher le coupe ; sinon, pour l'activer, tape d'abord ton code dans le champ « Code actuel », puis touche la ligne (pas joué en vrai client).",
     "Depuis la mise à jour du 28/11 (serveur et client au même jar). Essai réel le 28/11 (`TelephoneShots`, mode `faceid`, téléphone chargé à 100 %) : images de cet article."
    ]},
 
