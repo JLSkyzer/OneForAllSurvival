@@ -37,6 +37,11 @@ public final class PhoneConfig {
     private static final int DEFAULT_EMERGENCY_COOLDOWN_SECONDS = 60;
     private static final int DEFAULT_SPEAKER_HEAR_BLOCKS = 8;
     private static final int DEFAULT_SPEAKER_CAPTURE_BLOCKS = 16;
+    private static final int DEFAULT_PHOTO_MAX_BYTES = 65_536;
+    private static final int DEFAULT_PHOTOS_PER_PLAYER = 60;
+    private static final int DEFAULT_PHOTOS_SERVER_MAX = 3_000;
+    private static final int DEFAULT_PHOTOS_PER_MINUTE = 6;
+    private static final int DEFAULT_GALLERY_MAX = 200;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -67,6 +72,11 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue EMERGENCY_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue SPEAKER_HEAR_BLOCKS;
     private static final ForgeConfigSpec.IntValue SPEAKER_CAPTURE_BLOCKS;
+    private static final ForgeConfigSpec.IntValue PHOTO_MAX_BYTES;
+    private static final ForgeConfigSpec.IntValue PHOTOS_PER_PLAYER;
+    private static final ForgeConfigSpec.IntValue PHOTOS_SERVER_MAX;
+    private static final ForgeConfigSpec.IntValue PHOTOS_PER_MINUTE;
+    private static final ForgeConfigSpec.IntValue GALLERY_MAX;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -154,6 +164,21 @@ public final class PhoneConfig {
         SPEAKER_CAPTURE_BLOCKS = builder
                 .comment("Haut-parleur : distance (blocs) jusqu'à laquelle le téléphone capte les voix autour de lui.")
                 .defineInRange("speakerCaptureBlocks", DEFAULT_SPEAKER_CAPTURE_BLOCKS, 1, 64);
+        PHOTO_MAX_BYTES = builder
+                .comment("Taille maximale d'une photo du téléphone (octets de JPEG) ; au-delà, le serveur la refuse.")
+                .defineInRange("photoMaxBytes", DEFAULT_PHOTO_MAX_BYTES, 4_096, 1_048_576);
+        PHOTOS_PER_PLAYER = builder
+                .comment("Photos qu'un joueur peut garder sur le serveur ; au-delà, « Mémoire pleine ».")
+                .defineInRange("photosPerPlayer", DEFAULT_PHOTOS_PER_PLAYER, 1, 10_000);
+        PHOTOS_SERVER_MAX = builder
+                .comment("Photos que le serveur garde en tout ; au-delà, « Mémoire pleine » pour tous.")
+                .defineInRange("photosServerMax", DEFAULT_PHOTOS_SERVER_MAX, 1, 100_000);
+        PHOTOS_PER_MINUTE = builder
+                .comment("Photos qu'un joueur peut envoyer par minute ; au-delà, il doit attendre.")
+                .defineInRange("photosPerMinute", DEFAULT_PHOTOS_PER_MINUTE, 1, 600);
+        GALLERY_MAX = builder
+                .comment("Photos au plus dans la galerie d'un téléphone.")
+                .defineInRange("galleryMax", DEFAULT_GALLERY_MAX, 1, 2_000);
         SPEC = builder.build();
     }
 
@@ -412,6 +437,46 @@ public final class PhoneConfig {
             return SPEAKER_CAPTURE_BLOCKS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_SPEAKER_CAPTURE_BLOCKS;
+        }
+    }
+
+    public static int photoMaxBytes() {
+        try {
+            return PHOTO_MAX_BYTES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTO_MAX_BYTES;
+        }
+    }
+
+    public static int photosPerPlayer() {
+        try {
+            return PHOTOS_PER_PLAYER.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTOS_PER_PLAYER;
+        }
+    }
+
+    public static int photosServerMax() {
+        try {
+            return PHOTOS_SERVER_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTOS_SERVER_MAX;
+        }
+    }
+
+    public static int photosPerMinute() {
+        try {
+            return PHOTOS_PER_MINUTE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTOS_PER_MINUTE;
+        }
+    }
+
+    public static int galleryMax() {
+        try {
+            return GALLERY_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_GALLERY_MAX;
         }
     }
 }

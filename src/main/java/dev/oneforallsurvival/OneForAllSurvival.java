@@ -150,6 +150,12 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.net.OperatorActions::onLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.net.OperatorDay::onLoggedIn);
         dev.oneforallsurvival.phone.net.OperatorDay.install(dev.oneforallsurvival.phone.net.OperatorDay.SERVER);
+        // Lot T4, tâche 1 et 2 : les photos du téléphone (résultats des entrées-sorties publiés au tic suivant, balayage au
+        // démarrage et à chaque minuit, écritures finies avant la sauvegarde) et l'avis de retrait donné à la connexion.
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerStarted);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerStopping);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoRemovals::onLoggedIn);
         // Lot T2, tâche 11 : /operator, les gestes du maire et de l'équipe sur les opérateurs (confirmations oubliées à
         // l'arrêt du serveur).
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.phone.net.OperatorCommands());
