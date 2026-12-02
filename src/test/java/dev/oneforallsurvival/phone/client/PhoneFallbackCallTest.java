@@ -47,9 +47,11 @@ class PhoneFallbackCallTest {
         c.accept(etat(Phase.OUTGOING, 3, "0612345678", "", -1, true, ""), "", 0);
         assertEquals(Mode.LIVE, c.mode(0));
         assertEquals(new Text(K + "outgoing", ""), c.sub(0, 0));
-        assertEquals(List.of("call-mute", "call-speaker", "call-hangup"), PhoneFallbackCall.buttons(Mode.LIVE));
+        assertEquals(List.of("call-camera", "call-mute", "call-speaker", "call-hangup"),
+                PhoneFallbackCall.buttons(Mode.LIVE));
         assertFalse(PhoneFallbackCall.active("call-mute", false));
         assertFalse(PhoneFallbackCall.active("call-speaker", false));
+        assertFalse(PhoneFallbackCall.active("call-camera", false));
         assertTrue(PhoneFallbackCall.active("call-hangup", false), "raccrocher toujours");
         for (String b : PhoneFallbackCall.buttons(Mode.LIVE)) {
             assertTrue(PhoneFallbackCall.active(b, true), b + " vif déverrouillé");

@@ -2392,3 +2392,46 @@ body {
 .pv-img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; }
 .pv-img.gone { display: none; }
 .pv-note { position: absolute; left: 24px; right: 24px; text-align: center; font-size: 16px; color: #aeaeb2; }
+
+/* ------------------------------------------------------------ FaceTime (lot T4, tache 9) */
+
+/* Le cadre est reserve a la page : le jeu y dessine l'autre personnage. Aucun bouton dedans. */
+.call-face {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 92px;
+  height: 270px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #10141c;
+  pointer-events: none;
+}
+#phone.call-face-on .call-face { display: flex; }
+.call-face-off {
+  padding: 0 24px;
+  text-align: center;
+  font-size: 17px;
+  color: rgba(235, 235, 245, 0.72);
+}
+#phone.call-face-on .call-avatar { display: none; }
+#phone.call-face-on .call-top { top: 376px; }
+#phone.call-face-on .call-name { margin-top: 0; font-size: 26px; }
+#phone.call-face-on .call-name.long { font-size: 22px; }
+#phone.call-face-on .call-controls { top: 478px; }
+.call-opt#call-camera { display: none; }
+#phone.call-live .call-opt#call-camera { display: flex; }
+#phone.call-live .call-controls { gap: 36px; }
+.tel-fcam {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  margin: 0 0 0 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #007aff;
+}
+.tel-fcam svg { width: 23px; height: 23px; }
+.tel-fcam:active { opacity: 0.4; }

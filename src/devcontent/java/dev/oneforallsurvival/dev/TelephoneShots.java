@@ -260,6 +260,7 @@ public final class TelephoneShots {
         }
         imagesRendues++;
         FINS_IMAGES[(int) (imagesRendues % FINS_IMAGES.length)] = System.nanoTime();
+        animerCorrespondant(Minecraft.getInstance());
         Minecraft mc = Minecraft.getInstance();
         if (secondes(DEBUT_NS) > GARDE_S) {
             echec("garde", "délai de garde dépassé à la phase " + phase);
@@ -359,6 +360,8 @@ public final class TelephoneShots {
                         case "messages" -> composerMessages(mc);
                         case "messages-photo" -> composerMessagesPhoto(mc);
                         case "photos", "photos-repli" -> composerPhotos(mc);
+                        case "facetime", "facetime-repli" -> composerFaceTime(mc, false);
+                        case "facetime-perf" -> composerFaceTime(mc, true);
                         default -> composer(mc);
                     }
                     passer(Phase.ETAPES);
@@ -2443,6 +2446,225 @@ public final class TelephoneShots {
             correspondant = null;
         }), () -> correspondant == null, 5, null);
         bilanDuPont();
+    }
+
+    // --- FaceTime (lot T4, tâche 9) ---------------------------------------------------------------------------------
+
+    /** Le correspondant simulé tourne la tête et parle : lu par {@link #animerCorrespondant}. */
+    private static volatile boolean animActif;
+    private static volatile boolean animParle;
+    private static long animDebutNs;
+    private static long animDerniereNs;
+    /** Lacet de la tête montrée relevé à chaque image (écart des extrêmes), pour dire que la tête a bien tourné. */
+    private static float lacetMin;
+    private static float lacetMax;
+    private static final int PASSES_FACETIME = 3;
+
+    /** Chaque image du client : la tête et la voix du correspondant simulé, mises à jour au plus toutes les 45 ms. */
+    private static void animerCorrespondant(Minecraft mc) {
+        if (!animActif || mc.getSingleplayerServer() == null || mc.player == null) {
+            return;
+        }
+        long now = System.nanoTime();
+        if (now - animDerniereNs < 45_000_000L) {
+            return;
+        }
+        animDerniereNs = now;
+        double t = (now - animDebutNs) / 1e9;
+        float lacet = (float) (40.0 * Math.sin(2 * Math.PI * t / 4.0));
+        float tangage = (float) (12.0 * Math.sin(2 * Math.PI * t / 3.0));
+        boolean parle = animParle;
+        MinecraftServer srv = mc.getSingleplayerServer();
+        srv.execute(() -> {
+            ServerPlayer c = corr();
+            if (c == null) {
+                return;
+            }
+            c.yBodyRot = 0f;
+            c.setYHeadRot(lacet);
+            c.setXRot(tangage);
+            if (parle) {
+                dev.oneforallsurvival.phone.voice.VoiceService.microphone(c.getUUID(), new byte[] {1});
+            }
+        });
+    }
+
+    /** Un relevé de la tête montrée à cet instant (lacet min et max), appelé par les conditions des pas. */
+    private static void releverLacet() {
+        float yaw = dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view()
+                .sample(net.minecraft.Util.getMillis()).yaw();
+        lacetMin = Math.min(lacetMin, yaw);
+        lacetMax = Math.max(lacetMax, yaw);
+    }
+
+    private static boolean cameraMoi() {
+        return appel().map(c -> c.cameraMine()).orElse(false);
+    }
+
+    private static boolean cameraLui() {
+        return appel().map(c -> c.cameraTheirs()).orElse(false);
+    }
+
+    /**
+     * Mode {@code facetime} (page) ou {@code facetime-repli} (repli, sans MCEF), et {@code facetime-perf} (scénario de
+     * performance du cahier) : un contact enregistré, « FaceTime » touché (page : le bouton du contact ; repli : le
+     * numéro au clavier puis « FaceTime »), le correspondant simulé décroche (caméra de l'appelant allumée), puis allume
+     * la sienne, tourne la tête et parle ; Caméra touchée (coupée, rallumée) ; raccroché. Le serveur est lu à chaque pas.
+     */
+    private static void composerFaceTime(Minecraft mc, boolean perf) {
+        if (SERVEUR != null) {
+            echec("facetime", "le mode facetime se joue en monde solo");
+            return;
+        }
+        preparerAppels(mc, "ft");
+        pas("ft-contact", () -> serveur(mc, (srv, sp) -> dev.oneforallsurvival.phone.call.PhoneDirectory.get(srv)
+                .saveContact(simJoueur, numeroCorr, "Maelle")), () -> attendu(0.4), 3, null);
+        ouvrir(mc, "ft-ouverture", Lock.LOCKED, null);
+        pas("ft-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, "app-phone") && attendu(0.6), 15, null);
+        clic(mc, "ft-appli", "app-phone", () -> stable(mc, id("tel-tab-recents", "dial-call")) && attendu(1.0), 10,
+                null);
+        if (web) {
+            clic(mc, "ft-contacts", "tel-tab-contacts", () -> stable(mc, "contact-facetime-0") && attendu(0.8), 10,
+                    "ft00-contacts");
+            pas("ft-facetime-compose", () -> stable(mc, "contact-facetime-0"), () -> cliquer(mc, "contact-facetime-0"),
+                    () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.OUTGOING)
+                            && stable(mc, "call-hangup") && attendu(0.8), 10, "ft01-appel-sortant");
+        } else {
+            pas("ft-clavier", () -> stable(mc, "dial-call"), () -> taper(mc, numeroCorr), () -> attendu(0.8), 8,
+                    "ft00-clavier");
+            pas("ft-facetime-compose", () -> stable(mc, "dial-facetime"), () -> cliquer(mc, "dial-facetime"),
+                    () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.OUTGOING)
+                            && stable(mc, "call-hangup") && attendu(0.8), 10, "ft01-appel-sortant");
+        }
+        pas("ft-decroche", () -> serveur(mc, (srv, sp) -> dev.oneforallsurvival.phone.call.CallService.callOf(corr())
+                .ifPresent(x -> dev.oneforallsurvival.phone.call.CallService.answer(corr(), x.id()))),
+                () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.ACTIVE) && cameraMoi()
+                        && !cameraLui() && stable(mc, "call-camera") && attendu(1.2), 12, null);
+        facetimeSuite(mc, perf);
+    }
+
+    private static void facetimeSuite(Minecraft mc, boolean perf) {
+        pas("ft-camera-de-l-autre-coupee", () -> {}, () -> attendu(0.6), 5, "ft02-camera-de-l-autre-coupee");
+        pas("ft-camera-de-l-autre", () -> serveur(mc, (srv, sp) -> {
+            animDebutNs = System.nanoTime();
+            animParle = false;
+            animActif = true;
+            dev.oneforallsurvival.phone.call.CallService.setCamera(corr(), true);
+        }), () -> cameraLui() && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view().profiled()
+                && attendu(1.5), 15, "ft03-camera-de-l-autre");
+        if (perf) {
+            facetimePerf(mc);
+            return;
+        }
+        pas("ft-tete-tournee", () -> {
+            lacetMin = 0f;
+            lacetMax = 0f;
+        }, () -> {
+            releverLacet();
+            return lacetMax > 30f && attendu(0.2);
+        }, 10, "ft04-tete-tournee");
+        pas("ft-tete-tournee-releve", () -> {}, () -> {
+            releverLacet();
+            if (!attendu(4.2)) {
+                return false;
+            }
+            journal(String.format(Locale.ROOT, "tête montrée : lacet de %.1f à %.1f degrés", lacetMin, lacetMax));
+            if (lacetMax - lacetMin < 50f) {
+                echec("ft-tete-tournee", "la tête n'a pas tourné : " + lacetMin + " à " + lacetMax);
+            }
+            return true;
+        }, 10, "ft05-tete-de-l-autre-cote");
+        pas("ft-parle", () -> animParle = true, () -> dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view()
+                .sample(net.minecraft.Util.getMillis()).talking() && attendu(0.3), 10, "ft06-parle");
+        pas("ft-parle-fin", () -> animParle = false, () -> !dev.oneforallsurvival.phone.client.facetime.FaceTimeClient
+                .view().sample(net.minecraft.Util.getMillis()).talking() && attendu(0.4), 10, "ft07-silence");
+        clic(mc, "ft-ma-camera-coupee", "call-camera", () -> !cameraMoi() && "false".equals(lu(mc, "cam",
+                (srv, sp) -> dev.oneforallsurvival.phone.call.CallService.callOf(sp)
+                        .map(x -> String.valueOf(x.callerCamera())).orElse("?"))) && attendu(0.8), 10,
+                "ft08-ma-camera-coupee");
+        clic(mc, "ft-ma-camera-rallumee", "call-camera", () -> cameraMoi() && "true".equals(lu(mc, "cam",
+                (srv, sp) -> dev.oneforallsurvival.phone.call.CallService.callOf(sp)
+                        .map(x -> String.valueOf(x.callerCamera())).orElse("?"))) && attendu(0.8), 10,
+                "ft09-ma-camera-rallumee");
+        facetimeFin(mc);
+    }
+
+    private static void facetimeFin(Minecraft mc) {
+        pas("ft-raccroche", () -> animActif = false, () -> {
+            if (!attendu(0.2)) {
+                return false;
+            }
+            cliquer(mc, "call-hangup");
+            return true;
+        }, 10, null);
+        pas("ft-vue-oubliee", () -> {}, () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.NONE)
+                && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view().callId() == 0 && attendu(1.0), 10,
+                "ft10-apres-l-appel");
+        echap(mc, "ft-echap-fin");
+        pas("ft-correspondant-sort", () -> serveur(mc, (srv, sp) -> {
+            if (ecouteAppels != null) {
+                dev.oneforallsurvival.phone.call.CallService.removeListener(ecouteAppels);
+            }
+            JoueurDeTest j = correspondant;
+            if (j != null && j.connecte()) {
+                j.quitter();
+            }
+            correspondant = null;
+        }), () -> correspondant == null, 5, null);
+        bilanDuPont();
+    }
+
+    /**
+     * Le scénario de performance du cahier : une minute en FaceTime (les deux caméras allumées, tête qui tourne, voix),
+     * images par seconde et tas avant, pendant et après, trois passes, au protocole de l'essai du 30/11 (synchro verticale
+     * et plafond coupés en mémoire). « Avant » et « après » sont l'appel sans caméra, sur le même écran : le témoin de la
+     * passe.
+     */
+    private static void facetimePerf(Minecraft mc) {
+        pas("ft-reglages", () -> {
+            mc.options.enableVsync().set(false);
+            mc.getWindow().updateVsync(false);
+            mc.options.framerateLimit().set(260);
+            mc.getWindow().setFramerateLimit(260);
+            var f = mc.getWindow();
+            journal(String.format(Locale.ROOT, "facetime réglages : fenêtre %dx%d, échelle %.0f, synchro verticale %s, "
+                    + "plafond %d (illimité), distance %d, graphismes %s", f.getWidth(), f.getHeight(), f.getGuiScale(),
+                    mc.options.enableVsync().get(), mc.options.framerateLimit().get(), mc.options.renderDistance().get(),
+                    mc.options.graphicsMode().get()));
+        }, () -> attendu(20), 25, null);
+        for (int p = 1; p <= PASSES_FACETIME; p++) {
+            String pre = "ftp-" + p;
+            pas(pre + "-cameras-coupees", () -> serveur(mc, (srv, sp) -> {
+                dev.oneforallsurvival.phone.call.CallService.setCamera(sp, false);
+                dev.oneforallsurvival.phone.call.CallService.setCamera(corr(), false);
+            }), () -> !cameraMoi() && !cameraLui() && attendu(3.0), 15, null);
+            tas(pre + "-tas-avant");
+            repos(mc, pre + "-avant", 10, true);
+            pas(pre + "-cameras-allumees", () -> serveur(mc, (srv, sp) -> {
+                animParle = true;
+                dev.oneforallsurvival.phone.call.CallService.setCamera(sp, true);
+                dev.oneforallsurvival.phone.call.CallService.setCamera(corr(), true);
+            }), () -> cameraMoi() && cameraLui() && attendu(3.0), 15, p == 1 ? "ftp-pendant" : null);
+            repos(mc, pre + "-pendant", 60, true);
+            pas(pre + "-cameras-coupees-2", () -> serveur(mc, (srv, sp) -> {
+                animParle = false;
+                dev.oneforallsurvival.phone.call.CallService.setCamera(sp, false);
+                dev.oneforallsurvival.phone.call.CallService.setCamera(corr(), false);
+            }), () -> !cameraMoi() && !cameraLui() && attendu(3.0), 15, null);
+            repos(mc, pre + "-apres", 10, true);
+            tas(pre + "-tas-apres");
+        }
+        pas("ft-bilan", () -> {
+            StringBuilder b = new StringBuilder("facetime bilan :");
+            for (Map.Entry<String, Double> e : MESURES.entrySet()) {
+                if (e.getKey().startsWith("ftp-")) {
+                    b.append(String.format(Locale.ROOT, " %s=%.2f", e.getKey(), e.getValue()));
+                }
+            }
+            journal(b.toString());
+        }, () -> true, 1, null);
+        facetimeFin(mc);
     }
 
     // --- Fluidité (essai du 30/11) -------------------------------------------------------------------------------------
@@ -4670,7 +4892,7 @@ public final class TelephoneShots {
     private static final Set<String> SORTES = Set.of("ready", "layout", "close", "unlock", "setup", "erase", "lock",
             "changeCode", "wallpaper", "airplane", "insertSim", "removeSim", "requestSim", "antennaApp", "opTariff",
             "opIssue", "opRefuse", "opAnonymous", "opSuspend", "opReactivate", "opReplace", "opDeactivate", "opMain",
-            "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker",
+            "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker", "callCamera", "callFaceTime",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
             "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
             "msgSendPhoto", "photoSave");

@@ -164,8 +164,50 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     }
 
     private void pushCall(PhoneCallStatePacket c) {
-        run(WebScript.call("phone.call", PhoneCallJson.call(c, serverNow(), c.message().getString())));
+        run(WebScript.call("phone.call", callJson(c, c.message().getString())));
         PhoneCallJson.directoryOf(c).ifPresent(d -> run(WebScript.call("phone.directory", d)));
+    }
+
+    /**
+     * L'état d'appel pour la page, avec les textes de FaceTime déjà traduits (lot T4, tâche 9) : la page n'en écrit
+     * aucun elle-même.
+     */
+    private JsonObject callJson(PhoneCallStatePacket c, String message) {
+        JsonObject v = PhoneCallJson.call(c, serverNow(), message);
+        JsonObject texts = new JsonObject();
+        String who = !c.name().isEmpty() ? c.name()
+                : c.number().isEmpty() ? "—" : dev.oneforallsurvival.phone.net.SimNumbers.format(c.number());
+        texts.addProperty("camera", Component.translatable(PhoneFallbackCall.KEY + "camera").getString());
+        texts.addProperty("facetime", Component.translatable(PhoneFallbackCall.KEY + "facetime").getString());
+        texts.addProperty("cameraOff", Component.translatable(PhoneFallbackCall.KEY + "camera_off", who).getString());
+        v.add("texts", texts);
+        return v;
+    }
+
+    /**
+     * Lot T4, tâche 9 : le personnage de l'autre bout, dessiné par le jeu par-dessus la page dans la boîte
+     * {@code facetime-view} de la dernière mise en page, et sa propre vignette dans son coin.
+     */
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        PhoneCallStatePacket c = call;
+        int[] box = rects.get("facetime-view");
+        if (box == null || c == null || !c.here() || c.phase() != PhoneCallStatePacket.Phase.ACTIVE || !isReady()) {
+            return;
+        }
+        Rect f = currentFrame();
+        double k = f.width() / (double) PhoneFrameLayout.PAGE_WIDTH;
+        Rect view = new Rect(f.x() + (int) Math.round(box[0] * k), f.y() + (int) Math.round(box[1] * k),
+                (int) Math.round(box[2] * k), (int) Math.round(box[3] * k));
+        if (c.cameraTheirs()) {
+            dev.oneforallsurvival.phone.client.facetime.FaceTimeRenderer.drawOther(g, view,
+                    dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view());
+        }
+        if (c.cameraMine()) {
+            dev.oneforallsurvival.phone.client.facetime.FaceTimeRenderer.drawSelf(g,
+                    dev.oneforallsurvival.phone.client.facetime.FaceTimeLayout.selfRect(view));
+        }
     }
 
     /** L'heure du serveur estimée : celle du dernier état, plus le temps écoulé ici depuis (aucune horloge à croire). */
@@ -488,7 +530,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 render();
                 if (call != null && call.here() && call.phase() != PhoneCallStatePacket.Phase.NONE) {
                     // Un appel en cours au chargement de la page : montré tout de suite (sans carnet, l'appli le demande).
-                    run(WebScript.call("phone.call", PhoneCallJson.call(call, serverNow(), "")));
+                    run(WebScript.call("phone.call", callJson(call, "")));
                 }
                 // La dernière liste de conversations : la pastille de l'icône, sans attendre une demande.
                 PhoneClient.lastMessages().ifPresent(this::showMessage);

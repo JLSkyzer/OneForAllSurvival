@@ -17,7 +17,7 @@ import javax.annotation.Nullable;
  * {@link PhoneCallActionPacket}, au numéro de session que Java tient. Contrat : {@code {"a":"callDial","number":"…"}} ;
  * {@code callAnswer}, {@code callDecline}, {@code callHangup} sans champ ; {@code {"a":"callMute"|"callSpeaker",
  * "on":true|false}} (booléen JSON) ; {@code {"a":"contactSave","number":"…","name":"…"}} ;
- * {@code {"a":"contactRemove","number":"…"}} ; {@code {"a":"phoneApp"}} ; « Partager mon numéro » (retours d'essai du
+ * {@code {"a":"callCamera","on":true|false}} et {@code {"a":"callFaceTime","number":"…"}} (lot T4, tâche 9) ; {@code {"a":"contactRemove","number":"…"}} ; {@code {"a":"phoneApp"}} ; « Partager mon numéro » (retours d'essai du
  * 27/11) : {@code {"a":"shareScan"}} et {@code {"a":"shareSend","to":N}} ({@code N} : entier JSON de 0 à
  * {@link Integer#MAX_VALUE}, sans signe, zéro de tête, décimale ni exposant). Un numéro : de 1 à
  * {@value PhoneCallActionPacket#MAX_TEXT} chiffres ASCII, sans espace (la page les retire) ; un nom : une chaîne de 1 à
@@ -32,7 +32,8 @@ import javax.annotation.Nullable;
 public final class CallBridgeMessages {
 
     private static final Set<String> GESTURES = Set.of("callDial", "callAnswer", "callDecline", "callHangup",
-            "callMute", "callSpeaker", "contactSave", "contactRemove", "phoneApp", "shareScan", "shareSend");
+            "callMute", "callSpeaker", "contactSave", "contactRemove", "phoneApp", "shareScan", "shareSend", "callCamera",
+            "callFaceTime");
     private static final Set<String> ONLY_A = Set.of("a");
     private static final Set<String> NUMBER = Set.of("a", "number");
     private static final Set<String> NUMBER_NAME = Set.of("a", "number", "name");
@@ -71,6 +72,13 @@ public final class CallBridgeMessages {
             case "callDecline" -> onCall(message, session, last, Action.DECLINE, Phase.INCOMING, null);
             case "callHangup" -> onCall(message, session, last, Action.HANGUP, Phase.OUTGOING, Phase.ACTIVE);
             case "callMute" -> onOff(message, session, Action.MUTE);
+            case "callCamera" -> camera(message, session, last);
+            case "callFaceTime" -> {
+                String number = number(message.get("number"));
+                yield exactly(message, NUMBER) && number != null
+                        ? Optional.of(new PhoneCallActionPacket(session, Action.DIAL_FACETIME, number, ""))
+                        : Optional.empty();
+            }
             case "callSpeaker" -> onOff(message, session, Action.SPEAKER);
             case "contactSave" -> {
                 String number = number(message.get("number"));
@@ -109,6 +117,21 @@ public final class CallBridgeMessages {
                 && (last.phase() == phase || last.phase() == other);
         return exactly(message, ONLY_A) && live
                 ? Optional.of(new PhoneCallActionPacket(session, action, Integer.toString(last.callId()), ""))
+                : Optional.empty();
+    }
+
+    /**
+     * Lot T4, tâche 9 : allumer ou couper sa caméra, {@code {"a":"callCamera","on":true|false}}, seulement pendant un appel
+     * décroché porté par ce téléphone ; le numéro de l'appel vient du dernier état reçu, jamais de la page.
+     */
+    private static Optional<PhoneCallActionPacket> camera(JsonObject message, int session,
+            @Nullable PhoneCallStatePacket last) {
+        JsonElement on = message.get("on");
+        boolean live = last != null && last.here() && last.callId() > 0 && last.phase() == Phase.ACTIVE;
+        return exactly(message, ON) && live && on != null && on.isJsonPrimitive()
+                && on.getAsJsonPrimitive().isBoolean()
+                ? Optional.of(new PhoneCallActionPacket(session,
+                        on.getAsBoolean() ? Action.CAMERA_ON : Action.CAMERA_OFF, Integer.toString(last.callId()), ""))
                 : Optional.empty();
     }
 

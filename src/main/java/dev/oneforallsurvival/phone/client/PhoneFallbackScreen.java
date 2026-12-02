@@ -704,6 +704,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                         btn -> sendCall(PhoneCallActionPacket.Action.DECLINE, callId), null);
                 case "call-answer" -> new FitButton(layout.answer(), callText("answer"),
                         btn -> sendCall(PhoneCallActionPacket.Action.ANSWER, callId), null);
+                case "call-camera" -> toggle(layout.camera(), "camera", live.cameraMine(),
+                        btn -> sendCall(live.cameraMine() ? PhoneCallActionPacket.Action.CAMERA_OFF
+                                : PhoneCallActionPacket.Action.CAMERA_ON, callId));
                 case "call-mute" -> toggle(layout.mute(), "mute", live.muted(),
                         btn -> sendCall(PhoneCallActionPacket.Action.MUTE, live.muted() ? "off" : "on"));
                 case "call-speaker" -> toggle(layout.speaker(), "speaker", live.speaker(),
@@ -768,6 +771,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             String number = dialed.toString();
             message = Component.empty();
             dial(number);
+        }, null));
+        add("dial-facetime", new FitButton(layout.facetime(), callText("facetime"), b -> {
+            String number = dialed.toString();
+            message = Component.empty();
+            if (!number.isEmpty()) {
+                sendCall(PhoneCallActionPacket.Action.DIAL_FACETIME, number);
+            }
         }, null));
         add("dial-17", new FitButton(layout.police(), callText("sos_police"), b -> dial("17"), null));
         add("dial-15", new FitButton(layout.medical(), callText("sos_medical"), b -> dial("15"), null));
@@ -1616,6 +1626,35 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         Component sub = text(calls.sub(now, serverNow));
         if (!sub.getString().isEmpty()) {
             drawWrapped(g, sub, cx, layout.subY(), shownCall == PhoneFallbackCall.Mode.ENDED ? RED : SOFT);
+        }
+        drawFaceTime(g, layout);
+    }
+
+    /**
+     * Lot T4, tâche 9 : FaceTime dans le repli, le même cadre que la page : le personnage de l'autre bout dessiné par
+     * le jeu (ou « caméra coupée » en texte), et sa vignette. Seulement pour un appel décroché porté par ce téléphone.
+     */
+    private void drawFaceTime(GuiGraphics g, PhoneFallbackLayout.CallScreen layout) {
+        dev.oneforallsurvival.phone.call.PhoneCallStatePacket live = calls.live();
+        Rect view = layout.view();
+        if (live == null || view == null || shownCall != PhoneFallbackCall.Mode.LIVE
+                || live.phase() != dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.ACTIVE
+                || !(live.cameraMine() || live.cameraTheirs())) {
+            return;
+        }
+        if (live.cameraTheirs()) {
+            dev.oneforallsurvival.phone.client.facetime.FaceTimeRenderer.drawOther(g, view,
+                    dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view());
+        } else {
+            g.fill(view.x(), view.y(), view.x() + view.width(), view.y() + view.height(), 0xFF10141C);
+            String who = !live.name().isEmpty() ? live.name()
+                    : dev.oneforallsurvival.phone.net.SimNumbers.format(live.number());
+            drawWrapped(g, Component.translatable(PhoneFallbackCall.KEY + "camera_off", who),
+                    view.x() + view.width() / 2, view.y() + view.height() / 2 - font.lineHeight / 2, SOFT);
+        }
+        if (live.cameraMine()) {
+            dev.oneforallsurvival.phone.client.facetime.FaceTimeRenderer.drawSelf(g,
+                    dev.oneforallsurvival.phone.client.facetime.FaceTimeLayout.selfRect(view));
         }
     }
 

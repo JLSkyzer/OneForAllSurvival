@@ -165,7 +165,10 @@ public final class PhoneFallbackLayout {
      * (sortant, en cours ; « Raccrocher » à la place de « Refuser »). {@code subBottom} : le premier y libre sous la ligne d'état.
      */
     public record CallScreen(int titleY, int subY, int subBottom, Rect decline, Rect answer, Rect mute, Rect speaker,
-            Rect hangup) {}
+            Rect hangup, Rect camera, @javax.annotation.Nullable Rect view) {}
+
+    /** Hauteur sous laquelle le cadre de FaceTime n'est pas dessiné (lot T4, tâche 9) : le bouton Caméra reste. */
+    public static final int MIN_FACE_VIEW = 30;
 
     public static CallScreen callScreen(Rect inner, int lineHeight) {
         int titleY = inner.y() + 8;
@@ -178,7 +181,12 @@ public final class PhoneFallbackLayout {
         Rect mute = new Rect(inner.x(), speaker.y() - 4 - HOME_BUTTON, inner.width(), HOME_BUTTON);
         Rect decline = hangup;
         Rect answer = speaker;
-        return new CallScreen(titleY, subY, subBottom, decline, answer, mute, speaker, hangup);
+        // Lot T4, tâche 9 : « Caméra » au-dessus de Silence ; le cadre de FaceTime prend la place qui reste au-dessus.
+        Rect camera = new Rect(inner.x(), mute.y() - 4 - HOME_BUTTON, inner.width(), HOME_BUTTON);
+        int viewTop = subBottom + 2;
+        int viewHeight = camera.y() - 4 - viewTop;
+        Rect view = viewHeight >= MIN_FACE_VIEW ? new Rect(inner.x(), viewTop, inner.width(), viewHeight) : null;
+        return new CallScreen(titleY, subY, subBottom, decline, answer, mute, speaker, hangup, camera, view);
     }
 
     /**
@@ -186,21 +194,24 @@ public final class PhoneFallbackLayout {
      * et « Appeler » côte à côte, puis le clavier ({@link #keypad} : 1 à 9, Effacer, 0 ; « Appeler » ne tient pas dans
      * une touche à 320 × 240). {@code messageY} : une ligne pour le message d'un appel refusé, sous le numéro.
      */
-    public record Dial(int numberY, int messageY, Rect police, Rect medical, Rect back, List<Rect> keys, Rect call) {}
+    public record Dial(int numberY, int messageY, Rect police, Rect medical, Rect back, List<Rect> keys, Rect call,
+            Rect facetime) {}
 
     public static Dial dial(Rect inner, int lineHeight) {
         List<Rect> keys = keypad(inner);
         int numberY = inner.y() + 2;
         int messageY = numberY + lineHeight + 2;
         int top = messageY + lineHeight + 3;
-        int rh = clamp((keys.get(0).y() - top - 4 * KEY_GAP) / 3);
+        int rh = clamp((keys.get(0).y() - top - 5 * KEY_GAP) / 4);
         int half = (inner.width() - KEY_GAP) / 2;
         // « Secours 15 » ne tient pas en demi-largeur à 320 × 240 : les urgences ont chacune leur ligne.
         Rect police = new Rect(inner.x(), top, inner.width(), rh);
         Rect medical = new Rect(inner.x(), top + rh + KEY_GAP, inner.width(), rh);
-        Rect back = new Rect(inner.x(), medical.y() + rh + KEY_GAP, half, rh);
-        Rect call = new Rect(inner.x() + inner.width() - half, back.y(), half, rh);
-        return new Dial(numberY, messageY, police, medical, back, keys, call);
+        // Lot T4, tâche 9 : « Appeler » et « FaceTime » côte à côte, « Retour » dessous (quatre rangées en tout).
+        Rect call = new Rect(inner.x(), medical.y() + rh + KEY_GAP, half, rh);
+        Rect facetime = new Rect(inner.x() + inner.width() - half, call.y(), half, rh);
+        Rect back = new Rect(inner.x(), call.y() + rh + KEY_GAP, inner.width(), rh);
+        return new Dial(numberY, messageY, police, medical, back, keys, call, facetime);
     }
 
     /**

@@ -596,6 +596,9 @@
        Répondre), sortant et en cours (Silence, Haut-parleur, raccrocher), puis le message de fin. La page montre l'état
        reçu (phone.call) ; chaque bouton envoie un geste. -->
   <section id="call" class="layer">
+    <!-- FaceTime (lot T4, tache 9) : un cadre reserve. Le jeu dessine le personnage de l'autre bout par-dessus, aucun
+         bouton n'est dans ce cadre ; son texte (camera coupee) vient de Java (texts.cameraOff). -->
+    <div class="call-face" id="facetime-view"><span class="call-face-off" id="facetime-off"></span></div>
     <div class="call-top">
       <div class="call-avatar" id="call-avatar"></div>
       <div class="call-name" id="call-name"></div>
@@ -604,6 +607,7 @@
     <div class="call-controls">
       <div class="call-opt" id="call-mute"><span class="call-round"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4.5 3.5l15 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>Silence</b></div>
       <div class="call-opt" id="call-speaker"><span class="call-round"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><b>Haut-parleur</b></div>
+      <div class="call-opt" id="call-camera"><span class="call-round"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12.5" height="10" rx="2.4" fill="currentColor"/><path d="M17.5 10.4l3.7-2.3v7.8l-3.7-2.3z" fill="currentColor"/></svg></span><b id="call-camera-label"></b></div>
     </div>
     <div class="call-bottom">
       <div class="call-btn" id="call-decline"><span class="call-round red"><svg class="hang" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 3.2l2.3-.5c.6-.1 1.2.2 1.4.8l1 2.9c.2.6 0 1.2-.5 1.5L10.2 9c.9 2.1 2.7 3.9 4.8 4.8l1.1-1.4c.4-.5 1-.7 1.5-.5l2.9 1c.6.2.9.8.8 1.4l-.5 2.3c-.1.7-.8 1.2-1.5 1.2C10.5 17.8 6.2 13.5 6.2 4.7c0-.7.5-1.4 1.2-1.5z" fill="#fff"/></svg></span><b>Refuser</b></div>
@@ -630,6 +634,7 @@
   <div id="tpl" hidden>
     <svg id="tpl-person" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2zM4.2 20.5c.7-4 3.9-6.4 7.8-6.4s7.1 2.4 7.8 6.4z" fill="#fff"/></svg>
     <svg id="tpl-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M6 3h7v7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg id="tpl-cam" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12.5" height="10" rx="2.4" fill="currentColor"/><path d="M17.5 10.4l3.7-2.3v7.8l-3.7-2.3z" fill="currentColor"/></svg>
     <svg id="tpl-info" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 10.8v6M12 7.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
   </div>
   <div id="toast"><span id="toast-text"></span></div>

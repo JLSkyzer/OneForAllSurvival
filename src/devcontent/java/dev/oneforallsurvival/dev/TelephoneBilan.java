@@ -149,6 +149,15 @@ final class TelephoneBilan {
                         "photos-souris-fin", "bilan-du-pont"));
                 yield l;
             }
+            case "facetime", "facetime-repli" -> new ArrayList<>(webAttendu ? List.of("ft-correspondant", "ft-lignes", "ft-contact", "ft-deverrouillage", "ft-appli", "ft-contacts", "ft-facetime-compose", "ft-decroche", "ft-camera-de-l-autre-coupee", "ft-camera-de-l-autre", "ft-tete-tournee", "ft-parle", "ft-ma-camera-coupee", "ft-ma-camera-rallumee", "ft-raccroche", "ft-vue-oubliee", "ft-correspondant-sort", "bilan-du-pont") : List.of("ft-correspondant", "ft-lignes", "ft-contact", "ft-deverrouillage", "ft-appli", "ft-clavier", "ft-facetime-compose", "ft-decroche", "ft-camera-de-l-autre-coupee", "ft-camera-de-l-autre", "ft-tete-tournee", "ft-parle", "ft-ma-camera-coupee", "ft-ma-camera-rallumee", "ft-raccroche", "ft-vue-oubliee", "ft-correspondant-sort", "bilan-du-pont"));
+            case "facetime-perf" -> {
+                List<String> l = new ArrayList<>(List.of("ft-correspondant", "ft-lignes", "ft-contact", "ft-deverrouillage", "ft-appli", webAttendu ? "ft-contacts" : "ft-clavier", "ft-facetime-compose", "ft-decroche", "ft-reglages", "ft-camera-de-l-autre"));
+                for (int p = 1; p <= 3; p++) {
+                    l.addAll(List.of("ftp-" + p + "-cameras-coupees", "ftp-" + p + "-tas-avant", "ftp-" + p + "-avant", "ftp-" + p + "-cameras-allumees", "ftp-" + p + "-pendant", "ftp-" + p + "-cameras-coupees-2", "ftp-" + p + "-apres", "ftp-" + p + "-tas-apres"));
+                }
+                l.addAll(List.of("ft-raccroche", "ft-correspondant-sort", "ft-bilan", "bilan-du-pont"));
+                yield l;
+            }
             case "prise" -> List.of("fil-decor", "fil-prise-posee", "fil-telephone-branche", "fil-connecteur-source",
                     "fil-connecteur-mur", "fil-sans-fil-releve", "fil-bobine-source", "fil-bobine-mur", "fil-en-charge",
                     "fil-en-charge-releve", "fil-cle", "fil-reste-sur-aucun");

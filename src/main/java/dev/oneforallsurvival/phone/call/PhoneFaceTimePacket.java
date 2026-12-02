@@ -162,10 +162,11 @@ public record PhoneFaceTimePacket(int callId, Kind kind, String name, List<Prope
     }
 
     /**
-     * Côté client, sur son fil principal. La vue qui dessine le personnage est le travail de la tâche 9 : ici le paquet
-     * est reçu et lu, rien de plus (aucune écriture de skin sur le disque, aucun journal).
+     * Côté client, sur son fil principal : le profil et la pose rejoignent la vue FaceTime (lot T4, tâche 9). Aucune
+     * écriture de skin de notre part, aucun journal.
      */
     public static void handle(PhoneFaceTimePacket packet, Supplier<NetworkEvent.Context> context) {
-        // La tâche 9 branche ici la vue FaceTime du client ; le serveur, lui, n'attend aucune réponse.
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.accept(packet));
     }
 }

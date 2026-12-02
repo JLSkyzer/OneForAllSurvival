@@ -2,6 +2,7 @@ package dev.oneforallsurvival.phone.client;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.oneforallsurvival.client.web.WebScreen.Rect;
@@ -421,7 +422,7 @@ class PhoneFallbackLayoutTest {
     void lEcranDAppelTient(int w, int h) {
         Rect zone = inner(w, h);
         PhoneFallbackLayout.CallScreen c = PhoneFallbackLayout.callScreen(zone, LH);
-        for (Rect r : List.of(c.decline(), c.answer(), c.mute(), c.speaker(), c.hangup())) {
+        for (Rect r : List.of(c.decline(), c.answer(), c.mute(), c.speaker(), c.hangup(), c.camera())) {
             dedans(r, zone, "bouton d'appel");
             assertTrue(r.height() >= PhoneFallbackLayout.MIN_ROW, "bouton trop bas : " + r);
             assertTrue(r.y() >= c.subBottom(), "bouton sur la ligne d'état : " + r);
@@ -431,6 +432,19 @@ class PhoneFallbackLayoutTest {
         assertFalse(chevauche(c.mute(), c.speaker()), "Silence et Haut-parleur");
         assertFalse(chevauche(c.mute(), c.speaker()), "Silence et Haut-parleur");
         assertFalse(chevauche(c.mute(), c.hangup()) || chevauche(c.speaker(), c.hangup()), "Raccrocher");
+        // Lot T4, tâche 9 : Caméra au-dessus de Silence, et le cadre de FaceTime au-dessus de Caméra.
+        assertFalse(chevauche(c.camera(), c.mute()) || chevauche(c.camera(), c.speaker())
+                || chevauche(c.camera(), c.hangup()), "Caméra");
+        assertTrue(c.camera().y() + c.camera().height() <= c.mute().y(), "Caméra au-dessus de Silence");
+        if (c.view() != null) {
+            dedans(c.view(), zone, "cadre de FaceTime");
+            assertTrue(c.view().y() >= c.subBottom(), "cadre sur la ligne d'état : " + c.view());
+            assertTrue(c.view().y() + c.view().height() <= c.camera().y(), "cadre sur le bouton Caméra");
+            assertTrue(c.view().height() >= PhoneFallbackLayout.MIN_FACE_VIEW);
+        }
+        if (h >= 360) {
+            assertNotNull(c.view(), "assez de place pour le cadre à " + w + " x " + h);
+        }
     }
 
     /**
@@ -444,6 +458,7 @@ class PhoneFallbackLayoutTest {
         PhoneFallbackLayout.Dial d = PhoneFallbackLayout.dial(zone, LH);
         java.util.List<Rect> tout = new java.util.ArrayList<>(d.keys());
         tout.add(d.call());
+        tout.add(d.facetime());
         tout.add(d.police());
         tout.add(d.medical());
         tout.add(d.back());
@@ -456,7 +471,8 @@ class PhoneFallbackLayoutTest {
                 assertFalse(chevauche(r, tout.get(j)), "éléments " + i + " et " + j + " : " + r + " " + tout.get(j));
             }
         }
-        assertEquals(d.back().y(), d.call().y(), "Appeler à côté de Retour");
+        assertEquals(d.facetime().y(), d.call().y(), "Appeler à côté de FaceTime");
+        assertTrue(d.back().y() >= d.call().y() + d.call().height(), "Retour sous Appeler");
         assertTrue(d.messageY() >= d.numberY() + LH, "le message sous le numéro");
     }
 

@@ -16,7 +16,7 @@ import javax.annotation.Nullable;
  * Lot T3, tâche 4b : ce que Java passe à la page du téléphone (contrat de {@code html/phone/phone.js}).
  * {@code phone.call} : {@code {phase: "NONE"|"OUTGOING"|"INCOMING"|"ACTIVE", id, number, name, seconds (écoulées depuis
  * le décroché, 0 avant), muted, speaker, message (déjà traduit, "" sans message), detail (urgence vue du secours :
- * l'appelant et sa position ; "" sinon)}} ; le numéro {@code 17} ou {@code 15} est une urgence ; {@code phone.directory} :
+ * l'appelant et sa position ; "" sinon), cameraMine, cameraTheirs (FaceTime, appel décroché seulement), texts {camera, cameraOff} ajoutés par l'écran (déjà traduits)}} ; le numéro {@code 17} ou {@code 15} est une urgence ; {@code phone.directory} :
  * {@code {contacts: [{number, name}], recents: [{number, name, kind: "OUTGOING"|"INCOMING"|"MISSED", at (ms), seconds}]}}
  * dans l'ordre du serveur, le nom d'un récent pris au carnet (vide s'il n'y est pas). Aucune règle ici : l'état est
  * recopié.
@@ -45,6 +45,9 @@ public final class PhoneCallJson {
         v.addProperty("speaker", call.speaker());
         v.addProperty("message", message == null ? "" : message);
         v.addProperty("detail", call.detail());
+        // Lot T4, tâche 9 (FaceTime) : les caméras. Un appel décroché seulement (jamais pendant la sonnerie).
+        v.addProperty("cameraMine", call.phase() == Phase.ACTIVE && call.cameraMine());
+        v.addProperty("cameraTheirs", call.phase() == Phase.ACTIVE && call.cameraTheirs());
         return v;
     }
 
@@ -59,6 +62,8 @@ public final class PhoneCallJson {
         v.addProperty("speaker", false);
         v.addProperty("message", message == null ? "" : message);
         v.addProperty("detail", "");
+        v.addProperty("cameraMine", false);
+        v.addProperty("cameraTheirs", false);
         return v;
     }
 

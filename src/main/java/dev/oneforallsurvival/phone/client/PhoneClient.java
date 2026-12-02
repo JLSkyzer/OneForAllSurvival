@@ -79,6 +79,7 @@ public final class PhoneClient {
         closedAntenna = -1;
         OperatorPanelScreen.forgetSessions();
         dev.oneforallsurvival.phone.photo.client.PhotoClient.reset();
+        dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.reset();
     }
 
     static void remember(PhoneStatePacket state) {
@@ -96,6 +97,7 @@ public final class PhoneClient {
      */
     public static void acceptCall(PhoneCallStatePacket call) {
         lastCall = call;
+        dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.onCall(call);
         Shown shown = shown(Minecraft.getInstance().screen);
         if (shown != null) {
             shown.showCall(call);

@@ -12,7 +12,7 @@ import javax.annotation.Nullable;
  * L'appel dans l'écran de repli (lot T3, tâche 7), sans Minecraft (testable) : ce que l'écran montre selon les états
  * d'appel reçus, et quels boutons. Mêmes règles que la page : un état marqué ailleurs ({@code here} faux) se lit « aucun
  * appel » et ne garde son message que s'il n'est pas une fin ({@link PhoneCallJson#call}) ; une fin reste à l'écran
- * {@value #ENDING_MS} ms avec son message ; Silence et Haut-parleur sont grisés écran verrouillé (le serveur les
+ * {@value #ENDING_MS} ms avec son message ; Silence, Haut-parleur et Caméra sont grisés écran verrouillé (le serveur les
  * refuse). Aucun numéro n'est écrit nulle part.
  */
 public final class PhoneFallbackCall {
@@ -28,14 +28,15 @@ public final class PhoneFallbackCall {
     public static List<String> buttons(Mode mode) {
         return switch (mode) {
             case INCOMING -> List.of("call-decline", "call-answer");
-            case LIVE -> List.of("call-mute", "call-speaker", "call-hangup");
+            case LIVE -> List.of("call-camera", "call-mute", "call-speaker", "call-hangup");
             case NONE, ENDED -> List.of();
         };
     }
 
     /** Silence et Haut-parleur ne sont vifs que déverrouillé ; répondre, refuser et raccrocher le sont toujours. */
     public static boolean active(String button, boolean unlocked) {
-        return unlocked || !(button.equals("call-mute") || button.equals("call-speaker"));
+        return unlocked || !(button.equals("call-mute") || button.equals("call-speaker")
+                || button.equals("call-camera"));
     }
 
     /** Un texte de l'écran : une clé à traduire (ou rien), puis un texte tel quel. */

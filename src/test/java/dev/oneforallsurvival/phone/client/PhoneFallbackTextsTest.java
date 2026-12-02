@@ -156,6 +156,8 @@ class PhoneFallbackTextsTest {
         List<String[]> tous = new ArrayList<>(List.of(boutons));
         tous.add(new String[] {"mute", String.valueOf(c.mute().width())});
         tous.add(new String[] {"speaker", String.valueOf(c.speaker().width())});
+        tous.add(new String[] {"camera", String.valueOf(c.camera().width())});
+        tous.add(new String[] {"facetime", String.valueOf(d.facetime().width())});
         tous.add(new String[] {"back", String.valueOf(d.back().width())});
         for (String[] b : tous) {
             String texte = t(fr, b[0].equals("back") ? k("back") : PhoneFallbackCall.KEY + b[0]);

@@ -104,23 +104,29 @@ GameTests à deux joueurs ; **jamais** à deux vrais joueurs sur un serveur, ni 
   dans un fil, « [Photo] » (en bleu clair) se touche : la photo s'ouvre avec « Enregistrer » et « Retour ». À regarder à
   320 × 240 d'interface.
 
-## FaceTime (lot T4, tâche 8 : côté serveur, code du 02/12, pas encore dans un jar)
+## FaceTime (lot T4, tâches 8 et 9 : serveur et client, code du 02/12, pas encore dans un jar)
 
-Même protocole **15**. Aucun bouton « Caméra » n'existe encore (tâche 9) : **rien à essayer à la main avant elle**. Prouvé en GameTests à
-deux joueurs simulés ; jamais avec deux vrais joueurs ni la vraie voix. À essayer une fois la tâche 9 livrée :
+Même protocole **15**. Prouvé en GameTests à deux joueurs simulés et par l'essai réel d'un seul client (un correspondant simulé qui tourne
+la tête et « parle » par un micro simulé) ; **jamais avec deux vrais joueurs ni la vraie voix**. À essayer à deux, avec le pack :
 
-- [ ] **Caméra** : pendant un appel décroché, allume ta caméra : l'autre te voit, pas l'inverse (« la caméra de X est coupée » tant
-  qu'il n'a pas allumé la sienne). Pendant la sonnerie ou un appel au 17 / 15 : pas de caméra.
+- [ ] **Bouton Caméra** : pendant un appel décroché, l'écran d'appel montre « Silence », « Haut-parleur » et « Caméra » (blanc quand ta
+  caméra est allumée, grisé téléphone verrouillé). Allume : l'autre te voit, pas l'inverse ; ton écran dit « La caméra de X est
+  coupée » avec ta vignette en bas à droite du cadre. Pendant la sonnerie ou un appel au 17 / 15 : pas de bouton.
+- [ ] **Le personnage de l'autre** : quand il allume la sienne, son personnage apparaît dans le cadre (**sa vraie skin**, large ou fine :
+  c'est le point jamais vu, le profil de skin ne se télécharge qu'avec une vraie session Mojang), tête et regard comme les siens ; un
+  anneau vert pulse quand il parle et s'éteint en une seconde. Regarde si le nom flotte au-dessus de sa tête (il ne doit pas) et si
+  Quick-Skin change quelque chose.
+- [ ] **Depuis un contact** : dans l'appli Téléphone, Contacts, l'icône caméra bleue à côté de « i » appelle en FaceTime (ta caméra
+  s'allume au décroché) ; s'il refuse, rien ne reste. Au repli : le numéro tapé puis « FaceTime » (à côté d'« Appeler »).
+- [ ] **Repli sans MCEF** : mêmes gestes ; le cadre (personnage, ligne « caméra coupée », vignette) tient de 320 x 240 aux grands écrans ;
+  à 320 x 240 le cadre est petit (50 pixels de haut environ) : dis s'il reste lisible.
 - [ ] **Énergie** : sur l'écran d'une antenne du trajet, la consommation passe de **9** à **24 FE/t** dès qu'une caméra est allumée
   (même si les deux le sont), revient à 9 quand les deux sont coupées et à zéro au raccroché.
-- [ ] **Batterie** : en FaceTime, le téléphone se vide deux fois plus vite qu'en appel (4 FE/t au lieu de 2), écran ouvert ou fermé,
-  pour les deux joueurs.
-- [ ] **Tête et voix** : tourne la tête (jusqu'à 75 degrés par rapport au corps) et lève ou baisse le regard : l'autre le voit ;
-  quand tu parles, l'anneau « parle » s'allume, il s'éteint en une seconde, et il reste éteint si ton micro est coupé.
-- [ ] **FaceTime depuis un contact** : « FaceTime » appelle avec ta caméra allumée dès qu'il décroche ; s'il refuse, rien ne reste
-  (l'appel suivant n'a pas de caméra).
+- [ ] **Batterie** : en FaceTime, le téléphone se vide deux fois plus vite qu'en appel (4 FE/t au lieu de 2), écran ouvert ou fermé.
+- [ ] **Fluidité** : une minute en FaceTime sur ta machine, avec le pack (Embeddium, Oculus, shaders si tu les utilises) : le jeu
+  reste-t-il fluide ? Le scénario mesuré (voir `docs/verifications/lot-t4.md`) n'a pas ces mods de rendu.
 - [ ] **Fin d'appel** : raccrocher, partir, mourir, changer de dimension, sortir de la zone : la consommation de l'antenne redevient
-  normale dans la seconde.
+  normale dans la seconde, et le cadre disparaît.
 
 ## Export
 

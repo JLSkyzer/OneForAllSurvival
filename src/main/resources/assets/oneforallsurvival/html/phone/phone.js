@@ -1941,8 +1941,17 @@
       muted: v.muted === true,
       speaker: v.speaker === true,
       message: text(v.message, 200),
-      detail: text(v.detail, 96)
+      detail: text(v.detail, 96),
+      cameraMine: v.cameraMine === true,
+      cameraTheirs: v.cameraTheirs === true,
+      texts: cleanTexts(v.texts)
     };
+  }
+
+  /** Les textes traduits par le jeu (lot T4, tache 9) : le libelle de la camera et la ligne de camera coupee. */
+  function cleanTexts(raw) {
+    raw = raw && typeof raw === 'object' ? raw : {};
+    return { camera: text(raw.camera, 40), cameraOff: text(raw.cameraOff, 96), facetime: text(raw.facetime, 40) };
   }
 
   /** Les urgences (feature 95) : leur titre côté appelant, et côté secours (le détail dit l'appelant et sa position). */
@@ -2065,6 +2074,17 @@
       // Verrouillé, le serveur refuse le silence et le haut-parleur : la page les montre éteints, sans geste.
       $('call-mute').classList.toggle('off', locked);
       $('call-speaker').classList.toggle('off', locked);
+      // FaceTime : le cadre reserve se montre des qu'une des deux cameras est allumee (appel decroche seulement).
+      var face = !!v && v.phase === 'ACTIVE' && !e && (v.cameraMine || v.cameraTheirs);
+      phoneEl.classList.toggle('call-face-on', face);
+      $('call-camera').classList.toggle('on', !!v && v.cameraMine);
+      $('call-camera').classList.toggle('off', locked);
+      if (v) {
+        $('call-camera-label').textContent = v.texts.camera;
+        $('facetime-off').textContent = v.cameraTheirs ? '' : v.texts.cameraOff;
+      }
+    } else {
+      phoneEl.classList.remove('call-face-on');
     }
     paintIsland();
     paintChrome();
@@ -2222,6 +2242,35 @@
     call.toggleTimer = setTimeout(function () { paintCall(); }, PENDING_MS);
   }
 
+  /** Lot T4, tache 9 : allumer ou couper sa camera ; la reponse se voit tout de suite, l'etat suivant du serveur fait foi. */
+  function toggleCamera() {
+    var v = call.view;
+    if (!v || v.phase !== 'ACTIVE' || !state.view || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var on = !v.cameraMine;
+    $('call-camera').classList.toggle('on', on);
+    send({ a: 'callCamera', on: on });
+    clearTimeout(call.toggleTimer);
+    call.toggleTimer = setTimeout(function () { paintCall(); }, PENDING_MS);
+  }
+
+  /** « FaceTime » depuis un contact : un appel comme un autre, la camera de l'appelant s'allume au decroche. */
+  function faceTime(number) {
+    number = digitsOnly(number);
+    if (number && call.view !== null) {
+      backToCall();
+      toast(CALL_TEXTS.IN_CALL);
+      return;
+    }
+    if (!number || (call.dialAt > 0 && performance.now() - call.dialAt < 1000)) {
+      return;
+    }
+    call.dialed = number;
+    call.dialAt = performance.now();
+    send({ a: 'callFaceTime', number: number });
+  }
+
   function callTap(t) {
     var v = call.view;
     if (call.ending || !v) {
@@ -2233,6 +2282,8 @@
       send({ a: 'callDecline' });
     } else if (t.closest('#call-hangup') && v.phase !== 'INCOMING') {
       send({ a: 'callHangup' });
+    } else if (t.closest('#call-camera')) {
+      toggleCamera();
     } else if (t.closest('#call-mute')) {
       toggleCall('mute');
     } else if (t.closest('#call-speaker')) {
@@ -2254,6 +2305,10 @@
     if (state.view && state.view.lock === 'UNLOCKED') {
       add('call-mute');
       add('call-speaker');
+      add('call-camera');
+    }
+    if (phoneEl.classList.contains('call-face-on')) {
+      add('facetime-view');
     }
     add('call-hangup');
     add('home-bar');
@@ -2528,6 +2583,11 @@
       info.id = 'contact-info-' + i;
       info.setAttribute('data-edit', String(i));
       info.appendChild(icon('tpl-info'));
+      var fcam = el('span', 'tel-fcam');
+      fcam.id = 'contact-facetime-' + i;
+      fcam.setAttribute('data-facetime', c.number);
+      fcam.appendChild(icon('tpl-cam'));
+      crow.appendChild(fcam);
       crow.appendChild(info);
       box.appendChild(crow);
     }
@@ -2668,6 +2728,11 @@
     }
     if (t.closest('#contact-add')) {
       openForm(false, '', '');
+      return;
+    }
+    var face = t.closest('[data-facetime]');
+    if (face) {
+      faceTime(face.getAttribute('data-facetime'));
       return;
     }
     var edit = t.closest('[data-edit]');
