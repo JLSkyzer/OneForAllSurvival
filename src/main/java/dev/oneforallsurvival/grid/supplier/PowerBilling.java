@@ -422,7 +422,7 @@ public final class PowerBilling implements DebitPayee, DailyDebit.DayIssuer {
         }
         if (tax > 0L) {
             treasury.credit(toTreasury, TreasuryLedger.Kind.POWER_TAX, invoice.debtor(), invoice.debtorName(),
-                    "taxe sur l'electricite, facture " + invoice.shortId() + " (" + supplier.name() + ")");
+                    treasuryTaxReason(invoice.shortId(), supplier.name()));
             EconomyLedger.get(server).transferred(MoneyTransfer.POWER_TAX, tax, invoice.debtor(),
                     "taxe sur l'électricité " + invoice.shortId() + " " + invoice.debtorName() + " -> trésor");
         }
@@ -512,5 +512,10 @@ public final class PowerBilling implements DebitPayee, DailyDebit.DayIssuer {
         if (founder != null) {
             founder.sendSystemMessage(message);
         }
+    }
+
+    /** Le motif de la taxe d'électricité au registre du trésor (lu par l'équipe et le maire, en français accentué). */
+    static String treasuryTaxReason(String shortId, String supplierName) {
+        return "taxe sur l'électricité, facture " + shortId + " (" + supplierName + ")";
     }
 }

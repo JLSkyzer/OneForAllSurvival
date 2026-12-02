@@ -44,6 +44,9 @@ public final class StallTrade {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** Le motif de la taxe de vente au registre du trésor (lu par l'équipe et le maire, en français accentué). */
+    static final String TAX_REASON = "taxe sur la vente à un étal";
+
     /** Les cases principales de l'inventaire (barre d'action comprise), où le vendeur prend ce qu'il vend. */
     private static final int MAIN_SLOTS = 36;
 
@@ -105,7 +108,7 @@ public final class StallTrade {
         CommerceDelivery.giveBack(buyer, goods);
         if (tax > 0L) {
             TreasuryAccount.get(buyer.server).credit(CoinMath.decompose(tax), TreasuryLedger.Kind.TAX, buyer.getUUID(),
-                    buyer.getGameProfile().getName(), "taxe sur la vente a un etal");
+                    buyer.getGameProfile().getName(), TAX_REASON);
         }
         toCash.forEach(stall::addCash);
 
