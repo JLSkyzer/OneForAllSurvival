@@ -133,6 +133,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private boolean inputFocused;
     /** Le numéro en cours de saisie de « Nouvelle conversation ». */
     private String newNumber = "";
+    /** Les contacts du carnet de la carte, demandés à l'ouverture de « Nouvelle conversation » (comme la page). */
+    private List<dev.oneforallsurvival.phone.call.Contact> contacts = List.of();
+    private int newScroll;
+    @Nullable private PhoneFallbackLayout.NewMessage newLayout;
     /** L'appli « Antenne » (panneau Minecraft) passe par-dessus : la session du téléphone reste ouverte. */
     private boolean toAntenna;
 
@@ -199,6 +203,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     @Override
     public void showCall(dev.oneforallsurvival.phone.call.PhoneCallStatePacket next) {
         call = next;
+        if (next.book() != null) {
+            contacts = next.book().contacts();
+        }
         String text = next.message() == null ? "" : next.message().getString();
         String outside = calls.accept(next, text, Util.getMillis());
         if (!outside.isEmpty()) {
@@ -348,6 +355,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         settingsLayout = null;
         simLayout = null;
         msgLayout = null;
+        newLayout = null;
         threadLayout = null;
         lockedOutShown = false;
         shownCall = calls.mode(Util.getMillis());
@@ -598,6 +606,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         add("msg-new", new FitButton(layout.remove(), Component.translatable(KEY + "messages.new"), b -> {
             page = Page.NEWMSG;
             msgNote = Component.empty();
+            newScroll = 0;
+            sendCall(PhoneCallActionPacket.Action.OPEN_PHONE_APP, ""); // le carnet : les contacts à choisir
             rebuild();
         }, null));
         for (Map.Entry<String, Rect> row : layout.rows().entrySet()) {
@@ -697,9 +707,18 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         }
     }
 
-    /** « Nouvelle conversation » : le numéro (chiffres), « Écrire » ouvre le fil, « Retour ». */
+    /**
+     * « Nouvelle conversation » : le numéro (chiffres), « Écrire » ouvre le fil, la liste des contacts du carnet (un clic
+     * ouvre le fil du contact, comme dans la page), « Retour ».
+     */
     private void buildNewMessage() {
-        PhoneFallbackLayout.NewMessage layout = PhoneFallbackLayout.newMessage(inner, font.lineHeight);
+        List<String> ids = new ArrayList<>();
+        for (int i = 0; i < contacts.size(); i++) {
+            ids.add("msg-contact-" + i);
+        }
+        PhoneFallbackLayout.NewMessage layout = PhoneFallbackLayout.newMessage(inner, font.lineHeight, ids, newScroll);
+        newLayout = layout;
+        newScroll = layout.scroll();
         Rect r = layout.number();
         EditBox box = new CodeBox(font, r.x(), r.y(), r.width(), r.height(),
                 Component.translatable(KEY + "messages.number"));
@@ -714,6 +733,18 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         box.setFocused(true);
         add("msg-write", new FitButton(layout.write(), Component.translatable(KEY + "messages.write"),
                 b -> writeToNumber(), null));
+        for (Map.Entry<String, Rect> row : layout.rows().entrySet()) {
+            dev.oneforallsurvival.phone.call.Contact c = contacts
+                    .get(Integer.parseInt(row.getKey().substring("msg-contact-".length())));
+            String who = PhoneFallbackMessages.title(c.name(), c.number());
+            Component full = Component.literal(who);
+            FitButton b = new FitButton(row.getValue(), fitted(full, row.getValue().width()), btn -> {
+                newNumber = "";
+                openThread(c.number(), c.name());
+            }, full);
+            b.setTooltip(Tooltip.create(Component.literal(c.number())));
+            add(row.getKey(), b);
+        }
         add("back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
             page = Page.MESSAGES;
             rebuild();
@@ -753,6 +784,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         add("wallpaper", new FitButton(rows.get("wallpaper"), Component.translatable(KEY + "wallpaper",
                 Component.translatable(KEY + "wallpaper." + wallpaper())), b -> send(Action.WALLPAPER,
                         nextWallpaper(wallpaper()), "", false), null));
+        add("faceid", new FitButton(rows.get("faceid"), Component.translatable(KEY + "face_id",
+                Component.translatable(KEY + (state.faceId() ? "on" : "off"))), b -> toggleFaceId(), null));
         oldBox = digits("old", rows.get("old"), keptOld);
         newBox = digits("new", rows.get("new"), keptNew);
         confirmBox = digits("confirm", rows.get("confirm"), keptConfirm);
@@ -924,6 +957,24 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         send(Action.CHANGE_CODE, old, fresh, false);
     }
 
+    /**
+     * L'interrupteur Face ID : le couper n'a pas besoin de code ; l'activer prend le code actuel du champ « code actuel »
+     * (comme « Effacer »), que le serveur juge comme ailleurs. Seul le propriétaire le règle (le serveur répond sinon).
+     */
+    private void toggleFaceId() {
+        if (state.faceId()) {
+            send(Action.FACE_ID, "", "", false);
+            return;
+        }
+        String code = oldBox.getValue();
+        if (!PhoneCode.isValid(code)) {
+            alert(Component.translatable(KEY + "face_id_needs_code"));
+            return;
+        }
+        oldBox.setValue("");
+        send(Action.FACE_ID, code, "", true);
+    }
+
     /** Premier clic : arme (le code actuel doit être saisi) ; second clic : envoie l'effacement. */
     private void erase() {
         String code = oldBox.getValue();
@@ -977,7 +1028,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case SIM_UNKNOWN, INVENTORY_FULL, ALREADY_REQUESTED, NO_NETWORK, REQUESTS_FULL ->
                     alert(Component.translatable(KEY + r.name().toLowerCase(Locale.ROOT)));
             // Retours d'essai du 27/11, Face ID : le repli montre le déverrouillage par le visage et le visage couvert ;
-            // l'interrupteur est dans les Réglages de la page seulement (même clé que le nom de l'issue).
+            // l'interrupteur est dans les Réglages, comme dans la page (même clé que le nom de l'issue).
             case FACE_UNLOCKED, FACE_ID_ON, FACE_ID_OFF -> {
                 message = Component.translatable(KEY + r.name().toLowerCase(Locale.ROOT));
                 messageAlert = false;
@@ -1124,6 +1175,15 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
             return true;
         }
+        if (page == Page.NEWMSG && newLayout != null && newLayout.maxScroll() > 0) {
+            int next = Math.max(0, Math.min(newLayout.maxScroll(),
+                    newScroll - (int) Math.signum(delta) * newLayout.rowStep()));
+            if (next != newScroll) {
+                newScroll = next;
+                rebuild();
+            }
+            return true;
+        }
         if (page == Page.THREAD && threadLayout != null) {
             int content = PhoneFallbackMessages.contentHeight(bubbles, font.lineHeight);
             threadScroll = PhoneFallbackMessages.clampScroll(
@@ -1248,10 +1308,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     }
 
     private void drawNewMessage(GuiGraphics g) {
-        PhoneFallbackLayout.NewMessage layout = PhoneFallbackLayout.newMessage(inner, font.lineHeight);
+        PhoneFallbackLayout.NewMessage layout = newLayout != null ? newLayout
+                : PhoneFallbackLayout.newMessage(inner, font.lineHeight);
         drawNote(g, Component.translatable(KEY + "messages.title_new").getString(), layout.titleY(), WHITE);
         if (Util.getMillis() < msgNoteUntil) {
             drawNote(g, msgNote.getString(), layout.noteY(), msgNoteAlert ? RED : WHITE);
+        }
+        if (layout.track() != null && layout.thumb() != null) {
+            Rect t = layout.track();
+            Rect c = layout.thumb();
+            g.fill(t.x(), t.y(), t.x() + t.width(), t.y() + t.height(), dev.oneforallsurvival.bench.client.BenchTheme.WELL);
+            g.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), dev.oneforallsurvival.bench.client.BenchTheme.BRASS);
         }
     }
 

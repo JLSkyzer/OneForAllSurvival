@@ -59,6 +59,10 @@ class PhoneFallbackTextsTest {
         }
         // La ligne « Carte SIM » des Réglages : le numéro, ou l'état de la carte.
         l.add(t(fr, k("sim"), "06 12 34 56 78"));
+        // L'interrupteur Face ID des Réglages.
+        for (String oui : List.of("on", "off")) {
+            l.add(t(fr, k("face_id"), t(fr, k(oui))));
+        }
         for (Shown s : List.of(Shown.NO_CARD, Shown.UNRECOGNIZED, Shown.INACTIVE)) {
             l.add(t(fr, s.key()));
         }
@@ -70,7 +74,7 @@ class PhoneFallbackTextsTest {
         List<String> l = new ArrayList<>();
         for (String nom : List.of("sim_inserted", "sim_removed", "sim_unknown", "inventory_full", "sim_requested",
                 "already_requested", "no_network", "requests_full", "not_owner", "plan", "face_unlocked",
-                "face_not_recognized", "face_id_on", "face_id_off")) {
+                "face_not_recognized", "face_id_on", "face_id_off", "face_id_needs_code")) {
             l.add(t(fr, k(nom)));
         }
         return l;

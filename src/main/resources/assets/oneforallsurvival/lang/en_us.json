@@ -1245,6 +1245,8 @@
   "screen.oneforallsurvival.phone.face_not_recognized": "Face not recognized",
   "screen.oneforallsurvival.phone.face_id_on": "Face ID turned on",
   "screen.oneforallsurvival.phone.face_id_off": "Face ID turned off",
+  "screen.oneforallsurvival.phone.face_id": "Face ID: %s",
+  "screen.oneforallsurvival.phone.face_id_needs_code": "Current passcode needed for Face ID.",
   "screen.oneforallsurvival.phone.no_sim": "No SIM",
   "screen.oneforallsurvival.phone.sim_unrecognized": "Unknown SIM",
   "screen.oneforallsurvival.phone.sim_suspended": "SIM suspended",

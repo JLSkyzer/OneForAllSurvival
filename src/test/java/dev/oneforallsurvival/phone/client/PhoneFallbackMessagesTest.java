@@ -182,6 +182,28 @@ class PhoneFallbackMessagesTest {
         assertEquals(zone.y() + PhoneFallbackLayout.MESSAGE_TEXT_LINES * (LH + 1), s.remove().y());
     }
 
+    /** « Nouvelle conversation » offre aussi les contacts du carnet, qui défilent, sans toucher les autres boutons. */
+    @ParameterizedTest(name = "interface {0} x {1}")
+    @CsvSource({"320, 240", "427, 240", "480, 270", "640, 328", "640, 360", "960, 540", "1920, 1080", "320, 480"})
+    void laNouvelleConversationListeLesContactsDuCarnet(int w, int h) {
+        Rect zone = inner(w, h);
+        List<String> ids = java.util.stream.IntStream.range(0, dev.oneforallsurvival.phone.call.ContactRules.MAX_CONTACTS)
+                .mapToObj(i -> "msg-contact-" + i).toList();
+        PhoneFallbackLayout.NewMessage n = PhoneFallbackLayout.newMessage(zone, LH, ids, 0);
+        assertTrue(n.rows().size() >= 1, "au moins un contact visible à " + w + " x " + h);
+        assertTrue(n.maxScroll() > 0, "cent contacts : la liste défile");
+        for (Rect r : n.rows().values()) {
+            dedans(r, zone, "contact");
+            assertFalse(chevauche(r, n.number()) || chevauche(r, n.write()) || chevauche(r, n.back()),
+                    "contact sur un bouton");
+            assertTrue(r.y() >= n.noteY() + LH, "contact sur le mot de l'issue");
+        }
+        PhoneFallbackLayout.NewMessage bas = PhoneFallbackLayout.newMessage(zone, LH, ids, 100_000);
+        assertEquals(n.maxScroll(), bas.scroll(), "le défilement est ramené au bas de la liste");
+        assertTrue(bas.rows().containsKey(ids.get(ids.size() - 1)), "le dernier contact se voit en bas");
+        assertTrue(PhoneFallbackLayout.newMessage(zone, LH).rows().isEmpty(), "sans carnet, aucune ligne");
+    }
+
     @ParameterizedTest(name = "interface {0} x {1}")
     @CsvSource({"320, 240", "427, 240", "480, 270", "640, 328", "640, 360", "960, 540", "1920, 1080", "320, 480"})
     void lAccueilMontreMessagesEntreTelephoneEtAntenne(int w, int h) {

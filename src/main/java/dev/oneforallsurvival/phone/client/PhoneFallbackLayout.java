@@ -17,8 +17,8 @@ import javax.annotation.Nullable;
 public final class PhoneFallbackLayout {
 
     /** Les lignes des Réglages, de haut en bas. */
-    public static final List<String> SETTINGS_ROWS = List.of("sim", "airplane", "wallpaper", "old", "new", "confirm",
-            "change", "lock", "erase", "back");
+    public static final List<String> SETTINGS_ROWS = List.of("sim", "airplane", "wallpaper", "faceid", "old", "new",
+            "confirm", "change", "lock", "erase", "back");
     /** Les lignes qui portent un libellé au-dessus d'elles (les champs de code). */
     public static final List<String> LABELLED = List.of("old", "new", "confirm");
     static final int KEY_GAP = 3;
@@ -198,7 +198,7 @@ public final class PhoneFallbackLayout {
         return new Sos(titleY, police, medical, cancel);
     }
 
-    /** Les Réglages : deux lignes de texte, puis dix lignes (« Carte SIM » en tête) ; un libellé d'une ligne au-dessus de chaque champ de code. */
+    /** Les Réglages : deux lignes de texte, puis onze lignes (« Carte SIM » en tête) ; un libellé d'une ligne au-dessus de chaque champ de code. */
     public static Settings settings(Rect inner, int lineHeight) {
         int text = 2 * (lineHeight + 1);
         int label = lineHeight + 1;
@@ -265,12 +265,23 @@ public final class PhoneFallbackLayout {
         int listTop = remove.y() + rh + ROW_GAP;
         int listHeight = Math.max(0, back.y() - ROW_GAP - listTop);
         Rect list = new Rect(inner.x(), listTop, inner.width(), listHeight);
+        ScrollRows sr = scrollRows(inner, listTop, listHeight, rh, ids, scroll);
+        return new SimSheet(inner.y(), remove, list, sr.rows(), sr.scroll(), sr.maxScroll(), step, back,
+                sr.track(), sr.thumb());
+    }
+
+    /** Les lignes d'une liste qui défile, la barre et son curseur ({@code null} quand tout tient). */
+    private record ScrollRows(Map<String, Rect> rows, int scroll, int maxScroll, @Nullable Rect track,
+            @Nullable Rect thumb) {}
+
+    private static ScrollRows scrollRows(Rect inner, int listTop, int listHeight, int rh, List<String> ids,
+            int scroll) {
+        int step = rh + ROW_GAP;
         int total = ids.isEmpty() ? 0 : ids.size() * step - ROW_GAP;
         int maxScroll = Math.max(0, total - listHeight);
         int shown = Math.max(0, Math.min(maxScroll, scroll));
         Rect track = null;
         Rect thumb = null;
-        int rowWidth = inner.width();
         if (maxScroll > 0) {
             track = new Rect(inner.x() + inner.width() + SIM_SCROLL_GAP, listTop, SIM_SCROLL_W, listHeight);
             int thumbH = Math.min(listHeight, Math.max(6, listHeight * listHeight / (listHeight + maxScroll)));
@@ -281,11 +292,10 @@ public final class PhoneFallbackLayout {
         for (int i = 0; i < ids.size(); i++) {
             int y = listTop + i * step - shown;
             if (y >= listTop && y + rh <= listTop + listHeight) {
-                rows.put(ids.get(i), new Rect(inner.x(), y, rowWidth, rh));
+                rows.put(ids.get(i), new Rect(inner.x(), y, inner.width(), rh));
             }
         }
-        return new SimSheet(inner.y(), remove, list, Collections.unmodifiableMap(rows), shown, maxScroll, step, back,
-                track, thumb);
+        return new ScrollRows(Collections.unmodifiableMap(rows), shown, maxScroll, track, thumb);
     }
 
     /**
@@ -496,16 +506,33 @@ public final class PhoneFallbackLayout {
         return new ThreadScreen(inner.y(), bubbles, noteY, input, send, again, back, delete);
     }
 
-    /** « Nouvelle conversation » : le titre, le champ du numéro, « Écrire », puis « Retour » en bas. */
-    public record NewMessage(int titleY, Rect number, Rect write, int noteY, Rect back) {}
+    /**
+     * « Nouvelle conversation » : le titre, le champ du numéro, « Écrire », le mot de l'issue, puis la liste des contacts
+     * du carnet (qui défile, comme celle des conversations) et « Retour » en bas.
+     */
+    public record NewMessage(int titleY, Rect number, Rect write, int noteY, Rect back, Rect list,
+            Map<String, Rect> rows, int scroll, int maxScroll, int rowStep, @Nullable Rect track,
+            @Nullable Rect thumb) {}
 
+    /** Sans contact : le champ du numéro seul. */
     public static NewMessage newMessage(Rect inner, int lineHeight) {
+        return newMessage(inner, lineHeight, List.of(), 0);
+    }
+
+    /** {@code ids} : un identifiant par contact, dans l'ordre du carnet ; {@code scroll} ramené dans la liste. */
+    public static NewMessage newMessage(Rect inner, int lineHeight, List<String> ids, int scroll) {
         int rh = simRow(lineHeight);
         int number = inner.y() + lineHeight + 3;
         Rect box = new Rect(inner.x(), number, inner.width(), rh);
         Rect write = new Rect(inner.x(), number + rh + ROW_GAP, inner.width(), rh);
         Rect back = new Rect(inner.x(), inner.y() + inner.height() - rh, inner.width(), rh);
-        return new NewMessage(inner.y(), box, write, write.y() + rh + 3, back);
+        int noteY = write.y() + rh + 3;
+        int listTop = noteY + lineHeight + 2;
+        int listHeight = Math.max(0, back.y() - ROW_GAP - listTop);
+        Rect list = new Rect(inner.x(), listTop, inner.width(), listHeight);
+        ScrollRows sr = scrollRows(inner, listTop, listHeight, rh, ids, scroll);
+        return new NewMessage(inner.y(), box, write, noteY, back, list, sr.rows(), sr.scroll(), sr.maxScroll(),
+                rh + ROW_GAP, sr.track(), sr.thumb());
     }
 
     private static int clamp(int rowHeight) {
