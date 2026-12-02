@@ -9,7 +9,7 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
 
 ## Déjà livrés, jamais essayés dans ton jeu (jar du 01/12)
 
-- [ ] **Parler téléphone ouvert** : avec ta touche de voice chat « push to talk » sur le clavier (pas la souris), ouvre le
+- [x] **Parler téléphone ouvert** (vu par Killian le 02/12/2026 : « le test vocal avec le téléphone marche ») : avec ta touche de voice chat « push to talk » sur le clavier (pas la souris), ouvre le
   téléphone et parle : ton interlocuteur doit t'entendre (touche pas avalée par le téléphone).
 - [ ] **SIM en créatif** : prends une carte SIM dans l'onglet créatif ou clique-la dans l'inventaire créatif : elle doit
   rester valide et utilisable (le jeton n'est pas perdu).
@@ -35,12 +35,12 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
   « code actuel », puis clique la ligne (sans code : « Code actuel requis pour Face ID. »). Pas encore vu en vrai client.
 - [ ] Casser le tableau de la mairie (ou le trésor) en ingénieur **sans** l'outil de maintenance : le refus nomme maintenant l'outil.
 - [ ] Registre du trésor (`/treasury`, onglet du tableau) : « taxe sur l'électricité » et « taxe sur la vente à un étal » s'écrivent avec leurs accents.
-- [ ] **Décision à prendre** : un numéro existant hors ligne reçoit le message, un numéro inconnu donne « non distribué » : on
+- [x] **Décision prise le 03/12/2026 : on laisse tel quel** : un numéro existant hors ligne reçoit le message, un numéro inconnu donne « non distribué » : on
   peut deviner qu'un numéro existe. À laisser ou à rendre indiscernable ?
 
 ## Appels et urgences (lot T3, déjà dans les jars du 27/11 et du 28/11)
 
-- [ ] Appel à deux vrais joueurs avec de vrais micros : la voix passe, haut-parleur à 8 blocs, grésillement à une barre.
+- [ ] Appel à deux vrais joueurs avec de vrais micros (la voix passe : vu par Killian le 02/12/2026 ; reste à voir) : haut-parleur à 8 blocs, grésillement à une barre.
 - [ ] 17 et 15 : le policier ou le médecin connecté sonne et reçoit la position.
 - [ ] Couper l'antenne de l'autre en plein appel : l'appel s'arrête avec un message ; rétablir et rappeler.
 
@@ -111,7 +111,7 @@ La réponse recommandée est appliquée en attendant. Le fichier contient les 19
   `photosPerMinute`, `galleryMax`).
 - [ ] **12. FaceTime, une caméra par côté** : chacun allume la sienne, on ne voit l'autre que s'il a allumé la sienne.
 - [ ] **18. Protocole 15** : tous les joueurs doivent mettre à jour en même temps que le serveur.
-- [ ] **19. Sauvegarde des photos** : elles vivent sur le disque du serveur de jeu. **Depuis la tâche 12 (photos à la taille de l'écran du joueur, décision du 02/12), l'ancien chiffre « environ 190 Mio au pire (3 000 x 64 Kio) » est faux** : le plafond d'une photo est maintenant 1 Mio (`photoMaxBytes` 1 048 576) et les quotas en nombre n'ont pas changé, donc au pire **60 Mio par joueur** (60 x 1 Mio) et **environ 3 Gio pour le serveur** (3 000 x 1 Mio). En pratique une photo de 1080p mesurée fait 0,3 à 0,5 Mio (1280 x 720 : 0,17 à 0,27 Mio), soit environ 0,9 à 1,5 Gio pour 3 000 photos (estimation à partir de ces mesures) ; le 4K n'est pas mesuré (estimé : 1 Mio, qualité baissée pour tenir). Acceptable pour la production, et faut-il
+- [x] **19. Sauvegarde des photos** (décision du 03/12/2026 : plafonds gardés tels quels, ~3 Gio au pire) : elles vivent sur le disque du serveur de jeu. **Depuis la tâche 12 (photos à la taille de l'écran du joueur, décision du 02/12), l'ancien chiffre « environ 190 Mio au pire (3 000 x 64 Kio) » est faux** : le plafond d'une photo est maintenant 1 Mio (`photoMaxBytes` 1 048 576) et les quotas en nombre n'ont pas changé, donc au pire **60 Mio par joueur** (60 x 1 Mio) et **environ 3 Gio pour le serveur** (3 000 x 1 Mio). En pratique une photo de 1080p mesurée fait 0,3 à 0,5 Mio (1280 x 720 : 0,17 à 0,27 Mio), soit environ 0,9 à 1,5 Gio pour 3 000 photos (estimation à partir de ces mesures) ; le 4K n'est pas mesuré (estimé : 1 Mio, qualité baissée pour tenir). Acceptable pour la production, et faut-il
   les sauvegarder à part ? (recommandé : oui, sans sauvegarde à part, comme le monde)
 
 ## Export
