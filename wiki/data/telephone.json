@@ -335,7 +335,7 @@
   {"id": "photo", "title": "Prendre une photo", "group": "Les photos",
    "lead": "L'appareil photo du téléphone : la vue du jeu, sans main ni interface, ou un selfie. Pas besoin de carte SIM ni de réseau.",
    "cover": "shots/telephone/photo-couv.webp", "covers": ["photos"],
-   "chips": [{"k": "Il faut", "v": "Téléphone déverrouillé, batterie"}, {"k": "Photo", "v": "640 × 360"}, {"k": "Quota", "v": "60 photos"}],
+   "chips": [{"k": "Il faut", "v": "Téléphone déverrouillé, batterie"}, {"k": "Photo", "v": "Taille de ton écran"}, {"k": "Quota", "v": "60 photos"}],
    "blocks": [
     {"type": "step", "title": "Ouvrir l'appareil photo", "actor": "toi", "blocks": [
       {"type": "text", "text": "Téléphone en main, déverrouillé, sur l'accueil : touche l'icône **Appareil photo**. L'écran du téléphone se ferme et le viseur s'ouvre."},
@@ -346,7 +346,7 @@
       {"type": "shot", "img": "shots/telephone/photo-couv.webp", "alt": "Le viseur : coins blancs, réticule, mot PHOTO en haut à gauche, déclencheur rond, aide en bas",
        "note": "Le viseur : l'aide du bas rappelle les gestes."}]},
     {"type": "step", "title": "Prendre la photo", "actor": "toi", "blocks": [
-      {"type": "text", "text": "**Clic gauche** : flash, « Envoi… » puis « Photo enregistrée ». La photo est rognée au format 16:9, sans main, sans interface, sans le cadre ; elle se range dans l'appli « Photos ». Le clic ne casse rien."},
+      {"type": "text", "text": "**Clic gauche** : flash, « Envoi… » puis « Photo enregistrée ». Elle a la taille de ta fenêtre, sans main ni interface (réduite au-delà de 3 840 × 2 160), et se range dans « Photos ». Le clic ne casse rien."},
       {"type": "shot", "img": "shots/telephone/photo-viseur.webp", "alt": "Le viseur juste après la prise : « Photo enregistrée » au-dessus du déclencheur", "note": "Juste après : « Photo enregistrée »."},
       {"type": "text", "text": "Pas de réseau nécessaire. Il faut un téléphone déverrouillé, chargé et en main.", "link": "#telephone/galerie"},
       {"type": "text", "text": "**Échap** : retour à l'accueil. Ouvrir l'inventaire ou le chat ferme viseur et téléphone ; poser le téléphone ou changer de case ferme tout. Après 5 minutes, le viseur se ferme seul."}]},
@@ -355,7 +355,7 @@
       {"type": "shot", "img": "shots/telephone/photo-selfie.webp", "alt": "Le viseur en mode selfie : le joueur vu de face dans l'herbe, mot SELFIE en haut à gauche, Photo enregistrée",
        "note": "Le selfie : on te voit de face. Le réticule appartient au viseur, il n'est pas sur la photo."}]},
     {"type": "numbers", "title": "À retenir", "list": [
-      {"k": "Image", "v": "640 × 360, 64 Kio au plus", "item": "oneforallsurvival:phone"},
+      {"k": "Image", "v": "ton écran (3 840 × 2 160 au plus), 1 Mio au plus", "item": "oneforallsurvival:phone"},
       {"k": "Photos gardées", "v": "60 par joueur"}, {"k": "Vitesse", "v": "6 par minute"},
       {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
@@ -366,7 +366,7 @@
       {"msg": "L'icône ne répond pas", "text": "Le téléphone est verrouillé, à plat, ou un autre écran est ouvert. Appareil photo : depuis l'accueil seulement."}]}
    ],
    "staff": [
-    "Quota (`oneforallsurvival-phone.toml`) : `photosPerPlayer` 60, `photosServerMax` 3 000 (environ 190 Mio au pire sur le disque du serveur), `photosPerMinute` 6, `photoMaxBytes` 65 536 (le client baisse la qualité du JPEG jusqu'à tenir), `galleryMax` 200, `cameraMaxSeconds` 300 (viseur).",
+    "Quota (`oneforallsurvival-phone.toml`) : `photosPerPlayer` 60, `photosServerMax` 3 000, `photosPerMinute` 6, `photoMaxBytes` 1 048 576 (le client baisse la qualité du JPEG jusqu'à tenir ; le serveur refuse au-delà), `photoMaxWidth` 3 840 et `photoMaxHeight` 2 160 (une fenêtre plus grande est réduite en gardant ses proportions). Disque au pire : 60 Mio par joueur et environ 3 Gio pour le serveur (3 000 photos de 1 Mio) ; une photo de 1080p fait en pratique 0,3 à 0,5 Mio (mesuré), `galleryMax` 200, `cameraMaxSeconds` 300 (viseur).",
     "Commandes (niveau 2, jamais un faux joueur) : `/phone photos journal [n]` (10 lignes par défaut, 100 au plus : date, nature, identifiant, auteur, octets), `/phone photos de <joueur>` (50 plus récentes), `/phone photos voir <id>` (la fiche, et l'image s'ouvre chez toi avec un bouton « Fermer »), `/phone photos retirer <id>`.",
     "Journal : 2 000 entrées (envoi, retrait par l'équipe, balayage) avec auteur, téléphone, taille, instant ; plus une ligne par envoi au journal du serveur (identifiant, auteur, taille), jamais l'image.",
     "Retirer une photo : elle disparaît partout (galerie, fils, cache des clients connectés), l'auteur reçoit « Une de tes photos a été retirée par l'équipe. » sans ton nom et retrouve sa place au quota.",
