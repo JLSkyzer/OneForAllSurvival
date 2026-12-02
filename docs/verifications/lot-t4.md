@@ -167,3 +167,58 @@ Non prouvé : serveur dédié, vrai client (aucun client ne demande encore la ga
 tâches 5 et 6), mini PC ; le temps de lecture d'une photo de 64 Kio en charge ; le balayage de minuit réel ; la lecture
 simultanée de plusieurs clients sur un vrai réseau (les GameTests lisent les octets écrits, pas ceux d'une vraie
 connexion) ; mémoire du client sous 16 Mio de photos (cache testé en JUnit seulement).
+
+## Tâche 5 : viseur et capture côté client (02/12/2026)
+
+Code : `phone/client/camera/` (`CameraMode` état pur du viseur, `PhotoFrame` cadrage 16:9 et réduction à 640 x 360,
+`JpegEncoder` qualité 0,9 descendant à 0,4 sous 64 Kio, `PhotoUploader` découpage en morceaux de 30 000 octets,
+`PhotoCapture` lecture du tampon au stade `AFTER_LEVEL` et fil à part, `CameraClient` évènements et envoi,
+`CameraOverlay` cadre et déclencheur) ; côté serveur `PhoneActionPacket.Action.CAMERA_ENTER` et `CAMERA_EXIT`,
+`PhoneSession.cameraOpen`, `CloseReason.CAMERA_TIMEOUT`, réglage `cameraMaxSeconds` (300) ; plomberie client des photos
+(`PhotoClient.Event`, `PhotoFetcher`, `PhotoTexture`, `PhotoViewerScreen` : la visionneuse de l'équipe), relais des gestes
+`photoList`, `photoWant`, `photoDelete`, `cameraOpen` par `MediaBridgeMessages`. Aucun changement de protocole (déjà 15).
+
+| Preuve | Résultat (commande, chiffre) |
+|--------|------------------------------|
+| JUnit complet : `./gradlew test` | 1681 tests, 0 échec (somme des `build/test-results`) ; 93 de plus qu'au lot précédent, dont `CameraCaptureTest` (cadrage à toutes les formes de fenêtre, moyenne de zone, boucle de qualité 0,9 vers 0,4 avec un faux encodeur, plancher et refus au-delà, vrai JPEG accepté par `PhotoRules.check`, découpage de 1 à 65 536 octets remis bout à bout identique, transitions du viseur, durée de 5 minutes à la milliseconde), `MediaBridgeMessagesTest`, `PhotoFetcherTest`, `PhoneClientTest` complété |
+| GameTests sans le pack : `./gradlew runGameTestServer` | « All 1339 required tests passed » (1333 + 6 de `CameraGameTests`, lots `telephone_camera` : 5 et `telephone_camera_delai` : 1) |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1339 required tests passed » |
+| Essai réel, vrai client MCEF : `runClient -PwithMcef -PtelephoneShots=frames-photos-page -PtelephoneShotsMode=photos -PtelephoneShotsLangue=fr_fr --args=--username=Robin`, fenêtre 1280 x 720 sur le second écran | les pas du viseur passent : icône « Appareil photo » cliquée dans la page, écran fermé, viseur ouvert, session du serveur « ouvert », souris libre pendant tout le viseur (mode du curseur normal, `isMouseGrabbed` faux), 3 prises par le vrai chemin (`KeyMapping.click` de l'attaque, évènement annulé), bloc visé intact, selfie par le clic droit (caméra `THIRD_PERSON_FRONT`), retour par l'appel de `pauseGame` (Échap), session « fermé » côté viseur et téléphone rouvert sur la même session |
+| Essai réel du repli avec le pack : `runClient -PwithPack -PtelephoneShots=frames-photos-repli -PtelephoneShotsMode=photos` | « bilan : TOUT PASSE, 11 image(s), 42 pas réussis » ; mêmes prises ; Échap, session rouverte sur l'écran de repli |
+
+Ce que les prises donnent au serveur (journal du serveur et relecture du fichier rangé par l'essai) : trois photos
+**640 x 360**, verdict `PhotoRules.check` = `OK`, 63 446, 34 220 et 63 446 octets pour une scène de blocs variés, un
+selfie et la même scène (page, MCEF) ; 63 287, 33 726 et 63 287 octets (repli, avec le pack) ; **qualité 0,9 à chaque
+fois** (la boucle de qualité n'est descendue sous 0,9 dans aucune de ces six prises : elle est prouvée par JUnit seulement
+sur des images que le faux encodeur rend lourdes, et par le bruit pur qui n'entre pas même à 0,4). Lecture du tampon
+sur le fil de rendu : **2,8 à 5,8 ms** (six relevés) ; réduction et encodage sur le fil à part : 11,5 à 63,2 ms (le
+premier est le plus long : JIT froid). Images regardées (`run/frames-photos-page/`, `run/frames-photos-repli/`) :
+`ph01-viseur.png` (aucune main, aucune barre d'objets ni viseur du jeu ; le cadre blanc, le point rouge « PHOTO »,
+le déclencheur et l'aide sont à l'écran), `ph02-photo-enregistree.png` (« Photo enregistrée »),
+`ph03-viseur-selfie.png` et `ph04-selfie-enregistre.png` (« SELFIE », le joueur de face) ; `photo-1.jpg`,
+`photo-2-selfie.jpg`, `photo-3.jpg` (les images **rangées** par le serveur : ni main, ni interface, ni cadre, le selfie
+montre le joueur de face sans rien d'autre) ; `ph11-visionneuse-equipe.png` (voir tâche 6).
+
+Écarts au plan, voulus :
+- **Le selfie reste en troisième personne de face tant que le mode selfie est choisi** (le plan disait « le temps d'une
+  image ») : l'aperçu est ce qui part, et il n'y a pas de clignotement de caméra. F3 (`THIRD_PERSON_FRONT` pris dès l'image
+  où on le pose) est donc moins sollicité que prévu ; la caméra d'avant est rendue en sortant du viseur, quel que soit le
+  chemin (Échap, autre écran, déconnexion, fermeture par le serveur).
+- Le viseur cache l'interface et la main du jeu en annulant, le temps qu'il est ouvert, tous les
+  `RenderGuiOverlayEvent.Pre` et `RenderHandEvent` (l'image est de toute façon lue avant eux, au stade `AFTER_LEVEL`) ;
+  `CameraOverlay` dessine par-dessus, après l'interface.
+- Échap est reconnu par l'ouverture du menu pause (`ScreenEvent.Opening` annulé) ; tout autre écran qui s'ouvre ferme le
+  viseur **et** le téléphone (`CLOSE`). `CAMERA_EXIT` ne passe pas par le frein de l'écran (comme `CLOSE`).
+- Les paquets d'un envoi partent deux par tic ; une issue du serveur autre que « rangée » retire le reste de l'envoi ; la
+  première issue d'un envoi fait la ligne d'état, les suivantes (morceaux déjà partis) s'ignorent.
+- `PhoneConfig.overrideCameraMaxTicksForTests` (développement) : la durée du viseur est un réglage global, l'essai qui la
+  raccourcit a son lot (`telephone_camera_delai`) ; un premier passage avait rougi un essai voisin de la batterie (lots
+  tournant ensemble).
+
+**Non prouvé** : la capture **avec Embeddium et Oculus** (et shaders) : ces mods sont dans le pack des joueurs mais ne se
+lancent pas en développement (noms SRG, mixins sur le moteur de rendu ; seul Quick-Skin a un chemin de traduction dans
+`build.gradle`, ce que la tâche 0 a déjà noté) : à essayer par Killian (`docs/a-tester-par-killian.md`) ; serveur
+dédié et E2E (tâche 10) ; la boucle de qualité sur de vraies scènes lourdes (intérieur, nuit, grotte : les 6 prises sont
+au plus à 63 Kio à 0,9) ; mini PC ; chemin Échap par la vraie touche (l'essai appelle `Minecraft.pauseGame`, ce que fait
+le gestionnaire de clavier) ; le viseur sans SourisLibre (la souris libre de l'essai vient de la garde de développement :
+en jeu normal, Minecraft capture la souris comme d'habitude, c'est voulu).

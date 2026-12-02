@@ -33,6 +33,14 @@ class PhoneClientTest {
         assertEquals(Optional.empty(), PhoneClient.last());
     }
 
+    @Test
+    void unViseurOublieDitPourquoiLeTelephoneSeFerme() {
+        net.minecraft.network.chat.Component c = PhoneClient.closeMessage(CloseReason.CAMERA_TIMEOUT);
+        assertTrue(c != null && c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("message.oneforallsurvival.phone.closed.camera_timeout"), String.valueOf(c));
+        assertEquals(null, PhoneClient.closeMessage(CloseReason.CLOSED), "une fermeture ordinaire ne dit rien");
+    }
+
     /**
      * L'annotation se lit dans le fichier de classe (ASM) : hors de FML, charger l'énumération {@code Bus} de Forge
      * échoue.

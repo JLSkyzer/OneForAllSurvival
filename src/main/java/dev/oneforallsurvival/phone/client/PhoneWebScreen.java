@@ -16,6 +16,11 @@ import dev.oneforallsurvival.phone.call.PhoneCallStatePacket;
 import dev.oneforallsurvival.phone.net.OperatorActionPacket;
 import dev.oneforallsurvival.phone.net.OperatorNoticePacket;
 import dev.oneforallsurvival.phone.net.OperatorView;
+import dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket;
+import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket;
+import dev.oneforallsurvival.phone.photo.client.PhotoClient;
+import dev.oneforallsurvival.phone.photo.client.PhotoFetcher;
+import java.util.UUID;
 import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
@@ -68,6 +73,10 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private Map<String, int[]> rects = Map.of();
     private boolean byServer;
     private boolean toFallback;
+    /** Le viseur de l'appareil photo prend la suite : la session du téléphone reste ouverte (lot T4, tâche 5). */
+    private boolean toCamera;
+    /** Les images que la page voit, demandées au serveur trois à la fois (lot T4, tâche 6). */
+    private final PhotoFetcher fetcher = new PhotoFetcher();
     /** Le panneau de l'appli « Antenne » montré par la page (son numéro), et sa dernière vue. */
     private final AntennaSession antenna = new AntennaSession();
     @Nullable private OperatorView antennaView;
@@ -168,6 +177,110 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     @Nullable
     public PhoneCallStatePacket call() {
         return call;
+    }
+
+    /**
+     * Lot T4, tâche 6 : un état des photos (déjà rangé par {@code PhotoClient}) part à {@code window.phone.photos} : la
+     * galerie, l'image qu'on attendait (en {@code data:}), « introuvable » ou « retirée ». Rien n'est écrit au journal.
+     */
+    @Override
+    public void showMedia(PhoneMediaStatePacket media, PhotoClient.Event event) {
+        switch (event) {
+            case GALLERY -> push(MediaBridgeMessages.gallery(PhotoClient.gallery()));
+            case IMAGE_REQUESTED, IMAGE_PUSHED -> {
+                fetcher.done(media.photo());
+                pushImage(media.photo());
+            }
+            case MISSING -> {
+                fetcher.done(media.photo());
+                push(MediaBridgeMessages.missing(media.photo()));
+            }
+            case REMOVED -> {
+                fetcher.done(media.photo());
+                push(MediaBridgeMessages.removed(media.photo()));
+            }
+            default -> {
+            }
+        }
+        pumpPhotos();
+    }
+
+    private void push(JsonObject media) {
+        if (isReady()) {
+            run(WebScript.call("phone.photos", media));
+        }
+    }
+
+    private void pushImage(UUID photo) {
+        byte[] image = PhotoClient.image(photo);
+        if (image != null) {
+            MediaBridgeMessages.image(photo, image).ifPresentOrElse(this::push,
+                    () -> push(MediaBridgeMessages.missing(photo)));
+        }
+    }
+
+    /**
+     * Demande au serveur les images voulues qui ne sont ni là, ni introuvables, ni retirées (trois en route au plus).
+     * Une image déjà reçue n'est jamais redemandée ni renvoyée ici : {@link #wanted} la donne une fois à la page.
+     */
+    private void pumpPhotos() {
+        for (UUID photo : fetcher.next(p -> PhotoClient.image(p) != null || PhotoClient.missing(p)
+                || PhotoClient.removed(p), System.currentTimeMillis())) {
+            if (PhotoClient.request(photo)) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.fetch(state.session(), photo));
+            } else {
+                fetcher.done(photo);
+            }
+        }
+    }
+
+    /** Ce que la page veut voir : ce que le client sait déjà lui part tout de suite (une fois), le reste est demandé. */
+    private void wanted(java.util.List<UUID> photos) {
+        fetcher.want(photos);
+        for (UUID photo : photos) {
+            if (PhotoClient.image(photo) != null) {
+                pushImage(photo);
+            } else if (PhotoClient.removed(photo)) {
+                push(MediaBridgeMessages.removed(photo));
+            } else if (PhotoClient.missing(photo)) {
+                push(MediaBridgeMessages.missing(photo));
+            }
+        }
+        pumpPhotos();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (fetcher.inFlight() > 0 || isReady()) {
+            pumpPhotos();
+        }
+    }
+
+    /** Un geste de l'appli Photos ou Appareil photo, relu : rien ne part s'il n'est pas exactement celui du contrat. */
+    private void onMediaMessage(JsonObject message) {
+        MediaBridgeMessages.toGesture(message).ifPresent(g -> {
+            if (g instanceof MediaBridgeMessages.Gesture.Gallery) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.list(state.session()));
+            } else if (g instanceof MediaBridgeMessages.Gesture.Want w) {
+                wanted(w.photos());
+            } else if (g instanceof MediaBridgeMessages.Gesture.Delete d) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.delete(state.session(), d.photo()));
+            } else if (g instanceof MediaBridgeMessages.Gesture.Camera) {
+                openCamera();
+            }
+        });
+    }
+
+    /** « Appareil photo » : l'écran se ferme sans fermer la session, le viseur du jeu s'ouvre. */
+    private void openCamera() {
+        if (state.lock() != dev.oneforallsurvival.phone.PhoneStatePacket.Lock.UNLOCKED || minecraft == null) {
+            return;
+        }
+        toCamera = true;
+        int session = state.session();
+        minecraft.setScreen(null);
+        dev.oneforallsurvival.phone.client.camera.CameraClient.enter(session, false);
     }
 
     // --- Appli « Antenne » -----------------------------------------------------------------------------------------
@@ -353,7 +466,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     public void removed() {
         super.removed();
         antenna.removed().ifPresent(this::closeAntennaPanel);
-        if (!byServer && !toFallback) {
+        if (!byServer && !toFallback && !toCamera) {
             PhoneClient.sendClose(state.session());
         }
     }
@@ -386,6 +499,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             default -> {
                 if (AntennaBridgeMessages.isAntenna(a)) {
                     onAntennaMessage(message);
+                } else if (MediaBridgeMessages.isMedia(a)) {
+                    // Lot T4, tâche 6 : Photos et Appareil photo ; le serveur juge le droit de voir et de supprimer.
+                    onMediaMessage(message);
                 } else if (MessageBridgeMessages.isMessage(a)) {
                     // Lot T3, tâche 10 : la messagerie ; le serveur rejoue tout, au numéro de session de cet écran.
                     MessageBridgeMessages.toAction(message, state.session()).ifPresent(PhoneClient::sendMessage);

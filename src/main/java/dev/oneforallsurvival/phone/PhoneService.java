@@ -231,6 +231,13 @@ public final class PhoneService {
             SESSIONS.remove(player.getUUID(), session);
             return Outcome.DONE;
         }
+        if (packet.action() == PhoneActionPacket.Action.CAMERA_EXIT) {
+            // Lot T4, tâche 5 : sortir du viseur ne passe pas par le frein non plus (un retour rapide ne doit pas laisser
+            // la durée du viseur courir pendant que l'écran est rouvert).
+            session.closeCamera();
+            send(player, view(player, session, Kind.UPDATE, Result.NONE, CloseReason.NONE));
+            return Outcome.DONE;
+        }
         if (throttled(player)) {
             return Outcome.THROTTLED;
         }
@@ -270,6 +277,20 @@ public final class PhoneService {
             case REQUEST_SIM -> requestSim(player, session, record, packet.first(), last);
             case OPEN_OPERATOR_APP -> openOperatorApp(player, session, record, last);
             case FACE_ID -> faceId(player, session, data, record, packet.flag(), packet.first(), last);
+            case CAMERA_ENTER -> {
+                // Lot T4, tâche 5 : le viseur n'est ouvert que déverrouillé, batterie non vide (la session s'éteint sinon).
+                if (session.lock() != Lock.UNLOCKED || PhoneItem.stored(stack) <= 0) {
+                    yield Outcome.REFUSED;
+                }
+                if (!session.cameraOpen()) {
+                    session.openCamera(player.server.getTickCount());
+                }
+                yield Outcome.DONE;
+            }
+            case CAMERA_EXIT -> {
+                session.closeCamera();
+                yield Outcome.DONE;
+            }
         };
         if (SESSIONS.get(player.getUUID()) == session) {
             send(player, view(player, session, Kind.UPDATE, last[0], CloseReason.NONE));
@@ -799,6 +820,11 @@ public final class PhoneService {
         if (!player.isAlive() || !(stack.getItem() instanceof PhoneItem)
                 || !PhoneItem.phoneId(stack).equals(Optional.of(session.phoneId()))) {
             close(player, CloseReason.PHONE_GONE);
+            return;
+        }
+        if (session.cameraOpen() && player.server.getTickCount() - session.cameraSince() >= PhoneConfig.cameraMaxTicks()) {
+            // Lot T4, tâche 5 : un viseur oublié ouvert ne garde pas la session (ni la batterie) indéfiniment.
+            close(player, CloseReason.CAMERA_TIMEOUT);
             return;
         }
         if (!session.prepaid().pay(stack, PhoneConfig.drainPerTick(), PhoneConfig.capacity())) {

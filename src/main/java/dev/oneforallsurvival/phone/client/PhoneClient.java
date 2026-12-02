@@ -48,6 +48,10 @@ public final class PhoneClient {
 
         /** Lot T3, tâche 10 : un état de la messagerie (liste, fil, issue d'un envoi, « X écrit… »). */
         default void showMessage(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket message) {}
+
+        /** Lot T4, tâche 6 : un état des photos (galerie, image reçue, introuvable, retirée) déjà pris par {@code PhotoClient}. */
+        default void showMedia(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket media,
+                dev.oneforallsurvival.phone.photo.client.PhotoClient.Event event) {}
     }
 
     @Nullable private static PhoneStatePacket last;
@@ -123,7 +127,21 @@ public final class PhoneClient {
      * {@code PhotoClient}, en mémoire seulement.
      */
     public static void acceptMedia(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket media) {
-        dev.oneforallsurvival.phone.photo.client.PhotoClient.accept(media);
+        dev.oneforallsurvival.phone.photo.client.PhotoClient.Event event =
+                dev.oneforallsurvival.phone.photo.client.PhotoClient.accept(media);
+        Minecraft mc = Minecraft.getInstance();
+        Shown shown = shown(mc.screen);
+        if (shown != null) {
+            shown.showMedia(media, event);
+        } else if (event == dev.oneforallsurvival.phone.photo.client.PhotoClient.Event.IMAGE_PUSHED
+                && (mc.screen == null || mc.screen instanceof dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen)
+                && !dev.oneforallsurvival.phone.client.camera.CameraClient.active()) {
+            // Une image que personne n'a demandée : celle de /phone photos voir, chez le membre de l'équipe.
+            java.util.UUID photo = dev.oneforallsurvival.phone.photo.client.PhotoClient.lastReady();
+            if (photo != null) {
+                mc.setScreen(new dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen(photo));
+            }
+        }
     }
 
     /** La liste « Partager mon numéro » : à l'écran du téléphone ouvert seulement (écran fermé, rien). */
@@ -149,7 +167,18 @@ public final class PhoneClient {
     public static void accept(PhoneStatePacket state) {
         Minecraft mc = Minecraft.getInstance();
         remember(state);
+        if (dev.oneforallsurvival.phone.client.camera.CameraClient.active()) {
+            // Le viseur garde la session : une ouverture la remplace, une fermeture du serveur la ferme.
+            if (state.kind() == PhoneStatePacket.Kind.OPEN) {
+                dev.oneforallsurvival.phone.client.camera.CameraClient.exit(false);
+            } else if (state.kind() == PhoneStatePacket.Kind.CLOSE
+                    && state.session() == dev.oneforallsurvival.phone.client.camera.CameraClient.session()) {
+                dev.oneforallsurvival.phone.client.camera.CameraClient.closedByServer(closeMessage(state.reason()));
+                return;
+            }
+        }
         if (state.kind() == PhoneStatePacket.Kind.OPEN) {
+            dev.oneforallsurvival.phone.photo.client.PhotoClient.newSession();
             // Revue de la tâche 4a, I3 : une ouverture oublie l'état d'appel d'avant (message, numéro, carnet d'un autre
             // téléphone) ; le serveur envoie l'état de cette session juste après.
             lastCall = null;
@@ -224,7 +253,7 @@ public final class PhoneClient {
     @Nullable
     static Component closeMessage(CloseReason reason) {
         return switch (reason) {
-            case BATTERY_EMPTY, PHONE_GONE, ERASED -> Component.translatable(
+            case BATTERY_EMPTY, PHONE_GONE, ERASED, CAMERA_TIMEOUT -> Component.translatable(
                     "message.oneforallsurvival.phone.closed." + reason.name().toLowerCase(Locale.ROOT));
             case NONE, CLOSED -> null;
         };
@@ -251,8 +280,42 @@ public final class PhoneClient {
         }
     }
 
+    /** Envoie un geste de photos au serveur (page et repli, lot T4, tâche 6 ; sans effet hors connexion). */
+    static void sendMedia(dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
     /** Le joueur a fermé l'écran : le serveur arrête la session (et la dépense de batterie). */
-    static void sendClose(int session) {
+    public static void sendClose(int session) {
         send(new PhoneActionPacket(session, Action.CLOSE, "", "", false));
+    }
+
+    /** Le viseur de l'appareil photo s'ouvre ({@code enter}) ou se ferme : le serveur garde la session et surveille la durée. */
+    public static void sendCamera(int session, boolean enter) {
+        send(new PhoneActionPacket(session, enter ? Action.CAMERA_ENTER : Action.CAMERA_EXIT, "", "", false));
+    }
+
+    /**
+     * Rouvre l'écran du téléphone sur la session que le viseur a gardée (page, ou repli sans navigateur), avec le dernier
+     * état reçu : le serveur en a envoyé un à la sortie du viseur. Sans état de cette session, rien.
+     */
+    public static void reopen(int session) {
+        Minecraft mc = Minecraft.getInstance();
+        PhoneStatePacket state = last;
+        if (state == null || state.session() != session) {
+            return;
+        }
+        mc.tell(() -> {
+            if (mc.screen != null) {
+                return;
+            }
+            if (WebAvailability.ready()) {
+                mc.setScreen(new PhoneWebScreen(state));
+            } else {
+                mc.setScreen(new PhoneFallbackScreen(state));
+            }
+        });
     }
 }

@@ -30,7 +30,9 @@ public record PhoneActionPacket(int session, Action action, String first, String
         // Lot T2 : la carte SIM, la demande de carte et l'appli « Antenne » (déverrouillé seulement).
         INSERT_SIM, REMOVE_SIM, REQUEST_SIM, OPEN_OPERATOR_APP,
         // Retours d'essai du 27/11 : l'interrupteur Face ID des Réglages (code demandé pour l'activer).
-        FACE_ID
+        FACE_ID,
+        // Lot T4, tâche 5 : le viseur de l'appareil photo s'ouvre (l'écran se ferme, la session reste) puis se ferme.
+        CAMERA_ENTER, CAMERA_EXIT
     }
 
     public PhoneActionPacket {

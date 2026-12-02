@@ -27,6 +27,8 @@ public final class PhoneSession {
     private PhoneNetView shownNet = PhoneNetView.NONE;
     /** Les tics depuis le dernier relevé du signal ({@code signalRefreshTicks}). */
     private int sinceRefresh;
+    /** Le tic du serveur où le viseur de l'appareil photo s'est ouvert (lot T4, tâche 5) ; {@code -1} : viseur fermé. */
+    private long cameraSince = -1L;
 
     PhoneSession(int id, UUID phoneId, InteractionHand hand, Lock lock) {
         this.id = id;
@@ -91,6 +93,24 @@ public final class PhoneSession {
             return true;
         }
         return false;
+    }
+
+    /** Le viseur est-il ouvert ? Le téléphone reste en main, l'écran est fermé : la session continue, batterie comprise. */
+    public boolean cameraOpen() {
+        return cameraSince >= 0L;
+    }
+
+    /** Le tic d'ouverture du viseur, ou {@code -1}. */
+    public long cameraSince() {
+        return cameraSince;
+    }
+
+    void openCamera(long tick) {
+        this.cameraSince = Math.max(0L, tick);
+    }
+
+    void closeCamera() {
+        this.cameraSince = -1L;
     }
 
     /** Les tics d'écran déjà payés (dépense par blocs, tâche 6). */

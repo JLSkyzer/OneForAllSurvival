@@ -41,6 +41,7 @@ public final class PhoneConfig {
     private static final int DEFAULT_PHOTOS_PER_PLAYER = 60;
     private static final int DEFAULT_PHOTOS_SERVER_MAX = 3_000;
     private static final int DEFAULT_PHOTOS_PER_MINUTE = 6;
+    private static final int DEFAULT_CAMERA_MAX_SECONDS = 300;
     private static final int DEFAULT_GALLERY_MAX = 200;
 
     public static final ForgeConfigSpec SPEC;
@@ -77,6 +78,7 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue PHOTOS_SERVER_MAX;
     private static final ForgeConfigSpec.IntValue PHOTOS_PER_MINUTE;
     private static final ForgeConfigSpec.IntValue GALLERY_MAX;
+    private static final ForgeConfigSpec.IntValue CAMERA_MAX_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -179,6 +181,10 @@ public final class PhoneConfig {
         GALLERY_MAX = builder
                 .comment("Photos au plus dans la galerie d'un téléphone.")
                 .defineInRange("galleryMax", DEFAULT_GALLERY_MAX, 1, 2_000);
+        CAMERA_MAX_SECONDS = builder
+                .comment("Durée au plus du viseur de l'appareil photo (secondes) : au-delà, le serveur ferme la session"
+                        + " du téléphone. L'écran est fermé pendant le viseur, la batterie se dépense comme écran allumé.")
+                .defineInRange("cameraMaxSeconds", DEFAULT_CAMERA_MAX_SECONDS, 10, 3_600);
         SPEC = builder.build();
     }
 
@@ -469,6 +475,26 @@ public final class PhoneConfig {
             return PHOTOS_PER_MINUTE.get();
         } catch (IllegalStateException e) {
             return DEFAULT_PHOTOS_PER_MINUTE;
+        }
+    }
+
+    /** Une durée de viseur imposée par un essai de développement ({@code -1} : celle du réglage). */
+    private static volatile long cameraMaxTicksOverride = -1L;
+
+    /** Pour les essais de développement : impose la durée du viseur en tics ({@code -1} la rend au réglage). */
+    public static void overrideCameraMaxTicksForTests(long ticks) {
+        cameraMaxTicksOverride = ticks;
+    }
+
+    /** La durée du viseur en tics du serveur. */
+    public static long cameraMaxTicks() {
+        if (cameraMaxTicksOverride >= 0L) {
+            return cameraMaxTicksOverride;
+        }
+        try {
+            return CAMERA_MAX_SECONDS.get() * 20L;
+        } catch (IllegalStateException e) {
+            return DEFAULT_CAMERA_MAX_SECONDS * 20L;
         }
     }
 

@@ -50,7 +50,11 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
         FACE_UNLOCKED, FACE_NOT_RECOGNIZED, FACE_ID_ON, FACE_ID_OFF
     }
 
-    public enum CloseReason { NONE, CLOSED, BATTERY_EMPTY, PHONE_GONE, ERASED }
+    /**
+     * Pourquoi le serveur ferme une session ; {@code CAMERA_TIMEOUT} (lot T4, tâche 5) : le viseur est resté ouvert plus de
+     * {@link PhoneConfig#cameraMaxTicks()} tics.
+     */
+    public enum CloseReason { NONE, CLOSED, BATTERY_EMPTY, PHONE_GONE, ERASED, CAMERA_TIMEOUT }
 
     public PhoneStatePacket {
         wallpaper = wallpaper == null ? "" : wallpaper;
