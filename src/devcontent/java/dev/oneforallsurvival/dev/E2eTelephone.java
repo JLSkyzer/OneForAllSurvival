@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -829,6 +830,605 @@ final class E2eTelephone {
     }
 
     // ================================================================================================
+    // Photos et FaceTime (lot T4, tâche 10) : Photographe (Mairie) et Fondatrice (Lagon), Voisin en tiers, Dev en vrai client
+    // ================================================================================================
+
+    private static final String PHOTOGRAPHE = "Photographe";
+
+    /** Empreinte courte d'une image (jamais l'image elle-même dans un journal ni un fichier d'état). */
+    private static String empreinte(byte[] octets) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(octets)).substring(0, 16);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Map<String, String> sonde(String commande) {
+        reponse = rcon(commande);
+        return lire(reponse);
+    }
+
+    private static String joindre(List<String> l) {
+        return "[" + String.join(";", l) + "]";
+    }
+
+    /** Photos, galeries, fils, retrait et FaceTime : après les messages, avant le joueur sans droit. */
+    private static void photosEtFaceTime() {
+        // --- Photographe, avec une carte de Mairie.
+        pas("Photos : Photographe (simulé, carte de Mairie) entre dans l'aire A, prend un téléphone et glisse sa carte", () ->
+                reponse = rcon("e2etel entrer " + PHOTOGRAPHE + " " + xyz(p(8, 0, 6))) + " | " + rcon("e2etel telephone " + PHOTOGRAPHE)
+                        + " | " + rcon("e2etel remettre " + MAIRIE + " " + PHOTOGRAPHE) + " | " + rcon("e2etel glisser " + PHOTOGRAPHE),
+                () -> ecoule() >= 1.0, () -> "", () -> {
+                    String[] r = reponse.split(" \\| ");
+                    Map<String, String> e = etatDe(PHOTOGRAPHE);
+                    if (!"true".equals(lire(r[2]).get("mise")) || !"ACTIVE".equals(e.get("sim")) || !MAIRIE.equals(e.get("operateur"))
+                            || num(e, "barres") < 1) {
+                        throw new IllegalStateException(sans(reponse) + " ; " + e);
+                    }
+                    return "Photographe : sim " + e.get("sim") + ", " + e.get("operateur") + ", " + e.get("barres") + " barres";
+                });
+
+        // --- Un envoi morcelé d'une vraie image (trois morceaux de 30 000 octets), par les vrais paquets.
+        pas("Photos : Photographe envoie une vraie image de 64 000 octets, en selfie, par morceaux (vrais paquets)", () ->
+                reponse = rcon("e2etel photo envoyer " + PHOTOGRAPHE + " 1 1 64000 true"), () -> ecoule() >= 0.3, () -> "", () -> {
+                    Map<String, String> r = lire(reponse);
+                    if (num(r, "morceaux") != 3 || num(r, "octets") < 60_000) {
+                        throw new IllegalStateException(sans(reponse));
+                    }
+                    VU.put("t4Sha1", r.get("sha"));
+                    return sans(reponse);
+                });
+        pasD(15, "Photos : l'issue arrive quand l'écriture est publiée : STORED, entrée d'index à son nom et au téléphone de sa session, galerie à jour",
+                () -> {}, () -> !"-".equals(sonde("e2etel photo issue " + PHOTOGRAPHE + " 1").get("issue")), () -> reponse, () -> {
+                    attendu(reponse, "issue", "STORED", "entreeOk", "true", "galerieVue", "1", "galerieServeur", "1", "quota", "1",
+                            "enCours", "false", "retenus", "0");
+                    VU.put("t4P1", lire(reponse).get("photo"));
+                    return "issue : " + sans(reponse);
+                });
+        pasD(15, "Photos : le fichier est relu sur le fil des entrées-sorties : les octets sont ceux envoyés",
+                () -> rcon("e2etel photo relu " + VU.get("t4P1") + " " + VU.get("t4Sha1") + " true"),
+                () -> "true".equals(sonde("e2etel photo relu " + VU.get("t4P1") + " " + VU.get("t4Sha1") + " false").get("pret")),
+                () -> reponse, () -> {
+                    attendu(reponse, "present", "true", "identique", "true");
+                    return "relu : " + sans(reponse);
+                });
+
+        // --- Des morceaux hors bornes : rien d'écrit, rien de retenu.
+        pas("Photos : morceau hors ordre, trop court, total menteur, trop gros, fin incomplète, image qui n'est pas un JPEG, second envoi en même temps",
+                () -> reponse = rcon("e2etel photo hors " + PHOTOGRAPHE), () -> ecoule() >= 0.3, () -> "", () -> {
+                    attendu(reponse, "horsOrdre", "INVALID", "court", "INVALID", "menteur", "INVALID", "gros", "INVALID",
+                            "bonsMorceauxSilencieux", "true", "incomplet", "INVALID", "pasJpeg", "INVALID", "ouvert", "true",
+                            "double", "INVALID", "premierGarde", "true", "enCours", "false", "retenus", "0", "quotaInchange", "true",
+                            "fichiersInchanges", "true");
+                    return "tous refusés, rien d'écrit : " + sans(reponse);
+                });
+
+        // --- Six photos par minute au plus : la septième de la minute est refusée.
+        pas("Photos : six images de plus d'affilée (le frein est de six par minute, la première en comptait une)", () ->
+                reponse = rcon("e2etel photo rafale " + PHOTOGRAPHE + " 6 10"), () -> ecoule() >= 0.3, () -> "", null);
+        pasD(15, "Photos : cinq passent, la dernière est refusée TOO_FAST (« Attends un peu »), le quota compte six photos",
+                () -> {}, () -> num(sonde("e2etel photo rafale-bilan " + PHOTOGRAPHE), "n") == 6, () -> reponse, () -> {
+                    Map<String, String> r = lire(reponse);
+                    if (!liste(r.get("issues")).equals(List.of("STORED", "STORED", "STORED", "STORED", "STORED", "TOO_FAST"))
+                            || liste(r.get("ids")).size() != 5 || num(r, "quota") != 6) {
+                        throw new IllegalStateException(sans(reponse));
+                    }
+                    VU.put("t4Ids", r.get("ids"));
+                    VU.put("t4Shas", r.get("shas"));
+                    return "rafale : " + sans(reponse);
+                });
+
+        // --- Quota atteint : le début de l'envoi est refusé, rien n'est réservé ni écrit.
+        pas("Photos : quota atteint (plafond abaissé au nombre de photos du joueur) : « Mémoire pleine » dès le début de l'envoi", () -> {
+            VU.put("t4FichiersAvantQuota", lire(rcon("e2etel photo quota " + PHOTOGRAPHE + " true")).get("fichiers"));
+            rcon("e2etel photo envoyer " + PHOTOGRAPHE + " 200 20 0 false");
+        }, () -> ecoule() >= 0.5, () -> "", null);
+        pasD(15, "Photos : l'issue PLAYER_FULL, aucune photo de plus, aucun fichier, aucune mémoire retenue", () -> {},
+                () -> !"-".equals(sonde("e2etel photo issue " + PHOTOGRAPHE + " 200").get("issue")), () -> reponse, () -> {
+                    attendu(reponse, "issue", "PLAYER_FULL", "photo", "-", "quota", "6", "enCours", "false", "retenus", "0", "fichiers",
+                            VU.get("t4FichiersAvantQuota"));
+                    return "quota atteint : " + sans(reponse);
+                });
+        pas("Photos : le plafond du jeu est rendu", () -> reponse = rcon("e2etel photo quota " + PHOTOGRAPHE + " false"),
+                () -> ecoule() >= 0.3, () -> "", () -> {
+                    attendu(reponse, "actif", "false");
+                    return sans(reponse);
+                });
+
+        // --- Partage dans Messages entre deux opérateurs : coût d'antenne, droit de voir, Voisin repoussé.
+        pas("Photos : Photographe (Mairie) partage sa première photo à Fondatrice (Lagon) dans Messages : livrée, 400 FE sur chaque antenne du trajet",
+                () -> reponse = rcon("e2etel photo partager " + PHOTOGRAPHE + " " + FONDATRICE + " " + VOISIN + " " + VU.get("t4P1")
+                        + " regarde_le_phare " + xyz(mairie()) + " " + xyz(lagon())), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "issue", "DELIVERED", "coutA", "400", "coutB", "400", "voitDe", "true", "voitVers", "true", "voitTiers",
+                            "false", "nonLusVers", "1", "filDe", "[out:" + VU.get("t4P1") + ":SENT:false]", "filVers",
+                            "[in:" + VU.get("t4P1") + ":SENT:false]");
+                    return "partagée : " + sans(reponse);
+                });
+        pas("Photos : Fondatrice (autre opérateur) demande l'image : trois morceaux, octets identiques ; Voisin et une photo inconnue : la même réponse",
+                () -> {
+                    VU.put("t4Inconnue", java.util.UUID.randomUUID().toString());
+                    rcon("e2etel photo fetch " + FONDATRICE + " " + VU.get("t4P1"));
+                    rcon("e2etel photo fetch " + VOISIN + " " + VU.get("t4P1"));
+                    rcon("e2etel photo fetch " + VOISIN + " " + VU.get("t4Inconnue"));
+                }, () -> ecoule() >= 1.0, () -> "", () -> {
+                    sonde("e2etel photo fetch-bilan " + FONDATRICE + " " + VU.get("t4P1") + " " + VU.get("t4Sha1"));
+                    attendu(reponse, "morceaux", "3", "complet", "true", "identique", "true", "manquants", "0");
+                    String lue = sans(reponse);
+                    String tiers = sans(rcon("e2etel photo fetch-bilan " + VOISIN + " " + VU.get("t4P1") + " " + VU.get("t4Sha1")));
+                    String inconnue = sans(rcon("e2etel photo fetch-bilan " + VOISIN + " " + VU.get("t4Inconnue") + " " + VU.get("t4Sha1")));
+                    if (!tiers.equals(inconnue)) {
+                        throw new IllegalStateException("Voisin : photo connue « " + tiers + " », photo inconnue « " + inconnue + " »");
+                    }
+                    attendu(tiers, "morceaux", "0", "complet", "false", "manquants", "1");
+                    return "Fondatrice : " + lue + " ; Voisin, même réponse pour une photo inconnue : " + tiers;
+                });
+        pas("Photos : Fondatrice enregistre la photo reçue : sa galerie la cite, sans fichier, entrée d'index ni quota de plus", () ->
+                reponse = rcon("e2etel photo enregistrer " + FONDATRICE + " " + VU.get("t4P1")), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "dansGalerie", "true", "galerieAvant", "0", "galerieApres", "1", "galerieVue", "1", "indexInchange", "true",
+                            "fichiersInchanges", "true", "quotaAuteurInchange", "true", "quotaMoiInchange", "true");
+                    return sans(reponse);
+                });
+        pas("Photos : une deuxième photo (avec légende) part à Fondatrice, qui l'enregistre aussi", () -> {
+            String p2 = liste(VU.get("t4Ids")).get(0);
+            reponse = rcon("e2etel photo partager " + PHOTOGRAPHE + " " + FONDATRICE + " " + VOISIN + " " + p2 + " deux "
+                    + xyz(mairie()) + " " + xyz(lagon())) + " | " + rcon("e2etel photo enregistrer " + FONDATRICE + " " + p2);
+        }, () -> ecoule() >= 0.5, () -> "", () -> {
+            String[] r = reponse.split(" \\| ");
+            attendu(r[0], "issue", "DELIVERED", "coutA", "400", "coutB", "400", "nonLusVers", "2");
+            attendu(r[1], "dansGalerie", "true", "galerieApres", "2", "indexInchange", "true", "fichiersInchanges", "true");
+            return sans(reponse);
+        });
+
+        // --- Le retrait par l'équipe (console) : disparue partout, ne revient pas, quota de l'auteur libéré.
+        pas("Photos : l'équipe retire la deuxième photo (« /phone photos retirer » par la console)", () ->
+                reponse = rcon("phone photos retirer " + liste(VU.get("t4Ids")).get(0)), () -> ecoule() >= 0.5, () -> "", null);
+        pasD(15, "Photos : retirée : plus vivante, fichier effacé, quota de l'auteur libéré (5), plus citée par aucune galerie, toujours par les fils",
+                () -> {}, () -> {
+                    Map<String, String> r = sonde("e2etel photo etat " + liste(VU.get("t4Ids")).get(0) + " " + PHOTOGRAPHE);
+                    return "false".equals(r.get("vivante")) && "false".equals(r.get("fichier"));
+                }, () -> reponse, () -> {
+                    attendu(reponse, "entree", "true", "vivante", "false", "fichier", "false", "quota", "5", "citeeParGalerie", "false",
+                            "citeeParFil", "true");
+                    return sans(reponse);
+                });
+        pas("Photos : l'auteur et Fondatrice l'oublient (image retirée de leur cache) et l'auteur est prévenu ; le fil montre « photo retirée »", () -> {
+            String p2 = liste(VU.get("t4Ids")).get(0);
+            reponse = rcon("e2etel photo apres-retrait " + PHOTOGRAPHE + " " + p2) + " | " + rcon("e2etel photo apres-retrait " + FONDATRICE + " " + p2)
+                    + " | " + rcon("e2etel photo fil " + FONDATRICE + " " + PHOTOGRAPHE + " true") + " | "
+                    + rcon("e2etel photo fetch " + FONDATRICE + " " + p2);
+        }, () -> ecoule() >= 0.8, () -> "", () -> {
+            String[] r = reponse.split(" \\| ");
+            String p2 = liste(VU.get("t4Ids")).get(0);
+            attendu(r[0], "oublis", "1", "avis", "true");
+            attendu(r[1], "oublis", "1");
+            attendu(r[2], "vue", "[in:" + VU.get("t4P1") + ":false;in:" + p2 + ":true]");
+            String apres = sans(rcon("e2etel photo fetch-bilan " + FONDATRICE + " " + p2 + " " + VU.get("t4Sha1")));
+            attendu(apres, "morceaux", "0", "complet", "false", "manquants", "1");
+            return "retirée partout : " + sans(r[0]) + " ; " + sans(r[1]) + " ; fil de Fondatrice " + sans(r[2]) + " ; demande : " + apres;
+        });
+
+        // --- Une photo ôtée de la galerie sans qu'aucun fil la cite : elle attend le balayage.
+        pas("Photos : Photographe ôte la troisième photo de sa galerie (aucun fil ne la cite) : elle attend le balayage", () ->
+                reponse = rcon("e2etel photo supprimer " + PHOTOGRAPHE + " " + liste(VU.get("t4Ids")).get(1)), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "dansGalerie", "false", "citeeParGalerie", "false", "citeeParFil", "false");
+                    Map<String, String> e = lire(rcon("e2etel photo etat " + liste(VU.get("t4Ids")).get(1) + " " + PHOTOGRAPHE));
+                    if (!"true".equals(e.get("vivante")) || !"true".equals(e.get("fichier"))) {
+                        throw new IllegalStateException("la photo orpheline doit attendre le balayage : " + e);
+                    }
+                    return "orpheline : " + sans(reponse) + " ; toujours vivante, fichier là";
+                });
+
+        // --- Le vrai client charge la galerie d'un téléphone qui lui est propre.
+        galerieDeDev("", false);
+
+        // --- FaceTime.
+        faceTime();
+
+        // --- Relevés avant l'arrêt : photos vivantes, galeries, fils (relus à la relance), puis Photographe s'en va.
+        pas("Photos : photos vivantes, galeries et fils relevés avant l'arrêt", () -> {}, () -> ecoule() >= 0.3, () -> "", () -> {
+            List<String> toutes = new ArrayList<>(List.of(VU.get("t4P1")));
+            toutes.addAll(liste(VU.get("t4Ids")));
+            List<String> vivantes = new ArrayList<>();
+            for (String id : toutes) {
+                if ("true".equals(lire(rcon("e2etel photo etat " + id + " " + PHOTOGRAPHE)).get("vivante"))) {
+                    vivantes.add(id);
+                }
+            }
+            VU.put("t4Vivantes", joindre(vivantes));
+            VU.put("t4Retiree", liste(VU.get("t4Ids")).get(0));
+            VU.put("t4Orpheline", liste(VU.get("t4Ids")).get(1));
+            String telP = lire(rcon("e2etel photo telid " + PHOTOGRAPHE)).get("phone");
+            String telF = lire(rcon("e2etel photo telid " + FONDATRICE)).get("phone");
+            VU.put("t4PhoneFondatrice", telF);
+            VU.put("t4GaleriePhotographe", lire(rcon("e2etel photo galerie " + telP)).get("ids"));
+            VU.put("t4GalerieFondatrice", lire(rcon("e2etel photo galerie " + telF)).get("ids"));
+            VU.put("t4FilPhotographe", lire(rcon("e2etel photo fil " + PHOTOGRAPHE + " " + FONDATRICE + " false")).get("reg"));
+            VU.put("t4FilFondatrice", lire(rcon("e2etel photo fil " + FONDATRICE + " " + PHOTOGRAPHE + " false")).get("reg"));
+            if (vivantes.size() != 5 || vivantes.contains(VU.get("t4Retiree")) || liste(VU.get("t4GaleriePhotographe")).size() != 4
+                    || liste(VU.get("t4GalerieFondatrice")).size() != 1) {
+                throw new IllegalStateException("vivantes " + vivantes + " ; galeries " + VU.get("t4GaleriePhotographe") + " "
+                        + VU.get("t4GalerieFondatrice"));
+            }
+            return "vivantes " + vivantes.size() + " (la retirée n'en est pas) ; galerie de Photographe " + liste(VU.get("t4GaleriePhotographe")).size()
+                    + " photos, de Fondatrice " + liste(VU.get("t4GalerieFondatrice")).size() + " ; fils " + VU.get("t4FilPhotographe");
+        });
+        pas("Photos : Photographe se déconnecte (son téléphone, sa galerie et ses photos restent au serveur)", () ->
+                reponse = rcon("e2etel quitter " + PHOTOGRAPHE), () -> ecoule() >= 0.5, () -> "", () -> {
+                    attendu(reponse, "nom", PHOTOGRAPHE);
+                    return sans(reponse);
+                });
+    }
+
+    /**
+     * Le vrai client (Dev) : un téléphone dans sa barre, la galerie demandée comme le fait l'appli Photos (geste
+     * {@code LIST}), reçue par le client, puis les images demandées et relues. À la relance, le téléphone porte le même
+     * identifiant (celui du premier passage), sa galerie vient du disque.
+     */
+    private static void galerieDeDev(String quand, boolean relance) {
+        pas(quand + "Photos : Dev reçoit un téléphone " + (relance ? "du premier passage (même identifiant)" : "neuf, avec deux photos à son nom dans sa galerie"),
+                () -> {
+                    fermer();
+                    reponse = rcon("e2etel photo devtel " + DEV + " " + (relance ? lireFichier().get("t4DevPhone") : "-") + " " + (relance ? 0 : 2));
+                }, () -> ecoule() >= 0.8, () -> "", () -> {
+                    Map<String, String> r = lire(reponse);
+                    if (r.get("case") == null) {
+                        throw new IllegalStateException(sans(reponse));
+                    }
+                    VU.put("t4DevCase", r.get("case"));
+                    if (!relance) {
+                        VU.put("t4DevPhone", r.get("phone"));
+                        VU.put("t4DevPhotos", r.get("photos"));
+                        VU.put("t4DevShas", r.get("shas"));
+                        VU.put("t4DevOctets", r.get("octets"));
+                    }
+                    return sans(reponse);
+                });
+        pas(quand + "Photos : Dev tient le téléphone (la case tenue est choisie par le client)", () ->
+                mc.player.getInventory().selected = Integer.parseInt(VU.get("t4DevCase")),
+                () -> ecoule() >= 0.8 && mc.player.getMainHandItem().is(PhoneRegistry.PHONE.get()),
+                () -> "main " + mc.player.getMainHandItem(), null);
+        pasD(20, quand + "Photos : le serveur ouvre le téléphone de Dev : l'écran du téléphone s'ouvre chez lui, déverrouillé",
+                () -> reponse = rcon("e2etel photo devouvrir " + DEV),
+                () -> ecoule() >= 1.0 && dev.oneforallsurvival.phone.client.PhoneClient.last()
+                        .filter(s -> s.lock() == dev.oneforallsurvival.phone.PhoneStatePacket.Lock.UNLOCKED).isPresent()
+                        && mc.screen != null && mc.screen.getClass().getName().startsWith("dev.oneforallsurvival.phone.client.Phone"),
+                () -> reponse + " ; écran " + mc.screen + " ; état " + dev.oneforallsurvival.phone.client.PhoneClient.last(),
+                () -> "écran " + mc.screen.getClass().getSimpleName() + ", session " + dev.oneforallsurvival.phone.client.PhoneClient.last().get().session()
+                        + " : " + sans(reponse));
+        pasD(20, quand + "Photos : le client demande la galerie (geste « LIST » de l'appli Photos) et la reçoit, dans l'ordre du serveur", () ->
+                dev.oneforallsurvival.bench.BenchNetwork.CHANNEL.sendToServer(dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket.list(
+                        dev.oneforallsurvival.phone.client.PhoneClient.last().orElseThrow().session())),
+                () -> ecoule() >= 0.5 && dev.oneforallsurvival.phone.photo.client.PhotoClient.galleryLoaded()
+                        && dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery().size() == liste(
+                                lire(rcon("e2etel photo galerie " + (relance ? lireFichier().get("t4DevPhone") : VU.get("t4DevPhone")))).get("ids")).size(),
+                () -> "galerie du client " + dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery().size(), () -> {
+                    List<String> vues = new ArrayList<>();
+                    for (var ref : dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery()) {
+                        vues.add(ref.id().toString());
+                    }
+                    List<String> serveur = liste(lire(rcon("e2etel photo galerie " + (relance ? lireFichier().get("t4DevPhone") : VU.get("t4DevPhone")))).get("ids"));
+                    List<String> voulues = new ArrayList<>(liste(relance ? lireFichier().get("t4DevPhotos") : VU.get("t4DevPhotos")));
+                    java.util.Collections.reverse(voulues);
+                    if (!vues.equals(serveur) || !vues.equals(voulues) || vues.size() != 2) {
+                        throw new IllegalStateException("client " + vues + " ; serveur " + serveur + " ; attendues (la plus récente en tête) " + voulues);
+                    }
+                    return "galerie reçue : " + vues.size() + " photos, ordre du serveur";
+                });
+        pasD(20, quand + "Photos : le client demande les deux images : reçues en entier, empreintes et tailles identiques à celles du serveur", () -> {
+            int session = dev.oneforallsurvival.phone.client.PhoneClient.last().orElseThrow().session();
+            for (var ref : dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery()) {
+                dev.oneforallsurvival.phone.photo.client.PhotoClient.request(ref.id());
+                dev.oneforallsurvival.bench.BenchNetwork.CHANNEL.sendToServer(dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket.fetch(session, ref.id()));
+            }
+        }, () -> {
+            for (var ref : dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery()) {
+                if (dev.oneforallsurvival.phone.photo.client.PhotoClient.image(ref.id()) == null) {
+                    return false;
+                }
+            }
+            return ecoule() >= 0.5;
+        }, () -> "images reçues : " + dev.oneforallsurvival.phone.photo.client.PhotoClient.gallery().stream()
+                .filter(r -> dev.oneforallsurvival.phone.photo.client.PhotoClient.image(r.id()) != null).count(), () -> {
+            List<String> ids = liste(relance ? lireFichier().get("t4DevPhotos") : VU.get("t4DevPhotos"));
+            List<String> shas = liste(relance ? lireFichier().get("t4DevShas") : VU.get("t4DevShas"));
+            List<String> octets = liste(relance ? lireFichier().get("t4DevOctets") : VU.get("t4DevOctets"));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < ids.size(); i++) {
+                byte[] image = dev.oneforallsurvival.phone.photo.client.PhotoClient.image(java.util.UUID.fromString(ids.get(i)));
+                if (image == null || !empreinte(image).equals(shas.get(i)) || image.length != Integer.parseInt(octets.get(i))) {
+                    throw new IllegalStateException("image " + i + " : " + (image == null ? "absente" : image.length + " octets, empreinte " + empreinte(image))
+                            + " (attendu " + octets.get(i) + " octets, " + shas.get(i) + ")");
+                }
+                sb.append(image.length).append(" octets ").append(empreinte(image)).append(" ; ");
+            }
+            return "images du client identiques à celles du serveur : " + sb;
+        });
+        pasD(15, quand + "Photos : Dev ferme l'écran du téléphone : le serveur ferme la session", () -> fermer(),
+                () -> ecoule() >= 0.5 && "false".equals(etatDe(DEV).get("session")), () -> "écran " + mc.screen + " ; " + etatDe(DEV),
+                () -> "session fermée, écran " + mc.screen);
+    }
+
+    /** Une fenêtre de mesure de la batterie : Δ de charge sur Δ de tics du serveur, pour les deux bouts. */
+    private static long[] releveBatterie(String nom) {
+        Map<String, String> e = lire(rcon("e2etel facetime etat " + nom + " " + xyz(mairie()) + " " + xyz(lagon())));
+        return new long[] {num(e, "pile"), num(e, "tic")};
+    }
+
+    private static void faceTime() {
+        pas("FaceTime : trafic des antennes avant l'appel relevé (la veille)", () -> {}, () -> ecoule() >= 0.3, () -> "", () -> {
+            Map<String, String> e = sonde("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(reponse, "appel", "0", "traficA", "0", "traficB", "0", "appelsA", "0", "visiosA", "0", "appelsB", "0", "visiosB", "0");
+            VU.put("t4VeilleA", e.get("totalA"));
+            VU.put("t4VeilleB", e.get("totalB"));
+            VU.put("t4DrainAppel", e.get("drainAppel"));
+            VU.put("t4DrainVisio", e.get("drainVisio"));
+            return "la veille : " + sans(reponse);
+        });
+        pas("FaceTime : Photographe compose en FaceTime (vrai geste DIAL_FACETIME) : ça sonne, aucune caméra pendant la sonnerie", () ->
+                reponse = rcon("e2etel facetime composer " + PHOTOGRAPHE + " " + FONDATRICE), () -> ecoule() >= 1.0, () -> "", () -> {
+                    attendu(reponse, "etat", "RINGING", "cameraAppelant", "false", "cameraAppele", "false");
+                    Map<String, String> e = lire(rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon())));
+                    attendu(rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon())), "traficA", "9", "appelsA", "1",
+                            "visiosA", "0", "traficB", "9", "appelsB", "1", "visiosB", "0");
+                    return "sonne : " + sans(reponse) + " ; une poignée d'appel sur chaque antenne (" + e.get("traficA") + " FE/t)";
+                });
+        pas("FaceTime : Fondatrice décroche : la caméra de l'appelant s'allume ; les deux antennes passent à 24 FE/t, une seule poignée FACETIME", () -> {
+            reponse = rcon("e2etel facetime tete " + PHOTOGRAPHE + " 20") + " | " + rcon("e2etel facetime decrocher " + FONDATRICE);
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            attendu(reponse.split(" \\| ")[1], "etat", "ACTIVE", "cameraAppelant", "true", "cameraAppele", "false");
+            String e = rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(e, "traficA", "24", "appelsA", "0", "visiosA", "1", "traficB", "24", "appelsB", "0", "visiosB", "1");
+            return "en FaceTime : " + sans(e);
+        });
+        pas("FaceTime : Fondatrice reçoit le profil puis la pose (tangage 20) ; Photographe ne reçoit rien de lui-même", () ->
+                reponse = rcon("e2etel facetime poses " + FONDATRICE) + " | " + rcon("e2etel facetime poses " + PHOTOGRAPHE),
+                () -> ecoule() >= 0.3, () -> "", () -> {
+                    String[] r = reponse.split(" \\| ");
+                    attendu(r[0], "profils", "1", "tangage", "20");
+                    attendu(r[1], "profils", "0", "poses", "0");
+                    if (num(lire(r[0]), "poses") < 1) {
+                        throw new IllegalStateException(sans(reponse));
+                    }
+                    return "Fondatrice : " + sans(r[0]) + " ; Photographe : " + sans(r[1]);
+                });
+        pas("FaceTime : Photographe parle (micro simulé) : « parle » vrai dans la pose reçue par Fondatrice", () -> {
+            rcon("e2etel facetime poses " + FONDATRICE);
+            rcon("e2etel facetime tete " + PHOTOGRAPHE + " -15");
+            rcon("e2etel facetime parler " + PHOTOGRAPHE);
+        }, () -> ecoule() >= 0.4, () -> "", () -> {
+            sonde("e2etel facetime poses " + FONDATRICE);
+            attendu(reponse, "tangage", "-15", "parleUneFois", "true", "profils", "0");
+            return sans(reponse);
+        });
+        pas("FaceTime : écrans fermés, batterie des deux bouts relevée au départ d'une fenêtre de 6 s", () -> {
+            rcon("e2etel msg fermer " + PHOTOGRAPHE);
+            rcon("e2etel msg fermer " + FONDATRICE);
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            VU.put("t4Pile0P", Arrays.toString(releveBatterie(PHOTOGRAPHE)));
+            VU.put("t4Pile0F", Arrays.toString(releveBatterie(FONDATRICE)));
+            return "départ : Photographe " + VU.get("t4Pile0P") + ", Fondatrice " + VU.get("t4Pile0F") + " (charge, tic)";
+        });
+        pas("FaceTime : après 6 s, la batterie des deux bouts baisse au rythme du FaceTime (4 FE par tic, au bloc de vingt tics près)", () -> {},
+                () -> ecoule() >= 6.0, () -> "", () -> {
+                    return verifierBatterie("FaceTime", "t4DrainVisio");
+                });
+
+        pas("FaceTime : Fondatrice allume sa caméra : les deux se voient ; toujours une seule poignée à 24 FE/t", () -> {
+            rcon("e2etel facetime poses " + PHOTOGRAPHE);
+            reponse = rcon("e2etel facetime camera " + FONDATRICE + " true");
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            attendu(reponse, "cameraAppelant", "true", "cameraAppele", "true");
+            String e = rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(e, "traficA", "24", "visiosA", "1", "appelsA", "0", "traficB", "24", "visiosB", "1");
+            String p = rcon("e2etel facetime poses " + PHOTOGRAPHE);
+            attendu(p, "profils", "1");
+            return "deux caméras : " + sans(e) + " ; Photographe reçoit le profil de Fondatrice : " + sans(p);
+        });
+        pas("FaceTime : les deux coupent leur caméra : retour à 9 FE/t (appel), poignée d'appel seule, plus aucune pose envoyée", () -> {
+            rcon("e2etel facetime camera " + PHOTOGRAPHE + " false");
+            rcon("e2etel facetime camera " + FONDATRICE + " false");
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            String e = rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(e, "etat", "ACTIVE", "cameraAppelant", "false", "cameraAppele", "false", "traficA", "9", "appelsA", "1", "visiosA", "0",
+                    "traficB", "9", "appelsB", "1", "visiosB", "0");
+            // Les compteurs de poses se vident à la lecture : ce qui est arrivé avant la coupure ne compte pas pour le pas suivant.
+            rcon("e2etel facetime poses " + FONDATRICE);
+            rcon("e2etel facetime poses " + PHOTOGRAPHE);
+            return "caméras coupées : " + sans(e);
+        });
+        pas("FaceTime : caméras coupées, écrans fermés, Photographe bouge la tête et parle : aucune pose ni à Fondatrice ni à lui", () -> {
+            rcon("e2etel msg fermer " + PHOTOGRAPHE);
+            rcon("e2etel msg fermer " + FONDATRICE);
+            rcon("e2etel facetime tete " + PHOTOGRAPHE + " 30");
+            rcon("e2etel facetime parler " + PHOTOGRAPHE);
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            String a = rcon("e2etel facetime poses " + FONDATRICE);
+            String b = rcon("e2etel facetime poses " + PHOTOGRAPHE);
+            attendu(a, "profils", "0", "poses", "0");
+            attendu(b, "profils", "0", "poses", "0");
+            VU.put("t4Pile0P", Arrays.toString(releveBatterie(PHOTOGRAPHE)));
+            VU.put("t4Pile0F", Arrays.toString(releveBatterie(FONDATRICE)));
+            return "rien reçu : " + sans(a) + " ; " + sans(b);
+        });
+        pas("FaceTime : après 6 s sans caméra, la batterie baisse au rythme d'un appel (2 FE par tic)", () -> {},
+                () -> ecoule() >= 6.0, () -> "", () -> verifierBatterie("appel", "t4DrainAppel"));
+
+        pas("FaceTime : Photographe rallume sa caméra : de nouveau 24 FE/t sur les deux antennes", () ->
+                rcon("e2etel facetime camera " + PHOTOGRAPHE + " true"), () -> ecoule() >= 1.5, () -> "", () -> {
+                    String e = rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+                    attendu(e, "traficA", "24", "visiosA", "1", "traficB", "24", "visiosB", "1");
+                    return "en FaceTime avant de raccrocher : " + sans(e);
+                });
+        pas("FaceTime : Fondatrice raccroche (vrai geste HANGUP) : plus d'appel, plus aucune poignée, consommation des deux antennes revenue à la veille, plus de pose", () -> {
+            rcon("e2etel facetime raccrocher " + FONDATRICE);
+            rcon("e2etel facetime poses " + FONDATRICE);
+            rcon("e2etel facetime tete " + PHOTOGRAPHE + " -5");
+        }, () -> ecoule() >= 1.5, () -> "", () -> {
+            String e = rcon("e2etel facetime etat " + PHOTOGRAPHE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(e, "appel", "0", "etat", "-", "traficA", "0", "appelsA", "0", "visiosA", "0", "traficB", "0", "appelsB", "0", "visiosB", "0",
+                    "totalA", VU.get("t4VeilleA"), "totalB", VU.get("t4VeilleB"));
+            String poses = rcon("e2etel facetime poses " + FONDATRICE);
+            attendu(poses, "profils", "0", "poses", "0");
+            String f = rcon("e2etel facetime etat " + FONDATRICE + " " + xyz(mairie()) + " " + xyz(lagon()));
+            attendu(f, "appel", "0");
+            return "après l'appel : " + sans(e) + " ; " + sans(poses);
+        });
+    }
+
+    /** Les deux bouts ont perdu de la batterie au rythme voulu depuis la fenêtre relevée (un bloc de vingt tics près). */
+    private static String verifierBatterie(String genre, String cleDrain) {
+        long drain = Long.parseLong(VU.get(cleDrain));
+        StringBuilder sb = new StringBuilder();
+        for (String nom : new String[] {PHOTOGRAPHE, FONDATRICE}) {
+            long[] avant = parseReleve(VU.get(nom.equals(PHOTOGRAPHE) ? "t4Pile0P" : "t4Pile0F"));
+            long[] apres = releveBatterie(nom);
+            long tics = apres[1] - avant[1];
+            long perdu = avant[0] - apres[0];
+            long attendu = drain * tics;
+            if (tics < 100 || Math.abs(perdu - attendu) > drain * 20) {
+                throw new IllegalStateException(nom + " en " + genre + " : " + perdu + " FE perdus en " + tics + " tics (attendu " + attendu
+                        + " FE à " + drain + " FE/tic, au bloc de vingt tics près)");
+            }
+            sb.append(nom).append(" ").append(perdu).append(" FE en ").append(tics).append(" tics (attendu ").append(attendu).append(") ; ");
+        }
+        return genre + " : " + sb;
+    }
+
+    private static long[] parseReleve(String texte) {
+        String[] t = texte.replace("[", "").replace("]", "").split(",");
+        return new long[] {Long.parseLong(t[0].trim()), Long.parseLong(t[1].trim())};
+    }
+
+    // ------------------------------------------------------------------------------------------------
+    // Relance : photos, galeries, fils et retrait relus, balayage de minuit joué, FaceTime sans trace
+    // ------------------------------------------------------------------------------------------------
+
+    /** Ce que le serveur dit de chaque photo du premier passage, comparé à ce qui était vivant à l'arrêt ; vide si tout est bon. */
+    private static String verdictPhotos() {
+        Map<String, String> f = lireFichier();
+        List<String> toutes = new ArrayList<>(List.of(f.get("t4P1")));
+        toutes.addAll(liste(f.get("t4Ids")));
+        List<String> vivantesArret = liste(f.get("t4Vivantes"));
+        int attendues = 0;
+        for (String id : toutes) {
+            Map<String, String> r = lire(rcon("e2etel photo etat " + id + " " + PHOTOGRAPHE));
+            if (id.equals(f.get("t4Retiree"))) {
+                if (!"true".equals(r.get("entree")) || !"false".equals(r.get("vivante")) || !"false".equals(r.get("fichier"))) {
+                    return "photo retirée par l'équipe revenue ou fichier présent : " + r;
+                }
+            } else if (id.equals(f.get("t4Orpheline"))) {
+                // Balayée au démarrage (horloge d'un jour plus tard) ; peut l'avoir été plus tôt (minuit joué par l'étape du trésor).
+                if (!"false".equals(r.get("entree")) || !"false".equals(r.get("fichier"))) {
+                    return "photo orpheline pas encore balayée : " + r;
+                }
+            } else {
+                attendues++;
+                if (!vivantesArret.contains(id) || !"true".equals(r.get("vivante")) || !"true".equals(r.get("fichier"))) {
+                    return "photo gardée disparue ou sans fichier : " + id + " " + r;
+                }
+            }
+        }
+        Map<String, String> q = lire(rcon("e2etel photo etat " + toutes.get(0) + " " + PHOTOGRAPHE));
+        return num(q, "quota") == attendues ? "" : "quota " + q.get("quota") + " (attendu " + attendues + ")";
+    }
+
+    /** Les photos gardées du premier passage (ni la retirée ni l'orpheline) : identifiant et empreinte. */
+    private static List<String[]> gardees(Map<String, String> f) {
+        List<String[]> out = new ArrayList<>();
+        out.add(new String[] {f.get("t4P1"), f.get("t4Sha1")});
+        List<String> ids = liste(f.get("t4Ids"));
+        List<String> shas = liste(f.get("t4Shas"));
+        for (int i = 0; i < ids.size(); i++) {
+            if (!ids.get(i).equals(f.get("t4Retiree")) && !ids.get(i).equals(f.get("t4Orpheline"))) {
+                out.add(new String[] {ids.get(i), shas.get(i)});
+            }
+        }
+        return out;
+    }
+
+    private static void photosRelance() {
+        pas("Relance (photos) : Photographe revient dans l'aire A : sa carte de Mairie vit toujours", () ->
+                reponse = rcon("e2etel entrer " + PHOTOGRAPHE + " " + xyz(p(8, 0, 6))), () -> ecoule() >= 0.8, () -> "", () -> {
+                    Map<String, String> e = etatDe(PHOTOGRAPHE);
+                    if (!"ACTIVE".equals(e.get("sim")) || !MAIRIE.equals(e.get("operateur"))) {
+                        throw new IllegalStateException(sans(reponse) + " ; " + e);
+                    }
+                    return "Photographe : " + e.get("sim") + ", " + e.get("operateur");
+                });
+        pasD(40, "Relance (photos) : photos relues au serveur : celles gardées vivantes, la retirée toujours retirée (fichier effacé), l'orpheline balayée au démarrage, quota juste",
+                () -> {}, () -> verdictPhotos().isEmpty(), E2eTelephone::verdictPhotos, () -> {
+                    Map<String, String> f = lireFichier();
+                    return "retirée " + f.get("t4Retiree").substring(0, 8) + " toujours retirée, orpheline " + f.get("t4Orpheline").substring(0, 8)
+                            + " balayée, vivantes à l'arrêt " + liste(f.get("t4Vivantes")).size();
+                });
+        pasD(30, "Relance (photos) : les fichiers gardés sont relus sur le fil des entrées-sorties : octets identiques à ceux du premier passage", () -> {},
+                () -> {
+                    for (String[] paire : gardees(lireFichier())) {
+                        if (!"true".equals(sonde("e2etel photo relu " + paire[0] + " " + paire[1] + " false").get("pret"))) {
+                            return false;
+                        }
+                    }
+                    return true;
+                }, () -> "relectures pas finies", () -> {
+                    int bons = 0;
+                    for (String[] paire : gardees(lireFichier())) {
+                        attendu(rcon("e2etel photo relu " + paire[0] + " " + paire[1] + " false"), "present", "true", "identique", "true");
+                        bons++;
+                    }
+                    return bons + " fichiers relus, identiques à ceux envoyés au premier passage";
+                });
+        pas("Relance (photos) : galeries relues : celle de Photographe (4 photos), celle de Fondatrice (la première seulement) ; fils relus identiques, photo retirée marquée", () -> {},
+                () -> ecoule() >= 0.3, () -> "", () -> {
+                    Map<String, String> f = lireFichier();
+                    String telP = lire(rcon("e2etel photo telid " + PHOTOGRAPHE)).get("phone");
+                    String gP = lire(rcon("e2etel photo galerie " + telP)).get("ids");
+                    String gF = lire(rcon("e2etel photo galerie " + f.get("t4PhoneFondatrice"))).get("ids");
+                    String filP = lire(rcon("e2etel photo fil " + PHOTOGRAPHE + " " + FONDATRICE + " false")).get("reg");
+                    String filF = lire(rcon("e2etel photo fil " + FONDATRICE + " " + PHOTOGRAPHE + " false")).get("reg");
+                    if (!gP.equals(f.get("t4GaleriePhotographe")) || !gF.equals(f.get("t4GalerieFondatrice"))) {
+                        throw new IllegalStateException("galeries : " + gP + " et " + gF + " (avant l'arrêt " + f.get("t4GaleriePhotographe") + " et "
+                                + f.get("t4GalerieFondatrice") + ")");
+                    }
+                    if (!filP.equals(f.get("t4FilPhotographe")) || !filF.equals(f.get("t4FilFondatrice")) || !filP.contains(f.get("t4Retiree") + ":SENT:true")) {
+                        throw new IllegalStateException("fils : " + filP + " et " + filF + " (avant l'arrêt " + f.get("t4FilPhotographe") + " et "
+                                + f.get("t4FilFondatrice") + ")");
+                    }
+                    return "galeries identiques (" + liste(gP).size() + " et " + liste(gF).size() + " photos), fils identiques : " + filP;
+                });
+        pas("Relance (photos) : minuit : une photo sans aucune citation, vieillie, et le jour du dernier balayage reculé (le crochet du tic joue le balayage)", () ->
+                reponse = rcon("e2etel photo orpheline " + PHOTOGRAPHE), () -> ecoule() >= 0.8, () -> "", () -> {
+                    attendu(reponse, "issue", "STORED");
+                    VU.put("t4Minuit", lire(reponse).get("photo"));
+                    Map<String, String> e = lire(rcon("e2etel photo etat " + VU.get("t4Minuit") + " " + PHOTOGRAPHE));
+                    if (!"true".equals(e.get("fichier")) || !"true".equals(e.get("vivante"))) {
+                        throw new IllegalStateException("orpheline pas écrite : " + e);
+                    }
+                    return "orpheline rangée : " + sans(reponse) + " ; état " + e;
+                });
+        pasD(40, "Relance (photos) : le balayage de minuit supprime l'orpheline (entrée et fichier partis), les photos citées restent, le quota revient", () ->
+                reponse = rcon("e2etel photo minuit " + VU.get("t4Minuit")),
+                () -> ecoule() >= 1.0 && "false".equals(lire(rcon("e2etel photo etat " + VU.get("t4Minuit") + " " + PHOTOGRAPHE)).get("entree")),
+                () -> reponse + " ; " + sans(rcon("e2etel photo etat " + VU.get("t4Minuit") + " " + PHOTOGRAPHE)), () -> {
+                    Map<String, String> e = lire(rcon("e2etel photo etat " + VU.get("t4Minuit") + " " + PHOTOGRAPHE));
+                    String reste = verdictPhotos();
+                    if (!"false".equals(e.get("fichier")) || !reste.isEmpty()) {
+                        throw new IllegalStateException("après minuit : " + e + " ; " + reste);
+                    }
+                    return "minuit joué (" + sans(reponse) + ") : orpheline supprimée, photos gardées intactes, quota " + e.get("quota");
+                });
+        pas("Relance (FaceTime) : aucun appel ni poignée ne survit à l'arrêt : les deux antennes à 0 FE/t de trafic", () -> {},
+                () -> ecoule() >= 0.3, () -> "", () -> {
+                    String a = rcon("e2etel facetime trafic " + xyz(mairie()));
+                    String b = rcon("e2etel facetime trafic " + xyz(lagon()));
+                    attendu(a, "trafic", "0", "appels", "0", "visios", "0", "appelsEnCours", "0");
+                    attendu(b, "trafic", "0", "appels", "0", "visios", "0", "appelsEnCours", "0");
+                    return "Mairie : " + sans(a) + " ; Lagon : " + sans(b);
+                });
+        galerieDeDev("Relance : ", true);
+    }
+
+    // ================================================================================================
     // Premier passage
     // ================================================================================================
 
@@ -1259,6 +1859,7 @@ final class E2eTelephone {
                 () -> "Lagon retablie : " + sans(rcon("e2etel antenne " + xyz(lagon()))));
 
         messages();
+        photosEtFaceTime();
 
         // --- Le joueur sans droit.
         pas("Voisin (sans droit) tente d'ouvrir puis de casser l'antenne de Mairie : refusé", () ->
@@ -1300,6 +1901,11 @@ final class E2eTelephone {
             lignes.add("consommation=" + VU.get("conso"));
             lignes.add("usagerSim=" + u.get("sim"));
             lignes.add("msgFil=" + VU.get("msgFil"));
+            VU.forEach((cle, valeur) -> {
+                if (cle.startsWith("t4")) {
+                    lignes.add(cle + "=" + valeur);
+                }
+            });
             lignes.add("fondee=" + fondee);
             try {
                 Files.write(fichier(), lignes, StandardCharsets.UTF_8);
@@ -1388,6 +1994,7 @@ final class E2eTelephone {
                     attendu(reponse, "conversations", "1");
                     return "relu : " + sans(reponse) + " (avant l'arret : " + avant + ")";
                 });
+        photosRelance();
         pas("Relance : un maire simulé tente « /operator remove Lagon » sans motif lisible : refusé", () ->
                 reponse = rcon("e2etel maire motifvide " + LAGON), () -> ecoule() >= 0.3, () -> "", () -> {
                     Map<String, String> r = lire(reponse);
@@ -1448,8 +2055,9 @@ final class E2eTelephone {
                     return "Fondatrice a la connexion : " + e.get("connexion") + " ; son telephone : sim " + s.get("sim") + " ; en attente "
                             + att.get("valeur") + " cuivre, porte " + e.get("porte") + " (caisse de Lagon : 0, aucun depot au lot T2)";
                 });
-        pas("Relance : Fondatrice, Usager et Voisin se déconnectent", () -> reponse = rcon("e2etel quitter " + FONDATRICE) + " | "
-                + rcon("e2etel quitter " + USAGER) + " | " + rcon("e2etel quitter " + VOISIN), () -> ecoule() >= 0.5, () -> "",
+        pas("Relance : Fondatrice, Usager, Voisin et Photographe se déconnectent", () -> reponse = rcon("e2etel quitter " + FONDATRICE) + " | "
+                + rcon("e2etel quitter " + USAGER) + " | " + rcon("e2etel quitter " + VOISIN) + " | " + rcon("e2etel quitter " + PHOTOGRAPHE),
+                () -> ecoule() >= 0.5, () -> "",
                 () -> "deconnectes : " + sans(reponse));
     }
 
@@ -1468,6 +2076,7 @@ final class E2eTelephone {
             rcon("e2etel quitter " + FONDATRICE);
             rcon("e2etel quitter " + USAGER);
             rcon("e2etel quitter " + VOISIN);
+            rcon("e2etel quitter " + PHOTOGRAPHE);
             if (!enCours) {
                 // L'étape est finie (ou pas commencée) : ses réglages sont déjà rendus ; ceux des étapes suivantes restent.
                 return;

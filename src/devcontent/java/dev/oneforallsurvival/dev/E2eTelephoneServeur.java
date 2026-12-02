@@ -15,6 +15,26 @@ import dev.oneforallsurvival.economy.HeldGoods;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.phone.PhoneActionPacket;
+import dev.oneforallsurvival.phone.call.CallBook;
+import dev.oneforallsurvival.phone.call.CallService;
+import dev.oneforallsurvival.phone.call.PhoneCallActionPacket;
+import dev.oneforallsurvival.phone.call.PhoneFaceTimePacket;
+import dev.oneforallsurvival.phone.net.TrafficKind;
+import dev.oneforallsurvival.phone.photo.PhoneGallery;
+import dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket;
+import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket;
+import dev.oneforallsurvival.phone.photo.PhotoAccess;
+import dev.oneforallsurvival.phone.photo.PhotoActions;
+import dev.oneforallsurvival.phone.photo.PhotoIndex;
+import dev.oneforallsurvival.phone.photo.PhotoRef;
+import dev.oneforallsurvival.phone.photo.PhotoRules;
+import dev.oneforallsurvival.phone.photo.PhotoStore;
+import dev.oneforallsurvival.phone.photo.PhotoUploads;
+import dev.oneforallsurvival.phone.photo.client.PhotoDownload;
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.builder.ArgumentBuilder;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
@@ -50,6 +70,7 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -204,7 +225,87 @@ public final class E2eTelephoneServeur {
                                         .executes(E2eTelephoneServeur::msgFil))))
                         .then(Commands.literal("miroir").then(Commands.argument("nom", StringArgumentType.word())
                                 .then(Commands.argument("autre", StringArgumentType.word())
-                                        .executes(E2eTelephoneServeur::msgMiroir))))));
+                                        .executes(E2eTelephoneServeur::msgMiroir)))))
+                .then(noeudPhoto())
+                .then(noeudFaceTime()));
+    }
+
+    // --------------------------------------------------------------------------------------------- arbres de commandes (lot T4, tâche 10)
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> mot(String nom) {
+        return Commands.argument(nom, StringArgumentType.word());
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ?> entier(String nom, int min, int max) {
+        return Commands.argument(nom, IntegerArgumentType.integer(min, max));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ?> booleen(String nom) {
+        return Commands.argument(nom, BoolArgumentType.bool());
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ?> lieu(String nom) {
+        return Commands.argument(nom, BlockPosArgument.blockPos());
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, ?> photoArg() {
+        return Commands.argument("photo", UuidArgument.uuid());
+    }
+
+    /** Une sous-commande {@code nom} aux arguments imbriqués dans l'ordre, la dernière exécutant {@code action}. */
+    @SafeVarargs
+    private static LiteralArgumentBuilder<CommandSourceStack> cmd(String nom, Command<CommandSourceStack> action,
+            ArgumentBuilder<CommandSourceStack, ?>... args) {
+        if (args.length == 0) {
+            return Commands.literal(nom).executes(action);
+        }
+        ArgumentBuilder<CommandSourceStack, ?> fin = args[args.length - 1];
+        fin.executes(action);
+        for (int i = args.length - 2; i >= 0; i--) {
+            args[i].then(fin);
+            fin = args[i];
+        }
+        return Commands.literal(nom).then(fin);
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> noeudPhoto() {
+        return Commands.literal("photo")
+                .then(cmd("envoyer", E2eTelephoneServeur::photoEnvoyer, mot("nom"), entier("upload", 1, 1000), entier("graine", 0, 100_000),
+                        entier("taille", 0, 65_536), booleen("selfie")))
+                .then(cmd("issue", E2eTelephoneServeur::photoIssue, mot("nom"), entier("upload", 1, 1000)))
+                .then(cmd("relu", E2eTelephoneServeur::photoRelu, photoArg(), mot("sha"), booleen("neuf")))
+                .then(cmd("hors", E2eTelephoneServeur::photoHors, mot("nom")))
+                .then(cmd("rafale", E2eTelephoneServeur::photoRafale, mot("nom"), entier("n", 1, 20), entier("graine", 0, 100_000)))
+                .then(cmd("rafale-bilan", E2eTelephoneServeur::photoRafaleBilan, mot("nom")))
+                .then(cmd("quota", E2eTelephoneServeur::photoQuota, mot("nom"), booleen("actif")))
+                .then(cmd("partager", E2eTelephoneServeur::photoPartager, mot("nom"), mot("vers"), mot("tiers"), photoArg(),
+                        mot("legende"), lieu("a"), lieu("b")))
+                .then(cmd("fetch", E2eTelephoneServeur::photoFetch, mot("nom"), photoArg()))
+                .then(cmd("fetch-bilan", E2eTelephoneServeur::photoFetchBilan, mot("nom"), photoArg(), mot("sha")))
+                .then(cmd("enregistrer", E2eTelephoneServeur::photoEnregistrer, mot("nom"), photoArg()))
+                .then(cmd("supprimer", E2eTelephoneServeur::photoSupprimer, mot("nom"), photoArg()))
+                .then(cmd("etat", E2eTelephoneServeur::photoEtat, photoArg(), mot("auteur")))
+                .then(cmd("fil", E2eTelephoneServeur::photoFil, mot("nom"), mot("vers"), booleen("paquet")))
+                .then(cmd("apres-retrait", E2eTelephoneServeur::photoApresRetrait, mot("nom"), photoArg()))
+                .then(cmd("telid", E2eTelephoneServeur::photoTelId, mot("nom")))
+                .then(cmd("galerie", E2eTelephoneServeur::photoGalerie, mot("phone")))
+                .then(cmd("orpheline", E2eTelephoneServeur::photoOrpheline, mot("nom")))
+                .then(cmd("minuit", E2eTelephoneServeur::photoMinuit, photoArg()))
+                .then(cmd("devtel", E2eTelephoneServeur::photoDevTel, mot("nom"), mot("phone"), entier("n", 0, 5)))
+                .then(cmd("devouvrir", E2eTelephoneServeur::photoDevOuvrir, mot("nom")));
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> noeudFaceTime() {
+        return Commands.literal("facetime")
+                .then(cmd("composer", E2eTelephoneServeur::ftComposer, mot("nom"), mot("vers")))
+                .then(cmd("decrocher", E2eTelephoneServeur::ftDecrocher, mot("nom")))
+                .then(cmd("camera", E2eTelephoneServeur::ftCamera, mot("nom"), booleen("on")))
+                .then(cmd("raccrocher", E2eTelephoneServeur::ftRaccrocher, mot("nom")))
+                .then(cmd("etat", E2eTelephoneServeur::ftEtat, mot("nom"), lieu("a"), lieu("b")))
+                .then(cmd("poses", E2eTelephoneServeur::ftPoses, mot("nom")))
+                .then(cmd("tete", E2eTelephoneServeur::ftTete, mot("nom"), entier("tangage", -90, 90)))
+                .then(cmd("parler", E2eTelephoneServeur::ftParler, mot("nom")))
+                .then(cmd("trafic", E2eTelephoneServeur::ftTrafic, lieu("pos")));
     }
 
     // --------------------------------------------------------------------------------------------- outils
@@ -1089,5 +1190,757 @@ public final class E2eTelephoneServeur {
         } catch (ReflectiveOperationException e) {
             return dire(ctx, "PROTOCOLE illisible=" + nettoyer(String.valueOf(e)));
         }
+    }
+
+    // --------------------------------------------------------------------------------------------- photos (lot T4, tâche 10)
+
+    /** Ce qu'on a envoyé : de quoi juger l'entrée d'index et la relecture (empreinte courte, jamais l'image). */
+    private record Attendu(String sha, int octets, boolean selfie) {}
+
+    private static final Map<String, Attendu> ATTENDUS = new LinkedHashMap<>();
+    /** Les états de photos reçus par chaque joueur simulé, gardés jusqu'à ce qu'une commande les juge. */
+    private static final Map<String, List<PhoneMediaStatePacket>> MEDIA = new LinkedHashMap<>();
+    /** Relectures de fichier : absent tant que la lecture n'est pas finie, octets (ou vide si absente) ensuite. */
+    private static final Map<UUID, Optional<byte[]>> RELUES = new LinkedHashMap<>();
+    private static final java.util.Set<UUID> RELECTURES = new java.util.HashSet<>();
+
+    private static String sha(byte[] octets) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(octets))
+                    .substring(0, 16);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static List<PhoneMediaStatePacket> media(String nom) {
+        List<PhoneMediaStatePacket> l = MEDIA.computeIfAbsent(nom, k -> new ArrayList<>());
+        present(nom).ifPresent(j -> l.addAll(j.etatsMediaRecus()));
+        return l;
+    }
+
+    private static PhotoStore.Engine moteur(MinecraftServer serveur) {
+        return PhotoStore.engine(serveur);
+    }
+
+    private static UUID uuidDe(MinecraftServer serveur, String nom) {
+        return joueur(serveur, nom).map(ServerPlayer::getUUID).orElse(E2eTresorServeur.uuidDe(nom));
+    }
+
+    private static UUID photoDe(CommandContext<CommandSourceStack> ctx) {
+        return UuidArgument.getUuid(ctx, "photo");
+    }
+
+    private static String liste(java.util.Collection<?> c) {
+        return "[" + c.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(";")) + "]";
+    }
+
+    private static byte[] morceau(byte[] jpeg, int rang) {
+        int de = rang * PhotoRules.CHUNK_BYTES;
+        return java.util.Arrays.copyOfRange(jpeg, de, Math.min(jpeg.length, de + PhotoRules.CHUNK_BYTES));
+    }
+
+    /** Début, tous les morceaux dans l'ordre, fin : un envoi complet, par les vrais paquets. */
+    private static void envoyerTout(JoueurDeTest j, int session, int upload, byte[] jpeg, boolean selfie) {
+        int total = PhotoUploads.totalFor(jpeg.length);
+        j.envoyer(PhoneMediaUploadPacket.begin(session, upload, jpeg.length, selfie));
+        for (int i = 0; i < total; i++) {
+            j.envoyer(PhoneMediaUploadPacket.chunk(session, upload, i, total, morceau(jpeg, i)));
+        }
+        j.envoyer(PhoneMediaUploadPacket.end(session, upload));
+    }
+
+    private static int photoEnvoyer(CommandContext<CommandSourceStack> ctx) {
+        String nom = nom(ctx);
+        int upload = IntegerArgumentType.getInteger(ctx, "upload");
+        int graine = IntegerArgumentType.getInteger(ctx, "graine");
+        int taille = IntegerArgumentType.getInteger(ctx, "taille");
+        boolean selfie = BoolArgumentType.getBool(ctx, "selfie");
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<PhoneSession> s = j.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        // Une vraie image 640 x 360 ; avec une taille, gonflée d'un commentaire JPEG pour tenir sur plusieurs morceaux.
+        byte[] jpeg = taille > 0 ? PhotoEnvoiGameTests.image(graine, taille) : PhotoStockageGameTests.vraieImage(graine);
+        media(nom);
+        ATTENDUS.put(nom + "#" + upload, new Attendu(sha(jpeg), jpeg.length, selfie));
+        sansFrein(j.get().uuid());
+        envoyerTout(j.get(), s.get().id(), upload, jpeg, selfie);
+        return dire(ctx, "PHOTO_ENVOYER nom=" + nom + " upload=" + upload + " octets=" + jpeg.length + " morceaux="
+                + PhotoUploads.totalFor(jpeg.length) + " sha=" + sha(jpeg));
+    }
+
+    private static int photoIssue(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        int upload = IntegerArgumentType.getInteger(ctx, "upload");
+        List<PhoneMediaStatePacket> recus = media(nom);
+        PhoneMediaStatePacket o = recus.stream().filter(p -> p.kind() == PhoneMediaStatePacket.Kind.OUTCOME && p.upload() == upload)
+                .findFirst().orElse(null);
+        if (o == null) {
+            return dire(ctx, "PHOTO_ISSUE issue=-");
+        }
+        Attendu a = ATTENDUS.get(nom + "#" + upload);
+        Optional<JoueurDeTest> j = present(nom);
+        UUID joueur = uuidDe(serveur, nom);
+        UUID telephone = j.flatMap(x -> telephoneDe(x.joueur())).orElse(new UUID(0L, 0L));
+        boolean stockee = o.outcome() == PhotoStore.Outcome.STORED;
+        PhotoStore.Engine m = moteur(serveur);
+        Optional<PhotoIndex.Entry> e = stockee ? m.index().get(o.photo()) : Optional.empty();
+        boolean entreeOk = a != null && e.isPresent() && e.get().author().equals(joueur) && e.get().phoneId().equals(telephone)
+                && e.get().bytes() == a.octets() && e.get().selfie() == a.selfie() && e.get().live();
+        int galerieVue = -1;
+        for (PhoneMediaStatePacket p : recus) {
+            if (p.kind() == PhoneMediaStatePacket.Kind.GALLERY) {
+                galerieVue = p.photos().size();
+            }
+        }
+        return dire(ctx, "PHOTO_ISSUE issue=" + o.outcome() + " photo=" + (stockee ? o.photo() : "-") + " sha="
+                + (a == null ? "-" : a.sha()) + " entreeOk=" + entreeOk + " galerieVue=" + galerieVue + " galerieServeur="
+                + PhoneGallery.get(serveur).count(telephone) + " quota=" + m.index().countBy(joueur) + " fichiers="
+                + m.files().present().size() + " enCours=" + PhotoActions.uploading(joueur) + " retenus="
+                + PhotoActions.uploadReservedBytes(joueur));
+    }
+
+    /** Relit le fichier d'une photo sur le fil des entrées-sorties : « pret=false » tant que la lecture n'est pas finie. */
+    private static int photoRelu(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        UUID photo = photoDe(ctx);
+        String sha = StringArgumentType.getString(ctx, "sha");
+        if (BoolArgumentType.getBool(ctx, "neuf")) {
+            RELUES.remove(photo);
+            RELECTURES.remove(photo);
+        }
+        if (RELECTURES.add(photo)) {
+            PhotoStore.read(serveur, photo, octets -> RELUES.put(photo, octets));
+            return dire(ctx, "PHOTO_RELU pret=false");
+        }
+        Optional<byte[]> lu = RELUES.get(photo);
+        if (lu == null) {
+            return dire(ctx, "PHOTO_RELU pret=false");
+        }
+        return dire(ctx, "PHOTO_RELU pret=true present=" + lu.isPresent() + " octets=" + lu.map(b -> b.length).orElse(-1)
+                + " identique=" + lu.map(b -> sha(b).equals(sha)).orElse(false));
+    }
+
+    private static String refus(JoueurDeTest j, Runnable envois) {
+        j.etatsMediaRecus();
+        envois.run();
+        String r = "-";
+        for (PhoneMediaStatePacket p : j.etatsMediaRecus()) {
+            if (p.kind() == PhoneMediaStatePacket.Kind.OUTCOME) {
+                r = p.outcome().name();
+                break;
+            }
+        }
+        return r;
+    }
+
+    /** Des morceaux hors bornes, par les vrais paquets : chacun refusé, rien d'écrit, rien de retenu (revue, point 1). */
+    private static int photoHors(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        Optional<JoueurDeTest> present = present(nom);
+        Optional<PhoneSession> s = present.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        JoueurDeTest j = present.get();
+        int sid = s.get().id();
+        sansFrein(j.uuid());
+        PhotoStore.Engine m = moteur(serveur);
+        int quotaAvant = m.index().countBy(j.uuid());
+        int fichiersAvant = m.files().present().size();
+        byte[] jpeg = PhotoEnvoiGameTests.image(2, 2 * PhotoRules.CHUNK_BYTES + 500);
+        int total = PhotoUploads.totalFor(jpeg.length);
+        String horsOrdre = refus(j, () -> {
+            j.envoyer(PhoneMediaUploadPacket.begin(sid, 1, jpeg.length, false));
+            j.envoyer(PhoneMediaUploadPacket.chunk(sid, 1, 1, total, morceau(jpeg, 1)));
+        });
+        j.envoyer(PhoneMediaUploadPacket.end(sid, 1));
+        j.etatsMediaRecus();
+        String court = refus(j, () -> {
+            j.envoyer(PhoneMediaUploadPacket.begin(sid, 2, jpeg.length, false));
+            j.envoyer(PhoneMediaUploadPacket.chunk(sid, 2, 0, total, new byte[PhotoRules.CHUNK_BYTES - 1]));
+        });
+        String menteur = refus(j, () -> j.envoyer(new PhoneMediaUploadPacket(sid, PhoneMediaUploadPacket.Part.BEGIN, 3, 0,
+                total + 1, jpeg.length, false, new byte[0])));
+        String gros = refus(j, () -> j.envoyer(PhoneMediaUploadPacket.begin(sid, 4, PhoneConfig.photoMaxBytes() + 1, false)));
+        j.envoyer(PhoneMediaUploadPacket.begin(sid, 5, jpeg.length, false));
+        for (int i = 0; i < total - 1; i++) {
+            j.envoyer(PhoneMediaUploadPacket.chunk(sid, 5, i, total, morceau(jpeg, i)));
+        }
+        boolean silence = j.etatsMediaRecus().isEmpty();
+        String incomplet = refus(j, () -> j.envoyer(PhoneMediaUploadPacket.end(sid, 5)));
+        byte[] fausse = new byte[jpeg.length];
+        java.util.Arrays.fill(fausse, (byte) 7);
+        String pasJpeg = refus(j, () -> {
+            j.envoyer(PhoneMediaUploadPacket.begin(sid, 6, fausse.length, false));
+            for (int i = 0; i < total; i++) {
+                j.envoyer(PhoneMediaUploadPacket.chunk(sid, 6, i, total, morceau(fausse, i)));
+            }
+            j.envoyer(PhoneMediaUploadPacket.end(sid, 6));
+        });
+        j.envoyer(PhoneMediaUploadPacket.begin(sid, 7, jpeg.length, false));
+        j.envoyer(PhoneMediaUploadPacket.chunk(sid, 7, 0, total, morceau(jpeg, 0)));
+        boolean ouvert = PhotoActions.uploading(j.uuid());
+        String doublon = refus(j, () -> j.envoyer(PhoneMediaUploadPacket.begin(sid, 8, jpeg.length, false)));
+        boolean premierGarde = PhotoActions.uploading(j.uuid());
+        j.envoyer(PhoneMediaUploadPacket.cancel(sid, 7));
+        j.etatsMediaRecus();
+        return dire(ctx, "PHOTO_HORS horsOrdre=" + horsOrdre + " court=" + court + " menteur=" + menteur + " gros=" + gros
+                + " bonsMorceauxSilencieux=" + silence + " incomplet=" + incomplet + " pasJpeg=" + pasJpeg + " ouvert=" + ouvert
+                + " double=" + doublon + " premierGarde=" + premierGarde + " enCours=" + PhotoActions.uploading(j.uuid())
+                + " retenus=" + PhotoActions.uploadReservedBytes(j.uuid()) + " quotaInchange="
+                + (m.index().countBy(j.uuid()) == quotaAvant) + " fichiersInchanges=" + (m.files().present().size() == fichiersAvant));
+    }
+
+    /** {@code n} photos d'affilée (envois 100, 101…) : le frein des photos par minute juge les dernières. */
+    private static int photoRafale(CommandContext<CommandSourceStack> ctx) {
+        String nom = nom(ctx);
+        int n = IntegerArgumentType.getInteger(ctx, "n");
+        int graine = IntegerArgumentType.getInteger(ctx, "graine");
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<PhoneSession> s = j.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        media(nom);
+        sansFrein(j.get().uuid());
+        for (int i = 0; i < n; i++) {
+            byte[] jpeg = PhotoStockageGameTests.vraieImage(graine + i);
+            ATTENDUS.put(nom + "#" + (100 + i), new Attendu(sha(jpeg), jpeg.length, false));
+            envoyerTout(j.get(), s.get().id(), 100 + i, jpeg, false);
+        }
+        return dire(ctx, "PHOTO_RAFALE envois=" + n);
+    }
+
+    private static int photoRafaleBilan(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        List<PhoneMediaStatePacket> sorties = media(nom).stream()
+                .filter(p -> p.kind() == PhoneMediaStatePacket.Kind.OUTCOME && p.upload() >= 100)
+                .sorted(java.util.Comparator.comparingInt(PhoneMediaStatePacket::upload)).toList();
+        List<String> issues = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        List<String> shas = new ArrayList<>();
+        for (PhoneMediaStatePacket p : sorties) {
+            issues.add(p.outcome().name());
+            if (p.outcome() == PhotoStore.Outcome.STORED) {
+                ids.add(p.photo().toString());
+                shas.add(ATTENDUS.get(nom + "#" + p.upload()).sha());
+            }
+        }
+        return dire(ctx, "PHOTO_RAFALE_BILAN n=" + sorties.size() + " issues=" + liste(issues) + " ids=" + liste(ids) + " shas="
+                + liste(shas) + " quota=" + moteur(serveur).index().countBy(uuidDe(serveur, nom)));
+    }
+
+    /** Abaisse (ou rend) le plafond de photos du joueur : le quota atteint se joue avec les vrais paquets, sans attendre. */
+    private static int photoQuota(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        if (!BoolArgumentType.getBool(ctx, "actif")) {
+            PhotoStore.overrideForTests(null, null);
+            return dire(ctx, "PHOTO_QUOTA actif=false plafond=" + PhoneConfig.photosPerPlayer());
+        }
+        UUID auteur = uuidDe(serveur, nom);
+        int n = moteur(serveur).index().countBy(auteur);
+        PhotoStore.Limits l = PhotoStore.limits();
+        PhotoStore.overrideForTests(null, new PhotoStore.Limits(l.maxBytes(), n, l.serverMax(), 1000));
+        PhotoStore.Engine m = moteur(serveur);
+        return dire(ctx, "PHOTO_QUOTA actif=true plafond=" + m.limits().perPlayer() + " quota=" + m.index().countBy(auteur)
+                + " fichiers=" + m.files().present().size());
+    }
+
+    private static Optional<UUID> telephoneDe(ServerPlayer p) {
+        return PhoneService.session(p.getUUID()).map(PhoneSession::phoneId);
+    }
+
+    /** Les lignes d'un fil : sens, photo, état, photo retirée ; jamais le texte. */
+    private static String lignesFil(MinecraftServer serveur, SimCard carte, String numero) {
+        PhotoStore.Engine m = moteur(serveur);
+        List<String> out = new ArrayList<>();
+        for (Message msg : PhoneMessages.get(serveur).thread(carte.simId(), numero)) {
+            boolean retiree = msg.photo() != null && m.index().get(msg.photo()).filter(PhotoIndex.Entry::live).isEmpty();
+            out.add(msg.dir().name().toLowerCase(java.util.Locale.ROOT) + ":" + (msg.photo() == null ? "-" : msg.photo()) + ":"
+                    + msg.status() + ":" + retiree);
+        }
+        return liste(out);
+    }
+
+    private static int energie(ServerLevel monde, BlockPos pos) {
+        return monde.getBlockEntity(pos) instanceof AntennaBlockEntity be ? be.energy().getEnergyStored() : -1;
+    }
+
+    /**
+     * Partage d'une photo de la galerie de {@code nom} à {@code vers} dans Messages (geste {@code SEND_PHOTO}), les deux
+     * antennes du trajet relevées dans la même commande (aucun tic entre les deux relevés : la source ne recharge pas).
+     */
+    private static int photoPartager(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        ServerLevel monde = ctx.getSource().getLevel();
+        String nom = nom(ctx);
+        String vers = StringArgumentType.getString(ctx, "vers");
+        String tiers = StringArgumentType.getString(ctx, "tiers");
+        UUID photo = photoDe(ctx);
+        BlockPos a = BlockPosArgument.getLoadedBlockPos(ctx, "a");
+        BlockPos b = BlockPosArgument.getLoadedBlockPos(ctx, "b");
+        Optional<JoueurDeTest> de = present(nom);
+        Optional<JoueurDeTest> dest = present(vers);
+        Optional<JoueurDeTest> t = present(tiers);
+        Optional<SimCard> carteDe = carte(serveur, nom);
+        Optional<SimCard> carteVers = carte(serveur, vers);
+        Optional<PhoneSession> sDe = de.flatMap(x -> session(x.joueur()));
+        Optional<PhoneSession> sVers = dest.flatMap(x -> session(x.joueur()));
+        Optional<PhoneSession> sTiers = t.flatMap(x -> session(x.joueur()));
+        if (de.isEmpty() || dest.isEmpty() || t.isEmpty() || carteDe.isEmpty() || carteVers.isEmpty() || sDe.isEmpty()
+                || sVers.isEmpty() || sTiers.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        de.get().etatsMessageRecus();
+        dest.get().etatsMessageRecus();
+        dest.get().clesRecues();
+        dest.get().sonsNommesRecus();
+        int a0 = energie(monde, a);
+        int b0 = energie(monde, b);
+        sansFrein(de.get().uuid());
+        de.get().envoyer(new PhoneMessageActionPacket(sDe.get().id(), PhoneMessageActionPacket.Action.SEND_PHOTO,
+                carteVers.get().number(), StringArgumentType.getString(ctx, "legende"), photo));
+        int a1 = energie(monde, a);
+        int b1 = energie(monde, b);
+        PhoneMessageStatePacket issue = de.get().etatsMessageRecus().stream()
+                .filter(r -> r.kind() == PhoneMessageStatePacket.Kind.OUTCOME).findFirst().orElse(null);
+        boolean voitDe = PhotoAccess.maySee(de.get().joueur(), sDe.get(), photo);
+        boolean voitVers = PhotoAccess.maySee(dest.get().joueur(), sVers.get(), photo);
+        boolean voitTiers = PhotoAccess.maySee(t.get().joueur(), sTiers.get(), photo);
+        return dire(ctx, "PHOTO_PARTAGER issue=" + (issue == null ? "-" : issue.outcome().name()) + " cle="
+                + (issue == null ? "-" : cleDe(issue.message())) + " coutA=" + (a0 - a1) + " coutB=" + (b0 - b1) + " barreVers="
+                + dest.get().clesRecues().contains(MessageUpdates.INCOMING) + " voitDe=" + voitDe + " voitVers=" + voitVers
+                + " voitTiers=" + voitTiers + " nonLusVers="
+                + PhoneMessages.get(serveur).unread(carteVers.get().simId(), carteDe.get().number()) + " filDe="
+                + lignesFil(serveur, carteDe.get(), carteVers.get().number()) + " filVers="
+                + lignesFil(serveur, carteVers.get(), carteDe.get().number()));
+    }
+
+    /** {@code nom} demande l'image d'une photo (geste {@code FETCH}) : les morceaux arrivent un par tic. */
+    private static int photoFetch(CommandContext<CommandSourceStack> ctx) {
+        String nom = nom(ctx);
+        UUID photo = photoDe(ctx);
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<PhoneSession> s = j.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        List<PhoneMediaStatePacket> recus = media(nom);
+        recus.removeIf(p -> (p.kind() == PhoneMediaStatePacket.Kind.PART || p.kind() == PhoneMediaStatePacket.Kind.MISSING)
+                && p.photo().equals(photo));
+        sansFrein(j.get().uuid());
+        j.get().envoyer(PhoneMediaUploadPacket.fetch(s.get().id(), photo));
+        return dire(ctx, "PHOTO_FETCH envoye=true");
+    }
+
+    private static int photoFetchBilan(CommandContext<CommandSourceStack> ctx) {
+        String nom = nom(ctx);
+        UUID photo = photoDe(ctx);
+        String sha = StringArgumentType.getString(ctx, "sha");
+        List<PhoneMediaStatePacket> recus = media(nom);
+        PhotoDownload telechargement = new PhotoDownload();
+        int morceaux = 0;
+        int manquants = 0;
+        for (PhoneMediaStatePacket p : recus) {
+            if (!p.photo().equals(photo)) {
+                continue;
+            }
+            if (p.kind() == PhoneMediaStatePacket.Kind.PART) {
+                morceaux++;
+                telechargement.accept(p.index(), p.total(), p.data());
+            } else if (p.kind() == PhoneMediaStatePacket.Kind.MISSING) {
+                manquants++;
+            }
+        }
+        byte[] image = telechargement.image();
+        return dire(ctx, "PHOTO_FETCH_BILAN morceaux=" + morceaux + " complet=" + (image != null) + " identique="
+                + (image != null && sha(image).equals(sha)) + " manquants=" + manquants + " octets=" + (image == null ? -1 : image.length));
+    }
+
+    /** « Enregistrer » une photo reçue : la galerie du téléphone la cite, sans nouveau fichier ni entrée ni quota. */
+    private static int photoEnregistrer(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        UUID photo = photoDe(ctx);
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<PhoneSession> s = j.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        PhotoStore.Engine m = moteur(serveur);
+        UUID telephone = s.get().phoneId();
+        PhotoIndex.Entry entree = m.index().get(photo).orElse(null);
+        UUID auteur = entree == null ? new UUID(0L, 0L) : entree.author();
+        int galerieAvant = PhoneGallery.get(serveur).count(telephone);
+        int indexAvant = m.index().all().size();
+        int fichiersAvant = m.files().present().size();
+        int quotaAvant = m.index().countBy(auteur);
+        int quotaMoi = m.index().countBy(j.get().uuid());
+        media(nom);
+        sansFrein(j.get().uuid());
+        j.get().envoyer(PhoneMediaUploadPacket.save(s.get().id(), photo));
+        List<PhoneMediaStatePacket> recus = media(nom);
+        int galerieVue = -1;
+        for (PhoneMediaStatePacket p : recus) {
+            if (p.kind() == PhoneMediaStatePacket.Kind.GALLERY) {
+                galerieVue = p.photos().size();
+            }
+        }
+        return dire(ctx, "PHOTO_ENREGISTRER dansGalerie=" + PhoneGallery.get(serveur).contains(telephone, photo) + " galerieAvant="
+                + galerieAvant + " galerieApres=" + PhoneGallery.get(serveur).count(telephone) + " galerieVue=" + galerieVue
+                + " indexInchange=" + (m.index().all().size() == indexAvant) + " fichiersInchanges="
+                + (m.files().present().size() == fichiersAvant) + " quotaAuteurInchange=" + (m.index().countBy(auteur) == quotaAvant)
+                + " quotaMoiInchange=" + (m.index().countBy(j.get().uuid()) == quotaMoi));
+    }
+
+    /** Retire la photo de la galerie du téléphone de {@code nom} (geste {@code DELETE}) : elle n'y est plus citée. */
+    private static int photoSupprimer(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        UUID photo = photoDe(ctx);
+        Optional<JoueurDeTest> j = present(nom);
+        Optional<PhoneSession> s = j.flatMap(x -> session(x.joueur()));
+        if (s.isEmpty()) {
+            return dire(ctx, "ABSENT nom=" + nom);
+        }
+        sansFrein(j.get().uuid());
+        j.get().envoyer(PhoneMediaUploadPacket.delete(s.get().id(), photo));
+        return dire(ctx, "PHOTO_SUPPRIMER dansGalerie=" + PhoneGallery.get(serveur).contains(s.get().phoneId(), photo)
+                + " citeeParGalerie=" + PhoneGallery.get(serveur).referenced().contains(photo) + " citeeParFil="
+                + PhoneMessages.get(serveur).referencedPhotos().contains(photo));
+    }
+
+    /** Ce que le serveur sait d'une photo : index, fichier, quota de l'auteur, qui la cite. */
+    private static int photoEtat(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        UUID photo = photoDe(ctx);
+        PhotoStore.Engine m = moteur(serveur);
+        Optional<PhotoIndex.Entry> e = m.index().get(photo);
+        return dire(ctx, "PHOTO_ETAT entree=" + e.isPresent() + " vivante=" + e.map(PhotoIndex.Entry::live).orElse(false)
+                + " fichier=" + m.files().present().contains(photo) + " octets=" + e.map(PhotoIndex.Entry::bytes).orElse(-1)
+                + " quota=" + m.index().countBy(uuidDe(serveur, StringArgumentType.getString(ctx, "auteur")))
+                + " citeeParGalerie=" + PhoneGallery.get(serveur).referenced().contains(photo) + " citeeParFil="
+                + PhoneMessages.get(serveur).referencedPhotos().contains(photo));
+    }
+
+    /**
+     * Le fil de {@code nom} avec {@code vers} lu au registre ({@code reg}) ; avec {@code paquet}, aussi tel que le client
+     * le reçoit en ouvrant la conversation ({@code vue} : sens, photo, « retirée »).
+     */
+    private static int photoFil(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        String nom = nom(ctx);
+        Optional<SimCard> moi = carte(serveur, nom);
+        Optional<SimCard> lui = carte(serveur, StringArgumentType.getString(ctx, "vers"));
+        if (moi.isEmpty() || lui.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        String vue = "-";
+        if (BoolArgumentType.getBool(ctx, "paquet")) {
+            Optional<JoueurDeTest> j = present(nom);
+            if (j.isEmpty() || !geste(j.get(), PhoneMessageActionPacket.Action.OPEN, lui.get().number(), "")) {
+                return dire(ctx, "REFUS pas de session");
+            }
+            List<String> lignes = new ArrayList<>();
+            for (PhoneMessageStatePacket r : j.get().etatsMessageRecus()) {
+                if (r.kind() == PhoneMessageStatePacket.Kind.THREAD) {
+                    for (PhoneMessageStatePacket.Line l : r.lines()) {
+                        lignes.add((l.out() ? "out" : "in") + ":" + (l.photo() == null ? "-" : l.photo()) + ":" + l.photoGone());
+                    }
+                }
+            }
+            vue = liste(lignes);
+        }
+        return dire(ctx, "PHOTO_FIL reg=" + lignesFil(serveur, moi.get(), lui.get().number()) + " vue=" + vue);
+    }
+
+    /** Après le retrait par l'équipe : ce qu'un joueur connecté en a reçu (oubli de l'image, avis à l'auteur). */
+    private static int photoApresRetrait(CommandContext<CommandSourceStack> ctx) {
+        String nom = nom(ctx);
+        UUID photo = photoDe(ctx);
+        Optional<JoueurDeTest> j = present(nom);
+        if (j.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        List<PhoneMediaStatePacket> recus = media(nom);
+        long oublis = recus.stream().filter(p -> p.kind() == PhoneMediaStatePacket.Kind.REMOVED && p.photo().equals(photo)).count();
+        boolean avis = j.get().clesRecues().contains("message.oneforallsurvival.photo.removed_notice");
+        return dire(ctx, "PHOTO_APRES_RETRAIT oublis=" + oublis + " avis=" + avis);
+    }
+
+    private static int photoTelId(CommandContext<CommandSourceStack> ctx) {
+        Optional<ServerPlayer> p = joueur(ctx.getSource().getServer(), nom(ctx));
+        if (p.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        return dire(ctx, "PHOTO_TELID phone=" + PhoneItem.phoneId(p.get().getMainHandItem()).map(UUID::toString).orElse("-"));
+    }
+
+    /** La galerie d'un téléphone (par son identifiant), la plus récente en tête. */
+    private static int photoGalerie(CommandContext<CommandSourceStack> ctx) {
+        UUID phone;
+        try {
+            phone = UUID.fromString(StringArgumentType.getString(ctx, "phone"));
+        } catch (IllegalArgumentException e) {
+            return dire(ctx, "REFUS identifiant illisible");
+        }
+        List<String> ids = new ArrayList<>();
+        for (PhotoRef r : PhoneGallery.get(ctx.getSource().getServer()).photos(phone)) {
+            ids.add(r.id().toString());
+        }
+        return dire(ctx, "PHOTO_GALERIE n=" + ids.size() + " ids=" + liste(ids));
+    }
+
+    /** Une photo rangée au nom de {@code nom}, citée par aucune galerie ni aucun fil. */
+    private static int photoOrpheline(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        // Le téléphone en main, pas la session : à la relance, personne n'a encore ouvert son écran.
+        Optional<UUID> phone = j.flatMap(x -> PhoneItem.phoneId(x.joueur().getMainHandItem()));
+        if (phone.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        byte[] jpeg = PhotoStockageGameTests.vraieImage(77);
+        PhotoStore.Stored s = PhotoStore.store(j.get().joueur(), phone.get(), jpeg, false);
+        return dire(ctx, "PHOTO_ORPHELINE issue=" + s.outcome() + " photo=" + (s.id() == null ? "-" : s.id()) + " sha=" + sha(jpeg));
+    }
+
+    /**
+     * Joue le minuit du balayage : la photo est vieillie au-delà de la grâce (sans toucher à l'horloge de l'économie) et le
+     * jour de dernier balayage de {@link PhotoStore} recule d'un jour ; le crochet du tic ({@code onServerTick}, toutes
+     * les 200 tics) voit alors un changement de jour et lance le balayage, comme à minuit.
+     */
+    private static int photoMinuit(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        UUID photo = photoDe(ctx);
+        PhotoStore.Engine m = moteur(serveur);
+        PhotoIndex.Entry e = m.index().get(photo).orElse(null);
+        if (e == null) {
+            return dire(ctx, "REFUS photo inconnue");
+        }
+        m.index().remove(photo);
+        m.index().add(new PhotoIndex.Entry(e.id(), e.author(), e.authorName(), e.phoneId(),
+                EconomyClock.now() - 2 * PhotoRules.SWEEP_GRACE_MILLIS, e.bytes(), e.selfie(), null));
+        try {
+            java.lang.reflect.Field champ = PhotoStore.class.getDeclaredField("lastSweepDay");
+            champ.setAccessible(true);
+            LocalDate hier = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(EconomyClock.now()), EconomyCalendar.configuredZone())
+                    .minusDays(1);
+            Object avant = champ.get(null);
+            champ.set(null, hier);
+            return dire(ctx, "PHOTO_MINUIT avant=" + avant + " apres=" + hier);
+        } catch (ReflectiveOperationException ex) {
+            return dire(ctx, "REFUS jour de balayage introuvable " + nettoyer(String.valueOf(ex)));
+        }
+    }
+
+    /**
+     * Le vrai client (Dev) reçoit un téléphone chargé dans une case vide de la barre ; avec {@code n} photos rangées à son
+     * nom et citées par la galerie de ce téléphone (créé, ou retrouvé par son identifiant avec {@code phone}).
+     */
+    private static int photoDevTel(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<ServerPlayer> reel = Optional.ofNullable(serveur.getPlayerList().getPlayerByName(nom(ctx)));
+        if (reel.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        ServerPlayer p = reel.get();
+        String demande = StringArgumentType.getString(ctx, "phone");
+        ItemStack phone = new ItemStack(PhoneRegistry.PHONE.get());
+        PhoneItem.store(phone, PhoneConfig.capacity());
+        if ("-".equals(demande)) {
+            PhoneItem.ensurePhoneId(phone);
+        } else {
+            phone.getOrCreateTag().putUUID(PhoneItem.TAG_ID, UUID.fromString(demande));
+        }
+        int libre = -1;
+        for (int i = 0; i < 9 && libre < 0; i++) {
+            if (p.getInventory().getItem(i).isEmpty()) {
+                libre = i;
+            }
+        }
+        if (libre < 0) {
+            return dire(ctx, "REFUS barre pleine");
+        }
+        p.getInventory().setItem(libre, phone);
+        p.containerMenu.broadcastChanges();
+        UUID id = PhoneItem.phoneId(phone).orElseThrow();
+        List<String> photos = new ArrayList<>();
+        List<String> shas = new ArrayList<>();
+        List<String> octets = new ArrayList<>();
+        for (int k = 0; k < IntegerArgumentType.getInteger(ctx, "n"); k++) {
+            byte[] jpeg = PhotoStockageGameTests.vraieImage(500 + k);
+            PhotoStore.Stored s = PhotoStore.store(p, id, jpeg, k == 1);
+            if (s.id() == null) {
+                return dire(ctx, "REFUS photo " + k + " : " + s.outcome());
+            }
+            PhotoIndex.Entry e = moteur(serveur).index().get(s.id()).orElseThrow();
+            PhoneGallery.get(serveur).add(id, new PhotoRef(e.id(), e.atMillis(), e.selfie()));
+            photos.add(s.id().toString());
+            shas.add(sha(jpeg));
+            octets.add(Integer.toString(jpeg.length));
+        }
+        return dire(ctx, "PHOTO_DEVTEL case=" + libre + " phone=" + id + " photos=" + liste(photos) + " shas=" + liste(shas)
+                + " octets=" + liste(octets));
+    }
+
+    /** Ouvre le téléphone tenu par le vrai client (session, code posé ou saisi) : son écran s'ouvre chez lui. */
+    private static int photoDevOuvrir(CommandContext<CommandSourceStack> ctx) {
+        Optional<ServerPlayer> reel = Optional.ofNullable(ctx.getSource().getServer().getPlayerList().getPlayerByName(nom(ctx)));
+        if (reel.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        ServerPlayer p = reel.get();
+        PhoneService.Outcome ouvert = PhoneService.open(p, InteractionHand.MAIN_HAND);
+        Optional<PhoneSession> s = PhoneService.session(p.getUUID());
+        if (s.isPresent()) {
+            sansFrein(p.getUUID());
+            switch (s.get().lock()) {
+                case SETUP -> PhoneService.act(p, new PhoneActionPacket(s.get().id(), PhoneActionPacket.Action.SETUP, CODE, "", false));
+                case LOCKED -> PhoneService.act(p, new PhoneActionPacket(s.get().id(), PhoneActionPacket.Action.UNLOCK, CODE, "", false));
+                default -> { }
+            }
+        }
+        return dire(ctx, "PHOTO_DEVOUVRIR ouvert=" + ouvert + " session=" + PhoneService.session(p.getUUID()).map(PhoneSession::id).orElse(-1)
+                + " verrou=" + PhoneService.session(p.getUUID()).map(x -> x.lock().name()).orElse("-"));
+    }
+
+    // --------------------------------------------------------------------------------------------- FaceTime (lot T4, tâche 10)
+
+    private static boolean geste(JoueurDeTest j, PhoneCallActionPacket.Action action, String premier) {
+        Optional<PhoneSession> s = session(j.joueur());
+        if (s.isEmpty()) {
+            return false;
+        }
+        sansFrein(j.uuid());
+        j.envoyer(new PhoneCallActionPacket(s.get().id(), action, premier, ""));
+        return true;
+    }
+
+    private static String appel(Optional<CallBook.Call> c) {
+        return "appel=" + c.map(CallBook.Call::id).orElse(0) + " etat=" + c.map(x -> x.state().name()).orElse("-")
+                + " cameraAppelant=" + c.map(CallBook.Call::callerCamera).orElse(false) + " cameraAppele="
+                + c.map(CallBook.Call::calleeCamera).orElse(false);
+    }
+
+    /** Compose en FaceTime par le geste {@code DIAL_FACETIME} : l'appel sonne, aucune caméra pendant la sonnerie. */
+    private static int ftComposer(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<JoueurDeTest> de = present(nom(ctx));
+        Optional<SimCard> vers = carte(serveur, StringArgumentType.getString(ctx, "vers"));
+        if (de.isEmpty() || vers.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        de.get().etatsAppelRecus();
+        de.get().facetimesRecus();
+        if (!geste(de.get(), PhoneCallActionPacket.Action.DIAL_FACETIME, vers.get().number())) {
+            return dire(ctx, "REFUS pas de session");
+        }
+        return dire(ctx, "FACETIME_COMPOSER " + appel(CallService.callOf(de.get().joueur())));
+    }
+
+    private static int ftDecrocher(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        Optional<CallBook.Call> c = j.flatMap(x -> CallService.callOf(x.joueur()));
+        if (c.isEmpty()) {
+            return dire(ctx, "REFUS aucun appel");
+        }
+        j.get().etatsAppelRecus();
+        j.get().facetimesRecus();
+        geste(j.get(), PhoneCallActionPacket.Action.ANSWER, Integer.toString(c.get().id()));
+        return dire(ctx, "FACETIME_DECROCHER " + appel(CallService.callOf(j.get().joueur())));
+    }
+
+    private static int ftCamera(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        Optional<CallBook.Call> c = j.flatMap(x -> CallService.callOf(x.joueur()));
+        if (c.isEmpty()) {
+            return dire(ctx, "REFUS aucun appel");
+        }
+        geste(j.get(), BoolArgumentType.getBool(ctx, "on") ? PhoneCallActionPacket.Action.CAMERA_ON
+                : PhoneCallActionPacket.Action.CAMERA_OFF, Integer.toString(c.get().id()));
+        return dire(ctx, "FACETIME_CAMERA " + appel(CallService.callOf(j.get().joueur())));
+    }
+
+    private static int ftRaccrocher(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        Optional<CallBook.Call> c = j.flatMap(x -> CallService.callOf(x.joueur()));
+        if (c.isEmpty()) {
+            return dire(ctx, "REFUS aucun appel");
+        }
+        geste(j.get(), PhoneCallActionPacket.Action.HANGUP, Integer.toString(c.get().id()));
+        return dire(ctx, "FACETIME_RACCROCHER " + appel(CallService.callOf(j.get().joueur())));
+    }
+
+    /** Le trafic d'une antenne : consommation du dernier tic et poignées ouvertes de chaque genre. */
+    private static String traficDe(MinecraftServer serveur, ServerLevel monde, BlockPos pos, String suffixe) {
+        if (!(monde.getBlockEntity(pos) instanceof AntennaBlockEntity be) || be.antennaId() == null) {
+            return "total" + suffixe + "=-1 trafic" + suffixe + "=-1 appels" + suffixe + "=-1 visios" + suffixe + "=-1";
+        }
+        PhoneOperators registre = PhoneOperators.get(serveur);
+        Optional<AntennaRecord> r = registre.antenna(be.antennaId());
+        return "total" + suffixe + "=" + r.map(x -> x.last().total()).orElse(-1) + " trafic" + suffixe + "="
+                + r.map(x -> x.last().traffic()).orElse(-1) + " appels" + suffixe + "=" + registre.traffic(be.antennaId(), TrafficKind.CALL)
+                + " visios" + suffixe + "=" + registre.traffic(be.antennaId(), TrafficKind.FACETIME);
+    }
+
+    /** L'appel du joueur, le trafic des deux antennes, sa batterie et le tic du serveur (pour mesurer sur un nombre de tics). */
+    private static int ftEtat(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        ServerLevel monde = ctx.getSource().getLevel();
+        Optional<ServerPlayer> p = joueur(serveur, nom(ctx));
+        if (p.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        return dire(ctx, "FACETIME_ETAT " + appel(CallService.callOf(p.get())) + " "
+                + traficDe(serveur, monde, BlockPosArgument.getLoadedBlockPos(ctx, "a"), "A") + " "
+                + traficDe(serveur, monde, BlockPosArgument.getLoadedBlockPos(ctx, "b"), "B") + " pile="
+                + PhoneItem.stored(p.get().getMainHandItem()) + " tic=" + serveur.getTickCount() + " drainAppel="
+                + PhoneConfig.drainPerTick() + " drainVisio=" + PhoneConfig.facetimeDrainPerTick());
+    }
+
+    private static int ftTrafic(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        return dire(ctx, "FACETIME_TRAFIC " + traficDe(serveur, ctx.getSource().getLevel(),
+                BlockPosArgument.getLoadedBlockPos(ctx, "pos"), "") + " appelsEnCours=" + CallService.calls().size());
+    }
+
+    /** Les paquets FaceTime reçus par ce joueur depuis la dernière commande : profils, poses, dernier tangage, « parle ». */
+    private static int ftPoses(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        if (j.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        List<PhoneFaceTimePacket> recus = j.get().facetimesRecus();
+        long profils = recus.stream().filter(p -> p.kind() == PhoneFaceTimePacket.Kind.PROFILE).count();
+        List<PhoneFaceTimePacket> poses = recus.stream().filter(p -> p.kind() == PhoneFaceTimePacket.Kind.POSE).toList();
+        PhoneFaceTimePacket derniere = poses.isEmpty() ? null : poses.get(poses.size() - 1);
+        return dire(ctx, "FACETIME_POSES profils=" + profils + " poses=" + poses.size() + " tangage="
+                + (derniere == null ? 999 : Math.round(derniere.headPitch())) + " parle=" + (derniere != null && derniere.talking())
+                + " parleUneFois=" + poses.stream().anyMatch(PhoneFaceTimePacket::talking));
+    }
+
+    private static int ftTete(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        if (j.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        j.get().joueur().setXRot(IntegerArgumentType.getInteger(ctx, "tangage"));
+        return dire(ctx, "FACETIME_TETE tangage=" + Math.round(j.get().joueur().getXRot()));
+    }
+
+    private static int ftParler(CommandContext<CommandSourceStack> ctx) {
+        Optional<JoueurDeTest> j = present(nom(ctx));
+        if (j.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        dev.oneforallsurvival.phone.voice.VoiceService.microphone(j.get().uuid(), new byte[] {1, 2, 3});
+        return dire(ctx, "FACETIME_PARLER fait=true");
     }
 }

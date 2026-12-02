@@ -367,3 +367,39 @@ Code : `phone/client/facetime/` (`FaceTimeView` : profil puis pose lissée sur 1
 Limites de la mesure : le relevé de chaque fenêtre garde les **8 191 dernières images** du tampon de l'automate, soit environ les 8 à 10 dernières secondes de chaque fenêtre, pas la minute entière (le temps moyen « pendant » est donc celui de la fin de la minute). Le témoin est l'appel sans caméra de la même passe (pas le téléphone fermé). Deux clients n'ont jamais joué ensemble : le correspondant est un joueur simulé du serveur intégré, sa voix est une trame de micro simulée, sa skin est celle par défaut (aucune propriété de profil). Le profil signé de Mojang n'a pas été essayé (pas de session Mojang en développement) : le décodage de la skin et sa signature sont à voir en vrai. Embeddium, Oculus et shaders ne se lancent pas en développement (voir tâche 0) : le dessin du modèle avec eux n'est pas vu. Quick-Skin 4.1.0 était chargé pour la performance et le repli, sans effet visible ni message d'échec relevé. Le cache de skins du jeu (dossier `assets/skins`) écrit sur le disque, comme pour tout joueur : le mod, lui, n'écrit aucune image.
 
 Écarts au plan, voulus : le mode `facetime-perf` est un mode à part des modes `facetime` et `facetime-repli` (cela garde les images regardables courtes) ; le repli montre « FaceTime » dans le clavier d'appel (pas de liste de contacts au repli) ; `PhoneFallbackLayout.Dial` passe à quatre rangées (« Appeler » et « FaceTime » côte à côte, « Retour » dessous) ; le cadre du repli n'est pas dessiné quand il y a moins de 30 pixels d'interface de haut (le bouton Caméra reste). Aucun GameTest ajouté (le plan n'en demande pas, aucun code serveur touché) : les GameTests ne sont pas rejoués pour cette tâche.
+
+
+## Tâche 10 : bout en bout sur serveur dédié avec le pack (02/12/2026)
+
+**Étape neuve** `E2eTelephone.photosEtFaceTime()` (après celle des messages), `photosRelance()` (à la relance, avant le pas du maire) et commandes de console `e2etel photo ...` / `e2etel facetime ...` de `E2eTelephoneServeur` (développement seulement). Joueurs simulés, vrais paquets (`PhoneMediaUploadPacket`, `PhoneMessageActionPacket`, `PhoneFaceTimePacket`) ; nouveau joueur Photographe (carte de Mairie) pour ne pas toucher au fil Usager/Fondatrice relu par la relance des messages. Les relevés `t4*` sont écrits dans `run-e2e/e2e-telephone.txt`. Lancement : `runServer -PwithPack` (avec `-Pe2eHorloge=<minutes>` à la relance) puis `runE2eClient` / `runE2eRelance -PwithPack`, client `Dev` sur le second écran (`E2E_TELEPHONE_SEUL=1` pour l'étape seule).
+
+| Geste (relevé au serveur) | Résultat |
+|---|---|
+| Envoi d'une vraie image JPEG de 64 002 octets | 3 morceaux, `STORED`, empreinte relue identique |
+| Paquets hors bornes (hors ordre, court, menteur, gros, incomplet, pas JPEG, ouvert, double) | tous `INVALID`, rien d'écrit, quota et fichiers inchangés ; bons morceaux silencieux |
+| Rafale de 6 | 5 `STORED` puis `TOO_FAST` |
+| Quota (6 photos) | `PLAYER_FULL`, rien écrit |
+| Partage dans Messages (Mairie vers Lagon) | `DELIVERED`, 400 FE sur chaque antenne, le destinataire voit la photo, un tiers non ; image relue par morceaux identique (3 morceaux), photo inconnue : même réponse vide |
+| Enregistrer dans sa galerie | galerie 0 vers 1, index, fichiers et quotas inchangés |
+| Retrait par l'équipe (`phone photos retirer`) | entrée là, plus vivante, fichier effacé, marqué « retirée » dans les deux fils, avis à l'auteur |
+| Galerie de Dev par le **vrai client** (geste `LIST`, `PhotoClient`) | galerie reçue dans l'ordre du serveur, 2 images reçues en entier, empreintes et tailles identiques |
+| FaceTime | sonnerie : 9 FE/t par antenne ; décroché, caméra de l'appelant : 24 FE/t, une seule poignée `FACETIME` ; profil puis pose (tangage 20) seulement à l'autre bout ; « parle » vrai après le micro simulé ; batterie des deux bouts : 480 FE en 121 tics en FaceTime (attendu 484, bloc de 20 tics près), 240 FE en 121 tics sans caméra (attendu 242) ; deux caméras : 24 FE/t ; caméras coupées : 9 FE/t, plus aucune pose ; raccroché : trafic revenu à la veille, plus de pose |
+| Relance (`-Pe2eHorloge`) | 4 fichiers gardés relus **identiques** (octets) ; photo retirée toujours retirée, orpheline du premier passage balayée au démarrage ; galeries (4 et 1) et fils relus identiques ; minuit joué (orpheline rangée, jour de balayage reculé, le crochet du tic la supprime, quota revenu de 5 à 4) ; aucun appel ni poignée FaceTime ne survit (0 FE/t sur les deux antennes) ; galerie de Dev relue par le vrai client |
+
+### Passages (02/12, serveur dédié et client réels, second écran, souris libre, verrou Minecraft tenu)
+
+| Passage | Heure | Résultat |
+|---|---|---|
+| Étape seule, monde neuf (relevé réel, `-PwithPack`) | 18:09 à 18:14 | 93 PASS, **1 échec**, défaut de l'étape (pas du mod) : le compteur de poses de Fondatrice, vidé à la lecture, contenait une pose envoyée avant la coupure des caméras (tangage -15, ancien) ; l'étape vide maintenant les compteurs à la coupure |
+| Même, monde neuf | 18:15 à 18:20 | **TOUT PASSE, 105 PASS** |
+| Relance (`-Pe2eHorloge=1440`) | 18:20 à 18:23 | 11 PASS, **1 échec**, défaut de l'étape : `e2etel photo orpheline` cherchait la session ouverte du joueur, absente à la relance ; il prend le téléphone en main |
+| Même, monde neuf puis relance (`1440`) | 18:24 à 18:30 | premier 105 PASS ; relance 16 PASS, **1 échec** de l'étape : le pas de galerie de Dev lisait `VU.get("t4DevPhone")`, vide à la relance (la valeur est dans le fichier) ; corrigé |
+| Étape seule, monde neuf, puis relance (`1440`) | 18:37 à 18:45 | **TOUT PASSE : 105 PASS, relance 26 PASS** |
+| Passage complet, monde neuf (premier jeu) | 18:45 à 19:08 | **TOUT PASSE, 524 PASS** |
+| Relance complète avec `-Pe2eHorloge=5756` (valeur recopiée d'un ancien passage, erreur de lancement) | 19:08 à 19:12 | 76 PASS, **1 échec** immédiat du contrôle d'horloge du trésor : la valeur attendue (4617 min) est écrite par le premier passage dans `run-e2e/e2e-tresor.txt` (`relance=`) ; relance non comptée, monde jeté |
+| Passage complet, monde neuf (relance avec la valeur lue dans `run-e2e/e2e-tresor.txt`) | 19:17 à 19:41 | **TOUT PASSE, 524 PASS** |
+| Relance complète (`-Pe2eHorloge=4584`) | 19:41 à 19:46 | **TOUT PASSE, 151 PASS** |
+
+Aucun défaut du mod n'a été révélé par l'étape : les trois échecs étaient des défauts de l'étape, corrigés sans affaiblir un contrôle (le premier ajoute une lecture qui vide, les deux autres lisent la bonne source). Les journaux : scratchpad de la session (`e2e-client-latest-*`, `e2e-serveur-latest-*`).
+
+**Non prouvé** : le client réel du banc charge la galerie par le **repli** (`PhoneFallbackScreen`, geste `LIST`, `PhotoClient`), pas par la page MCEF (les passages n'ont pas `-PwithMcef` ; la page est vue par les essais réels des tâches 6, 7 et 9) ; aucune voix réelle en FaceTime (micro simulé) ; deux vrais clients n'ont jamais joué ensemble ; la skin d'un vrai joueur ; une relance avec le serveur dédié coupé brutalement (arrêt propre seulement) ; le retrait de la photo est joué par la console (`phone photos retirer`), pas par la visionneuse de l'équipe ; le son et la barre d'action du partage.
