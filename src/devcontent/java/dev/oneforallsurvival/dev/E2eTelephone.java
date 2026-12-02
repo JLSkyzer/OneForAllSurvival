@@ -815,9 +815,9 @@ final class E2eTelephone {
                     attendu(r[2], "nonLusAvant", "2", "nonLusApres", "0");
                     return "revenue : " + sans(r[1]) + " ; ouverte : " + sans(r[2]);
                 });
-        pas("Messages : le canal du mod est au protocole 14 ; Forge refuse 10, 11, 12 et 13 et accepte 14 (réflexion, serveur dédié)", () ->
+        pas("Photos : le canal du mod est au protocole 15 ; Forge refuse 10, 11, 12, 13 et 14 et accepte 15 (réflexion, serveur dédié)", () ->
                 reponse = rcon("e2etel protocole"), () -> ecoule() >= 0.3, () -> "", () -> {
-                    attendu(reponse, "version", "14", "refuses", "[10:true;11:true;12:true;13:true;]", "accepte14", "true");
+                    attendu(reponse, "version", "15", "refuses", "[10:true;11:true;12:true;13:true;14:true;]", "accepte15", "true");
                     return sans(reponse);
                 });
         pas("Messages : l'état des deux fils relevé avant l'arrêt (sans texte)", () ->

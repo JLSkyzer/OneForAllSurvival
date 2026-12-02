@@ -156,6 +156,10 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerStopping);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoRemovals::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoActions::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoActions::onLoggedOut);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoActions::onChangedDimension);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoActions::onServerStopping);
         // Lot T2, tâche 11 : /operator, les gestes du maire et de l'équipe sur les opérateurs (confirmations oubliées à
         // l'arrêt du serveur).
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.phone.net.OperatorCommands());

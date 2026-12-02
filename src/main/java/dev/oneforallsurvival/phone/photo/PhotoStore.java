@@ -113,6 +113,17 @@ public final class PhotoStore {
             return index;
         }
 
+        /** Les plafonds du moment (réglages du jeu, ou ceux d'un essai). */
+        public Limits limits() {
+            return limits.get();
+        }
+
+        /** Reste-t-il de la place pour une photo de plus de cet auteur ? Même règle que {@link #store}, sans rien réserver. */
+        public PhotoIndex.Room room(UUID author) {
+            Limits l = limits.get();
+            return index.room(author, l.perPlayer(), l.serverMax());
+        }
+
         public PhotoLog log() {
             return log;
         }
@@ -449,6 +460,12 @@ public final class PhotoStore {
         shutdown();
         directoryOverride = directory;
         limitsOverride = limits;
+    }
+
+    /** Les plafonds du moment : ceux du jeu, ou ceux qu'un essai a posés. */
+    public static Limits limits() {
+        Limits override = limitsOverride;
+        return override != null ? override : Limits.fromConfig();
     }
 
     /** {@link Engine#store} pour un joueur ; l'auteur est connu par son identifiant et son nom, rien d'autre. */

@@ -74,6 +74,7 @@ public final class PhoneClient {
         // Les numéros de panneau repartent de 1 sur un serveur relancé (revue de la tâche 10, mineur 5).
         closedAntenna = -1;
         OperatorPanelScreen.forgetSessions();
+        dev.oneforallsurvival.phone.photo.client.PhotoClient.reset();
     }
 
     static void remember(PhoneStatePacket state) {
@@ -115,6 +116,14 @@ public final class PhoneClient {
         if (shown != null) {
             shown.showMessage(message);
         }
+    }
+
+    /**
+     * L'état des photos (lot T4) : issue d'un envoi, galerie, morceaux d'image, retrait. Gardé par
+     * {@code PhotoClient}, en mémoire seulement.
+     */
+    public static void acceptMedia(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket media) {
+        dev.oneforallsurvival.phone.photo.client.PhotoClient.accept(media);
     }
 
     /** La liste « Partager mon numéro » : à l'écran du téléphone ouvert seulement (écran fermé, rien). */

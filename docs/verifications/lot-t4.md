@@ -63,3 +63,48 @@ Non prouvé : ces deux tâches n'ont pas été jouées sur serveur dédié ni av
 mini PC non mesuré ; la lecture d'une photo de 64 Kio sur le fil à part n'a pas été chronométrée en charge ; balayage de
 minuit joué seulement par appel direct (le changement de jour de `EconomyClock` n'a pas été simulé) ; plafonds réels de
 60 et 3 000 photos prouvés en JUnit seulement (les GameTests abaissent les plafonds).
+
+## Tâche 3 : envoi des photos par paquets morcelés (02/12/2026)
+
+Code : `phone/photo/` (`PhotoUploads` assembleur pur, `PhoneMediaUploadPacket` id 36 client vers serveur,
+`PhoneMediaStatePacket` id 37 serveur vers client, `PhotoActions`), `phone/photo/client/PhotoClient` (mémoire du client),
+`BenchNetwork` au **protocole « 15 »**. Premier paquet nouveau du lot : le canal change de version ici, une seule fois.
+
+| Preuve | Résultat (commande, chiffre) |
+|--------|------------------------------|
+| JUnit des photos : `./gradlew test --tests 'dev.oneforallsurvival.phone.photo.*'` | verts (assembleur : ordre, doublon, trou, taille d'un morceau, total menteur, plafond, second envoi, annulation, délai à la borne exacte, mémoire rendue ; paquets : aller-retour, bornes à la construction et à la lecture, plus gros morceau sous la limite, `toString` ; quota rejugé à la fin d'un envoi) |
+| JUnit complet : `./gradlew test` | 1556 tests, 0 échec (somme des `build/test-results`) |
+| Plus gros paquet client vers serveur | test JUnit : en-tête le plus large (tous champs au maximum) + 30 000 octets + 1 octet de discriminateur tient sous 32 767 avec au moins 2 000 octets de marge |
+| GameTests sans le pack : `./gradlew runGameTestServer` | « All 1325 required tests passed » (1317 + 8 de `PhotoEnvoiGameTests`, lots `telephone_photos_envoi` : 6 et `telephone_photos_envoi_quota` : 2) |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1325 required tests passed » |
+| « client en 14 refusé » | `TelephoneReseauGameTests.unClientDUnAncienProtocoleEstRefuse` : version « 15 », « 10 » à « 14 » refusés, « 15 » accepté ; l'étape correspondante de l'E2E (`E2eTelephone`, `E2eTelephoneServeur`) est mise à jour, **non rejouée** |
+
+Ce que prouvent les GameTests (paquets écrits puis relus par `JoueurDeTest.envoyer`, traités par le gestionnaire) : un
+envoi de 64 000 octets en trois morceaux est rangé au nom du joueur et du téléphone de sa session, relu octet pour octet,
+l'issue arrive au tic de la publication ; morceau hors ordre, morceau trop court, total menteur, taille au-delà de
+`photoMaxBytes`, fin à laquelle manque un morceau, image qui n'est pas un JPEG : refusés, ni fichier, ni entrée à l'index,
+ni mémoire retenue ; second envoi en même temps refusé, le premier aboutit ; départ ou changement de dimension : envoi
+jeté, celui d'un autre joueur intact ; envoi sans morceau pendant 30 s : jeté et joueur prévenu (550 tics : tient encore,
+610 : jeté) ; téléphone verrouillé, téléphone sorti de la main, numéro de session d'un autre joueur, faux joueur portant
+l'identifiant d'un vrai : aucune réponse, rien ouvert ; quota atteint : refusé dès le début sans rien réserver, et quota
+rempli par un autre appareil pendant l'envoi : refusé à la fin sans rien écrire ; le quota est par joueur.
+
+Mutation vue rouge (passe dans un dossier de sauvegarde neuf, restauration du seul fichier sauvegardé, `grep MUTATION`
+vide ensuite) : contrôle d'ordre des morceaux retiré (`index != p.next`) : 2 tests rouges de `PhotoUploadsTest` (hors
+ordre, doublon). Pas rejouée au niveau des GameTests.
+
+Écarts au plan, voulus :
+- `PhotoUploads.begin(player, upload, bytes, total, selfie, tick)` : le selfie annoncé au début est gardé pour la fin ;
+  `expired(tick)` jette et rend des `Dropped(player, upload)` (pour prévenir le joueur avec son numéro d'envoi).
+- Le second `BEGIN` d'un joueur est refusé (le premier reste) ; tout morceau fautif jette l'envoi entier.
+- Quota du joueur et du serveur jugés **dès `BEGIN`** (rien n'est réservé au refus) puis rejugés par `PhotoStore.store` à
+  `END`. `PhotoStore.limits()` et `Engine.limits()` / `Engine.room(author)` ajoutés (lecture des plafonds du moment).
+- L'issue arrive au tic de la publication de l'écriture, pas à `END` ; un refus immédiat répond tout de suite. Un geste
+  refusé pour verrou, batterie ou session ne répond rien (comme la messagerie) et jette l'envoi du joueur.
+- Pas d'ajout à la galerie ici : la galerie est la tâche 4 ; l'identifiant rangé est rendu dans l'issue.
+- Côté client : `PhoneClient.acceptMedia` garde la dernière issue (`PhotoClient`, mémoire seulement, oubliée à la
+  déconnexion) ; l'envoi lui-même est la tâche 5.
+
+Non prouvé : serveur dédié et vrai client (aucun client ne parle encore ce paquet) ; l'E2E (étape du protocole) non
+rejoué ; mini PC non mesuré. Le texte du wiki (`wiki/data/telephone.json`) dit encore « protocole 14 » : à reprendre à la
+tâche 11.

@@ -72,6 +72,7 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.phone.call.PhoneSharePacket> partages = new ArrayList<>();
     /** Les états de la messagerie reçus (lot T3, tâche 10), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> etatsMessage = new ArrayList<>();
+    private final List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> etatsMedia = new ArrayList<>();
     /** Les noms des sons joués au joueur (« minecraft:block.note_block.bell »…), dans l'ordre. */
     private final List<String> sonsNommes = new ArrayList<>();
     /** Ceux que l'entrée en jeu elle-même a envoyés, avant qu'on ne les oublie. */
@@ -300,6 +301,8 @@ public final class JoueurDeTest {
                     etatsAppel.add(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MESSAGE_STATE) {
                     etatsMessage.add(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_MEDIA_STATE) {
+                    etatsMedia.add(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_SHARE) {
                     partages.add(dev.oneforallsurvival.phone.call.PhoneSharePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_OPERATOR_NOTICE) {
@@ -334,6 +337,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> out = new ArrayList<>(etatsMessage);
         etatsMessage.clear();
+        return out;
+    }
+
+    /** Les états de photos reçus depuis le dernier appel (décodés comme le client les lit), retirés. */
+    public List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> etatsMediaRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> out = new ArrayList<>(etatsMedia);
+        etatsMedia.clear();
         return out;
     }
 

@@ -1080,12 +1080,12 @@ public final class E2eTelephoneServeur {
             client.setAccessible(true);
             serveur.setAccessible(true);
             StringBuilder refuses = new StringBuilder();
-            for (String ancien : new String[] {"10", "11", "12", "13"}) {
+            for (String ancien : new String[] {"10", "11", "12", "13", "14"}) {
                 refuses.append(ancien).append(':').append(!(Boolean) client.invoke(instance, ancien) && !(Boolean) serveur.invoke(instance, ancien))
                         .append(';');
             }
-            return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte14="
-                    + ((Boolean) client.invoke(instance, "14") && (Boolean) serveur.invoke(instance, "14")));
+            return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte15="
+                    + ((Boolean) client.invoke(instance, "15") && (Boolean) serveur.invoke(instance, "15")));
         } catch (ReflectiveOperationException e) {
             return dire(ctx, "PROTOCOLE illisible=" + nettoyer(String.valueOf(e)));
         }

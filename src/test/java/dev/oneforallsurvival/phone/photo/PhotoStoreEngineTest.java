@@ -76,6 +76,37 @@ class PhotoStoreEngineTest {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Envoi par morceaux (lot T4, tâche 3) : le quota se rejuge à la fin
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void leQuotaSeRejugeALaFinDUnEnvoiParMorceauxEtRienNEstEcrit() {
+        PhotoUploads uploads = new PhotoUploads(() -> limits.maxBytes());
+        byte[] jpeg = TestJpegs.jpegOfSize(PhotoRules.CHUNK_BYTES + 2_000);
+        // Le début : il y a de la place, l'envoi s'ouvre.
+        assertEquals(PhotoIndex.Room.YES, index.room(ALICE, limits.perPlayer(), limits.serverMax()));
+        assertTrue(uploads.begin(ALICE, 1, jpeg.length, PhotoUploads.totalFor(jpeg.length), false, 0).isPresent());
+        assertEquals(PhotoUploads.Result.OK, uploads.chunk(ALICE, 1, 0,
+                java.util.Arrays.copyOfRange(jpeg, 0, PhotoRules.CHUNK_BYTES), 1));
+        // Pendant l'envoi, l'auteur remplit son quota par un autre chemin (deux appareils).
+        for (int i = 0; i < limits.perPlayer(); i++) {
+            now.addAndGet(61_000);
+            assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpegOfSize(3_000)).outcome());
+        }
+        tick();
+        int fichiers = files.present().size();
+        assertEquals(PhotoUploads.Result.OK, uploads.chunk(ALICE, 1, 1,
+                java.util.Arrays.copyOfRange(jpeg, PhotoRules.CHUNK_BYTES, jpeg.length), 2));
+        byte[] fini = uploads.end(ALICE, 1).orElseThrow();
+        assertArrayEquals(jpeg, fini);
+        // La fin : le moteur refuse, rien n'est écrit ni inscrit.
+        assertEquals(Outcome.PLAYER_FULL, engine.store(ALICE, "Alice", PHONE, fini, false, null).outcome());
+        assertTrue(ioQueue.isEmpty());
+        assertEquals(fichiers, files.present().size());
+        assertEquals(limits.perPlayer(), index.countBy(ALICE));
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Acceptation
     // ---------------------------------------------------------------------------------------------
 
