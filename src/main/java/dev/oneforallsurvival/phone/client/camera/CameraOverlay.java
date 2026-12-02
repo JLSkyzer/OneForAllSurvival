@@ -6,8 +6,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 /**
- * Ce que le viseur dessine par-dessus le monde (lot T4, tâche 5) : le cadre 16:9 de la photo (le même cadrage que
- * {@link PhotoFrame#crop}, donc ce qui est dans le cadre est ce qui part), ses quatre coins, un petit réticule, le
+ * Ce que le viseur dessine par-dessus le monde (lot T4, tâche 5) : le cadre de la photo (toute la fenêtre : la photo prend la
+ * résolution de l'écran, sans recadrage, donc ce qui est à l'écran est ce qui part), ses quatre coins, un petit réticule, le
  * déclencheur, le mode (photo ou selfie), l'aide et la ligne d'état. Dessiné au niveau de l'interface : il n'est
  * jamais dans l'image, qui est lue avant (tâche 0, F2).
  */
@@ -17,7 +17,8 @@ final class CameraOverlay {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int SOFT = 0xCCFFFFFF;
     private static final int RED = 0xFFFF4B4B;
-    private static final int SHADE = 0x99000000;
+    /** Le cadre : toute la fenêtre. */
+    private record Rect(int x, int y, int width, int height) {}
 
     private CameraOverlay() {}
 
@@ -31,19 +32,10 @@ final class CameraOverlay {
         Font font = mc.font;
         int w = g.guiWidth();
         int h = g.guiHeight();
-        PhotoFrame.Crop c = PhotoFrame.crop(w, h);
-        if (c.width() <= 0) {
+        if (w <= 0 || h <= 0) {
             return;
         }
-        // Hors du cadre de la photo : assombri (fenêtre qui n'est pas en 16:9).
-        if (c.y() > 0) {
-            g.fill(0, 0, w, c.y(), SHADE);
-            g.fill(0, c.y() + c.height(), w, h, SHADE);
-        }
-        if (c.x() > 0) {
-            g.fill(0, c.y(), c.x(), c.y() + c.height(), SHADE);
-            g.fill(c.x() + c.width(), c.y(), w, c.y() + c.height(), SHADE);
-        }
+        Rect c = new Rect(0, 0, w, h);
         int inset = Math.max(4, c.height() / 24);
         int len = Math.max(10, c.height() / 12);
         int x0 = c.x() + inset;

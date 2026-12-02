@@ -12,10 +12,10 @@ import javax.imageio.stream.MemoryCacheImageOutputStream;
 
 /**
  * L'encodeur JPEG de la capture (lot T4, tâche 5) : essaie la qualité de départ ({@value #START_QUALITY}) puis la baisse
- * par pas de {@value #STEP} jusqu'à ce que l'image tienne sous la taille permise, sans descendre sous le plancher
- * ({@value #FLOOR_QUALITY}) ; une image qui ne tient pas même au plancher n'est pas rendue. Les chiffres viennent de la
- * tâche 0 (F5) : à 0,9, deux scènes sur quatre dépassent 64 Kio ; à 0,4, les quatre font 18 à 26 Kio. Tourne sur un fil à
- * part (5 à 47 ms par passe mesurés).
+ * par pas de {@value #STEP} jusqu'à ce que l'image tienne sous la taille permise (plafond réglable {@code photoMaxBytes}),
+ * sans descendre sous le plancher ({@value #FLOOR_QUALITY}) ; une image qui ne tient pas même au plancher n'est pas
+ * rendue. Les tailles mesurées à la résolution de l'écran sont dans {@code docs/verifications/lot-t4.md} (tâche 12).
+ * Tourne sur un fil à part.
  */
 public final class JpegEncoder {
 
@@ -71,11 +71,11 @@ public final class JpegEncoder {
     }
 
     /**
-     * Encode {@code rgb} (640 x 360) à la meilleure qualité qui tient sous {@code maxBytes} ; vide si même le plancher
-     * dépasse (ou si l'encodeur échoue).
+     * Encode {@code rgb} ({@code width} x {@code height}) à la meilleure qualité qui tient sous {@code maxBytes} ; vide
+     * si même le plancher dépasse (ou si l'encodeur échoue).
      */
-    public static Optional<Encoded> encode(int[] rgb, int maxBytes) {
-        return encode(rgb, PhotoFrame.WIDTH, PhotoFrame.HEIGHT, maxBytes, JpegEncoder::imageIo);
+    public static Optional<Encoded> encode(int[] rgb, int width, int height, int maxBytes) {
+        return encode(rgb, width, height, maxBytes, JpegEncoder::imageIo);
     }
 
     public static Optional<Encoded> encode(int[] rgb, int width, int height, int maxBytes, Writer writer) {

@@ -21,8 +21,6 @@ public final class PhotoRules {
      */
     public static final int CHUNK_BYTES = 30_000;
 
-    public static final int MAX_WIDTH = 640;
-    public static final int MAX_HEIGHT = 360;
 
     /** Une photo toute neuve n'est jamais balayée : le temps de la ranger dans une galerie ou un message. */
     public static final long SWEEP_GRACE_MILLIS = 5L * 60_000L;
@@ -39,17 +37,17 @@ public final class PhotoRules {
         TOO_BIG,
         /** Les marqueurs de début (FF D8) ou de fin (FF D9) manquent : pas un JPEG, ou un fichier tronqué. */
         NOT_JPEG,
-        /** Largeur ou hauteur nulle, ou au-delà de {@value #MAX_WIDTH} x {@value #MAX_HEIGHT}. */
+        /** Largeur ou hauteur nulle, ou au-delà des plafonds réglables (lus dans l'en-tête, jamais crus sur parole). */
         BAD_SIZE,
         /** L'en-tête ne se lit pas (pas de cadre de taille avant les données, segment qui dépasse). */
         UNREADABLE
     }
 
     /**
-     * Juge un JPEG sans le décoder : taille, marqueurs de début et de fin, dimensions lues dans l'en-tête. Ne lève
-     * jamais, quel que soit le contenu.
+     * Juge un JPEG sans le décoder : taille ({@code maxBytes}), marqueurs de début et de fin, dimensions lues dans
+     * l'en-tête (au plus {@code maxWidth} x {@code maxHeight}). Ne lève jamais, quel que soit le contenu.
      */
-    public static Check check(byte[] jpeg, int maxBytes) {
+    public static Check check(byte[] jpeg, int maxBytes, int maxWidth, int maxHeight) {
         if (jpeg == null || jpeg.length == 0) {
             return Check.EMPTY;
         }
@@ -65,7 +63,7 @@ public final class PhotoRules {
         if (size == null) {
             return Check.UNREADABLE;
         }
-        if (size[0] <= 0 || size[1] <= 0 || size[0] > MAX_WIDTH || size[1] > MAX_HEIGHT) {
+        if (size[0] <= 0 || size[1] <= 0 || size[0] > maxWidth || size[1] > maxHeight) {
             return Check.BAD_SIZE;
         }
         return Check.OK;

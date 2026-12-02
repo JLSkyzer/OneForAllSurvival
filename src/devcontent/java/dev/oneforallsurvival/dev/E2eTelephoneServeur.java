@@ -271,7 +271,7 @@ public final class E2eTelephoneServeur {
     private static LiteralArgumentBuilder<CommandSourceStack> noeudPhoto() {
         return Commands.literal("photo")
                 .then(cmd("envoyer", E2eTelephoneServeur::photoEnvoyer, mot("nom"), entier("upload", 1, 1000), entier("graine", 0, 100_000),
-                        entier("taille", 0, 65_536), booleen("selfie")))
+                        entier("taille", 0, 1_048_576), booleen("selfie")))
                 .then(cmd("issue", E2eTelephoneServeur::photoIssue, mot("nom"), entier("upload", 1, 1000)))
                 .then(cmd("relu", E2eTelephoneServeur::photoRelu, photoArg(), mot("sha"), booleen("neuf")))
                 .then(cmd("hors", E2eTelephoneServeur::photoHors, mot("nom")))
@@ -1447,7 +1447,7 @@ public final class E2eTelephoneServeur {
         UUID auteur = uuidDe(serveur, nom);
         int n = moteur(serveur).index().countBy(auteur);
         PhotoStore.Limits l = PhotoStore.limits();
-        PhotoStore.overrideForTests(null, new PhotoStore.Limits(l.maxBytes(), n, l.serverMax(), 1000));
+        PhotoStore.overrideForTests(null, new PhotoStore.Limits(l.maxBytes(), l.maxWidth(), l.maxHeight(), n, l.serverMax(), 1000));
         PhotoStore.Engine m = moteur(serveur);
         return dire(ctx, "PHOTO_QUOTA actif=true plafond=" + m.limits().perPlayer() + " quota=" + m.index().countBy(auteur)
                 + " fichiers=" + m.files().present().size());

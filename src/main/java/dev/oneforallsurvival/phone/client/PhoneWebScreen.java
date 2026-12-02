@@ -254,10 +254,29 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         }
     }
 
+    /** Les images déjà réduites pour la page (une par photo ; les 32 dernières lues). */
+    private final java.util.Map<UUID, byte[]> pageImages = new java.util.LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(java.util.Map.Entry<UUID, byte[]> eldest) {
+            return size() > 32;
+        }
+    };
+
     private void pushImage(UUID photo) {
         byte[] image = PhotoClient.image(photo);
         if (image != null) {
-            MediaBridgeMessages.image(photo, image).ifPresentOrElse(this::push,
+            byte[] forPage = pageImages.get(photo);
+            if (forPage == null) {
+                forPage = PageImage.forPage(image).orElse(null);
+                if (forPage != null) {
+                    pageImages.put(photo, forPage);
+                }
+            }
+            if (forPage == null) {
+                push(MediaBridgeMessages.missing(photo));
+                return;
+            }
+            MediaBridgeMessages.image(photo, forPage).ifPresentOrElse(this::push,
                     () -> push(MediaBridgeMessages.missing(photo)));
         }
     }

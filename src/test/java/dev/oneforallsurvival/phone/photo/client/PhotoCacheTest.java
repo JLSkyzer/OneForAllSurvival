@@ -92,14 +92,15 @@ class PhotoCacheTest {
     }
 
     @Test
-    void laBorneDuJeuEstDeSeizeMioEtTientDesMilliersDePhotosMaximales() {
+    void laBorneDuJeuEstDeSoixanteQuatreMioEtTientSoixanteQuatrePhotosDUnMio() {
         PhotoCache cache = new PhotoCache();
-        assertEquals(16L * 1024 * 1024, PhotoCache.DEFAULT_MAX_BYTES);
-        for (int i = 0; i < 400; i++) {
-            cache.put(UUID.randomUUID(), image(65_536, i));
+        assertEquals(64L * 1024 * 1024, PhotoCache.DEFAULT_MAX_BYTES);
+        // Tâche 12 : une photo à la résolution de l'écran pèse jusqu'à photoMaxBytes (1 Mio par défaut).
+        for (int i = 0; i < 100; i++) {
+            cache.put(UUID.randomUUID(), image(1_048_576, i));
         }
         assertTrue(cache.bytes() <= PhotoCache.DEFAULT_MAX_BYTES);
-        assertEquals(256, cache.size(), "256 photos de 64 Kio tiennent dans 16 Mio");
+        assertEquals(64, cache.size(), "64 photos de 1 Mio tiennent dans 64 Mio");
     }
 
     @Test

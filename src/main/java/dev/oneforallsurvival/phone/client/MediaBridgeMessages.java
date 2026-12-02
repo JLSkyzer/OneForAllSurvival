@@ -29,8 +29,8 @@ public final class MediaBridgeMessages {
 
     /** Vignettes demandées d'un coup au plus (les cellules qu'on voit). */
     public static final int MAX_WANTED = 24;
-    /** L'image la plus lourde que la page reçoit : 64 Kio de JPEG et la marge d'un réglage serveur plus large. */
-    public static final int MAX_IMAGE_BYTES = 96 * 1024;
+    /** L'image la plus lourde que la page reçoit : 1 Mio de JPEG (déjà réduite à 1 280 pixels par {@link PageImage}). */
+    public static final int MAX_IMAGE_BYTES = 1_048_576;
 
     /** Un geste relu. */
     public sealed interface Gesture {

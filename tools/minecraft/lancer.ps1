@@ -11,7 +11,7 @@ $projet = 'OneForAllSurvival'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
 function Read-Lignes($chemin) { if (Test-Path $chemin) { @([IO.File]::ReadAllLines($chemin) | Where-Object { $_.Trim() }) } else { @() } }
-function Test-Libre { (Read-Lignes $verrou).Count -eq 0 -and ((Read-Lignes $file).Count -eq 0 -or (Read-Lignes $file)[0].StartsWith($projet)) }
+function Test-Libre { (Read-Lignes $verrou).Count -eq 0 -and ((Read-Lignes $file).Count -eq 0 -or @(Read-Lignes $file)[0].StartsWith($projet)) }
 
 if (-not (Test-Libre) -and -not (Read-Lignes $file | Where-Object { $_.StartsWith($projet) })) {
     [IO.File]::AppendAllText($file, "$projet - $Libelle - $(Get-Date -Format HH:mm)`r`n", $utf8)

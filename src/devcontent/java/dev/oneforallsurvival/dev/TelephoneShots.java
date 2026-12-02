@@ -1089,6 +1089,10 @@ public final class TelephoneShots {
     /** Les photos du joueur au serveur, de la plus récente à la plus ancienne (relevées après chaque prise). */
     private static final List<java.util.UUID> PHOTOS_DU_JOUEUR = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static int photosAvant;
+    private static int photosTaillesAvant;
+    private static long photosTaillesDernier;
+    private static final int[][] TAILLES = {{640, 360}, {1280, 720}, {1920, 1080}, {2560, 1080}};
+    private static final List<java.util.UUID> TAILLES_IDS = new java.util.concurrent.CopyOnWriteArrayList<>();
 
     /** Un clic du jeu sur une liaison (comme la souris : le jeu le traite au prochain tic, évènement de Forge compris). */
     private static void clicDeLiaison(net.minecraft.client.KeyMapping liaison) {
@@ -1127,7 +1131,8 @@ public final class TelephoneShots {
             try {
                 Path fichier = moteur.files().directory().resolve(e.id() + ".jpg");
                 byte[] octets = Files.readAllBytes(fichier);
-                var verdict = dev.oneforallsurvival.phone.photo.PhotoRules.check(octets, 65_536);
+                var verdict = dev.oneforallsurvival.phone.photo.PhotoRules.check(octets, PhoneConfig.photoMaxBytes(),
+                        PhoneConfig.photoMaxWidth(), PhoneConfig.photoMaxHeight());
                 java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(octets));
                 Files.write(mc.gameDirectory.toPath().resolve(DOSSIER).resolve(nom + ".jpg"), octets);
                 LU.put(nom, verdict + "|" + img.getWidth() + "x" + img.getHeight() + "|" + octets.length + "|"
@@ -1141,11 +1146,35 @@ public final class TelephoneShots {
                 return false;
             }
             journal("prise « " + nom + " » au serveur : " + v + " (verdict | dimensions | octets | selfie)");
-            if (!v.equals("OK|640x360|" + v.split("\\|")[2] + "|" + selfie) || Integer.parseInt(v.split("\\|")[2]) > 65_536) {
+            // Tâche 12 : la photo a la taille de la fenêtre de jeu (sous les plafonds réglables), sans recadrage.
+            var taille = dev.oneforallsurvival.phone.client.camera.PhotoFrame.fit(mc.getWindow().getWidth(),
+                    mc.getWindow().getHeight(), PhoneConfig.photoMaxWidth(), PhoneConfig.photoMaxHeight());
+            if (!v.equals("OK|" + taille.width() + "x" + taille.height() + "|" + v.split("\\|")[2] + "|" + selfie)
+                    || Integer.parseInt(v.split("\\|")[2]) > PhoneConfig.photoMaxBytes()) {
                 echec(nom, "prise inattendue : " + v);
             }
             return true;
         }, 6, null);
+    }
+
+    /**
+     * La taille que la page reçoit d'une photo {@code l} x {@code h} : l'original s'il tient dans 1280 pixels, sinon une copie
+     * réduite aux mêmes proportions (voir {@code PageImage}, qui évite à Chromium de décoder un bitmap de 4K).
+     */
+    private static String tailleCotePage(int l, int h) {
+        if (Math.max(l, h) <= dev.oneforallsurvival.phone.client.PageImage.MAX_SIDE) {
+            return l + "x" + h;
+        }
+        var t = dev.oneforallsurvival.phone.client.camera.PhotoFrame.fit(l, h, dev.oneforallsurvival.phone.client.PageImage.MAX_SIDE,
+                dev.oneforallsurvival.phone.client.PageImage.MAX_SIDE);
+        return t.width() + "x" + t.height();
+    }
+
+    /** « LxH » répété {@code n} fois, séparé par des virgules : la taille attendue des photos prises (fenêtre sous les plafonds). */
+    private static String tailleDesPrises(Minecraft mc, int n) {
+        var t = dev.oneforallsurvival.phone.client.camera.PhotoFrame.fit(mc.getWindow().getWidth(),
+                mc.getWindow().getHeight(), PhoneConfig.photoMaxWidth(), PhoneConfig.photoMaxHeight());
+        return String.join(",", java.util.Collections.nCopies(n, t.width() + "x" + t.height()));
     }
 
     /** Une photo prise par le vrai chemin : clic d'attaque, évènement annulé, capture, envoi, issue du serveur. */
@@ -1282,7 +1311,7 @@ public final class TelephoneShots {
                 }
                 journal("galerie de la page : " + r);
                 if (r.get("selfies").getAsInt() != 1 || !"3 photos".equals(r.get("compte").getAsString())
-                        || !r.get("tailles").getAsString().equals("640x360,640x360,640x360")) {
+                        || !r.get("tailles").getAsString().equals(tailleDesPrises(mc, 3))) {
                     echec("photos-grille-relue", "galerie inattendue : " + r);
                 }
                 return true;
@@ -1296,7 +1325,7 @@ public final class TelephoneShots {
                     return false;
                 }
                 journal("visionneuse de la page : " + r);
-                if (r.get("src").getAsInt() != 1 || r.get("nw").getAsInt() != 640) {
+                if (r.get("src").getAsInt() != 1 || r.get("nw").getAsInt() != Integer.parseInt(tailleDesPrises(mc, 1).split("x")[0])) {
                     echec("photos-visionneuse-relue", "image absente de la visionneuse : " + r);
                 }
                 return true;
@@ -1355,6 +1384,110 @@ public final class TelephoneShots {
         }, () -> mc.screen instanceof dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen v && v.shows()
                 && attendu(1.5), 12, "ph11-visionneuse-equipe");
         pas("photos-voir-fermer", () -> mc.screen.onClose(), () -> mc.screen == null, 4, null);
+
+        // Tâche 12 : l'affichage à quatre tailles de photo (640 x 360, 1280 x 720, 1920 x 1080, 2560 x 1080 ultra-large),
+        // déposées dans la galerie ; relues dans le viseur de l'équipe, puis dans la page ou le repli.
+        // Une photo à la fois, une par seconde et demie : la limite de six photos par minute du serveur compte aussi les
+        // photos prises plus haut ; un dépôt refusé (null) est simplement redemandé jusqu'à ce que la minute glisse.
+        pas("photos-tailles-depot", () -> {
+            photosTaillesAvant = compterPhotos(mc);
+            TAILLES_IDS.clear();
+            photosTaillesDernier = 0L;
+        }, () -> {
+            long maintenant = System.nanoTime();
+            if (TAILLES_IDS.size() < TAILLES.length && maintenant - photosTaillesDernier > 1_500_000_000L) {
+                photosTaillesDernier = maintenant;
+                final int[] t = TAILLES[TAILLES_IDS.size()];
+                serveur(mc, (srv, sp) -> {
+                    java.util.UUID id = deposerDesOctets(sp, PhotoStockageGameTests.imageDeTaille(t[0], t[1], t[0]));
+                    if (id != null) {
+                        TAILLES_IDS.add(id);
+                    }
+                });
+            }
+            return TAILLES_IDS.size() == TAILLES.length && compterPhotos(mc) >= photosTaillesAvant + TAILLES.length;
+        }, 80, null);
+        for (int i = 0; i < TAILLES.length; i++) {
+            final int rang = i;
+            String nom = TAILLES[i][0] + "x" + TAILLES[i][1];
+            pas("photos-tailles-equipe-" + nom, () -> mc.player.connection.sendCommand("phone photos voir "
+                    + TAILLES_IDS.get(rang)),
+                    () -> mc.screen instanceof dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen v && v.shows()
+                            && attendu(1.5), 12, "ph12-equipe-" + nom);
+            pas("photos-tailles-equipe-fermer-" + nom, () -> mc.screen.onClose(), () -> mc.screen == null, 4, null);
+        }
+        ouvrir(mc, "photos-tailles-ouverture", Lock.LOCKED, null);
+        pas("photos-tailles-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, "app-photos") && attendu(0.9), 15, null);
+        pas("photos-tailles-appli", () -> stable(mc, "app-photos"), () -> {
+            releveDemande = false;
+            cliquer(mc, "app-photos");
+        }, () -> {
+            if (web) {
+                JsonObject r = demander(mc, "{cellules:document.querySelectorAll('.ph-cell img[src]').length,total:"
+                        + "document.querySelectorAll('.ph-cell').length}");
+                boolean pret = r != null && r.get("total").getAsInt() >= 4
+                        && r.get("cellules").getAsInt() == r.get("total").getAsInt();
+                if (r != null && !pret) {
+                    releveDemande = false;
+                }
+                return pret && attendu(1.5);
+            }
+            return cible(mc, "photo-next") && PhotoClient.gallery().size() >= 4
+                    && PhotoClient.image(PhotoClient.gallery().get(0).id()) != null && attendu(1.5);
+        }, 15, "ph13-tailles-galerie");
+        if (web) {
+            pas("photos-tailles-relues", () -> releveDemande = false, () -> {
+                JsonObject r = demander(mc, "{tailles:Array.prototype.map.call(document.querySelectorAll('.ph-cell img'),"
+                        + "function(i){return i.naturalWidth+'x'+i.naturalHeight;}).join(',')}");
+                if (r == null) {
+                    return false;
+                }
+                journal("tailles de la galerie de la page : " + r);
+                String t = r.get("tailles").getAsString();
+                if (!t.startsWith(tailleCotePage(2560, 1080) + "," + tailleCotePage(1920, 1080) + "," + tailleCotePage(1280, 720) + ","
+                        + tailleCotePage(640, 360))) {
+                    echec("photos-tailles-relues", "tailles inattendues : " + t);
+                }
+                return true;
+            }, 5, null);
+            for (int i = 0; i < 4; i++) {
+                final int rang = i;
+                String nom = TAILLES[TAILLES.length - 1 - i][0] + "x" + TAILLES[TAILLES.length - 1 - i][1];
+                pas("photos-tailles-vignette-" + nom, () -> stable(mc, "ph-cell-" + rang),
+                        () -> cliquer(mc, "ph-cell-" + rang), () -> cible(mc, "pv-delete") && attendu(1.5),
+                        10, "ph14-visionneuse-" + nom);
+                pas("photos-tailles-visionneuse-relue-" + nom, () -> releveDemande = false, () -> {
+                    JsonObject r = demander(mc, "{nw:document.getElementById('pv-img').naturalWidth,nh:"
+                            + "document.getElementById('pv-img').naturalHeight,boite:(function(){var i=document."
+                            + "getElementById('pv-img').getBoundingClientRect(),s=document.querySelector('.pv-stage')."
+                            + "getBoundingClientRect();return i.left>=s.left-1&&i.right<=s.right+1&&i.top>=s.top-1&&"
+                            + "i.bottom<=s.bottom+1;})()}");
+                    if (r == null) {
+                        return false;
+                    }
+                    journal("visionneuse " + nom + " : " + r);
+                    String voulue = tailleCotePage(Integer.parseInt(nom.split("x")[0]), Integer.parseInt(nom.split("x")[1]));
+                    if (!voulue.equals(r.get("nw").getAsInt() + "x" + r.get("nh").getAsInt()) || !r.get("boite").getAsBoolean()) {
+                        echec("photos-tailles-visionneuse-relue-" + nom, "image hors du cadre ou autre taille : " + r);
+                    }
+                    return true;
+                }, 5, null);
+                pas("photos-tailles-retour-" + nom, () -> stable(mc, "pv-back"), () -> cliquer(mc, "pv-back"),
+                        () -> cible(mc, "ph-cell-0") && attendu(1.2), 10, null);
+            }
+        } else {
+            for (int i = 0; i < 4; i++) {
+                String nom = TAILLES[TAILLES.length - 1 - i][0] + "x" + TAILLES[TAILLES.length - 1 - i][1];
+                if (i > 0) {
+                    pas("photos-tailles-repli-suivante-" + nom, () -> stable(mc, "photo-next"),
+                            () -> cliquer(mc, "photo-next"), () -> attendu(1.2), 6, "ph14-repli-" + nom);
+                } else {
+                    pas("photos-tailles-repli-" + nom, () -> {}, () -> attendu(0.5), 4, "ph14-repli-" + nom);
+                }
+            }
+        }
+        echap(mc, "photos-tailles-echap");
         pas("photos-souris-fin", () -> {}, () -> {
             boolean libre = !mc.mouseHandler.isMouseGrabbed();
             journal("fin : souris libre " + libre + ", caméra " + mc.options.getCameraType());
@@ -1377,12 +1510,16 @@ public final class TelephoneShots {
     /** Range une photo vraie (JPEG 640 x 360) au nom de {@code p}, citée par la galerie de son téléphone en main. */
     @Nullable
     private static java.util.UUID deposerUnePhoto(ServerPlayer p, int graine) {
+        return deposerDesOctets(p, PhotoStockageGameTests.vraieImage(graine));
+    }
+
+    @Nullable
+    private static java.util.UUID deposerDesOctets(ServerPlayer p, byte[] jpeg) {
         var phone = dev.oneforallsurvival.phone.PhoneItem.phoneId(p.getMainHandItem());
         if (phone.isEmpty()) {
             return null;
         }
-        var s = dev.oneforallsurvival.phone.photo.PhotoStore.store(p, phone.get(),
-                PhotoStockageGameTests.vraieImage(graine), false);
+        var s = dev.oneforallsurvival.phone.photo.PhotoStore.store(p, phone.get(), jpeg, false);
         if (s.outcome() != dev.oneforallsurvival.phone.photo.PhotoStore.Outcome.STORED || s.id() == null) {
             return null;
         }

@@ -85,6 +85,8 @@ public final class SondeT4 {
     private static final boolean SKIN = "skin".equals(MODE);
     private static final boolean MODELE = "modele".equals(MODE);
     private static final boolean FINISH = Boolean.getBoolean("oneforallsurvival.sondeT4.finish");
+    /** Tâche 12 : {@code -PsondeT4Fenetre=1920x1080} règle la fenêtre et mesure le JPEG de l'image entière. */
+    private static final String FENETRE = System.getProperty("oneforallsurvival.sondeT4.fenetre", "");
     private static final String MONDE = "sonde-t4-monde";
     private static final float[] QUALITES = {0.9f, 0.8f, 0.7f, 0.6f, 0.5f, 0.4f};
     private static final double GARDE_S = 600;
@@ -236,6 +238,19 @@ public final class SondeT4 {
             b.append(String.format(Locale.ROOT, " | q%.1f : %d octets (%.1f Kio, %.1f ms)", q, jpeg.length, jpeg.length / 1024.0, ms));
         }
         journal(b.toString());
+        if (!FENETRE.isEmpty()) {
+            StringBuilder c = new StringBuilder(nom + " : JPEG de l'image entière " + rvb.getWidth() + "x" + rvb.getHeight());
+            for (float q : QUALITES) {
+                long t = System.nanoTime();
+                byte[] entier = SondeT4Jpeg.encoder(rvb, q);
+                double ms = (System.nanoTime() - t) / 1e6;
+                c.append(String.format(Locale.ROOT, " | q%.1f : %d octets (%.1f Kio, %.1f ms)", q, entier.length, entier.length / 1024.0, ms));
+                if (q == 0.9f) {
+                    Files.write(dossier.resolve(nom + "-entier-q90.jpg"), entier);
+                }
+            }
+            journal(c.toString());
+        }
     }
 
     private static BufferedImage versRvb(NativeImage image) {
@@ -374,7 +389,12 @@ public final class SondeT4 {
             }
             mc.options.guiScale().set(2); // en mémoire seulement
             mc.resizeDisplay();
-        }, () -> true, 1, 5);
+            if (FENETRE.matches("[0-9]+x[0-9]+")) {
+                String[] d = FENETRE.split("x");
+                org.lwjgl.glfw.GLFW.glfwSetWindowSize(mc.getWindow().getWindow(), Integer.parseInt(d[0]), Integer.parseInt(d[1]));
+                journal("fenêtre demandée " + FENETRE);
+            }
+        }, () -> FENETRE.isEmpty() || (mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()).equals(FENETRE), 1, 15);
         etape("foret", () -> serveur.execute(() -> {
             ServerLevel monde = serveur.overworld();
             ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);

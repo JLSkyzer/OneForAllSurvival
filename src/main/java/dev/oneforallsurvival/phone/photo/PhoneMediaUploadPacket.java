@@ -31,10 +31,10 @@ import net.minecraftforge.network.NetworkEvent;
 public record PhoneMediaUploadPacket(int session, Part part, int upload, int index, int total, int bytes,
         boolean selfie, byte[] data) {
 
-    /** Borne du nombre de morceaux d'un paquet : au-dessus de ce que permet la taille maximale réglable. */
-    public static final int MAX_TOTAL = 64;
-    /** Borne de la taille annoncée : le plafond réglable de {@code photoMaxBytes}. */
-    public static final int MAX_BYTES = 1_048_576;
+    /** Borne du nombre de morceaux d'un paquet : au-dessus de ce que permet la taille maximale réglable (280). */
+    public static final int MAX_TOTAL = 300;
+    /** Borne de la taille annoncée : le plus haut plafond réglable de {@code photoMaxBytes} (8 Mio). */
+    public static final int MAX_BYTES = 8_388_608;
 
     /**
      * Les gestes : les quatre temps d'un envoi, puis ceux de la galerie (demander la liste, demander une image, retirer

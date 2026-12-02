@@ -656,8 +656,13 @@ final class E2eTelephone {
             roleDevAvant = m.getOrDefault("roleDev", "citoyen");
             maireAvant = m.getOrDefault("nom", "aucun");
             secondeMainAvant = mc.player.getOffhandItem().isEmpty();
-        }, () -> ecoule() >= 0.3, () -> "", () -> "depart " + depart.toShortString() + " ; porte " + porteAvant + " ; difficulte "
-                + difficulteAvant + ", naissances " + naissancesAvant + ", role de Dev " + roleDevAvant + ", maire " + maireAvant);
+        }, () -> ecoule() >= 1.0, () -> "", () -> {
+            // Le sac du client suit le serveur avec un peu de retard (un « /eco take » juste avant lisait encore 500 cuivres) :
+            // la valeur de départ est relue après l'attente, pas à l'instant du relevé.
+            porteAvant = valeurPortee();
+            return "depart " + depart.toShortString() + " ; porte " + porteAvant + " ; difficulte "
+                + difficulteAvant + ", naissances " + naissancesAvant + ", role de Dev " + roleDevAvant + ", maire " + maireAvant;
+        });
     }
 
     private static void allerALAire(String quand) {
@@ -869,14 +874,16 @@ final class E2eTelephone {
                     return "Photographe : sim " + e.get("sim") + ", " + e.get("operateur") + ", " + e.get("barres") + " barres";
                 });
 
-        // --- Un envoi morcelé d'une vraie image (trois morceaux de 30 000 octets), par les vrais paquets.
-        pas("Photos : Photographe envoie une vraie image de 64 000 octets, en selfie, par morceaux (vrais paquets)", () ->
-                reponse = rcon("e2etel photo envoyer " + PHOTOGRAPHE + " 1 1 64000 true"), () -> ecoule() >= 0.3, () -> "", () -> {
+        // --- Un envoi morcelé d'une image de la taille d'un écran (900 000 octets, une trentaine de morceaux), par les vrais paquets.
+        pas("Photos : Photographe envoie une image de 900 000 octets (taille d'un écran), en selfie, par morceaux (vrais paquets)", () ->
+                reponse = rcon("e2etel photo envoyer " + PHOTOGRAPHE + " 1 1 900000 true"), () -> ecoule() >= 0.3, () -> "", () -> {
                     Map<String, String> r = lire(reponse);
-                    if (num(r, "morceaux") != 3 || num(r, "octets") < 60_000) {
+                    long octets = num(r, "octets");
+                    if (octets < 890_000 || octets > 910_000 || num(r, "morceaux") != (octets + 29_999) / 30_000) {
                         throw new IllegalStateException(sans(reponse));
                     }
                     VU.put("t4Sha1", r.get("sha"));
+                    VU.put("t4Morceaux", r.get("morceaux"));
                     return sans(reponse);
                 });
         pasD(15, "Photos : l'issue arrive quand l'écriture est publiée : STORED, entrée d'index à son nom et au téléphone de sa session, galerie à jour",
@@ -945,7 +952,7 @@ final class E2eTelephone {
                             "[in:" + VU.get("t4P1") + ":SENT:false]");
                     return "partagée : " + sans(reponse);
                 });
-        pas("Photos : Fondatrice (autre opérateur) demande l'image : trois morceaux, octets identiques ; Voisin et une photo inconnue : la même réponse",
+        pas("Photos : Fondatrice (autre opérateur) demande l'image : tous les morceaux, octets identiques ; Voisin et une photo inconnue : la même réponse",
                 () -> {
                     VU.put("t4Inconnue", java.util.UUID.randomUUID().toString());
                     rcon("e2etel photo fetch " + FONDATRICE + " " + VU.get("t4P1"));
@@ -953,7 +960,7 @@ final class E2eTelephone {
                     rcon("e2etel photo fetch " + VOISIN + " " + VU.get("t4Inconnue"));
                 }, () -> ecoule() >= 1.0, () -> "", () -> {
                     sonde("e2etel photo fetch-bilan " + FONDATRICE + " " + VU.get("t4P1") + " " + VU.get("t4Sha1"));
-                    attendu(reponse, "morceaux", "3", "complet", "true", "identique", "true", "manquants", "0");
+                    attendu(reponse, "morceaux", VU.get("t4Morceaux"), "complet", "true", "identique", "true", "manquants", "0");
                     String lue = sans(reponse);
                     String tiers = sans(rcon("e2etel photo fetch-bilan " + VOISIN + " " + VU.get("t4P1") + " " + VU.get("t4Sha1")));
                     String inconnue = sans(rcon("e2etel photo fetch-bilan " + VOISIN + " " + VU.get("t4Inconnue") + " " + VU.get("t4Sha1")));

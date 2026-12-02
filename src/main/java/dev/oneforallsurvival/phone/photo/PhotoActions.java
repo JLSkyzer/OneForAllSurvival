@@ -46,6 +46,8 @@ public final class PhotoActions {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
+    /** Morceaux (30 000 octets) servis au plus par joueur et par tic : 120 Ko par tic, 2,4 Mo/s au plus. */
+    public static final int CHUNKS_PER_TICK = 4;
     private static final PhotoUploads UPLOADS = new PhotoUploads(() -> PhotoStore.limits().maxBytes());
     private static final PhotoServing SERVING = new PhotoServing();
     private static boolean installed;
@@ -318,7 +320,7 @@ public final class PhotoActions {
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * Un morceau d'image par joueur et par tic ; les envois restés sans morceau depuis 30 s sont jetés, et leur joueur
+     * Au plus {@link #CHUNKS_PER_TICK} morceaux d'image par joueur et par tic ; les envois restés sans morceau depuis 30 s sont jetés, et leur joueur
      * prévenu.
      */
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -332,9 +334,16 @@ public final class PhotoActions {
                 SERVING.drop(who);
                 continue;
             }
-            SERVING.next(who).ifPresent(step -> send(player, step.missing()
-                    ? PhoneMediaStatePacket.missing(step.photo())
-                    : PhoneMediaStatePacket.part(step.photo(), step.index(), step.total(), step.data())));
+            for (int i = 0; i < CHUNKS_PER_TICK; i++) {
+                var next = SERVING.next(who);
+                if (next.isEmpty()) {
+                    break;
+                }
+                var st = next.get();
+                send(player, st.missing()
+                        ? PhoneMediaStatePacket.missing(st.photo())
+                        : PhoneMediaStatePacket.part(st.photo(), st.index(), st.total(), st.data()));
+            }
         }
         if (UPLOADS.inProgress() == 0) {
             return;

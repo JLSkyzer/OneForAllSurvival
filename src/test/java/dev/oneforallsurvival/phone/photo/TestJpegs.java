@@ -14,15 +14,18 @@ final class TestJpegs {
         out.write(0xD8);
         // Commentaire (COM) : permet de fixer la taille totale.
         int comment = Math.max(0, padding);
-        if (comment > 0) {
-            int len = Math.min(comment, 65_533) + 2;
+        while (comment > 0) {
+            // Un segment porte au plus 65 533 octets de données : au-delà, plusieurs segments.
+            int data = Math.min(comment, 65_533);
+            int len = data + 2;
             out.write(0xFF);
             out.write(0xFE);
             out.write(len >> 8);
             out.write(len & 0xFF);
-            for (int i = 0; i < len - 2; i++) {
+            for (int i = 0; i < data; i++) {
                 out.write(0x20);
             }
+            comment -= data + 4; // les 4 octets d'en-tête du segment comptent dans la taille voulue
         }
         // SOF0 : longueur 11, précision 8, hauteur, largeur, 1 composante (3 octets).
         out.write(0xFF);

@@ -43,7 +43,9 @@ public final class PhoneConfig {
     private static final int DEFAULT_EMERGENCY_COOLDOWN_SECONDS = 60;
     private static final int DEFAULT_SPEAKER_HEAR_BLOCKS = 8;
     private static final int DEFAULT_SPEAKER_CAPTURE_BLOCKS = 16;
-    private static final int DEFAULT_PHOTO_MAX_BYTES = 65_536;
+    private static final int DEFAULT_PHOTO_MAX_BYTES = 1_048_576;
+    private static final int DEFAULT_PHOTO_MAX_WIDTH = 3_840;
+    private static final int DEFAULT_PHOTO_MAX_HEIGHT = 2_160;
     private static final int DEFAULT_PHOTOS_PER_PLAYER = 60;
     private static final int DEFAULT_PHOTOS_SERVER_MAX = 3_000;
     private static final int DEFAULT_PHOTOS_PER_MINUTE = 6;
@@ -83,6 +85,8 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue SPEAKER_HEAR_BLOCKS;
     private static final ForgeConfigSpec.IntValue SPEAKER_CAPTURE_BLOCKS;
     private static final ForgeConfigSpec.IntValue PHOTO_MAX_BYTES;
+    private static final ForgeConfigSpec.IntValue PHOTO_MAX_WIDTH;
+    private static final ForgeConfigSpec.IntValue PHOTO_MAX_HEIGHT;
     private static final ForgeConfigSpec.IntValue PHOTOS_PER_PLAYER;
     private static final ForgeConfigSpec.IntValue PHOTOS_SERVER_MAX;
     private static final ForgeConfigSpec.IntValue PHOTOS_PER_MINUTE;
@@ -185,8 +189,18 @@ public final class PhoneConfig {
                 .comment("Haut-parleur : distance (blocs) jusqu'à laquelle le téléphone capte les voix autour de lui.")
                 .defineInRange("speakerCaptureBlocks", DEFAULT_SPEAKER_CAPTURE_BLOCKS, 1, 64);
         PHOTO_MAX_BYTES = builder
-                .comment("Taille maximale d'une photo du téléphone (octets de JPEG) ; au-delà, le serveur la refuse.")
-                .defineInRange("photoMaxBytes", DEFAULT_PHOTO_MAX_BYTES, 4_096, 1_048_576);
+                .comment("Taille maximale d'une photo du téléphone (octets de JPEG) ; au-delà, le serveur la refuse. Le"
+                        + " client baisse la qualité du JPEG jusqu'à tenir dessous. Pire cas sur le disque :"
+                        + " photosServerMax x photoMaxBytes.")
+                .defineInRange("photoMaxBytes", DEFAULT_PHOTO_MAX_BYTES, 4_096, 8_388_608);
+        PHOTO_MAX_WIDTH = builder
+                .comment("Largeur maximale d'une photo (pixels). Une photo prend la résolution de l'écran du joueur ; un"
+                        + " écran plus large est réduit proportionnellement avant l'encodage, et le serveur refuse"
+                        + " toute photo dont l'en-tête dépasse.")
+                .defineInRange("photoMaxWidth", DEFAULT_PHOTO_MAX_WIDTH, 64, 8_192);
+        PHOTO_MAX_HEIGHT = builder
+                .comment("Hauteur maximale d'une photo (pixels), mêmes règles que photoMaxWidth.")
+                .defineInRange("photoMaxHeight", DEFAULT_PHOTO_MAX_HEIGHT, 64, 8_192);
         PHOTOS_PER_PLAYER = builder
                 .comment("Photos qu'un joueur peut garder sur le serveur ; au-delà, « Mémoire pleine ».")
                 .defineInRange("photosPerPlayer", DEFAULT_PHOTOS_PER_PLAYER, 1, 10_000);
@@ -493,6 +507,22 @@ public final class PhoneConfig {
             return PHOTO_MAX_BYTES.get();
         } catch (IllegalStateException e) {
             return DEFAULT_PHOTO_MAX_BYTES;
+        }
+    }
+
+    public static int photoMaxWidth() {
+        try {
+            return PHOTO_MAX_WIDTH.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTO_MAX_WIDTH;
+        }
+    }
+
+    public static int photoMaxHeight() {
+        try {
+            return PHOTO_MAX_HEIGHT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PHOTO_MAX_HEIGHT;
         }
     }
 

@@ -14,8 +14,9 @@ import org.apache.logging.log4j.Logger;
 /**
  * La capture d'une photo (lot T4, tâche 5). Au stade {@code AFTER_LEVEL} de l'image qui suit la demande (le monde est
  * rendu, ni la main ni l'interface ne le sont encore : tâche 0, F2), le tampon principal est lu : c'est la seule chose
- * qui reste sur le fil de rendu (4 à 7 ms mesurés). Le recadrage 16:9, la réduction à 640 x 360 et l'encodage JPEG
- * (qualité 0,9 descendant jusqu'à 0,4 pour tenir sous 64 Kio) se font sur un fil à part ; le résultat revient au fil
+ * qui reste sur le fil de rendu (4 à 7 ms mesurés). La réduction (seulement si l'écran dépasse les plafonds {@code photoMaxWidth} x
+ * {@code photoMaxHeight}) et l'encodage JPEG (qualité 0,9 descendant jusqu'à 0,4 pour tenir sous {@code photoMaxBytes})
+ * se font sur un fil à part ; le résultat revient au fil
  * principal du client par {@link Minecraft#execute}. Rien n'est écrit sur le disque du client, rien n'est journalisé de
  * l'image (tailles seulement). Une demande qui n'a pas son stade au bout de {@value #TIMEOUT_MILLIS} ms échoue.
  *
@@ -26,7 +27,7 @@ public final class PhotoCapture {
     private static final Logger LOG = LogManager.getLogger("oneforallsurvival-camera");
     static final long TIMEOUT_MILLIS = 3000L;
 
-    private record Pending(Consumer<Optional<byte[]>> done, int maxBytes, long since) {}
+    private record Pending(Consumer<Optional<byte[]>> done, int maxBytes, int maxWidth, int maxHeight, long since) {}
 
     private static volatile Pending pending;
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(task -> {
@@ -41,8 +42,8 @@ public final class PhotoCapture {
      * Demande une photo : l'image qui suit est lue au stade {@code AFTER_LEVEL}. {@code done} reçoit le JPEG (vide si la
      * lecture, la réduction ou l'encodage échoue, ou si l'image ne tient pas sous {@code maxBytes}) sur le fil principal.
      */
-    public static void request(int maxBytes, Consumer<Optional<byte[]>> done) {
-        pending = new Pending(done, maxBytes, System.currentTimeMillis());
+    public static void request(int maxBytes, int maxWidth, int maxHeight, Consumer<Optional<byte[]>> done) {
+        pending = new Pending(done, maxBytes, maxWidth, maxHeight, System.currentTimeMillis());
     }
 
     /** Une demande est-elle en attente de son stade ? */
@@ -90,12 +91,13 @@ public final class PhotoCapture {
             Optional<byte[]> jpeg = Optional.empty();
             long t1 = System.nanoTime();
             try {
-                int[] rgb = PhotoFrame.reduce(new NativePixels(image));
+                PhotoFrame.Size size = PhotoFrame.fit(image.getWidth(), image.getHeight(), p.maxWidth(), p.maxHeight());
+                int[] rgb = PhotoFrame.reduce(new NativePixels(image), size);
                 if (rgb != null) {
-                    Optional<JpegEncoder.Encoded> encoded = JpegEncoder.encode(rgb, p.maxBytes());
+                    Optional<JpegEncoder.Encoded> encoded = JpegEncoder.encode(rgb, size.width(), size.height(), p.maxBytes());
                     jpeg = encoded.map(JpegEncoder.Encoded::jpeg);
-                    LOG.info("[appareil-photo] tampon {}x{} lu en {} ms ; réduit et encodé en {} ms : {}",
-                            image.getWidth(), image.getHeight(), String.format(java.util.Locale.ROOT, "%.1f", readMs),
+                    LOG.info("[appareil-photo] tampon {}x{} lu en {} ms ; photo {}x{}, encodée en {} ms : {}",
+                            image.getWidth(), image.getHeight(), String.format(java.util.Locale.ROOT, "%.1f", readMs), size.width(), size.height(),
                             String.format(java.util.Locale.ROOT, "%.1f", (System.nanoTime() - t1) / 1e6),
                             encoded.map(JpegEncoder.Encoded::toString).orElse("trop lourde, abandonnée"));
                 }

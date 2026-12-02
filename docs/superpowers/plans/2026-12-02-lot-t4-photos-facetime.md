@@ -89,6 +89,7 @@ Pris en autonomie, réponse recommandée appliquée ; chaque point est repris en
   joueur visible, le temps d'une image.
 - **Prendre une photo ne demande pas de réseau** (elle se range dans le téléphone) ; la **partager** en demande (c'est un
   message). Batterie vide : pas d'appareil photo.
+- **Révisé le 02/12/2026 (tâche 12, décision de Killian)** : les photos ont la taille de la fenêtre de jeu du joueur, sans recadrage, plafonds réglables 3 840 × 2 160 et 1 Mio ; les chiffres 640 × 360, 64 Kio et 190 Mio de cette section et des preuves F5 et F6 sont ceux d'avant cette décision (voir `docs/verifications/lot-t4.md`, tâche 12). Protocole inchangé (15), quotas en nombre inchangés.
 - **Format** : 640 × 360 (recadrage 16:9 au centre), JPEG, **64 Kio au plus** (qualité baissée jusqu'à tenir) ; chiffres
   à confirmer par la tâche 0.
 - **Quota** : 60 photos gardées par auteur, 3 000 sur le serveur (≈ 190 Mio au pire), 6 photos par minute et par joueur ;

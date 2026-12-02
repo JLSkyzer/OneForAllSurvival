@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.phone.photo.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.oneforallsurvival.phone.client.camera.PhotoFrame;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -18,6 +20,9 @@ import net.minecraft.resources.ResourceLocation;
  * seulement.
  */
 public final class PhotoTexture implements AutoCloseable {
+
+    /** Le côté le plus long de la texture. */
+    static final int MAX_SIDE = 2048;
 
     private final ResourceLocation id;
     private final int width;
@@ -38,18 +43,41 @@ public final class PhotoTexture implements AutoCloseable {
         } catch (IOException | RuntimeException e) {
             return Optional.empty();
         }
-        if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0 || image.getWidth() > 1024
-                || image.getHeight() > 1024) {
+        if (image == null || image.getWidth() <= 0 || image.getHeight() <= 0) {
             return Optional.empty();
         }
-        int w = image.getWidth();
-        int h = image.getHeight();
+        // Tâche 12 : une photo a la résolution de l'écran de son auteur (jusqu'à 3 840 x 2 160). La texture ne dépasse
+        // pas MAX_SIDE (et la taille permise par le pilote) : au-delà, réduction proportionnelle par moyenne de zone.
+        int cap = Math.min(MAX_SIDE, Math.max(64, RenderSystem.maxSupportedTextureSize()));
+        PhotoFrame.Size size = PhotoFrame.fit(image.getWidth(), image.getHeight(), cap, cap);
+        final BufferedImage source = image;
+        int[] rgb = PhotoFrame.reduce(new PhotoFrame.Pixels() {
+            @Override
+            public int width() {
+                return source.getWidth();
+            }
+
+            @Override
+            public int height() {
+                return source.getHeight();
+            }
+
+            @Override
+            public int rgb(int x, int y) {
+                return source.getRGB(x, y) & 0xFFFFFF;
+            }
+        }, size);
+        if (rgb == null) {
+            return Optional.empty();
+        }
+        int w = size.width();
+        int h = size.height();
         NativeImage pixels = new NativeImage(NativeImage.Format.RGBA, w, h, false);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
-                int argb = image.getRGB(x, y);
+                int p = rgb[y * w + x];
                 // NativeImage range les pixels en ABGR.
-                pixels.setPixelRGBA(x, y, 0xFF000000 | ((argb & 0xFF) << 16) | (argb & 0xFF00) | ((argb >> 16) & 0xFF));
+                pixels.setPixelRGBA(x, y, 0xFF000000 | ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF));
             }
         }
         DynamicTexture texture = new DynamicTexture(pixels);

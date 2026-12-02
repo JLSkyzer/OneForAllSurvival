@@ -427,3 +427,106 @@ Trois articles du chapitre Téléphone : « Prendre une photo », « Photos et p
 
 ### Non prouvé (dit au wiki et à Killian)
 Capture avec Embeddium, Oculus et shaders ; deux vrais joueurs, la vraie voix, la skin signée d'un vrai joueur ; repli aux plus petites fenêtres ; `shoot_wiki` (Edge) ; `--essai-interactif` ; relecture indépendante du wiki par un autre agent (obligatoire avant de pousser : **le commit du wiki n'est pas poussé**).
+
+## Tâche 12 : photos à la taille de l'écran du joueur (02/12/2026)
+
+**Décision de Killian (02/12/2026)** : une photo a la résolution de la fenêtre de jeu du joueur, plus 640 x 360 ni 64 Kio. Tout le
+reste du lot est inchangé : protocole **15**, quotas en nombre (60 photos par joueur, 3 000 par serveur, 6 par minute), FaceTime.
+
+### Ce qui a changé (relu dans le code)
+
+| Sujet | Avant | Maintenant |
+|---|---|---|
+| Capture (`PhotoCapture`, `PhotoFrame`) | image rognée en 16:9 au centre, réduite à 640 x 360 | **toute la fenêtre** (framebuffer réel), **sans rognage** ; si elle dépasse `photoMaxWidth` x `photoMaxHeight`, réduction proportionnelle par moyenne de zone (`PhotoFrame.fit` puis `reduce`) |
+| Viseur (`CameraOverlay`) | cadre 16:9 et fond assombri autour | plein écran, aucun assombrissement : on voit ce qui sera pris |
+| JPEG (`JpegEncoder`) | qualité 0,9 puis plus bas jusqu'à 64 Kio | qualité 0,9 puis 0,8 ... plancher 0,4 (pas 0,1) jusqu'à `photoMaxBytes` ; au plancher encore trop lourd : pas d'envoi |
+| Plafonds (`PhoneConfig`) | octets : 65 536 ; 640 x 360 en dur (`PhotoRules.MAX_WIDTH/HEIGHT`) | **`photoMaxBytes` 1 048 576** (4 096 à 8 388 608), **`photoMaxWidth` 3 840** et **`photoMaxHeight` 2 160** (64 à 8 192) ; `PhotoRules.check(jpeg, maxBytes, maxWidth, maxHeight)` |
+| Serveur (`PhotoStore.Limits`) | 4 valeurs | 6 valeurs ; largeur et hauteur lues **dans l'en-tête JPEG** (`PhotoRules.frameSize`, aucun décodage), octets mesurés ; refus `INVALID` au-delà |
+| Paquets (`PhoneMediaUploadPacket`) | total de morceaux et octets bornés pour 64 Kio | `MAX_TOTAL` 300 morceaux, `MAX_BYTES` 8 388 608 : couvrent le plus haut `photoMaxBytes` réglable |
+| Service des morceaux (`PhotoActions`) | 1 morceau par joueur et par tic | `CHUNKS_PER_TICK` = **4** (120 Ko par tic, 2,4 Mo/s au plus par joueur) : une photo de 1 Mio part en une dizaine de tics au lieu d'une trentaine |
+| Cache client (`PhotoCache`) | 16 Mio | 64 Mio (en octets) |
+| Texture du repli (`PhotoTexture`) | refusait plus de 1 024 pixels | réduite à 2 048 pixels (ou au maximum GL si plus petit), jamais refusée ; **trouvé par la tâche** : sans cela une photo d'écran n'aurait pas été affichable |
+| Page (`PageImage`, `PhoneWebScreen`, `phone.js`) | image envoyée telle quelle (64 Kio) | copie ramenée à 1 280 pixels au plus (mêmes proportions) et 1 Mio : **évite à Chromium de décoder un bitmap 4K** (`PH_SRC_MAX` 1 400 000 côté page) ; l'original reste sur le serveur et dans le cache |
+
+Le client lit **ses propres** `photoMaxBytes`, `photoMaxWidth` et `photoMaxHeight` (mêmes valeurs par défaut que le serveur) : un serveur
+réglé plus bas que le client refuserait (`INVALID`) les photos trop grandes. À régler ensemble ; pas de négociation du plafond (non fait).
+
+### Mesures réelles : tailles JPEG d'une capture pleine fenêtre
+
+Sonde `SondeT4` (développement, `-PsondeT4=capture -PsondeT4Fenetre=<LxH>`), pack complet sauf Embeddium, Oculus, Quick-Skin et
+Reggadium, 4 scènes du monde de développement (paysage, paysage-ouest, mur dense de 16 blocs variés, selfie). Tailles en octets à la
+qualité 0,9, mesurées. La fenêtre demandée « 2560 x 1440 » a donné **2560 x 1421** (décorations de la fenêtre, lu au journal).
+
+| Fenêtre | paysage | paysage-ouest | mur dense | selfie | Plus lourde |
+|---|---|---|---|---|---|
+| 1280 x 720 | 223 568 | 235 465 | 179 201 | 273 262 | 273 262 (267 Kio) |
+| 1920 x 1080 | 432 506 | 456 000 | 325 015 | 509 344 | 509 344 (497 Kio) |
+| 2560 x 1421 | 662 813 | 711 400 | 473 480 | 780 835 | 780 835 (763 Kio) |
+
+Qualités plus basses (mesurées aussi) : la plus lourde, le selfie à 2560 x 1421, fait 519 700 octets à 0,8, 409 057 à 0,7 et 255 111 à 0,4.
+Pour mémoire, les mêmes scènes en 640 x 360 (tâche 0, F5) : 53 955 à 77 259 octets à 0,9.
+
+**Plafond d'octets retenu : 1 Mio (1 048 576).** Justification : la plus lourde des 12 mesures (2560 x 1421, selfie, qualité 0,9) fait
+780 835 octets, soit 74 % du plafond ; toute fenêtre jusqu'à 2560 x 1440 tient donc sans baisser la qualité, et la boucle de qualité
+n'a à travailler qu'au-delà. **4K (3840 x 2160) : non mesuré.** Estimation par le nombre de pixels (2,25 fois la fenêtre de 2560 x 1421
+pour 3840 x 2160, soit environ 1,5 à 1,8 Mio à 0,9) : la boucle descendrait à 0,7 ou 0,6 (estimé, d'après le rapport 0,8 / 0,9 de 0,67
+mesuré à 2560) pour tenir sous 1 Mio. Une fenêtre au-delà de 3840 x 2160 est réduite à ce plafond avant l'encodage.
+
+### Cas d'écran retenus pour les essais de bornes et d'affichage
+
+Quatre tailles de photo, déposées par le code du serveur (`PhotoStockageGameTests.imageDeTaille` : dégradé, cadre blanc de 8 pixels,
+deux diagonales, disque au centre : on voit tout de suite un rognage ou une déformation) : 640 x 360, 1280 x 720, 1920 x 1080 et
+2560 x 1080 (ultra-large).
+
+### Pire cas sur le disque (calculé, pas mesuré)
+
+| Quota | Calcul | Résultat |
+|---|---|---|
+| Un joueur | 60 photos x 1 Mio | **60 Mio** |
+| Le serveur | 3 000 photos x 1 Mio | **3 000 Mio, soit environ 2,9 Gio** |
+| Usage réaliste (1080p, mesuré 0,3 à 0,5 Mio) | 3 000 x 0,3 à 0,5 Mio | environ 0,9 à 1,5 Gio (estimation) |
+
+**À signaler** : la question 19 de `docs/a-tester-par-killian.md` disait « environ 190 Mio au pire (3 000 x 64 Kio) » : **faux depuis
+cette tâche**, remplacée par les chiffres ci-dessus (les quotas en nombre n'ont pas été touchés). Le plafond d'octets est le seul
+levier si le disque du mini PC est trop juste : `photoMaxBytes` à 524 288 divise le pire cas par deux (la boucle de qualité
+baisserait alors à 0,7 en 1080p : 0,16 à 0,25 Mio mesuré).
+
+### Bornes du serveur, du fil et des délais (relues)
+
+- **Octets** : `PhotoRules.check` refuse un envoi de plus de `photoMaxBytes`, et `PhotoUploads` réserve au plus les octets annoncés
+  (borne `MAX_BYTES` 8 Mio du paquet de début) : un joueur qui ment sur la taille ne réserve pas plus que le plafond.
+- **Dimensions** : lues dans l'en-tête (marqueur SOF) sans décoder ; hors plafonds ou nulles : `BAD_SIZE` (`INVALID`).
+- **Morceaux** : `CHUNK_BYTES` reste **30 000** (la charge d'un paquet est bornée à 32 767 octets, F1) ; 1 Mio = 35 morceaux, le plus
+  haut plafond réglable (8 Mio) = 281, sous `MAX_TOTAL` 300.
+- **Débit** : montée côté client 2 paquets par tic (inchangé) ; descente 4 morceaux par tic et par joueur ; délais inchangés (envoi
+  oublié après 600 tics, lecture côté client 10 s, 3 lectures en vol) : une photo de 1 Mio monte en environ 18 tics (35 / 2) et
+  descend en 9 tics (35 / 4), bien sous les délais (calcul, pas mesuré en réseau réel).
+- Quotas en nombre inchangés (60, 3 000, 6 par minute).
+
+### Preuves
+
+| Preuve | Résultat |
+|---|---|
+| JUnit complet (`./gradlew --offline test --rerun`) | **1783 tests, 0 échec, 0 ignoré** (somme des `build/test-results`) ; les essais qui figeaient 640 x 360 / 64 Kio sont réécrits (`PhotoRulesTest`, `PhotoStoreEngineTest`, `PhotoCacheTest`, `CameraCaptureTest`, `TestJpegs`) ; nouveau `PageImageTest` |
+| Mutations (essais de photos et de capture, 168 tests) | M1 : largeur ignorée dans `PhotoRules.check` : **5 échecs** ; M2 : octets ignorés : **5 échecs** ; M3 : pas de réduction dans `PhotoFrame.fit` : **6 échecs** ; chacune restaurée ensuite. Les essais de bornes ont été écrits avec le changement : le rouge est celui des mutations, pas d'un « avant » |
+| GameTests sans le pack (`runGameTestServer`, lanceur commun) | « All 1362 required tests passed ». Un premier passage a rougi `GalerieGameTests` (« un morceau par tic au plus : 3 »), vestige de l'ancien débit ; l'essai est réécrit sur 9 morceaux : au moins 2 et au plus 4 par tic (il prouve vraiment la borne), `CHUNKS_PER_TICK` rendue publique pour lui |
+| GameTests avec le pack (`-PwithPack`) | « All 1362 required tests passed » |
+| Essai réel, repli (`runClient -PwithPack -PtelephoneShots=frames-photos-repli -PtelephoneShotsMode=photos`, second écran, souris libre, garde `dev/SourisLibre`) | « TOUT PASSE, 20 image(s), 60 pas réussis » ; photos prises par le vrai chemin à la taille de la fenêtre (taille attendue = `PhotoFrame.fit(fenêtre, plafonds)`) ; bloc « tailles » : 640 x 360, 1280 x 720, 1920 x 1080 et 2560 x 1080 dans le viseur de l'équipe et dans la galerie de repli ; images regardées (`ph12-equipe-*`, `ph13-tailles-galerie`, `ph14-repli-*`) : image entière, disque rond (pas d'étirement), cadre blanc et diagonales d'angle à angle (pas de rognage), l'ultra-large en bande large |
+| Essai réel, page (`runClient -PwithMcef -PtelephoneShots=frames-photos-page -PtelephoneShotsMode=photos -PtelephoneShotsLangue=fr_fr`) | « TOUT PASSE, 21 image(s), 78 pas réussis » ; galerie et visionneuse de la page relues dans le DOM : tailles reçues par la page 1280 x 540, 1280 x 720, 1280 x 720 et 640 x 360 (copies réduites à 1 280 pixels, mêmes proportions ; l'original reste sur le serveur), image dans le cadre de la visionneuse ; images regardées (`ph13-tailles-galerie`, `ph14-visionneuse-*`) |
+| Bout en bout, étape seule (`E2E_TELEPHONE_SEUL=1`, `runServer -PwithPack` + `runE2eClient -PwithPack`, monde neuf) | Premier essai (22:09 à 22:13) : 104 PASS, **1 échec, défaut de l'étape de relevé, pas du mod** : « Dev porte 0 (avant 500) » ; le relevé de départ lisait le sac du client 0,3 s après un `/eco take 500` et voyait encore 500 cuivres (le journal du client montre `/eco take 500` PASS puis « porte 500 »). Étape corrigée : valeur de départ relue après 1 s d'attente. Second essai (22:26 à 22:31) : **TOUT PASSE, 105 PASS** ; la photo d'essai fait maintenant **900 000 octets en 30 morceaux** (au lieu de 64 002 en 3), relue sur le fil des entrées-sorties **identique** (empreinte), et redemandée par un autre opérateur : 30 morceaux, identiques |
+| Même, relance (`-Pe2eHorloge=1440`) | (22:31 à 22:33) **TOUT PASSE, 26 PASS** (photos, galerie, fils relus identiques) |
+| Bout en bout, passage complet, monde neuf | Premier essai (22:34 à 22:41) : 138 PASS puis **1 échec hors téléphone** : « Le joueur casse la cache à la main (survie) : bloc `buried_cache` après 30 s » (lot butin, étape non touchée ; le même passage avait passé 524 PASS à la tâche 10) ; **non expliqué**, rejoué à l'identique sans autre changement. Second essai (22:44 à 23:06) : **TOUT PASSE, 524 PASS** |
+| Même, relance (`-Pe2eHorloge=4379`, lu dans `run-e2e/e2e-tresor.txt`) | (23:06 à 23:11) **TOUT PASSE, 151 PASS** |
+
+### Défauts trouvés en chemin (corrigés)
+
+- `PhotoTexture` refusait toute image de plus de 1 024 pixels (le repli n'aurait montré aucune photo d'écran) : réduite à 2 048 ou au maximum GL.
+- La page aurait donné à Chromium une image de 1920 x 1080 ou plus à décoder en base64 : copie de 1 280 pixels (`PageImage`).
+- `lancer.ps1` bouclait quand la file d'attente n'avait qu'une ligne : `@(Read-Lignes ...)[0]`.
+- Le relevé de départ de l'étape du bout en bout lisait le sac du client trop tôt (voir la ligne du bout en bout) ; corrigé. Deux premiers passages réels du bloc « tailles » rougissaient par défaut de l'essai (dépôt de 4 photos refusé par la limite de 6 par minute, puis attente de tailles d'origine alors que la page reçoit des copies de 1 280 pixels) : le dépôt réessaie une photo toutes les 1,5 s, l'attente suit la copie de la page. Aucun défaut du mod.
+
+### Non prouvé
+
+- **4K (3840 x 2160) non mesuré** : les chiffres 4K (1,5 à 1,8 Mio à 0,9, qualité 0,6 ou 0,7 pour tenir) sont des estimations ; aucune fenêtre 4K n'a été lancée.
+- Embeddium, Oculus et shaders (comme avant) ; le temps d'encodage sur le mini PC ou un poste lent (mesuré sur le poste de développement : 77 à 123 ms pour le plein cadre 2560 x 1421 à la qualité 0,9) ; la bande passante réelle d'un joueur distant.
+- Wiki : texte et chiffres relus dans le code, mais les captures du wiki (`photo-viseur`, etc.) datent d'avant la décision ; **commit du wiki non poussé** (relecture indépendante d'abord).

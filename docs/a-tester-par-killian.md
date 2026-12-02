@@ -111,7 +111,7 @@ La réponse recommandée est appliquée en attendant. Le fichier contient les 19
   `photosPerMinute`, `galleryMax`).
 - [ ] **12. FaceTime, une caméra par côté** : chacun allume la sienne, on ne voit l'autre que s'il a allumé la sienne.
 - [ ] **18. Protocole 15** : tous les joueurs doivent mettre à jour en même temps que le serveur.
-- [ ] **19. Sauvegarde des photos** : elles vivent sur le disque du serveur de jeu, environ **190 Mio au pire** (3 000 x 64 Kio). Acceptable pour la production, et faut-il
+- [ ] **19. Sauvegarde des photos** : elles vivent sur le disque du serveur de jeu. **Depuis la tâche 12 (photos à la taille de l'écran du joueur, décision du 02/12), l'ancien chiffre « environ 190 Mio au pire (3 000 x 64 Kio) » est faux** : le plafond d'une photo est maintenant 1 Mio (`photoMaxBytes` 1 048 576) et les quotas en nombre n'ont pas changé, donc au pire **60 Mio par joueur** (60 x 1 Mio) et **environ 3 Gio pour le serveur** (3 000 x 1 Mio). En pratique une photo de 1080p mesurée fait 0,3 à 0,5 Mio (1280 x 720 : 0,17 à 0,27 Mio), soit environ 0,9 à 1,5 Gio pour 3 000 photos (estimation à partir de ces mesures) ; le 4K n'est pas mesuré (estimé : 1 Mio, qualité baissée pour tenir). Acceptable pour la production, et faut-il
   les sauvegarder à part ? (recommandé : oui, sans sauvegarde à part, comme le monde)
 
 ## Export

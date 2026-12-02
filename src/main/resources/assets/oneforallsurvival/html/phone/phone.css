@@ -2096,7 +2096,7 @@ body {
 .bubble.out { align-self: flex-end; background: #007aff; color: #fff; border-bottom-right-radius: 6px; }
 .bubble.in { align-self: flex-start; background: #e9e9eb; color: #000; border-bottom-left-radius: 6px; }
 .bubble.out.bad { background: #ff3b30; }
-/* Une photo dans un fil (lot T4, tâche 7) : l'image en 16:9 dans la bulle, la légende dessous, « Enregistrer » à côté. */
+/* Une photo dans un fil (lot T4, tâche 7) : l'image entière (à n'importe quel rapport : bandes grises si ce n'est pas du 16:9) dans la bulle, la légende dessous, « Enregistrer » à côté. */
 .bubble.photo { padding: 4px; white-space: normal; }
 .mt-photo {
   position: relative;
@@ -2107,7 +2107,7 @@ body {
   overflow: hidden;
   background: #c7c7cc;
 }
-.mt-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.mt-photo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .mt-photo-note {
   position: absolute;
   inset: 0;

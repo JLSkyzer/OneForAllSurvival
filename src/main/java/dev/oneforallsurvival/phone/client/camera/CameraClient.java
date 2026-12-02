@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.phone.client.camera;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.client.PhoneClient;
 import dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket;
 import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket;
@@ -53,8 +54,6 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CameraClient {
 
-    /** Taille permise d'une photo côté client : le plafond par défaut du serveur (64 Kio). */
-    static final int MAX_BYTES = 64 * 1024;
     private static final String KEY = "screen.oneforallsurvival.phone.camera.status.";
     private static final long NOTE_MILLIS = 2600L;
     private static final long FLASH_MILLIS = 260L;
@@ -176,7 +175,8 @@ public final class CameraClient {
         say(Component.translatable(KEY + "sending").getString(), false, 60_000L);
         int session = MODE.session();
         boolean selfie = MODE.selfie();
-        PhotoCapture.request(MAX_BYTES, jpeg -> afterCapture(session, selfie, jpeg));
+        // Plafonds : ceux du fichier de réglages du client (les mêmes valeurs par défaut que le serveur).
+        PhotoCapture.request(PhoneConfig.photoMaxBytes(), PhoneConfig.photoMaxWidth(), PhoneConfig.photoMaxHeight(), jpeg -> afterCapture(session, selfie, jpeg));
     }
 
     private static void afterCapture(int session, boolean selfie, Optional<byte[]> jpeg) {

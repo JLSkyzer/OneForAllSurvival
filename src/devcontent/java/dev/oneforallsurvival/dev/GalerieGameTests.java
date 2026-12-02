@@ -39,7 +39,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * La galerie et la lecture des photos (lot T4, tâche 4), jouées par le gestionnaire de paquets : la liste après un envoi,
- * la lecture d'une photo de sa galerie par morceaux (une image à la fois, un morceau par tic), la lecture refusée d'une
+ * la lecture d'une photo de sa galerie par morceaux (une image à la fois, quatre morceaux au plus par tic), la lecture refusée d'une
  * photo d'un autre (même réponse qu'une photo inconnue), la suppression puis le balayage (fichier parti, quota libéré),
  * deux copies d'un téléphone qui partagent la galerie, le retrait par l'équipe qui pousse l'oubli aux clients qui la
  * tiennent, la galerie pleine, l'effacement du téléphone, et {@code /phone photos voir} qui envoie l'image à l'équipe.
@@ -139,13 +139,13 @@ public final class GalerieGameTests {
 
     /**
      * Après un envoi complet, la galerie du téléphone cite la photo (l'état arrive avec l'issue) ; le geste {@code LIST}
-     * la redonne ; {@code FETCH} la sert en trois morceaux d'au plus 30 000 octets, un par tic, remis bout à bout à
-     * l'identique.
+     * la redonne ; {@code FETCH} la sert en neuf morceaux d'au plus 30 000 octets, au plus {@code CHUNKS_PER_TICK} par tic (tâche 12),
+     * remis bout à bout à l'identique.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 400)
     public static void uneListeApresEnvoiEtLaLectureParMorceauxDUnePhotoDeSaGalerie(GameTestHelper helper) {
         JoueurDeTest j = PhotoEnvoiGameTests.porteur(helper, "GalLecture");
-        byte[] jpeg = PhotoEnvoiGameTests.image(1, 2 * PhotoRules.CHUNK_BYTES + 4_000);
+        byte[] jpeg = PhotoEnvoiGameTests.image(1, 8 * PhotoRules.CHUNK_BYTES + 4_000);
         List<PhoneMediaStatePacket> recus = new ArrayList<>();
         UUID[] id = new UUID[1];
         int[] parTic = new int[1];
@@ -179,14 +179,15 @@ public final class GalerieGameTests {
                     List<PhoneMediaStatePacket> nouveaux = j.etatsMediaRecus();
                     parTic[0] = Math.max(parTic[0], genre(nouveaux, Kind.PART).size());
                     recus.addAll(nouveaux);
-                    helper.assertTrue(genre(recus, Kind.PART).size() == 3, "morceaux reçus : "
+                    helper.assertTrue(genre(recus, Kind.PART).size() == 9, "morceaux reçus : "
                             + genre(recus, Kind.PART).size());
                 })
                 .thenExecute(() -> {
-                    helper.assertTrue(parTic[0] <= 1, "un morceau par tic au plus : " + parTic[0]);
+                    helper.assertTrue(parTic[0] >= 2 && parTic[0] <= dev.oneforallsurvival.phone.photo.PhotoActions.CHUNKS_PER_TICK,
+                            "plusieurs morceaux par tic, quatre au plus : " + parTic[0]);
                     List<PhoneMediaStatePacket> parts = genre(recus, Kind.PART);
                     helper.assertTrue(parts.stream().allMatch(p -> p.data().length <= PhotoRules.CHUNK_BYTES
-                            && p.total() == 3), "morceaux bornés, trois en tout");
+                            && p.total() == 9), "morceaux bornés, neuf en tout");
                     byte[] image = reassembler(recus, id[0]);
                     helper.assertTrue(image != null && java.util.Arrays.equals(image, jpeg),
                             "l'image reçue est celle envoyée");

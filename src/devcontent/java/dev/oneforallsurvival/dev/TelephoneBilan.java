@@ -145,8 +145,24 @@ final class TelephoneBilan {
                     l.addAll(List.of("photos-repli-suivante", "photos-repli-supprimer",
                             "photos-repli-supprimer-confirme", "photos-repli-retrait-equipe"));
                 }
-                l.addAll(List.of("photos-echap-fin", "photos-voir-par-l-equipe", "photos-voir-fermer",
-                        "photos-souris-fin", "bilan-du-pont"));
+                l.addAll(List.of("photos-echap-fin", "photos-voir-par-l-equipe", "photos-voir-fermer"));
+                // Tâche 12 : l'affichage à quatre tailles de photo.
+                l.add("photos-tailles-depot");
+                for (String t : List.of("640x360", "1280x720", "1920x1080", "2560x1080")) {
+                    l.addAll(List.of("photos-tailles-equipe-" + t, "photos-tailles-equipe-fermer-" + t));
+                }
+                l.addAll(List.of("photos-tailles-deverrouillage", "photos-tailles-appli"));
+                if (webAttendu) {
+                    l.add("photos-tailles-relues");
+                    for (String t : List.of("2560x1080", "1920x1080", "1280x720", "640x360")) {
+                        l.addAll(List.of("photos-tailles-vignette-" + t, "photos-tailles-visionneuse-relue-" + t,
+                                "photos-tailles-retour-" + t));
+                    }
+                } else {
+                    l.addAll(List.of("photos-tailles-repli-2560x1080", "photos-tailles-repli-suivante-1920x1080",
+                            "photos-tailles-repli-suivante-1280x720", "photos-tailles-repli-suivante-640x360"));
+                }
+                l.addAll(List.of("photos-tailles-echap", "photos-souris-fin", "bilan-du-pont"));
                 yield l;
             }
             case "facetime", "facetime-repli" -> new ArrayList<>(webAttendu ? List.of("ft-correspondant", "ft-lignes", "ft-contact", "ft-deverrouillage", "ft-appli", "ft-contacts", "ft-facetime-compose", "ft-decroche", "ft-camera-de-l-autre-coupee", "ft-camera-de-l-autre", "ft-tete-tournee", "ft-parle", "ft-ma-camera-coupee", "ft-ma-camera-rallumee", "ft-raccroche", "ft-vue-oubliee", "ft-correspondant-sort", "bilan-du-pont") : List.of("ft-correspondant", "ft-lignes", "ft-contact", "ft-deverrouillage", "ft-appli", "ft-clavier", "ft-facetime-compose", "ft-decroche", "ft-camera-de-l-autre-coupee", "ft-camera-de-l-autre", "ft-tete-tournee", "ft-parle", "ft-ma-camera-coupee", "ft-ma-camera-rallumee", "ft-raccroche", "ft-vue-oubliee", "ft-correspondant-sort", "bilan-du-pont"));

@@ -161,7 +161,7 @@ public final class PhotoStockageGameTests {
 
     @BeforeBatch(batch = QUOTA)
     public static void avantQuota(ServerLevel level) {
-        preparer(new Limits(65_536, 3, 100, 100));
+        preparer(new Limits(65_536, 640, 360, 3, 100, 100));
         viderRegistres(level.getServer());
     }
 
@@ -174,7 +174,7 @@ public final class PhotoStockageGameTests {
 
     @BeforeBatch(batch = QUOTA_SERVEUR)
     public static void avantQuotaServeur(ServerLevel level) {
-        preparer(new Limits(65_536, 100, 4, 100));
+        preparer(new Limits(65_536, 640, 360, 100, 4, 100));
         viderRegistres(level.getServer());
     }
 
@@ -195,6 +195,37 @@ public final class PhotoStockageGameTests {
         for (int y = 0; y < 360; y++) {
             for (int x = 0; x < 640; x++) {
                 image.setRGB(x, y, ((x * 255 / 640) << 16) | ((y * 255 / 360) << 8) | ((x + y + graine) & 0xFF));
+            }
+        }
+        ByteArrayOutputStream flux = new ByteArrayOutputStream();
+        try {
+            ImageIO.write(image, "jpg", flux);
+        } catch (IOException e) {
+            throw new IllegalStateException("encodage JPEG d'essai");
+        }
+        return flux.toByteArray();
+    }
+
+    /**
+     * Une vraie image {@code l} x {@code h} encodée en JPEG : dégradé, cadre de 8 pixels, deux diagonales et un disque au
+     * centre (on voit tout de suite si elle est recadrée ou déformée).
+     */
+    static byte[] imageDeTaille(int l, int h, int graine) {
+        BufferedImage image = new BufferedImage(l, h, BufferedImage.TYPE_INT_RGB);
+        int cx = l / 2;
+        int cy = h / 2;
+        int rayon = Math.min(l, h) / 4;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < l; x++) {
+                int rgb = ((x * 255 / l) << 16) | ((y * 255 / h) << 8) | ((x + y + graine) & 0xFF);
+                if (x < 8 || y < 8 || x >= l - 8 || y >= h - 8) {
+                    rgb = 0xFFFFFF;
+                } else if (Math.abs(x * h - y * l) < 3 * l || Math.abs((l - 1 - x) * h - y * l) < 3 * l) {
+                    rgb = 0x000000;
+                } else if ((x - cx) * (x - cx) + (y - cy) * (y - cy) < rayon * rayon) {
+                    rgb = 0xFFD000;
+                }
+                image.setRGB(x, y, rgb);
             }
         }
         ByteArrayOutputStream flux = new ByteArrayOutputStream();
@@ -354,7 +385,8 @@ public final class PhotoStockageGameTests {
     @GameTest(template = "test/plancher", batch = STOCK, timeoutTicks = 200)
     public static void leFreinRefuseLaSeptiemePhotoDeLaMinuteEtLesPlafondsSontCeuxDuCahier(GameTestHelper helper) {
         helper.assertTrue(PhoneConfig.photosPerPlayer() == 60 && PhoneConfig.photosServerMax() == 3_000
-                && PhoneConfig.photosPerMinute() == 6 && PhoneConfig.photoMaxBytes() == 65_536
+                && PhoneConfig.photosPerMinute() == 6 && PhoneConfig.photoMaxBytes() == 1_048_576
+                && PhoneConfig.photoMaxWidth() == 3_840 && PhoneConfig.photoMaxHeight() == 2_160
                 && PhoneConfig.galleryMax() == 200, "réglages par défaut du cahier");
         JoueurDeTest vite = joueur(helper, "PhotoVite");
         JoueurDeTest autre = joueur(helper, "PhotoCalme");

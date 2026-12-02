@@ -63,9 +63,10 @@ public final class PhotoStore {
     }
 
     /** Les plafonds réglables, relus à chaque envoi. */
-    public record Limits(int maxBytes, int perPlayer, int serverMax, int perMinute) {
+    public record Limits(int maxBytes, int maxWidth, int maxHeight, int perPlayer, int serverMax, int perMinute) {
         static Limits fromConfig() {
-            return new Limits(PhoneConfig.photoMaxBytes(), PhoneConfig.photosPerPlayer(),
+            return new Limits(PhoneConfig.photoMaxBytes(), PhoneConfig.photoMaxWidth(), PhoneConfig.photoMaxHeight(),
+                    PhoneConfig.photosPerPlayer(),
                     PhoneConfig.photosServerMax(), PhoneConfig.photosPerMinute());
         }
     }
@@ -148,7 +149,7 @@ public final class PhotoStore {
                 return new Stored(Outcome.IO_ERROR, null);
             }
             Limits l = limits.get();
-            if (PhotoRules.check(jpeg, l.maxBytes()) != PhotoRules.Check.OK) {
+            if (PhotoRules.check(jpeg, l.maxBytes(), l.maxWidth(), l.maxHeight()) != PhotoRules.Check.OK) {
                 return new Stored(Outcome.INVALID, null);
             }
             switch (index.room(author, l.perPlayer(), l.serverMax())) {

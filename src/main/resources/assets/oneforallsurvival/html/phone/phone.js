@@ -3600,7 +3600,7 @@
   var PH_WANT = 24;
   var PH_KEEP = 40; // images gardées dans la page (les plus récemment vues)
   var PH_SRC_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/;
-  var PH_SRC_MAX = 140000;
+  var PH_SRC_MAX = 1400000;
 
   var phs = {
     open: false,

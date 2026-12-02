@@ -168,6 +168,9 @@ minecraft {
             if (project.hasProperty('sondeT4Dossier')) {
                 property 'oneforallsurvival.sondeT4.dossier', project.sondeT4Dossier
             }
+            if (project.hasProperty('sondeT4Fenetre')) {
+                property 'oneforallsurvival.sondeT4.fenetre', project.sondeT4Fenetre
+            }
             if (project.hasProperty('sondeT4Finish')) {
                 property 'oneforallsurvival.sondeT4.finish', 'true'
             }

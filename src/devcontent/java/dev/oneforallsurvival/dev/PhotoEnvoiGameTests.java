@@ -73,7 +73,7 @@ public final class PhotoEnvoiGameTests {
 
     @BeforeBatch(batch = LOT_QUOTA)
     public static void avantQuota(ServerLevel level) {
-        PhotoStockageGameTests.preparer(new Limits(65_536, 2, 100, 100));
+        PhotoStockageGameTests.preparer(new Limits(65_536, 640, 360, 2, 100, 100));
         PhotoStockageGameTests.viderRegistres(level.getServer());
         PhotoActions.reset();
     }
@@ -100,25 +100,32 @@ public final class PhotoEnvoiGameTests {
         return j;
     }
 
-    /** Une vraie image 640 x 360, gonflée d'un segment de commentaire jusqu'à {@code taille} octets (plusieurs morceaux). */
+    /**
+     * Une vraie image 640 x 360, gonflée de segments de commentaire JPEG (65 533 octets au plus chacun) jusqu'à
+     * {@code taille} octets : plusieurs morceaux, jusqu'à une photo de la taille d'un écran.
+     */
     static byte[] image(int graine, int taille) {
         byte[] vraie = PhotoStockageGameTests.vraieImage(graine);
         int reste = taille - vraie.length;
         if (reste <= 4) {
             return vraie;
         }
-        int segment = Math.min(reste, 65_533);
-        byte[] out = new byte[vraie.length + segment + 2];
-        out[0] = vraie[0];
-        out[1] = vraie[1];
-        out[2] = (byte) 0xFF;
-        out[3] = (byte) 0xFE;
-        int longueur = segment;
-        out[4] = (byte) (longueur >> 8);
-        out[5] = (byte) longueur;
-        Arrays.fill(out, 6, 4 + segment, (byte) 0x20);
-        System.arraycopy(vraie, 2, out, 4 + segment, vraie.length - 2);
-        return Arrays.copyOf(out, 4 + segment + vraie.length - 2);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(taille + 16);
+        out.write(vraie[0]);
+        out.write(vraie[1]);
+        while (reste > 4) {
+            int segment = Math.min(reste - 2, 65_533);
+            out.write(0xFF);
+            out.write(0xFE);
+            out.write(segment >> 8);
+            out.write(segment);
+            byte[] remplissage = new byte[segment - 2];
+            Arrays.fill(remplissage, (byte) 0x20);
+            out.write(remplissage, 0, remplissage.length);
+            reste -= segment + 2;
+        }
+        out.write(vraie, 2, vraie.length - 2);
+        return out.toByteArray();
     }
 
     static int session(GameTestHelper helper, JoueurDeTest j) {

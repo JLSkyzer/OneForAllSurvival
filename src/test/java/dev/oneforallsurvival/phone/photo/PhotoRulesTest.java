@@ -16,55 +16,76 @@ import org.junit.jupiter.api.Test;
 /** Les règles pures des photos : ce qu'un JPEG acceptable doit être, et le frein à l'envoi. */
 class PhotoRulesTest {
 
-    private static final int MAX = 65_536;
+    private static final int MAX = 1_572_864;
+    private static final int MAX_W = 3_840;
+    private static final int MAX_H = 2_160;
 
     @Test
     void unJpegDeLaBorneEstAccepteUnOctetDePlusEstRefuse() {
-        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpegOfSize(MAX), MAX));
-        assertEquals(Check.TOO_BIG, PhotoRules.check(TestJpegs.jpegOfSize(MAX + 1), MAX));
-        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpegOfSize(MAX - 1), MAX));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpegOfSize(MAX), MAX, MAX_W, MAX_H));
+        assertEquals(Check.TOO_BIG, PhotoRules.check(TestJpegs.jpegOfSize(MAX + 1), MAX, MAX_W, MAX_H));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpegOfSize(MAX - 1), MAX, MAX_W, MAX_H));
     }
 
     @Test
     void videEtNulSontRefuses() {
-        assertEquals(Check.EMPTY, PhotoRules.check(new byte[0], MAX));
-        assertEquals(Check.EMPTY, PhotoRules.check(null, MAX));
+        assertEquals(Check.EMPTY, PhotoRules.check(new byte[0], MAX, MAX_W, MAX_H));
+        assertEquals(Check.EMPTY, PhotoRules.check(null, MAX, MAX_W, MAX_H));
     }
 
     @Test
     void lesDimensionsAuxBornesPassentAuDelaSontRefusees() {
-        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(640, 360, 0), MAX));
-        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(1, 1, 0), MAX));
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(641, 360, 0), MAX));
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(640, 361, 0), MAX));
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(0, 360, 0), MAX));
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(640, 0, 0), MAX));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(MAX_W, MAX_H, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(640, 360, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(1, 1, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(MAX_W + 1, MAX_H, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(MAX_W, MAX_H + 1, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(0, 360, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(640, 0, 0), MAX, MAX_W, MAX_H));
         // En-tête menteur : 65 535 x 65 535 (la taille ne se lit jamais en signé).
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(65_535, 65_535, 0), MAX));
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(40_000, 360, 0), MAX));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(65_535, 65_535, 0), MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(40_000, 360, 0), MAX, MAX_W, MAX_H));
+    }
+
+    @Test
+    void lesPlafondsDeDimensionSontCeuxQuOnPasse() {
+        // Un écran de 2560 x 1440 passe sous les plafonds par défaut, pas sous des plafonds 1920 x 1080.
+        byte[] qhd = TestJpegs.jpeg(2560, 1440, 0);
+        assertEquals(Check.OK, PhotoRules.check(qhd, MAX, MAX_W, MAX_H));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(qhd, MAX, 1920, 1080));
+        // Un seul côté dépassant suffit : ultra-large 3440 x 1440 sous une largeur de 3000.
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(TestJpegs.jpeg(3440, 1440, 0), MAX, 3000, 2160));
+        assertEquals(Check.OK, PhotoRules.check(TestJpegs.jpeg(3000, 2160, 0), MAX, 3000, 2160));
+    }
+
+    @Test
+    void lePlafondDOctetsEstCeluiQuOnPasse() {
+        byte[] jpeg = TestJpegs.jpegOfSize(300_000);
+        assertEquals(Check.OK, PhotoRules.check(jpeg, 300_000, MAX_W, MAX_H));
+        assertEquals(Check.TOO_BIG, PhotoRules.check(jpeg, 299_999, MAX_W, MAX_H));
     }
 
     @Test
     void unFauxJpegEstRefuse() {
-        assertEquals(Check.NOT_JPEG, PhotoRules.check("coucou, ceci n'est pas une image".getBytes(), MAX));
+        assertEquals(Check.NOT_JPEG, PhotoRules.check("coucou, ceci n'est pas une image".getBytes(), MAX, MAX_W, MAX_H));
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 0, 0, 0, 0};
-        assertEquals(Check.NOT_JPEG, PhotoRules.check(png, MAX));
-        assertEquals(Check.NOT_JPEG, PhotoRules.check(new byte[] {(byte) 0xFF}, MAX));
-        assertEquals(Check.NOT_JPEG, PhotoRules.check(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}, MAX));
+        assertEquals(Check.NOT_JPEG, PhotoRules.check(png, MAX, MAX_W, MAX_H));
+        assertEquals(Check.NOT_JPEG, PhotoRules.check(new byte[] {(byte) 0xFF}, MAX, MAX_W, MAX_H));
+        assertEquals(Check.NOT_JPEG, PhotoRules.check(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF}, MAX, MAX_W, MAX_H));
     }
 
     @Test
     void unFichierTronqueEstRefuse() {
         byte[] full = TestJpegs.jpeg();
         // Sans le marqueur de fin.
-        assertEquals(Check.NOT_JPEG, PhotoRules.check(Arrays.copyOf(full, full.length - 2), MAX));
+        assertEquals(Check.NOT_JPEG, PhotoRules.check(Arrays.copyOf(full, full.length - 2), MAX, MAX_W, MAX_H));
         // Coupé en plein cadre de taille, mais terminé par un faux marqueur de fin.
         byte[] cut = Arrays.copyOf(full, 8);
         cut[6] = (byte) 0xFF;
         cut[7] = (byte) 0xD9;
-        assertEquals(Check.UNREADABLE, PhotoRules.check(cut, MAX));
+        assertEquals(Check.UNREADABLE, PhotoRules.check(cut, MAX, MAX_W, MAX_H));
         // Début et fin, rien entre eux : pas de cadre de taille.
-        assertEquals(Check.UNREADABLE, PhotoRules.check(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9}, MAX));
+        assertEquals(Check.UNREADABLE, PhotoRules.check(new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9}, MAX, MAX_W, MAX_H));
     }
 
     @Test
@@ -73,37 +94,37 @@ class PhotoRulesTest {
         // Longueur du cadre de taille : 0xFFFF alors que le fichier ne la contient pas.
         lying[4] = (byte) 0xFF;
         lying[5] = (byte) 0xFF;
-        assertEquals(Check.UNREADABLE, PhotoRules.check(lying, MAX));
+        assertEquals(Check.UNREADABLE, PhotoRules.check(lying, MAX, MAX_W, MAX_H));
         byte[] tooShort = TestJpegs.jpeg();
         tooShort[4] = 0;
         tooShort[5] = 5;
-        assertEquals(Check.UNREADABLE, PhotoRules.check(tooShort, MAX));
+        assertEquals(Check.UNREADABLE, PhotoRules.check(tooShort, MAX, MAX_W, MAX_H));
         byte[] zero = TestJpegs.jpeg();
         zero[4] = 0;
         zero[5] = 0;
-        assertEquals(Check.UNREADABLE, PhotoRules.check(zero, MAX));
+        assertEquals(Check.UNREADABLE, PhotoRules.check(zero, MAX, MAX_W, MAX_H));
     }
 
     @Test
     void uneVraieImageEncodeeParImageIoEstAcceptee() throws Exception {
-        BufferedImage image = new BufferedImage(640, 360, BufferedImage.TYPE_INT_RGB);
+        BufferedImage image = new BufferedImage(1920, 1080, BufferedImage.TYPE_INT_RGB);
         Random random = new Random(7);
-        for (int y = 0; y < 360; y++) {
-            for (int x = 0; x < 640; x++) {
+        for (int y = 0; y < 1080; y++) {
+            for (int x = 0; x < 1920; x++) {
                 image.setRGB(x, y, random.nextInt(0x1000000));
             }
         }
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         assertTrue(ImageIO.write(image, "jpg", out));
         byte[] jpeg = out.toByteArray();
-        assertEquals(Check.OK, PhotoRules.check(jpeg, 10_000_000));
+        assertEquals(Check.OK, PhotoRules.check(jpeg, 10_000_000, MAX_W, MAX_H));
         // La même image avec une borne plus basse que sa taille.
-        assertEquals(Check.TOO_BIG, PhotoRules.check(jpeg, jpeg.length - 1));
+        assertEquals(Check.TOO_BIG, PhotoRules.check(jpeg, jpeg.length - 1, MAX_W, MAX_H));
         // Une image trop grande.
-        BufferedImage big = new BufferedImage(641, 360, BufferedImage.TYPE_INT_RGB);
+        BufferedImage big = new BufferedImage(MAX_W + 1, 360, BufferedImage.TYPE_INT_RGB);
         ByteArrayOutputStream bigOut = new ByteArrayOutputStream();
         ImageIO.write(big, "jpg", bigOut);
-        assertEquals(Check.BAD_SIZE, PhotoRules.check(bigOut.toByteArray(), 10_000_000));
+        assertEquals(Check.BAD_SIZE, PhotoRules.check(bigOut.toByteArray(), 10_000_000, MAX_W, MAX_H));
     }
 
     @Test
@@ -118,7 +139,7 @@ class PhotoRulesTest {
                 junk[junk.length - 2] = (byte) 0xFF;
                 junk[junk.length - 1] = (byte) 0xD9;
             }
-            PhotoRules.check(junk, MAX);
+            PhotoRules.check(junk, MAX, MAX_W, MAX_H);
         }
     }
 

@@ -13,8 +13,8 @@ import javax.annotation.Nullable;
  */
 public final class PhotoCache {
 
-    /** La borne du jeu : 16 Mio. */
-    public static final long DEFAULT_MAX_BYTES = 16L * 1024 * 1024;
+    /** La borne du jeu : 64 Mio (photos à la résolution de l'écran). */
+    public static final long DEFAULT_MAX_BYTES = 64L * 1024 * 1024;
 
     private final long maxBytes;
     private final LinkedHashMap<UUID, byte[]> images = new LinkedHashMap<>(16, 0.75f, true);

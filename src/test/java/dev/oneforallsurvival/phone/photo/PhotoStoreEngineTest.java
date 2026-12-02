@@ -48,7 +48,7 @@ class PhotoStoreEngineTest {
     private final Queue<Runnable> ioQueue = new ArrayDeque<>();
     private final AtomicLong now = new AtomicLong(1_000_000_000L);
     private final List<Supplier<Set<UUID>>> sources = new ArrayList<>();
-    private Limits limits = new Limits(65_536, 3, 5, 100);
+    private Limits limits = new Limits(65_536, 640, 360, 3, 5, 100);
     private PhotoIndex index;
     private PhotoLog log;
     private PhotoFiles files;
@@ -169,6 +169,25 @@ class PhotoStoreEngineTest {
     }
 
     @Test
+    void lesPlafondsDeDimensionsEtDOctetsDesLimitesSontCeuxQueLeMoteurApplique() {
+        // Tâche 12 : la photo a la taille de l'écran ; le moteur juge selon les plafonds réglables, jamais selon 640 x 360.
+        limits = new Limits(400_000, 1920, 1080, 10, 100, 100);
+        assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg(1920, 1080, 0)).outcome());
+        assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpegOfSize(400_000)).outcome());
+        int rangees = index.size();
+        // Trop large, trop haute, ultra-large, en-tête qui ment sur sa taille : refusés, rien d'écrit.
+        for (byte[] bad : List.of(TestJpegs.jpeg(1921, 1080, 0), TestJpegs.jpeg(1920, 1081, 0),
+                TestJpegs.jpeg(2560, 1080, 0), TestJpegs.jpeg(65_535, 65_535, 0), TestJpegs.jpegOfSize(400_001))) {
+            assertEquals(Outcome.INVALID, put(ALICE, bad).outcome());
+        }
+        assertEquals(rangees, index.size());
+        // Les plafonds relevés (écran 2560 x 1440) acceptent ce qui était refusé.
+        limits = new Limits(400_000, 2560, 1440, 10, 100, 100);
+        assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg(2560, 1080, 0)).outcome());
+        assertEquals(Outcome.INVALID, put(ALICE, TestJpegs.jpeg(2561, 1440, 0)).outcome());
+    }
+
+    @Test
     void leQuotaDuJoueurRefuseAvantToutTravail() {
         for (int i = 0; i < 3; i++) {
             assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg()).outcome());
@@ -189,7 +208,7 @@ class PhotoStoreEngineTest {
 
     @Test
     void leQuotaDuServeurRefuseAvantToutTravail() {
-        limits = new Limits(65_536, 10, 4, 100);
+        limits = new Limits(65_536, 640, 360, 10, 4, 100);
         for (int i = 0; i < 2; i++) {
             put(ALICE, TestJpegs.jpeg());
             put(BOB, TestJpegs.jpeg());
@@ -205,7 +224,7 @@ class PhotoStoreEngineTest {
 
     @Test
     void leFreinRefuseLaSeptiemePhotoDeLaMinuteEtLaLaisseRepartirApres() {
-        limits = new Limits(65_536, 100, 100, 6);
+        limits = new Limits(65_536, 640, 360, 100, 100, 6);
         for (int i = 0; i < 6; i++) {
             assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg()).outcome(), "photo " + i);
         }
@@ -219,7 +238,7 @@ class PhotoStoreEngineTest {
 
     @Test
     void leQuotaPasseAvantLeFreinEtUnRefusDeQuotaNeConsommePasLeFrein() {
-        limits = new Limits(65_536, 1, 100, 2);
+        limits = new Limits(65_536, 640, 360, 1, 100, 2);
         assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg()).outcome());
         for (int i = 0; i < 5; i++) {
             assertEquals(Outcome.PLAYER_FULL, put(ALICE, TestJpegs.jpeg()).outcome());
@@ -260,7 +279,7 @@ class PhotoStoreEngineTest {
 
     @Test
     void lesEcrituresEnCoursSontBornees() {
-        limits = new Limits(65_536, 1_000, 1_000, 1_000);
+        limits = new Limits(65_536, 640, 360, 1_000, 1_000, 1_000);
         for (int i = 0; i < PhotoStore.MAX_PENDING_WRITES; i++) {
             assertEquals(Outcome.STORED, put(ALICE, TestJpegs.jpeg()).outcome());
         }
