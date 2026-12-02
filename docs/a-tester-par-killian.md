@@ -44,92 +44,81 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
 - [ ] 17 et 15 : le policier ou le médecin connecté sonne et reçoit la position.
 - [ ] Couper l'antenne de l'autre en plein appel : l'appel s'arrête avec un message ; rétablir et rappeler.
 
-## Photos : appareil photo et galerie (lot T4, tâches 5 et 6, code du 02/12, pas encore dans un jar)
+## Photos et FaceTime (lot T4) : code du 02/12, pas encore dans un jar
 
-Pas dans les jars du 01/12. Protocole **15** : client et serveur se mettent à jour ensemble. Vu en vrai client de
-développement (page MCEF et repli, monde solo) ; **jamais** avec Embeddium, Oculus ni des shaders, ni sur serveur dédié,
-ni avec ta souris.
+Protocole **15** : client et serveur se mettent à jour **ensemble** (un client en 14 est refusé). Tout est prouvé en développement
+(JUnit, GameTests, essais réels d'**un** client avec des correspondants simulés, bout en bout sur serveur dédié avec le pack entre joueurs
+simulés). **Jamais** vu : deux vrais joueurs, la vraie voix, la skin d'un autre vrai joueur, Embeddium, Oculus ni shaders, le mini PC, ta souris.
+Détail et preuves : `docs/verifications/lot-t4.md`. Les essais sont dans l'ordre où il vaut mieux les faire (seul d'abord, puis à deux).
 
-- [ ] **Viseur** : téléphone en main, déverrouillé, touche l'icône « Appareil photo » : l'écran se ferme, le monde est plein
-  écran **sans main, sans barre d'objets, sans viseur du jeu** ; un cadre blanc (quatre coins), un point rouge « PHOTO »,
-  un déclencheur rond et l'aide en bas. Tu marches et tu vises à la souris.
-- [ ] **Photo** : clic gauche : un flash, un clic, « Envoi… » puis « Photo enregistrée ». La photo ne contient **ni main,
-  ni interface, ni cadre**. Rien n'est cassé par le clic.
-- [ ] **Avec le pack des joueurs (Embeddium, Oculus)** : refais une photo, **avec** puis **sans** shaders. C'est le point que
-  je n'ai pas pu lancer : la capture lit l'image du monde juste avant la main (`AFTER_LEVEL`) ; si Oculus la change, la
-  photo sera fausse (noire, sans ombres, avec la main…). Dis ce que tu vois.
-- [ ] **Selfie** : clic droit bascule « SELFIE » (la caméra passe devant toi), clic gauche prend la photo : on te voit de
-  face, sans interface. Clic droit revient en photo. L'aperçu est ce qui part.
-- [ ] **Sortir** : Échap revient au téléphone (accueil, déverrouillé). Ouvrir un autre écran (inventaire, chat) ferme le
-  viseur **et** le téléphone. Poser le téléphone ou changer de case pendant le viseur ferme tout avec « Le téléphone n'est
-  plus en main ». Oublier le viseur ouvert plus de 5 minutes : « Le viseur est resté ouvert trop longtemps ».
-- [ ] **Batterie** : le viseur dépense comme un écran allumé (2 FE par tic). Batterie vide : plus d'appareil photo.
-- [ ] **Vitesse** : 7 photos en une minute : la septième dit « Attends un peu » ; 60 photos gardées : « Mémoire pleine ».
-  Au début de chaque photo, regarde si ta souris a bougé pendant la prise (elle ne doit pas).
-- [ ] **Photos** (icône « Photos ») : la grille montre tes photos, la plus récente en premier, « Selfie » sur les selfies ;
-  appuyer sur une photo l'ouvre en grand, avec la date ; la corbeille demande confirmation puis la retire **de ce
-  téléphone** (elle vit encore tant qu'un message la cite, puis le balayage la supprime). Défilement avec 20 photos et plus.
-- [ ] **Deux copies du même téléphone** (créatif) : la galerie est la même.
-- [ ] **Équipe** : `/phone photos de <joueur>`, `/phone photos retirer <id>` : la photo regardée affiche « Photo retirée
-  par l'équipe » et disparaît de la grille ; le joueur reçoit un message sans ton nom. `/phone photos voir <id>` ouvre la
-  photo en grand chez toi (bouton « Fermer ») ; `/phone photos journal` donne l'auteur et la taille de chaque envoi.
-- [ ] **Repli sans MCEF** : mêmes gestes en interface Minecraft : « Appareil photo », « Photos » (une photo à la fois :
-  « Précédente », « Suivante », « Supprimer » puis « Confirmer », « Retour »), flèches gauche et droite au clavier.
-  À regarder à la plus petite fenêtre (320 × 240 d'interface) et en grande échelle.
-- [ ] **FaceTime** : pas encore livré (tâches 8 et 9).
+### A. Seul, avec le pack (Embeddium, Oculus) : l'appareil photo
 
-## Partager une photo dans Messages (lot T4, tâche 7, code du 02/12, pas encore dans un jar)
+- [ ] **A1. Viseur.** Téléphone en main, déverrouillé, icône « Appareil photo » : l'écran se ferme, le monde est plein écran **sans main, sans barre
+  d'objets, sans viseur du jeu** ; cadre blanc (quatre coins), petit réticule, point rouge « PHOTO », déclencheur rond, aide en bas. Tu marches et tu vises à la souris.
+- [ ] **A2. Photo, sans shaders puis avec.** Clic gauche : flash, « Envoi… », « Photo enregistrée ». La photo (Photos, ouvre-la) ne contient **ni main, ni
+  interface, ni cadre**, et rien n'est cassé par le clic. **C'est le point que je n'ai pas pu lancer** : la capture lit l'image du monde juste avant la
+  main ; si Oculus la change, la photo peut sortir noire, sans ombres, ou avec la main. Dis ce que tu vois, avec et sans shaders.
+- [ ] **A3. Selfie.** Clic droit : « SELFIE », la caméra passe devant toi ; clic gauche prend la photo (on te voit de face, sans interface) ; clic droit
+  revient en photo. L'aperçu est ce qui part.
+- [ ] **A4. Sorties.** Échap : retour au téléphone (accueil). Ouvrir l'inventaire ou le chat ferme viseur **et** téléphone. Poser le téléphone ou changer
+  de case : « Le téléphone n'est plus en main : écran fermé. » Viseur oublié plus de 5 minutes : « Le viseur est resté ouvert trop longtemps ».
+- [ ] **A5. Batterie.** Le viseur dépense 2 FE par tic (comme l'écran). Batterie vide : plus d'appareil photo.
+- [ ] **A6. Vitesse et mémoire.** 7 photos en une minute : la septième dit « Attends un peu » ; 60 photos gardées : « Mémoire pleine ». Surveille si ta
+  souris bouge pendant la prise (elle ne doit pas).
+- [ ] **A7. Photos.** Grille (récente en premier, « Selfie » sur les selfies), photo en grand avec la date, corbeille avec confirmation (retire de
+  **ce téléphone** ; la photo vit encore tant qu'un message la cite). Défilement à 20 photos et plus. Deux copies du même téléphone (créatif) : même galerie.
+- [ ] **A8. Repli sans MCEF**, plus petite fenêtre (320 x 240 d'interface) et grande échelle : « Appareil photo », « Photos » (une à la fois :
+  Précédente, Suivante, Supprimer puis Confirmer, Retour), flèches du clavier. Jamais vu en vrai client à ces tailles.
 
-Même protocole **15**. Vu en vrai client de développement (page MCEF et repli, monde solo, un correspondant simulé) et en
-GameTests à deux joueurs ; **jamais** à deux vrais joueurs sur un serveur, ni sur le mini PC, ni avec le pack côté client.
+### B. À deux joueurs : partager une photo
 
-- [ ] **Partager** : Photos, ouvre une photo en grand, bouton bleu « Partager » en bas : Messages s'ouvre sur « Envoyer la
-  photo à… » (le bouton du haut devient « Annuler ») ; touche une conversation : la photo part, tu la vois dans la bulle.
-  Une nouvelle conversation (le crayon, un numéro ou un contact) la reçoit aussi. « Annuler » : rien ne part.
-- [ ] **Reçue chez l'autre** : l'autre joueur voit l'image dans la bulle (190 px, avec ta légende s'il y en a une) et, dans
-  la liste, « Photo » à la place du texte. Il n'a rien d'autre à faire : il la voit sans l'avoir dans sa galerie.
-- [ ] **Enregistrer** : sous une photo reçue, « Enregistrer » la met dans **sa** galerie (« Photo enregistrée », puis la
-  mention devient « Enregistrée »). Elle ne compte pas dans **son** quota de 60 photos : c'est toujours celui de l'auteur.
+- [ ] **B1. Partager.** Photos, photo en grand, « Partager », choisis une conversation (ou le crayon, un numéro, un contact) : la photo part, elle est dans la
+  bulle. « Annuler » : rien ne part.
+- [ ] **B2. Reçue.** L'autre voit l'image dans la bulle (avec ta légende), « Photo » dans la liste, et la voit sans l'avoir dans sa galerie.
+- [ ] **B3. Enregistrer.** « Enregistrer » sous une photo reçue : « Photo enregistrée », la mention devient « Enregistrée ». Pas de quota de plus pour lui.
   Galerie pleine (200) : « Galerie pleine ».
-- [ ] **Sans réseau** : mode avion chez l'expéditeur : « Non distribué » **avec** la photo ; le réseau revenu, « Renvoyer »
-  la livre (même message, pas de doublon).
-- [ ] **Énergie** : un message avec photo coûte **400 FE** à chaque antenne du trajet (100 pour un texte) ; à relever sur la
-  réserve des antennes (réglage `antennaPhotoMessageFe`).
-- [ ] **Frein** : les photos comptent dans les 20 messages par minute.
-- [ ] **Retrait par l'équipe** : `/phone photos retirer <id>` d'une photo envoyée : chez les deux joueurs la bulle dit
-  « Photo retirée » (page) ou « [Photo retirée] » (repli), « Enregistrer » disparaît, et l'auteur retrouve sa place au quota.
-- [ ] **Durée de vie** : supprimer la photo de sa galerie ne la retire pas des messages ; elle disparaît du serveur
-  seulement quand plus aucune galerie ni aucun fil ne la cite (balayage à minuit, une photo de moins de 5 minutes reste).
-- [ ] **Repli sans MCEF** : Photos, « Partager » (nouvelle ligne de boutons) ouvre la liste des conversations ;
-  dans un fil, « [Photo] » (en bleu clair) se touche : la photo s'ouvre avec « Enregistrer » et « Retour ». À regarder à
-  320 × 240 d'interface.
+- [ ] **B4. Sans réseau.** Mode avion chez l'expéditeur : « Non distribué » avec la photo ; réseau revenu, « Renvoyer » la livre sans doublon.
+- [ ] **B5. Énergie et frein.** Un message avec photo coûte **400 FE** à chaque antenne du trajet (100 pour un texte) ; les photos comptent dans les 20 messages
+  par minute.
+- [ ] **B6. Équipe.** `/phone photos de <joueur>` puis `/phone photos retirer <id>` : chez les deux, la bulle dit « Photo retirée » (page) ou « [Photo retirée] »
+  (repli), « Enregistrer » disparaît, l'auteur reçoit un message sans ton nom et retrouve sa place au quota. `/phone photos voir <id>` ouvre la photo chez
+  toi (bouton « Fermer ») ; `/phone photos journal` donne auteur et taille de chaque envoi.
+- [ ] **B7. Durée de vie.** Supprimer une photo de sa galerie ne la retire pas des messages ; elle disparaît du serveur quand plus aucune galerie ni aucun fil ne
+  la cite (balayage à minuit ; une photo de moins de 5 minutes reste).
 
-## FaceTime (lot T4, tâches 8 et 9 : serveur et client, code du 02/12, pas encore dans un jar)
+### C. À deux joueurs : FaceTime
 
-Même protocole **15**. Prouvé en GameTests à deux joueurs simulés et par l'essai réel d'un seul client (un correspondant simulé qui tourne
-la tête et « parle » par un micro simulé) ; **jamais avec deux vrais joueurs ni la vraie voix**. À essayer à deux, avec le pack :
+- [ ] **C1. Bouton Caméra.** Pendant un appel décroché : « Silence », « Haut-parleur », « Caméra » (blanc quand ta caméra est allumée, grisé téléphone verrouillé).
+  Allume : l'autre te voit, pas l'inverse ; ton écran dit « La caméra de X est coupée » avec ta vignette en bas à droite du cadre. Pendant la sonnerie, le bouton ne change rien ; au 17 / 15, pas de FaceTime.
+- [ ] **C2. Le personnage de l'autre.** Quand il allume la sienne, son personnage apparaît (**sa vraie skin**, large ou fine : jamais vu, le profil de skin ne se
+  télécharge qu'avec une vraie session Mojang), tête et regard comme les siens ; un anneau vert pulse quand il parle. Le nom ne doit pas flotter au-dessus de
+  sa tête. Regarde si Quick-Skin change quelque chose.
+- [ ] **C3. Depuis un contact.** Téléphone, Contacts, icône caméra bleue à côté de « i » : appel en FaceTime (ta caméra s'allume au décroché) ; refus : rien ne reste.
+  Au repli : le numéro tapé, puis « FaceTime ».
+- [ ] **C4. Énergie.** Sur l'écran d'une antenne du trajet : **9** FE/t en appel, **24** dès qu'une caméra est allumée (même si les deux le sont, c'est 24 **au lieu
+  de** 9, pas en plus), 9 quand les deux sont coupées, zéro au raccroché. Batterie : 4 FE/t au lieu de 2, écran ouvert ou fermé.
+- [ ] **C5. Fluidité.** Une minute en FaceTime avec le pack (et shaders si tu en utilises) : le jeu reste-t-il fluide ? Le scénario mesuré n'a pas ces mods de rendu.
+- [ ] **C6. Fin d'appel.** Raccrocher, partir, mourir, changer de dimension, sortir de la zone : la consommation de l'antenne redevient normale dans la seconde,
+  le cadre disparaît.
+- [ ] **C7. Repli sans MCEF.** Mêmes gestes ; à 320 x 240 le cadre est petit (environ 50 pixels de haut) : lisible ou non ?
 
-- [ ] **Bouton Caméra** : pendant un appel décroché, l'écran d'appel montre « Silence », « Haut-parleur » et « Caméra » (blanc quand ta
-  caméra est allumée, grisé téléphone verrouillé). Allume : l'autre te voit, pas l'inverse ; ton écran dit « La caméra de X est
-  coupée » avec ta vignette en bas à droite du cadre. Pendant la sonnerie ou un appel au 17 / 15 : pas de bouton.
-- [ ] **Le personnage de l'autre** : quand il allume la sienne, son personnage apparaît dans le cadre (**sa vraie skin**, large ou fine :
-  c'est le point jamais vu, le profil de skin ne se télécharge qu'avec une vraie session Mojang), tête et regard comme les siens ; un
-  anneau vert pulse quand il parle et s'éteint en une seconde. Regarde si le nom flotte au-dessus de sa tête (il ne doit pas) et si
-  Quick-Skin change quelque chose.
-- [ ] **Depuis un contact** : dans l'appli Téléphone, Contacts, l'icône caméra bleue à côté de « i » appelle en FaceTime (ta caméra
-  s'allume au décroché) ; s'il refuse, rien ne reste. Au repli : le numéro tapé puis « FaceTime » (à côté d'« Appeler »).
-- [ ] **Repli sans MCEF** : mêmes gestes ; le cadre (personnage, ligne « caméra coupée », vignette) tient de 320 x 240 aux grands écrans ;
-  à 320 x 240 le cadre est petit (50 pixels de haut environ) : dis s'il reste lisible.
-- [ ] **Énergie** : sur l'écran d'une antenne du trajet, la consommation passe de **9** à **24 FE/t** dès qu'une caméra est allumée
-  (même si les deux le sont), revient à 9 quand les deux sont coupées et à zéro au raccroché.
-- [ ] **Batterie** : en FaceTime, le téléphone se vide deux fois plus vite qu'en appel (4 FE/t au lieu de 2), écran ouvert ou fermé.
-- [ ] **Fluidité** : une minute en FaceTime sur ta machine, avec le pack (Embeddium, Oculus, shaders si tu les utilises) : le jeu
-  reste-t-il fluide ? Le scénario mesuré (voir `docs/verifications/lot-t4.md`) n'a pas ces mods de rendu.
-- [ ] **Fin d'appel** : raccrocher, partir, mourir, changer de dimension, sortir de la zone : la consommation de l'antenne redevient
-  normale dans la seconde, et le cadre disparaît.
+### D. Décisions ouvertes pour toi (`.superpowers/sdd/2026-12-02-lot-t4-photos-facetime/questions.md`)
+
+La réponse recommandée est appliquée en attendant. Le fichier contient les 19 questions ; celles-ci demandent ton avis avant l'export.
+
+- [ ] **1. Viseur plein écran** (l'écran du téléphone se ferme, on vise à la souris) et **2. selfie à la troisième personne** : d'accord ? Ce sont les gestes de A1 et A3.
+- [ ] **5. Quotas** : 60 photos gardées par joueur, 3 000 sur le serveur, 6 par minute, 200 dans une galerie. Réglables (`photosPerPlayer`, `photosServerMax`,
+  `photosPerMinute`, `galleryMax`).
+- [ ] **12. FaceTime, une caméra par côté** : chacun allume la sienne, on ne voit l'autre que s'il a allumé la sienne.
+- [ ] **18. Protocole 15** : tous les joueurs doivent mettre à jour en même temps que le serveur.
+- [ ] **19. Sauvegarde des photos** : elles vivent sur le disque du serveur de jeu, environ **190 Mio au pire** (3 000 x 64 Kio). Acceptable pour la production, et faut-il
+  les sauvegarder à part ? (recommandé : oui, sans sauvegarde à part, comme le monde)
 
 ## Export
 
-Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460),
-les GameTests (1 304, sans et avec le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore
-été lancé hors développement. Un export plus récent sera ajouté ici.
+**Pas d'export de jar pour ce lot** : les questions 1, 5, 12, 18 et 19 attendent ta réponse (une réponse différente changerait le protocole, les quotas ou
+le comportement), et l'essai A2 (shaders) est la seule chose qui peut encore casser les photos chez les joueurs. Un export `export/<date>-photos/` se fera après
+tes réponses, protocole 15, avec un `LISEZ-MOI.md`.
+
+Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460), les GameTests (1 304, sans et avec
+le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore été lancé hors développement. Il n'a ni photos ni FaceTime.

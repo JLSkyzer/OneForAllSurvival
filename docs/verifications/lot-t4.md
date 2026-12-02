@@ -403,3 +403,27 @@ Limites de la mesure : le relevé de chaque fenêtre garde les **8 191 dernière
 Aucun défaut du mod n'a été révélé par l'étape : les trois échecs étaient des défauts de l'étape, corrigés sans affaiblir un contrôle (le premier ajoute une lecture qui vide, les deux autres lisent la bonne source). Les journaux : scratchpad de la session (`e2e-client-latest-*`, `e2e-serveur-latest-*`).
 
 **Non prouvé** : le client réel du banc charge la galerie par le **repli** (`PhoneFallbackScreen`, geste `LIST`, `PhotoClient`), pas par la page MCEF (les passages n'ont pas `-PwithMcef` ; la page est vue par les essais réels des tâches 6, 7 et 9) ; aucune voix réelle en FaceTime (micro simulé) ; deux vrais clients n'ont jamais joué ensemble ; la skin d'un vrai joueur ; une relance avec le serveur dédié coupé brutalement (arrêt propre seulement) ; le retrait de la photo est joué par la console (`phone photos retirer`), pas par la visionneuse de l'équipe ; le son et la barre d'action du partage.
+
+## Tâche 11 : vérification complète, wiki, liste d'essais (02/12/2026)
+
+Pas d'export de jar (questions 1, 5, 12, 18 et 19 sans réponse de Killian ; voir `docs/a-tester-par-killian.md`, section Export).
+
+| Preuve | Résultat |
+|--------|----------|
+| JUnit complet : `./gradlew --offline test --rerun` (le premier `test` était « UP-TO-DATE » : aucun source changé depuis la tâche 9, donc relancé de force) | 1763 tests, 0 échec, 0 ignoré (somme des `build/test-results`, 162 fichiers de résultats réécrits) |
+| GameTests sans le pack : `./gradlew runGameTestServer` (lanceur commun, verrou tenu puis vidé) | « All 1362 required tests passed » |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1362 required tests passed » |
+| Captures du wiki : `runClient -PwithMcef -PtelephoneShots=frames-wiki-<mode> -PtelephoneShotsMode=<photos\|messages-photo\|facetime> -PtelephoneShotsLangue=fr_fr --args=--username=Robin` | trois « fin normale, 0 échec » : 12, 8 et 11 images (dossiers `run/frames-wiki-photos`, `-messages-photo`, `-facetime`) ; joueur Robin |
+| `python wiki/tools/check_wiki.py` et `--versions` | 11 chapitres, 406 images, 0 erreur, 0 avertissement |
+| `python wiki/tools/shoot_wiki.py` | **non exploitable ici** : Edge sans fenêtre rend une page vide (même `--dump-dom data:...`), les 143 pages « page pilote sans rapport », y compris celles qui n'ont pas changé. Remplacé par un regard dans le navigateur intégré (serveur local du dossier `wiki/`), à 1280 et 375 px, des trois articles neufs ; `--essai-interactif` non joué |
+
+### Wiki (relu dans le code)
+Trois articles du chapitre Téléphone : « Prendre une photo », « Photos et partage », « FaceTime » ; entrées `planned` 94 et 97 retirées (leurs fiches sont reprises par `covers`) ; « protocole 14 » devenu 15 ; consommations d'antenne (24 FE/t **au lieu de** 9, ancien « +24 » faux), batterie (viseur 2 FE/t, FaceTime 4 FE/t), message avec photo 400 FE, accueil du téléphone, « Message (à venir) » périmé. Valeurs relues : `PhoneConfig` (60, 3 000, 6/min, 200, 300 s, 65 536 o, 400, 24, 4, pose toutes les 2 tics), `PhotoCommands` (journal 10 par défaut et 100 au plus, `de` 50, niveau 2, pas de faux joueur), `PhotoRules.SWEEP_GRACE_MILLIS` (5 min), `CameraClient` (statuts, gestes), `PhoneService` (viseur : déverrouillé et batterie non vide), `CallBook.setCamera` (seulement décroché), `CallService.setCamera` (pas d'urgence), `CallUpdates.drainPerTick`, `AntennaBlockEntity.energyPerTick`, `phone.js` (icône depuis l'accueil, « Galerie pleine »).
+
+### Écarts relevés entre la liste d'essais et le code
+- Le viseur dessine un **petit réticule** (`CameraOverlay`) : « sans viseur du jeu » veut dire sans le réticule du jeu. Liste corrigée.
+- Le bouton « Caméra » **est visible** pendant la sonnerie (image du wiki) mais ne fait rien tant que l'appel n'est pas décroché (`CallBook.setCamera`) ; la liste disait « pas de bouton ».
+- Les images de messages du wiki sont des **dégradés d'essai** (correspondant simulé), dit en légende ; le personnage de FaceTime est la skin par défaut du correspondant simulé. Aucune image du viseur de l'équipe (`voir`) : outil d'équipe.
+
+### Non prouvé (dit au wiki et à Killian)
+Capture avec Embeddium, Oculus et shaders ; deux vrais joueurs, la vraie voix, la skin signée d'un vrai joueur ; repli aux plus petites fenêtres ; `shoot_wiki` (Edge) ; `--essai-interactif` ; relecture indépendante du wiki par un autre agent (obligatoire avant de pousser : **le commit du wiki n'est pas poussé**).
