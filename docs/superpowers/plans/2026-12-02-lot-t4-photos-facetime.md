@@ -138,6 +138,24 @@ Aucune tâche suivante n'est envoyée tant que son fait n'est pas établi et not
 | F7 | Un `PlayerModel` dessiné par le jeu dans un rectangle par-dessus la page du téléphone ne coûte pas plus de 1 ms par image (protocole de l'essai du 30/11 : 3 passes, synchro et plafond coupés, témoin) | 9 | vignette fixe (tête seule, mise à jour lente) |
 | F8 | Le client obtient la skin d'un joueur **non suivi** à partir des propriétés de profil (`SkinManager`), et Quick-Skin (pack) ne rend pas ce chemin faux | 9 | skin par défaut hors portée, à dire au wiki |
 
+**Notes de la tâche 0 (02/12/2026, [résultats](../../verifications/lot-t4.md)).** F1, F3, F4, F5, F7 établis ; F2 et F8
+établis en partie ; F6 faux pour la lecture. Les tâches suivantes ne sont pas réécrites ; elles lisent ces points :
+
+- **F1** (tâches 3, 4) : `PhotoRules.CHUNK_BYTES = 30 000` ; la limite client vers serveur est de 32 767 octets de
+  charge, discriminateur compris.
+- **F2** (tâche 5) : stade `AFTER_LEVEL`, mais vérifié sans Embeddium ni Oculus (présents dans le pack des joueurs, non
+  lancés en développement) : la tâche 5 refait la capture avec ces mods si elle peut les lancer, sinon le dit.
+- **F5** (tâches 1, 5) : l'encodeur part de la qualité 0,9 et descend jusqu'à tenir sous 64 Kio (à 0,9, 2 scènes sur 4
+  dépassent) ; plancher 0,4. Mesuré sur le fil de rendu : lecture des pixels 4 à 7 ms, conversion RVB 8 à 27 ms,
+  réduction 10 à 90 ms, encodage 5 à 47 ms : seule la lecture du tampon reste sur le fil de rendu, le reste va sur un
+  fil à part.
+- **F6 faux pour la lecture** (tâches 1, 4) : lire une photo de 64 Kio coûte 5 ms en moyenne (écrire 0,65 ms, supprimer
+  0,11 ms). Écritures et lectures de photos (et le balayage, 34 ms pour 300 suppressions) vont sur un fil à part, leur
+  résultat est publié au tic suivant ; jamais d'entrée-sortie de photo sur le fil du serveur.
+- **F8** (tâche 9) : le client appelle `registerSkins(profil, rappel, true)` : le serveur envoie la propriété `textures`
+  intacte, signature comprise ; sans elle, skin par défaut. Le chemin avec un vrai joueur reste à essayer (essai réel à
+  deux joueurs, tâche 9 ou 11).
+
 ---
 
 ### Task 0: Preuves préalables (aucun code de production)
