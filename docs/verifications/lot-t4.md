@@ -222,3 +222,64 @@ dédié et E2E (tâche 10) ; la boucle de qualité sur de vraies scènes lourdes
 au plus à 63 Kio à 0,9) ; mini PC ; chemin Échap par la vraie touche (l'essai appelle `Minecraft.pauseGame`, ce que fait
 le gestionnaire de clavier) ; le viseur sans SourisLibre (la souris libre de l'essai vient de la garde de développement :
 en jeu normal, Minecraft capture la souris comme d'habitude, c'est voulu).
+
+## Tâche 6 : applications Appareil photo et Photos, page et repli (02/12/2026)
+
+Code : page `html/phone/` (`index.html` : icônes `app-photos` et `app-camera`, section `#photos` avec la grille et la
+visionneuse `#ph-viewer` ; `phone.css` ; `phone.js` : section « Application Photos (T4, tâche 6) », `window.phone.photos`,
+entrée dans `paintChrome`, `collectRects`, `onTap`, faux serveur `#mock` à photos dessinées au canevas) ;
+`MediaBridgeMessages` (tâche 5) relit les gestes ; `PhoneWebScreen` relaie (`showMedia`, trois images en route au plus,
+une image déjà reçue part à la page une seule fois) ; repli : `PhoneFallbackScreen` (page `PHOTOS`, boutons de
+l'accueil), `PhoneFallbackLayout.photos` et la rangée « Appareil photo » / « Photos » de l'accueil,
+`PhoneFallbackPhotos` (règles pures) ; la visionneuse de l'équipe est `PhotoViewerScreen` (tâche 5, ouverte par la
+commande).
+
+| Preuve | Résultat (commande, chiffre) |
+|--------|------------------------------|
+| JUnit complet : `./gradlew test` | 1681 tests, 0 échec (la même passe que la tâche 5 : 1588 + 93) ; pour cette tâche : `PhotosPageTest` (10 : limites de la page égales à celles du jeu et du serveur, image refusée si elle n'est pas du `data:image/jpeg;base64`, chaque id lu existe, zones de toucher lisibles par le jeu et sous les 64 boîtes, messages de la page = ceux que `MediaBridgeMessages` relit, entrée dans `paintChrome`, image identique ignorée, langues complètes en français et en anglais, textes français avec accents), `PhoneFallbackPhotosTest` (rang, cadre de l'image, mise en page à 8 tailles d'interface de 320 x 240 à 1920 x 1080 et 320 x 480, l'accueil avec la rangée de deux boutons et le texte au-dessus) |
+| GameTests | inchangés par cette tâche (aucun geste serveur nouveau) : 1339 sans et avec le pack, relevés à la tâche 5 sur le même code serveur |
+| Page hors jeu : copie sans CSP de la page, `msedge --headless=new --window-size=800,844 --virtual-time-budget=9000` sur un pilote qui touche les éléments d'une `iframe` 390 x 844 par `elementFromPoint` (leçon du 2026-11-27) | six états regardés : accueil à six icônes (deux rangées), grille de 25 photos (étiquette « Selfie »), visionneuse (photo 16:9 centrée, date, corbeille), alerte « Supprimer la photo ? », photo retirée par l'équipe (« Photo retirée par l'équipe », corbeille cachée), galerie vide (« Aucune photo ») ; touchers par `elementFromPoint` : tous répondent, l'icône « Appareil photo » envoie `cameraOpen` ; la suppression confirmée laisse 11 photos sur 12 |
+| Essai réel, page (MCEF) : `runClient -PwithMcef -PtelephoneShots=frames-photos-page -PtelephoneShotsMode=photos -PtelephoneShotsLangue=fr_fr --args=--username=Robin` | « bilan : TOUT PASSE, 12 image(s), 51 pas réussis » : photos de la tâche 5, puis l'appli Photos par un vrai clic : galerie de 3 images 640 x 360 (relues dans la page : `naturalWidth`, une étiquette « Selfie », « 3 photos »), vignette, visionneuse (`pv-img` de 640 px), corbeille puis « Supprimer » : 2 restantes au serveur et au client ; `/phone photos retirer <id>` tapée par le joueur pendant qu'il regarde la photo : « Photo retirée par l'équipe », corbeille cachée, retour à la grille sans elle ; Échap puis `/phone photos voir <id>` : la visionneuse de l'équipe s'ouvre sur l'image ; pont : `{ready=3, layout=16, setup=1, msgList=3, unlock=1, cameraOpen=1, photoList=1, photoWant=4, photoDelete=1}`, **0 étranger**, souris libre du début à la fin |
+| Essai réel, repli avec le pack : `runClient -PwithPack -PtelephoneShots=frames-photos-repli -PtelephoneShotsMode=photos` | « bilan : TOUT PASSE, 11 image(s), 42 pas réussis » : accueil avec la rangée « Appareil photo » / « Photos », galerie (une photo à la fois, « 1 / 3 · 02/12 03:43 »), « Suivante », « Supprimer » puis « Confirmer » (2 restantes), retrait par l'équipe, visionneuse de l'équipe |
+
+Images regardées (`run/frames-photos-page/`, `run/frames-photos-repli/`) : `ph05-galerie.png` (trois vignettes dont un
+selfie, « 3 photos »), `ph06-visionneuse.png`, `ph07-confirmer-la-suppression.png` (alerte « Supprimer la photo ? »),
+`ph08-apres-suppression.png`, `ph09-retiree-par-l-equipe.png` (« Photo retirée par l'équipe » et le message du serveur au
+joueur dans le chat), `ph10-grille-apres-retrait.png`, `ph11-visionneuse-equipe.png` (photo en grand, « Photo a0277187 »,
+« Fermer ») ; repli : `ph00-accueil.png`, `ph05-galerie.png`, `ph06-repli-photo-2.png`, `ph07-repli-confirmer.png`
+(« Confirmer » entouré), `ph08-repli-apres-suppression.png`, `ph11-visionneuse-equipe.png`.
+
+**Bogue trouvé et corrigé par l'essai réel** : la visionneuse s'ouvrait mais le jeu ne recevait jamais sa mise en page
+(`pv-delete` introuvable). Cause relevée par un traceur dans la page (appels de `scheduleLayout` toutes les 50 ms) : le
+jeu (`PhoneWebScreen.pumpPhotos`) renvoyait à la page, à chaque tic, l'image déjà reçue de la photo voulue ; chaque
+réception demandait une mise en page, ce qui réarmait sans fin le minuteur (`scheduleLayout(150)` ne tire jamais si on le
+rappelle plus vite que son délai). Corrigé en deux points : le jeu donne une image à la page **une fois par demande**
+(`wanted`) et la page ignore une image identique à celle qu'elle a.
+
+Écarts au plan, voulus :
+- **Repli = une photo à la fois** (« Précédente », « Suivante », « Supprimer » confirmé, « Retour », flèches du clavier) et
+  non une grille de vignettes : la texture de la photo regardée (`PhotoTexture`, libérée en la quittant), la suivante
+  demandée seulement ; plus petite surface à 320 x 240. L'accueil du repli gagne une rangée à deux boutons.
+- **« Partager » et « Enregistrer »** (tâche 7) ne sont pas dans cette tâche : ils demandent `SEND_PHOTO` et les fils de
+  messages, qui n'existent pas encore. `SAVE` côté serveur reste sans interface.
+- Dans le repli, une photo retirée par l'équipe **disparaît** de la liste (la galerie mise à jour arrive juste après) sans
+  afficher « Photo retirée par l'équipe » ; la page le dit parce que sa visionneuse reste ouverte (voulu : elle ne ferme pas
+  une photo retirée).
+- Les images de la page sont demandées **celles qu'on voit seulement** (24 au plus par demande, trois en route au
+  plus), jamais écrites sur le disque ; la page garde 40 images en mémoire.
+- Les photos de la page passent par `window.phone.photos` en `data:image/jpeg;base64` (schéma `data:` déjà permis par la
+  CSP, qui ne change pas) : jamais d'adresse externe ; la page n'accepte que cette forme.
+- Les essais réels `photos` (page) et `photos-repli` partagent le mode `photos` : la page ou le repli se choisit par
+  MCEF (`-PwithMcef`) ; `TelephoneBilan` connaît les deux listes d'étapes.
+
+Ce qui change pour le joueur (pour le wiki, tâche 11, `wiki/` non touché ici) : deux icônes sur l'accueil (« Photos »,
+« Appareil photo »), le viseur (clic gauche photo, clic droit selfie, Échap retour, cinq minutes au plus, batterie comme
+un écran allumé), la grille de photos (« Selfie » sur les selfies), la visionneuse avec corbeille confirmée, « Photo
+retirée par l'équipe », « Mémoire pleine », « Attends un peu », « Le viseur est resté ouvert trop longtemps » ; pour
+l'équipe : `/phone photos voir <id>` ouvre maintenant la photo (bouton « Fermer »). Le wiki dit encore « protocole 14 ».
+
+**Non prouvé** : Embeddium, Oculus et shaders (voir tâche 5) ; serveur dédié et E2E ; `Photos` avec 200 photos dans le
+vrai client (défilement vu seulement dans la page hors jeu, 25 photos) ; la page avec 20 photos ou plus sous MCEF ;
+`PhotosPageTest` ne rejoue pas la page (il lit les sources) : le comportement est prouvé par le pilote hors jeu et l'essai
+réel ; le repli à 320 x 240 et à l'échelle 4 en vrai client (la mise en page est testée à 8 tailles, l'essai réel n'a
+tourné qu'à 1280 x 720, échelle 2) ; la page avec le pack et le repli sans le pack ; mini PC.

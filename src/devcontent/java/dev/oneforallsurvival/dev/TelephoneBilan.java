@@ -124,6 +124,23 @@ final class TelephoneBilan {
                     "messages-supprimer", "messages-supprimer-confirme", "messages-nouveau",
                     "messages-nouveau-numero", "messages-nouveau-ecrire", "messages-correspondant-sort",
                     "bilan-du-pont");
+            case "photos", "photos-repli" -> {
+                List<String> l = new ArrayList<>(List.of("photos-decor", "photos-deverrouillage", "photos-appareil",
+                        "photos-viseur-session", "photos-prise-1", "photo-1", "photos-bloc-intact",
+                        "photos-bascule-selfie", "photos-prise-2", "photo-2-selfie", "photos-bascule-photo",
+                        "photos-prise-3", "photo-3", "photos-echap-viseur", "photos-viseur-ferme", "photos-appli"));
+                if (webAttendu) {
+                    l.addAll(List.of("photos-grille-relue", "photos-vignette", "photos-visionneuse-relue",
+                            "photos-supprimer", "photos-supprimer-confirme", "photos-vignette-2",
+                            "photos-retrait-equipe", "photos-retour-grille"));
+                } else {
+                    l.addAll(List.of("photos-repli-suivante", "photos-repli-supprimer",
+                            "photos-repli-supprimer-confirme", "photos-repli-retrait-equipe"));
+                }
+                l.addAll(List.of("photos-echap-fin", "photos-voir-par-l-equipe", "photos-voir-fermer",
+                        "photos-souris-fin", "bilan-du-pont"));
+                yield l;
+            }
             case "prise" -> List.of("fil-decor", "fil-prise-posee", "fil-telephone-branche", "fil-connecteur-source",
                     "fil-connecteur-mur", "fil-sans-fil-releve", "fil-bobine-source", "fil-bobine-mur", "fil-en-charge",
                     "fil-en-charge-releve", "fil-cle", "fil-reste-sur-aucun");

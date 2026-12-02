@@ -90,6 +90,37 @@
           </div>
           <div class="app-name">Antenne</div>
         </div>
+        <!-- Les applications Photos et Appareil photo (lot T4, tâche 6) : la grille et la visionneuse ; l'appareil ferme l'écran
+             du téléphone et ouvre le viseur du jeu (la session reste ouverte). -->
+        <div class="app" id="app-photos">
+          <div class="app-icon icon-photos">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <g transform="translate(30 30)" style="mix-blend-mode:multiply">
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#ff9f0a" transform="rotate(0)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#ffd60a" transform="rotate(45)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#34c759" transform="rotate(90)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#30d5c8" transform="rotate(135)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#0a84ff" transform="rotate(180)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#bf5af2" transform="rotate(225)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#ff375f" transform="rotate(270)"/>
+                <ellipse cx="0" cy="-10" rx="7.5" ry="11" fill="#ff453a" transform="rotate(315)"/>
+              </g>
+            </svg>
+          </div>
+          <div class="app-name">Photos</div>
+        </div>
+        <div class="app" id="app-camera">
+          <div class="app-icon icon-camera">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M12 21h8l3-4.5h14l3 4.5h8a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V23a2 2 0 0 1 2-2z" fill="#2c2c2e"/>
+              <circle cx="30" cy="33" r="10.5" fill="#fff"/>
+              <circle cx="30" cy="33" r="7.4" fill="#1c1c1e"/>
+              <circle cx="27.4" cy="30.4" r="2" fill="#fff" opacity=".8"/>
+              <rect x="40" y="24.5" width="4" height="2.6" rx="1.2" fill="#ff9f0a"/>
+            </svg>
+          </div>
+          <div class="app-name">Appareil photo</div>
+        </div>
       </div>
     </div>
   </section>
@@ -456,6 +487,33 @@
       <div class="mt-compose">
         <input class="mt-input" id="mt-input" type="text" maxlength="280" placeholder="Message" autocomplete="off" spellcheck="false">
         <span class="mt-send" id="mt-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Application Photos (lot T4, tâche 6) : la galerie du téléphone (grille de vignettes), puis la visionneuse
+       (#ph-viewer). Les identifiants et les images viennent du serveur (phone.photos) ; chaque image est demandée à la
+       demande, celles qu'on voit seulement ; supprimer demande une confirmation. L'appareil photo est l'appli voisine. -->
+  <section id="photos" class="layer">
+    <div class="tel-head">
+      <span class="ant-close" id="ph-close">Accueil</span>
+      <div class="tel-title" id="ph-title">Photos</div>
+    </div>
+    <div class="ph-scroll" id="ph-scroll">
+      <div class="ph-grid" id="ph-grid"></div>
+      <div class="ph-empty" id="ph-empty">Aucune photo</div>
+      <div class="ph-count" id="ph-count"></div>
+      <div class="tel-wait" id="ph-wait">Chargement…</div>
+    </div>
+    <div id="ph-viewer">
+      <div class="pv-head">
+        <span class="ant-close" id="pv-back">Photos</span>
+        <span class="pv-delete" id="pv-delete" aria-label="Supprimer la photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V5h4v2M7 7l.8 12h8.4L17 7M10.5 10.5v6M13.5 10.5v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="pv-title" id="pv-title"></div>
+      </div>
+      <div class="pv-stage" id="pv-stage">
+        <img class="pv-img" id="pv-img" alt="">
+        <div class="pv-note" id="pv-note"></div>
       </div>
     </div>
   </section>

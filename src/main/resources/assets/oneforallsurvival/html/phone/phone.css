@@ -329,6 +329,7 @@ body {
   display: grid;
   grid-template-columns: repeat(4, 64px);
   column-gap: 25px;
+  row-gap: 14px;
   padding: 0 4px;
 }
 
@@ -2191,3 +2192,152 @@ body {
   transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
 }
 #nform .row + .row::before { left: 16px; }
+
+/* Photos et Appareil photo (lot T4, tâche 6) -------------------------------------------------------------------------- */
+.icon-photos { background: #fff; }
+.icon-photos svg { width: 100%; height: 100%; display: block; }
+.icon-camera { background: linear-gradient(180deg, #d7d9de 0%, #8f9299 100%); }
+.icon-camera svg { width: 100%; height: 100%; display: block; }
+.app .app-name { max-width: 70px; text-align: center; line-height: 1.15; }
+
+#photos {
+  z-index: 25;
+  background: #fff;
+  color: #000;
+  transform: scale(0.18);
+  opacity: 0;
+  border-radius: 48px;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s, border-radius 0.42s, visibility 0s linear 0.42s;
+}
+#phone.ph-open #photos {
+  transform: scale(1);
+  opacity: 1;
+  border-radius: 0;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.48s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s, border-radius 0.48s, visibility 0s;
+}
+#phone.ph-open #home { transform: scale(0.92); filter: blur(2px) brightness(0.8); }
+.ph-scroll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 132px;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 0 64px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+.ph-scroll::-webkit-scrollbar { display: none; }
+.ph-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; }
+.ph-cell {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #e5e5ea;
+  overflow: hidden;
+}
+.ph-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ph-cell:active { opacity: 0.7; }
+.ph-cell.ph-miss { background: #d1d1d6; }
+.ph-cell.ph-miss::after {
+  content: '?';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 600;
+  color: #8a8a8e;
+}
+.ph-tag {
+  position: absolute;
+  left: 4px;
+  bottom: 3px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+}
+.ph-empty { display: none; padding-top: 140px; text-align: center; font-size: 17px; color: #8a8a8e; }
+#phone.ph-none .ph-empty { display: block; }
+#phone.ph-none .ph-count { display: none; }
+.ph-count { padding: 14px 0 0; text-align: center; font-size: 13px; color: #8a8a8e; }
+#phone.ph-waiting .ph-grid, #phone.ph-waiting .ph-empty, #phone.ph-waiting .ph-count { display: none; }
+#phone.ph-waiting #ph-wait { display: block; }
+
+#ph-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  color: #fff;
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.38s;
+}
+#phone.pv-open #ph-viewer {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+.pv-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 112px;
+  box-sizing: border-box;
+  background: rgba(28, 28, 30, 0.94);
+  z-index: 2;
+}
+.pv-head .ant-close { top: 50px; }
+.pv-delete {
+  position: absolute;
+  right: 12px;
+  top: 52px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff453a;
+}
+.pv-delete svg { width: 23px; height: 23px; }
+.pv-delete:active { opacity: 0.4; }
+.pv-delete.gone { display: none; }
+.pv-title {
+  position: absolute;
+  left: 70px;
+  right: 70px;
+  top: 84px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #d1d1d6;
+}
+.pv-stage {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 112px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pv-img { display: block; width: 100%; height: auto; max-height: 100%; object-fit: contain; }
+.pv-img.gone { display: none; }
+.pv-note { position: absolute; left: 24px; right: 24px; text-align: center; font-size: 16px; color: #aeaeb2; }

@@ -15,6 +15,12 @@ import dev.oneforallsurvival.phone.message.MessageService;
 import dev.oneforallsurvival.phone.message.PhoneMessageActionPacket;
 import dev.oneforallsurvival.phone.message.PhoneMessageStatePacket;
 import dev.oneforallsurvival.phone.net.PhoneSims;
+import dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket;
+import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket;
+import dev.oneforallsurvival.phone.photo.PhotoRef;
+import dev.oneforallsurvival.phone.photo.client.PhotoClient;
+import dev.oneforallsurvival.phone.photo.client.PhotoFetcher;
+import dev.oneforallsurvival.phone.photo.client.PhotoTexture;
 import java.util.ArrayList;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -59,7 +65,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private static final int SOFT = 0xFFD8DCE4;
     private static final int RED = 0xFFFF6B6B;
 
-    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS, MESSAGES, THREAD, NEWMSG }
+    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS, MESSAGES, THREAD, NEWMSG, PHOTOS }
 
     /** Les chiffres au plus du clavier de l'appli « Téléphone » (comme {@code DIAL_MAX} de la page). */
     static final int DIAL_MAX = 15;
@@ -137,6 +143,19 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private List<dev.oneforallsurvival.phone.call.Contact> contacts = List.of();
     private int newScroll;
     @Nullable private PhoneFallbackLayout.NewMessage newLayout;
+    // --- Photos (lot T4, tâche 6) ------------------------------------------------------------------------------------
+    /** La galerie du téléphone (la plus récente d'abord), et la photo regardée. */
+    private List<PhotoRef> photos = List.of();
+    private boolean photosLoaded;
+    private int photoIndex;
+    private boolean photoDeleteArmed;
+    private final PhotoFetcher fetcher = new PhotoFetcher();
+    /** La texture de la photo montrée (décodée en mémoire, libérée en la quittant) et l'identifiant qu'elle montre. */
+    @Nullable private PhotoTexture photoTexture;
+    @Nullable private UUID photoTextureOf;
+    @Nullable private PhoneFallbackLayout.PhotosScreen photosLayout;
+    /** Le viseur de l'appareil photo prend la suite : la session du téléphone reste ouverte (tâche 5). */
+    private boolean toCamera;
     /** L'appli « Antenne » (panneau Minecraft) passe par-dessus : la session du téléphone reste ouverte. */
     private boolean toAntenna;
 
@@ -357,6 +376,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         msgLayout = null;
         newLayout = null;
         threadLayout = null;
+        photosLayout = null;
         lockedOutShown = false;
         shownCall = calls.mode(Util.getMillis());
         if (shownCall != PhoneFallbackCall.Mode.NONE) {
@@ -373,7 +393,189 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case MESSAGES -> buildMessages();
             case THREAD -> buildThread();
             case NEWMSG -> buildNewMessage();
+            case PHOTOS -> buildPhotos();
         }
+    }
+
+    // --- Photos (lot T4, tâche 6) ------------------------------------------------------------------------------------
+
+    /** Un état des photos, déjà rangé par {@code PhotoClient} : la galerie, ou l'image attendue, introuvable, retirée. */
+    @Override
+    public void showMedia(PhoneMediaStatePacket media, PhotoClient.Event event) {
+        switch (event) {
+            case GALLERY -> {
+                photos = PhotoClient.gallery();
+                photosLoaded = true;
+                photoIndex = PhoneFallbackPhotos.clamp(photoIndex, photos.size());
+                photoDeleteArmed = false;
+                if (page == Page.PHOTOS) {
+                    rebuild();
+                }
+            }
+            case IMAGE_REQUESTED, IMAGE_PUSHED, MISSING, REMOVED -> fetcher.done(media.photo());
+            default -> {
+            }
+        }
+        pumpPhotos();
+    }
+
+    @Nullable
+    private PhotoRef currentPhoto() {
+        return photoIndex >= 0 && photoIndex < photos.size() ? photos.get(photoIndex) : null;
+    }
+
+    /** Demande au serveur l'image regardée et la suivante (trois en route au plus), si elles ne sont pas déjà là. */
+    private void pumpPhotos() {
+        if (page != Page.PHOTOS) {
+            return;
+        }
+        List<UUID> wanted = new ArrayList<>();
+        PhotoRef now = currentPhoto();
+        if (now != null) {
+            wanted.add(now.id());
+            if (PhoneFallbackPhotos.hasNext(photoIndex, photos.size())) {
+                wanted.add(photos.get(photoIndex + 1).id());
+            }
+        }
+        fetcher.want(wanted);
+        for (UUID photo : fetcher.next(p -> PhotoClient.image(p) != null || PhotoClient.missing(p)
+                || PhotoClient.removed(p), System.currentTimeMillis())) {
+            if (PhotoClient.request(photo)) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.fetch(state.session(), photo));
+            } else {
+                fetcher.done(photo);
+            }
+        }
+    }
+
+    private void openCamera() {
+        if (state.lock() != Lock.UNLOCKED || minecraft == null) {
+            return;
+        }
+        toCamera = true;
+        int session = state.session();
+        minecraft.setScreen(null);
+        dev.oneforallsurvival.phone.client.camera.CameraClient.enter(session, false);
+    }
+
+    private void closePhotoTexture() {
+        if (photoTexture != null) {
+            photoTexture.close();
+            photoTexture = null;
+            photoTextureOf = null;
+        }
+    }
+
+    private void stepPhoto(int delta) {
+        int next = PhoneFallbackPhotos.step(photoIndex, delta, photos.size());
+        if (next != photoIndex) {
+            photoIndex = next;
+            photoDeleteArmed = false;
+            closePhotoTexture();
+            rebuild();
+        }
+    }
+
+    /** « Précédente », « Suivante », « Supprimer » (confirmé par un second toucher) et « Retour ». */
+    private void buildPhotos() {
+        PhoneFallbackLayout.PhotosScreen layout = PhoneFallbackLayout.photos(inner, font.lineHeight);
+        photosLayout = layout;
+        photoIndex = PhoneFallbackPhotos.clamp(photoIndex, photos.size());
+        FitButton previous = new FitButton(layout.previous(), Component.translatable(KEY + "photos.previous"),
+                b -> stepPhoto(-1), null);
+        previous.dimmed = !PhoneFallbackPhotos.hasPrevious(photoIndex, photos.size());
+        add("photo-prev", previous);
+        FitButton next = new FitButton(layout.next(), Component.translatable(KEY + "photos.more"), b -> stepPhoto(1),
+                null);
+        next.dimmed = !PhoneFallbackPhotos.hasNext(photoIndex, photos.size());
+        add("photo-next", next);
+        FitButton delete = new FitButton(layout.delete(), Component.translatable(KEY + (photoDeleteArmed
+                ? "photos.confirm" : "photos.delete")), b -> {
+                    PhotoRef photo = currentPhoto();
+                    if (photo == null) {
+                        return;
+                    }
+                    if (!photoDeleteArmed) {
+                        photoDeleteArmed = true;
+                        rebuild();
+                    } else {
+                        photoDeleteArmed = false;
+                        closePhotoTexture();
+                        PhoneClient.sendMedia(PhoneMediaUploadPacket.delete(state.session(), photo.id()));
+                    }
+                }, null);
+        delete.dimmed = currentPhoto() == null;
+        delete.lit = photoDeleteArmed;
+        add("photo-delete", delete);
+        add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+            page = Page.HOME;
+            photoDeleteArmed = false;
+            fetcher.reset();
+            closePhotoTexture();
+            rebuild();
+        }, null));
+        pumpPhotos();
+    }
+
+    /** La ligne du titre (rang et date), la photo en grand, ou ce qui en tient lieu (chargement, introuvable, retirée). */
+    private void drawPhotos(GuiGraphics g) {
+        PhoneFallbackLayout.PhotosScreen layout = photosLayout;
+        if (layout == null) {
+            return;
+        }
+        int cx = inner.x() + inner.width() / 2;
+        PhotoRef photo = currentPhoto();
+        if (!photosLoaded) {
+            drawNote(g, Component.translatable(KEY + "photos.loading").getString(), layout.titleY(), SOFT);
+            return;
+        }
+        if (photo == null) {
+            drawNote(g, Component.translatable(KEY + "photos.empty").getString(), layout.titleY(), SOFT);
+            return;
+        }
+        String caption = (photoIndex + 1) + " / " + photos.size()
+                + (photo.selfie() ? " · " + Component.translatable(KEY + "photos.selfie").getString() : "")
+                + " · " + whenText(photo.atMillis());
+        drawNote(g, caption, layout.titleY(), WHITE);
+        Rect area = layout.image();
+        g.fill(area.x(), area.y(), area.x() + area.width(), area.y() + area.height(), 0x66000000);
+        byte[] image = PhotoClient.image(photo.id());
+        if (image == null) {
+            closePhotoTexture();
+            String text;
+            int color = SOFT;
+            if (PhotoClient.removed(photo.id())) {
+                text = Component.translatable(KEY + "photos.removed").getString();
+                color = RED;
+            } else if (PhotoClient.missing(photo.id())) {
+                text = Component.translatable(KEY + "photos.missing").getString();
+                color = RED;
+            } else {
+                text = Component.translatable(KEY + "photos.loading").getString();
+            }
+            PhoneFallbackLayout.StatusLine l = PhoneFallbackLayout.statusLine("", text, area.width(), font::width);
+            drawScaled(g, l, cx - Math.round(font.width(l.text()) * l.scale()) / 2,
+                    area.y() + (area.height() - font.lineHeight) / 2, color);
+            return;
+        }
+        if (photoTexture == null || !photo.id().equals(photoTextureOf)) {
+            closePhotoTexture();
+            photoTexture = PhotoTexture.of(image).orElse(null);
+            photoTextureOf = photo.id();
+        }
+        if (photoTexture != null) {
+            Rect r = PhoneFallbackPhotos.fit(area, photoTexture.width(), photoTexture.height());
+            photoTexture.draw(g, r.x(), r.y(), r.width(), r.height());
+        } else {
+            drawNote(g, Component.translatable(KEY + "photos.missing").getString(), area.y() + area.height() / 2, RED);
+        }
+    }
+
+    /** La date d'une photo à l'heure locale du serveur (celle que montre la page) : {@code jj/mm hh:mm}. */
+    private String whenText(long atMillis) {
+        ZonedDateTime t = Instant.ofEpochMilli(atMillis).atZone(ZoneOffset.ofTotalSeconds(state.zoneOffsetSeconds()));
+        return String.format(Locale.ROOT, "%02d/%02d %02d:%02d", t.getDayOfMonth(), t.getMonthValue(), t.getHour(),
+                t.getMinute());
     }
 
     // --- Appels (lot T3, tâche 7) ----------------------------------------------------------------------------------
@@ -564,6 +766,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                     sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
                     rebuild();
                 }, null));
+        add("app-camera", new FitButton(home.camera(), Component.translatable(KEY + "camera.app"), b -> openCamera(),
+                null));
+        add("app-photos", new FitButton(home.photos(), Component.translatable(KEY + "photos.app"), b -> {
+            page = Page.PHOTOS;
+            photoIndex = 0;
+            photosLoaded = false;
+            photoDeleteArmed = false;
+            message = Component.empty();
+            PhoneClient.sendMedia(PhoneMediaUploadPacket.list(state.session()));
+            rebuild();
+        }, null));
         if (home.antenna() != null) {
             // L'appli « Antenne » : le geste part ; la vue du serveur ouvre le panneau Minecraft par-dessus (tâche 10).
             // Grisée, elle part quand même : le serveur répond par son refus (tâche 13b).
@@ -1088,6 +1301,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             rebuild(); // fin du message de fin d'appel : la page revient
             return;
         }
+        if (page == Page.PHOTOS) {
+            pumpPhotos();
+        }
         if (page == Page.CODE && lockedOutShown && !lockedOut()) {
             message = Component.empty();
             rebuild(); // fin du blocage : le clavier revient
@@ -1134,6 +1350,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         if (noCall && page == Page.NEWMSG && numberBox != null && numberBox.isFocused()
                 && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
             writeToNumber();
+            return true;
+        }
+        if (noCall && page == Page.PHOTOS && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
+                || key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT)) {
+            stepPhoto(key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? -1 : 1);
             return true;
         }
         if (noCall && page == Page.DIAL && k != null && !PhoneKeys.ENTER.equals(k)) {
@@ -1214,7 +1435,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         super.removed();
         entry.setLength(0);
         setupFirst = null;
-        if (!byServer && !toAntenna) {
+        closePhotoTexture();
+        if (!byServer && !toAntenna && !toCamera) {
             PhoneClient.sendClose(state.session());
         }
     }
@@ -1241,6 +1463,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 case MESSAGES -> drawMessages(g);
                 case THREAD -> drawThread(g);
                 case NEWMSG -> drawNewMessage(g);
+                case PHOTOS -> drawPhotos(g);
                 case SOS -> drawCentered(g, callText("sos"), inner.x() + inner.width() / 2,
                         PhoneFallbackLayout.sos(inner, font.lineHeight).titleY(), WHITE);
             }

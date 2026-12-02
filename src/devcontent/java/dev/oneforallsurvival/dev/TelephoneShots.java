@@ -22,6 +22,8 @@ import dev.oneforallsurvival.phone.WallSocketBlockEntity;
 import dev.oneforallsurvival.phone.client.PhoneClient;
 import dev.oneforallsurvival.phone.client.PhoneFallbackScreen;
 import dev.oneforallsurvival.phone.client.PhoneWebScreen;
+import dev.oneforallsurvival.phone.client.camera.CameraClient;
+import dev.oneforallsurvival.phone.photo.client.PhotoClient;
 import dev.oneforallsurvival.phone.net.AntennaBlock;
 import dev.oneforallsurvival.phone.net.AntennaBlockEntity;
 import dev.oneforallsurvival.phone.net.AntennaItem;
@@ -355,6 +357,7 @@ public final class TelephoneShots {
                         case "urgence" -> composerUrgence(mc);
                         case "prise" -> composerPriseMur(mc);
                         case "messages" -> composerMessages(mc);
+                        case "photos", "photos-repli" -> composerPhotos(mc);
                         default -> composer(mc);
                     }
                     passer(Phase.ETAPES);
@@ -1074,6 +1077,288 @@ public final class TelephoneShots {
             }
             correspondant = null;
         }), () -> correspondant == null, 5, null);
+        bilanDuPont();
+    }
+
+    // --- Mode « photos » (lot T4, tâches 5 et 6) ---------------------------------------------------------------------
+
+    /** Les photos du joueur au serveur, de la plus récente à la plus ancienne (relevées après chaque prise). */
+    private static final List<java.util.UUID> PHOTOS_DU_JOUEUR = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static int photosAvant;
+
+    /** Un clic du jeu sur une liaison (comme la souris : le jeu le traite au prochain tic, évènement de Forge compris). */
+    private static void clicDeLiaison(net.minecraft.client.KeyMapping liaison) {
+        net.minecraft.client.KeyMapping.click(liaison.getKey());
+    }
+
+    /** Les photos de la galerie du téléphone en main, la plus récente d'abord (lecture au serveur, rendue au tour suivant). */
+    private static int compterPhotos(Minecraft mc) {
+        lu(mc, "photos", (srv, sp) -> {
+            var phone = dev.oneforallsurvival.phone.PhoneItem.phoneId(sp.getMainHandItem());
+            List<java.util.UUID> ids = new ArrayList<>();
+            if (phone.isPresent()) {
+                for (var ref : dev.oneforallsurvival.phone.photo.PhoneGallery.get(srv).photos(phone.get())) {
+                    ids.add(ref.id());
+                }
+            }
+            PHOTOS_DU_JOUEUR.clear();
+            PHOTOS_DU_JOUEUR.addAll(ids);
+            return String.valueOf(ids.size());
+        });
+        return PHOTOS_DU_JOUEUR.size();
+    }
+
+    /** Une prise au serveur : taille, dimensions lues dans l'en-tête, JPEG valide pour le serveur, copie pour regarder. */
+    private static void verifierLaPrise(Minecraft mc, String nom, int rang, boolean selfie) {
+        pas(nom, () -> serveur(mc, (srv, sp) -> {
+            var moteur = dev.oneforallsurvival.phone.photo.PhotoStore.engine(srv);
+            var entrees = new ArrayList<>(moteur.index().by(sp.getUUID()));
+            entrees.removeIf(e -> e.removed() != null);
+            entrees.sort(Comparator.comparingLong(dev.oneforallsurvival.phone.photo.PhotoIndex.Entry::atMillis));
+            if (entrees.size() <= rang) {
+                LU.put(nom, "absente");
+                return;
+            }
+            var e = entrees.get(rang);
+            try {
+                Path fichier = moteur.files().directory().resolve(e.id() + ".jpg");
+                byte[] octets = Files.readAllBytes(fichier);
+                var verdict = dev.oneforallsurvival.phone.photo.PhotoRules.check(octets, 65_536);
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(octets));
+                Files.write(mc.gameDirectory.toPath().resolve(DOSSIER).resolve(nom + ".jpg"), octets);
+                LU.put(nom, verdict + "|" + img.getWidth() + "x" + img.getHeight() + "|" + octets.length + "|"
+                        + e.selfie());
+            } catch (IOException | RuntimeException ex) {
+                LU.put(nom, "erreur " + ex);
+            }
+        }), () -> {
+            String v = LU.getOrDefault(nom, "");
+            if (v.isEmpty()) {
+                return false;
+            }
+            journal("prise « " + nom + " » au serveur : " + v + " (verdict | dimensions | octets | selfie)");
+            if (!v.equals("OK|640x360|" + v.split("\\|")[2] + "|" + selfie) || Integer.parseInt(v.split("\\|")[2]) > 65_536) {
+                echec(nom, "prise inattendue : " + v);
+            }
+            return true;
+        }, 6, null);
+    }
+
+    /** Une photo prise par le vrai chemin : clic d'attaque, évènement annulé, capture, envoi, issue du serveur. */
+    private static void prendreUnePhoto(Minecraft mc, String nom, boolean selfieAttendu, int attendues,
+            @Nullable String imageApres) {
+        pas(nom, () -> {
+            photosAvant = CameraClient.shots();
+            if (CameraClient.selfie() != selfieAttendu) {
+                echec(nom, "mode du viseur : selfie=" + CameraClient.selfie() + ", attendu " + selfieAttendu);
+            }
+            clicDeLiaison(mc.options.keyAttack);
+        }, () -> CameraClient.shots() == photosAvant + 1 && compterPhotos(mc) >= attendues
+                && PhotoClient.lastOutcome() != null && !CameraClient.busy() && attendu(1.4), 15, imageApres);
+    }
+
+    private static void composerPhotos(Minecraft mc) {
+        if (SERVEUR != null) {
+            echec("photos", "le mode photos se joue en monde solo");
+            return;
+        }
+        decor(mc, 90);
+        ouvrir(mc, "photos-ouverture-0", Lock.SETUP, null);
+        assistantJusquAuFond(mc, "photos-assistant", "aube", false);
+        assistantVersLeCode(mc, "photos-assistant", false);
+        cliquerCode(mc, "photos-choix", CODE);
+        pas("photos-confirmation-au-clavier", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED), 10, null);
+        toutEstPret(mc, "photos-assistant", "aube", null);
+        echap(mc, "photos-echap-0");
+
+        // Le décor : un mur de blocs variés au nord, deux colonnes, le joueur tourné vers lui.
+        pas("photos-decor", () -> serveur(mc, (srv, sp) -> {
+            ServerLevel monde = sp.serverLevel();
+            BlockPos o = sp.blockPosition();
+            Block[] blocs = {Blocks.RED_WOOL, Blocks.OAK_PLANKS, Blocks.LIME_WOOL, Blocks.STONE_BRICKS,
+                    Blocks.LAPIS_BLOCK, Blocks.GOLD_BLOCK, Blocks.BIRCH_LOG, Blocks.ORANGE_WOOL, Blocks.PURPUR_BLOCK,
+                    Blocks.CYAN_TERRACOTTA, Blocks.BOOKSHELF, Blocks.MOSSY_COBBLESTONE};
+            for (int dx = -7; dx <= 7; dx++) {
+                for (int dy = 0; dy <= 5; dy++) {
+                    int h = (dx * 73856093) ^ (dy * 19349663) ^ (dx * dy * 83492791);
+                    monde.setBlockAndUpdate(o.offset(dx, dy, -8), blocs[Math.floorMod(h >> 3, blocs.length)]
+                            .defaultBlockState());
+                }
+            }
+            for (int dy = 0; dy < 3; dy++) {
+                monde.setBlockAndUpdate(o.offset(3, dy, -4), Blocks.DIAMOND_BLOCK.defaultBlockState());
+                monde.setBlockAndUpdate(o.offset(-3, dy, -4), Blocks.EMERALD_BLOCK.defaultBlockState());
+            }
+            sp.teleportTo(monde, o.getX() + 0.5, o.getY(), o.getZ() + 0.5, 180f, 6f);
+        }), () -> Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - 180f)) < 1f
+                && mc.levelRenderer.hasRenderedAllChunks() && attendu(3.0), 40, null);
+
+        // Le téléphone s'ouvre (verrouillé), se déverrouille, puis l'appli « Appareil photo » par un vrai clic.
+        ouvrir(mc, "photos-ouverture-1", Lock.LOCKED, null);
+        pas("photos-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, "app-camera") && attendu(0.9), 15, "ph00-accueil");
+        pas("photos-appareil", () -> stable(mc, "app-camera"), () -> cliquer(mc, "app-camera"),
+                () -> mc.screen == null && CameraClient.active() && attendu(1.0), 10, "ph01-viseur");
+        pas("photos-viseur-session", () -> {}, () -> {
+            String s = lu(mc, "viseur", (srv, sp) -> dev.oneforallsurvival.phone.PhoneService.session(sp.getUUID())
+                    .map(x -> x.cameraOpen() ? "ouvert" : "ferme").orElse("aucune"));
+            boolean libre = !mc.mouseHandler.isMouseGrabbed()
+                    && GLFW.glfwGetInputMode(mc.getWindow().getWindow(), GLFW.GLFW_CURSOR) == GLFW.GLFW_CURSOR_NORMAL;
+            if (!"ouvert".equals(s) && !s.isEmpty()) {
+                echec("photos-viseur-session", "session du serveur : " + s);
+            }
+            if (!libre) {
+                echec("photos-souris", "la souris est capturée pendant le viseur");
+            }
+            journal("viseur ouvert : session du serveur « " + s + " », souris libre " + libre + ", caméra "
+                    + mc.options.getCameraType() + ", main cachée, interface cachée");
+            return !s.isEmpty();
+        }, 5, null);
+
+        // Photo 1 : clic d'attaque (le bloc visé n'est pas cassé), le viseur capture, envoie, le serveur range.
+        prendreUnePhoto(mc, "photos-prise-1", false, 1, "ph02-photo-enregistree");
+        verifierLaPrise(mc, "photo-1", 0, false);
+        pas("photos-bloc-intact", () -> {}, () -> {
+            boolean intact = !mc.level.getBlockState(mc.player.blockPosition().offset(0, 0, -8)).isAir();
+            if (!intact) {
+                echec("photos-bloc-intact", "le clic du déclencheur a cassé un bloc");
+            }
+            return true;
+        }, 3, null);
+
+        // Selfie : clic droit bascule, la caméra passe devant, la prise part.
+        pas("photos-bascule-selfie", () -> clicDeLiaison(mc.options.keyUse),
+                () -> CameraClient.selfie() && mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_FRONT
+                        && attendu(1.2), 6, "ph03-viseur-selfie");
+        prendreUnePhoto(mc, "photos-prise-2", true, 2, "ph04-selfie-enregistre");
+        verifierLaPrise(mc, "photo-2-selfie", 1, true);
+
+        // Retour en photo (clic droit), troisième prise, puis Échap : retour au téléphone.
+        pas("photos-bascule-photo", () -> clicDeLiaison(mc.options.keyUse),
+                () -> !CameraClient.selfie() && mc.options.getCameraType() == net.minecraft.client.CameraType.FIRST_PERSON
+                        && attendu(1.0), 6, null);
+        prendreUnePhoto(mc, "photos-prise-3", false, 3, null);
+        verifierLaPrise(mc, "photo-3", 2, false);
+        pas("photos-echap-viseur", () -> mc.pauseGame(false),
+                () -> !CameraClient.active() && (web ? mc.screen instanceof PhoneWebScreen
+                        : mc.screen instanceof PhoneFallbackScreen) && mc.options.getCameraType()
+                                == net.minecraft.client.CameraType.FIRST_PERSON && attendu(1.5), 10, null);
+        pas("photos-viseur-ferme", () -> {}, () -> {
+            String s = lu(mc, "viseur2", (srv, sp) -> dev.oneforallsurvival.phone.PhoneService.session(sp.getUUID())
+                    .map(x -> x.cameraOpen() ? "ouvert" : "ferme").orElse("aucune"));
+            if (!s.isEmpty() && !"ferme".equals(s)) {
+                echec("photos-viseur-ferme", "session du serveur après Échap : " + s);
+            }
+            journal("après Échap : écran " + mc.screen.getClass().getSimpleName() + ", session du serveur « " + s + " »");
+            return !s.isEmpty();
+        }, 5, null);
+
+        // L'appli Photos : la galerie (trois photos), la visionneuse, la suppression confirmée.
+        pas("photos-appli", () -> stable(mc, "app-photos"), () -> cliquer(mc, "app-photos"), () -> {
+            if (web) {
+                JsonObject r = demander(mc, "{cellules:document.querySelectorAll('.ph-cell img[src]').length,total:"
+                        + "document.querySelectorAll('.ph-cell').length}");
+                boolean pret = r != null && r.get("total").getAsInt() == 3 && r.get("cellules").getAsInt() == 3;
+                if (r != null && !pret) {
+                    releveDemande = false; // la page change : relire une fois la réponse reçue
+                }
+                return pret && attendu(1.5);
+            }
+            return cible(mc, "photo-next") && PhotoClient.gallery().size() == 3 && PhotoClient.image(
+                    PhotoClient.gallery().get(0).id()) != null && attendu(1.5);
+        }, 15, "ph05-galerie");
+        if (web) {
+            pas("photos-grille-relue", () -> releveDemande = false, () -> {
+                JsonObject r = demander(mc, "{selfies:document.querySelectorAll('.ph-tag').length,compte:"
+                        + texteDe("ph-count") + ",tailles:Array.prototype.map.call(document.querySelectorAll('.ph-cell img'),"
+                        + "function(i){return i.naturalWidth+'x'+i.naturalHeight;}).join(',')}");
+                if (r == null) {
+                    return false;
+                }
+                journal("galerie de la page : " + r);
+                if (r.get("selfies").getAsInt() != 1 || !"3 photos".equals(r.get("compte").getAsString())
+                        || !r.get("tailles").getAsString().equals("640x360,640x360,640x360")) {
+                    echec("photos-grille-relue", "galerie inattendue : " + r);
+                }
+                return true;
+            }, 5, null);
+            pas("photos-vignette", () -> stable(mc, "ph-cell-0"), () -> cliquer(mc, "ph-cell-0"),
+                    () -> cible(mc, "pv-delete") && attendu(1.5), 10, "ph06-visionneuse");
+            pas("photos-visionneuse-relue", () -> releveDemande = false, () -> {
+                JsonObject r = demander(mc, "{src:document.getElementById('pv-img').getAttribute('src')?1:0,nw:"
+                        + "document.getElementById('pv-img').naturalWidth,titre:" + texteDe("pv-title") + "}");
+                if (r == null) {
+                    return false;
+                }
+                journal("visionneuse de la page : " + r);
+                if (r.get("src").getAsInt() != 1 || r.get("nw").getAsInt() != 640) {
+                    echec("photos-visionneuse-relue", "image absente de la visionneuse : " + r);
+                }
+                return true;
+            }, 5, null);
+            pas("photos-supprimer", () -> stable(mc, "pv-delete"), () -> cliquer(mc, "pv-delete"),
+                    () -> stable(mc, "alert-1") && attendu(1.0), 10, "ph07-confirmer-la-suppression");
+            pas("photos-supprimer-confirme", () -> stable(mc, "alert-1"), () -> cliquer(mc, "alert-1"),
+                    () -> compterPhotos(mc) == 2 && PhotoClient.gallery().size() == 2 && cible(mc, "ph-cell-1")
+                            && attendu(1.5), 10, "ph08-apres-suppression");
+            // Le membre de l'équipe retire une photo pendant qu'on la regarde.
+            pas("photos-vignette-2", () -> stable(mc, "ph-cell-1"), () -> cliquer(mc, "ph-cell-1"),
+                    () -> cible(mc, "pv-back") && attendu(1.2), 10, null);
+            pas("photos-retrait-equipe", () -> {
+                releveDemande = false;
+                compterPhotos(mc);
+                // La plus ancienne (celle qu'on regarde) : la commande de l'équipe, comme un vrai membre.
+                mc.player.connection.sendCommand("phone photos retirer " + PHOTOS_DU_JOUEUR.get(1));
+            }, () -> {
+                JsonObject r = demander(mc, "{note:" + texteDe("pv-note") + ",suppr:document.getElementById('pv-delete')"
+                        + ".classList.contains('gone')?1:0}");
+                if (r == null) {
+                    return false;
+                }
+                boolean ok = "Photo retirée par l'équipe".equals(r.get("note").getAsString());
+                if (!ok) {
+                    releveDemande = false;
+                }
+                return ok && attendu(1.5);
+            }, 12, "ph09-retiree-par-l-equipe");
+            pas("photos-retour-grille", () -> stable(mc, "pv-back"), () -> cliquer(mc, "pv-back"),
+                    () -> cible(mc, "ph-cell-0") && !cible(mc, "ph-cell-1") && attendu(1.2), 10, "ph10-grille-apres-retrait");
+        } else {
+            pas("photos-repli-suivante", () -> stable(mc, "photo-next"), () -> cliquer(mc, "photo-next"),
+                    () -> attendu(1.2) && PhotoClient.image(PhotoClient.gallery().get(1).id()) != null, 10,
+                    "ph06-repli-photo-2");
+            pas("photos-repli-supprimer", () -> stable(mc, "photo-delete"), () -> cliquer(mc, "photo-delete"),
+                    () -> attendu(0.8), 6, "ph07-repli-confirmer");
+            pas("photos-repli-supprimer-confirme", () -> stable(mc, "photo-delete"), () -> cliquer(mc, "photo-delete"),
+                    () -> compterPhotos(mc) == 2 && PhotoClient.gallery().size() == 2 && attendu(1.5), 10,
+                    "ph08-repli-apres-suppression");
+            pas("photos-repli-retrait-equipe", () -> {
+                compterPhotos(mc);
+                mc.player.connection.sendCommand("phone photos retirer " + PHOTOS_DU_JOUEUR.get(1));
+            }, () -> PhotoClient.removed(PHOTOS_DU_JOUEUR.get(1)) && attendu(1.5), 12, "ph09-repli-retiree");
+        }
+
+        // La visionneuse de l'équipe : /phone photos voir <id> d'une photo qui reste.
+        echap(mc, "photos-echap-fin");
+        pas("photos-voir-par-l-equipe", () -> {
+            compterPhotos(mc);
+            if (PHOTOS_DU_JOUEUR.isEmpty()) {
+                echec("photos-voir-par-l-equipe", "plus aucune photo à voir");
+                return;
+            }
+            mc.player.connection.sendCommand("phone photos voir " + PHOTOS_DU_JOUEUR.get(0));
+        }, () -> mc.screen instanceof dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen v && v.shows()
+                && attendu(1.5), 12, "ph11-visionneuse-equipe");
+        pas("photos-voir-fermer", () -> mc.screen.onClose(), () -> mc.screen == null, 4, null);
+        pas("photos-souris-fin", () -> {}, () -> {
+            boolean libre = !mc.mouseHandler.isMouseGrabbed();
+            journal("fin : souris libre " + libre + ", caméra " + mc.options.getCameraType());
+            if (!libre) {
+                echec("photos-souris-fin", "souris capturée");
+            }
+            return true;
+        }, 3, null);
         bilanDuPont();
     }
 
@@ -4095,9 +4380,9 @@ public final class TelephoneShots {
             "opIssue", "opRefuse", "opAnonymous", "opSuspend", "opReactivate", "opReplace", "opDeactivate", "opMain",
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
-            "msgSend", "msgResend", "msgDelete", "msgTyping");
+            "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
-            "op", "value", "n", "number", "name", "to", "field", "text");
+            "op", "value", "n", "number", "name", "to", "field", "text", "ids");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut

@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 01/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 02/12/2026.
 
 **Jars** : `export/2026-12-01-messages/` (`client/` : mod + earlywindow ; `serveur/` : mod), protocole **14**, code `208982e`.
 Client et serveur se mettent à jour **ensemble** (un client du 13 est refusé). Les jars du 01/12 (`export/2026-12-01/`) sont au protocole 13,
@@ -44,18 +44,39 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
 - [ ] 17 et 15 : le policier ou le médecin connecté sonne et reçoit la position.
 - [ ] Couper l'antenne de l'autre en plein appel : l'appel s'arrête avec un message ; rétablir et rappeler.
 
-## Photos et FaceTime (lot T4, à venir)
+## Photos : appareil photo et galerie (lot T4, tâches 5 et 6, code du 02/12, pas encore dans un jar)
 
-Rien à essayer encore : le lot n'est que planifié
-([plan du 02/12](superpowers/plans/2026-12-02-lot-t4-photos-facetime.md)). Les essais précis seront écrits ici à la
-livraison. Il faudra alors tester :
-- l'appareil photo (viseur, photo et selfie sans interface), la galerie du téléphone et le quota de photos ;
-- le partage d'une photo dans Messages, entre deux vrais joueurs ;
-- le retrait d'une photo par l'équipe (`/phone photos …`) et le journal des envois ;
-- FaceTime entre deux vrais joueurs avec de vrais micros : le personnage de l'autre, sa skin, ses mouvements de tête,
-  la voix, la consommation des antennes et de la batterie ;
-- la fluidité du jeu pendant une minute de FaceTime, sur ton PC (fenêtre 2560 × 1440) ;
-- le repli sans MCEF (mêmes gestes en interface Minecraft).
+Pas dans les jars du 01/12. Protocole **15** : client et serveur se mettent à jour ensemble. Vu en vrai client de
+développement (page MCEF et repli, monde solo) ; **jamais** avec Embeddium, Oculus ni des shaders, ni sur serveur dédié,
+ni avec ta souris.
+
+- [ ] **Viseur** : téléphone en main, déverrouillé, touche l'icône « Appareil photo » : l'écran se ferme, le monde est plein
+  écran **sans main, sans barre d'objets, sans viseur du jeu** ; un cadre blanc (quatre coins), un point rouge « PHOTO »,
+  un déclencheur rond et l'aide en bas. Tu marches et tu vises à la souris.
+- [ ] **Photo** : clic gauche : un flash, un clic, « Envoi… » puis « Photo enregistrée ». La photo ne contient **ni main,
+  ni interface, ni cadre**. Rien n'est cassé par le clic.
+- [ ] **Avec le pack des joueurs (Embeddium, Oculus)** : refais une photo, **avec** puis **sans** shaders. C'est le point que
+  je n'ai pas pu lancer : la capture lit l'image du monde juste avant la main (`AFTER_LEVEL`) ; si Oculus la change, la
+  photo sera fausse (noire, sans ombres, avec la main…). Dis ce que tu vois.
+- [ ] **Selfie** : clic droit bascule « SELFIE » (la caméra passe devant toi), clic gauche prend la photo : on te voit de
+  face, sans interface. Clic droit revient en photo. L'aperçu est ce qui part.
+- [ ] **Sortir** : Échap revient au téléphone (accueil, déverrouillé). Ouvrir un autre écran (inventaire, chat) ferme le
+  viseur **et** le téléphone. Poser le téléphone ou changer de case pendant le viseur ferme tout avec « Le téléphone n'est
+  plus en main ». Oublier le viseur ouvert plus de 5 minutes : « Le viseur est resté ouvert trop longtemps ».
+- [ ] **Batterie** : le viseur dépense comme un écran allumé (2 FE par tic). Batterie vide : plus d'appareil photo.
+- [ ] **Vitesse** : 7 photos en une minute : la septième dit « Attends un peu » ; 60 photos gardées : « Mémoire pleine ».
+  Au début de chaque photo, regarde si ta souris a bougé pendant la prise (elle ne doit pas).
+- [ ] **Photos** (icône « Photos ») : la grille montre tes photos, la plus récente en premier, « Selfie » sur les selfies ;
+  appuyer sur une photo l'ouvre en grand, avec la date ; la corbeille demande confirmation puis la retire **de ce
+  téléphone** (elle vit encore tant qu'un message la cite, puis le balayage la supprime). Défilement avec 20 photos et plus.
+- [ ] **Deux copies du même téléphone** (créatif) : la galerie est la même.
+- [ ] **Équipe** : `/phone photos de <joueur>`, `/phone photos retirer <id>` : la photo regardée affiche « Photo retirée
+  par l'équipe » et disparaît de la grille ; le joueur reçoit un message sans ton nom. `/phone photos voir <id>` ouvre la
+  photo en grand chez toi (bouton « Fermer ») ; `/phone photos journal` donne l'auteur et la taille de chaque envoi.
+- [ ] **Repli sans MCEF** : mêmes gestes en interface Minecraft : « Appareil photo », « Photos » (une photo à la fois :
+  « Précédente », « Suivante », « Supprimer » puis « Confirmer », « Retour »), flèches gauche et droite au clavier.
+  À regarder à la plus petite fenêtre (320 × 240 d'interface) et en grande échelle.
+- [ ] **Partager dans Messages** et **FaceTime** : pas encore livrés (tâches 7 à 9).
 
 ## Export
 

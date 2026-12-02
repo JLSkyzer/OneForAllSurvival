@@ -59,6 +59,10 @@
 //   "EMPTY"|"TOO_FAST"|"FULL", message (texte du serveur, déjà traduit)}, "TYPING" {number, name}. Boîtes de layout :
 //   app-messages, msg-close, msg-add, msg-chat-<n>, mt-back, mt-delete, mt-input, mt-send, mt-resend-<n>, nform-cancel,
 //   nform-ok, nform-number, nform-contact-<n>. Champ de saisie : textFocus "text" (le fil), "digits" (le numéro).
+//   Lot T4, tâche 6 (Photos, Appareil photo) : page -> Java : {"a":"photoList"} (la galerie) ; {"a":"photoWant","ids":["<uuid>",…]} (les vignettes visibles,
+//   24 au plus) ; {"a":"photoDelete","id":"<uuid>"} ; {"a":"cameraOpen"} (l'écran se ferme, le viseur du jeu s'ouvre). Java -> page : phone.photos(objet) avec
+//   objet.kind : "GALLERY" {photos: [{id, at, selfie}]}, "IMAGE" {id, src: data:image/jpeg;base64,…}, "MISSING" {id}, "REMOVED" {id}. Boîtes de
+//   layout : app-photos, app-camera, ph-close, ph-cell-<n> (les vignettes visibles), pv-back, pv-delete.
 // Le serveur fait foi : la page ne juge aucun code, elle les transmet. Tout texte venu de la vue passe par textContent.
 // Un téléphone neuf (lock SETUP) montre l'assistant de première configuration : Bonjour, Configuration rapide, Fond
 // d'écran, le code (écran #lock), puis Tout est prêt. Rien n'est configuré avant l'envoi du code : fermer avant laisse
@@ -547,7 +551,8 @@
   function paintChrome() {
     var light = (state.screen === 'settings' || phoneEl.classList.contains('sheet-open')
       || phoneEl.classList.contains('sim-open') || phoneEl.classList.contains('ant-open')
-      || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open'))
+      || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open')
+      || (phoneEl.classList.contains('ph-open') && !phoneEl.classList.contains('pv-open')))
       && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
     phoneEl.classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
@@ -574,6 +579,9 @@
     }
     if (screen !== 'home' && msgs.open) {
       closeMsg();
+    }
+    if (screen !== 'home' && phs.open) {
+      closePhotos();
     }
     if (screen !== 'settings' && state.simOpen) {
       state.simOpen = false;
@@ -3354,6 +3362,354 @@
     add('home-bar');
   }
 
+  // ------------------------------------------------------------------------------------------- Application Photos (T4, tâche 6)
+
+  // Java appelle window.phone.photos(objet) à chaque état des photos : GALLERY {photos: [{id, at, selfie}]} (la plus
+  // récente en tête, au plus PH_MAX), IMAGE {id, src} (src : data:image/jpeg;base64, ce que le serveur a envoyé, jamais
+  // une adresse), MISSING {id} (le serveur ne la donne pas), REMOVED {id} (retirée par l'équipe). La page demande ce
+  // qu'elle montre : {"a":"photoList"} (la galerie), {"a":"photoWant","ids":[...]} (les vignettes visibles, au plus
+  // PH_WANT, la plus utile d'abord ; Java en demande trois à la fois au serveur), {"a":"photoDelete","id":"<uuid>"}.
+  // {"a":"cameraOpen"} ferme l'écran du téléphone et ouvre le viseur du jeu (la session reste ouverte). Rien n'est décidé
+  // ici : le serveur juge le droit de voir et de supprimer.
+  var PH_MAX = 2000; // le plafond du paquet de galerie (le serveur en donne 200 au départ : galleryMax)
+  var PH_WANT = 24;
+  var PH_KEEP = 40; // images gardées dans la page (les plus récemment vues)
+  var PH_SRC_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/;
+  var PH_SRC_MAX = 140000;
+
+  var phs = {
+    open: false,
+    loaded: false, // une galerie est arrivée
+    photos: [], // [{id, at, selfie}]
+    images: {}, // id -> data:...
+    order: [], // ids des images gardées, la plus récente en dernier
+    missing: {}, // id -> true
+    removed: {}, // id -> true
+    viewer: null, // l'id ouvert dans la visionneuse
+    wantKey: ''
+  };
+
+  function cleanPhotos(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < PH_MAX; i++) {
+      var p = list[i];
+      if (p && typeof p === 'object' && typeof p.id === 'string' && UUID_RE_ANY.test(p.id)) {
+        out.push({ id: p.id.toLowerCase(), at: finite(p.at) ? Math.max(0, p.at) : 0, selfie: p.selfie === true });
+      }
+    }
+    return out;
+  }
+
+  /** Java appelle window.phone.photos(objet) : voir l'en-tête de cette section. */
+  function onPhotos(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return;
+    }
+    var id = typeof raw.id === 'string' && UUID_RE_ANY.test(raw.id) ? raw.id.toLowerCase() : '';
+    if (raw.kind === 'GALLERY') {
+      phs.photos = cleanPhotos(raw.photos);
+      phs.loaded = true;
+      var live = {};
+      for (var i = 0; i < phs.photos.length; i++) {
+        live[phs.photos[i].id] = true;
+      }
+      if (phs.viewer && !live[phs.viewer] && !phs.removed[phs.viewer]) {
+        closeViewer(); // supprimée d'ici : la visionneuse se ferme (retirée par l'équipe, elle le dit et reste)
+      }
+      paintPhotos();
+    } else if (raw.kind === 'IMAGE' && id) {
+      if (typeof raw.src === 'string' && raw.src.length <= PH_SRC_MAX && PH_SRC_RE.test(raw.src)) {
+        if (phs.images[id] === raw.src) {
+          return; // déjà là : rien à repeindre, aucune mise en page à redemander
+        }
+        keepImage(id, raw.src);
+        delete phs.missing[id];
+        paintCell(id);
+        if (phs.viewer === id) {
+          paintViewer();
+        }
+      }
+    } else if (raw.kind === 'MISSING' && id) {
+      phs.missing[id] = true;
+      paintCell(id);
+      if (phs.viewer === id) {
+        paintViewer();
+      }
+    } else if (raw.kind === 'REMOVED' && id) {
+      phs.removed[id] = true;
+      delete phs.images[id];
+      phs.order = phs.order.filter(function (k) { return k !== id; });
+      if (phs.viewer === id) {
+        paintViewer(); // « Photo retirée par l'équipe » ; la galerie à jour suit
+      }
+    }
+    scheduleLayout(150);
+  }
+
+  function keepImage(id, src) {
+    phs.images[id] = src;
+    phs.order = phs.order.filter(function (k) { return k !== id; });
+    phs.order.push(id);
+    while (phs.order.length > PH_KEEP) {
+      var old = phs.order.shift();
+      if (old !== phs.viewer) {
+        delete phs.images[old];
+      } else {
+        phs.order.push(old);
+        break;
+      }
+    }
+  }
+
+  function cellOf(id) {
+    for (var i = 0; i < phs.photos.length; i++) {
+      if (phs.photos[i].id === id) {
+        return $('ph-cell-' + i);
+      }
+    }
+    return null;
+  }
+
+  function fillCell(cell, p) {
+    var img = cell.querySelector('img');
+    var src = phs.images[p.id];
+    if (src) {
+      if (img.getAttribute('src') !== src) {
+        img.setAttribute('src', src);
+      }
+      img.style.visibility = 'visible';
+    } else {
+      img.removeAttribute('src');
+      img.style.visibility = 'hidden';
+    }
+    cell.classList.toggle('ph-miss', phs.missing[p.id] === true && !src);
+  }
+
+  function paintCell(id) {
+    var cell = cellOf(id);
+    if (cell) {
+      for (var i = 0; i < phs.photos.length; i++) {
+        if (phs.photos[i].id === id) {
+          fillCell(cell, phs.photos[i]);
+        }
+      }
+    }
+  }
+
+  function paintPhotos() {
+    phoneEl.classList.toggle('ph-waiting', !phs.loaded);
+    phoneEl.classList.toggle('ph-none', phs.loaded && phs.photos.length === 0);
+    var box = $('ph-grid');
+    // Les cellules déjà là sont gardées : seule la différence se refait (un défilement ne doit pas sauter).
+    while (box.children.length > phs.photos.length) {
+      box.removeChild(box.lastChild);
+    }
+    for (var i = 0; i < phs.photos.length; i++) {
+      var p = phs.photos[i];
+      var cell = box.children[i];
+      if (!cell) {
+        cell = el('div', 'ph-cell');
+        cell.id = 'ph-cell-' + i;
+        cell.appendChild(document.createElement('img'));
+        cell.firstChild.setAttribute('alt', '');
+        box.appendChild(cell);
+      }
+      cell.setAttribute('data-photo', p.id);
+      var tag = cell.querySelector('.ph-tag');
+      if (p.selfie && !tag) {
+        cell.appendChild(el('span', 'ph-tag', 'Selfie'));
+      } else if (!p.selfie && tag) {
+        cell.removeChild(tag);
+      }
+      fillCell(cell, p);
+    }
+    var n = phs.photos.length;
+    setText('ph-count', n === 1 ? '1 photo' : n + ' photos');
+  }
+
+  function openPhotos() {
+    if (state.screen !== 'home' || phs.open || msgs.open || tel.open || ant.open || !state.view
+      || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var icon = $('app-photos').querySelector('.app-icon').getBoundingClientRect();
+    var box = phoneEl.getBoundingClientRect();
+    $('photos').style.transformOrigin =
+      Math.round(icon.left - box.left + icon.width / 2) + 'px ' + Math.round(icon.top - box.top + icon.height / 2) + 'px';
+    phs.open = true;
+    phs.wantKey = '';
+    $('ph-scroll').scrollTop = 0;
+    paintPhotos();
+    phoneEl.classList.add('ph-open');
+    paintChrome();
+    send({ a: 'photoList' });
+    scheduleLayout();
+  }
+
+  function closePhotos() {
+    if (!phs.open) {
+      return;
+    }
+    closeViewer();
+    phs.open = false;
+    phs.wantKey = '';
+    phoneEl.classList.remove('ph-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  /** « Appareil photo » : l'écran se ferme, le viseur du jeu prend la suite (déverrouillé, depuis l'accueil seulement). */
+  function openCamera() {
+    if (state.screen !== 'home' || !state.view || state.view.lock !== 'UNLOCKED' || phs.open || msgs.open || tel.open
+      || ant.open || phoneEl.classList.contains('alert-open')) {
+      return;
+    }
+    send({ a: 'cameraOpen' });
+  }
+
+  function openViewer(id) {
+    if (!phs.open || phs.viewer) {
+      return;
+    }
+    phs.viewer = id;
+    phs.wantKey = '';
+    paintViewer();
+    phoneEl.classList.add('pv-open');
+    paintChrome();
+    wantVisible();
+    scheduleLayout();
+  }
+
+  function closeViewer() {
+    if (!phs.viewer) {
+      return;
+    }
+    phs.viewer = null;
+    phs.wantKey = '';
+    phoneEl.classList.remove('pv-open');
+    $('pv-img').removeAttribute('src');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function paintViewer() {
+    var id = phs.viewer;
+    if (!id) {
+      return;
+    }
+    var p = null;
+    for (var i = 0; i < phs.photos.length; i++) {
+      if (phs.photos[i].id === id) {
+        p = phs.photos[i];
+      }
+    }
+    var img = $('pv-img');
+    var note = $('pv-note');
+    var removed = phs.removed[id] === true;
+    $('pv-delete').classList.toggle('gone', removed);
+    setText('pv-title', p ? (p.selfie ? 'Selfie · ' : '') + threadWhen(p.at) : '');
+    if (removed) {
+      img.classList.add('gone');
+      img.removeAttribute('src');
+      setText('pv-note', "Photo retirée par l'équipe");
+    } else if (phs.images[id]) {
+      img.classList.remove('gone');
+      img.setAttribute('src', phs.images[id]);
+      setText('pv-note', '');
+    } else if (phs.missing[id]) {
+      img.classList.add('gone');
+      img.removeAttribute('src');
+      setText('pv-note', 'Photo introuvable');
+    } else {
+      img.classList.add('gone');
+      img.removeAttribute('src');
+      setText('pv-note', 'Chargement…');
+    }
+    note.style.display = note.textContent ? 'block' : 'none';
+  }
+
+  function deletePhoto() {
+    var id = phs.viewer;
+    if (!id || phs.removed[id]) {
+      return;
+    }
+    showAlert('Supprimer la photo ?', 'Elle sera retirée de ce téléphone.',
+      [{ label: 'Annuler', strong: false, run: null },
+        { label: 'Supprimer', danger: true, run: function () {
+          send({ a: 'photoDelete', id: id });
+          closeViewer();
+        } }]);
+  }
+
+  /** Les vignettes qu'on voit (au plus PH_WANT), ou la photo de la visionneuse : seules celles-là sont demandées. */
+  function wantVisible() {
+    var ids = [];
+    if (phs.viewer) {
+      ids.push(phs.viewer);
+    } else if (phs.open) {
+      var sc = $('ph-scroll').getBoundingClientRect();
+      var cells = $('ph-grid').children;
+      for (var i = 0; i < cells.length && ids.length < PH_WANT; i++) {
+        var r = cells[i].getBoundingClientRect();
+        if (r.bottom > sc.top && r.top < sc.bottom) {
+          var id = cells[i].getAttribute('data-photo');
+          if (id && !phs.images[id] && !phs.missing[id] && !phs.removed[id]) {
+            ids.push(id);
+          }
+        }
+      }
+    }
+    var key = ids.join(',');
+    if (key !== phs.wantKey) {
+      phs.wantKey = key;
+      send({ a: 'photoWant', ids: ids });
+    }
+  }
+
+  function photosRects(add) {
+    if (phs.viewer) {
+      add('pv-back');
+      if (!$('pv-delete').classList.contains('gone')) {
+        add('pv-delete');
+      }
+      add('home-bar');
+      return;
+    }
+    add('ph-close');
+    var sc = $('ph-scroll').getBoundingClientRect();
+    var clip = { left: sc.left, top: sc.top, right: sc.right, bottom: sc.bottom };
+    var cells = $('ph-grid').children;
+    for (var i = 0; i < cells.length; i++) {
+      add(cells[i].id, clip);
+    }
+    add('home-bar');
+    wantVisible();
+  }
+
+  function photosTap(t) {
+    if (t.closest('#home-bar')) {
+      closePhotos();
+      return;
+    }
+    if (phs.viewer) {
+      if (t.closest('#pv-back')) {
+        closeViewer();
+      } else if (t.closest('#pv-delete')) {
+        deletePhoto();
+      }
+      return;
+    }
+    if (t.closest('#ph-close')) {
+      closePhotos();
+      return;
+    }
+    var cell = t.closest('.ph-cell');
+    if (cell && cell.getAttribute('data-photo')) {
+      openViewer(cell.getAttribute('data-photo'));
+    }
+  }
+
   // ------------------------------------------------------------------------------------------- Mise en page envoyée
 
   var layoutTimer = null;
@@ -3423,6 +3779,10 @@
       msgRects(add);
       return rects;
     }
+    if (phs.open) {
+      photosRects(add);
+      return rects;
+    }
     if (tel.open && share.open) {
       shareRects(add);
       return rects;
@@ -3489,6 +3849,8 @@
       add('app-phone');
       add('app-messages');
       add('app-settings');
+      add('app-photos');
+      add('app-camera');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
       }
@@ -3559,6 +3921,10 @@
       msgTap(t);
       return;
     }
+    if (phs.open) {
+      photosTap(t);
+      return;
+    }
     if (tel.open) {
       telTap(t);
       return;
@@ -3595,6 +3961,14 @@
     }
     if (t.closest('#app-messages')) {
       openMsg();
+      return;
+    }
+    if (t.closest('#app-photos')) {
+      openPhotos();
+      return;
+    }
+    if (t.closest('#app-camera')) {
+      openCamera();
       return;
     }
     if (t.closest('#app-antenna')) {
@@ -3826,6 +4200,7 @@
   function startMock() {
     // Un téléphone neuf : l'assistant de première configuration. phoneMock.locked() passe au téléphone déjà codé.
     var mock = {
+      photoCount: 7,
       code: null,
       session: 1,
       lock: 'SETUP',
@@ -4238,6 +4613,63 @@
       setTimeout(function () { window.phone.share({ rows: rows, message: message }); }, 180);
     }
 
+    // Les photos du faux serveur : une galerie dessinée au canevas (paysages simples), la plus récente en tête.
+    function mockPhotoSrc(n) {
+      var c = document.createElement('canvas');
+      c.width = 640;
+      c.height = 360;
+      var g = c.getContext('2d');
+      var sky = g.createLinearGradient(0, 0, 0, 360);
+      sky.addColorStop(0, ['#4a90e2', '#f6a04d', '#2b2d42', '#7bc47f'][n % 4]);
+      sky.addColorStop(1, ['#bfe3ff', '#ffe0b3', '#6c6f93', '#d9f2c8'][n % 4]);
+      g.fillStyle = sky;
+      g.fillRect(0, 0, 640, 360);
+      g.fillStyle = '#fff3a8';
+      g.beginPath();
+      g.arc(120 + (n * 53) % 400, 70, 34, 0, 6.3);
+      g.fill();
+      g.fillStyle = ['#3d7a32', '#6b4f2a', '#27472b', '#5b8c3a'][n % 4];
+      g.fillRect(0, 250, 640, 110);
+      g.fillStyle = '#' + ['8b5a2b', '6e6e6e', '9c6b3f', '5a5a5a'][n % 4];
+      for (var k = 0; k < 4; k++) {
+        g.fillRect(60 + k * 140 + (n * 17) % 40, 190 - (k + n) % 3 * 24, 54, 120 + (k + n) % 3 * 24);
+      }
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.font = 'bold 40px sans-serif';
+      g.fillText('#' + n, 24, 332);
+      return c.toDataURL('image/jpeg', 0.6);
+    }
+
+    function mockUuid(i) {
+      var h = (1000 + i).toString(16);
+      return '00000000-0000-4000-8000-' + '000000000000'.slice(h.length) + h;
+    }
+
+    function mockGallery() {
+      if (typeof mock.photos === 'undefined') {
+        mock.photos = [];
+        for (var i = 0; i < mock.photoCount; i++) {
+          mock.photos.push({ id: mockUuid(i), at: Date.now() - i * 3700000, selfie: i % 4 === 3 });
+        }
+      }
+      window.phone.photos({ kind: 'GALLERY', photos: mock.photos });
+    }
+
+    function mockImages(ids) {
+      if (!Array.isArray(ids)) { return; }
+      ids.slice(0, 3).forEach(function (id, k) {
+        setTimeout(function () {
+          for (var i = 0; i < mock.photos.length; i++) {
+            if (mock.photos[i].id === id) {
+              window.phone.photos({ kind: 'IMAGE', id: id, src: mockPhotoSrc(i) });
+              return;
+            }
+          }
+          window.phone.photos({ kind: 'MISSING', id: id });
+        }, 80 + k * 60);
+      });
+    }
+
     function handle(m) {
       var r;
       switch (m.a) {
@@ -4308,6 +4740,21 @@
           if (mock.lock !== 'UNLOCKED') { return; }
           shareGesture(m);
           break;
+        case 'photoList':
+          if (mock.lock === 'UNLOCKED') { setTimeout(mockGallery, 120); }
+          return;
+        case 'photoWant':
+          if (mock.lock === 'UNLOCKED') { mockImages(m.ids); }
+          return;
+        case 'photoDelete':
+          if (mock.lock === 'UNLOCKED') {
+            mock.photos = mock.photos.filter(function (p) { return p.id !== m.id; });
+            setTimeout(mockGallery, 120);
+          }
+          return;
+        case 'cameraOpen':
+          if (mock.lock === 'UNLOCKED') { window.__cameraOpened = (window.__cameraOpened || 0) + 1; }
+          return;
         case 'insertSim':
         case 'removeSim':
         case 'requestSim':
@@ -4565,6 +5012,9 @@
       incoming: function (number) { telIncoming(number); },
       callerHangsUp: function () { telEnd('Appel terminé', tel.call && tel.call.phase === 'INCOMING' ? 'MISSED' : 'INCOMING'); },
       noContacts: function () { tel.contacts = []; tel.recents = []; },
+      // Lot T4, tâche 6 : phoneMock.photos(n) (n photos dans la galerie), photoRemoved(i) (la i-ième retirée par l'équipe).
+      photos: function (n) { mock.photoCount = n; mock.photos = undefined; },
+      photoRemoved: function (i) { window.phone.photos({ kind: 'REMOVED', id: mockUuid(i) }); },
       // Retours d'essai du 27/11 : faceOpen() (ouverture par le propriétaire, visage découvert, Face ID actif),
       // faceCovered() (même ouverture, tête couverte), nobody() (personne à proximité), crowd() (16 personnes).
       faceOpen: function () {
@@ -4586,7 +5036,7 @@
   // ------------------------------------------------------------------------------------------- Démarrage
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
-    key: gameKey, share: onShare, messages: onMessages };
+    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos };
 
   function start() {
     $('pad').classList.add('pad-park');
@@ -4605,6 +5055,7 @@
     $('tel-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('share-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('msg-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('ph-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-input').addEventListener('input', onMsgInput);

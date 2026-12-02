@@ -106,22 +106,49 @@ public final class PhoneFallbackLayout {
      * L'accueil : « Réglages » en bas et, au-dessus, le bouton de l'appli « Antenne » ({@code antenna}, nul s'il ne se
      * montre pas), dessiné grisé ({@code antennaDimmed}) quand le serveur refuserait de l'ouvrir.
      */
-    public record Home(Rect settings, Rect phone, Rect messages, @Nullable Rect antenna, boolean antennaDimmed) {}
+    public record Home(Rect settings, Rect phone, Rect messages, @Nullable Rect antenna, boolean antennaDimmed,
+            Rect camera, Rect photos) {}
 
     /**
-     * L'accueil, de bas en haut : « Réglages », « Téléphone » (lot T3, tâche 7), « Messages » (lot T3, tâche 10), puis
-     * l'appli « Antenne ».
+     * L'accueil, de bas en haut : « Réglages », « Téléphone » (lot T3, tâche 7), « Messages » (lot T3, tâche 10), une
+     * rangée « Appareil photo » et « Photos » côte à côte (lot T4, tâche 6), puis l'appli « Antenne ».
      */
     public static Home home(Rect inner, boolean founderApp, boolean founderAppAvailable) {
         int y = inner.y() + inner.height() - HOME_BUTTON - 4;
         Rect settings = new Rect(inner.x(), y, inner.width(), HOME_BUTTON);
         Rect phone = new Rect(inner.x(), y - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
         Rect messages = new Rect(inner.x(), phone.y() - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
+        int half = (inner.width() - ROW_GAP) / 2;
+        int mediaY = messages.y() - HOME_BUTTON - 4;
+        Rect camera = new Rect(inner.x(), mediaY, half, HOME_BUTTON);
+        Rect photos = new Rect(inner.x() + half + ROW_GAP, mediaY, inner.width() - half - ROW_GAP, HOME_BUTTON);
         if (!founderApp) {
-            return new Home(settings, phone, messages, null, false);
+            return new Home(settings, phone, messages, null, false, camera, photos);
         }
-        return new Home(settings, phone, messages, new Rect(inner.x(), messages.y() - HOME_BUTTON - 4, inner.width(),
-                HOME_BUTTON), !founderAppAvailable);
+        return new Home(settings, phone, messages, new Rect(inner.x(), mediaY - HOME_BUTTON - 4, inner.width(),
+                HOME_BUTTON), !founderAppAvailable, camera, photos);
+    }
+
+    /**
+     * L'appli « Photos » du repli (lot T4, tâche 6) : une ligne de titre (rang, date), la photo en grand (le plus grand
+     * 16:9 qui tient dans {@code image}), puis deux rangées de boutons : « Précédente » et « Suivante », « Supprimer » et
+     * « Retour ».
+     */
+    public record PhotosScreen(int titleY, Rect image, Rect previous, Rect next, Rect delete, Rect back) {}
+
+    public static PhotosScreen photos(Rect inner, int lineHeight) {
+        int rh = simRow(lineHeight);
+        int bottom = inner.y() + inner.height();
+        int half = (inner.width() - ROW_GAP) / 2;
+        int rowLast = bottom - rh;
+        Rect delete = new Rect(inner.x(), rowLast, half, rh);
+        Rect back = new Rect(inner.x() + half + ROW_GAP, rowLast, inner.width() - half - ROW_GAP, rh);
+        int rowPrev = rowLast - ROW_GAP - rh;
+        Rect previous = new Rect(inner.x(), rowPrev, half, rh);
+        Rect next = new Rect(inner.x() + half + ROW_GAP, rowPrev, inner.width() - half - ROW_GAP, rh);
+        int top = inner.y() + lineHeight + 3;
+        Rect image = new Rect(inner.x(), top, inner.width(), Math.max(0, rowPrev - ROW_GAP - top));
+        return new PhotosScreen(inner.y(), image, previous, next, delete, back);
     }
 
     // ---------------------------------------------------------------------------------------------
