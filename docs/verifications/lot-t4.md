@@ -170,7 +170,7 @@ connexion) ; mémoire du client sous 16 Mio de photos (cache testé en JUnit seu
 
 ## Tâche 5 : viseur et capture côté client (02/12/2026)
 
-Code : `phone/client/camera/` (`CameraMode` état pur du viseur, `PhotoFrame` cadrage 16:9 et réduction à 640 x 360,
+Code (état des tâches 5 et 6 ; cadrage 16:9, 640 x 360 et 64 Kio remplacés par la tâche 12, voir sa section) : `phone/client/camera/` (`CameraMode` état pur du viseur, `PhotoFrame` cadrage 16:9 et réduction à 640 x 360,
 `JpegEncoder` qualité 0,9 descendant à 0,4 sous 64 Kio, `PhotoUploader` découpage en morceaux de 30 000 octets,
 `PhotoCapture` lecture du tampon au stade `AFTER_LEVEL` et fil à part, `CameraClient` évènements et envoi,
 `CameraOverlay` cadre et déclencheur) ; côté serveur `PhoneActionPacket.Action.CAMERA_ENTER` et `CAMERA_EXIT`,
