@@ -283,3 +283,30 @@ vrai client (défilement vu seulement dans la page hors jeu, 25 photos) ; la pag
 `PhotosPageTest` ne rejoue pas la page (il lit les sources) : le comportement est prouvé par le pilote hors jeu et l'essai
 réel ; le repli à 320 x 240 et à l'échelle 4 en vrai client (la mise en page est testée à 8 tailles, l'essai réel n'a
 tourné qu'à 1280 x 720, échelle 2) ; la page avec le pack et le repli sans le pack ; mini PC.
+
+## Tâche 7 : partage de photos dans Messages (02/12/2026)
+
+Code : `Message.photo` (NBT tolérant, texte vide permis avec photo), `MessageRules.cleanCaption`, `MessageService.sendPhoto`
+(photo dans la galerie du téléphone porté et vivante, sinon `NO_PHOTO` ; même frein que le texte ; 400 FE par antenne,
+`antennaPhotoMessageFe`), geste `SEND_PHOTO` (sous le frein de l'écran), `PhoneMessages.referencedPhotos` (source du balayage) et
+`cites`, `PhotoAccess.maySee` étendu aux fils de la carte SIM de la session, `REMOVED` poussé aux fils, `SAVE` (tâche 4) a
+maintenant son interface ; page (`pv-share`, bulle image, `mt-save-<n>`, « Photo retirée », aperçu « Photo » en liste) ; repli
+(« Partager » : une rangée de plus à l'écran Photos, bulle « [Photo] » touchable, « Enregistrer »).
+
+| Preuve | Résultat |
+|--------|----------|
+| JUnit complet | 1709 tests, 0 échec (28 de plus : message, règles, paquets, ponts, repli, page) |
+| GameTests sans puis avec le pack | « All 1348 required tests passed » (1339 + 9 : `MessagesPhotoGameTests`, lots `telephone_messages_photo` 8 et `_balayage` 1) |
+| Page hors jeu (Edge sans fenêtre, transitions coupées) | partage depuis la visionneuse, annuler, fil à 3 photos (envoyée, reçue avec légende, retirée), enregistrer (`photoSave`, « Enregistrée », toast), retirée, galerie pleine : tous OK, image regardée |
+| Essai réel page : `runClient -PwithMcef -PtelephoneShots=frames-mp-page -PtelephoneShotsMode=messages-photo` | « TOUT PASSE, 9 image(s), 44 pas » : Partager, liste « Envoyer la photo à… », photo envoyée relue au serveur, photo de Maëlle reçue, Enregistrer (galerie 2 vers 3, quota inchangé), retrait par l'équipe |
+| Essai réel repli : `runClient -PwithPack -PtelephoneShotsMode=messages-photo` | « TOUT PASSE, 9 image(s), 40 pas » : mêmes étapes, bulle touchée, Enregistrer |
+| Mutations vues rouges | `maySee` sans les fils : 7 GameTests rouges ; `SEND_PHOTO` hors des gestes sous frein : « le frein de l'écran écarte la seconde photo » rouge ; photo non écrite au NBT : 1 JUnit rouge ; restaurées, `grep MUTATION` vide |
+
+Images regardées : `run/frames-mp-page/` (`mp03` liste de partage, `mp04`, `mp05`, `mp06`, `mp08`) et `run/frames-mp-repli/`.
+
+Écarts : mode d'essai nommé `messages-photo` (plan) ; « Partager » passe par la liste des conversations (pas de sélecteur de photo
+dans un fil) ; repli : photo d'un fil regardée seule (Enregistrer, Retour). Un premier essai réel a échoué (NPE) faute de remise à zéro
+de `releveDemande` dans une action : corrigé.
+
+Non prouvé : deux vrais joueurs sur serveur dédié, E2E (tâche 10), mini PC, repli à 320 x 240 et échelle 4 en vrai client (mise en
+page testée à 8 tailles), le wiki dit encore « protocole 14 » (tâche 11).

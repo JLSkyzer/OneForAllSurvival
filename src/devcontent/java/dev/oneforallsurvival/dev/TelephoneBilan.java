@@ -124,6 +124,14 @@ final class TelephoneBilan {
                     "messages-supprimer", "messages-supprimer-confirme", "messages-nouveau",
                     "messages-nouveau-numero", "messages-nouveau-ecrire", "messages-correspondant-sort",
                     "bilan-du-pont");
+            case "messages-photo" -> webAttendu
+                    ? List.of("mp-correspondant", "mp-lignes", "mp-donnees", "mp-deverrouillage", "mp-photos-appli",
+                            "mp-vignette", "mp-partager", "mp-envoyer", "mp-recue", "mp-avant-enregistrer",
+                            "mp-enregistrer", "mp-retrait", "mp-correspondant-sort", "bilan-du-pont")
+                    : List.of("mp-correspondant", "mp-lignes", "mp-donnees", "mp-deverrouillage", "mp-photos-appli",
+                            "mp-partager", "mp-envoyer", "mp-recue", "mp-avant-enregistrer", "mp-enregistrer",
+                            "mp-enregistrer-clic", "mp-retour-au-fil", "mp-retrait", "mp-correspondant-sort",
+                            "bilan-du-pont");
             case "photos", "photos-repli" -> {
                 List<String> l = new ArrayList<>(List.of("photos-decor", "photos-deverrouillage", "photos-appareil",
                         "photos-viseur-session", "photos-prise-1", "photo-1", "photos-bloc-intact",

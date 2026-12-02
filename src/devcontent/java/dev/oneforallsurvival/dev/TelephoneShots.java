@@ -357,6 +357,7 @@ public final class TelephoneShots {
                         case "urgence" -> composerUrgence(mc);
                         case "prise" -> composerPriseMur(mc);
                         case "messages" -> composerMessages(mc);
+                        case "messages-photo" -> composerMessagesPhoto(mc);
                         case "photos", "photos-repli" -> composerPhotos(mc);
                         default -> composer(mc);
                     }
@@ -1359,6 +1360,297 @@ public final class TelephoneShots {
             }
             return true;
         }, 3, null);
+        bilanDuPont();
+    }
+
+    // --- Mode « messages-photo » (lot T4, tâche 7) --------------------------------------------------------------------
+
+    private static java.util.UUID photoDuCorr;
+    private static java.util.UUID photoPartagee;
+    private static int photosDuJoueurAvant;
+    private static final String MP_MOT_ARRIVEE = "Tu m'envoies une photo ?";
+    private static final String MP_LEGENDE_RECUE = "Le phare, ce matin";
+
+    /** Range une photo vraie (JPEG 640 x 360) au nom de {@code p}, citée par la galerie de son téléphone en main. */
+    @Nullable
+    private static java.util.UUID deposerUnePhoto(ServerPlayer p, int graine) {
+        var phone = dev.oneforallsurvival.phone.PhoneItem.phoneId(p.getMainHandItem());
+        if (phone.isEmpty()) {
+            return null;
+        }
+        var s = dev.oneforallsurvival.phone.photo.PhotoStore.store(p, phone.get(),
+                PhotoStockageGameTests.vraieImage(graine), false);
+        if (s.outcome() != dev.oneforallsurvival.phone.photo.PhotoStore.Outcome.STORED || s.id() == null) {
+            return null;
+        }
+        var e = dev.oneforallsurvival.phone.photo.PhotoStore.engine(p.server).index().get(s.id()).orElse(null);
+        if (e != null) {
+            dev.oneforallsurvival.phone.photo.PhoneGallery.get(p.server).add(phone.get(),
+                    new dev.oneforallsurvival.phone.photo.PhotoRef(e.id(), e.atMillis(), e.selfie()));
+        }
+        return s.id();
+    }
+
+    /** Le fil du joueur avec le correspondant : {@code n|non lus|sens du dernier|photo ?|état de la photo}. */
+    private static String filPhoto(MinecraftServer srv, ServerPlayer sp) {
+        var ligne = dev.oneforallsurvival.phone.net.PhoneSims.line(srv, sp.getMainHandItem());
+        if (ligne.isEmpty()) {
+            return "?";
+        }
+        var store = dev.oneforallsurvival.phone.message.PhoneMessages.get(srv);
+        var fil = store.thread(ligne.get().simId(), numeroCorr);
+        if (fil.isEmpty()) {
+            return "0|0|-|false|-";
+        }
+        var dernier = fil.get(fil.size() - 1);
+        String etat = dernier.photo() == null ? "-"
+                : dev.oneforallsurvival.phone.photo.PhotoAccess.staffMaySee(srv, dernier.photo()) ? "vivante"
+                        : "retiree";
+        return fil.size() + "|" + store.unread(ligne.get().simId(), numeroCorr) + "|" + dernier.dir() + "|"
+                + (dernier.photo() != null) + "|" + etat;
+    }
+
+    /** Les photos de la galerie du téléphone du joueur, et celles qu'il a au quota (lecture au serveur). */
+    private static String galeriePhoto(MinecraftServer srv, ServerPlayer sp) {
+        var phone = dev.oneforallsurvival.phone.PhoneItem.phoneId(sp.getMainHandItem());
+        int galerie = phone.map(id -> dev.oneforallsurvival.phone.photo.PhoneGallery.get(srv).count(id)).orElse(-1);
+        var moteur = dev.oneforallsurvival.phone.photo.PhotoStore.engine(srv);
+        boolean citee = phone.isPresent() && photoDuCorr != null
+                && dev.oneforallsurvival.phone.photo.PhoneGallery.get(srv).contains(phone.get(), photoDuCorr);
+        return galerie + "|" + moteur.index().countBy(sp.getUUID()) + "|" + citee;
+    }
+
+    /**
+     * Mode {@code messages-photo} : page (MCEF) ou repli, monde solo, correspondant simulé (Maëlle). Le joueur partage une
+     * photo de sa galerie depuis la visionneuse (la liste des conversations s'ouvre, une conversation la reçoit), Maëlle
+     * en envoie une que le joueur enregistre dans sa galerie (sans nouveau fichier ni quota), puis l'équipe la retire :
+     * la bulle dit « Photo retirée ». Effets relus au serveur.
+     */
+    private static void composerMessagesPhoto(Minecraft mc) {
+        if (SERVEUR != null) {
+            echec("messages-photo", "le mode messages-photo se joue en monde solo");
+            return;
+        }
+        preparerAppels(mc, "mp");
+
+        // 1. Deux photos dans la galerie du joueur, une dans celle de Maëlle, un mot d'elle (une conversation existe).
+        pas("mp-donnees", () -> serveur(mc, (srv, sp) -> {
+            dev.oneforallsurvival.phone.call.PhoneDirectory.get(srv).saveContact(simJoueur, numeroCorr, NOM_MAELLE);
+            ServerPlayer c = corr();
+            java.util.UUID a = deposerUnePhoto(sp, 21);
+            java.util.UUID b = deposerUnePhoto(sp, 22);
+            photoPartagee = b;
+            if (c != null) {
+                photoDuCorr = deposerUnePhoto(c, 23);
+                dev.oneforallsurvival.phone.message.MessageService.send(c, c.getMainHandItem(), false, numeroJoueur,
+                        MP_MOT_ARRIVEE);
+            }
+            journal("photos déposées : joueur " + (a != null) + " " + (b != null) + ", Maëlle " + (photoDuCorr != null));
+        }), () -> photoDuCorr != null && photoPartagee != null
+                && lu(mc, "mp-arrivee", TelephoneShots::filPhoto).startsWith("1|1|IN"), 10, null);
+
+        // 2. Le téléphone s'ouvre, se déverrouille, l'appli Photos : deux photos.
+        ouvrir(mc, "mp-ouverture-1", Lock.LOCKED, null);
+        pas("mp-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, "app-photos") && attendu(0.9), 15, "mp00-accueil");
+        pas("mp-photos-appli", () -> stable(mc, "app-photos"), () -> {
+            releveDemande = false;
+            cliquer(mc, "app-photos");
+        }, () -> {
+            if (web) {
+                JsonObject r = demander(mc, "{cellules:document.querySelectorAll('.ph-cell img[src]').length,total:"
+                        + "document.querySelectorAll('.ph-cell').length}");
+                boolean pret = r != null && r.get("total").getAsInt() == 2 && r.get("cellules").getAsInt() == 2;
+                if (r != null && !pret) {
+                    releveDemande = false;
+                }
+                return pret && attendu(1.2);
+            }
+            return cible(mc, "photo-share") && PhotoClient.gallery().size() == 2 && PhotoClient.image(
+                    PhotoClient.gallery().get(0).id()) != null && attendu(1.2);
+        }, 15, "mp01-galerie");
+
+        // 3. « Partager » : la liste des conversations s'ouvre en mode « Envoyer la photo à… ».
+        if (web) {
+            pas("mp-vignette", () -> stable(mc, "ph-cell-0"), () -> cliquer(mc, "ph-cell-0"),
+                    () -> cible(mc, "pv-share") && attendu(1.2), 10, "mp02-visionneuse-partager");
+            pas("mp-partager", () -> stable(mc, "pv-share"), () -> {
+                releveDemande = false;
+                cliquer(mc, "pv-share");
+            }, () -> {
+                if (!stable(mc, "msg-chat-0")) {
+                    return false;
+                }
+                JsonObject r = demander(mc, "{titre:" + texteDe("msg-title") + ",close:" + texteDe("msg-close") + "}");
+                if (r == null) {
+                    return false;
+                }
+                if (!r.has("titre")) {
+                    releveDemande = false; // la réponse d'avant : redemander
+                    return false;
+                }
+                if (!"Envoyer la photo à…".equals(r.get("titre").getAsString())
+                        || !"Annuler".equals(r.get("close").getAsString())) {
+                    echec("mp-partager", "titre ou bouton inattendu : " + r);
+                }
+                return attendu(1.2);
+            }, 12, "mp03-choisir-la-conversation");
+        } else {
+            pas("mp-partager", () -> stable(mc, "photo-share"), () -> cliquer(mc, "photo-share"),
+                    () -> stable(mc, "msg-chat-" + numeroCorr) && attendu(1.2), 12, "mp03-repli-choisir-la-conversation");
+        }
+
+        // 4. La conversation choisie reçoit la photo : le serveur la range, le fil la montre.
+        pas("mp-envoyer", () -> stable(mc, id("msg-chat-0", "msg-chat-" + numeroCorr)), () -> {
+            releveDemande = false;
+            cliquer(mc, id("msg-chat-0", "msg-chat-" + numeroCorr));
+        }, () -> {
+                    if (!lu(mc, "mp-envoye", TelephoneShots::filPhoto).startsWith("2|")
+                            || !lu(mc, "mp-envoye2", TelephoneShots::filPhoto).endsWith("|OUT|true|vivante")) {
+                        return false;
+                    }
+                    if (!web) {
+                        return attendu(1.5);
+                    }
+                    JsonObject r = demander(mc, "{images:Array.prototype.filter.call(document.querySelectorAll("
+                            + "'.bubble.photo.out img'),function(i){return i.naturalWidth===640;}).length}");
+                    if (r == null) {
+                        return false;
+                    }
+                    if (r.get("images").getAsInt() != 1) {
+                        releveDemande = false;
+                        return false;
+                    }
+                    return attendu(1.5);
+                }, 15, "mp04-photo-envoyee");
+
+        // 5. Maëlle répond par une photo : « Enregistrer » dans la page, « [Photo] » dans le repli.
+        pas("mp-recue", () -> {
+            releveDemande = false;
+            serveur(mc, (srv, sp) -> {
+                ServerPlayer c = corr();
+                if (c != null && photoDuCorr != null) {
+                    var s = dev.oneforallsurvival.phone.message.MessageService.sendPhoto(c, c.getMainHandItem(), false,
+                            numeroJoueur, photoDuCorr, MP_LEGENDE_RECUE);
+                    journal("Maëlle envoie sa photo : " + s.outcome());
+                }
+            });
+            photosDuJoueurAvant = -1;
+        }, () -> {
+            if (!lu(mc, "mp-recue", TelephoneShots::filPhoto).startsWith("3|")) {
+                return false;
+            }
+            if (!web) {
+                return attendu(1.5);
+            }
+            JsonObject r = demander(mc, "{images:Array.prototype.filter.call(document.querySelectorAll("
+                    + "'.bubble.photo.in img'),function(i){return i.naturalWidth===640;}).length,legende:"
+                    + "((document.querySelector('.bubble.in .mt-caption')||{}).textContent||'')}");
+            if (r == null) {
+                return false;
+            }
+            if (r.get("images").getAsInt() != 1 || !MP_LEGENDE_RECUE.equals(r.get("legende").getAsString())
+                    || !stable(mc, "mt-save-2")) {
+                releveDemande = false;
+                return false;
+            }
+            return attendu(1.2);
+        }, 15, "mp05-photo-recue");
+
+        // 6. L'enregistrer : la galerie passe à trois, aucun fichier ni quota de plus.
+        pas("mp-avant-enregistrer", () -> {}, () -> {
+            String g = lu(mc, "mp-galerie-avant", TelephoneShots::galeriePhoto);
+            if (g.isEmpty()) {
+                return false;
+            }
+            photosDuJoueurAvant = Integer.parseInt(g.split("\\|")[1]);
+            journal("avant « Enregistrer » : galerie|quota|citée = " + g);
+            if (!g.startsWith("2|2|false")) {
+                echec("mp-avant-enregistrer", "galerie inattendue : " + g);
+            }
+            return true;
+        }, 5, null);
+        if (web) {
+            pas("mp-enregistrer", () -> stable(mc, "mt-save-2"), () -> {
+                releveDemande = false;
+                cliquer(mc, "mt-save-2");
+            }, () -> {
+                String g = lu(mc, "mp-galerie-apres", TelephoneShots::galeriePhoto);
+                if (!g.startsWith("3|") || !attendu(1.5)) {
+                    return false;
+                }
+                JsonObject r = demander(mc, "{enregistrees:document.querySelectorAll('.mt-saved').length,boutons:"
+                        + "document.querySelectorAll('.mt-save').length}");
+                if (r == null) {
+                    return false;
+                }
+                journal("après « Enregistrer » : galerie|quota|citée = " + g + ", page " + r);
+                if (!g.equals("3|" + photosDuJoueurAvant + "|true") || r.get("enregistrees").getAsInt() != 1
+                        || r.get("boutons").getAsInt() != 0) {
+                    echec("mp-enregistrer", "résultat inattendu : serveur " + g + ", page " + r);
+                }
+                return true;
+            }, 15, "mp06-enregistree");
+        } else {
+            pas("mp-enregistrer", () -> {
+                if (!(mc.screen instanceof PhoneFallbackScreen r) || r.photoBubbleCenter() == null) {
+                    echec("mp-enregistrer", "aucune bulle photo à toucher dans le fil");
+                    return;
+                }
+                double[] c = r.photoBubbleCenter();
+                r.mouseMoved(c[0], c[1]);
+                r.mouseClicked(c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
+                r.mouseReleased(c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            }, () -> cible(mc, "photo-save") && PhotoClient.image(photoDuCorr) != null && attendu(1.5), 12,
+                    "mp06-repli-photo-du-fil");
+            pas("mp-enregistrer-clic", () -> stable(mc, "photo-save"), () -> cliquer(mc, "photo-save"), () -> {
+                String g = lu(mc, "mp-galerie-apres", TelephoneShots::galeriePhoto);
+                if (!g.startsWith("3|") || !attendu(1.5)) {
+                    return false;
+                }
+                journal("après « Enregistrer » : galerie|quota|citée = " + g);
+                if (!g.equals("3|" + photosDuJoueurAvant + "|true")) {
+                    echec("mp-enregistrer-clic", "résultat inattendu : " + g);
+                }
+                return true;
+            }, 15, "mp07-repli-enregistree");
+            pas("mp-retour-au-fil", () -> stable(mc, "photo-back"), () -> cliquer(mc, "photo-back"),
+                    () -> cible(mc, "msg-send") && attendu(1.0), 10, null);
+        }
+
+        // 7. L'équipe retire la photo reçue : la bulle dit « Photo retirée ».
+        pas("mp-retrait", () -> {
+            releveDemande = false;
+            mc.player.connection.sendCommand("phone photos retirer " + photoDuCorr);
+        }, () -> {
+            if (!lu(mc, "mp-retire", TelephoneShots::filPhoto).endsWith("|IN|true|retiree")) {
+                return false;
+            }
+            if (!web) {
+                return PhotoClient.removed(photoDuCorr) && attendu(1.5);
+            }
+            JsonObject r = demander(mc, "{note:((document.querySelector('.bubble.in .mt-photo-note')||{})"
+                    + ".textContent||''),actions:document.querySelectorAll('.mt-photo-actions').length}");
+            if (r == null) {
+                return false;
+            }
+            if (!"Photo retirée".equals(r.get("note").getAsString()) || r.get("actions").getAsInt() != 0) {
+                releveDemande = false;
+                return false;
+            }
+            return attendu(1.5);
+        }, 15, "mp08-photo-retiree");
+        echap(mc, "mp-echap");
+        pas("mp-correspondant-sort", () -> serveur(mc, (srv, sp) -> {
+            if (ecouteAppels != null) {
+                dev.oneforallsurvival.phone.call.CallService.removeListener(ecouteAppels);
+            }
+            JoueurDeTest j = correspondant;
+            if (j != null && j.connecte()) {
+                j.quitter();
+            }
+            correspondant = null;
+        }), () -> correspondant == null, 5, null);
         bilanDuPont();
     }
 
@@ -4380,7 +4672,8 @@ public final class TelephoneShots {
             "opIssue", "opRefuse", "opAnonymous", "opSuspend", "opReactivate", "opReplace", "opDeactivate", "opMain",
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
-            "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen");
+            "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
+            "msgSendPhoto", "photoSave");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
             "op", "value", "n", "number", "name", "to", "field", "text", "ids");
 
