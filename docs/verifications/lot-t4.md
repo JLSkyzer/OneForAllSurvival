@@ -26,3 +26,40 @@ versionné).
 ### Conséquences pour les tâches suivantes
 
 Consignées dans le plan (section « Notes de la tâche 0 »).
+
+## Tâches 1 et 2 : stockage, quota, balayage, retrait par l'équipe (02/12/2026)
+
+Code : `phone/photo/` (`PhotoRules`, `PhotoIndex`, `PhotoFiles`, `PhotoLog`, `PhotoRef`, `PhotoStore`, `PhotoRemovals`,
+`PhotoCommands`), réglages `photoMaxBytes`, `photosPerPlayer`, `photosServerMax`, `photosPerMinute`, `galleryMax`
+(`PhoneConfig`). Aucun paquet ni protocole 15 : ils viennent à la tâche 3.
+
+| Preuve | Résultat (commande, chiffre) |
+|--------|------------------------------|
+| JUnit des photos : `./gradlew test --tests 'dev.oneforallsurvival.phone.photo.*'` | 55 tests verts (règles et bornes, index, fichiers, journal, moteur) |
+| JUnit complet : `./gradlew test` | 1526 tests, 0 échec (somme des `build/test-results`) |
+| GameTests sans le pack : `./gradlew runGameTestServer` | « All 1317 required tests passed », dont 7 de `PhotoStockageGameTests` (lots `telephone_photos_stock`, `_quota`, `_quota_serveur`, `_sans_source`) et 6 de `PhotoModerationGameTests` (lot `telephone_photos_moderation`) |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1317 required tests passed » (pack chargé : 116 lignes Create/Crafts & Additions au journal contre 9) |
+
+Mutations vues rouges (passe dans un dossier de sauvegarde neuf, restauration des seuls fichiers sauvegardés,
+`grep MUTATION` vide ensuite), sur `PhotoStoreEngineTest` : quota vérifié après l'écriture : 3 tests rouges (quota du
+joueur, quota du serveur, quota avant frein) ; balayage qui ne lit qu'une source de références : 1 rouge ; retrait qui
+garde le fichier : 2 rouges. Pas rejouées au niveau des GameTests.
+
+Écarts au plan, voulus (notes de la tâche 0) :
+- Toute entrée-sortie de photo va sur un fil à part (`oneforallsurvival-photos`) ; `PhotoStore.store` rend `STORED` dès
+  l'acceptation (la photo est inscrite à l'index et compte au quota), le résultat final (`STORED` ou `IO_ERROR`) arrive
+  par un rappel au tic suivant. `bytes(...)` synchrone est remplacé par `read(serveur, id, rappel)`, `sweep(serveur,
+  références)` par `sweep(serveur, rappel)` qui lit les sources inscrites (`addReferenceSource` rend de quoi la retirer).
+- Sans aucune source de références inscrite, le balayage ne supprime rien (sinon tout paraîtrait orphelin avant les
+  tâches 4 et 7). Une photo de moins de 5 minutes n'est jamais balayée.
+- `/phone photos voir <id>` ne rend que la fiche (auteur, date, taille, état) : l'ouverture de l'image chez le membre de
+  l'équipe passe par le chemin de lecture de la tâche 4, qui n'existe pas encore.
+- La ligne du journal du serveur dit l'identifiant, le nom de l'auteur et la taille ; l'UUID du titulaire n'y est pas
+  (consigne du lot), relu par un GameTest.
+- Les photos retirées restent à l'index (2 000 au plus) pour dire « Photo retirée par l'équipe » ; leurs avis pour
+  l'auteur absent sont gardés dans l'index.
+
+Non prouvé : ces deux tâches n'ont pas été jouées sur serveur dédié ni avec un vrai client (aucun paquet n'existe) ;
+mini PC non mesuré ; la lecture d'une photo de 64 Kio sur le fil à part n'a pas été chronométrée en charge ; balayage de
+minuit joué seulement par appel direct (le changement de jour de `EconomyClock` n'a pas été simulé) ; plafonds réels de
+60 et 3 000 photos prouvés en JUnit seulement (les GameTests abaissent les plafonds).
