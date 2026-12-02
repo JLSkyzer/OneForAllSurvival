@@ -100,4 +100,44 @@ class MessageBridgeMessagesTest {
     void sansMessageRienNePart() {
         assertTrue(MessageBridgeMessages.toAction(null, SESSION).isEmpty());
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Photos (lot T4, tâche 7)
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String PHOTO = "00000000-0000-4000-8000-0000000003e8";
+
+    @Test
+    void envoyerUnePhotoDonneUnGestePhotoAvecOuSansLegende() {
+        assertTrue(MessageBridgeMessages.isMessage("msgSendPhoto"));
+        PhoneMessageActionPacket seule = action("{\"a\":\"msgSendPhoto\",\"number\":\"" + NUMERO + "\",\"id\":\"" + PHOTO
+                + "\"}").orElseThrow();
+        assertEquals(new PhoneMessageActionPacket(SESSION, Action.SEND_PHOTO, NUMERO, "",
+                java.util.UUID.fromString(PHOTO)), seule);
+        PhoneMessageActionPacket legendee = action("{\"a\":\"msgSendPhoto\",\"number\":\"" + NUMERO + "\",\"id\":\""
+                + PHOTO + "\",\"text\":\"regarde\"}").orElseThrow();
+        assertEquals("regarde", legendee.text());
+        // Une légende vide est permise (la photo seule), à la borne aussi ; au-delà, rien ne part.
+        assertTrue(action("{\"a\":\"msgSendPhoto\",\"number\":\"" + NUMERO + "\",\"id\":\"" + PHOTO
+                + "\",\"text\":\"\"}").isPresent());
+        String borne = "a".repeat(MessageRules.MAX_TEXT);
+        assertTrue(action("{\"a\":\"msgSendPhoto\",\"number\":\"" + NUMERO + "\",\"id\":\"" + PHOTO + "\",\"text\":\""
+                + borne + "\"}").isPresent());
+        assertTrue(action("{\"a\":\"msgSendPhoto\",\"number\":\"" + NUMERO + "\",\"id\":\"" + PHOTO + "\",\"text\":\""
+                + borne + "a\"}").isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{\"a\":\"msgSendPhoto\"}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"0612345678\"}",
+            "{\"a\":\"msgSendPhoto\",\"id\":\"00000000-0000-4000-8000-0000000003e8\"}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"0612345678\",\"id\":\"pas-un-uuid\"}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"0612345678\",\"id\":42}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"06a\",\"id\":\"00000000-0000-4000-8000-0000000003e8\"}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"0612345678\",\"id\":\"00000000-0000-4000-8000-0000000003e8\",\"x\":1}",
+            "{\"a\":\"msgSendPhoto\",\"number\":\"0612345678\",\"id\":\"00000000-0000-4000-8000-0000000003e8\",\"text\":3}"})
+    void unGestePhotoHorsContratNePartPas(String json) {
+        assertTrue(action(json).isEmpty(), json);
+    }
 }

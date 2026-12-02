@@ -6,6 +6,8 @@ import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneService;
 import dev.oneforallsurvival.phone.PhoneSession;
+import dev.oneforallsurvival.phone.message.PhoneMessages;
+import dev.oneforallsurvival.phone.net.PhoneSims;
 import dev.oneforallsurvival.phone.photo.PhotoStore.Limits;
 import dev.oneforallsurvival.phone.photo.PhotoStore.Outcome;
 import java.util.Optional;
@@ -60,6 +62,8 @@ public final class PhotoActions {
         }
         installed = true;
         PhotoStore.addReferenceSource(server -> PhoneGallery.get(server).referenced());
+        // Une photo citée par un message envoyé ou reçu vit tant que le fil la garde (lot T4, tâche 7).
+        PhotoStore.addReferenceSource(server -> PhoneMessages.get(server).referencedPhotos());
         PhotoRemovals.addListener(PhotoActions::onPhotoRemoved);
     }
 
@@ -295,7 +299,11 @@ public final class PhotoActions {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             Optional<PhoneSession> session = PhoneService.session(player.getUUID());
             boolean inGallery = session.isPresent() && phones.contains(session.get().phoneId());
-            if (inGallery || SERVING.servedTo(player.getUUID(), photo)) {
+            // Le fil d'une conversation qui la cite : la page et le repli montrent « Photo retirée ».
+            boolean inThread = session.isPresent() && PhoneService.held(player, session.get().id())
+                    .flatMap(held -> PhoneSims.line(server, held.phone()))
+                    .filter(card -> PhoneMessages.get(server).cites(card.simId(), photo)).isPresent();
+            if (inGallery || inThread || SERVING.servedTo(player.getUUID(), photo)) {
                 send(player, PhoneMediaStatePacket.removed(photo));
             }
             if (inGallery) {

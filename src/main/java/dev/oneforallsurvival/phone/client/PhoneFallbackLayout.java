@@ -131,10 +131,11 @@ public final class PhoneFallbackLayout {
 
     /**
      * L'appli « Photos » du repli (lot T4, tâche 6) : une ligne de titre (rang, date), la photo en grand (le plus grand
-     * 16:9 qui tient dans {@code image}), puis deux rangées de boutons : « Précédente » et « Suivante », « Supprimer » et
-     * « Retour ».
+     * 16:9 qui tient dans {@code image}), puis trois rangées de boutons : « Partager » (tâche 7, pleine largeur),
+     * « Précédente » et « Suivante », « Supprimer » et « Retour ». Une photo regardée depuis un fil n'utilise que
+     * {@code delete} (« Enregistrer ») et {@code back}.
      */
-    public record PhotosScreen(int titleY, Rect image, Rect previous, Rect next, Rect delete, Rect back) {}
+    public record PhotosScreen(int titleY, Rect image, Rect previous, Rect next, Rect delete, Rect back, Rect share) {}
 
     public static PhotosScreen photos(Rect inner, int lineHeight) {
         int rh = simRow(lineHeight);
@@ -147,8 +148,10 @@ public final class PhoneFallbackLayout {
         Rect previous = new Rect(inner.x(), rowPrev, half, rh);
         Rect next = new Rect(inner.x() + half + ROW_GAP, rowPrev, inner.width() - half - ROW_GAP, rh);
         int top = inner.y() + lineHeight + 3;
-        Rect image = new Rect(inner.x(), top, inner.width(), Math.max(0, rowPrev - ROW_GAP - top));
-        return new PhotosScreen(inner.y(), image, previous, next, delete, back);
+        int rowShare = rowPrev - ROW_GAP - rh;
+        Rect share = new Rect(inner.x(), rowShare, inner.width(), rh);
+        Rect image = new Rect(inner.x(), top, inner.width(), Math.max(0, rowShare - ROW_GAP - top));
+        return new PhotosScreen(inner.y(), image, previous, next, delete, back, share);
     }
 
     // ---------------------------------------------------------------------------------------------

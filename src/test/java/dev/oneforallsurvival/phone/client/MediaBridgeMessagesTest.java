@@ -135,4 +135,27 @@ class MediaBridgeMessagesTest {
         assertEquals("REMOVED", MediaBridgeMessages.removed(photo).get("kind").getAsString());
         assertEquals(java.util.Set.of("kind", "id"), MediaBridgeMessages.removed(photo).keySet());
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Enregistrer une photo reçue (lot T4, tâche 7)
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void enregistrerUnePhotoRecueEstUnGesteDuContrat() {
+        assertTrue(MediaBridgeMessages.isMedia("photoSave"));
+        assertEquals(new Gesture.Save(UUID.fromString(ID)), read("{\"a\":\"photoSave\",\"id\":\"" + ID + "\"}").get());
+        for (String mauvais : new String[] {"{\"a\":\"photoSave\"}", "{\"a\":\"photoSave\",\"id\":42}",
+                "{\"a\":\"photoSave\",\"id\":\"pas-un-uuid\"}",
+                "{\"a\":\"photoSave\",\"id\":\"" + ID + "\",\"x\":1}"}) {
+            assertTrue(read(mauvais).isEmpty(), mauvais);
+        }
+    }
+
+    @Test
+    void lIssueQueLaPageLitNEstQueSonNom() {
+        JsonObject o = MediaBridgeMessages.outcome("PLAYER_FULL");
+        assertEquals("OUTCOME", o.get("kind").getAsString());
+        assertEquals("PLAYER_FULL", o.get("outcome").getAsString());
+        assertEquals(2, o.size());
+    }
 }

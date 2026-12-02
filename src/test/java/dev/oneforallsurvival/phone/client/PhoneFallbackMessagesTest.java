@@ -254,4 +254,51 @@ class PhoneFallbackMessagesTest {
         assertEquals("TYPING", typing.get("kind").getAsString());
         assertEquals("Maman", typing.get("name").getAsString());
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Photos (lot T4, tâche 7)
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void uneBulleDePhotoDitPhotoPuisLaLegendeEtSOuvre() {
+        UUID photo = UUID.randomUUID();
+        Line seule = new Line(UUID.randomUUID(), true, "", 5L, false, photo, false);
+        Line legendee = new Line(UUID.randomUUID(), false, "regarde le phare", 6L, false, photo, false);
+        Line retiree = new Line(UUID.randomUUID(), false, "", 7L, false, photo, true);
+        Line simple = new Line(UUID.randomUUID(), false, "salut", 8L, false);
+        List<PhoneFallbackMessages.Bubble> b = PhoneFallbackMessages.bubbles(List.of(seule, legendee, retiree, simple),
+                200, W, "[Photo]", "[Photo retirée]");
+        assertEquals(List.of("[Photo]"), b.get(0).lines());
+        assertEquals(photo, b.get(0).photo());
+        assertEquals(5L, b.get(0).atMillis());
+        assertTrue(b.get(0).openable());
+        assertEquals(List.of("[Photo]", "regarde le phare"), b.get(1).lines());
+        assertEquals(List.of("[Photo retirée]"), b.get(2).lines());
+        assertFalse(b.get(2).openable(), "une photo retirée ne s'ouvre pas");
+        assertEquals(null, b.get(3).photo());
+        assertFalse(b.get(3).openable());
+        // La hauteur compte la ligne « [Photo] » comme une ligne de texte.
+        assertEquals(2 * LH + 2 * PhoneFallbackMessages.BUBBLE_PAD, b.get(1).height(LH));
+        // Sans les mots de la langue, ceux d'origine.
+        assertEquals(List.of("[Photo]"), PhoneFallbackMessages.bubbles(List.of(seule), 200, W).get(0).lines());
+    }
+
+    @Test
+    void leJsonDeLaPageDitLaPhotoDUneLigneEtDUneConversation() {
+        UUID photo = UUID.randomUUID();
+        PhoneMessageStatePacket fil = PhoneMessageStatePacket.thread("0612345678", "Maman", List.of(
+                new Line(UUID.randomUUID(), true, "", 5L, false, photo, false),
+                new Line(UUID.randomUUID(), false, "x", 6L, false, photo, true),
+                new Line(UUID.randomUUID(), false, "y", 7L, false)));
+        JsonObject json = PhoneMessageJson.toJson(fil, "");
+        com.google.gson.JsonArray lignes = json.getAsJsonArray("lines");
+        assertEquals(photo.toString(), lignes.get(0).getAsJsonObject().get("photo").getAsString());
+        assertFalse(lignes.get(0).getAsJsonObject().get("photoGone").getAsBoolean());
+        assertTrue(lignes.get(1).getAsJsonObject().get("photoGone").getAsBoolean());
+        assertEquals("", lignes.get(2).getAsJsonObject().get("photo").getAsString());
+        PhoneMessageStatePacket liste = PhoneMessageStatePacket.list(List.of(
+                new Chat("0612345678", "", "", 9L, true, false, 0, true)));
+        assertTrue(PhoneMessageJson.toJson(liste, "").getAsJsonArray("chats").get(0).getAsJsonObject().get("photo")
+                .getAsBoolean());
+    }
 }

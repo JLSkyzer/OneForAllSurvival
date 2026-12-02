@@ -187,6 +187,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     public void showMedia(PhoneMediaStatePacket media, PhotoClient.Event event) {
         switch (event) {
             case GALLERY -> push(MediaBridgeMessages.gallery(PhotoClient.gallery()));
+            case OUTCOME -> push(MediaBridgeMessages.outcome(media.outcome().name()));
             case IMAGE_REQUESTED, IMAGE_PUSHED -> {
                 fetcher.done(media.photo());
                 pushImage(media.photo());
@@ -266,6 +267,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 wanted(w.photos());
             } else if (g instanceof MediaBridgeMessages.Gesture.Delete d) {
                 PhoneClient.sendMedia(PhoneMediaUploadPacket.delete(state.session(), d.photo()));
+            } else if (g instanceof MediaBridgeMessages.Gesture.Save s) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.save(state.session(), s.photo()));
             } else if (g instanceof MediaBridgeMessages.Gesture.Camera) {
                 openCamera();
             }

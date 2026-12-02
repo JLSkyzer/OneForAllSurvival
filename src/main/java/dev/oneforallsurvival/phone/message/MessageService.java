@@ -17,6 +17,8 @@ import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimNumbers;
 import dev.oneforallsurvival.phone.net.TrafficHandle;
 import dev.oneforallsurvival.phone.net.TrafficKind;
+import dev.oneforallsurvival.phone.photo.PhoneGallery;
+import dev.oneforallsurvival.phone.photo.PhotoAccess;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -65,7 +67,11 @@ public final class MessageService {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    public enum Outcome { DELIVERED, UNDELIVERED, BAD_NUMBER, SELF, EMPTY, TOO_FAST, FULL }
+    /**
+     * Les issues d'un envoi. {@code NO_PHOTO} (lot T4, tâche 7) : la photo à joindre n'est pas dans la galerie du
+     * téléphone de l'expéditeur, ou n'existe plus (retirée par l'équipe) ; rien n'est rangé.
+     */
+    public enum Outcome { DELIVERED, UNDELIVERED, BAD_NUMBER, SELF, EMPTY, TOO_FAST, FULL, NO_PHOTO }
 
     /**
      * L'issue d'un envoi.
@@ -101,7 +107,19 @@ public final class MessageService {
      * le message chez l'expéditeur, {@code UNDELIVERED}, avec le motif dans {@link Send#message()}.
      */
     public static Send send(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber, String rawText) {
-        return run(sender, phone, airplane, rawNumber, rawText, null);
+        return run(sender, phone, airplane, rawNumber, rawText, null, null);
+    }
+
+    /**
+     * {@code sender} envoie une photo de la galerie de {@code phone}, avec ou sans légende ({@code rawText}, qui peut
+     * être vide), au numéro {@code rawNumber} (lot T4, tâche 7). Mêmes contrôles et même frein qu'un message : la
+     * photo doit être dans la galerie du téléphone porté et exister encore, sinon {@link Outcome#NO_PHOTO} (rien n'est
+     * rangé ni compté au quota de personne : une photo envoyée est déjà au serveur). Le trajet coûte
+     * {@code antennaPhotoMessageFe} à chaque antenne, au lieu de {@code antennaMessageFe}.
+     */
+    public static Send sendPhoto(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber, UUID photo,
+            String rawText) {
+        return run(sender, phone, airplane, rawNumber, rawText, null, photo);
     }
 
     /**
@@ -110,7 +128,7 @@ public final class MessageService {
      * {@code EMPTY} si ce message n'est pas un message non distribué de cette conversation.
      */
     public static Send resend(ServerPlayer sender, ItemStack phone, boolean airplane, String number, UUID messageId) {
-        return run(sender, phone, airplane, number, null, messageId);
+        return run(sender, phone, airplane, number, null, messageId, null);
     }
 
     /**
@@ -149,7 +167,7 @@ public final class MessageService {
     // ---------------------------------------------------------------------------------------------
 
     private static Send run(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber,
-            @Nullable String rawText, @Nullable UUID replaces) {
+            @Nullable String rawText, @Nullable UUID replaces, @Nullable UUID photo) {
         if (!usable(sender)) {
             return new Send(Outcome.UNDELIVERED, null);
         }
@@ -168,24 +186,31 @@ public final class MessageService {
         PhoneMessages store = PhoneMessages.get(server);
         Optional<String> text;
         UUID id;
+        UUID cited = photo;
         if (replaces == null) {
-            text = MessageRules.cleanText(rawText);
+            text = photo == null ? MessageRules.cleanText(rawText) : MessageRules.cleanCaption(rawText);
             id = UUID.randomUUID();
         } else {
-            text = mine.flatMap(card -> store.find(card.simId(), number.get(), replaces))
-                    .filter(m -> m.dir() == Message.Direction.OUT && m.status() == Message.Status.UNDELIVERED)
-                    .map(Message::text);
+            Optional<Message> old = mine.flatMap(card -> store.find(card.simId(), number.get(), replaces))
+                    .filter(m -> m.dir() == Message.Direction.OUT && m.status() == Message.Status.UNDELIVERED);
+            text = old.map(Message::text);
+            cited = old.map(Message::photo).orElse(null);
             id = replaces;
         }
         if (text.isEmpty()) {
             return refused(Outcome.EMPTY, "empty");
+        }
+        if (cited != null && !(replaces == null ? mayAttach(server, phone, cited)
+                : PhotoAccess.staffMaySee(server, cited))) {
+            // Une photo hors de la galerie du téléphone, ou retirée : la même réponse (rien ne dit laquelle).
+            return refused(Outcome.NO_PHOTO, "no_photo");
         }
         if (mine.isEmpty()) {
             // Aucune ligne à laquelle ranger le message : le téléphone n'est pas à lui, ou sans carte.
             return new Send(Outcome.UNDELIVERED,
                     new RelayFailure(RelayFailure.Reason.CALLER_SIM_INACTIVE, "").describe());
         }
-        Outgoing out = new Outgoing(server, store, mine.get(), number.get(), text.get(), id, replaces != null);
+        Outgoing out = new Outgoing(server, store, mine.get(), number.get(), text.get(), id, replaces != null, cited);
         if (PhoneItem.stored(phone) <= 0) {
             return out.undelivered(Component.translatable(PhoneService.MESSAGE + "battery_empty"));
         }
@@ -219,9 +244,10 @@ public final class MessageService {
         private final String text;
         private final UUID id;
         private final boolean resend;
+        @Nullable private final UUID photo;
 
         private Outgoing(MinecraftServer server, PhoneMessages store, SimCard mine, String number, String text,
-                UUID id, boolean resend) {
+                UUID id, boolean resend, @Nullable UUID photo) {
             this.server = server;
             this.store = store;
             this.mine = mine;
@@ -229,13 +255,14 @@ public final class MessageService {
             this.text = text;
             this.id = id;
             this.resend = resend;
+            this.photo = photo;
         }
 
         /** Le message reste chez l'expéditeur, non distribué (un renvoi qui échoue encore ne change rien). */
         private Send undelivered(Component why) {
             if (!resend) {
                 Message message = new Message(id, Message.Direction.OUT, text, EconomyClock.now(),
-                        Message.Status.UNDELIVERED);
+                        Message.Status.UNDELIVERED, photo);
                 if (!store.add(mine.simId(), number, message, false)) {
                     return refused(Outcome.FULL, "full");
                 }
@@ -262,15 +289,19 @@ public final class MessageService {
             TrafficHandle handle = route == null ? null : PhoneNetwork.openTraffic(server, route, TrafficKind.MESSAGE);
             try {
                 if (route != null) {
-                    PhoneNetwork.messageSent(server, route);
+                    if (photo == null) {
+                        PhoneNetwork.messageSent(server, route);
+                    } else {
+                        PhoneNetwork.photoMessageSent(server, route);
+                    }
                 }
                 long at = EconomyClock.now();
                 if (resend) {
                     store.remove(mine.simId(), number, id);
                 }
                 store.add(mine.simId(), number, new Message(id, Message.Direction.OUT, text, at,
-                        Message.Status.SENT), false);
-                Message incoming = new Message(id, Message.Direction.IN, text, at, Message.Status.SENT);
+                        Message.Status.SENT, photo), false);
+                Message incoming = new Message(id, Message.Direction.IN, text, at, Message.Status.SENT, photo);
                 store.add(target.simId(), mine.number(), incoming, true);
                 if (carrier != null) {
                     announce(listener -> listener.delivered(carrier.player().getUUID(), target.phoneId(),
@@ -292,6 +323,12 @@ public final class MessageService {
     // ---------------------------------------------------------------------------------------------
     // Aides
     // ---------------------------------------------------------------------------------------------
+
+    /** La photo est dans la galerie du téléphone porté et existe encore (non retirée par l'équipe). */
+    private static boolean mayAttach(MinecraftServer server, ItemStack phone, UUID photo) {
+        return PhotoAccess.staffMaySee(server, photo) && PhoneItem.phoneId(phone)
+                .filter(phoneId -> PhoneGallery.get(server).contains(phoneId, photo)).isPresent();
+    }
 
     private static boolean usable(@Nullable ServerPlayer player) {
         return player != null && !(player instanceof FakePlayer) && player.isAlive();

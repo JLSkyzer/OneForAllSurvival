@@ -265,8 +265,19 @@ public final class PhoneNetwork {
      * n'est pas touchée (aucun chargement forcé) ; une réserve trop maigre est vidée sans plus.
      */
     public static void messageSent(MinecraftServer server, RelayPlanner.Route route) {
+        relayed(server, route, PhoneConfig.antennaMessageFe());
+    }
+
+    /**
+     * Un message avec une photo est parti par ce trajet (lot T4, tâche 7) : comme {@link #messageSent}, au prix
+     * {@code antennaPhotoMessageFe} (quatre fois un message au départ).
+     */
+    public static void photoMessageSent(MinecraftServer server, RelayPlanner.Route route) {
+        relayed(server, route, PhoneConfig.antennaPhotoMessageFe());
+    }
+
+    private static void relayed(MinecraftServer server, RelayPlanner.Route route, int cost) {
         PhoneOperators registry = PhoneOperators.get(server);
-        int cost = PhoneConfig.antennaMessageFe();
         for (UUID id : antennasOf(route)) {
             Optional<AntennaRecord> record = registry.antenna(id);
             if (record.isEmpty()) {

@@ -17,10 +17,11 @@ import javax.annotation.Nullable;
  * Relit ce que les applications Photos et Appareil photo de la page disent (lot T4, tâche 6), et écrit ce que le jeu leur
  * répond. Contrat page vers jeu : {@code {"a":"photoList"}}, {@code {"a":"cameraOpen"}},
  * {@code {"a":"photoWant","ids":["<uuid>",…]}} (au plus {@value #MAX_WANTED} identifiants, tous des UUID) et
- * {@code {"a":"photoDelete","id":"<uuid>"}}. Exactement ces champs : un champ de plus, un type faux, un UUID mal écrit ou
+ * {@code {"a":"photoDelete","id":"<uuid>"}} ; lot T4, tâche 7 : {@code {"a":"photoSave","id":"<uuid>"}} (enregistrer dans sa
+ * galerie une photo reçue en message). Exactement ces champs : un champ de plus, un type faux, un UUID mal écrit ou
  * une liste trop longue, et rien ne part. Le serveur rejoue tout (session, téléphone en main, droit de voir).
  *
- * <p>Jeu vers page ({@code window.phone.photos}) : {@code GALLERY}, {@code IMAGE} (l'image en {@code data:image/jpeg;base64}
+ * <p>Jeu vers page ({@code window.phone.photos}) : {@code GALLERY}, {@code OUTCOME}, {@code IMAGE} (l'image en {@code data:image/jpeg;base64}
  * : elle passe par le schéma interne du mod, jamais par le réseau externe), {@code MISSING}, {@code REMOVED}. Aucune
  * image ni identifiant n'est écrit dans un journal par cette classe.
  */
@@ -43,9 +44,13 @@ public final class MediaBridgeMessages {
         record Want(java.util.List<UUID> photos) implements Gesture {}
 
         record Delete(UUID photo) implements Gesture {}
+
+        /** Enregistrer dans la galerie du téléphone une photo reçue en message. */
+        record Save(UUID photo) implements Gesture {}
     }
 
-    private static final Set<String> GESTURES = Set.of("photoList", "cameraOpen", "photoWant", "photoDelete");
+    private static final Set<String> GESTURES = Set.of("photoList", "cameraOpen", "photoWant", "photoDelete",
+            "photoSave");
     private static final Set<String> ONLY_A = Set.of("a");
     private static final Set<String> WANT = Set.of("a", "ids");
     private static final Set<String> DELETE = Set.of("a", "id");
@@ -74,6 +79,10 @@ public final class MediaBridgeMessages {
             case "photoDelete" -> {
                 UUID id = uuid(message.get("id"));
                 yield exactly(message, DELETE) && id != null ? Optional.of(new Gesture.Delete(id)) : Optional.empty();
+            }
+            case "photoSave" -> {
+                UUID id = uuid(message.get("id"));
+                yield exactly(message, DELETE) && id != null ? Optional.of(new Gesture.Save(id)) : Optional.empty();
             }
             default -> Optional.empty();
         };
@@ -125,6 +134,17 @@ public final class MediaBridgeMessages {
         o.addProperty("id", photo.toString());
         o.add("src", new JsonPrimitive("data:image/jpeg;base64," + Base64.getEncoder().encodeToString(jpeg)));
         return Optional.of(o);
+    }
+
+    /**
+     * L'issue d'un envoi ou d'un enregistrement ({@code {kind:"OUTCOME", outcome:"PLAYER_FULL"}} : la galerie est pleine) :
+     * la page n'en lit que ce qu'elle vient de demander ({@code photoSave}).
+     */
+    public static JsonObject outcome(String outcome) {
+        JsonObject o = new JsonObject();
+        o.addProperty("kind", "OUTCOME");
+        o.addProperty("outcome", outcome);
+        return o;
     }
 
     public static JsonObject missing(UUID photo) {

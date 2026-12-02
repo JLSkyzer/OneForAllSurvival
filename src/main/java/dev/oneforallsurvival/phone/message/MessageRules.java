@@ -34,6 +34,21 @@ public final class MessageRules {
      *         coupé) ou si {@code raw} est nul
      */
     public static Optional<String> cleanText(String raw) {
+        return strip(raw).filter(text -> !text.isEmpty());
+    }
+
+    /**
+     * Nettoie la légende d'un message qui porte une photo (lot T4, tâche 7) : comme {@link #cleanText}, mais une légende
+     * vide est permise (la photo seule).
+     *
+     * @return le texte propre, vide s'il ne reste rien (ou si {@code raw} est nul), ou {@code Optional.empty()} s'il
+     *         dépasse {@value #MAX_TEXT} après nettoyage
+     */
+    public static Optional<String> cleanCaption(String raw) {
+        return raw == null ? Optional.of("") : strip(raw);
+    }
+
+    private static Optional<String> strip(String raw) {
         if (raw == null) {
             return Optional.empty();
         }
@@ -53,7 +68,7 @@ public final class MessageRules {
         while (end > start && blank(text.charAt(end - 1))) {
             end--;
         }
-        if (start == end || end - start > MAX_TEXT) {
+        if (end - start > MAX_TEXT) {
             return Optional.empty();
         }
         return Optional.of(text.substring(start, end));

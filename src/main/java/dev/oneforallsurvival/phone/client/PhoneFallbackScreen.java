@@ -154,6 +154,19 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     @Nullable private PhotoTexture photoTexture;
     @Nullable private UUID photoTextureOf;
     @Nullable private PhoneFallbackLayout.PhotosScreen photosLayout;
+    /**
+     * Lot T4, tâche 7 : la photo d'un fil regardée seule (nulle : la galerie), sa date et si l'équipe l'a retirée ;
+     * {@code sharePhoto} : la photo de la galerie à envoyer, que la prochaine conversation choisie reçoit.
+     */
+    @Nullable private UUID threadPhoto;
+    private long threadPhotoAt;
+    private boolean threadPhotoGone;
+    @Nullable private UUID sharePhoto;
+    /** Les bulles photo montrées à la dernière image : ce qu'un toucher ouvre. */
+    private final List<PhotoHit> photoHits = new ArrayList<>();
+
+    private record PhotoHit(Rect rect, PhoneFallbackMessages.Bubble bubble) {}
+
     /** Le viseur de l'appareil photo prend la suite : la session du téléphone reste ouverte (tâche 5). */
     private boolean toCamera;
     /** L'appli « Antenne » (panneau Minecraft) passe par-dessus : la session du téléphone reste ouverte. */
@@ -416,11 +429,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             default -> {
             }
         }
+        if (event == PhotoClient.Event.REMOVED && page == Page.THREAD) {
+            rebuild(); // « [Photo retirée] » à la place de « [Photo] »
+        }
         pumpPhotos();
     }
 
     @Nullable
     private PhotoRef currentPhoto() {
+        if (threadPhoto != null) {
+            return new PhotoRef(threadPhoto, threadPhotoAt, false);
+        }
         return photoIndex >= 0 && photoIndex < photos.size() ? photos.get(photoIndex) : null;
     }
 
@@ -431,9 +450,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         }
         List<UUID> wanted = new ArrayList<>();
         PhotoRef now = currentPhoto();
-        if (now != null) {
+        if (now != null && !(threadPhoto != null && threadPhotoGone)) {
             wanted.add(now.id());
-            if (PhoneFallbackPhotos.hasNext(photoIndex, photos.size())) {
+            if (threadPhoto == null && PhoneFallbackPhotos.hasNext(photoIndex, photos.size())) {
                 wanted.add(photos.get(photoIndex + 1).id());
             }
         }
@@ -481,6 +500,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         PhoneFallbackLayout.PhotosScreen layout = PhoneFallbackLayout.photos(inner, font.lineHeight);
         photosLayout = layout;
         photoIndex = PhoneFallbackPhotos.clamp(photoIndex, photos.size());
+        if (threadPhoto != null) {
+            buildThreadPhoto(layout);
+            return;
+        }
         FitButton previous = new FitButton(layout.previous(), Component.translatable(KEY + "photos.previous"),
                 b -> stepPhoto(-1), null);
         previous.dimmed = !PhoneFallbackPhotos.hasPrevious(photoIndex, photos.size());
@@ -507,6 +530,24 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         delete.dimmed = currentPhoto() == null;
         delete.lit = photoDeleteArmed;
         add("photo-delete", delete);
+        FitButton share = new FitButton(layout.share(), Component.translatable(KEY + "photos.share"), b -> {
+            PhotoRef photo = currentPhoto();
+            if (photo == null || PhotoClient.removed(photo.id())) {
+                return;
+            }
+            // Messages s'ouvre sur la liste des conversations : la prochaine choisie reçoit la photo.
+            sharePhoto = photo.id();
+            photoDeleteArmed = false;
+            fetcher.reset();
+            closePhotoTexture();
+            page = Page.MESSAGES;
+            msgListScroll = 0;
+            msgNote = Component.empty();
+            sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
+            rebuild();
+        }, null);
+        share.dimmed = currentPhoto() == null;
+        add("photo-share", share);
         add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
             page = Page.HOME;
             photoDeleteArmed = false;
@@ -517,6 +558,73 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         pumpPhotos();
     }
 
+    /**
+     * Une photo regardée depuis un fil (lot T4, tâche 7) : « Enregistrer » (dans la galerie de ce téléphone, sans nouveau
+     * fichier ; grisé quand elle y est déjà) et « Retour » au fil.
+     */
+    private void buildThreadPhoto(PhoneFallbackLayout.PhotosScreen layout) {
+        boolean saved = threadPhoto != null && photos.stream().anyMatch(p -> p.id().equals(threadPhoto));
+        FitButton save = new FitButton(layout.delete(), Component.translatable(KEY + (saved ? "photos.saved"
+                : "photos.save")), b -> {
+                    if (threadPhoto != null && !threadPhotoGone && !PhotoClient.removed(threadPhoto)) {
+                        PhoneClient.sendMedia(PhoneMediaUploadPacket.save(state.session(), threadPhoto));
+                    }
+                }, null);
+        save.dimmed = saved || threadPhotoGone;
+        add("photo-save", save);
+        add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+            threadPhoto = null;
+            fetcher.reset();
+            closePhotoTexture();
+            page = Page.THREAD;
+            rebuild();
+        }, null));
+        pumpPhotos();
+    }
+
+    /** Une photo d'un fil s'ouvre en grand : la galerie est redemandée pour savoir si elle y est déjà. */
+    private void openThreadPhoto(PhoneFallbackMessages.Bubble bubble) {
+        if (!bubble.openable()) {
+            return;
+        }
+        threadPhoto = bubble.photo();
+        threadPhotoAt = bubble.atMillis();
+        threadPhotoGone = bubble.photoGone();
+        photoDeleteArmed = false;
+        fetcher.reset();
+        closePhotoTexture();
+        page = Page.PHOTOS;
+        PhoneClient.sendMedia(PhoneMediaUploadPacket.list(state.session()));
+        rebuild();
+    }
+
+    /**
+     * Le centre de la première bulle photo touchable montrée à la dernière image (essais réels : un clic y ouvre la photo),
+     * ou nul s'il n'y en a pas.
+     */
+    @Nullable
+    public double[] photoBubbleCenter() {
+        if (photoHits.isEmpty()) {
+            return null;
+        }
+        Rect r = photoHits.get(0).rect();
+        return new double[] {r.x() + r.width() / 2.0, r.y() + r.height() / 2.0};
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && page == Page.THREAD && shownCall == PhoneFallbackCall.Mode.NONE) {
+            for (PhotoHit hit : photoHits) {
+                Rect r = hit.rect();
+                if (mouseX >= r.x() && mouseX < r.x() + r.width() && mouseY >= r.y() && mouseY < r.y() + r.height()) {
+                    openThreadPhoto(hit.bubble());
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
     /** La ligne du titre (rang et date), la photo en grand, ou ce qui en tient lieu (chargement, introuvable, retirée). */
     private void drawPhotos(GuiGraphics g) {
         PhoneFallbackLayout.PhotosScreen layout = photosLayout;
@@ -525,7 +633,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         }
         int cx = inner.x() + inner.width() / 2;
         PhotoRef photo = currentPhoto();
-        if (!photosLoaded) {
+        if (!photosLoaded && threadPhoto == null) {
             drawNote(g, Component.translatable(KEY + "photos.loading").getString(), layout.titleY(), SOFT);
             return;
         }
@@ -533,7 +641,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             drawNote(g, Component.translatable(KEY + "photos.empty").getString(), layout.titleY(), SOFT);
             return;
         }
-        String caption = (photoIndex + 1) + " / " + photos.size()
+        String caption = threadPhoto != null ? whenText(photo.atMillis())
+                : (photoIndex + 1) + " / " + photos.size()
                 + (photo.selfie() ? " · " + Component.translatable(KEY + "photos.selfie").getString() : "")
                 + " · " + whenText(photo.atMillis());
         drawNote(g, caption, layout.titleY(), WHITE);
@@ -544,7 +653,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             closePhotoTexture();
             String text;
             int color = SOFT;
-            if (PhotoClient.removed(photo.id())) {
+            if (PhotoClient.removed(photo.id()) || (threadPhoto != null && threadPhotoGone)) {
                 text = Component.translatable(KEY + "photos.removed").getString();
                 color = RED;
             } else if (PhotoClient.missing(photo.id())) {
@@ -830,11 +939,19 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             Component full = Component.literal(label);
             Component shown = fitted(full, row.getValue().width());
             FitButton b = new FitButton(row.getValue(), shown, btn -> openThread(c.number(), c.name()), full);
-            b.setTooltip(Tooltip.create(Component.literal(who + " : " + c.preview())));
+            String preview = c.photo() ? Component.translatable(KEY + "messages.photo").getString()
+                    + (c.preview().isEmpty() ? "" : " " + c.preview()) : c.preview();
+            b.setTooltip(Tooltip.create(Component.literal(who + " : " + preview)));
             add(row.getKey(), b);
         }
         add("back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
-            page = Page.HOME;
+            if (sharePhoto != null) {
+                // Partage abandonné : retour à la galerie, sur la même photo.
+                sharePhoto = null;
+                page = Page.PHOTOS;
+            } else {
+                page = Page.HOME;
+            }
             rebuild();
         }, null));
     }
@@ -851,6 +968,14 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         inputFocused = true;
         page = Page.THREAD;
         sendMessage(PhoneMessageActionPacket.Action.OPEN, number, "");
+        PhoneClient.sendMedia(PhoneMediaUploadPacket.list(state.session())); // « Enregistrer » : la galerie à jour
+        if (sharePhoto != null) {
+            // La photo choisie dans la galerie part dans cette conversation (le serveur juge le droit et le frein).
+            UUID shared = sharePhoto;
+            sharePhoto = null;
+            PhoneClient.sendMessage(new PhoneMessageActionPacket(state.session(),
+                    PhoneMessageActionPacket.Action.SEND_PHOTO, number, "", shared));
+        }
         rebuild();
     }
 
@@ -865,7 +990,15 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         PhoneFallbackLayout.ThreadScreen layout = PhoneFallbackLayout.thread(inner, font.lineHeight,
                 undelivered != null);
         threadLayout = layout;
-        bubbles = PhoneFallbackMessages.bubbles(threadLines, inner.width(), font::width);
+        List<PhoneMessageStatePacket.Line> shown = new ArrayList<>(threadLines.size());
+        for (PhoneMessageStatePacket.Line l : threadLines) {
+            boolean gone = l.photo() != null && !l.photoGone() && PhotoClient.removed(l.photo());
+            shown.add(gone ? new PhoneMessageStatePacket.Line(l.id(), l.out(), l.text(), l.atMillis(),
+                    l.undelivered(), l.photo(), true) : l);
+        }
+        bubbles = PhoneFallbackMessages.bubbles(shown, inner.width(), font::width,
+                Component.translatable(KEY + "messages.photo").getString(),
+                Component.translatable(KEY + "messages.photo_removed").getString());
         threadScroll = PhoneFallbackMessages.clampScroll(threadScroll,
                 PhoneFallbackMessages.contentHeight(bubbles, font.lineHeight), layout.bubbles().height());
         Rect r = layout.input();
@@ -1352,7 +1485,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             writeToNumber();
             return true;
         }
-        if (noCall && page == Page.PHOTOS && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
+        if (noCall && page == Page.PHOTOS && threadPhoto == null && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
                 || key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT)) {
             stepPhoto(key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT ? -1 : 1);
             return true;
@@ -1517,7 +1650,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
 
     private void drawMessages(GuiGraphics g) {
         boolean note = Util.getMillis() < msgNoteUntil && !msgNote.getString().isEmpty();
-        drawNote(g, note ? msgNote.getString() : "", inner.y(), msgNoteAlert ? RED : WHITE);
+        if (note) {
+            drawNote(g, msgNote.getString(), inner.y(), msgNoteAlert ? RED : WHITE);
+        } else if (sharePhoto != null) {
+            drawNote(g, Component.translatable(KEY + "messages.share_hint").getString(), inner.y(), WHITE);
+        }
         if (chats.isEmpty() && msgLayout != null) {
             drawCentered(g, Component.translatable(KEY + "messages.none"), inner.x() + inner.width() / 2,
                     msgLayout.list().y() + 4, SOFT);
@@ -1557,13 +1694,21 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         int content = PhoneFallbackMessages.contentHeight(bubbles, lh);
         int bottom = area.y() + area.height();
         int y = bottom + threadScroll;
+        photoHits.clear();
         g.enableScissor(area.x(), area.y(), area.x() + area.width(), bottom);
         for (int i = bubbles.size() - 1; i >= 0; i--) {
             PhoneFallbackMessages.Bubble b = bubbles.get(i);
             int h = b.height(lh);
             y -= h;
             if (y + h > area.y() && y < bottom) {
-                drawBubble(g, b, area, y, h);
+                Rect box = drawBubble(g, b, area, y, h);
+                if (b.openable()) {
+                    int top = Math.max(box.y(), area.y());
+                    int low = Math.min(box.y() + box.height(), bottom);
+                    if (low > top) {
+                        photoHits.add(new PhotoHit(new Rect(box.x(), top, box.width(), low - top), b));
+                    }
+                }
             }
             y -= PhoneFallbackMessages.BUBBLE_GAP;
         }
@@ -1587,7 +1732,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         }
     }
 
-    private void drawBubble(GuiGraphics g, PhoneFallbackMessages.Bubble b, Rect area, int y, int h) {
+    private Rect drawBubble(GuiGraphics g, PhoneFallbackMessages.Bubble b, Rect area, int y, int h) {
         int widest = 0;
         for (String line : b.lines()) {
             widest = Math.max(widest, font.width(line));
@@ -1603,13 +1748,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             g.renderOutline(x, y, w, h, RED);
         }
         int ty = y + PhoneFallbackMessages.BUBBLE_PAD;
+        int first = b.photo() != null ? 0xFFBFE0FF : WHITE; // « [Photo] » se lit comme un lien
+        boolean head = b.photo() != null;
         for (String line : b.lines()) {
-            g.drawString(font, line, x + 2, ty, WHITE, false);
+            g.drawString(font, line, x + 2, ty, head ? first : WHITE, false);
+            head = false;
             ty += font.lineHeight;
         }
         if (b.undelivered()) {
             g.drawString(font, Component.translatable(KEY + "messages.undelivered"), x + 2, ty, 0xFFFFB4B4, false);
         }
+        return new Rect(x, y, w, h);
     }
 
     private void drawStatus(GuiGraphics g) {

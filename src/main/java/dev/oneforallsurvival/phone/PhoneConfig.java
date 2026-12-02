@@ -22,6 +22,8 @@ public final class PhoneConfig {
     private static final int DEFAULT_ANTENNA_CALL_FE = 9;
     private static final int DEFAULT_ANTENNA_FACETIME_FE = 24;
     private static final int DEFAULT_ANTENNA_MESSAGE_FE = 100;
+    /** Quatre fois un message : une photo pèse jusqu'à 64 Kio (lot T4, tâche 7). */
+    private static final int DEFAULT_ANTENNA_PHOTO_MESSAGE_FE = 400;
     private static final int DEFAULT_ANTENNA_CAPACITY = 40_000;
     private static final int DEFAULT_ANTENNA_MAX_RECEIVE = 4_000;
     private static final boolean DEFAULT_ANTENNA_KEEPS_CHUNK_LOADED = true;
@@ -58,6 +60,7 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue ANTENNA_CALL_FE;
     private static final ForgeConfigSpec.IntValue ANTENNA_FACETIME_FE;
     private static final ForgeConfigSpec.IntValue ANTENNA_MESSAGE_FE;
+    private static final ForgeConfigSpec.IntValue ANTENNA_PHOTO_MESSAGE_FE;
     private static final ForgeConfigSpec.IntValue ANTENNA_CAPACITY;
     private static final ForgeConfigSpec.IntValue ANTENNA_MAX_RECEIVE;
     private static final ForgeConfigSpec.BooleanValue ANTENNA_KEEPS_CHUNK_LOADED;
@@ -120,6 +123,9 @@ public final class PhoneConfig {
         ANTENNA_MESSAGE_FE = builder
                 .comment("FE d'un coup pour chaque message relayé par l'antenne.")
                 .defineInRange("antennaMessageFe", DEFAULT_ANTENNA_MESSAGE_FE, 0, 100_000);
+        ANTENNA_PHOTO_MESSAGE_FE = builder
+                .comment("FE d'un coup pour chaque message avec une photo relayé par l'antenne.")
+                .defineInRange("antennaPhotoMessageFe", DEFAULT_ANTENNA_PHOTO_MESSAGE_FE, 0, 100_000);
         ANTENNA_CAPACITY = builder
                 .comment("Capacité de la réserve d'énergie d'une antenne (FE).")
                 .defineInRange("antennaCapacity", DEFAULT_ANTENNA_CAPACITY, 1, 100_000_000);
@@ -283,6 +289,14 @@ public final class PhoneConfig {
             return ANTENNA_MESSAGE_FE.get();
         } catch (IllegalStateException e) {
             return DEFAULT_ANTENNA_MESSAGE_FE;
+        }
+    }
+
+    public static int antennaPhotoMessageFe() {
+        try {
+            return ANTENNA_PHOTO_MESSAGE_FE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANTENNA_PHOTO_MESSAGE_FE;
         }
     }
 

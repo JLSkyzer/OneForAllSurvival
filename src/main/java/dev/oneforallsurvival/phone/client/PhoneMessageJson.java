@@ -9,12 +9,13 @@ import javax.annotation.Nullable;
  * Lot T3, tâche 10 : ce que Java passe à la page du téléphone par {@code window.phone.messages(objet)} (contrat de
  * {@code html/phone/phone.js}). Aucune règle ici : l'état est recopié. {@code kind} vaut :
  * <ul>
- *   <li>{@code "LIST"} : {@code chats: [{number, name, preview, at (ms), out, undelivered, unread}]}, la plus récente
- *       d'abord ;
- *   <li>{@code "THREAD"} : {@code number, name, lines: [{id, out, text, at (ms), undelivered}]}, du plus ancien au plus
- *       récent ;
+ *   <li>{@code "LIST"} : {@code chats: [{number, name, preview, at (ms), out, undelivered, unread, photo}]}, la plus
+ *       récente d'abord ({@code photo} : le dernier message porte une photo) ;
+ *   <li>{@code "THREAD"} : {@code number, name, lines: [{id, out, text, at (ms), undelivered, photo, photoGone}]}, du
+ *       plus ancien au plus récent ({@code photo} : l'identifiant de la photo jointe ou "" ; {@code photoGone} : retirée
+ *       par l'équipe) ;
  *   <li>{@code "OUTCOME"} : {@code number, outcome ("DELIVERED", "UNDELIVERED", "BAD_NUMBER", "SELF", "EMPTY",
- *       "TOO_FAST", "FULL"), message} (le texte du serveur, déjà traduit, "" sans texte) ;
+ *       "TOO_FAST", "FULL", "NO_PHOTO"), message} (le texte du serveur, déjà traduit, "" sans texte) ;
  *   <li>{@code "TYPING"} : {@code number, name}.
  * </ul>
  */
@@ -38,6 +39,7 @@ public final class PhoneMessageJson {
                     o.addProperty("out", c.out());
                     o.addProperty("undelivered", c.undelivered());
                     o.addProperty("unread", c.unread());
+                    o.addProperty("photo", c.photo());
                     chats.add(o);
                 }
                 v.add("chats", chats);
@@ -53,6 +55,8 @@ public final class PhoneMessageJson {
                     o.addProperty("text", l.text());
                     o.addProperty("at", l.atMillis());
                     o.addProperty("undelivered", l.undelivered());
+                    o.addProperty("photo", l.photo() == null ? "" : l.photo().toString());
+                    o.addProperty("photoGone", l.photoGone());
                     lines.add(o);
                 }
                 v.add("lines", lines);

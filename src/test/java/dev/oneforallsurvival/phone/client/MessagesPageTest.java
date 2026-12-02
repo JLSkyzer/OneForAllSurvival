@@ -156,7 +156,7 @@ class MessagesPageTest {
                 cles.add(k);
             }
         }
-        assertEquals(15, cles.size(), "clés de la messagerie : " + cles);
+        assertEquals(18, cles.size(), "clés de la messagerie : " + cles);
         for (String k : cles) {
             assertTrue(en.has(k), "en_us sans " + k);
             assertFalse(fr.get(k).getAsString().isBlank() || en.get(k).getAsString().isBlank(), k);
@@ -173,5 +173,50 @@ class MessagesPageTest {
                 "resend", "delete", "confirm", "undelivered", "typing"}) {
             assertTrue(fr.has("screen.oneforallsurvival.phone.messages." + k), k);
         }
+    }
+
+    /**
+     * Lot T4, tâche 7 : chaque geste que la page envoie (messages et photos, toutes sections) est un geste que le jeu
+     * relit ; les gestes du partage y sont, avec leurs champs du contrat.
+     */
+    @Test
+    void toutGesteDeLaPageEstUnGesteQueLeJeuRelit() throws IOException {
+        String js = lire("html/phone/phone.js");
+        Matcher m = Pattern.compile("send\\(\\{ a: '((?:msg|photo)[A-Za-z]*)'").matcher(js);
+        int vus = 0;
+        boolean envoiPhoto = false;
+        boolean enregistrer = false;
+        while (m.find()) {
+            vus++;
+            String a = m.group(1);
+            assertTrue(MessageBridgeMessages.isMessage(a) || MediaBridgeMessages.isMedia(a), "geste inconnu du jeu : " + a);
+            envoiPhoto |= a.equals("msgSendPhoto");
+            enregistrer |= a.equals("photoSave");
+        }
+        assertTrue(vus >= 12 && envoiPhoto && enregistrer, "gestes vus : " + vus);
+        assertTrue(js.contains("send({ a: 'msgSendPhoto', number: number, id: shared })"));
+        assertTrue(js.contains("send({ a: 'photoSave', id: id })"));
+    }
+
+    @Test
+    void laPageMontrePartagerEtEnregistrerEtLeursBoutonsSontLisiblesParLeJeu() throws IOException {
+        String html = lire("html/phone/index.html");
+        assertTrue(html.contains("id=\"pv-share\">Partager<"), "bouton « Partager » de la visionneuse");
+        String js = lire("html/phone/phone.js");
+        assertTrue(js.contains("add('pv-share')"), "zone de toucher de « Partager »");
+        assertTrue(js.contains("add(saves[sv].id, tclip)"), "zones de toucher des « Enregistrer » du fil");
+        for (String texte : new String[] {"Enregistrer", "Enregistrée", "Photo retirée", "Envoyer la photo à…",
+                "Photo enregistrée", "Galerie pleine"}) {
+            assertTrue(js.contains(texte), "texte absent de la page : " + texte);
+        }
+        String css = lire("html/phone/phone.css");
+        assertTrue(css.contains(".mt-save") && css.contains(".pv-share"));
+    }
+
+    @Test
+    void laPageRendLesBoutonsInutilesInvisiblesAuxTouchers() throws IOException {
+        String css = lire("html/phone/phone.css");
+        // « Partager » disparaît avec une photo retirée : display none, pas seulement transparent (leçon du 2026-11-27).
+        assertTrue(css.contains(".pv-share.gone { display: none; }"));
     }
 }

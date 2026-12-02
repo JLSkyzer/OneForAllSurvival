@@ -5,7 +5,9 @@ import dev.oneforallsurvival.phone.message.PhoneMessageStatePacket;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.ToIntFunction;
+import javax.annotation.Nullable;
 
 /**
  * L'application Messages dans l'écran de repli (lot T3, tâche 10), sans Minecraft (testable) : les bulles d'un fil mises
@@ -23,8 +25,23 @@ public final class PhoneFallbackMessages {
 
     private PhoneFallbackMessages() {}
 
-    /** Une bulle : son sens, ses lignes déjà passées à la ligne, et si elle est non distribuée (elle porte un mot de plus). */
-    public record Bubble(boolean out, List<String> lines, boolean undelivered) {
+    /**
+     * Une bulle : son sens, ses lignes déjà passées à la ligne, et si elle est non distribuée (elle porte un mot de plus).
+     * Une bulle photo (lot T4, tâche 7) porte l'identifiant de la photo, sa date et si elle est retirée : sa première
+     * ligne est « [Photo] » (ou « [Photo retirée] »), suivie de la légende ; un toucher l'ouvre.
+     */
+    public record Bubble(boolean out, List<String> lines, boolean undelivered, @Nullable UUID photo,
+            boolean photoGone, long atMillis) {
+
+        /** Une bulle sans photo. */
+        public Bubble(boolean out, List<String> lines, boolean undelivered) {
+            this(out, lines, undelivered, null, false, 0L);
+        }
+
+        /** Une photo qu'un toucher ouvre : jointe et non retirée. */
+        public boolean openable() {
+            return photo != null && !photoGone;
+        }
 
         /** Hauteur en px : les lignes de texte, la ligne « Non distribué » si besoin, et la marge. */
         public int height(int lineHeight) {
@@ -55,10 +72,28 @@ public final class PhoneFallbackMessages {
     /** Le fil entier en bulles, du plus ancien au plus récent, mis à la ligne pour tenir dans {@code room} px. */
     public static List<Bubble> bubbles(List<PhoneMessageStatePacket.Line> lines, int room,
             ToIntFunction<String> width) {
+        return bubbles(lines, room, width, "[Photo]", "[Photo retirée]");
+    }
+
+    /**
+     * Comme {@link #bubbles(List, int, ToIntFunction)}, avec les mots de la langue pour une photo jointe
+     * ({@code photoLabel}) et une photo retirée ({@code goneLabel}) : ils ouvrent la bulle, la légende vient dessous.
+     */
+    public static List<Bubble> bubbles(List<PhoneMessageStatePacket.Line> lines, int room, ToIntFunction<String> width,
+            String photoLabel, String goneLabel) {
         int bubbleRoom = Math.max(1, Math.round(room * BUBBLE_SHARE) - 4);
         List<Bubble> out = new ArrayList<>(lines.size());
         for (PhoneMessageStatePacket.Line l : lines) {
-            out.add(new Bubble(l.out(), wrap(l.text(), bubbleRoom, width), l.undelivered()));
+            if (l.photo() == null) {
+                out.add(new Bubble(l.out(), wrap(l.text(), bubbleRoom, width), l.undelivered()));
+                continue;
+            }
+            List<String> shown = new ArrayList<>(wrap(l.photoGone() ? goneLabel : photoLabel, bubbleRoom, width));
+            if (!l.text().isEmpty()) {
+                shown.addAll(wrap(l.text(), bubbleRoom, width));
+            }
+            out.add(new Bubble(l.out(), Collections.unmodifiableList(shown), l.undelivered(), l.photo(),
+                    l.photoGone(), l.atMillis()));
         }
         return Collections.unmodifiableList(out);
     }

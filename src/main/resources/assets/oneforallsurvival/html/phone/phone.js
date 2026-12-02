@@ -62,7 +62,12 @@
 //   Lot T4, tâche 6 (Photos, Appareil photo) : page -> Java : {"a":"photoList"} (la galerie) ; {"a":"photoWant","ids":["<uuid>",…]} (les vignettes visibles,
 //   24 au plus) ; {"a":"photoDelete","id":"<uuid>"} ; {"a":"cameraOpen"} (l'écran se ferme, le viseur du jeu s'ouvre). Java -> page : phone.photos(objet) avec
 //   objet.kind : "GALLERY" {photos: [{id, at, selfie}]}, "IMAGE" {id, src: data:image/jpeg;base64,…}, "MISSING" {id}, "REMOVED" {id}. Boîtes de
-//   layout : app-photos, app-camera, ph-close, ph-cell-<n> (les vignettes visibles), pv-back, pv-delete.
+//   layout : app-photos, app-camera, ph-close, ph-cell-<n> (les vignettes visibles), pv-back, pv-delete, pv-share.
+//   Lot T4, tâche 7 (partage dans Messages) : page -> Java : {"a":"msgSendPhoto","number":"<10 chiffres>","id":"<uuid d'une photo de la
+//   galerie>"} (avec, au choix, "text" : une légende) ; {"a":"photoSave","id":"<uuid>"} (enregistrer dans sa galerie une photo reçue).
+//   Java -> page : les lignes d'un fil portent photo ("<uuid>" ou "") et photoGone (retirée par l'équipe), un chat photo (le dernier
+//   message est une photo), l'issue "NO_PHOTO", et phone.photos({kind: "OUTCOME", outcome}) (« PLAYER_FULL » : galerie pleine).
+//   Boîtes de layout de plus : mt-save-<n>.
 // Le serveur fait foi : la page ne juge aucun code, elle les transmet. Tout texte venu de la vue passe par textContent.
 // Un téléphone neuf (lock SETUP) montre l'assistant de première configuration : Bonjour, Configuration rapide, Fond
 // d'écran, le code (écran #lock), puis Tout est prêt. Rien n'est configuré avant l'envoi du code : fermer avant laisse
@@ -2805,12 +2810,12 @@
   var MSG_LINES = 200; // MessageRules.MAX_MESSAGES
   var NUMBER_RE = /^06[0-9]{8}$/; // un numéro de carte : dix chiffres, « 06 » devant (SimNumbers.parse)
   var UUID_RE_ANY = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-  var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL'];
+  var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL', 'NO_PHOTO'];
   var MSG_TYPING_SHOW_MS = 3500; // « écrit… » reste ce temps après le dernier signal (le serveur en relaie un toutes les 2 s)
   var MSG_TYPING_SEND_MS = 2000;
   var MSG_SEND_GAP_MS = 400; // deux envois plus proches ne partent pas (touche maintenue, double toucher)
   var MSG_GAP_LABEL_MS = 3600000; // une heure d'écart : une étiquette de temps dans le fil
-  var MSG_TEXTS = { BAD_NUMBER: 'Numéro invalide', EMPTY: 'Message vide' };
+  var MSG_TEXTS = { BAD_NUMBER: 'Numéro invalide', EMPTY: 'Message vide', NO_PHOTO: 'Photo introuvable' };
 
   var msgs = {
     open: false,
@@ -2823,7 +2828,8 @@
     typingUntil: 0,
     typingSent: 0,
     sentAt: 0,
-    gesture: '' // 'send' | 'resend' : le dernier geste d'envoi (seul un envoi vide le champ)
+    share: '', // l'id d'une photo à envoyer : la prochaine conversation ouverte la reçoit (lot T4, tâche 7)
+    gesture: '' // 'send' | 'resend' | 'photo' : le dernier geste d'envoi (seul un envoi de texte vide le champ)
   };
 
   function cleanChats(list) {
@@ -2839,7 +2845,8 @@
           at: finite(c.at) ? Math.max(0, c.at) : 0,
           out: c.out === true,
           undelivered: c.undelivered === true,
-          unread: num(c.unread, 0, MSG_LINES, 0)
+          unread: num(c.unread, 0, MSG_LINES, 0),
+          photo: c.photo === true
         });
       }
     }
@@ -2857,7 +2864,9 @@
           out: l.out === true,
           text: text(l.text, MSG_MAX),
           at: finite(l.at) ? Math.max(0, l.at) : 0,
-          undelivered: l.undelivered === true
+          undelivered: l.undelivered === true,
+          photo: typeof l.photo === 'string' && UUID_RE_ANY.test(l.photo) ? l.photo.toLowerCase() : '',
+          photoGone: l.photoGone === true
         });
       }
     }
@@ -2992,7 +3001,8 @@
     }
     for (var i = 0; i < msgs.chats.length; i++) {
       var c = msgs.chats[i];
-      var sub = (c.undelivered ? 'Non distribué · ' : c.out ? 'Vous : ' : '') + c.preview.replace(/\s+/g, ' ');
+      var shownPreview = c.photo ? 'Photo' + (c.preview ? ' · ' + c.preview : '') : c.preview;
+      var sub = (c.undelivered ? 'Non distribué · ' : c.out ? 'Vous : ' : '') + shownPreview.replace(/\s+/g, ' ');
       var row = telRow('msg-chat-' + i, c.name || formatNumber(c.number), sub);
       row.classList.add('msg-row');
       row.classList.toggle('unread', c.unread > 0);
@@ -3029,9 +3039,38 @@
         box.appendChild(el('div', 'mt-when', threadWhen(l.at)));
       }
       last = l.at;
-      var b = el('div', 'bubble ' + (l.out ? 'out' : 'in') + (l.undelivered ? ' bad' : ''), l.text);
+      var hasPhoto = l.photo !== '';
+      var b = el('div', 'bubble ' + (l.out ? 'out' : 'in') + (l.undelivered ? ' bad' : '') + (hasPhoto ? ' photo' : ''),
+        hasPhoto ? '' : l.text);
       b.id = 'bubble-' + i;
+      if (hasPhoto) {
+        var pic = el('div', 'mt-photo');
+        pic.setAttribute('data-photo', l.photo);
+        pic.setAttribute('data-gone', l.photoGone ? '1' : '0');
+        var pimg = document.createElement('img');
+        pimg.setAttribute('alt', '');
+        pic.appendChild(pimg);
+        pic.appendChild(el('span', 'mt-photo-note', ''));
+        b.appendChild(pic);
+        if (l.text) {
+          b.appendChild(el('div', 'mt-caption', l.text));
+        }
+        fillThreadPhoto(pic);
+      }
       box.appendChild(b);
+      if (hasPhoto && !l.out && !l.photoGone && phs.removed[l.photo] !== true) {
+        // Une photo reçue : « Enregistrer » la met dans la galerie de ce téléphone (sans nouveau fichier).
+        var actions = el('div', 'mt-photo-actions');
+        if (photoInGallery(l.photo)) {
+          actions.appendChild(el('span', 'mt-saved', 'Enregistrée'));
+        } else {
+          var save = el('span', 'mt-save', 'Enregistrer');
+          save.id = 'mt-save-' + i;
+          save.setAttribute('data-save', l.photo);
+          actions.appendChild(save);
+        }
+        box.appendChild(actions);
+      }
       if (l.undelivered) {
         var u = el('div', 'mt-undelivered');
         u.appendChild(el('span', 'mt-undelivered-text', 'Non distribué'));
@@ -3047,6 +3086,107 @@
     if (near) {
       sc.scrollTop = sc.scrollHeight;
     }
+    wantThreadPhotos();
+  }
+
+  // Les photos d'un fil (lot T4, tâche 7) : les images viennent de la même voie que la galerie (phone.photos), celles qu'on
+  // voit seulement ; la page n'en garde que PH_KEEP (la mémoire de Java les redonne).
+
+  var thWantKey = '';
+
+  function photoInGallery(id) {
+    for (var i = 0; i < phs.photos.length; i++) {
+      if (phs.photos[i].id === id) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** Montre l'image d'une bulle photo, ou ce qui en tient lieu (chargement, introuvable, retirée par l'équipe). */
+  function fillThreadPhoto(pic) {
+    var id = pic.getAttribute('data-photo');
+    var img = pic.firstChild;
+    var note = pic.lastChild;
+    var gone = pic.getAttribute('data-gone') === '1' || phs.removed[id] === true;
+    var src = gone ? '' : phs.images[id];
+    if (src) {
+      if (img.getAttribute('src') !== src) {
+        img.setAttribute('src', src);
+      }
+      img.style.visibility = 'visible';
+      note.textContent = '';
+    } else {
+      img.removeAttribute('src');
+      img.style.visibility = 'hidden';
+      note.textContent = gone ? 'Photo retirée' : phs.missing[id] ? 'Photo introuvable' : 'Chargement…';
+    }
+    pic.classList.toggle('mt-photo-off', !src);
+  }
+
+  /** Une image est arrivée (ou introuvable) : les bulles qui la montrent se remplissent, sans refaire le fil. */
+  function refreshThreadPhotos() {
+    if (!msgs.thread) {
+      return;
+    }
+    var pics = $('mt-bubbles').querySelectorAll('.mt-photo');
+    for (var i = 0; i < pics.length; i++) {
+      fillThreadPhoto(pics[i]);
+    }
+  }
+
+  /** Les images des bulles qu'on voit (24 au plus, les plus récentes d'abord) : seules celles-là sont demandées. */
+  function wantThreadPhotos() {
+    if (!msgs.thread) {
+      thWantKey = '';
+      return;
+    }
+    var sc = $('mt-scroll').getBoundingClientRect();
+    var pics = $('mt-bubbles').querySelectorAll('.mt-photo');
+    var ids = [];
+    for (var i = pics.length - 1; i >= 0 && ids.length < PH_WANT; i--) {
+      var r = pics[i].getBoundingClientRect();
+      var id = pics[i].getAttribute('data-photo');
+      if (r.bottom > sc.top - 120 && r.top < sc.bottom + 120 && pics[i].getAttribute('data-gone') !== '1'
+        && !phs.images[id] && !phs.missing[id] && !phs.removed[id] && ids.indexOf(id) < 0) {
+        ids.push(id);
+      }
+    }
+    var key = ids.join(',');
+    if (key !== thWantKey) {
+      thWantKey = key;
+      if (ids.length > 0) {
+        send({ a: 'photoWant', ids: ids });
+      }
+    }
+  }
+
+  function savePhoto(id) {
+    if (!UUID_RE_ANY.test(id)) {
+      return;
+    }
+    phs.saving = performance.now();
+    send({ a: 'photoSave', id: id });
+  }
+
+  /** « Partager » dans la visionneuse : l'appli Messages s'ouvre, la prochaine conversation choisie reçoit la photo. */
+  function sharePhoto() {
+    var id = phs.viewer;
+    if (!id || phs.removed[id]) {
+      return;
+    }
+    closePhotos();
+    openMsg();
+    if (msgs.open) {
+      msgs.share = id;
+      paintShare();
+    }
+  }
+
+  function paintShare() {
+    var on = msgs.share !== '';
+    setText('msg-title', on ? 'Envoyer la photo à…' : 'Messages');
+    setText('msg-close', on ? 'Annuler' : 'Accueil');
   }
 
   /** Le bouton d'envoi s'éteint quand il n'y a rien à envoyer. */
@@ -3094,6 +3234,8 @@
     }
     closeNForm();
     closeThread();
+    msgs.share = '';
+    paintShare();
     msgs.open = false;
     phoneEl.classList.remove('msg-open');
     paintChrome();
@@ -3113,6 +3255,15 @@
     paintThread(true);
     phoneEl.classList.add('msg-thread-open');
     send({ a: 'msgOpen', number: number });
+    send({ a: 'photoList' }); // « Enregistrer » ou « Enregistrée » : la galerie à jour
+    if (msgs.share !== '') {
+      // Une photo à partager : elle part dans cette conversation, puis la conversation reprend sa vie normale.
+      var shared = msgs.share;
+      msgs.share = '';
+      paintShare();
+      msgs.gesture = 'photo';
+      send({ a: 'msgSendPhoto', number: number, id: shared });
+    }
     scheduleLayout();
   }
 
@@ -3121,6 +3272,7 @@
       return;
     }
     msgs.thread = null;
+    thWantKey = '';
     msgs.typingUntil = 0;
     var focused = document.activeElement;
     if (focused && focused.blur) {
@@ -3270,8 +3422,11 @@
         sendMsg();
       } else {
         var again = t.closest('[data-resend]');
+        var keep = t.closest('[data-save]');
         if (again) {
           resendMsg(again.getAttribute('data-resend'));
+        } else if (keep) {
+          savePhoto(keep.getAttribute('data-save'));
         } else if (!t.closest('input')) {
           var focused = document.activeElement;
           if (focused && focused.tagName === 'INPUT' && focused.blur) {
@@ -3348,7 +3503,12 @@
       for (var a = 0; a < agains.length; a++) {
         add(agains[a].id, tclip);
       }
+      var saves = $('mt-bubbles').querySelectorAll('[id^="mt-save-"]');
+      for (var sv = 0; sv < saves.length; sv++) {
+        add(saves[sv].id, tclip);
+      }
       add('home-bar');
+      wantThreadPhotos();
       return;
     }
     add('msg-close');
@@ -3385,6 +3545,7 @@
     order: [], // ids des images gardées, la plus récente en dernier
     missing: {}, // id -> true
     removed: {}, // id -> true
+    saving: 0, // l'instant du dernier « Enregistrer » (l'issue arrive par la galerie ou par un refus)
     viewer: null, // l'id ouvert dans la visionneuse
     wantKey: ''
   };
@@ -3418,6 +3579,13 @@
         closeViewer(); // supprimée d'ici : la visionneuse se ferme (retirée par l'équipe, elle le dit et reste)
       }
       paintPhotos();
+      if (phs.saving && performance.now() - phs.saving < 4000) {
+        phs.saving = 0;
+        toast('Photo enregistrée');
+      }
+      if (msgs.thread) {
+        paintThread(false); // « Enregistrer » devient « Enregistrée »
+      }
     } else if (raw.kind === 'IMAGE' && id) {
       if (typeof raw.src === 'string' && raw.src.length <= PH_SRC_MAX && PH_SRC_RE.test(raw.src)) {
         if (phs.images[id] === raw.src) {
@@ -3426,6 +3594,7 @@
         keepImage(id, raw.src);
         delete phs.missing[id];
         paintCell(id);
+        refreshThreadPhotos();
         if (phs.viewer === id) {
           paintViewer();
         }
@@ -3433,6 +3602,7 @@
     } else if (raw.kind === 'MISSING' && id) {
       phs.missing[id] = true;
       paintCell(id);
+      refreshThreadPhotos();
       if (phs.viewer === id) {
         paintViewer();
       }
@@ -3442,6 +3612,17 @@
       phs.order = phs.order.filter(function (k) { return k !== id; });
       if (phs.viewer === id) {
         paintViewer(); // « Photo retirée par l'équipe » ; la galerie à jour suit
+      }
+      if (msgs.thread) {
+        paintThread(false); // la bulle dit « Photo retirée », « Enregistrer » disparaît
+      }
+    } else if (raw.kind === 'OUTCOME') {
+      // L'issue d'un enregistrement refusé (galerie pleine) : seulement si l'on vient d'en demander un.
+      if (phs.saving && performance.now() - phs.saving < 4000) {
+        phs.saving = 0;
+        if (raw.outcome === 'PLAYER_FULL') {
+          toast('Galerie pleine');
+        }
       }
     }
     scheduleLayout(150);
@@ -3608,6 +3789,7 @@
     var note = $('pv-note');
     var removed = phs.removed[id] === true;
     $('pv-delete').classList.toggle('gone', removed);
+    $('pv-share').classList.toggle('gone', removed);
     setText('pv-title', p ? (p.selfie ? 'Selfie · ' : '') + threadWhen(p.at) : '');
     if (removed) {
       img.classList.add('gone');
@@ -3673,6 +3855,9 @@
       if (!$('pv-delete').classList.contains('gone')) {
         add('pv-delete');
       }
+      if (!$('pv-share').classList.contains('gone')) {
+        add('pv-share');
+      }
       add('home-bar');
       return;
     }
@@ -3697,6 +3882,8 @@
         closeViewer();
       } else if (t.closest('#pv-delete')) {
         deletePhoto();
+      } else if (t.closest('#pv-share')) {
+        sharePhoto();
       }
       return;
     }

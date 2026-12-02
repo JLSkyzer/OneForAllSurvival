@@ -76,7 +76,7 @@ class PhoneFallbackPhotosTest {
     void lAppliPhotosTientDansLaZoneEtSesBoutonsSontLisibles(int w, int h) {
         Rect zone = inner(w, h);
         PhoneFallbackLayout.PhotosScreen p = PhoneFallbackLayout.photos(zone, LH);
-        List<Rect> boutons = List.of(p.previous(), p.next(), p.delete(), p.back());
+        List<Rect> boutons = List.of(p.previous(), p.next(), p.delete(), p.back(), p.share());
         for (Rect b : boutons) {
             assertTrue(dedans(b, zone), "bouton hors zone : " + b + " dans " + zone);
             assertTrue(b.height() >= PhoneFallbackLayout.MIN_ROW, "bouton trop bas : " + b);
@@ -88,7 +88,8 @@ class PhoneFallbackPhotosTest {
         }
         assertTrue(dedans(p.image(), zone), "image hors zone : " + p.image());
         assertTrue(p.image().y() >= p.titleY() + LH, "l'image sur la ligne de titre");
-        assertTrue(p.image().y() + p.image().height() <= p.previous().y(), "l'image sur les boutons");
+        assertTrue(p.image().y() + p.image().height() <= p.share().y(), "l'image sur « Partager »");
+        assertTrue(p.share().y() + p.share().height() <= p.previous().y(), "« Partager » sur les boutons");
         assertTrue(p.image().height() >= 20 && p.image().width() >= 40, "image trop petite à " + w + " x " + h + " : "
                 + p.image());
     }

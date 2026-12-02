@@ -279,4 +279,69 @@ class PhoneMessagePacketsTest {
         assertTrue(issue.toString().contains("message.oneforallsurvival.message.full"), issue.toString());
         assertFalse(issue.toString().contains(NUMERO), issue.toString());
     }
+
+
+    // ---------------------------------------------------------------------------------------------
+    // Photos (lot T4, tâche 7)
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void envoyerUnePhotoFaitLAllerRetourEtSeulCeGestePorteUnePhoto() {
+        UUID photo = UUID.randomUUID();
+        PhoneMessageActionPacket envoi = new PhoneMessageActionPacket(4, Action.SEND_PHOTO, NUMERO, SECRET, photo);
+        assertEquals(envoi, allerRetour(envoi));
+        assertEquals(photo, allerRetour(envoi).photo());
+        PhoneMessageActionPacket sansLegende = new PhoneMessageActionPacket(4, Action.SEND_PHOTO, NUMERO, "", photo);
+        assertEquals(sansLegende, allerRetour(sansLegende));
+        // Un autre geste ne porte jamais de photo, même si on lui en passe une.
+        assertEquals(null, new PhoneMessageActionPacket(4, Action.SEND, NUMERO, SECRET, photo).photo());
+        assertEquals(null, new PhoneMessageActionPacket(4, Action.LIST, "", "", photo).photo());
+        // Le geste sans photo (anciens appelants) garde son sens.
+        assertEquals(null, new PhoneMessageActionPacket(4, Action.SEND, NUMERO, SECRET).photo());
+    }
+
+    @Test
+    void leToStringDUnGestePhotoMasqueTout() {
+        UUID photo = UUID.randomUUID();
+        String s = new PhoneMessageActionPacket(3, Action.SEND_PHOTO, NUMERO, SECRET, photo).toString();
+        assertFalse(s.contains(NUMERO) || s.contains(SECRET) || s.contains(photo.toString()), s);
+        assertTrue(s.contains("SEND_PHOTO") && s.contains("photo=***"), s);
+    }
+
+    @Test
+    void uneLigneAvecPhotoFaitLAllerRetourEtSonToStringNeDitPasLIdentifiant() {
+        UUID photo = UUID.randomUUID();
+        List<Line> lignes = List.of(
+                new Line(UUID.randomUUID(), true, "", 5L, false, photo, false),
+                new Line(UUID.randomUUID(), false, "regarde", 6L, false, UUID.randomUUID(), true),
+                new Line(UUID.randomUUID(), false, "sans photo", 7L, false));
+        PhoneMessageStatePacket fil = PhoneMessageStatePacket.thread(NUMERO, "Maman", lignes);
+        PhoneMessageStatePacket relu = allerRetour(fil);
+        assertEquals(fil.lines(), relu.lines());
+        assertEquals(photo, relu.lines().get(0).photo());
+        assertFalse(relu.lines().get(0).photoGone());
+        assertTrue(relu.lines().get(1).photoGone());
+        assertEquals(null, relu.lines().get(2).photo());
+        assertFalse(fil.toString().contains(photo.toString()), fil.toString());
+        // Sans photo, « retirée » ne veut rien dire : jamais vrai.
+        assertFalse(new Line(UUID.randomUUID(), true, "x", 1L, false, null, true).photoGone());
+    }
+
+    @Test
+    void laListeDitSiLeDernierMessageEstUnePhoto() {
+        Chat photo = new Chat(NUMERO, "Maman", "", 9L, true, false, 0, true);
+        PhoneMessageStatePacket liste = PhoneMessageStatePacket.list(List.of(photo, chat(1)));
+        PhoneMessageStatePacket relue = allerRetour(liste);
+        assertEquals(liste.chats(), relue.chats());
+        assertTrue(relue.chats().get(0).photo());
+        assertFalse(relue.chats().get(1).photo());
+    }
+
+    @Test
+    void lIssueSansPhotoEstUneIssueDeLEnumeration() {
+        PhoneMessageStatePacket issue = PhoneMessageStatePacket.outcome(NUMERO,
+                new MessageService.Send(MessageService.Outcome.NO_PHOTO, Component.literal("x")));
+        assertEquals(MessageService.Outcome.NO_PHOTO, allerRetour(issue).outcome());
+        assertEquals(Kind.OUTCOME, allerRetour(issue).kind());
+    }
 }

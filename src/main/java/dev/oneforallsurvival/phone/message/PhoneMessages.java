@@ -5,11 +5,13 @@ import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimNumbers;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
@@ -136,6 +138,40 @@ public final class PhoneMessages extends SavedData {
         Chat thread = threadOf(simId, number);
         return thread == null ? Optional.empty()
                 : thread.messages.stream().filter(m -> m.id().equals(messageId)).findFirst();
+    }
+
+    /**
+     * Les photos que les messages de ce serveur citent, toutes cartes confondues (lot T4, tâche 7) : la source de
+     * références du balayage des photos. Une photo qu'aucune conversation ni galerie ne cite n'a plus de raison de vivre.
+     */
+    public Set<UUID> referencedPhotos() {
+        Set<UUID> out = new HashSet<>();
+        for (Book book : books.values()) {
+            for (Chat thread : book.threads.values()) {
+                for (Message m : thread.messages) {
+                    if (m.photo() != null) {
+                        out.add(m.photo());
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Une conversation de cette carte cite-t-elle cette photo ? (le droit de voir d'une photo reçue ou envoyée) */
+    public boolean cites(UUID simId, UUID photo) {
+        Book book = books.get(simId);
+        if (book == null || photo == null) {
+            return false;
+        }
+        for (Chat thread : book.threads.values()) {
+            for (Message m : thread.messages) {
+                if (photo.equals(m.photo())) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     // ---------------------------------------------------------------------------------------------

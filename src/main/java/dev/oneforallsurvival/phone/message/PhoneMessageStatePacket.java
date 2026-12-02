@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -47,9 +48,16 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
      * @param out le dernier message est de ce porteur
      * @param undelivered le dernier message est non distribué
      * @param unread les messages reçus non lus
+     * @param photo le dernier message porte une photo (l'aperçu dit « Photo », éventuellement suivi de la légende)
      */
     public record Chat(String number, String name, String preview, long atMillis, boolean out, boolean undelivered,
-            int unread) {
+            int unread, boolean photo) {
+
+        /** Une conversation dont le dernier message n'a pas de photo. */
+        public Chat(String number, String name, String preview, long atMillis, boolean out, boolean undelivered,
+                int unread) {
+            this(number, name, preview, atMillis, out, undelivered, unread, false);
+        }
 
         public Chat {
             number = PhoneMessageActionPacket.bound(number, MAX_NUMBER);
@@ -60,10 +68,22 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
         }
     }
 
-    /** Un message du fil ouvert. */
-    public record Line(UUID id, boolean out, String text, long atMillis, boolean undelivered) {
+    /**
+     * Un message du fil ouvert.
+     *
+     * @param photo l'identifiant de la photo jointe (lot T4, tâche 7), nul sans photo ; l'image se demande à part
+     * @param photoGone la photo n'existe plus (retirée par l'équipe) : la bulle dit « Photo retirée »
+     */
+    public record Line(UUID id, boolean out, String text, long atMillis, boolean undelivered, @Nullable UUID photo,
+            boolean photoGone) {
+
+        /** Un message sans photo. */
+        public Line(UUID id, boolean out, String text, long atMillis, boolean undelivered) {
+            this(id, out, text, atMillis, undelivered, null, false);
+        }
 
         public Line {
+            photoGone = photo != null && photoGone;
             text = PhoneMessageActionPacket.bound(text, MessageRules.MAX_TEXT);
             atMillis = Math.max(0L, atMillis);
         }
@@ -127,6 +147,7 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                     buf.writeBoolean(c.out());
                     buf.writeBoolean(c.undelivered());
                     buf.writeVarInt(c.unread());
+                    buf.writeBoolean(c.photo());
                 }
             }
             case THREAD -> {
@@ -139,6 +160,11 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                     buf.writeUtf(l.text(), MessageRules.MAX_TEXT);
                     buf.writeLong(l.atMillis());
                     buf.writeBoolean(l.undelivered());
+                    buf.writeBoolean(l.photo() != null);
+                    if (l.photo() != null) {
+                        buf.writeUUID(l.photo());
+                        buf.writeBoolean(l.photoGone());
+                    }
                 }
             }
             case OUTCOME -> {
@@ -165,7 +191,8 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                 List<Chat> chats = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) {
                     chats.add(new Chat(buf.readUtf(MAX_NUMBER), buf.readUtf(MAX_NAME), buf.readUtf(MAX_PREVIEW),
-                            buf.readLong(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt()));
+                            buf.readLong(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(),
+                            buf.readBoolean()));
                 }
                 return list(chats);
             }
@@ -175,8 +202,13 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                 int n = size(buf.readVarInt(), MAX_LINES, "messages");
                 List<Line> lines = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) {
-                    lines.add(new Line(buf.readUUID(), buf.readBoolean(), buf.readUtf(MessageRules.MAX_TEXT),
-                            buf.readLong(), buf.readBoolean()));
+                    UUID id = buf.readUUID();
+                    boolean out = buf.readBoolean();
+                    String text = buf.readUtf(MessageRules.MAX_TEXT);
+                    long at = buf.readLong();
+                    boolean undelivered = buf.readBoolean();
+                    UUID photo = buf.readBoolean() ? buf.readUUID() : null;
+                    lines.add(new Line(id, out, text, at, undelivered, photo, photo != null && buf.readBoolean()));
                 }
                 return thread(number, name, lines);
             }

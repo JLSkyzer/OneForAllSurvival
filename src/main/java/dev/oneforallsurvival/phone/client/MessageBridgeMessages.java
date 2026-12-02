@@ -14,7 +14,9 @@ import javax.annotation.Nullable;
  * Relit un geste de l'application Messages de la page du téléphone (lot T3, tâche 10) avant d'en faire un
  * {@link PhoneMessageActionPacket}, au numéro de session que Java tient. Contrat : {@code {"a":"msgList"}} ;
  * {@code {"a":"msgOpen"|"msgDelete"|"msgTyping","number":"…"}} ; {@code {"a":"msgSend","number":"…","text":"…"}} ;
- * {@code {"a":"msgResend","number":"…","id":"<uuid>"}}. Un numéro : de 1 à
+ * {@code {"a":"msgResend","number":"…","id":"<uuid>"}} ; lot T4, tâche 7 :
+ * {@code {"a":"msgSendPhoto","number":"…","id":"<uuid de la photo>"}} (avec, au choix, {@code "text":"…"}, une légende de
+ * 0 à {@value PhoneMessageActionPacket#MAX_TEXT} unités). Un numéro : de 1 à
  * {@value PhoneMessageActionPacket#MAX_NUMBER} chiffres ASCII, sans espace (la page les retire) ; un texte : une chaîne
  * de 1 à {@value PhoneMessageActionPacket#MAX_TEXT} unités UTF-16 (jamais coupé ici : un texte trop long ne part pas, la
  * page borne sa saisie) ; un identifiant : un UUID écrit en minuscules ou majuscules. Exactement ces champs : un champ de
@@ -24,11 +26,13 @@ import javax.annotation.Nullable;
 public final class MessageBridgeMessages {
 
     private static final Set<String> GESTURES = Set.of("msgList", "msgOpen", "msgSend", "msgResend", "msgDelete",
-            "msgTyping");
+            "msgTyping", "msgSendPhoto");
     private static final Set<String> ONLY_A = Set.of("a");
     private static final Set<String> NUMBER = Set.of("a", "number");
     private static final Set<String> SEND = Set.of("a", "number", "text");
     private static final Set<String> RESEND = Set.of("a", "number", "id");
+    private static final Set<String> SEND_PHOTO = Set.of("a", "number", "id");
+    private static final Set<String> SEND_PHOTO_TEXT = Set.of("a", "number", "id", "text");
     private static final Pattern DIGITS = Pattern.compile("[0-9]{1," + PhoneMessageActionPacket.MAX_NUMBER + "}");
     private static final Pattern UUID_TEXT = Pattern
             .compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
@@ -67,6 +71,16 @@ public final class MessageBridgeMessages {
                 String id = string(message.get("id"));
                 yield exactly(message, RESEND) && number != null && id != null && UUID_TEXT.matcher(id).matches()
                         ? Optional.of(new PhoneMessageActionPacket(session, Action.RESEND, number, id))
+                        : Optional.empty();
+            }
+            case "msgSendPhoto" -> {
+                String id = string(message.get("id"));
+                String text = message.has("text") ? string(message.get("text")) : "";
+                boolean fields = exactly(message, SEND_PHOTO) || exactly(message, SEND_PHOTO_TEXT);
+                yield fields && number != null && id != null && UUID_TEXT.matcher(id).matches() && text != null
+                        && text.length() <= PhoneMessageActionPacket.MAX_TEXT
+                        ? Optional.of(new PhoneMessageActionPacket(session, Action.SEND_PHOTO, number, text,
+                                java.util.UUID.fromString(id)))
                         : Optional.empty();
             }
             default -> Optional.empty();

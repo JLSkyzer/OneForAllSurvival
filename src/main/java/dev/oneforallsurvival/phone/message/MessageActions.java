@@ -32,7 +32,8 @@ public final class MessageActions {
         }
         PhoneService.Held held = found.get();
         Action action = packet.action();
-        boolean writes = action == Action.SEND || action == Action.RESEND || action == Action.DELETE;
+        boolean writes = action == Action.SEND || action == Action.RESEND || action == Action.DELETE
+                || action == Action.SEND_PHOTO;
         if (writes && PhoneService.throttle(player)) {
             return;
         }
@@ -46,6 +47,12 @@ public final class MessageActions {
                 MessageService.Send send = MessageService.send(player, held.phone(), airplane, packet.number(),
                         packet.text());
                 afterSend(player, line, packet.number(), send);
+            }
+            case SEND_PHOTO -> {
+                if (packet.photo() != null) {
+                    afterSend(player, line, packet.number(), MessageService.sendPhoto(player, held.phone(), airplane,
+                            packet.number(), packet.photo(), packet.text()));
+                }
             }
             case RESEND -> {
                 Optional<UUID> id = messageId(packet.text());

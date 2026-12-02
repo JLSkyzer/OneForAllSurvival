@@ -76,7 +76,33 @@ ni avec ta souris.
 - [ ] **Repli sans MCEF** : mêmes gestes en interface Minecraft : « Appareil photo », « Photos » (une photo à la fois :
   « Précédente », « Suivante », « Supprimer » puis « Confirmer », « Retour »), flèches gauche et droite au clavier.
   À regarder à la plus petite fenêtre (320 × 240 d'interface) et en grande échelle.
-- [ ] **Partager dans Messages** et **FaceTime** : pas encore livrés (tâches 7 à 9).
+- [ ] **FaceTime** : pas encore livré (tâches 8 et 9).
+
+## Partager une photo dans Messages (lot T4, tâche 7, code du 02/12, pas encore dans un jar)
+
+Même protocole **15**. Vu en vrai client de développement (page MCEF et repli, monde solo, un correspondant simulé) et en
+GameTests à deux joueurs ; **jamais** à deux vrais joueurs sur un serveur, ni sur le mini PC, ni avec le pack côté client.
+
+- [ ] **Partager** : Photos, ouvre une photo en grand, bouton bleu « Partager » en bas : Messages s'ouvre sur « Envoyer la
+  photo à… » (le bouton du haut devient « Annuler ») ; touche une conversation : la photo part, tu la vois dans la bulle.
+  Une nouvelle conversation (le crayon, un numéro ou un contact) la reçoit aussi. « Annuler » : rien ne part.
+- [ ] **Reçue chez l'autre** : l'autre joueur voit l'image dans la bulle (190 px, avec ta légende s'il y en a une) et, dans
+  la liste, « Photo » à la place du texte. Il n'a rien d'autre à faire : il la voit sans l'avoir dans sa galerie.
+- [ ] **Enregistrer** : sous une photo reçue, « Enregistrer » la met dans **sa** galerie (« Photo enregistrée », puis la
+  mention devient « Enregistrée »). Elle ne compte pas dans **son** quota de 60 photos : c'est toujours celui de l'auteur.
+  Galerie pleine (200) : « Galerie pleine ».
+- [ ] **Sans réseau** : mode avion chez l'expéditeur : « Non distribué » **avec** la photo ; le réseau revenu, « Renvoyer »
+  la livre (même message, pas de doublon).
+- [ ] **Énergie** : un message avec photo coûte **400 FE** à chaque antenne du trajet (100 pour un texte) ; à relever sur la
+  réserve des antennes (réglage `antennaPhotoMessageFe`).
+- [ ] **Frein** : les photos comptent dans les 20 messages par minute.
+- [ ] **Retrait par l'équipe** : `/phone photos retirer <id>` d'une photo envoyée : chez les deux joueurs la bulle dit
+  « Photo retirée » (page) ou « [Photo retirée] » (repli), « Enregistrer » disparaît, et l'auteur retrouve sa place au quota.
+- [ ] **Durée de vie** : supprimer la photo de sa galerie ne la retire pas des messages ; elle disparaît du serveur
+  seulement quand plus aucune galerie ni aucun fil ne la cite (balayage à minuit, une photo de moins de 5 minutes reste).
+- [ ] **Repli sans MCEF** : Photos, « Partager » (nouvelle ligne de boutons) ouvre la liste des conversations ;
+  dans un fil, « [Photo] » (en bleu clair) se touche : la photo s'ouvre avec « Enregistrer » et « Retour ». À regarder à
+  320 × 240 d'interface.
 
 ## Export
 

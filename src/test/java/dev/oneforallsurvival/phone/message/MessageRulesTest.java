@@ -96,4 +96,20 @@ class MessageRulesTest {
         assertFalse(m.toString().contains("secret"));
         assertFalse(m.toString().contains(m.id().toString()));
     }
+
+
+    /** Lot T4, tâche 7 : la légende d'une photo peut être vide ; le reste du nettoyage est celui d'un message. */
+    @Test
+    void uneLegendeDePhotoPeutEtreVide() {
+        assertEquals(Optional.of(""), MessageRules.cleanCaption(null));
+        assertEquals(Optional.of(""), MessageRules.cleanCaption(""));
+        assertEquals(Optional.of(""), MessageRules.cleanCaption("  \n\t \u00a7"));
+        assertEquals(Optional.of("salut"), MessageRules.cleanCaption(" salut "));
+        assertEquals(Optional.of("x".repeat(MessageRules.MAX_TEXT)),
+                MessageRules.cleanCaption("x".repeat(MessageRules.MAX_TEXT)));
+        // Trop longue : refusée (jamais coupée), comme un message.
+        assertEquals(Optional.empty(), MessageRules.cleanCaption("x".repeat(MessageRules.MAX_TEXT + 1)));
+        // Un message sans photo, lui, ne devient pas vide permis.
+        assertEquals(Optional.empty(), MessageRules.cleanText(""));
+    }
 }

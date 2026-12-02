@@ -513,4 +513,98 @@ class PhoneMessagesTest {
         assertEquals("premier", back.thread(SIM, ALICE).get(0).text());
         assertEquals(Optional.of("premier"), back.conversations(SIM).stream().findFirst().map(c -> c.last().text()));
     }
+
+
+    // ---------------------------------------------------------------------------------------------
+    // Photos (lot T4, tâche 7)
+    // ---------------------------------------------------------------------------------------------
+
+    private static Message photo(Direction dir, String legende, long at, UUID photo) {
+        return new Message(UUID.randomUUID(), dir, legende, at, Status.SENT, photo);
+    }
+
+    @Test
+    void unMessageAvecPhotoSeRelitMemeSansTexte() {
+        UUID p1 = uuid(900);
+        UUID p2 = uuid(901);
+        PhoneMessages messages = new PhoneMessages();
+        Message seule = photo(Direction.OUT, "", 1_000, p1);
+        Message legendee = photo(Direction.IN, "regarde ça", 2_000, p2);
+        messages.add(SIM, ALICE, seule, false);
+        messages.add(SIM, ALICE, legendee, true);
+        PhoneMessages back = reload(messages);
+        assertEquals(List.of(seule, legendee), back.thread(SIM, ALICE));
+        assertEquals(p1, back.thread(SIM, ALICE).get(0).photo());
+        assertEquals("", back.thread(SIM, ALICE).get(0).text());
+        assertEquals(1, back.unread(SIM, ALICE));
+    }
+
+    @Test
+    void unAncienNbtSansPhotoSeRelitSansPhoto() {
+        PhoneMessages messages = new PhoneMessages();
+        messages.add(SIM, ALICE, in("vieux message", 1), true);
+        CompoundTag tag = messages.save(new CompoundTag());
+        CompoundTag ligne = tag.getList("books", Tag.TAG_COMPOUND).getCompound(0).getList("threads", Tag.TAG_COMPOUND)
+                .getCompound(0).getList("messages", Tag.TAG_COMPOUND).getCompound(0);
+        assertFalse(ligne.contains("photo"), "un message sans photo n'écrit pas de champ photo");
+        Message relu = PhoneMessages.load(tag).thread(SIM, ALICE).get(0);
+        assertEquals(null, relu.photo());
+        assertEquals("vieux message", relu.text());
+    }
+
+    @Test
+    void unTexteVideSansPhotoOuUnePhotoIllisibleFontIgnorerLaLigne() {
+        PhoneMessages messages = new PhoneMessages();
+        messages.add(SIM, ALICE, photo(Direction.IN, "", 1, uuid(900)), true);
+        messages.add(SIM, ALICE, in("garde", 2), true);
+        CompoundTag tag = messages.save(new CompoundTag());
+        ListTag lignes = tag.getList("books", Tag.TAG_COMPOUND).getCompound(0).getList("threads", Tag.TAG_COMPOUND)
+                .getCompound(0).getList("messages", Tag.TAG_COMPOUND);
+        // Le champ photo disparaît : un texte vide n'est plus un message.
+        lignes.getCompound(0).remove("photo");
+        assertEquals(List.of("garde"), PhoneMessages.load(tag).thread(SIM, ALICE).stream().map(Message::text).toList());
+        // Le champ photo existe mais n'est pas un UUID : ligne ignorée.
+        lignes.getCompound(0).putString("photo", "pas un uuid");
+        assertEquals(List.of("garde"), PhoneMessages.load(tag).thread(SIM, ALICE).stream().map(Message::text).toList());
+    }
+
+    @Test
+    void lesPhotosCiteesParLesFilsSontLaSourceDeReferencesDuBalayage() {
+        UUID p1 = uuid(900);
+        UUID p2 = uuid(901);
+        PhoneMessages messages = new PhoneMessages();
+        messages.add(SIM, ALICE, photo(Direction.OUT, "", 1, p1), false);
+        messages.add(OTHER, BOB, photo(Direction.IN, "ok", 2, p2), true);
+        messages.add(SIM, BOB, in("sans photo", 3), true);
+        assertEquals(Set.of(p1, p2), messages.referencedPhotos());
+        assertTrue(messages.cites(SIM, p1));
+        assertFalse(messages.cites(SIM, p2), "la photo d'une autre carte ne se cite pas ici");
+        assertTrue(messages.cites(OTHER, p2));
+        // Effacer la conversation retire la citation.
+        messages.delete(SIM, ALICE);
+        assertEquals(Set.of(p2), messages.referencedPhotos());
+        assertFalse(messages.cites(SIM, p1));
+    }
+
+    @Test
+    void auPlafondDeMessagesLaPhotoDuPlusAncienCesseDEtreCitee() {
+        UUID p = uuid(900);
+        PhoneMessages messages = new PhoneMessages();
+        messages.add(SIM, ALICE, photo(Direction.IN, "", 1, p), true);
+        for (int i = 0; i < MessageRules.MAX_MESSAGES; i++) {
+            messages.add(SIM, ALICE, in("m" + i, 10 + i), true);
+        }
+        assertFalse(messages.cites(SIM, p));
+        assertEquals(Set.of(), messages.referencedPhotos());
+    }
+
+    @Test
+    void leToStringDUnMessageAvecPhotoNeDitNiTexteNiIdentifiant() {
+        UUID p = uuid(900);
+        Message m = photo(Direction.OUT, "mon secret", 5L, p);
+        assertFalse(m.toString().contains("secret"));
+        assertFalse(m.toString().contains(p.toString()));
+        assertFalse(m.toString().contains(m.id().toString()));
+        assertTrue(m.toString().contains("photo"));
+    }
 }

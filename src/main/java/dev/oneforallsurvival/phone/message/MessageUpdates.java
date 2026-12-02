@@ -6,6 +6,7 @@ import dev.oneforallsurvival.phone.call.PhoneDirectory;
 import dev.oneforallsurvival.phone.call.ShareService;
 import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimNumbers;
+import dev.oneforallsurvival.phone.photo.PhotoAccess;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -77,7 +78,7 @@ public final class MessageUpdates {
             Message last = c.last();
             chats.add(new PhoneMessageStatePacket.Chat(c.number(), directory.nameOf(simId, c.number()).orElse(""),
                     last.text(), last.atMillis(), last.dir() == Message.Direction.OUT,
-                    last.status() == Message.Status.UNDELIVERED, c.unread()));
+                    last.status() == Message.Status.UNDELIVERED, c.unread(), last.photo() != null));
         }
         return PhoneMessageStatePacket.list(chats);
     }
@@ -87,7 +88,8 @@ public final class MessageUpdates {
         List<PhoneMessageStatePacket.Line> lines = new ArrayList<>();
         for (Message m : PhoneMessages.get(server).thread(line.simId(), number)) {
             lines.add(new PhoneMessageStatePacket.Line(m.id(), m.dir() == Message.Direction.OUT, m.text(),
-                    m.atMillis(), m.status() == Message.Status.UNDELIVERED));
+                    m.atMillis(), m.status() == Message.Status.UNDELIVERED, m.photo(),
+                    m.photo() != null && !PhotoAccess.staffMaySee(server, m.photo())));
         }
         return PhoneMessageStatePacket.thread(number,
                 PhoneDirectory.get(server).nameOf(line.simId(), number).orElse(""), lines);
