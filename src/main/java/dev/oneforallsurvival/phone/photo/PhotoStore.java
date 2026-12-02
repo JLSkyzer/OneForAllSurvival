@@ -394,6 +394,8 @@ public final class PhotoStore {
     private static Limits limitsOverride;
     @Nullable
     private static LocalDate lastSweepDay;
+    /** Essais seulement : le balayage ne voit aucune source de références. */
+    private static volatile boolean sourcesMuted;
 
     private PhotoStore() {}
 
@@ -422,7 +424,8 @@ public final class PhotoStore {
         MinecraftServer self = server;
         engine = new Engine(PhotoIndex.get(server), PhotoLog.get(server), new PhotoFiles(dir), executor,
                 EconomyClock::now, () -> limitsOverride != null ? limitsOverride : Limits.fromConfig(),
-                () -> SOURCES.stream().<Supplier<Set<UUID>>>map(f -> () -> f.apply(self)).toList());
+                () -> sourcesMuted ? List.<Supplier<Set<UUID>>>of()
+                        : SOURCES.stream().<Supplier<Set<UUID>>>map(f -> () -> f.apply(self)).toList());
         owner = server;
         lastSweepDay = LocalDate.ofInstant(java.time.Instant.ofEpochMilli(EconomyClock.now()),
                 EconomyCalendar.configuredZone());
@@ -460,6 +463,14 @@ public final class PhotoStore {
         shutdown();
         directoryOverride = directory;
         limitsOverride = limits;
+    }
+
+    /**
+     * Essais seulement : tant que c'est vrai, le balayage ne voit aucune source de références (comme avant que les
+     * galeries et les messages s'y inscrivent), pour prouver qu'il ne supprime alors rien.
+     */
+    public static void muteSourcesForTests(boolean muted) {
+        sourcesMuted = muted;
     }
 
     /** Les plafonds du moment : ceux du jeu, ou ceux qu'un essai a posés. */

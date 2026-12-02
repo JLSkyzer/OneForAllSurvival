@@ -91,7 +91,7 @@ public final class PhotoEnvoiGameTests {
     // ---------------------------------------------------------------------------------------------
 
     /** Un joueur d'essai, téléphone chargé en main, écran ouvert et déverrouillé. */
-    private static JoueurDeTest porteur(GameTestHelper helper, String nom) {
+    static JoueurDeTest porteur(GameTestHelper helper, String nom) {
         JoueurDeTest j = PhotoStockageGameTests.joueur(helper, nom);
         ItemStack phone = new ItemStack(PhoneRegistry.PHONE.get());
         PhoneItem.store(phone, PhoneConfig.capacity());
@@ -101,7 +101,7 @@ public final class PhotoEnvoiGameTests {
     }
 
     /** Une vraie image 640 x 360, gonflée d'un segment de commentaire jusqu'à {@code taille} octets (plusieurs morceaux). */
-    private static byte[] image(int graine, int taille) {
+    static byte[] image(int graine, int taille) {
         byte[] vraie = PhotoStockageGameTests.vraieImage(graine);
         int reste = taille - vraie.length;
         if (reste <= 4) {
@@ -121,17 +121,17 @@ public final class PhotoEnvoiGameTests {
         return Arrays.copyOf(out, 4 + segment + vraie.length - 2);
     }
 
-    private static int session(GameTestHelper helper, JoueurDeTest j) {
+    static int session(GameTestHelper helper, JoueurDeTest j) {
         return AppelPaquetsGameTests.session(helper, j);
     }
 
-    private static byte[] morceau(byte[] jpeg, int rang) {
+    static byte[] morceau(byte[] jpeg, int rang) {
         int de = rang * PhotoRules.CHUNK_BYTES;
         return Arrays.copyOfRange(jpeg, de, Math.min(jpeg.length, de + PhotoRules.CHUNK_BYTES));
     }
 
     /** Début, tous les morceaux dans l'ordre, fin. */
-    private static void envoyerTout(GameTestHelper helper, JoueurDeTest j, int envoi, byte[] jpeg, boolean selfie) {
+    static void envoyerTout(GameTestHelper helper, JoueurDeTest j, int envoi, byte[] jpeg, boolean selfie) {
         int s = session(helper, j);
         int total = PhotoUploads.totalFor(jpeg.length);
         j.envoyer(PhoneMediaUploadPacket.begin(s, envoi, jpeg.length, selfie));
@@ -141,7 +141,12 @@ public final class PhotoEnvoiGameTests {
         j.envoyer(PhoneMediaUploadPacket.end(s, envoi));
     }
 
-    private static PhoneMediaStatePacket unique(GameTestHelper helper, List<PhoneMediaStatePacket> recus, String qui) {
+    /** Les issues d'envoi parmi les états reçus (la galerie mise à jour arrive avec elles). */
+    static List<PhoneMediaStatePacket> issues(List<PhoneMediaStatePacket> recus) {
+        return recus.stream().filter(p -> p.kind() == PhoneMediaStatePacket.Kind.OUTCOME).toList();
+    }
+
+    static PhoneMediaStatePacket unique(GameTestHelper helper, List<PhoneMediaStatePacket> recus, String qui) {
         helper.assertTrue(recus.size() == 1, qui + " : un état attendu, vus " + recus);
         return recus.isEmpty() ? PhoneMediaStatePacket.outcome(0, Outcome.IO_ERROR, null) : recus.get(0);
     }
@@ -184,10 +189,10 @@ public final class PhotoEnvoiGameTests {
                 })
                 .thenWaitUntil(() -> {
                     recus.addAll(j.etatsMediaRecus());
-                    helper.assertTrue(!recus.isEmpty(), "issue pas encore publiée");
+                    helper.assertTrue(!issues(recus).isEmpty(), "issue pas encore publiée");
                 })
                 .thenExecute(() -> {
-                    PhoneMediaStatePacket issue = unique(helper, recus, "issue de l'envoi");
+                    PhoneMediaStatePacket issue = unique(helper, issues(recus), "issue de l'envoi");
                     helper.assertTrue(issue.kind() == PhoneMediaStatePacket.Kind.OUTCOME && issue.upload() == 11
                             && issue.outcome() == Outcome.STORED, "issue : " + issue);
                     PhotoIndex.Entry entree = moteur(helper).index().get(issue.photo()).orElse(null);
@@ -196,6 +201,9 @@ public final class PhotoEnvoiGameTests {
                             && PhoneItem.phoneId(j.joueur().getMainHandItem()).equals(Optional.of(entree.phoneId())),
                             "entrée à l'index : " + entree);
                     helper.assertTrue(!PhotoActions.uploading(j.uuid()), "envoi terminé, rien de retenu");
+                    helper.assertTrue(recus.stream().anyMatch(p -> p.kind() == PhoneMediaStatePacket.Kind.GALLERY
+                            && p.photos().size() == 1 && p.photos().get(0).id().equals(issue.photo())),
+                            "la galerie à jour accompagne l'issue");
                     helper.assertTrue(!issue.toString().contains(issue.photo().toString())
                             && !issue.toString().contains(j.uuid().toString()), "descriptif sans identifiant");
                     PhotoStore.read(serveur, issue.photo(), relu::set);
@@ -292,10 +300,10 @@ public final class PhotoEnvoiGameTests {
                 })
                 .thenWaitUntil(() -> {
                     recus.addAll(j.etatsMediaRecus());
-                    helper.assertTrue(!recus.isEmpty(), "issue pas encore publiée");
+                    helper.assertTrue(!issues(recus).isEmpty(), "issue pas encore publiée");
                 })
-                .thenExecute(() -> helper.assertTrue(recus.size() == 1 && recus.get(0).upload() == 1
-                        && recus.get(0).outcome() == Outcome.STORED, "le premier a abouti : " + recus))
+                .thenExecute(() -> helper.assertTrue(issues(recus).size() == 1 && issues(recus).get(0).upload() == 1
+                        && issues(recus).get(0).outcome() == Outcome.STORED, "le premier a abouti : " + recus))
                 .thenSucceed();
     }
 
@@ -474,10 +482,10 @@ public final class PhotoEnvoiGameTests {
                 })
                 .thenWaitUntil(() -> {
                     recus.addAll(libre.etatsMediaRecus());
-                    helper.assertTrue(!recus.isEmpty(), "issue pas encore publiée");
+                    helper.assertTrue(!issues(recus).isEmpty(), "issue pas encore publiée");
                 })
-                .thenExecute(() -> helper.assertTrue(recus.size() == 1 && recus.get(0).outcome() == Outcome.STORED,
-                        "le quota est par joueur : " + recus))
+                .thenExecute(() -> helper.assertTrue(issues(recus).size() == 1
+                        && issues(recus).get(0).outcome() == Outcome.STORED, "le quota est par joueur : " + recus))
                 .thenSucceed();
     }
 }

@@ -1323,6 +1323,8 @@
   "command.oneforallsurvival.phone.photos.state.removed": "retirée",
   "command.oneforallsurvival.phone.photos.unknown": "Photo inconnue",
   "command.oneforallsurvival.phone.photos.voir.line": "Photo %s : de %s, le %s, %s octets, %s",
+  "command.oneforallsurvival.phone.photos.voir.sent": "L'image est envoyée à ton jeu.",
+  "command.oneforallsurvival.phone.photos.voir.busy": "Trop d'images en attente : réessaie dans un instant.",
   "command.oneforallsurvival.phone.photos.retirer.unknown": "Photo inconnue ou déjà retirée",
   "command.oneforallsurvival.phone.photos.retirer.done": "Photo %s de %s retirée",
   "message.oneforallsurvival.photo.removed_notice": "Une de tes photos a été retirée par l'équipe.",

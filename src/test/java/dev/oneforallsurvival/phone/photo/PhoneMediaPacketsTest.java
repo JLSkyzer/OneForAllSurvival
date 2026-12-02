@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket.Part;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
+import java.util.List;
 import java.util.UUID;
 import net.minecraft.network.FriendlyByteBuf;
 import org.junit.jupiter.api.Test;
@@ -209,5 +210,135 @@ class PhoneMediaPacketsTest {
         String texte = PhoneMediaStatePacket.outcome(5, PhotoStore.Outcome.STORED, photo).toString();
         assertFalse(texte.contains(photo.toString()), texte);
         assertTrue(texte.contains("STORED"), texte);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Tâche 4 : galerie, lecture, retrait
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void lesGestesDeLaGalerieFontLAllerRetourEtPortentLIdentifiant() {
+        UUID photo = UUID.randomUUID();
+        assertEquals(Part.LIST, allerRetour(PhoneMediaUploadPacket.list(4)).part());
+        assertTrue(allerRetour(PhoneMediaUploadPacket.list(4)).photo().isEmpty());
+        for (PhoneMediaUploadPacket p : new PhoneMediaUploadPacket[] {PhoneMediaUploadPacket.fetch(4, photo),
+                PhoneMediaUploadPacket.delete(4, photo), PhoneMediaUploadPacket.save(4, photo)}) {
+            PhoneMediaUploadPacket back = allerRetour(p);
+            assertEquals(p.part(), back.part());
+            assertEquals(photo, back.photo().orElseThrow());
+            assertFalse(back.toString().contains(photo.toString()), back.toString());
+        }
+        // Un identifiant qui n'en est pas un, ou porté par un autre geste : rien.
+        assertTrue(new PhoneMediaUploadPacket(1, Part.FETCH, 0, 0, 0, 0, false, new byte[15]).photo().isEmpty());
+        assertTrue(new PhoneMediaUploadPacket(1, Part.CHUNK, 0, 0, 1, 0, false, new byte[16]).photo().isEmpty());
+    }
+
+    @Test
+    void laGalerieFaitLAllerRetourDansLOrdre() {
+        List<PhotoRef> photos = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            photos.add(new PhotoRef(UUID.randomUUID(), 1_000L + i, i % 2 == 0));
+        }
+        PhoneMediaStatePacket back = allerRetour(PhoneMediaStatePacket.gallery(photos));
+        assertEquals(PhoneMediaStatePacket.Kind.GALLERY, back.kind());
+        assertEquals(photos, back.photos());
+        assertTrue(allerRetour(PhoneMediaStatePacket.gallery(List.of())).photos().isEmpty());
+    }
+
+    @Test
+    void laGalerieEstBorneeALaConstructionEtALaLectureEtLePlusGrosPaquetTient() {
+        List<PhotoRef> trop = new java.util.ArrayList<>();
+        for (int i = 0; i < PhoneMediaStatePacket.MAX_PHOTOS + 40; i++) {
+            trop.add(new PhotoRef(UUID.randomUUID(), i, false));
+        }
+        PhoneMediaStatePacket borne = PhoneMediaStatePacket.gallery(trop);
+        assertEquals(PhoneMediaStatePacket.MAX_PHOTOS, borne.photos().size());
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            borne.encode(buf);
+            assertTrue(buf.readableBytes() < 1_048_576, "sous la limite serveur vers client : " + buf.readableBytes());
+            assertEquals(PhoneMediaStatePacket.MAX_PHOTOS, PhoneMediaStatePacket.decode(buf).photos().size());
+        } finally {
+            buf.release();
+        }
+        // Un paquet qui annonce plus de photos que la borne ne se lit pas.
+        FriendlyByteBuf menteur = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            menteur.writeByte(PhoneMediaStatePacket.Kind.GALLERY.ordinal());
+            menteur.writeVarInt(PhoneMediaStatePacket.MAX_PHOTOS + 1);
+            assertThrows(DecoderException.class, () -> PhoneMediaStatePacket.decode(menteur));
+        } finally {
+            menteur.release();
+        }
+    }
+
+    @Test
+    void unMorceauDImageFaitLAllerRetourEtSeBorneALaConstruction() {
+        UUID photo = UUID.randomUUID();
+        byte[] data = octets(PhotoRules.CHUNK_BYTES);
+        PhoneMediaStatePacket back = allerRetour(PhoneMediaStatePacket.part(photo, 2, 3, data));
+        assertEquals(PhoneMediaStatePacket.Kind.PART, back.kind());
+        assertEquals(photo, back.photo());
+        assertEquals(2, back.index());
+        assertEquals(3, back.total());
+        assertArrayEquals(data, back.data());
+        assertThrows(IllegalArgumentException.class, () -> PhoneMediaStatePacket.part(photo, 0, 1,
+                new byte[PhotoRules.CHUNK_BYTES + 1]));
+    }
+
+    @Test
+    void unMorceauAuRangOuAuTotalMenteurNeSeLitPas() {
+        for (int[] rangTotal : new int[][] {{3, 3}, {-1, 3}, {0, 0}, {0, PhoneMediaUploadPacket.MAX_TOTAL + 1}}) {
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                buf.writeByte(PhoneMediaStatePacket.Kind.PART.ordinal());
+                buf.writeUUID(UUID.randomUUID());
+                buf.writeVarInt(rangTotal[0]);
+                buf.writeVarInt(rangTotal[1]);
+                buf.writeByteArray(new byte[10]);
+                assertThrows(DecoderException.class, () -> PhoneMediaStatePacket.decode(buf));
+            } finally {
+                buf.release();
+            }
+        }
+        // Un tableau plus long que la borne.
+        FriendlyByteBuf gros = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            gros.writeByte(PhoneMediaStatePacket.Kind.PART.ordinal());
+            gros.writeUUID(UUID.randomUUID());
+            gros.writeVarInt(0);
+            gros.writeVarInt(1);
+            gros.writeByteArray(new byte[PhotoRules.CHUNK_BYTES + 1]);
+            assertThrows(DecoderException.class, () -> PhoneMediaStatePacket.decode(gros));
+        } finally {
+            gros.release();
+        }
+    }
+
+    @Test
+    void retraitEtIntrouvableFontLAllerRetour() {
+        UUID photo = UUID.randomUUID();
+        PhoneMediaStatePacket removed = allerRetour(PhoneMediaStatePacket.removed(photo));
+        assertEquals(PhoneMediaStatePacket.Kind.REMOVED, removed.kind());
+        assertEquals(photo, removed.photo());
+        PhoneMediaStatePacket missing = allerRetour(PhoneMediaStatePacket.missing(photo));
+        assertEquals(PhoneMediaStatePacket.Kind.MISSING, missing.kind());
+        assertEquals(photo, missing.photo());
+    }
+
+    @Test
+    void leDescriptifDeLEtatNeMontreNiIdentifiantNiOctetNiGalerie() {
+        UUID photo = UUID.randomUUID();
+        byte[] data = octets(50);
+        List<PhoneMediaStatePacket> paquets = List.of(PhoneMediaStatePacket.part(photo, 0, 1, data),
+                PhoneMediaStatePacket.removed(photo), PhoneMediaStatePacket.missing(photo),
+                PhoneMediaStatePacket.gallery(List.of(new PhotoRef(photo, 1L, false))));
+        for (PhoneMediaStatePacket p : paquets) {
+            assertFalse(p.toString().contains(photo.toString()), p.toString());
+            assertFalse(p.toString().contains(java.util.Arrays.toString(data)), p.toString());
+            assertFalse(p.toString().contains("[B@"), p.toString());
+        }
+        assertTrue(paquets.get(0).toString().contains("data=***(50)"), paquets.get(0).toString());
+        assertTrue(paquets.get(3).toString().contains("photos=1"), paquets.get(3).toString());
     }
 }

@@ -104,8 +104,9 @@ public final class PhotoCommands {
     }
 
     /**
-     * Dit ce que le serveur sait de la photo. L'ouverture de l'image chez le membre de l'équipe passe par le chemin de
-     * lecture de la tâche 4 (paquet d'image) : tant qu'il n'existe pas, la commande ne rend que la fiche.
+     * Dit ce que le serveur sait de la photo, et envoie l'image au client du membre de l'équipe qui tape la commande
+     * (sans contrôle de galerie : le droit est celui de l'équipe), par le chemin de lecture des galeries. Depuis la
+     * console, il n'y a pas de client : la fiche seule.
      */
     private static int view(CommandContext<CommandSourceStack> ctx, UUID id) {
         CommandSourceStack source = ctx.getSource();
@@ -118,6 +119,14 @@ public final class PhotoCommands {
         source.sendSuccess(() -> Component.translatable(KEY + "voir.line", e.id().toString(), e.authorName(),
                 clock().format(Instant.ofEpochMilli(e.atMillis())), e.bytes(),
                 Component.translatable(KEY + (e.live() ? "state.kept" : "state.removed"))), false);
+        ServerPlayer staff = source.getPlayer();
+        if (staff != null && PhotoAccess.staffMaySee(source.getServer(), id)) {
+            if (PhotoActions.serve(staff, id)) {
+                source.sendSuccess(() -> Component.translatable(KEY + "voir.sent"), false);
+            } else {
+                source.sendFailure(Component.translatable(KEY + "voir.busy"));
+            }
+        }
         return 1;
     }
 

@@ -108,3 +108,62 @@ ordre, doublon). Pas rejouée au niveau des GameTests.
 Non prouvé : serveur dédié et vrai client (aucun client ne parle encore ce paquet) ; l'E2E (étape du protocole) non
 rejoué ; mini PC non mesuré. Le texte du wiki (`wiki/data/telephone.json`) dit encore « protocole 14 » : à reprendre à la
 tâche 11.
+
+## Tâche 4 : galerie et lecture des photos (02/12/2026)
+
+Code : `phone/photo/` (`PhoneGallery` : `SavedData` par `phone_id`, `PhotoAccess` : droit de voir, `PhotoServing` : file des
+images servies, `PhotoActions` : gestes `LIST`, `FETCH`, `DELETE`, `SAVE` et retrait), `phone/photo/client/` (`PhotoCache`
+16 Mio en mémoire, `PhotoDownload`, `PhotoClient`). `PhoneMediaUploadPacket` gagne `LIST`, `FETCH`, `DELETE`, `SAVE`
+(l'identifiant de photo voyage dans `data`, 16 octets) ; `PhoneMediaStatePacket` gagne `GALLERY`, `PART`, `REMOVED`,
+`MISSING`. Aucun changement de protocole (déjà « 15 »).
+
+| Preuve | Résultat (commande, chiffre) |
+|--------|------------------------------|
+| JUnit complet : `./gradlew test` | 1588 tests, 0 échec (somme des `build/test-results`) ; dont, pour cette tâche : `PhoneGalleryTest` (plafond, ordre, doublon, retrait partout, effacement, NBT abîmé ou trop long), `PhotoServingTest` (un morceau par appel, une image à la fois, file bornée à 4, retrait, départ, `toString`), `PhotoCacheTest` (borne en octets, éviction de la moins récente, oubli, réassemblage côté client), `PhoneMediaPacketsTest` complété (galerie, morceau, retrait, introuvable, bornes, plus gros paquet de galerie sous 1 Mio) |
+| GameTests sans le pack : `./gradlew runGameTestServer` | « All 1333 required tests passed » (1325 + 8 de `GalerieGameTests`, lot `telephone_photos_galerie`) |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1333 required tests passed » |
+| Mutation vue rouge : `PhotoAccess.maySee` toujours vrai | 2 GameTests rouges (`laLectureDUnePhotoDUnAutreRepondCommeUneInconnue`, `leRetraitParLEquipePousse...`) ; passe dans un dossier de sauvegarde neuf, restauration du seul fichier sauvegardé, `grep MUTATION` vide ensuite |
+
+Ce que prouvent les GameTests (paquets écrits puis relus, traités par le gestionnaire) : après un envoi complet la
+galerie du téléphone cite la photo, `LIST` la redonne, `FETCH` la sert en trois morceaux d'au plus 30 000 octets (un par
+tic au plus, rien le tic même de la demande) remis bout à bout à l'identique ; un joueur qui connaît l'identifiant d'une
+photo d'un autre reçoit la **même réponse** qu'une photo inconnue (« introuvable », mêmes champs, aucun morceau), y
+compris pour « Enregistrer » ; supprimer de la galerie puis balayer : fichier parti, entrée oubliée, quota libéré (la
+photo vieillie à la main pour passer le délai de grâce), et tant qu'une galerie la cite le balayage la garde ; deux
+copies d'un téléphone (même `phone_id`) partagent la galerie et la lecture ; le retrait par l'équipe pousse `REMOVED` et
+la galerie à jour au client qui la tient, rien à un autre client, libère le quota, rend la photo introuvable, et la galerie
+et l'index relus après une écriture sur fichier ne la gardent pas ; une galerie pleine (200) refuse l'envoi avant tout ;
+« Enregistrer » une photo déjà là ne la double pas, effacer le téléphone vide sa galerie ; `/phone photos voir` envoie
+l'image (3 morceaux, identique) au membre de l'équipe sans passer par une galerie, refuse niveau 0, n'envoie pas une
+retirée.
+
+Écarts au plan, voulus :
+- `PhoneGallery.add(phoneId, PhotoRef)` (et `add(phoneId, ref, max)`) à la place de `add(phoneId, UUID)` : la galerie garde
+  la date et le selfie pour les montrer sans relire l'index. `photos(phoneId)` rend des `PhotoRef`, `PhotoAccess.gallery`
+  en retire les photos retirées ou disparues de l'index.
+- Les gestes `FETCH`, `DELETE` et `SAVE` portent l'identifiant de photo dans `data` (16 octets) plutôt qu'un nouveau
+  champ : le paquet de la tâche 3 ne change pas de forme. `DELETE` et `SAVE` passent par le frein de l'écran, `LIST` et
+  `FETCH` non (lecture).
+- Galerie pleine : l'envoi est refusé dès `BEGIN` et rejugé à `END` avec la réponse `PLAYER_FULL` (« Mémoire pleine »),
+  pas de réponse propre à la galerie.
+- Deux états de plus que le plan : `MISSING` (réponse unique à tout refus de lecture : photo inconnue, retirée, d'un
+  autre, hors galerie, file pleine) et la retenue côté serveur des photos reçues en entier par chaque client
+  (`PhotoServing.MAX_SERVED` = 512, la plus ancienne oubliée) pour savoir à qui annoncer un retrait.
+- Le balayage a maintenant une source permanente (les galeries, inscrite par `PhotoActions.install()` au démarrage du
+  mod) : l'essai « sans source, le balayage ne supprime rien » du lot `telephone_photos_sans_source` coupe les sources
+  par `PhotoStore.muteSourcesForTests`.
+- `/phone photos voir` envoie l'image au client du membre de l'équipe (même chemin que la lecture, sans contrôle de
+  galerie, un message « envoyée à ton jeu ») ; l'**affichage** à l'écran (visionneuse) reste à écrire (tâche 6) : le
+  client la garde dans son cache mémoire (`PhotoClient.image`).
+- `SAVE` ne juge aujourd'hui que la galerie du téléphone (donc « déjà là ») : il prendra son sens avec les fils de messages
+  de la tâche 7, qui étendront `PhotoAccess.maySee`.
+- Le téléphone effacé (`ERASE` et `/phone reset`) vide sa galerie (`PhotoActions.onPhoneErased`).
+
+Pour la tâche 11 (wiki, sans toucher à `wiki/` ici) : le wiki dit encore « protocole 14 » (`wiki/data/telephone.json`) ;
+la commande `/phone photos voir` envoie maintenant l'image (visible seulement quand la visionneuse existera) ; clés de
+langue ajoutées `command.oneforallsurvival.phone.photos.voir.sent` et `.busy`.
+
+Non prouvé : serveur dédié, vrai client (aucun client ne demande encore la galerie ni une image : l'interface est aux
+tâches 5 et 6), mini PC ; le temps de lecture d'une photo de 64 Kio en charge ; le balayage de minuit réel ; la lecture
+simultanée de plusieurs clients sur un vrai réseau (les GameTests lisent les octets écrits, pas ceux d'une vraie
+connexion) ; mémoire du client sous 16 Mio de photos (cache testé en JUnit seulement).

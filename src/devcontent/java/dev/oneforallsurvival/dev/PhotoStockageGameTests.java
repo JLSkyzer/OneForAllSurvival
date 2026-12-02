@@ -145,12 +145,15 @@ public final class PhotoStockageGameTests {
 
     @BeforeBatch(batch = SANS_SOURCE)
     public static void avantSansSource(ServerLevel level) {
+        // Les galeries sont une source de références depuis la tâche 4 : ce lot ne les voit pas.
+        PhotoStore.muteSourcesForTests(true);
         preparer(null);
         viderRegistres(level.getServer());
     }
 
     @AfterBatch(batch = SANS_SOURCE)
     public static void apresSansSource(ServerLevel level) {
+        PhotoStore.muteSourcesForTests(false);
         viderRegistres(level.getServer());
         ranger();
         apresJoueurs();

@@ -2,11 +2,14 @@ package dev.oneforallsurvival.phone.photo;
 
 import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneService;
+import dev.oneforallsurvival.phone.PhoneSession;
 import dev.oneforallsurvival.phone.photo.PhotoStore.Limits;
 import dev.oneforallsurvival.phone.photo.PhotoStore.Outcome;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.server.MinecraftServer;
@@ -16,35 +19,48 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 /**
- * Les gestes de photos rejoués par le serveur (lot T4, tâche 3). D'abord les contrôles de {@link PhoneService#held}
- * (vrai joueur, session de ce numéro, même téléphone dans la même main), puis le verrou et la batterie : sinon rien
- * n'est envoyé et l'envoi en cours de ce joueur est jeté. Prendre une photo ne demande pas de réseau.
+ * Les gestes de photos rejoués par le serveur (lot T4, tâches 3 et 4). D'abord les contrôles de
+ * {@link PhoneService#held} (vrai joueur, session de ce numéro, même téléphone dans la même main), puis le verrou et la
+ * batterie : sinon rien n'est envoyé et l'envoi en cours de ce joueur est jeté. Prendre une photo ne demande pas de
+ * réseau.
  *
- * <p>Un envoi : {@code BEGIN} vérifie la place (quota du joueur et du serveur) avant de rien réserver ; les morceaux
- * passent par {@link PhotoUploads} (ordre, tailles exactes) ; à {@code END}, {@link PhotoStore#store} juge l'image
- * (marqueurs, dimensions, quota, frein) et la range ; la réponse finale arrive au tic où l'écriture est publiée. Un
- * envoi qui ne reçoit aucun morceau pendant {@value PhotoUploads#TIMEOUT_TICKS} tics, ou dont le joueur part, change
- * de dimension ou dont le serveur s'arrête, est jeté. Aucune image ni aucun UUID de titulaire dans un journal.
+ * <p>Un envoi : {@code BEGIN} vérifie la place (quota du joueur et du serveur, galerie du téléphone) avant de rien
+ * réserver ; les morceaux passent par {@link PhotoUploads} (ordre, tailles exactes) ; à {@code END},
+ * {@link PhotoStore#store} juge l'image (marqueurs, dimensions, quota, frein) et la range, la galerie du téléphone la
+ * cite ; la réponse finale arrive au tic où l'écriture est publiée. Un envoi qui ne reçoit aucun morceau pendant
+ * {@value PhotoUploads#TIMEOUT_TICKS} tics, ou dont le joueur part, change de dimension ou dont le serveur s'arrête,
+ * est jeté.
+ *
+ * <p>La lecture : {@code FETCH} demande une image ; {@link PhotoAccess#maySee} juge le droit ; l'image se lit sur le fil
+ * des entrées-sorties et part en morceaux, un par tic, une image à la fois par joueur ({@link PhotoServing}). Tout
+ * refus répond « introuvable » ({@link PhoneMediaStatePacket.Kind#MISSING}), le même pour une photo inconnue. Aucune
+ * image ni aucun UUID de titulaire dans un journal.
  */
 public final class PhotoActions {
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private static final PhotoUploads UPLOADS = new PhotoUploads(() -> PhotoStore.limits().maxBytes());
+    private static final PhotoServing SERVING = new PhotoServing();
+    private static boolean installed;
 
     private PhotoActions() {}
 
-    /** Les envois en cours (essais). */
-    static PhotoUploads uploads() {
-        return UPLOADS;
-    }
-
-    /** Les envois en cours (essais de développement). */
-    public static int uploadsInProgress() {
-        return UPLOADS.inProgress();
+    /**
+     * Branche les galeries au balayage (elles citent les photos qui doivent vivre) et le retrait par l'équipe aux
+     * clients et aux galeries. Une seule fois, au démarrage du mod.
+     */
+    public static synchronized void install() {
+        if (installed) {
+            return;
+        }
+        installed = true;
+        PhotoStore.addReferenceSource(server -> PhoneGallery.get(server).referenced());
+        PhotoRemovals.addListener(PhotoActions::onPhotoRemoved);
     }
 
     /** Ce joueur a-t-il un envoi en cours ? (essais de développement) */
@@ -57,14 +73,15 @@ public final class PhotoActions {
         return UPLOADS.pending(player).map(PhotoUploads.Pending::bytes).orElse(0);
     }
 
-    /** Les octets réservés par les envois en cours (essais de développement). */
-    public static long uploadsReservedBytes() {
-        return UPLOADS.reservedBytes();
+    /** Les demandes d'image en attente de ce joueur (essais de développement). */
+    public static int servingQueued(UUID player) {
+        return SERVING.queued(player);
     }
 
-    /** Jette tous les envois en cours (essais, arrêt). */
+    /** Jette tous les envois et toutes les demandes en cours (essais, arrêt). */
     public static void reset() {
         UPLOADS.clear();
+        SERVING.clear();
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -90,7 +107,7 @@ public final class PhotoActions {
         }
         long tick = player.server.getTickCount();
         switch (packet.part()) {
-            case BEGIN -> begin(player, packet, tick);
+            case BEGIN -> begin(player, held, packet, tick);
             case CHUNK -> {
                 PhotoUploads.Result result = UPLOADS.chunk(who, packet.upload(), packet.index(), packet.data(), tick);
                 if (result != PhotoUploads.Result.OK) {
@@ -99,16 +116,33 @@ public final class PhotoActions {
             }
             case END -> end(player, held, packet);
             case CANCEL -> UPLOADS.cancel(who, packet.upload());
+            case LIST -> sendGallery(player, held.session().phoneId());
+            case FETCH -> fetch(player, held.session(), packet);
+            case DELETE -> {
+                if (!PhoneService.throttle(player)) {
+                    delete(player, held.session(), packet);
+                }
+            }
+            case SAVE -> {
+                if (!PhoneService.throttle(player)) {
+                    save(player, held.session(), packet);
+                }
+            }
         }
     }
 
-    private static void begin(ServerPlayer player, PhoneMediaUploadPacket packet, long tick) {
+    private static void begin(ServerPlayer player, PhoneService.Held held, PhoneMediaUploadPacket packet, long tick) {
         Limits limits = PhotoStore.limits();
         PhotoIndex.Room room = PhotoStore.engine(player.server).index().room(player.getUUID(), limits.perPlayer(),
                 limits.serverMax());
         if (room != PhotoIndex.Room.YES) {
             reply(player, packet.upload(), room == PhotoIndex.Room.PLAYER_FULL ? Outcome.PLAYER_FULL
                     : Outcome.SERVER_FULL, null);
+            return;
+        }
+        // La galerie pleine se dit comme la mémoire pleine : la photo n'aurait nulle part où vivre.
+        if (galleryFull(player.server, held.session().phoneId())) {
+            reply(player, packet.upload(), Outcome.PLAYER_FULL, null);
             return;
         }
         if (UPLOADS.begin(player.getUUID(), packet.upload(), packet.bytes(), packet.total(), packet.selfie(), tick)
@@ -127,36 +161,176 @@ public final class PhotoActions {
         }
         int upload = packet.upload();
         MinecraftServer server = player.server;
-        PhotoStore.Stored stored = PhotoStore.store(player, held.session().phoneId(), image.get(), selfie,
-                done -> finish(server, who, upload, done));
+        UUID phoneId = held.session().phoneId();
+        if (galleryFull(server, phoneId)) {
+            reply(player, upload, Outcome.PLAYER_FULL, null);
+            return;
+        }
+        PhotoStore.Stored stored = PhotoStore.store(player, phoneId, image.get(), selfie,
+                done -> finish(server, who, phoneId, upload, done));
         if (stored.outcome() != Outcome.STORED) {
             reply(player, upload, stored.outcome(), null);
+            return;
+        }
+        // Citée par la galerie du téléphone dès l'acceptation : l'écriture du fichier se publie au tic suivant.
+        PhotoIndex.Entry entry = PhotoStore.engine(server).index().get(stored.id()).orElse(null);
+        if (entry != null) {
+            PhoneGallery.get(server).add(phoneId, new PhotoRef(entry.id(), entry.atMillis(), entry.selfie()));
         }
     }
 
+    private static boolean galleryFull(MinecraftServer server, UUID phoneId) {
+        return PhoneGallery.get(server).count(phoneId) >= PhoneConfig.galleryMax();
+    }
+
     /** Le résultat final d'une écriture, publié au tic suivant : dit au joueur s'il est encore là. */
-    private static void finish(MinecraftServer server, UUID who, int upload, PhotoStore.Stored done) {
+    private static void finish(MinecraftServer server, UUID who, UUID phoneId, int upload, PhotoStore.Stored done) {
+        boolean stored = done.outcome() == Outcome.STORED;
+        if (!stored && done.id() != null) {
+            // L'écriture a échoué : l'index l'a oubliée, la galerie aussi.
+            PhoneGallery.get(server).remove(phoneId, done.id());
+        }
         ServerPlayer player = server.getPlayerList().getPlayer(who);
         if (player != null) {
-            reply(player, upload, done.outcome(), done.outcome() == Outcome.STORED ? done.id() : null);
+            reply(player, upload, done.outcome(), stored ? done.id() : null);
+            sendGalleryIfOpen(player, phoneId);
         }
     }
 
     static void reply(ServerPlayer player, int upload, Outcome outcome, @Nullable UUID photo) {
-        BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                PhoneMediaStatePacket.outcome(upload, outcome, photo));
+        send(player, PhoneMediaStatePacket.outcome(upload, outcome, photo));
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // La galerie et la lecture
+    // ---------------------------------------------------------------------------------------------
+
+    static void send(ServerPlayer player, PhoneMediaStatePacket packet) {
+        BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+    }
+
+    static void sendGallery(ServerPlayer player, UUID phoneId) {
+        send(player, PhoneMediaStatePacket.gallery(PhotoAccess.gallery(player.server, phoneId)));
+    }
+
+    /** Remet la galerie à jour chez ce joueur si son écran est ouvert sur ce téléphone. */
+    private static void sendGalleryIfOpen(ServerPlayer player, UUID phoneId) {
+        Optional<PhoneSession> session = PhoneService.session(player.getUUID());
+        if (session.isPresent() && session.get().phoneId().equals(phoneId)) {
+            sendGallery(player, phoneId);
+        }
+    }
+
+    private static void fetch(ServerPlayer player, PhoneSession session, PhoneMediaUploadPacket packet) {
+        Optional<UUID> photo = packet.photo();
+        if (photo.isEmpty()) {
+            return;
+        }
+        // Inconnue, retirée, d'un autre ou file pleine : la même réponse, rien ne dit laquelle des raisons.
+        if (!PhotoAccess.maySee(player, session, photo.get()) || !serve(player, photo.get())) {
+            send(player, PhoneMediaStatePacket.missing(photo.get()));
+        }
+    }
+
+    /**
+     * Demande l'image au service des fichiers (hors du fil du serveur) puis la sert par morceaux, un par tic, une image
+     * à la fois. Faux si la file de ce joueur est pleine. Le droit de voir est jugé par l'appelant.
+     */
+    public static boolean serve(ServerPlayer player, UUID photo) {
+        UUID who = player.getUUID();
+        if (!SERVING.request(who, photo)) {
+            return false;
+        }
+        PhotoStore.read(player.server, photo, bytes -> SERVING.deliver(who, photo, bytes.orElse(null)));
+        return true;
+    }
+
+    private static void delete(ServerPlayer player, PhoneSession session, PhoneMediaUploadPacket packet) {
+        packet.photo().ifPresent(photo -> {
+            PhoneGallery.get(player.server).remove(session.phoneId(), photo);
+            // Plus citée par ce téléphone : le balayage la supprime si aucune autre galerie ni aucun fil ne la garde.
+            sendGallery(player, session.phoneId());
+        });
+    }
+
+    private static void save(ServerPlayer player, PhoneSession session, PhoneMediaUploadPacket packet) {
+        packet.photo().ifPresent(photo -> {
+            MinecraftServer server = player.server;
+            if (!PhotoAccess.maySee(player, session, photo)) {
+                send(player, PhoneMediaStatePacket.missing(photo));
+                return;
+            }
+            PhotoIndex.Entry entry = PhotoStore.engine(server).index().get(photo).orElse(null);
+            if (entry == null) {
+                send(player, PhoneMediaStatePacket.missing(photo));
+                return;
+            }
+            PhoneGallery.AddResult result = PhoneGallery.get(server).add(session.phoneId(),
+                    new PhotoRef(entry.id(), entry.atMillis(), entry.selfie()));
+            if (result == PhoneGallery.AddResult.FULL) {
+                reply(player, 0, Outcome.PLAYER_FULL, null);
+            }
+            sendGallery(player, session.phoneId());
+        });
+    }
+
+    /**
+     * Un téléphone effacé perd sa galerie ; ses photos ne sont plus citées par lui (le balayage les supprime si rien
+     * d'autre ne les garde).
+     */
+    public static void onPhoneErased(MinecraftServer server, UUID phoneId) {
+        PhoneGallery.get(server).clear(phoneId);
+    }
+
+    /**
+     * Une photo retirée par l'équipe disparaît de toutes les galeries ; les clients connectés qui la tiennent (reçue en
+     * entier, ou dans la galerie du téléphone qu'ils ont ouvert) l'oublient et voient la galerie à jour.
+     */
+    static void onPhotoRemoved(UUID photo) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) {
+            return;
+        }
+        Set<UUID> phones = PhoneGallery.get(server).removeEverywhere(photo);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            Optional<PhoneSession> session = PhoneService.session(player.getUUID());
+            boolean inGallery = session.isPresent() && phones.contains(session.get().phoneId());
+            if (inGallery || SERVING.servedTo(player.getUUID(), photo)) {
+                send(player, PhoneMediaStatePacket.removed(photo));
+            }
+            if (inGallery) {
+                sendGallery(player, session.get().phoneId());
+            }
+        }
+        SERVING.cancel(photo);
     }
 
     // ---------------------------------------------------------------------------------------------
     // Évènements
     // ---------------------------------------------------------------------------------------------
 
-    /** Les envois restés sans morceau depuis 30 s sont jetés, et leur joueur prévenu. */
+    /**
+     * Un morceau d'image par joueur et par tic ; les envois restés sans morceau depuis 30 s sont jetés, et leur joueur
+     * prévenu.
+     */
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || UPLOADS.inProgress() == 0) {
+        if (event.phase != TickEvent.Phase.END) {
             return;
         }
         MinecraftServer server = event.getServer();
+        for (UUID who : SERVING.players()) {
+            ServerPlayer player = server.getPlayerList().getPlayer(who);
+            if (player == null) {
+                SERVING.drop(who);
+                continue;
+            }
+            SERVING.next(who).ifPresent(step -> send(player, step.missing()
+                    ? PhoneMediaStatePacket.missing(step.photo())
+                    : PhoneMediaStatePacket.part(step.photo(), step.index(), step.total(), step.data())));
+        }
+        if (UPLOADS.inProgress() == 0) {
+            return;
+        }
         for (PhotoUploads.Dropped dropped : UPLOADS.expired(server.getTickCount())) {
             ServerPlayer player = server.getPlayerList().getPlayer(dropped.player());
             if (player != null) {
@@ -168,6 +342,7 @@ public final class PhotoActions {
 
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UPLOADS.drop(event.getEntity().getUUID());
+        SERVING.drop(event.getEntity().getUUID());
     }
 
     public static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
@@ -176,5 +351,6 @@ public final class PhotoActions {
 
     public static void onServerStopping(ServerStoppingEvent event) {
         UPLOADS.clear();
+        SERVING.clear();
     }
 }

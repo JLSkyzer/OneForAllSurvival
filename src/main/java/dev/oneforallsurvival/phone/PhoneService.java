@@ -421,6 +421,8 @@ public final class PhoneService {
             return Outcome.REFUSED;
         }
         data.erase(session.phoneId());
+        // La galerie du téléphone s'efface avec lui (lot T4) ; ses photos seront balayées si rien d'autre ne les cite.
+        dev.oneforallsurvival.phone.photo.PhotoActions.onPhoneErased(player.server, session.phoneId());
         for (SessionOf other : othersOn(player.server, session.phoneId(), player)) {
             close(other.player(), CloseReason.ERASED);
         }

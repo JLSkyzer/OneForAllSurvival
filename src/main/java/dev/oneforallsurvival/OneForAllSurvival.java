@@ -177,6 +177,7 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.phone.message.MessageService.register(MinecraftForge.EVENT_BUS);
         // Lot T3, tâche 10 : la liste des conversations poussée à la livraison, « X écrit… », barre d'action.
         dev.oneforallsurvival.phone.message.MessageUpdates.install();
+        dev.oneforallsurvival.phone.photo.PhotoActions.install();
         // Lot T3, tâche 4a : l'état d'appel poussé aux porteurs, la sonnerie et la batterie pendant l'appel.
         dev.oneforallsurvival.phone.call.CallUpdates.install();
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.call.CallUpdates::onServerTick);

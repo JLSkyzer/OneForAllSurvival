@@ -1,15 +1,22 @@
 package dev.oneforallsurvival.phone.photo;
 
 import io.netty.handler.codec.DecoderException;
+import java.nio.ByteBuffer;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * Client vers serveur (lot T4, tâche 3) : un geste de photos depuis l'écran du téléphone ouvert sous le numéro
+ * Client vers serveur (lot T4, tâches 3 et 4) : un geste de photos depuis l'écran du téléphone ouvert sous le numéro
  * {@link #session}, ou le viseur de l'appareil photo. Rien n'est cru : {@link PhotoActions#act} revérifie la session, le
  * téléphone en main, le verrou et la batterie, puis l'assembleur ({@link PhotoUploads}) juge chaque morceau.
+ *
+ * <p>Les gestes de la galerie ({@link Part#LIST}, {@link Part#FETCH}, {@link Part#DELETE}, {@link Part#SAVE}) n'ont pas
+ * de morceau : {@code FETCH}, {@code DELETE} et {@code SAVE} portent l'identifiant de la photo dans {@code data} (16
+ * octets), le serveur le relit ({@link #photo()}) et le juge comme tout le reste.
  *
  * <p>Un envoi : {@link Part#BEGIN} (taille, nombre de morceaux, selfie ou non), puis {@link Part#CHUNK} dans l'ordre
  * (chacun de {@link PhotoRules#CHUNK_BYTES} octets, le dernier le reste), puis {@link Part#END}. {@link Part#CANCEL}
@@ -29,8 +36,11 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
     /** Borne de la taille annoncée : le plafond réglable de {@code photoMaxBytes}. */
     public static final int MAX_BYTES = 1_048_576;
 
-    /** Les gestes : les quatre temps d'un envoi. */
-    public enum Part { BEGIN, CHUNK, END, CANCEL }
+    /**
+     * Les gestes : les quatre temps d'un envoi, puis ceux de la galerie (demander la liste, demander une image, retirer
+     * une photo de la galerie, l'y enregistrer).
+     */
+    public enum Part { BEGIN, CHUNK, END, CANCEL, LIST, FETCH, DELETE, SAVE }
 
     public PhoneMediaUploadPacket {
         if (part == null) {
@@ -67,6 +77,37 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
 
     public static PhoneMediaUploadPacket cancel(int session, int upload) {
         return new PhoneMediaUploadPacket(session, Part.CANCEL, upload, 0, 0, 0, false, NONE);
+    }
+
+    public static PhoneMediaUploadPacket list(int session) {
+        return new PhoneMediaUploadPacket(session, Part.LIST, 0, 0, 0, 0, false, NONE);
+    }
+
+    public static PhoneMediaUploadPacket fetch(int session, UUID photo) {
+        return forPhoto(session, Part.FETCH, photo);
+    }
+
+    public static PhoneMediaUploadPacket delete(int session, UUID photo) {
+        return forPhoto(session, Part.DELETE, photo);
+    }
+
+    public static PhoneMediaUploadPacket save(int session, UUID photo) {
+        return forPhoto(session, Part.SAVE, photo);
+    }
+
+    private static PhoneMediaUploadPacket forPhoto(int session, Part part, UUID photo) {
+        ByteBuffer id = ByteBuffer.allocate(16);
+        id.putLong(photo.getMostSignificantBits()).putLong(photo.getLeastSignificantBits());
+        return new PhoneMediaUploadPacket(session, part, 0, 0, 0, 0, false, id.array());
+    }
+
+    /** L'identifiant de photo d'un geste de galerie ; vide pour un autre geste ou des octets qui n'en sont pas un. */
+    public Optional<UUID> photo() {
+        if ((part != Part.FETCH && part != Part.DELETE && part != Part.SAVE) || data.length != 16) {
+            return Optional.empty();
+        }
+        ByteBuffer id = ByteBuffer.wrap(data);
+        return Optional.of(new UUID(id.getLong(), id.getLong()));
     }
 
     /** Aucun octet d'image dans un journal : que le numéro de session, le geste et les tailles. */
