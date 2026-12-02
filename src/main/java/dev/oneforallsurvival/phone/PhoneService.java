@@ -827,7 +827,8 @@ public final class PhoneService {
             close(player, CloseReason.CAMERA_TIMEOUT);
             return;
         }
-        if (!session.prepaid().pay(stack, PhoneConfig.drainPerTick(), PhoneConfig.capacity())) {
+        if (!session.prepaid().pay(stack, dev.oneforallsurvival.phone.call.CallUpdates.screenDrainPerTick(player,
+                session.phoneId()), PhoneConfig.capacity())) {
             PhoneItem.store(stack, 0);
             close(player, CloseReason.BATTERY_EMPTY);
             player.displayClientMessage(Component.translatable(MESSAGE + "battery_empty"), true);

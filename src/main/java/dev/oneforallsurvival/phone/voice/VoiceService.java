@@ -89,6 +89,12 @@ public final class VoiceService {
 
     /** Fil vocal : une trame du micro de {@code speaker} (vide = fin de parole). Ne lit que l'instantané publié. */
     public static void microphone(UUID speaker, byte[] opus) {
+        // FaceTime (lot T4, tâche 8) : qui parle, lu au tic serveur ; une trame vide est une fin de parole.
+        if (opus == null || opus.length == 0) {
+            VoiceActivity.stop(speaker);
+        } else {
+            VoiceActivity.mark(speaker);
+        }
         VoiceRouter r = router;
         if (r != null) {
             r.microphone(speaker, opus);

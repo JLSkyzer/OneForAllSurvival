@@ -84,6 +84,11 @@ public final class CallService {
         boolean sameAntennas(RelayPlanner.Route route) {
             return callerAntenna.equals(route.caller().id()) && calleeAntenna.equals(route.callee().id());
         }
+
+        /** La poignée est-elle déjà du genre voulu ? */
+        boolean isKind(TrafficKind kind) {
+            return traffic.kind() == kind;
+        }
     }
 
     /**
@@ -97,6 +102,8 @@ public final class CallService {
     private static final CallBook BOOK = new CallBook();
     private static final Map<Integer, Line> LINES = new HashMap<>();
     private static final Map<Integer, EmergencyCall> EMERGENCY_CALLS = new HashMap<>();
+    /** Les appels composés « en FaceTime » qui sonnent : la caméra de l'appelant s'allume au décroché (lot T4, tâche 8). */
+    private static final Set<Integer> FACETIME_DIALS = new HashSet<>();
     /** Les appels composés de la dernière minute, par joueur ; gardés à la déconnexion (revue de la tâche 3, I1). */
     private static final DialThrottle DIALS = new DialThrottle(DIAL_WINDOW_TICKS);
     private static final List<CallListener> LISTENERS = new CopyOnWriteArrayList<>();
@@ -120,7 +127,7 @@ public final class CallService {
      * {@code caller} compose {@code rawNumber} (avec ou sans espaces) sur {@code phone}, qu'il tient.
      *
      * <p>Dans cet ordre : frein ({@code callDialsPerMinute} par minute, tout appel composé compte) ; déjà en appel ;
-     * numéro (17 et 15 refusés jusqu'à la tâche 8) ; batterie vide ; son propre numéro ; puis le trajet
+     * numéro (17 et 15 : l'urgence) ; batterie vide ; son propre numéro ; puis le trajet
      * ({@link PhoneNetwork#route}, qui juge l'appelant avant de rien dire de l'appelé). L'appelé est injoignable s'il
      * n'a aucun porteur connecté, ou si son téléphone est en mode avion ou à plat ; occupé s'il est déjà en appel.
      */
@@ -190,6 +197,22 @@ public final class CallService {
         return new Dial(Outcome.RINGING, null, call.get().id());
     }
 
+    /**
+     * Comme {@link #dial}, avec la caméra de l'appelant allumée dès que l'appelé décroche (« FaceTime » depuis un contact).
+     * Pas de FaceTime pour le 17 et le 15 : refusé, avant tout autre contrôle. Si l'appelé ne décroche pas, aucune caméra
+     * ne s'est allumée et rien ne reste.
+     */
+    public static Dial dialFaceTime(ServerPlayer caller, ItemStack phone, boolean airplane, String rawNumber) {
+        if (Emergency.Service.of(rawNumber).isPresent()) {
+            return refused(Outcome.FAILED, "facetime_emergency");
+        }
+        Dial dial = dial(caller, phone, airplane, rawNumber);
+        if (dial.outcome() == Outcome.RINGING) {
+            FACETIME_DIALS.add(dial.callId());
+        }
+        return dial;
+    }
+
     private static Dial refused(Outcome outcome, String key) {
         return new Dial(outcome, Component.translatable(MESSAGE + key), 0);
     }
@@ -207,6 +230,11 @@ public final class CallService {
             return false;
         }
         Optional<Call> answered = BOOK.answer(callId, callee.getUUID(), now(callee.server));
+        if (answered.isPresent() && FACETIME_DIALS.remove(callId)) {
+            // Composé en FaceTime : la caméra de l'appelant s'allume ; le trafic passe à FACETIME avant l'annonce.
+            Optional<Call> lit = BOOK.setCamera(answered.get().caller().player(), true);
+            answered = lit.isPresent() ? settle(callee.server, lit.get()) : answered;
+        }
         answered.ifPresent(CallService::changed);
         return answered.isPresent();
     }
@@ -260,6 +288,48 @@ public final class CallService {
         Optional<Call> call = BOOK.setSpeaker(player.getUUID(), speaker);
         call.ifPresent(CallService::changed);
         return call;
+    }
+
+    /**
+     * Allume ou éteint la caméra de ce joueur (FaceTime, lot T4, tâche 8). Vide hors appel, pendant la sonnerie et pour
+     * une urgence (le 17 et le 15 n'ont pas de FaceTime). Le trafic de l'appel passe de {@code CALL} à {@code FACETIME}
+     * dès qu'une des deux caméras est allumée, et revient à {@code CALL} quand les deux sont éteintes, au même point que
+     * le changement de trajet ({@link #verdict}) ; un appel que ce relevé coupe finit sans annonce de caméra. Écouteurs
+     * prévenus d'un vrai changement seulement.
+     */
+    public static Optional<Call> setCamera(ServerPlayer player, boolean on) {
+        if (player == null || player instanceof FakePlayer || !player.isAlive() || stopping) {
+            return Optional.empty();
+        }
+        Optional<Call> current = BOOK.of(player.getUUID());
+        if (current.isEmpty() || EMERGENCY_CALLS.containsKey(current.get().id())) {
+            return Optional.empty();
+        }
+        Optional<Call> call = BOOK.setCamera(player.getUUID(), on);
+        if (call.isEmpty() || call.get().equals(current.get())) {
+            return call;
+        }
+        call = settle(player.server, call.get());
+        call.ifPresent(CallService::changed);
+        return call;
+    }
+
+    /**
+     * Relève cet appel tout de suite (même règle que le relevé périodique) : la poignée de trafic est rouverte si son
+     * genre ou ses antennes ont changé. Rend l'appel s'il tient, vide s'il vient de finir.
+     */
+    private static Optional<Call> settle(MinecraftServer server, Call call) {
+        Optional<End> end = verdict(server, call);
+        if (end.isPresent()) {
+            finish(server, call, end.get());
+            return Optional.empty();
+        }
+        return BOOK.get(call.id());
+    }
+
+    /** Le genre de trafic que cet appel doit porter : FaceTime dès qu'une caméra est allumée, sinon un appel. */
+    private static TrafficKind kindOf(Call call) {
+        return call.state() == CallBook.State.ACTIVE && call.anyCamera() ? TrafficKind.FACETIME : TrafficKind.CALL;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -399,10 +469,12 @@ public final class CallService {
             return Optional.of(End.NO_SIGNAL);
         }
         Line line = LINES.get(call.id());
-        if (line == null || !line.sameAntennas(route.left().get())) {
+        TrafficKind kind = kindOf(call);
+        if (line == null || !line.sameAntennas(route.left().get()) || !line.isKind(kind)) {
+            // Un passage CALL <-> FACETIME ferme l'ancienne poignée avant d'ouvrir la nouvelle (lot T4, tâche 8).
             RelayPlanner.Route r = route.left().get();
-            setLine(call.id(), new Line(PhoneNetwork.openTraffic(server, r, TrafficKind.CALL), r.caller().id(),
-                    r.callee().id()));
+            setLine(call.id(), null);
+            setLine(call.id(), new Line(PhoneNetwork.openTraffic(server, r, kind), r.caller().id(), r.callee().id()));
         }
         return Optional.empty();
     }
@@ -470,6 +542,7 @@ public final class CallService {
                 }
             } finally {
                 EMERGENCY_CALLS.remove(last.id());
+                FACETIME_DIALS.remove(last.id());
             }
         }
     }
@@ -528,6 +601,7 @@ public final class CallService {
             EmergencyService.stopAll(server);
             BOOK.clear();
             EMERGENCY_CALLS.clear();
+            FACETIME_DIALS.clear();
             for (Integer id : new ArrayList<>(LINES.keySet())) {
                 setLine(id, null);
             }

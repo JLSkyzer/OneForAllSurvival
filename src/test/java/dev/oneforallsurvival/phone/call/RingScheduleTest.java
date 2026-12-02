@@ -21,7 +21,7 @@ class RingScheduleTest {
         Party appelant = new Party(new UUID(1, id), new UUID(2, id), new UUID(3, id), "0611111111");
         Party appele = new Party(new UUID(4, id), new UUID(5, id), new UUID(6, id), "0622222222");
         return new Call(id, appelant, appele, etat, compose, etat == CallBook.State.ACTIVE ? compose + 5 : -1L, false,
-                false, false, false);
+                false, false, false, false, false);
     }
 
     @Test

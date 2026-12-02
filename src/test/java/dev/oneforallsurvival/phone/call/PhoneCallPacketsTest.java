@@ -242,6 +242,8 @@ class PhoneCallPacketsTest {
             buf.writeLong(1L);
             buf.writeVarInt(1);
         }
+        buf.writeBoolean(false); // caméra de ce porteur (lot T4, tâche 8)
+        buf.writeBoolean(false); // caméra de l'autre bout
         return buf;
     }
 
@@ -287,5 +289,47 @@ class PhoneCallPacketsTest {
             assertFalse(texte.contains(secret), secret + " dans " + texte);
         }
         assertTrue(texte.contains("ACTIVE") && texte.contains("12"), texte);
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // FaceTime (lot T4, tâche 8)
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void lesCamerasFontLAllerRetourDansToutesLesCombinaisons() {
+        for (boolean mienne : new boolean[] {false, true}) {
+            for (boolean sienne : new boolean[] {false, true}) {
+                for (boolean carnet : new boolean[] {false, true}) {
+                    PhoneCallStatePacket etat = new PhoneCallStatePacket(Phase.ACTIVE, 42, NUMERO, "Maman",
+                            1_789_000_000_000L, false, false, true, null, carnet ? plein() : null, "", mienne, sienne);
+                    PhoneCallStatePacket relu = allerRetour(etat);
+                    assertEquals(etat, relu);
+                    assertEquals(mienne, relu.cameraMine());
+                    assertEquals(sienne, relu.cameraTheirs());
+                }
+            }
+        }
+        PhoneCallStatePacket sansCamera = new PhoneCallStatePacket(Phase.ACTIVE, 42, NUMERO, "Maman", 5L, false, false,
+                true, null, null);
+        assertFalse(sansCamera.cameraMine() || sansCamera.cameraTheirs(), "les anciens constructeurs : caméras éteintes");
+    }
+
+    @Test
+    void leToStringDUnEtatMontreLesCamerasSansLeNumero() {
+        String texte = new PhoneCallStatePacket(Phase.ACTIVE, 12, NUMERO, "Maman", 5L, false, false, true, null, null, "",
+                true, false).toString();
+        assertTrue(texte.contains("cameraMine=true") && texte.contains("cameraTheirs=false"), texte);
+        assertFalse(texte.contains("12345678") || texte.contains("Maman"), texte);
+    }
+
+    @Test
+    void lesGestesFaceTimeSontDesGestesDeLAppel() {
+        assertTrue(Action.CAMERA_ON.ordinal() > Action.SHARE_SEND.ordinal(), "ajoutés à la fin : les numéros ne bougent pas");
+        PhoneCallActionPacket allume = new PhoneCallActionPacket(3, Action.CAMERA_ON, "12", "");
+        assertEquals(allume, allerRetour(allume));
+        assertEquals("PhoneCallActionPacket[session=3, action=CAMERA_ON, first=***, second=***]", allume.toString());
+        PhoneCallActionPacket compose = new PhoneCallActionPacket(3, Action.DIAL_FACETIME, NUMERO, "");
+        assertEquals(compose, allerRetour(compose));
+        assertFalse(compose.toString().contains("12345678"), compose.toString());
     }
 }

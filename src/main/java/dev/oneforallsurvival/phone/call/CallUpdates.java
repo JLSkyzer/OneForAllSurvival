@@ -12,6 +12,7 @@ import dev.oneforallsurvival.phone.call.CallBook.End;
 import dev.oneforallsurvival.phone.call.CallBook.Party;
 import dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Book;
 import dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase;
+import dev.oneforallsurvival.phone.voice.VoiceActivity;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -38,7 +39,8 @@ import net.minecraftforge.server.ServerLifecycleHooks;
  * Ce que les porteurs reçoivent des appels (lot T3, tâche 4a), écran fermé compris : l'état d'appel
  * ({@link PhoneCallStatePacket}) à chaque changement et à chaque fin, aux deux bouts ; la sonnerie et la tonalité ; le
  * message de fin en barre d'action quand aucun écran n'est ouvert sur ce téléphone ; la batterie qui se vide pendant
- * l'appel.
+ * l'appel ; en FaceTime (une caméra allumée, lot T4, tâche 8), la pose de tête partie à l'autre bout
+ * ({@link FaceTimePoses}) et la batterie au taux {@link PhoneConfig#facetimeDrainPerTick()}.
  *
  * <p>Sonnerie : au premier tic où l'appel sonne, puis toutes les {@value #RING_PERIOD} tics, un son de cloche joué à la
  * position de l'appelé, envoyé à tous les joueurs à {@value #RING_RANGE} blocs au plus (les voisins l'entendent, décision
@@ -120,11 +122,12 @@ public final class CallUpdates {
             return new PhoneCallStatePacket(phase, call.id(), e.service().number(), caller ? "" : e.callerName(),
                     answered, caller ? call.callerMuted() : call.calleeMuted(),
                     caller ? call.callerSpeaker() : call.calleeSpeaker(), openOn(player, me.phoneId()), message, book,
-                    caller ? "" : e.detail());
+                    caller ? "" : e.detail(), false, false);
         }
         return new PhoneCallStatePacket(phase, call.id(), other.number(), nameOf(player.server, me, other), answered,
                 caller ? call.callerMuted() : call.calleeMuted(), caller ? call.callerSpeaker() : call.calleeSpeaker(),
-                openOn(player, me.phoneId()), message, book);
+                openOn(player, me.phoneId()), message, book, "", call.cameraOf(me.player()),
+                call.cameraOf(other.player()));
     }
 
     /** L'état d'appel actuel de ce joueur (son appel en cours, son urgence qui sonne, ou aucun). */
@@ -206,6 +209,7 @@ public final class CallUpdates {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         for (Party party : new Party[] {call.caller(), call.callee()}) {
             DRAIN.remove(party.player());
+            VoiceActivity.forget(party.player());
             ServerPlayer player = server == null ? null : server.getPlayerList().getPlayer(party.player());
             if (player == null) {
                 continue;
@@ -248,24 +252,49 @@ public final class CallUpdates {
         MinecraftServer server = event.getServer();
         int tick = server.getTickCount();
         Set<UUID> paying = new HashSet<>();
+        VoiceActivity.tick(tick);
+        FaceTimePoses.tick(server);
         for (Call call : CallService.calls()) {
             if (RINGS.due(call, tick)) {
                 ring(server, call);
             }
             boolean emergency = CallService.emergency(call.id()).isPresent();
+            int perTick = drainPerTick(call);
             for (Party party : new Party[] {call.caller(), call.callee()}) {
                 paying.add(party.player());
                 // Une urgence n'exige aucune carte ; un appel ordinaire se paie sur la pile que le relevé suit.
-                drain(server, party.player(), party.phoneId(), player -> emergency
+                drain(server, party.player(), party.phoneId(), perTick, player -> emergency
                         ? charged(player, party.phoneId()) : CallService.present(server, player, party));
             }
         }
         for (EmergencyService.RingingPhone ringing : EmergencyService.ringingPhones()) {
             paying.add(ringing.player());
-            drain(server, ringing.player(), ringing.phoneId(), player -> charged(player, ringing.phoneId()));
+            drain(server, ringing.player(), ringing.phoneId(), PhoneConfig.drainPerTick(),
+                    player -> charged(player, ringing.phoneId()));
         }
         // Hors appel et hors urgence, aucun tic payé d'avance n'est gardé.
         DRAIN.keySet().retainAll(paying);
+    }
+
+    /**
+     * Ce que chaque bout de cet appel paie par tic : {@link PhoneConfig#facetimeDrainPerTick()} tant qu'une caméra est
+     * allumée (lot T4, tâche 8), {@link PhoneConfig#drainPerTick()} sinon. Une urgence n'a jamais de caméra.
+     */
+    static int drainPerTick(Call call) {
+        return call.state() == CallBook.State.ACTIVE && call.anyCamera()
+                && CallService.emergency(call.id()).isEmpty()
+                ? PhoneConfig.facetimeDrainPerTick() : PhoneConfig.drainPerTick();
+    }
+
+    /**
+     * Ce que l'écran ouvert de ce téléphone paie par tic ({@code PhoneService}) : le taux de FaceTime si le joueur est en
+     * FaceTime sur ce même téléphone, sinon celui de l'écran. L'écran qui paie à la place de l'appel ne le fait pas
+     * payer moins cher.
+     */
+    public static int screenDrainPerTick(ServerPlayer player, UUID phoneId) {
+        return CallService.callOf(player)
+                .filter(call -> call.partyOf(player.getUUID()).map(Party::phoneId).filter(phoneId::equals).isPresent())
+                .map(CallUpdates::drainPerTick).orElse(PhoneConfig.drainPerTick());
     }
 
     private static Optional<ItemStack> charged(ServerPlayer player, UUID phoneId) {
@@ -294,7 +323,7 @@ public final class CallUpdates {
     }
 
     /** Le téléphone de ce bout paie un tic d'appel, sauf si l'écran ouvert sur lui le paie déjà. */
-    private static void drain(MinecraftServer server, UUID playerId, UUID phoneId,
+    private static void drain(MinecraftServer server, UUID playerId, UUID phoneId, int perTick,
             Function<ServerPlayer, Optional<ItemStack>> source) {
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
         if (player == null) {
@@ -309,7 +338,7 @@ public final class CallUpdates {
             return;
         }
         ItemBattery.Prepaid prepaid = DRAIN.computeIfAbsent(player.getUUID(), id -> new ItemBattery.Prepaid());
-        if (!prepaid.pay(phone.get(), PhoneConfig.drainPerTick(), PhoneConfig.capacity())) {
+        if (!prepaid.pay(phone.get(), perTick, PhoneConfig.capacity())) {
             PhoneItem.store(phone.get(), 0);
         }
     }

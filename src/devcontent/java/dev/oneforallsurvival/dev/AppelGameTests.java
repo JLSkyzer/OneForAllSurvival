@@ -333,7 +333,7 @@ public final class AppelGameTests {
     }
 
     /** Compose ; l'appel doit sonner. Rend son numéro. */
-    private static int sonner(GameTestHelper helper, JoueurDeTest qui, ItemStack phone, String numero) {
+    static int sonner(GameTestHelper helper, JoueurDeTest qui, ItemStack phone, String numero) {
         CallService.Dial d = CallService.dial(qui.joueur(), phone, false, numero);
         helper.assertTrue(d.outcome() == CallService.Outcome.RINGING && d.callId() > 0 && d.message() == null,
                 "l'appel devait sonner : " + d.outcome() + " " + (d.message() == null ? "" : d.message().getString()));

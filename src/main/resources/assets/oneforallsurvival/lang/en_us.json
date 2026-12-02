@@ -1328,6 +1328,7 @@
   "message.oneforallsurvival.call.busy": "Busy",
   "message.oneforallsurvival.call.unreachable": "Unreachable",
   "message.oneforallsurvival.call.too_fast": "Too many calls: wait a moment",
+  "message.oneforallsurvival.call.facetime_emergency": "No FaceTime with emergency services: dial the number normally",
   "message.oneforallsurvival.message.bad_number": "Invalid number",
   "message.oneforallsurvival.message.self": "You cannot message yourself",
   "message.oneforallsurvival.message.empty": "Message empty or too long",

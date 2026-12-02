@@ -48,7 +48,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
-     * « 15 » depuis les photos (lot T4, tâche 3 : envoi par morceaux et état des photos, une seule montée pour tout le lot) ;
+     * « 15 » depuis les photos (lot T4, tâche 3 : envoi par morceaux et état des photos, une seule montée pour tout le lot,
+     * FaceTime compris : tâche 8, paquet 38 et caméras de l'état d'appel) ;
      * « 14 » depuis l'application Messages (lot T3, tâche 10 : gestes et état de la messagerie) ;
      * « 13 » depuis Face ID et « Partager mon numéro » (retours d'essai du 27/11 : état du téléphone, gestes, liste de
      * partage) ; « 12 » : les appels (lot T3, une seule montée pour tout le lot) ; « 11 » : vue réseau du téléphone, lot T2 ;
@@ -119,6 +120,8 @@ public final class BenchNetwork {
     /** Lot T4, tâche 3 : l'envoi d'une photo par morceaux (client vers serveur) et l'état des photos (serveur vers client). */
     public static final int ID_PHONE_MEDIA_UPLOAD = 36;
     public static final int ID_PHONE_MEDIA_STATE = 37;
+    /** FaceTime (lot T4, tâche 8) : profil puis pose de tête de l'autre bout, serveur vers client. */
+    public static final int ID_PHONE_FACETIME = 38;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -273,6 +276,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket.class,
+                        ID_PHONE_FACETIME, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

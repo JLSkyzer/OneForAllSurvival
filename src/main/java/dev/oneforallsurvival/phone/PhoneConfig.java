@@ -21,6 +21,10 @@ public final class PhoneConfig {
     private static final int DEFAULT_ANTENNA_PER_SIM_FE = 6;
     private static final int DEFAULT_ANTENNA_CALL_FE = 9;
     private static final int DEFAULT_ANTENNA_FACETIME_FE = 24;
+    /** Le double de l'écran allumé : la caméra d'un appel (lot T4, tâche 8). */
+    private static final int DEFAULT_FACETIME_DRAIN_PER_TICK = 4;
+    /** Tics entre deux relevés de pose envoyés à l'autre bout d'un appel en FaceTime (lot T4, tâche 8). */
+    private static final int DEFAULT_FACETIME_POSE_PERIOD = 2;
     private static final int DEFAULT_ANTENNA_MESSAGE_FE = 100;
     /** Quatre fois un message : une photo pèse jusqu'à 64 Kio (lot T4, tâche 7). */
     private static final int DEFAULT_ANTENNA_PHOTO_MESSAGE_FE = 400;
@@ -50,6 +54,8 @@ public final class PhoneConfig {
 
     private static final ForgeConfigSpec.IntValue CAPACITY;
     private static final ForgeConfigSpec.IntValue DRAIN_PER_TICK;
+    private static final ForgeConfigSpec.IntValue FACETIME_DRAIN_PER_TICK;
+    private static final ForgeConfigSpec.IntValue FACETIME_POSE_PERIOD;
     private static final ForgeConfigSpec.IntValue SOCKET_CHARGE_PER_TICK;
     private static final ForgeConfigSpec.IntValue MAX_ATTEMPTS;
     private static final ForgeConfigSpec.IntValue LOCKOUT_SECONDS;
@@ -91,6 +97,12 @@ public final class PhoneConfig {
         DRAIN_PER_TICK = builder
                 .comment("FE dépensés à chaque tick d'écran allumé (2 FE/t = 30 minutes d'écran sur 72 000 FE).")
                 .defineInRange("drainPerTick", DEFAULT_DRAIN_PER_TICK, 0, 1_000);
+        FACETIME_DRAIN_PER_TICK = builder
+                .comment("FE dépensés à chaque tick, par chaque bout, tant que l'appel est en FaceTime (une caméra allumée).")
+                .defineInRange("facetimeDrainPerTick", DEFAULT_FACETIME_DRAIN_PER_TICK, 0, 1_000);
+        FACETIME_POSE_PERIOD = builder
+                .comment("Tics entre deux envois de la pose de tête à l'autre bout d'un appel en FaceTime (2 = 10 par seconde).")
+                .defineInRange("facetimePosePeriod", DEFAULT_FACETIME_POSE_PERIOD, 1, 200);
         SOCKET_CHARGE_PER_TICK = builder
                 .comment("FE reçus à chaque tick sur une prise (40 FE/t = charge complète en 90 secondes).")
                 .defineInRange("socketChargePerTick", DEFAULT_SOCKET_CHARGE_PER_TICK, 1, 200);
@@ -209,6 +221,22 @@ public final class PhoneConfig {
             return DRAIN_PER_TICK.get();
         } catch (IllegalStateException e) {
             return DEFAULT_DRAIN_PER_TICK;
+        }
+    }
+
+    public static int facetimeDrainPerTick() {
+        try {
+            return FACETIME_DRAIN_PER_TICK.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_FACETIME_DRAIN_PER_TICK;
+        }
+    }
+
+    public static int facetimePosePeriod() {
+        try {
+            return FACETIME_POSE_PERIOD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_FACETIME_POSE_PERIOD;
         }
     }
 

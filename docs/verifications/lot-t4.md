@@ -310,3 +310,42 @@ de `releveDemande` dans une action : corrigé.
 
 Non prouvé : deux vrais joueurs sur serveur dédié, E2E (tâche 10), mini PC, repli à 320 x 240 et échelle 4 en vrai client (mise en
 page testée à 8 tailles), le wiki dit encore « protocole 14 » (tâche 11).
+
+## Tâche 8 : FaceTime côté serveur (02/12/2026)
+
+Code : `CallBook.Call` gagne `callerCamera` et `calleeCamera` (`setCamera` : refusé en sonnerie et hors appel, rendu tel quel si rien
+ne change) ; `CallService.setCamera` (refuse les urgences, ne prévient les écouteurs que d'un vrai changement), `dialFaceTime` (caméra
+de l'appelant allumée au décroché, refus du 17 et du 15 : `facetime_emergency`) ; la poignée de trafic suit `kindOf(call)` (`FACETIME`
+dès qu'une caméra est allumée, `CALL` sinon), rouverte au même point que le changement de trajet (`verdict`), l'ancienne fermée
+avant la nouvelle ; `CallUpdates` : batterie à `facetimeDrainPerTick` (4 FE/t) pour les deux bouts, et pour l'écran ouvert sur le
+téléphone de l'appel (`screenDrainPerTick`, appelé par `PhoneService`) ; `FaceTimePoses` (pose de tête relative au corps, profil une
+fois par caméra allumée, poses qui changent seulement, `facetimePosePeriod` 2 tics, jamais de position) ; `PhoneFaceTimePacket` (id
+38, borné à la construction, `toString` sans nom ni skin) ; `VoiceActivity` (dernier tic de micro par joueur, écrit par le fil vocal,
+lu au tic) ; gestes `CAMERA_ON`, `CAMERA_OFF` (jamais freiné), `DIAL_FACETIME` ; `PhoneCallStatePacket.cameraMine` et `cameraTheirs`
+(en fin de paquet). Le protocole reste **15** (une seule montée pour le lot, déjà faite à la tâche 3) : « client en 14 refusé »
+inchangé, vérifié par le GameTest existant, qui passe.
+
+| Preuve | Résultat |
+|--------|----------|
+| JUnit complet | 1740 tests, 0 échec (31 de plus : caméras du carnet, paquets, poses, activité vocale) |
+| GameTests sans le pack : `./gradlew runGameTestServer` | « All 1362 required tests passed » (1348 + 14 de `FaceTimeGameTests` : lots `telephone_facetime_a` 7, `_b` 5, `_urgence` 1, `_arret` 1) |
+| GameTests avec le pack : `./gradlew runGameTestServer -PwithPack` | « All 1362 required tests passed » |
+| Mutation vue rouge : ancienne poignée non fermée au passage CALL/FACETIME | 9 GameTests rouges (« 24 FE/t attendus, vu traffic=33 ») plus la messagerie |
+| Mutation vue rouge : pose envoyée caméra coupée | `laPoseNePartQuALAutreBoutCameraAllumee` rouge (« le joueur montré ne reçoit rien de lui-même ») |
+| Mutation vue rouge (JUnit) : caméra permise en sonnerie | `CallBookTest.laCameraSeRefuseEnSonnerieEtHorsAppel` rouge |
+| Restauration | fichiers sauvegardés restaurés, `grep MUTATION src` vide |
+
+Ce que prouvent les GameTests : 9 FE/t en appel, 24 dès une caméra (une seule poignée `FACETIME`, aucune `CALL`, relevée dans le registre
+des antennes), 9 quand les deux sont coupées, revenu à la veille à la fin par raccroché, départ, mort, dimension, zéro barre et arrêt du
+serveur ; batterie mesurée sur 100 tics : 200 FE en appel, 400 en FaceTime, écran fermé et écran ouvert ; profil une fois puis poses,
+seulement à l'autre bout, rien caméra éteinte ni au joueur montré ni à un tiers ; « parle » vrai après un micro simulé, faux vingt tics
+après, jamais micro coupé ; composer en FaceTime ; gestes par paquet (écran verrouillé, mauvais numéro d'appel, frein) ; urgence sans
+caméra.
+
+Écarts et limites : la batterie change de taux au bloc de vingt tics suivant (au plus une seconde de retard, mesures prises après) ;
+`PhoneFaceTimePacket.handle` côté client est vide (la vue est la tâche 9) ; aucune interface de caméra avant la tâche 9 (pas de bouton) ;
+un appel de FaceTime que le relevé coupe à l'instant du décroché rend `answer` faux.
+
+**Non prouvé** : voix réelle en FaceTime avec Simple Voice Chat (micro simulé par `VoiceService.microphone`) ; lacet de tête (les GameTests
+règlent le tangage ; le lacet est prouvé en JUnit seulement) ; skin d'un vrai joueur (profil sans propriété dans les essais) ; deux vrais
+clients ; serveur dédié et E2E (tâche 10) ; coût serveur des poses non mesuré.

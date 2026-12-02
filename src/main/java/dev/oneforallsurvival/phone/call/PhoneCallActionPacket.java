@@ -15,7 +15,8 @@ import net.minecraftforge.network.NetworkEvent;
  *     {@link Action#HANGUP} : le numéro de l'appel visé, en chiffres décimaux ; {@link Action#MUTE},
  *     {@link Action#SPEAKER} : {@code "on"} ou {@code "off"} ; {@link Action#SAVE_CONTACT},
  *     {@link Action#REMOVE_CONTACT} : le numéro du contact ; {@link Action#SHARE_SEND} : le numéro d'entité du
- *     destinataire, en chiffres décimaux ; sinon vide
+ *     destinataire, en chiffres décimaux ; {@link Action#DIAL_FACETIME} : le numéro composé ; {@link Action#CAMERA_ON},
+ *     {@link Action#CAMERA_OFF} : le numéro de l'appel visé, en chiffres décimaux ; sinon vide
  * @param second {@link Action#SAVE_CONTACT} : le nom du contact ; sinon vide
  */
 public record PhoneCallActionPacket(int session, Action action, String first, String second) {
@@ -26,7 +27,9 @@ public record PhoneCallActionPacket(int session, Action action, String first, St
     public enum Action {
         DIAL, ANSWER, DECLINE, HANGUP, MUTE, SPEAKER, SAVE_CONTACT, REMOVE_CONTACT, OPEN_PHONE_APP,
         // Retours d'essai du 27/11, « Partager mon numéro » : la liste des personnes à proximité, puis l'envoi à l'une.
-        SHARE_SCAN, SHARE_SEND
+        SHARE_SCAN, SHARE_SEND,
+        // Lot T4, tâche 8, FaceTime : allumer ou couper sa caméra, composer avec la caméra allumée au décroché.
+        CAMERA_ON, CAMERA_OFF, DIAL_FACETIME
     }
 
     public PhoneCallActionPacket {

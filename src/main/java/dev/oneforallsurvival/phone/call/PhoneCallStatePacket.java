@@ -32,9 +32,12 @@ import net.minecraftforge.network.NetworkEvent;
  *     change ; nul sinon
  * @param detail sous le titre d'un appel d'urgence, chez le secours seulement : l'appelant et sa position (feature
  *     95) ; vide sinon
+ * @param cameraMine la caméra de ce porteur est allumée (FaceTime, lot T4, tâche 8)
+ * @param cameraTheirs la caméra de l'autre bout est allumée : ce porteur la voit (FaceTime)
  */
 public record PhoneCallStatePacket(Phase phase, int callId, String number, String name, long answeredMillis,
-        boolean muted, boolean speaker, boolean here, Component message, @Nullable Book book, String detail) {
+        boolean muted, boolean speaker, boolean here, Component message, @Nullable Book book, String detail,
+        boolean cameraMine, boolean cameraTheirs) {
 
     /** Borne du détail d'un appel d'urgence (nom et position). */
     public static final int MAX_DETAIL = 96;
@@ -57,10 +60,16 @@ public record PhoneCallStatePacket(Phase phase, int callId, String number, Strin
         detail = PhoneCallActionPacket.bound(detail, MAX_DETAIL);
     }
 
+    /** Sans caméra : une urgence, une fin d'appel, un état hors appel. */
+    public PhoneCallStatePacket(Phase phase, int callId, String number, String name, long answeredMillis,
+            boolean muted, boolean speaker, boolean here, Component message, @Nullable Book book, String detail) {
+        this(phase, callId, number, name, answeredMillis, muted, speaker, here, message, book, detail, false, false);
+    }
+
     /** Sans détail : tout appel qui n'est pas une urgence vue du secours. */
     public PhoneCallStatePacket(Phase phase, int callId, String number, String name, long answeredMillis,
             boolean muted, boolean speaker, boolean here, Component message, @Nullable Book book) {
-        this(phase, callId, number, name, answeredMillis, muted, speaker, here, message, book, "");
+        this(phase, callId, number, name, answeredMillis, muted, speaker, here, message, book, "", false, false);
     }
 
     /**
@@ -108,7 +117,8 @@ public record PhoneCallStatePacket(Phase phase, int callId, String number, Strin
                 + answeredMillis + ", muted=" + muted + ", speaker=" + speaker + ", here=" + here + ", message="
                 + (message.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
                         ? t.getKey() : "…")
-                + ", book=" + book + ", detail=" + (detail.isEmpty() ? "" : "***") + "]";
+                + ", book=" + book + ", detail=" + (detail.isEmpty() ? "" : "***") + ", cameraMine=" + cameraMine
+                + ", cameraTheirs=" + cameraTheirs + "]";
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -145,6 +155,9 @@ public record PhoneCallStatePacket(Phase phase, int callId, String number, Strin
                 buf.writeVarInt(r.seconds());
             }
         }
+        // Lot T4, tâche 8 : les caméras closent le paquet (FaceTime).
+        buf.writeBoolean(cameraMine);
+        buf.writeBoolean(cameraTheirs);
     }
 
     public static PhoneCallStatePacket decode(FriendlyByteBuf buf) {
@@ -174,8 +187,10 @@ public record PhoneCallStatePacket(Phase phase, int callId, String number, Strin
             }
             book = new Book(c, r);
         }
+        boolean cameraMine = buf.readBoolean();
+        boolean cameraTheirs = buf.readBoolean();
         return new PhoneCallStatePacket(phase, callId, number, name, answeredMillis, muted, speaker, here, message,
-                book, detail);
+                book, detail, cameraMine, cameraTheirs);
     }
 
     private static int size(int n, int max, String what) {

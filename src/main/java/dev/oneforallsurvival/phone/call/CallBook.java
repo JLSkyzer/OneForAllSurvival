@@ -65,10 +65,12 @@ public final class CallBook {
 
     /**
      * Un appel. {@code answeredTick} vaut -1 tant que l'appelé n'a pas décroché. Les tics sont ceux du serveur
-     * ({@code MinecraftServer.getTickCount}).
+     * ({@code MinecraftServer.getTickCount}). Les caméras (FaceTime, lot T4, tâche 8) sont allumées par côté, seulement
+     * pendant un appel décroché : un appel est « en FaceTime » dès qu'une des deux l'est.
      */
     public record Call(int id, Party caller, Party callee, State state, long startedTick, long answeredTick,
-            boolean callerMuted, boolean calleeMuted, boolean callerSpeaker, boolean calleeSpeaker) {
+            boolean callerMuted, boolean calleeMuted, boolean callerSpeaker, boolean calleeSpeaker,
+            boolean callerCamera, boolean calleeCamera) {
 
         public Call {
             Objects.requireNonNull(caller, "caller");
@@ -89,6 +91,19 @@ public final class CallBook {
             return callee.player().equals(player) ? Optional.of(callee) : Optional.empty();
         }
 
+        /** La caméra de ce joueur est-elle allumée ? Faux pour qui n'est pas de l'appel. */
+        public boolean cameraOf(UUID player) {
+            if (caller.player().equals(player)) {
+                return callerCamera;
+            }
+            return callee.player().equals(player) && calleeCamera;
+        }
+
+        /** Une caméra au moins est allumée : l'appel est en FaceTime. */
+        public boolean anyCamera() {
+            return callerCamera || calleeCamera;
+        }
+
         /** L'autre bout, vu de ce joueur. */
         public Optional<Party> otherOf(UUID player) {
             if (caller.player().equals(player)) {
@@ -103,19 +118,26 @@ public final class CallBook {
 
         Call answered(long tick) {
             return new Call(id, caller, callee, State.ACTIVE, startedTick, tick, callerMuted, calleeMuted,
-                    callerSpeaker, calleeSpeaker);
+                    callerSpeaker, calleeSpeaker, callerCamera, calleeCamera);
         }
 
         Call muted(UUID player, boolean muted) {
             boolean isCaller = caller.player().equals(player);
             return new Call(id, caller, callee, state, startedTick, answeredTick, isCaller ? muted : callerMuted,
-                    isCaller ? calleeMuted : muted, callerSpeaker, calleeSpeaker);
+                    isCaller ? calleeMuted : muted, callerSpeaker, calleeSpeaker, callerCamera, calleeCamera);
         }
 
         Call speaker(UUID player, boolean speaker) {
             boolean isCaller = caller.player().equals(player);
             return new Call(id, caller, callee, state, startedTick, answeredTick, callerMuted, calleeMuted,
-                    isCaller ? speaker : callerSpeaker, isCaller ? calleeSpeaker : speaker);
+                    isCaller ? speaker : callerSpeaker, isCaller ? calleeSpeaker : speaker, callerCamera,
+                    calleeCamera);
+        }
+
+        Call camera(UUID player, boolean on) {
+            boolean isCaller = caller.player().equals(player);
+            return new Call(id, caller, callee, state, startedTick, answeredTick, callerMuted, calleeMuted,
+                    callerSpeaker, calleeSpeaker, isCaller ? on : callerCamera, isCaller ? calleeCamera : on);
         }
     }
 
@@ -138,7 +160,8 @@ public final class CallBook {
             }
         }
         int id = takeId();
-        Call call = new Call(id, caller, callee, State.RINGING, tick, -1L, false, false, false, false);
+        Call call = new Call(id, caller, callee, State.RINGING, tick, -1L, false, false, false, false,
+                false, false);
         calls.put(id, call);
         return Optional.of(call);
     }
@@ -191,6 +214,22 @@ public final class CallBook {
     /** Met ou retire le haut-parleur de ce joueur dans son appel ; vide s'il n'est pas en appel. */
     public Optional<Call> setSpeaker(UUID player, boolean speaker) {
         return update(player, call -> call.speaker(player, speaker));
+    }
+
+    /**
+     * Allume ou éteint la caméra de ce joueur dans son appel (FaceTime). Vide s'il n'est pas en appel ou si l'appel
+     * sonne encore : on ne se montre qu'à quelqu'un qui a décroché. Une urgence n'a pas de caméra : c'est
+     * {@link CallService#setCamera} qui le juge, ce carnet ne connaît pas les urgences.
+     */
+    public Optional<Call> setCamera(UUID player, boolean on) {
+        Optional<Call> call = of(player);
+        if (call.isEmpty() || call.get().state() != State.ACTIVE) {
+            return Optional.empty();
+        }
+        if (call.get().cameraOf(player) == on) {
+            return call;
+        }
+        return update(player, c -> c.camera(player, on));
     }
 
     private Optional<Call> update(UUID player, UnaryOperator<Call> change) {

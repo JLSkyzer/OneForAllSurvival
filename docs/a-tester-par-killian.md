@@ -104,6 +104,24 @@ GameTests à deux joueurs ; **jamais** à deux vrais joueurs sur un serveur, ni 
   dans un fil, « [Photo] » (en bleu clair) se touche : la photo s'ouvre avec « Enregistrer » et « Retour ». À regarder à
   320 × 240 d'interface.
 
+## FaceTime (lot T4, tâche 8 : côté serveur, code du 02/12, pas encore dans un jar)
+
+Même protocole **15**. Aucun bouton « Caméra » n'existe encore (tâche 9) : **rien à essayer à la main avant elle**. Prouvé en GameTests à
+deux joueurs simulés ; jamais avec deux vrais joueurs ni la vraie voix. À essayer une fois la tâche 9 livrée :
+
+- [ ] **Caméra** : pendant un appel décroché, allume ta caméra : l'autre te voit, pas l'inverse (« la caméra de X est coupée » tant
+  qu'il n'a pas allumé la sienne). Pendant la sonnerie ou un appel au 17 / 15 : pas de caméra.
+- [ ] **Énergie** : sur l'écran d'une antenne du trajet, la consommation passe de **9** à **24 FE/t** dès qu'une caméra est allumée
+  (même si les deux le sont), revient à 9 quand les deux sont coupées et à zéro au raccroché.
+- [ ] **Batterie** : en FaceTime, le téléphone se vide deux fois plus vite qu'en appel (4 FE/t au lieu de 2), écran ouvert ou fermé,
+  pour les deux joueurs.
+- [ ] **Tête et voix** : tourne la tête (jusqu'à 75 degrés par rapport au corps) et lève ou baisse le regard : l'autre le voit ;
+  quand tu parles, l'anneau « parle » s'allume, il s'éteint en une seconde, et il reste éteint si ton micro est coupé.
+- [ ] **FaceTime depuis un contact** : « FaceTime » appelle avec ta caméra allumée dès qu'il décroche ; s'il refuse, rien ne reste
+  (l'appel suivant n'a pas de caméra).
+- [ ] **Fin d'appel** : raccrocher, partir, mourir, changer de dimension, sortir de la zone : la consommation de l'antenne redevient
+  normale dans la seconde.
+
 ## Export
 
 Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460),

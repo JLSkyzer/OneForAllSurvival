@@ -19,7 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
  * dans la même main), sinon rien n'est envoyé. Puis :
  *
  * <ul>
- *   <li>{@link Action#HANGUP} et {@link Action#DECLINE} ne passent jamais par le frein ; tous les autres gestes, oui (le
+ *   <li>{@link Action#HANGUP}, {@link Action#DECLINE} et {@link Action#CAMERA_OFF} ne passent jamais par le frein ; tous les autres gestes, oui (le
  *       même que les gestes de l'écran) ;
  *   <li>{@link Action#ANSWER}, {@link Action#DECLINE}, {@link Action#HANGUP} sont permis écran verrouillé ; tout le
  *       reste exige l'écran déverrouillé (les urgences viendront à la tâche 8) ;
@@ -47,7 +47,8 @@ public final class CallActions {
         }
         PhoneService.Held held = found.get();
         Action action = packet.action();
-        boolean neverThrottled = action == Action.HANGUP || action == Action.DECLINE;
+        // Couper sa caméra, comme raccrocher, n'est jamais freiné ; l'allumer, si (chaque bascule rouvre le trafic).
+        boolean neverThrottled = action == Action.HANGUP || action == Action.DECLINE || action == Action.CAMERA_OFF;
         if (!neverThrottled && PhoneService.throttle(player)) {
             return;
         }
@@ -65,6 +66,15 @@ public final class CallActions {
                     CallUpdates.send(player, CallUpdates.current(player, d.message(), null));
                 }
             }
+            case DIAL_FACETIME -> {
+                CallService.Dial d = CallService.dialFaceTime(player, held.phone(), held.record().airplane(),
+                        packet.first());
+                if (d.outcome() != CallService.Outcome.RINGING) {
+                    CallUpdates.send(player, CallUpdates.current(player, d.message(), null));
+                }
+            }
+            case CAMERA_ON, CAMERA_OFF -> callOnThisPhone(player, held, packet.first()).ifPresent(
+                    call -> CallService.setCamera(player, action == Action.CAMERA_ON));
             case ANSWER -> callOnThisPhone(player, held, packet.first()).ifPresentOrElse(
                     call -> CallService.answer(player, call.id()),
                     () -> pendingId(packet.first()).ifPresent(id -> EmergencyService.answer(player, phoneId, id)));

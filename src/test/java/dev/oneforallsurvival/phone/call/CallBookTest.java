@@ -221,4 +221,64 @@ class CallBookTest {
         }
         assertTrue(text.contains(party(1).player().toString()), "le joueur reste lisible : " + text);
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // FaceTime (lot T4, tâche 8) : une caméra par côté
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void lesCamerasSontEteintesAuDepartEtParCote() {
+        CallBook book = new CallBook();
+        Call sonne = started(book, party(1), party(2), 0L);
+        assertFalse(sonne.callerCamera() || sonne.calleeCamera() || sonne.anyCamera());
+        book.answer(sonne.id(), party(2).player(), 5L);
+        Optional<Call> allumee = book.setCamera(party(1).player(), true);
+        assertTrue(allumee.isPresent());
+        assertTrue(allumee.get().callerCamera() && !allumee.get().calleeCamera() && allumee.get().anyCamera());
+        assertTrue(allumee.get().cameraOf(party(1).player()) && !allumee.get().cameraOf(party(2).player()));
+        assertFalse(allumee.get().cameraOf(uuid(999)), "un tiers n'a pas de caméra");
+        Optional<Call> deux = book.setCamera(party(2).player(), true);
+        assertTrue(deux.get().callerCamera() && deux.get().calleeCamera());
+        Optional<Call> unSeul = book.setCamera(party(1).player(), false);
+        assertTrue(!unSeul.get().callerCamera() && unSeul.get().calleeCamera() && unSeul.get().anyCamera());
+        Optional<Call> aucune = book.setCamera(party(2).player(), false);
+        assertFalse(aucune.get().anyCamera());
+        assertEquals(aucune, book.get(sonne.id()), "le carnet garde la dernière version");
+    }
+
+    @Test
+    void laCameraSeRefuseEnSonnerieEtHorsAppel() {
+        CallBook book = new CallBook();
+        Call sonne = started(book, party(1), party(2), 0L);
+        assertEquals(Optional.empty(), book.setCamera(party(1).player(), true), "pas de caméra pendant la sonnerie");
+        assertEquals(Optional.empty(), book.setCamera(party(2).player(), true));
+        assertFalse(book.get(sonne.id()).get().anyCamera());
+        assertEquals(Optional.empty(), book.setCamera(party(3).player(), true), "hors appel");
+        book.answer(sonne.id(), party(2).player(), 5L);
+        assertTrue(book.setCamera(party(1).player(), true).isPresent());
+    }
+
+    @Test
+    void lesCamerasSurvivantAuSilenceEtAuHautParleurEtInversement() {
+        CallBook book = new CallBook();
+        Call sonne = started(book, party(1), party(2), 0L);
+        book.answer(sonne.id(), party(2).player(), 5L);
+        book.setCamera(party(1).player(), true);
+        Call apres = book.setMuted(party(1).player(), true).get();
+        assertTrue(apres.callerCamera() && apres.callerMuted(), "le silence ne touche pas à la caméra");
+        apres = book.setSpeaker(party(2).player(), true).get();
+        assertTrue(apres.callerCamera() && apres.callerMuted() && apres.calleeSpeaker());
+        apres = book.setCamera(party(1).player(), false).get();
+        assertTrue(!apres.callerCamera() && apres.callerMuted() && apres.calleeSpeaker(),
+                "la caméra ne touche pas au silence");
+    }
+
+    @Test
+    void uneCameraEteinteDeJaNeChangeRien() {
+        CallBook book = new CallBook();
+        Call sonne = started(book, party(1), party(2), 0L);
+        Call decroche = book.answer(sonne.id(), party(2).player(), 5L).get();
+        assertEquals(Optional.of(decroche), book.setCamera(party(1).player(), false));
+        assertEquals(Optional.of(decroche), book.get(sonne.id()));
+    }
 }
