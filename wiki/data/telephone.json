@@ -57,7 +57,7 @@
       {"k": "Veille", "v": "40 FE/t", "item": "oneforallsurvival:antenna"},
       {"k": "Par carte active de l'opérateur", "v": "+6 FE/t", "item": "oneforallsurvival:sim_card"},
       {"k": "Par appel", "v": "+9 FE/t", "item": "oneforallsurvival:phone"},
-      {"k": "Par FaceTime (lot T4)", "v": "+24 FE/t"},
+      {"k": "Par appel en FaceTime", "v": "24 FE/t, à la place des 9", "item": "oneforallsurvival:phone"},
       {"k": "Réserve", "v": "40 000 FE"},
       {"k": "Réception", "v": "4 000 FE/t"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
@@ -198,7 +198,7 @@
     "La voix des appels n'a pas encore été essayée avec deux vrais micros.",
     "Sonnerie, frein et distances du haut-parleur réglables dans `oneforallsurvival-phone.toml`.",
     "Sans MCEF, l'écran de repli permet d'appeler au clavier, de répondre et d'écrire des messages (ni contacts ni récents).",
-    "Pendant un appel, l'antenne de l'appelant et celle de l'appelé consomment toutes les deux (+9 FE/t chacune) ; voir « Gérer son opérateur »."
+    "Pendant un appel, l'antenne de l'appelant et celle de l'appelé consomment toutes les deux (+9 FE/t chacune) ; voir « Gérer son opérateur ». Dès qu'une caméra est allumée (FaceTime), c'est 24 FE/t chacune à la place des 9."
    ]},
 
   {"id": "urgences", "title": "Urgences : 17 et 15", "group": "Les appels",
@@ -312,7 +312,8 @@
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Un message", "v": "280 caractères (un émoji en compte deux)"}, {"k": "Conversations par carte", "v": "50"},
       {"k": "Messages par conversation", "v": "200, le plus ancien tombe"}, {"k": "Envois", "v": "20 par minute"},
-      {"k": "Antenne, par message", "v": "100 FE d'un coup, à chaque antenne du trajet"}]},
+      {"k": "Antenne, par message", "v": "100 FE d'un coup, à chaque antenne du trajet"},
+      {"k": "Avec une photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Message vide ou trop long", "text": "Il ne reste rien après nettoyage (le signe § et les caractères de contrôle sont retirés), ou plus de 280 caractères."},
       {"msg": "Numéro invalide", "text": "Dix chiffres, en commençant par 06."},
@@ -325,10 +326,140 @@
    "staff": [
     "Conversations gardées par le serveur, par carte SIM (clé `oneforallsurvival_phone_messages`) : retirer la carte, ou changer de téléphone, les emporte avec elle. Une carte désactivée n'en reçoit plus ; au plafond de 2 048 cartes, celles des cartes mortes sont oubliées d'abord.",
     "Un message reçu qui trouve les 50 conversations pleines fait tomber la plus ancienne (une lue de préférence) ; un message envoyé vers une 51e est refusé (« Messagerie pleine »).",
-    "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
-    "Protocole réseau « 14 » (nouveaux paquets de la messagerie) : un client ou un serveur du 13 est refusé à la connexion.",
+    "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE ; `antennaPhotoMessageFe`, 400 FE, pour un message avec photo) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
+    "Protocole réseau « 15 » (messagerie au 14, photos et FaceTime au 15) : un client ou un serveur d'un autre protocole est refusé à la connexion ; client et serveur se mettent à jour ensemble.",
     "Sans MCEF, l'écran de repli a les mêmes fonctions : liste, fil qui défile à la molette, saisie, envoi par Entrée, Renvoyer, Supprimer (deux touchers) et Nouveau (un numéro, ou un contact du carnet dans la liste dessous ; pas joué en vrai client).",
     "Essayé en vrai client avec un correspondant simulé (mode `messages` de `TelephoneShots`, page et repli). Pas vus en jeu : le son et la barre d'action « Message de » (relus au serveur seulement), le bandeau « Message de » de la page quand un autre écran du téléphone est ouvert, et l'essai à deux vrais joueurs."
+   ]},
+
+  {"id": "photo", "title": "Prendre une photo", "group": "Les photos",
+   "lead": "L'appareil photo du téléphone : la vue du jeu, sans main ni interface, ou un selfie. Pas besoin de carte SIM ni de réseau.",
+   "cover": "shots/telephone/photo-couv.webp", "covers": ["photos"],
+   "chips": [{"k": "Il faut", "v": "Téléphone déverrouillé, batterie"}, {"k": "Photo", "v": "640 × 360"}, {"k": "Quota", "v": "60 photos"}],
+   "blocks": [
+    {"type": "step", "title": "Ouvrir l'appareil photo", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Téléphone en main, déverrouillé, sur l'accueil : touche l'icône **Appareil photo**. L'écran du téléphone se ferme et le viseur s'ouvre."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-photo-accueil.webp", "alt": "Accueil du téléphone : Téléphone, Messages, Réglages, Photos, et l'icône Appareil photo en dessous", "points": [{"at": "app-camera"}], "caption": "L'icône « Appareil photo »"}]}]},
+    {"type": "step", "title": "Viser", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Le monde passe en plein écran, sans main, sans barre d'objets : quatre coins blancs, un petit réticule, « PHOTO » en rouge, le déclencheur et l'aide en bas. Tu marches et tu vises à la souris."},
+      {"type": "shot", "img": "shots/telephone/photo-couv.webp", "alt": "Le viseur : coins blancs, réticule, mot PHOTO en haut à gauche, déclencheur rond, aide en bas",
+       "note": "Le viseur : l'aide du bas rappelle les gestes."}]},
+    {"type": "step", "title": "Prendre la photo", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Clic gauche** : flash, « Envoi… » puis « Photo enregistrée ». La photo est rognée au format 16:9, sans main, sans interface, sans le cadre ; elle se range dans l'appli « Photos ». Le clic ne casse rien."},
+      {"type": "shot", "img": "shots/telephone/photo-viseur.webp", "alt": "Le viseur juste après la prise : « Photo enregistrée » au-dessus du déclencheur", "note": "Juste après : « Photo enregistrée »."},
+      {"type": "text", "text": "Pas de réseau nécessaire. Il faut un téléphone déverrouillé, chargé et en main.", "link": "#telephone/galerie"},
+      {"type": "text", "text": "**Échap** : retour à l'accueil. Ouvrir l'inventaire ou le chat ferme viseur et téléphone ; poser le téléphone ou changer de case ferme tout. Après 5 minutes, le viseur se ferme seul."}]},
+    {"type": "step", "title": "Le selfie", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Clic droit** : la caméra passe devant toi, « SELFIE » s'affiche. Ce que tu vois est ce qui part ; clic gauche prend la photo, clic droit revient en photo normale."},
+      {"type": "shot", "img": "shots/telephone/photo-selfie.webp", "alt": "Le viseur en mode selfie : le joueur vu de face dans l'herbe, mot SELFIE en haut à gauche, Photo enregistrée",
+       "note": "Le selfie : on te voit de face. Le réticule appartient au viseur, il n'est pas sur la photo."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Image", "v": "640 × 360, 64 Kio au plus", "item": "oneforallsurvival:phone"},
+      {"k": "Photos gardées", "v": "60 par joueur"}, {"k": "Vitesse", "v": "6 par minute"},
+      {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Attends un peu", "text": "Plus de 6 photos dans la dernière minute : patiente, rien n'est parti."},
+      {"msg": "Mémoire pleine", "text": "Tu as déjà 60 photos gardées, ou le serveur a atteint son plafond, ou la galerie du téléphone est pleine (200). Supprime des photos dans « Photos ».", "link": "#telephone/galerie"},
+      {"msg": "Photo refusée · Photo ratée", "text": "Le serveur a refusé l'image, ou la capture a échoué : reprends-la."},
+      {"msg": "Le viseur est resté ouvert trop longtemps", "text": "Au bout de 5 minutes sans sortir du viseur, le téléphone se ferme : rouvre-le."},
+      {"msg": "L'icône ne répond pas", "text": "Le téléphone est verrouillé, à plat, ou un autre écran est ouvert. Appareil photo : depuis l'accueil seulement."}]}
+   ],
+   "staff": [
+    "Quota (`oneforallsurvival-phone.toml`) : `photosPerPlayer` 60, `photosServerMax` 3 000 (environ 190 Mio au pire sur le disque du serveur), `photosPerMinute` 6, `photoMaxBytes` 65 536 (le client baisse la qualité du JPEG jusqu'à tenir), `galleryMax` 200, `cameraMaxSeconds` 300 (viseur).",
+    "Commandes (niveau 2, jamais un faux joueur) : `/phone photos journal [n]` (10 lignes par défaut, 100 au plus : date, nature, identifiant, auteur, octets), `/phone photos de <joueur>` (50 plus récentes), `/phone photos voir <id>` (la fiche, et l'image s'ouvre chez toi avec un bouton « Fermer »), `/phone photos retirer <id>`.",
+    "Journal : 2 000 entrées (envoi, retrait par l'équipe, balayage) avec auteur, téléphone, taille, instant ; plus une ligne par envoi au journal du serveur (identifiant, auteur, taille), jamais l'image.",
+    "Retirer une photo : elle disparaît partout (galerie, fils, cache des clients connectés), l'auteur reçoit « Une de tes photos a été retirée par l'équipe. » sans ton nom et retrouve sa place au quota.",
+    "Une photo vit tant qu'une galerie ou un message la cite ; un balayage (au démarrage, puis chaque minuit de l'horloge de l'économie) supprime les autres, sauf celles de moins de 5 minutes. Un téléphone volé garde ses photos, qui restent dans le quota de leur auteur.",
+    "Le serveur juge tout : taille, JPEG, dimensions, quota, frein, téléphone en main, déverrouillé, chargé. Une photo que le joueur ne peut pas voir répond comme une photo inconnue. Aucune image n'est écrite sur le disque du client.",
+    "Non prouvé en jeu : la capture avec Embeddium, Oculus et shaders (la capture lit l'image du monde avant la main, elle n'a été vue que sans ces mods) ; la souris de Killian pendant le viseur ; la plus petite fenêtre du repli. Le visionneur de l'équipe (« voir ») est vu en jeu mais n'a pas d'image ici (c'est un outil d'équipe)."
+   ]},
+
+  {"id": "galerie", "title": "Photos et partage", "group": "Les photos",
+   "lead": "L'appli « Photos » range tes photos ; « Partager » les envoie dans Messages. Une photo retirée par l'équipe disparaît partout.",
+   "cover": "shots/telephone/tel-photos-grille.webp", "covers": [],
+   "chips": [{"k": "Galerie", "v": "200 photos par téléphone"}, {"k": "Partager", "v": "Carte SIM et réseau"}, {"k": "Antenne", "v": "400 FE par photo"}],
+   "blocks": [
+    {"type": "step", "title": "La galerie", "actor": "toi", "blocks": [
+      {"type": "text", "text": "L'icône **Photos** montre une grille, la plus récente en premier ; « Selfie » marque les selfies. La galerie suit le téléphone, pas la carte SIM. Touche une photo pour la voir en grand, avec l'heure."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-photos-grille.webp", "alt": "Appli Photos : une grille de trois photos, dont un selfie marqué « Selfie », « 3 photos » dessous", "caption": "La grille"},
+        {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand sur fond noir (le mur de blocs entre l'émeraude et le diamant), bouton Partager en bas, corbeille en haut à droite", "points": [{"at": "pv-delete"}], "caption": "En grand : Partager, corbeille"}]}]},
+    {"type": "step", "title": "Supprimer", "actor": "toi", "blocks": [
+      {"type": "row", "blocks": [
+        {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-supprimer.webp", "alt": "Supprimer la photo ? Elle sera retirée de ce téléphone. Annuler ou Supprimer", "caption": "Demande de confirmation"}]},
+        {"type": "text", "text": "La corbeille, puis « Supprimer » : la photo quitte **ce téléphone**. Si un message la cite, elle reste visible dans la conversation ; le serveur ne l'efface qu'une fois qu'aucune galerie ni aucun fil ne la garde."}]}]},
+    {"type": "step", "title": "Partager dans Messages", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Photo en grand, bouton bleu **Partager** : Messages s'ouvre sur « Envoyer la photo à… ». Touche une conversation, ou le crayon pour un numéro ou un contact. « Annuler » : rien ne part."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-photos-partager.webp", "alt": "Photo en grand avec le bouton Partager", "points": [{"at": "pv-share"}], "caption": "« Partager »"},
+        {"img": "shots/telephone/tel-photos-choisir.webp", "alt": "Envoyer la photo à… : la liste des conversations, Maëlle", "caption": "Choisir la conversation"},
+        {"img": "shots/telephone/tel-photos-envoyee.webp", "alt": "Le fil avec Maëlle : la photo partie, en bleu à droite", "caption": "Envoyée (image d'essai)"}]},
+      {"type": "text", "text": "Un message peut porter une photo, un texte (la légende) ou les deux. Il compte dans les 20 messages par minute et coûte 400 FE à chaque antenne du trajet (100 pour un texte)."}]},
+    {"type": "step", "title": "Quand on t'en envoie une", "actor": "autre", "actorLabel": "Celui qui reçoit", "blocks": [
+      {"type": "text", "text": "Il voit l'image dans la bulle, avec la légende, et « Photo » dans la liste des conversations. Sans rien faire, elle n'est pas dans sa galerie : « Enregistrer » l'y ajoute."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-photos-recue.webp", "alt": "Une photo reçue dans la bulle grise, la légende « Le phare, ce matin » et le bouton Enregistrer", "points": [{"at": "mt-save-2"}], "caption": "Reçue : « Enregistrer » (image d'essai)"},
+        {"img": "shots/telephone/tel-photos-enregistree.webp", "alt": "Bandeau Photo enregistrée, puis la mention Enregistrée sous la photo", "caption": "Enregistrée"}]},
+      {"type": "text", "text": "Enregistrer ne compte pas dans **son** quota de 60 : c'est toujours celui de l'auteur. Galerie pleine (200) : « Galerie pleine »."}]},
+    {"type": "step", "title": "Photo retirée par l'équipe", "blocks": [
+      {"type": "row", "blocks": [
+        {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-retiree.webp", "alt": "Dans le fil, la photo reçue est remplacée par un cadre gris « Photo retirée », la légende reste", "caption": "« Photo retirée »"}]},
+        {"type": "text", "text": "L'équipe peut retirer une photo. Chez les deux joueurs la bulle devient « Photo retirée » (« Photo retirée par l'équipe » dans la galerie) et « Enregistrer » disparaît. L'auteur est prévenu, sans nom."}]}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Galerie", "v": "200 photos", "item": "oneforallsurvival:phone"},
+      {"k": "Message avec photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"},
+      {"k": "Messages", "v": "20 par minute, photos comprises"}, {"k": "Légende", "v": "280 caractères"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Cette photo n'est plus disponible", "text": "La photo n'est plus dans la galerie de ce téléphone, ou l'équipe l'a retirée : rien n'est parti."},
+      {"msg": "Non distribué", "text": "Sans réseau (mode avion, carte, antenne), le message reste chez toi avec sa photo ; « Renvoyer » le livre une fois le réseau revenu, sans doublon.", "link": "#telephone/messages"},
+      {"msg": "Galerie pleine", "text": "« Enregistrer » refusé : supprime une photo de ta galerie (200 au plus)."},
+      {"msg": "Photo introuvable", "text": "La photo n'existe plus ou tu n'y as pas droit : seule une photo de ta galerie ou de tes fils s'ouvre."}]}
+   ],
+   "staff": [
+    "Partage : la photo doit être dans la galerie du téléphone porté ; une photo envoyée est déjà au serveur, elle ne compte dans le quota de personne d'autre. Elle vit tant qu'un fil ou une galerie la cite.",
+    "Réglages : `antennaPhotoMessageFe` (400 FE, quatre fois un message), `messagesPerMinute`, `galleryMax`. Retrait, quota et commandes : voir « Prendre une photo ».",
+    "Lecture sous contrôle de droit : une photo ne se lit que si elle est dans la galerie de ce téléphone ou citée par un fil de la carte ; tout refus répond « introuvable », le même pour une photo inconnue (rien ne dit si un identifiant existe).",
+    "Écho (lot T5) pourra réutiliser l'identifiant de photo ; il n'existe pas encore. Les images des messages sont des dégradés d'essai, envoyés par un correspondant simulé : le bout en bout à deux vrais joueurs n'a pas été essayé.",
+    "Repli sans MCEF : « Appareil photo », « Photos » (une photo à la fois : Précédente, Suivante, Supprimer puis Confirmer, Retour, flèches du clavier), « Partager », « [Photo] » dans un fil. Vu en vrai client, pas aux plus petites fenêtres."
+   ]},
+
+  {"id": "facetime", "title": "FaceTime", "group": "Les appels",
+   "lead": "Pendant un appel, allume ta caméra : l'autre voit ton personnage, dessiné par son jeu. Ce n'est pas une vidéo.",
+   "cover": "shots/telephone/couv-facetime.webp", "covers": ["facetime"],
+   "chips": [{"k": "Il faut", "v": "Un appel décroché"}, {"k": "Pas pour", "v": "Le 17 et le 15"}, {"k": "Antenne", "v": "24 FE/t au lieu de 9"}],
+   "blocks": [
+    {"type": "player", "title": "Pas à pas", "hint": "Touche une étape : le cercle montre où appuyer.", "steps": [
+      {"img": "shots/telephone/tel-facetime-contacts.webp", "alt": "Contacts : Maelle, l'icône caméra bleue à côté de l'icône i", "label": "Depuis les Contacts, l'icône caméra bleue appelle en FaceTime : ta caméra s'allume quand l'autre décroche", "points": [{"at": "contact-facetime-0"}]},
+      {"img": "shots/telephone/tel-facetime-sonnerie.webp", "alt": "Appel en train de sonner : Maelle, Appel…, les boutons Silence, Haut-parleur, Caméra", "label": "Ça sonne ; le bouton Caméra ne change rien tant que l'autre n'a pas décroché"},
+      {"img": "shots/telephone/tel-facetime-coupee.webp", "alt": "Cadre sombre : La caméra de Maelle est coupée, ta vignette en bas à droite ; Caméra en blanc", "label": "Ta caméra est allumée, pas la sienne : « La caméra de Maelle est coupée » et ta vignette", "points": [{"at": "call-camera"}]},
+      {"img": "shots/telephone/tel-facetime-autre.webp", "alt": "Le personnage de Maelle dans le cadre, ta vignette en bas à droite", "label": "Il allume la sienne : son personnage apparaît dans le cadre, tête et regard comme les siens"},
+      {"img": "shots/telephone/tel-facetime-tete.webp", "alt": "Le personnage de Maelle, la tête tournée de côté", "label": "Il tourne la tête : son personnage la tourne aussi, quelques fois par seconde"},
+      {"img": "shots/telephone/tel-facetime-parle.webp", "alt": "Le personnage dans un cadre à bord vert", "label": "Quand il parle, un anneau vert pulse autour du cadre et s'éteint une seconde après"},
+      {"img": "shots/telephone/tel-facetime-ma-camera-coupee.webp", "alt": "Le personnage de Maelle sans ta vignette ; Caméra grisé", "label": "Tu coupes ta caméra : plus de vignette, il ne te voit plus, tu le vois toujours", "points": [{"at": "call-camera"}]},
+      {"img": "shots/telephone/tel-facetime-fin.webp", "alt": "Écran Appel terminé", "label": "Raccrocher : le cadre disparaît"}]},
+    {"type": "text", "text": "Chacun allume ou coupe **sa** caméra, avec le bouton « Caméra » (blanc quand elle est allumée, grisé téléphone verrouillé). On ne voit l'autre que s'il a allumé la sienne."},
+    {"type": "text", "text": "Tu vois de l'autre sa tête et son buste, sa skin, ses mouvements de tête et l'anneau quand il parle. Jamais le monde autour de lui, ni sa position."},
+    {"type": "text", "text": "« Silence » et « Haut-parleur » marchent comme dans un appel normal ; la voix passe par Simple Voice Chat.", "link": "#telephone/appeler"},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Antenne, par appel", "v": "24 FE/t au lieu de 9", "item": "oneforallsurvival:antenna"},
+      {"k": "Batterie", "v": "4 FE/t au lieu de 2, aux deux bouts", "item": "oneforallsurvival:phone"},
+      {"k": "Pas de FaceTime", "v": "17 et 15"}, {"k": "Personnage", "v": "dessiné par le jeu de celui qui regarde"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "La caméra ne s'allume pas", "text": "L'appel sonne encore : il faut qu'il soit décroché. Le 17 et le 15 n'ont pas de FaceTime."},
+      {"msg": "Pas de FaceTime avec les urgences : composez le numéro normalement", "text": "Le 17 et le 15 n'ont pas de FaceTime : appelle normalement."},
+      {"msg": "La caméra de Maelle est coupée", "text": "Elle n'a pas allumé la sienne : tu ne vois que ta vignette."},
+      {"msg": "Caméra grisée", "text": "Le téléphone est verrouillé : déverrouille-le (code ou Face ID)."},
+      {"msg": "L'appel s'arrête", "text": "Les causes d'un appel normal : départ, mort, changement de dimension, plus de signal, batterie vide.", "link": "#telephone/appeler"}]}
+   ],
+   "staff": [
+    "L'énergie : un appel dont une des deux caméras est allumée compte pour 24 FE/t (`antennaFacetimeFe`) **à la place** de 9 sur chaque antenne du trajet ; la batterie des deux bouts passe à 4 FE/t (`facetimeDrainPerTick`, au lieu de 2). Revient à la normale dès que les deux caméras sont coupées ou l'appel fini.",
+    "Le serveur n'envoie à l'autre bout, appel décroché et caméra allumée seulement, que la pose de tête (10 par seconde, `facetimePosePeriod` 2 tics), l'état « parle » et, une fois, le profil de skin (nom et textures signées). Jamais la position ni le monde.",
+    "Le personnage est dessiné par le jeu du spectateur dans un cadre réservé par la page, à la cadence du jeu (pas de vidéo, pas d'image envoyée). Cela ne dépend donc pas des 30 images/s du navigateur.",
+    "Performance, mesurée le 02/12 sur le banc de développement (page MCEF, pack et Quick-Skin, sans Embeddium ni Oculus) : durée moyenne d'une image du jeu 1,0 ms sans caméra, 1,2 ms avec les deux caméras (+0,2 ms) sur deux passes, 1,4 ms sur la troisième (plus bruitée) ; tas du jeu stable sur trois passes.",
+    "Prouvé : GameTests à deux joueurs simulés, essai réel d'un client (correspondant simulé qui tourne la tête et « parle » par un micro simulé), bout en bout sur serveur dédié. Non prouvé : deux vrais joueurs, la vraie voix, la skin d'un vrai joueur (le personnage des images est la skin par défaut du correspondant simulé), Embeddium, Oculus, shaders. Aucune image n'est fabriquée pour cela.",
+    "Sans MCEF, l'écran de repli fait la même chose : le numéro tapé, puis « FaceTime » à côté d'« Appeler » ; le bouton « Caméra » et le cadre sont sous le nom (pas capturé pour ce chapitre).",
+    "Pas de FaceTime pour le 17 et le 15 ; si la sonnerie n'est pas décrochée, la caméra de l'appelant ne reste pas allumée. Protocole 15 : client et serveur se mettent à jour ensemble."
    ]},
 
   {"id": "telephone", "title": "Le téléphone", "group": "Le téléphone",
@@ -364,7 +495,7 @@
           {"item": "oneforallsurvival:phone", "label": "Mode avion", "text": "Plus de réseau : aucune barre, aucune demande de carte, appli « Antenne » grisée. « Mode avion » s'affiche en haut."},
           {"item": "oneforallsurvival:phone", "label": "Code, fond, batterie", "text": "Changer le code (propriétaire), verrouiller tout de suite, choisir aube, lagon, jungle ou nuit, lire la batterie et le propriétaire, effacer."},
           {"item": "oneforallsurvival:phone", "label": "Face ID", "text": "Le propriétaire ouvre son téléphone sans code, tête nue. Voir « Face ID »."}]}]},
-      {"type": "text", "text": "L'accueil montre « Téléphone », « Réglages » et, chez un fondateur, « Antenne ». L'abonnement s'affichera au lot T6."}]},
+      {"type": "text", "text": "L'accueil montre « Téléphone », « Messages », « Réglages », « Photos », « Appareil photo » et, chez un fondateur, « Antenne ». L'abonnement s'affichera au lot T6."}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Code", "v": "4 chiffres", "item": "oneforallsurvival:phone"},
       {"k": "Essais avant blocage", "v": "5"}, {"k": "Blocage", "v": "60 s à 1 h"},
@@ -374,7 +505,7 @@
       {"msg": "L'écran se ferme", "text": "Tu as changé d'objet en main, la batterie est vide, ou tu es mort."}]}
    ],
    "staff": [
-    "Cartes SIM et réseau : articles « Avoir une ligne » et « Poser une antenne ». Appels et urgences : « Passer un appel » et « Urgences ». Messages : « Envoyer un message ».",
+    "Cartes SIM et réseau : articles « Avoir une ligne » et « Poser une antenne ». Appels et urgences : « Passer un appel » et « Urgences ». Messages : « Envoyer un message ». Photos : « Prendre une photo » et « Photos et partage » ; caméra en appel : « FaceTime ».",
     "Interface HTML par MCEF 2.1.6, mod client seulement et facultatif ; le serveur n'en a pas besoin.",
     "Si MCEF est absent ou ne répond pas : écran de repli en interface classique, mêmes fonctions et mêmes réglages (carte SIM, mode avion, fond suivant, changement de code, Face ID, verrouiller, effacer), un seul avis par session.",
     "MCEF télécharge Chromium au premier lancement d'un client (environ 100 Mo, chiffre externe) et fait à chaque démarrage une petite requête de somme de contrôle ; aucune page extérieure ne se charge.",
@@ -452,6 +583,8 @@
           {"item": "oneforallsurvival:phone", "label": "Écran fermé, hors appel", "text": "Aucune dépense."},
           {"item": "oneforallsurvival:phone", "label": "Écran ouvert", "text": "2 FE par tic : 30 minutes d'écran pour une charge pleine."},
           {"item": "oneforallsurvival:phone", "label": "En appel", "text": "2 FE par tic aussi, sonnerie comprise, écran fermé ou non, sans double compte."},
+          {"item": "oneforallsurvival:phone", "label": "Appareil photo ouvert", "text": "Le viseur dépense comme l'écran allumé : 2 FE par tic, au plus 5 minutes (puis le téléphone se ferme)."},
+          {"item": "oneforallsurvival:phone", "label": "En FaceTime", "text": "4 FE par tic, le double d'un appel, écran ouvert ou fermé, dès qu'une des deux caméras est allumée."},
           {"item": "oneforallsurvival:phone", "label": "Batterie vide", "text": "L'écran se ferme avec un message et le téléphone ne s'ouvre plus : recharge-le."}]}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Capacité", "v": "72 000 FE", "item": "oneforallsurvival:phone"},
@@ -519,7 +652,8 @@
       {"k": "Tarif", "v": "0 à 1 000 cuivres par jour"}, {"k": "Plafond de départ", "v": "20 cuivres par jour"},
       {"k": "Demandes en attente", "v": "32 par opérateur"}, {"k": "Cartes actives ou suspendues", "v": "256 par opérateur"},
       {"k": "Mise à jour", "v": "toutes les 20 tics"}, {"k": "Appel relayé", "v": "+9 FE/t par antenne"},
-      {"k": "Message (à venir)", "v": "100 FE par antenne"}]},
+      {"k": "Message", "v": "100 FE par antenne (400 avec une photo)"},
+      {"k": "Appel en FaceTime", "v": "24 FE/t par antenne, au lieu de 9"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Pas de réseau.", "text": "L'icône « Antenne » est grisée : pas de carte active de ton opérateur dans ce téléphone, aucune barre, ou mode avion."},
       {"msg": "Injoignable · Antenne de Mairie hors tension", "text": "L'antenne de l'appelé est en panne ou sans courant.", "link": "#telephone/antenne"}]}
@@ -539,10 +673,6 @@
  "planned": [
   {"id": "abonnement", "num": 92, "name": "Abonnement", "lot": "Lot T6", "what": "Tarif par jour fixé par le fondateur, prélevé en pièces à minuit (inventaire, puis coffre-fort) et versé à la caisse de l'antenne principale, pour le fondateur. Refus : abonné et fondateur prévenus ; carte suspendue, rien sauf les urgences.",
    "staff": ["Vient après le lot E6 de l'économie.", "Jours manqués rattrapés au démarrage."]},
-  {"id": "facetime", "num": 94, "name": "FaceTime", "lot": "Lot T4", "what": "Appel avec le personnage de l'autre rendu en direct, pas une vidéo. On passe de l'appel vocal à FaceTime et inversement ; batterie vidée plus vite, +24 FE/t par antenne.",
-   "staff": ["Scénario de performance prévu : images par seconde, mémoire."]},
-  {"id": "photos", "num": 97, "name": "Appareil photo et Photos", "lot": "Lot T4", "what": "Photo ou selfie de la vue, sans interface, rangée dans le téléphone et partageable dans Messages ou Écho.",
-   "staff": ["Quota de photos par joueur, taille non précisée.", "L'équipe peut retirer une photo.", "Chaque envoi est noté avec son auteur."]},
   {"id": "echo", "num": 98, "name": "Écho", "lot": "Lot T5", "what": "Fil d'actualité public de l'île, façon Twitter, signé du joueur : publier demande du réseau ; photos, mentions et « j'aime ». Le compte vérifié « Mairie » publie les annonces du maire.",
    "staff": ["L'équipe peut retirer une publication.", "Elle peut suspendre un compte."]},
   {"id": "ombre", "num": 99, "name": "Ombre", "lot": "Lot T5", "what": "Chat anonyme et caché : un pseudo unique lié au téléphone, des canaux créés, ou rejoints en connaissant leur nom exact (aucune liste, les noms circulent en RP). Messages gardés 24 h réelles.",
