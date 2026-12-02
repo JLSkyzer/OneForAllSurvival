@@ -44,6 +44,19 @@ sans les messages. Le détail (sha1, ce qui change, ce qui est vérifié ou non)
 - [ ] 17 et 15 : le policier ou le médecin connecté sonne et reçoit la position.
 - [ ] Couper l'antenne de l'autre en plein appel : l'appel s'arrête avec un message ; rétablir et rappeler.
 
+## Photos et FaceTime (lot T4, à venir)
+
+Rien à essayer encore : le lot n'est que planifié
+([plan du 02/12](superpowers/plans/2026-12-02-lot-t4-photos-facetime.md)). Les essais précis seront écrits ici à la
+livraison. Il faudra alors tester :
+- l'appareil photo (viseur, photo et selfie sans interface), la galerie du téléphone et le quota de photos ;
+- le partage d'une photo dans Messages, entre deux vrais joueurs ;
+- le retrait d'une photo par l'équipe (`/phone photos …`) et le journal des envois ;
+- FaceTime entre deux vrais joueurs avec de vrais micros : le personnage de l'autre, sa skin, ses mouvements de tête,
+  la voix, la consommation des antennes et de la batterie ;
+- la fluidité du jeu pendant une minute de FaceTime, sur ton PC (fenêtre 2560 × 1440) ;
+- le repli sans MCEF (mêmes gestes en interface Minecraft).
+
 ## Export
 
 Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460),
