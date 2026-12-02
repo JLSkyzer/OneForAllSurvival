@@ -124,6 +124,9 @@ final class TelephoneBilan {
                     "messages-supprimer", "messages-supprimer-confirme", "messages-nouveau",
                     "messages-nouveau-numero", "messages-nouveau-ecrire", "messages-correspondant-sort",
                     "bilan-du-pont");
+            // Le banc à deux vrais clients : les mêmes étapes de bilan dans les deux rôles (page MCEF seulement).
+            case "duo" -> List.of("duo-op", "duo-pret", "duo-tel-glisser", "duo-configure", "duo-porteur", "duo-messages",
+                    "duo-photo", "duo-facetime", "bilan-du-pont", "duo-fin");
             case "messages-photo" -> webAttendu
                     ? List.of("mp-correspondant", "mp-lignes", "mp-donnees", "mp-deverrouillage", "mp-photos-appli",
                             "mp-vignette", "mp-partager", "mp-envoyer", "mp-recue", "mp-avant-enregistrer",

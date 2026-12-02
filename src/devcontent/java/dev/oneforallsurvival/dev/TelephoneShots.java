@@ -261,6 +261,7 @@ public final class TelephoneShots {
         imagesRendues++;
         FINS_IMAGES[(int) (imagesRendues % FINS_IMAGES.length)] = System.nanoTime();
         animerCorrespondant(Minecraft.getInstance());
+        animerDuo(Minecraft.getInstance());
         Minecraft mc = Minecraft.getInstance();
         if (secondes(DEBUT_NS) > GARDE_S) {
             echec("garde", "délai de garde dépassé à la phase " + phase);
@@ -362,6 +363,7 @@ public final class TelephoneShots {
                         case "photos", "photos-repli" -> composerPhotos(mc);
                         case "facetime", "facetime-repli" -> composerFaceTime(mc, false);
                         case "facetime-perf" -> composerFaceTime(mc, true);
+                        case "duo" -> composerDuo(mc);
                         default -> composer(mc);
                     }
                     passer(Phase.ETAPES);
@@ -5264,6 +5266,514 @@ public final class TelephoneShots {
         });
     }
 
+    // --- Deux vrais clients (02/12/2026) --------------------------------------------------------------------------------
+
+    /** Rôle de ce client dans le mode {@code duo} : {@code a} lance les gestes, {@code b} répond. */
+    private static final String ROLE = System.getProperty("oneforallsurvival.telephoneShots.role", "a").trim();
+    /** Le nom de l'autre vrai client (mode {@code duo}). */
+    private static final String AUTRE = System.getProperty("oneforallsurvival.telephoneShots.autre", "").trim();
+    private static final boolean DUO = ACTIF && "duo".equals(MODE);
+    private static final boolean DUO_A = "a".equals(ROLE);
+    private static final String DUO_MSG_1 = "Salut Maëlle, tu es où ?";
+    private static final String DUO_MSG_2 = "Je t'attends au ponton.";
+    private static final String DUO_MSG_3 = "J'arrive, à tout de suite !";
+    /** Drapeaux de rendez-vous lus au serveur (console RCON), relus au plus toutes les 300 ms. */
+    private static volatile Set<String> drapeauxLus = Set.of();
+    private static long drapeauxLusNs;
+    private static boolean echecPublie;
+    /** Barre d'action et son reçus (mode {@code duo}) : relevés par les écouteurs, comptés depuis la dernière remise à zéro. */
+    private static final List<String> BARRES_RECUES = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static final List<String> SONS_RECUS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private static volatile boolean teteDuo;
+    private static float teteBase;
+    private static long teteDebutNs;
+    @Nullable private static String saveDuo;
+    private static int photosAvantDuo;
+
+    @SubscribeEvent
+    public static void onChatDuo(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+        if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && s.isOverlay()) {
+            Component c = event.getMessage();
+            String cle = c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
+            BARRES_RECUES.add(cle + "|" + c.getString());
+            journal("barre d'action reçue : clé " + cle + ", texte « " + c.getString() + " »");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSonDuo(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        var son = event.getOriginalSound();
+        if (DUO && son != null && son.getLocation().getPath().startsWith("block.note_block.chime")) {
+            // getPitch() lit le son résolu, absent à ce moment (leçon du 2026-11-12) : le champ de l'instance.
+            String releve = son.getLocation() + "|hauteur " + E2eExploration.hauteurDe(son) + "|source " + son.getSource();
+            SONS_RECUS.add(releve);
+            journal("son joué par le client : " + releve);
+        }
+    }
+
+    /** Les drapeaux posés au serveur par l'un ou l'autre client ; relus au plus toutes les 300 ms. */
+    private static boolean drapeau(String cle) {
+        if (System.nanoTime() - drapeauxLusNs > 300_000_000L) {
+            drapeauxLusNs = System.nanoTime();
+            try {
+                drapeauxLus = rconLu("e2etel duo drapeaux").keySet();
+            } catch (IllegalStateException e) {
+                journal("drapeaux illisibles : " + e.getMessage());
+            }
+        }
+        return drapeauxLus.contains(cle);
+    }
+
+    private static void poser(String cle) {
+        E2eReseau.rcon("e2etel duo poser " + cle);
+        drapeauxLusNs = 0;
+    }
+
+    private static String autreRole() {
+        return DUO_A ? "b" : "a";
+    }
+
+    /** Attend le drapeau de l'autre ; un échec publié par l'autre arrête l'attente (et la compte en échec ici). */
+    private static void attendreDrapeau(String nom, String cle, double delai) {
+        pas(nom, () -> {}, () -> {
+            if (drapeau(cle)) {
+                return true;
+            }
+            if (drapeau(autreRole() + "_echec")) {
+                echec(nom, "l'autre client a échoué avant de poser « " + cle + " »");
+                return true;
+            }
+            return false;
+        }, delai, null);
+    }
+
+    @Nullable
+    private static net.minecraft.world.entity.player.Player lAutre(Minecraft mc) {
+        if (mc.level == null) {
+            return null;
+        }
+        for (net.minecraft.world.entity.player.Player p : mc.level.players()) {
+            if (p != mc.player && AUTRE.equals(p.getGameProfile().getName())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Tourne le joueur vers l'autre (lacet seulement, regard à l'horizontale un peu baissé). */
+    private static void regarderLAutre(Minecraft mc) {
+        var o = lAutre(mc);
+        if (o == null) {
+            return;
+        }
+        double dx = o.getX() - mc.player.getX();
+        double dz = o.getZ() - mc.player.getZ();
+        float lacet = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0);
+        mc.player.setYRot(lacet);
+        mc.player.setYHeadRot(lacet);
+        mc.player.setXRot(5f);
+    }
+
+    /** Chaque image du client b pendant le FaceTime : sa vraie tête tourne (lacet ±40°, tangage ±12°), envoyée au serveur. */
+    private static void animerDuo(Minecraft mc) {
+        if (!teteDuo || mc.player == null) {
+            return;
+        }
+        double t = (System.nanoTime() - teteDebutNs) / 1e9;
+        float lacet = teteBase + (float) (40.0 * Math.sin(2 * Math.PI * t / 4.0));
+        mc.player.setYRot(lacet);
+        mc.player.setYHeadRot(lacet);
+        mc.player.setXRot((float) (12.0 * Math.sin(2 * Math.PI * t / 3.0)));
+    }
+
+    /** La skin du personnage dessiné dans le cadre, et celle que ce client donne à l'autre dans le monde. */
+    private static String skinsDuo(Minecraft mc) {
+        var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(AUTRE);
+        String monde = info == null ? "absent de la liste des joueurs" : info.getSkinLocation() + " (modèle " + info.getModelName() + ")";
+        String dessinee = "aucun personnage";
+        try {
+            Field f = dev.oneforallsurvival.phone.client.facetime.FaceTimeRenderer.class.getDeclaredField("actor");
+            f.setAccessible(true);
+            if (f.get(null) instanceof net.minecraft.client.player.AbstractClientPlayer a) {
+                dessinee = a.getSkinTextureLocation() + " (modèle " + a.getModelName() + ")";
+            }
+        } catch (ReflectiveOperationException e) {
+            dessinee = "illisible : " + e;
+        }
+        var v = dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view();
+        return "nom reçu « " + v.name() + " », propriétés de texture reçues " + v.textures().size() + ", skin dans le monde "
+                + monde + ", skin dessinée dans le cadre " + dessinee + ", identiques "
+                + (info != null && dessinee.startsWith(info.getSkinLocation().toString()));
+    }
+
+    /** Une réponse de la page à {@code objet}, ou {@code null} ; redemandée tant que {@code bon} la refuse. */
+    @Nullable
+    private static JsonObject pageDit(Minecraft mc, String objet, java.util.function.Predicate<JsonObject> bon) {
+        JsonObject r = demander(mc, objet);
+        if (r == null) {
+            return null;
+        }
+        boolean ok;
+        try {
+            ok = bon.test(r);
+        } catch (RuntimeException e) {
+            // Relevé resté d'un pas précédent (autres clés) : on redemande au lieu de planter.
+            ok = false;
+        }
+        if (!ok) {
+            releveDemande = false;
+            return null;
+        }
+        return r;
+    }
+
+    private static void ouvrirEtDeverrouiller(Minecraft mc, String pre, String cibleAccueil, @Nullable String image) {
+        ouvrir(mc, pre + "-ouverture", Lock.LOCKED, null);
+        pas(pre + "-deverrouillage", () -> stable(mc, "key-0"), () -> taper(mc, CODE),
+                () -> etat(Lock.UNLOCKED) && cible(mc, cibleAccueil) && attendu(0.9), 15, image);
+    }
+
+    private static void entreeMessage(Minecraft mc, String nom, String texte, int sortants, @Nullable String image) {
+        clic(mc, nom + "-champ", "mt-input", () -> attendu(0.4), 10, null);
+        pas(nom + "-saisie", () -> ecrire(mc, texte), () -> attendu(0.6), 5, null);
+        pas(nom + "-entree", () -> {
+            releveDemande = false;
+            toucheReelle(mc, GLFW.GLFW_KEY_ENTER, (char) 0);
+        }, () -> pageDit(mc, "{n:document.querySelectorAll('.bubble.out').length}",
+                r -> r.get("n").getAsInt() == sortants) != null && attendu(1.0), 15, image);
+    }
+
+    /**
+     * Mode {@code duo} : deux vrais clients sur un serveur dédié, sans le pack. {@code a} (Robin) fonde Mairie, pose son
+     * antenne (tenue pleine par la console), remet une carte à chacun ; chacun configure son téléphone et glisse sa carte
+     * par de vrais clics. Puis : chacun voit l'autre tenir son téléphone (pile reçue sans identifiant ni carte) ; a écrit à b
+     * écran fermé (barre d'action « Message de … », son, pastille), puis écran ouvert (bandeau de la page), b répond ; a
+     * prend une photo et la partage, b la voit et l'enregistre ; FaceTime de a vers b, décroché par b, caméras allumées et
+     * coupées de chaque côté, la vraie tête de b qui tourne, l'anneau « parle » sur une trame de micro simulée ; raccroché.
+     * Les deux clients se suivent par des drapeaux posés au serveur ({@code e2etel duo}).
+     */
+    private static void composerDuo(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec("duo", "le mode duo se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String r = ROLE;
+        pas("duo-op", () -> {
+            E2eReseau.rcon("op " + moi);
+            journal("duo : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + ", page " + web);
+        }, () -> attendu(1.5), 10, null);
+        decor(mc, 100);
+        pas("duo-pret", () -> poser(r + "_pret"), () -> true, 5, null);
+
+        // 1. La scène et le réseau (a), sans le pack : une antenne tenue pleine par la console.
+        if (DUO_A) {
+            attendreDrapeau("duo-attente-b", "b_pret", 300);
+            pas("duo-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                origine = new BlockPos(o.getX(), 150, o.getZ());
+                BlockPos p = origine;
+                BlockPos ant = antenneDuo();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("fill " + (p.getX() - 6) + " 149 " + (p.getZ() - 6) + " " + (p.getX() + 8) + " 149 "
+                                + (p.getZ() + 6) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("tp " + moi + " " + (p.getX() + 0.5) + " 150 " + (p.getZ() + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + AUTRE + " " + (p.getX() + 3.5) + " 150 " + (p.getZ() + 0.5) + " 90 5"),
+                        E2eReseau.rcon("e2etel fonder " + moi + " " + xyz(ant) + " " + MAIRIE),
+                        E2eReseau.rcon("e2etel duo alimenter " + xyz(ant)),
+                        E2eReseau.rcon("e2etel remettre " + MAIRIE + " " + moi),
+                        E2eReseau.rcon("e2etel remettre " + MAIRIE + " " + AUTRE));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0) && "1".equals(rconLu("e2etel operateur " + MAIRIE).get("enService")), 30, null);
+            pas("duo-reseau", () -> poser("a_reseau"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("duo-attente-reseau", "a_reseau", 300);
+        }
+        configurer(mc, "duo-tel", 0, MAIRIE);
+        pas("duo-configure", () -> poser(r + "_configure"), () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("duo-attente-b-configure", "b_configure", 180);
+            pas("duo-contacts", () -> noteServeur = E2eReseau.rcon("e2etel duo contact " + moi + " " + AUTRE + " " + AUTRE)
+                    + " | " + E2eReseau.rcon("e2etel duo contact " + AUTRE + " " + moi + " " + moi), () -> {
+                        journal("contacts : " + noteServeur);
+                        if (!noteServeur.matches("(?s).*resultat=SAVED.*resultat=SAVED.*")) {
+                            echec("duo-contacts", "carnets : " + noteServeur);
+                        }
+                        return true;
+                    }, 5, null);
+            pas("duo-contacts-poses", () -> poser("a_contacts"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("duo-attente-contacts", "a_contacts", 180);
+        }
+
+        // 2. Le porteur d'un téléphone vu par l'autre vrai client (reste du lot T2).
+        pas("duo-porteur", () -> regarderLAutre(mc), () -> {
+            var o = lAutre(mc);
+            if (o == null || !attendu(2.0)) {
+                return false;
+            }
+            ItemStack vue = o.getMainHandItem();
+            ItemStack mien = mc.player.getMainHandItem();
+            boolean tel = vue.is(PhoneRegistry.PHONE.get());
+            boolean sansId = vue.getTag() == null || !vue.getTag().contains(PhoneItem.TAG_ID);
+            boolean sansCarte = vue.getTag() == null || !vue.getTag().contains(PhoneItem.TAG_SIM);
+            boolean mienComplet = mien.getTag() != null && mien.getTag().contains(PhoneItem.TAG_ID)
+                    && mien.getTag().contains(PhoneItem.TAG_SIM);
+            journal("porteur : " + AUTRE + " à " + String.format(Locale.ROOT, "%.1f", o.distanceTo(mc.player))
+                    + " blocs tient " + net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(vue.getItem()) + ", étiquettes reçues "
+                    + (vue.getTag() == null ? "aucune" : vue.getTag().getAllKeys()) + " ; mon téléphone porte "
+                    + (mien.getTag() == null ? "aucune" : mien.getTag().getAllKeys()));
+            if (!tel || !sansId || !sansCarte || !mienComplet) {
+                echec("duo-porteur", "téléphone " + tel + ", sans identifiant " + sansId + ", sans carte " + sansCarte
+                        + ", le mien complet " + mienComplet);
+            }
+            return true;
+        }, 20, "d01-" + r + "-voit-" + AUTRE.toLowerCase(Locale.ROOT) + "-tenir-son-telephone");
+        pas("duo-porteur-pose", () -> poser(r + "_porteur"), () -> true, 5, null);
+        attendreDrapeau("duo-attente-porteur", autreRole() + "_porteur", 60);
+
+        // 3. Messages : écran fermé chez b (barre d'action, son, pastille), puis ouvert (bandeau), puis une réponse.
+        if (DUO_A) {
+            attendreDrapeau("duo-attente-ecoute", "b_ecoute", 60);
+            ouvrirEtDeverrouiller(mc, "duo-a-msg", "app-messages", null);
+            clic(mc, "duo-a-messages", "app-messages", () -> stable(mc, "msg-add") && attendu(0.8), 10, null);
+            clic(mc, "duo-a-nouveau", "msg-add", () -> stable(mc, "nform-contact-0") && attendu(0.8), 10, "d02-a-nouveau-message");
+            clic(mc, "duo-a-contact", "nform-contact-0", () -> stable(mc, "mt-input") && attendu(0.8), 10, null);
+            entreeMessage(mc, "duo-a-msg1", DUO_MSG_1, 1, "d03-a-message-envoye");
+            pas("duo-a-msg1-pose", () -> poser("a_msg1"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-accueil-b", "b_accueil", 120);
+            entreeMessage(mc, "duo-a-msg2", DUO_MSG_2, 2, null);
+            pas("duo-a-msg2-pose", () -> poser("a_msg2"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-reponse", "b_reponse", 120);
+            pas("duo-messages", () -> releveDemande = false, () -> pageDit(mc, "{n:document.querySelectorAll('.bubble.in')"
+                    + ".length,t:((document.querySelector('.bubble.in:last-of-type')||{}).textContent||'')}",
+                    x -> x.get("n").getAsInt() == 1) != null && attendu(1.0), 20, "d04-a-reponse-de-maelle");
+        } else {
+            pas("duo-b-ecoute", () -> {
+                BARRES_RECUES.clear();
+                SONS_RECUS.clear();
+                poser("b_ecoute");
+            }, () -> mc.screen == null, 5, null);
+            pas("duo-b-barre-et-son", () -> {}, () -> {
+                int nonLus = PhoneClient.lastMessages().map(l -> dev.oneforallsurvival.phone.client.PhoneMessageJson
+                        .unread(l)).orElse(0);
+                return !BARRES_RECUES.isEmpty() && !SONS_RECUS.isEmpty() && nonLus == 1;
+            }, 120, "d05-b-barre-d-action-message-de-robin");
+            pas("duo-b-barre-relevee", () -> {}, () -> {
+                String barre = BARRES_RECUES.get(0);
+                journal("écran fermé : barre " + BARRES_RECUES + ", sons " + SONS_RECUS + ", barre affichée « "
+                        + messageEnBarre(mc) + " »");
+                if (!barre.startsWith(dev.oneforallsurvival.phone.message.MessageUpdates.INCOMING + "|")
+                        || !barre.endsWith("|Message de " + AUTRE) || SONS_RECUS.size() != 1
+                        || !SONS_RECUS.get(0).startsWith("minecraft:block.note_block.chime|hauteur 1.3")) {
+                    echec("duo-b-barre-relevee", "barre " + BARRES_RECUES + ", sons " + SONS_RECUS);
+                }
+                return true;
+            }, 3, null);
+            ouvrirEtDeverrouiller(mc, "duo-b-msg", "app-messages", null);
+            pas("duo-b-pastille", () -> releveDemande = false, () -> pageDit(mc, "{p:" + texteDe("msg-badge") + "}",
+                    x -> "1".equals(x.get("p").getAsString())) != null && attendu(0.8), 15, "d06-b-pastille-1");
+            pas("duo-b-accueil", () -> {
+                BARRES_RECUES.clear();
+                SONS_RECUS.clear();
+                releveDemande = false;
+                poser("b_accueil");
+            }, () -> {
+                JsonObject t = pageDit(mc, "{s:document.getElementById('toast').classList.contains('show'),t:"
+                        + texteDe("toast-text") + "}", x -> x.get("s").getAsBoolean());
+                return t != null && journalVrai("bandeau de la page : « " + t.get("t").getAsString() + " »");
+            }, 120, "d07-b-bandeau-message-de-robin");
+            pas("duo-b-bandeau-releve", () -> releveDemande = false, () -> {
+                JsonObject x = pageDit(mc, "{t:" + texteDe("toast-text") + ",p:" + texteDe("msg-badge") + "}", y -> true);
+                if (x == null || !attendu(1.0)) {
+                    return false;
+                }
+                journal("écran ouvert : bandeau « " + x.get("t").getAsString() + " », pastille « " + x.get("p").getAsString()
+                        + " », barres " + BARRES_RECUES + ", sons " + SONS_RECUS);
+                if (!("Message de " + AUTRE).equals(x.get("t").getAsString()) || !"2".equals(x.get("p").getAsString())
+                        || !BARRES_RECUES.isEmpty() || !SONS_RECUS.isEmpty()) {
+                    echec("duo-b-bandeau-releve", "bandeau, pastille ou barre/son inattendus : " + x + " " + BARRES_RECUES
+                            + " " + SONS_RECUS);
+                }
+                return true;
+            }, 10, null);
+            clic(mc, "duo-b-messages", "app-messages", () -> stable(mc, "msg-chat-0") && attendu(0.8), 10, null);
+            clic(mc, "duo-b-fil", "msg-chat-0", () -> stable(mc, "mt-input") && pageDit(mc,
+                    "{n:document.querySelectorAll('.bubble.in').length}", x -> x.get("n").getAsInt() == 2) != null
+                    && attendu(1.0), 15, "d08-b-fil-deux-messages");
+            entreeMessage(mc, "duo-b-reponse", DUO_MSG_3, 1, null);
+            pas("duo-messages", () -> poser("b_reponse"), () -> true, 5, null);
+        }
+
+        // 4. Photo : a la prend (vrai déclencheur), la partage ; b la voit et l'enregistre.
+        if (DUO_A) {
+            echap(mc, "duo-a-echap-fil");
+            pas("duo-a-face", () -> regarderLAutre(mc), () -> attendu(1.0), 5, null);
+            ouvrirEtDeverrouiller(mc, "duo-a-photo", "app-camera", null);
+            pas("duo-a-appareil", () -> stable(mc, "app-camera"), () -> cliquer(mc, "app-camera"),
+                    () -> mc.screen == null && CameraClient.active() && attendu(1.5), 10, null);
+            pas("duo-a-prise", () -> {
+                photosAvantDuo = CameraClient.shots();
+                clicDeLiaison(mc.options.keyAttack);
+            }, () -> CameraClient.shots() == photosAvantDuo + 1 && PhotoClient.lastOutcome() != null
+                    && !CameraClient.busy() && attendu(1.4), 15, "d09-a-photo-prise");
+            pas("duo-a-prise-relevee", () -> journal("prise : issue " + PhotoClient.lastOutcome() + ", "
+                    + AUTRE + " toujours là " + (lAutre(mc) != null)), () -> true, 2, null);
+            pas("duo-a-retour", () -> mc.pauseGame(false), () -> !CameraClient.active() && mc.screen instanceof PhoneWebScreen
+                    && attendu(1.5), 10, null);
+            pas("duo-a-photos", () -> stable(mc, "app-photos"), () -> {
+                releveDemande = false;
+                cliquer(mc, "app-photos");
+            }, () -> pageDit(mc, "{n:document.querySelectorAll('.ph-cell img[src]').length}", x -> x.get("n").getAsInt() == 1)
+                    != null && stable(mc, "ph-cell-0") && attendu(1.0), 15, null);
+            clic(mc, "duo-a-vignette", "ph-cell-0", () -> stable(mc, "pv-share") && attendu(1.0), 10, null);
+            clic(mc, "duo-a-partager", "pv-share", () -> stable(mc, "msg-chat-0") && attendu(1.0), 12, "d10-a-envoyer-la-photo-a");
+            pas("duo-a-envoyer", () -> stable(mc, "msg-chat-0"), () -> {
+                releveDemande = false;
+                cliquer(mc, "msg-chat-0");
+            }, () -> pageDit(mc, "{n:Array.prototype.filter.call(document.querySelectorAll('.bubble.photo.out img'),"
+                    + "function(i){return i.naturalWidth>0;}).length}", x -> x.get("n").getAsInt() == 1) != null
+                    && attendu(1.5), 20, "d11-a-photo-envoyee");
+            pas("duo-a-photo-pose", () -> poser("a_photo"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-photo-b", "b_photo", 120);
+            pas("duo-photo", () -> {}, () -> true, 1, null);
+        } else {
+            attendreDrapeau("duo-attente-photo", "a_photo", 180);
+            pas("duo-b-photo-recue", () -> releveDemande = false, () -> {
+                JsonObject x = pageDit(mc, "{n:Array.prototype.filter.call(document.querySelectorAll('.bubble.photo.in img'),"
+                        + "function(i){return i.naturalWidth>0;}).length,w:((document.querySelector('.bubble.photo.in img')"
+                        + "||{}).naturalWidth||0),h:((document.querySelector('.bubble.photo.in img')||{}).naturalHeight||0),"
+                        + "save:((document.querySelector('.mt-save')||{}).id||'')}",
+                        y -> y.get("n").getAsInt() == 1 && !y.get("save").getAsString().isEmpty());
+                if (x == null) {
+                    return false;
+                }
+                saveDuo = x.get("save").getAsString();
+                journal("photo reçue dans le fil : " + x.get("w") + " x " + x.get("h") + " px, bouton « " + saveDuo + " »");
+                return stable(mc, saveDuo) && attendu(1.0);
+            }, 30, "d12-b-photo-recue");
+            pas("duo-b-enregistrer", () -> saveDuo != null && stable(mc, saveDuo), () -> {
+                releveDemande = false;
+                cliquer(mc, saveDuo);
+            }, () -> pageDit(mc, "{n:document.querySelectorAll('.mt-saved').length}", x -> x.get("n").getAsInt() == 1) != null
+                    && "1".equals(rconLu("e2etel duo galerie " + moi).get("n")) && attendu(1.0), 15, "d13-b-photo-enregistree");
+            pas("duo-photo", () -> poser("b_photo"), () -> true, 5, null);
+        }
+
+        // 5. FaceTime de a vers b : décroché, caméras des deux côtés, vraie tête de b, anneau « parle », coupures.
+        if (DUO_A) {
+            attendreDrapeau("duo-attente-b-pret-ft", "b_pret_ft", 120);
+            echap(mc, "duo-a-echap-photo");
+            ouvrirEtDeverrouiller(mc, "duo-a-ft", "app-phone", null);
+            clic(mc, "duo-a-telephone", "app-phone", () -> stable(mc, "tel-tab-contacts") && attendu(0.8), 10, null);
+            clic(mc, "duo-a-contacts", "tel-tab-contacts", () -> stable(mc, "contact-facetime-0") && attendu(0.8), 10, null);
+            pas("duo-a-facetime", () -> stable(mc, "contact-facetime-0"), () -> cliquer(mc, "contact-facetime-0"),
+                    () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.OUTGOING) && stable(mc, "call-hangup")
+                            && attendu(0.8), 15, "d14-a-facetime-sortant");
+            pas("duo-a-appel-pose", () -> poser("a_appel"), () -> true, 5, null);
+            pas("duo-a-decroche", () -> {}, () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.ACTIVE)
+                    && cameraMoi() && !cameraLui() && attendu(1.5), 60, "d15-a-camera-de-maelle-coupee");
+            attendreDrapeau("duo-attente-camera-b", "b_cam", 60);
+            pas("duo-a-voit-b", () -> {}, () -> cameraLui() && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient
+                    .view().profiled() && attendu(2.0), 20, "d16-a-voit-maelle");
+            pas("duo-a-skin", () -> journal("skin vue par a : " + skinsDuo(mc)), () -> true, 2, null);
+            pas("duo-a-tete", () -> {
+                lacetMin = 0f;
+                lacetMax = 0f;
+            }, () -> {
+                releverLacet();
+                return lacetMax > 25f && attendu(0.2);
+            }, 15, "d17-a-tete-de-maelle-tournee");
+            pas("duo-a-tete-releve", () -> {}, () -> {
+                releverLacet();
+                if (!attendu(5.0)) {
+                    return false;
+                }
+                journal(String.format(Locale.ROOT, "tête de %s vue par a : lacet de %.1f à %.1f degrés", AUTRE, lacetMin, lacetMax));
+                if (lacetMax - lacetMin < 50f) {
+                    echec("duo-a-tete-releve", "la tête n'a pas tourné : " + lacetMin + " à " + lacetMax);
+                }
+                return true;
+            }, 10, "d18-a-tete-de-l-autre-cote");
+            pas("duo-a-tete-pose", () -> poser("a_tete"), () -> true, 5, null);
+            pas("duo-a-parle", () -> {}, () -> dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view()
+                    .sample(net.minecraft.Util.getMillis()).talking() && attendu(0.3), 30, "d19-a-anneau-maelle-parle");
+            pas("duo-a-silence", () -> {}, () -> !dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view()
+                    .sample(net.minecraft.Util.getMillis()).talking() && attendu(0.4), 15, "d20-a-silence");
+            clic(mc, "duo-a-camera-coupee", "call-camera", () -> !cameraMoi() && attendu(0.8), 10, "d21-a-ma-camera-coupee");
+            pas("duo-a-camera-coupee-pose", () -> poser("a_cam_off"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-b-vu-off", "b_vu_off", 60);
+            clic(mc, "duo-a-camera-rallumee", "call-camera", () -> cameraMoi() && attendu(0.8), 10, null);
+            pas("duo-a-camera-rallumee-pose", () -> poser("a_cam_on"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-b-cam-off", "b_cam_off", 60);
+            pas("duo-a-voit-b-coupee", () -> {}, () -> !cameraLui() && attendu(1.0), 15, "d22-a-camera-de-maelle-coupee");
+            pas("duo-a-vu-off-pose", () -> poser("a_vu_off"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-b-cam-on", "b_cam_on", 60);
+            pas("duo-a-voit-b-rallumee", () -> {}, () -> cameraLui() && attendu(1.5), 15, "d23-a-camera-de-maelle-rallumee");
+            clic(mc, "duo-a-raccrocher", "call-hangup", () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.NONE)
+                    && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view().callId() == 0 && attendu(1.0), 10,
+                    "d24-a-apres-l-appel");
+            pas("duo-a-raccroche-pose", () -> poser("a_raccroche"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-b-fin-ft", "b_fin_ft", 60);
+            pas("duo-facetime", () -> {}, () -> true, 1, null);
+        } else {
+            echap(mc, "duo-b-echap-photo");
+            pas("duo-b-face", () -> regarderLAutre(mc), () -> attendu(1.0), 5, null);
+            ouvrirEtDeverrouiller(mc, "duo-b-ft", "app-phone", null);
+            pas("duo-b-pret-ft", () -> poser("b_pret_ft"), () -> true, 5, null);
+            pas("duo-b-entrant", () -> {}, () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.INCOMING)
+                    && stable(mc, "call-answer") && attendu(0.8), 120, "d25-b-facetime-entrant");
+            clic(mc, "duo-b-repondre", "call-answer", () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.ACTIVE)
+                    && cameraLui() && !cameraMoi() && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view().profiled()
+                    && attendu(2.0), 15, "d26-b-voit-robin");
+            pas("duo-b-skin", () -> journal("skin vue par b : " + skinsDuo(mc)), () -> true, 2, null);
+            clic(mc, "duo-b-camera", "call-camera", () -> cameraMoi() && attendu(0.8), 10, null);
+            pas("duo-b-tete", () -> {
+                teteBase = mc.player.getYRot();
+                teteDebutNs = System.nanoTime();
+                teteDuo = true;
+                poser("b_cam");
+            }, () -> true, 5, null);
+            attendreDrapeau("duo-attente-tete-vue", "a_tete", 60);
+            pas("duo-b-parle", () -> {
+                teteDuo = false;
+                mc.player.setYRot(teteBase);
+                mc.player.setYHeadRot(teteBase);
+                mc.player.setXRot(5f);
+                journal("parole simulée : " + E2eReseau.rcon("e2etel duo parler " + moi + " 4000"));
+            }, () -> true, 5, null);
+            attendreDrapeau("duo-attente-a-cam-off", "a_cam_off", 60);
+            pas("duo-b-voit-a-coupee", () -> {}, () -> !cameraLui() && attendu(1.0), 15, "d27-b-camera-de-robin-coupee");
+            pas("duo-b-vu-off-pose", () -> poser("b_vu_off"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-a-cam-on", "a_cam_on", 60);
+            pas("duo-b-voit-a-rallumee", () -> {}, () -> cameraLui() && attendu(1.5), 15, "d28-b-camera-de-robin-rallumee");
+            clic(mc, "duo-b-camera-coupee", "call-camera", () -> !cameraMoi() && attendu(0.8), 10, "d29-b-ma-camera-coupee");
+            pas("duo-b-camera-coupee-pose", () -> poser("b_cam_off"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-a-vu-off", "a_vu_off", 60);
+            clic(mc, "duo-b-camera-rallumee", "call-camera", () -> cameraMoi() && attendu(0.8), 10, null);
+            pas("duo-b-camera-rallumee-pose", () -> poser("b_cam_on"), () -> true, 5, null);
+            attendreDrapeau("duo-attente-raccroche", "a_raccroche", 60);
+            pas("duo-facetime", () -> {}, () -> phase(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.Phase.NONE)
+                    && dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.view().callId() == 0 && attendu(1.0), 15,
+                    "d30-b-apres-l-appel");
+            pas("duo-b-fin-ft-pose", () -> poser("b_fin_ft"), () -> true, 5, null);
+        }
+        echap(mc, "duo-echap-fin");
+        bilanDuPont();
+        pas("duo-fin", () -> poser(r + "_fin"), () -> true, 5, null);
+    }
+
+    /** L'antenne du banc à deux clients : sur la dalle, à deux blocs au nord des joueurs. */
+    private static BlockPos antenneDuo() {
+        return origine.offset(2, 0, -3);
+    }
+
+    private static boolean journalVrai(String texte) {
+        journal(texte);
+        return true;
+    }
+
     // --- Pas -------------------------------------------------------------------------------------------------------
 
     private static void pas(String nom, Runnable action, BooleanSupplier fini, double delai, String image) {
@@ -5428,6 +5938,15 @@ public final class TelephoneShots {
     private static void echec(String nom, String detail) {
         ECHECS.add(nom + " : " + detail);
         LOG.error("[telephone] FAIL {} : {}", nom, detail);
+        if (DUO && !echecPublie && phase != Phase.FIN) {
+            // L'autre client cesse de m'attendre (attendreDrapeau) : un échec ici ne le laisse pas finir sur ses délais.
+            echecPublie = true;
+            try {
+                poser(ROLE + "_echec");
+            } catch (IllegalStateException e) {
+                LOG.error("[telephone] échec non publié à l'autre client : {}", e.getMessage());
+            }
+        }
     }
 
     private static void passer(Phase suivante) {

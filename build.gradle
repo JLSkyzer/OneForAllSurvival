@@ -105,6 +105,11 @@ minecraft {
             // développement seulement, absent du jar livré.
             args '--mixin.config', 'oneforallsurvival.devcontent.mixins.json'
 
+            // `-PjvmXmx=2G` : plafond du tas du jeu lancé (banc à deux vrais clients : serveur et deux clients sur ce PC).
+            if (project.hasProperty('jvmXmx')) {
+                jvmArg "-Xmx${project.jvmXmx}"
+            }
+
             mods {
                 "${mod_id}" {
                     source sourceSets.main
@@ -210,6 +215,19 @@ minecraft {
             if (project.hasProperty('telephoneShotsServer')) {
                 property 'oneforallsurvival.telephoneShots.server', project.telephoneShotsServer
             }
+            // `-PtelephoneShotsMode=duo -PtelephoneShotsRole=a|b -PtelephoneShotsAutre=<nom>` : le banc à deux vrais clients
+            // sur serveur dédié (docs/verifications/deux-clients.md) ; a lance les gestes, b répond.
+            if (project.hasProperty('telephoneShotsRole')) {
+                property 'oneforallsurvival.telephoneShots.role', project.telephoneShotsRole
+            }
+            // `-PfenetrePosition=x,y` : position fixe de la fenêtre dans la zone de travail du second écran (deux clients
+            // côte à côte).
+            if (project.hasProperty('fenetrePosition')) {
+                property 'oneforallsurvival.fenetre.position', project.fenetrePosition
+            }
+            if (project.hasProperty('telephoneShotsAutre')) {
+                property 'oneforallsurvival.telephoneShots.autre', project.telephoneShotsAutre
+            }
             if (project.hasProperty('telephoneShotsSansPlafond')) {
                 property 'oneforallsurvival.telephoneShots.sansPlafond', 'true'
             }
@@ -265,7 +283,8 @@ minecraft {
         client2 {
             parent minecraft.runs.client
             workingDirectory project.file('run-client2')
-            args '--username', 'Dev2'
+            // `-Pclient2Nom=<nom>` : un autre nom que Dev2 (banc à deux vrais clients).
+            args '--username', project.findProperty('client2Nom') ?: 'Dev2'
         }
 
         // Essais de l'écran titre en français (dev seulement) : son propre dossier, pour ne jamais toucher
@@ -705,7 +724,10 @@ dependencies {
 // Le pack de développement : les mods d'ingénierie et de santé que le mod sert.
 // Écarté quand une tâche demandée contient `GameTest`, pour garder les GameTests rapides, sauf
 // avec `-PwithPack` : ce passage prouve alors que le pack complet se charge et fonctionne.
-if (project.hasProperty('withPack') || !gradle.startParameter.taskNames.any { it.contains('GameTest') }) {
+// `-PsansPack` : aucun mod du pack, même hors GameTests (seulement les dépendances obligatoires du mod : Farmer's Delight,
+// Simple Voice Chat ; MCEF avec -PwithMcef) : le banc à deux vrais clients, pour tenir serveur et deux clients sur ce PC.
+if (!project.hasProperty('sansPack')
+        && (project.hasProperty('withPack') || !gradle.startParameter.taskNames.any { it.contains('GameTest') })) {
     dependencies {
         runtimeOnly fg.deobf("maven.modrinth:create:${create_version}")
         runtimeOnly fg.deobf("maven.modrinth:createaddition:${createaddition_version}")

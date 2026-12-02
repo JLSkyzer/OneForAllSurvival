@@ -227,7 +227,8 @@ public final class E2eTelephoneServeur {
                                 .then(Commands.argument("autre", StringArgumentType.word())
                                         .executes(E2eTelephoneServeur::msgMiroir)))))
                 .then(noeudPhoto())
-                .then(noeudFaceTime()));
+                .then(noeudFaceTime())
+                .then(noeudDuo()));
     }
 
     // --------------------------------------------------------------------------------------------- arbres de commandes (lot T4, tâche 10)
@@ -1942,5 +1943,114 @@ public final class E2eTelephoneServeur {
         }
         dev.oneforallsurvival.phone.voice.VoiceService.microphone(j.get().uuid(), new byte[] {1, 2, 3});
         return dire(ctx, "FACETIME_PARLER fait=true");
+    }
+
+    // --------------------------------------------------------------------------------------------- deux vrais clients (02/12/2026)
+
+    /**
+     * Le banc à deux vrais clients ({@code TelephoneShots}, mode {@code duo}) : des drapeaux de rendez-vous partagés par
+     * les deux clients ({@code poser}, {@code drapeaux}), des antennes tenues pleines sans le pack ({@code alimenter} : la
+     * réserve remise au plein chaque seconde, faute du bloc d'énergie créative de Crafts &amp; Additions), le contact de
+     * l'autre dans le carnet ({@code contact} : aucun numéro dans la réponse), une trame de micro simulée pendant un temps
+     * donné pour un vrai joueur ({@code parler}), et la galerie du téléphone en main ({@code galerie}).
+     */
+    private static final Map<String, Long> DRAPEAUX = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<BlockPos> ALIMENTEES = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Map<UUID, Long> PAROLE_JUSQU_A = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static LiteralArgumentBuilder<CommandSourceStack> noeudDuo() {
+        return Commands.literal("duo")
+                .then(cmd("poser", ctx -> {
+                    DRAPEAUX.put(StringArgumentType.getString(ctx, "cle"), System.currentTimeMillis());
+                    return dire(ctx, "DUO_POSE " + StringArgumentType.getString(ctx, "cle") + "=1");
+                }, mot("cle")))
+                .then(cmd("drapeaux", ctx -> {
+                    StringBuilder b = new StringBuilder("DUO_DRAPEAUX");
+                    DRAPEAUX.keySet().stream().sorted().forEach(k -> b.append(' ').append(k).append("=1"));
+                    return dire(ctx, b.toString());
+                }))
+                .then(cmd("oublier", ctx -> {
+                    int n = DRAPEAUX.size();
+                    DRAPEAUX.clear();
+                    ALIMENTEES.clear();
+                    PAROLE_JUSQU_A.clear();
+                    return dire(ctx, "DUO_OUBLIE n=" + n);
+                }))
+                .then(cmd("alimenter", ctx -> {
+                    BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+                    if (!(ctx.getSource().getLevel().getBlockEntity(pos) instanceof AntennaBlockEntity)) {
+                        return dire(ctx, "REFUS pas d'antenne en " + xyz(pos));
+                    }
+                    ALIMENTEES.add(pos.immutable());
+                    return dire(ctx, "DUO_ALIMENTE pos=" + xyz(pos));
+                }, lieu("pos")))
+                .then(cmd("contact", E2eTelephoneServeur::duoContact, mot("nom"), mot("autre"), mot("affiche")))
+                .then(cmd("parler", ctx -> {
+                    Optional<ServerPlayer> p = joueur(ctx.getSource().getServer(), nom(ctx));
+                    if (p.isEmpty()) {
+                        return dire(ctx, "ABSENT");
+                    }
+                    PAROLE_JUSQU_A.put(p.get().getUUID(), System.currentTimeMillis() + IntegerArgumentType.getInteger(ctx, "ms"));
+                    return dire(ctx, "DUO_PARLER nom=" + nom(ctx));
+                }, mot("nom"), entier("ms", 0, 60_000)))
+                .then(cmd("galerie", ctx -> {
+                    Optional<ServerPlayer> p = joueur(ctx.getSource().getServer(), nom(ctx));
+                    Optional<UUID> phone = p.flatMap(x -> PhoneItem.phoneId(x.getMainHandItem()));
+                    if (phone.isEmpty()) {
+                        return dire(ctx, "ABSENT");
+                    }
+                    return dire(ctx, "DUO_GALERIE n=" + PhoneGallery.get(ctx.getSource().getServer()).photos(phone.get()).size());
+                }, mot("nom")));
+    }
+
+    /** {@code affiche} enregistré dans le carnet de la carte de {@code nom} sous le numéro de la carte de {@code autre}. */
+    private static int duoContact(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<ServerPlayer> p = joueur(serveur, nom(ctx));
+        Optional<ServerPlayer> autre = joueur(serveur, StringArgumentType.getString(ctx, "autre"));
+        if (p.isEmpty() || autre.isEmpty()) {
+            return dire(ctx, "ABSENT");
+        }
+        Optional<SimCard> moi = PhoneSims.line(serveur, p.get().getMainHandItem());
+        Optional<SimCard> lui = PhoneSims.line(serveur, autre.get().getMainHandItem());
+        if (moi.isEmpty() || lui.isEmpty()) {
+            return dire(ctx, "DUO_CONTACT ligne_moi=" + moi.isPresent() + " ligne_autre=" + lui.isPresent());
+        }
+        var r = dev.oneforallsurvival.phone.call.PhoneDirectory.get(serveur).saveContact(moi.get().simId(), lui.get().number(),
+                StringArgumentType.getString(ctx, "affiche"));
+        return dire(ctx, "DUO_CONTACT resultat=" + r);
+    }
+
+    /** Chaque seconde : les antennes du banc remises au plein ; à chaque tic, la trame de micro simulée de qui parle. */
+    @SubscribeEvent
+    public static void onServerTick(net.minecraftforge.event.TickEvent.ServerTickEvent event) {
+        if (event.phase != net.minecraftforge.event.TickEvent.Phase.END || (ALIMENTEES.isEmpty() && PAROLE_JUSQU_A.isEmpty())) {
+            return;
+        }
+        MinecraftServer serveur = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        if (serveur == null) {
+            return;
+        }
+        if (serveur.getTickCount() % 20 == 0) {
+            ServerLevel monde = serveur.overworld();
+            for (BlockPos pos : ALIMENTEES) {
+                if (monde.isLoaded(pos) && monde.getBlockEntity(pos) instanceof AntennaBlockEntity be) {
+                    int reste = Integer.MAX_VALUE;
+                    // La réception maximale par appel : quelques appels remplissent la réserve.
+                    for (int i = 0; i < 64 && be.energy().receiveEnergy(reste, false) > 0; i++) {
+                        continue;
+                    }
+                }
+            }
+        }
+        long now = System.currentTimeMillis();
+        PAROLE_JUSQU_A.entrySet().removeIf(e -> {
+            if (now >= e.getValue()) {
+                dev.oneforallsurvival.phone.voice.VoiceService.microphone(e.getKey(), new byte[0]);
+                return true;
+            }
+            dev.oneforallsurvival.phone.voice.VoiceService.microphone(e.getKey(), new byte[] {1});
+            return false;
+        });
     }
 }

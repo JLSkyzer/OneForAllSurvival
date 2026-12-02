@@ -1,0 +1,164 @@
+﻿# Usage (depuis la racine du dépôt) : & .\tools\minecraft\deux-clients.ps1
+# Banc à deux vrais clients (docs/verifications/deux-clients.md) : UN lancement sous le verrou Minecraft, trois JVM de jeu
+# (serveur dédié sans le pack, client a « Robin » dans run/, client b « Maelle » dans run-client2/), coupe-circuit de la
+# souris, relevé de la mémoire et du processeur toutes les 5 s (mesures.csv), arrêt du serveur par la console RCON.
+# Code de sortie : 0 les deux clients ont fini ; 1 refus ou échec ; 2 alerte (coupe-circuit ou mémoire) : comprendre avant de relancer.
+# Paramètres réutilisables (film à deux points de vue) : noms des joueurs, scénario (mode de TelephoneShots), positions des
+# fenêtres « x,y » dans la zone de travail du second écran (côte à côte, sans recouvrement, en 1280 x 720).
+param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
+      [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40')
+$racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$ici = $PSScriptRoot
+$verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
+$file = Join-Path $env:USERPROFILE '.claude\lancement-minecraft-attente.txt'
+$projet = 'OneForAllSurvival'
+$script:depart = Get-Date
+$libelle = 'deux clients (serveur + 2 clients, 3 JVM, ~15 min)'
+$utf8 = New-Object System.Text.UTF8Encoding $false
+
+function Read-Lignes($chemin) { if (Test-Path $chemin) { @([IO.File]::ReadAllLines($chemin) | Where-Object { $_.Trim() }) } else { @() } }
+function Test-Libre { (Read-Lignes $verrou).Count -eq 0 -and ((Read-Lignes $file).Count -eq 0 -or @(Read-Lignes $file)[0].StartsWith($projet)) }
+
+# Console RCON du serveur de développement (mot de passe lu dans run-server/server.properties, jamais affiché).
+function Send-Rcon([string]$commande) {
+    $p = @{}
+    Get-Content (Join-Path $racine 'run-server\server.properties') | ForEach-Object { if ($_ -match '^([^#=]+)=(.*)$') { $p[$matches[1]] = $matches[2] } }
+    $c = New-Object Net.Sockets.TcpClient
+    $c.Connect('127.0.0.1', [int]$p['rcon.port'])
+    $s = $c.GetStream()
+    $s.ReadTimeout = 10000
+    function Write-Paquet($id, $type, $corps) {
+        $b = [Text.Encoding]::UTF8.GetBytes($corps)
+        $m = New-Object IO.MemoryStream
+        $w = New-Object IO.BinaryWriter $m
+        $w.Write([int](10 + $b.Length)); $w.Write([int]$id); $w.Write([int]$type); $w.Write($b); $w.Write([byte]0); $w.Write([byte]0)
+        $a = $m.ToArray(); $s.Write($a, 0, $a.Length)
+    }
+    function Read-Paquet {
+        $r = New-Object IO.BinaryReader $s
+        $n = $r.ReadInt32(); $id = $r.ReadInt32(); [void]$r.ReadInt32()
+        $corps = [Text.Encoding]::UTF8.GetString($r.ReadBytes($n - 8)).TrimEnd([char]0)
+        @{ id = $id; corps = $corps }
+    }
+    Write-Paquet 1 3 $p['rcon.password']
+    if ((Read-Paquet).id -eq -1) { $c.Close(); throw 'RCON : mot de passe refusé' }
+    Write-Paquet 2 2 $commande
+    $rep = (Read-Paquet).corps
+    $c.Close()
+    $rep
+}
+
+function Test-Rcon { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', 25575); $c.Close(); $true } catch { $false } }
+
+# Les JVM de ce banc : rôle d'après la ligne de commande (jamais celle d'un autre projet).
+function Get-Banc {
+    # Les Gradle de ce banc : nés après le début du script (leur ligne de commande ne nomme pas toujours le dépôt).
+    Get-CimInstance Win32_Process -Filter "Name LIKE 'java%'" | Where-Object {
+        $_.CommandLine -match 'OneForAllSurvival' -or ($_.CommandLine -match 'gradle' -and $_.CreationDate -gt $script:depart)
+    } | ForEach-Object {
+        $l = $_.CommandLine
+        $role = if ($l -match 'telephoneShots\.role=a') { 'client-a' } elseif ($l -match 'telephoneShots\.role=b') { 'client-b' }
+            elseif ($l -match 'forgeserveruserdev|net\.minecraftforge\.bootstrap.*server|--nogui') { 'serveur' }
+            elseif ($l -match 'gradle') { 'gradle' } else { 'autre' }
+        [pscustomobject]@{ Pid = [int]$_.ProcessId; Role = $role }
+    }
+}
+
+if (-not (Test-Libre) -and -not (Read-Lignes $file | Where-Object { $_.StartsWith($projet) })) {
+    [IO.File]::AppendAllText($file, "$projet - $libelle - $(Get-Date -Format HH:mm)`r`n", $utf8)
+    Write-Output "En file ; verrou : $((Read-Lignes $verrou) -join ' | ')"
+}
+$limite = (Get-Date).AddMinutes(8)
+while (-not (Test-Libre)) {
+    if ((Get-Date) -gt $limite) { Write-Output 'Toujours occupé après 8 min : relancer ce script pour attendre.'; exit 1 }
+    Start-Sleep -Seconds 5
+}
+if (Test-Rcon) { Write-Output 'Un serveur répond déjà sur le port RCON 25575 : rien.'; exit 1 }
+
+$dossier = Join-Path $racine ('build\lancements-minecraft\' + (Get-Date -Format 'dd-HHmmss') + '-deux-clients')
+New-Item -ItemType Directory -Force $dossier | Out-Null
+$guet = Start-Job -FilePath (Join-Path $ici 'guet.ps1') -ArgumentList $dossier, ($MaxMinutes + 5)
+$journalGuet = Join-Path $dossier 'guet.log'
+$essais = 0
+while (-not (Test-Path $journalGuet) -or -not (Select-String -Path $journalGuet -Pattern 'guet en place' -Quiet)) {
+    if (++$essais -gt 60) { Write-Output "Pas de coupe-circuit : rien n'est lancé."; Stop-Job $guet; exit 1 }
+    Start-Sleep -Seconds 1
+}
+# Relu juste avant d'écrire : on n'écrit que dans un verrou vide.
+if ((Read-Lignes $verrou).Count) { Write-Output 'Verrou repris entre-temps : rien.'; New-Item (Join-Path $dossier 'fini') -ItemType File | Out-Null; exit 1 }
+$marque = "pid $PID"
+[IO.File]::WriteAllText($verrou, "$projet - $libelle - $(Get-Date -Format HH:mm) - $marque`r`n", $utf8)
+$reste = @(Read-Lignes $file | Where-Object { -not $_.StartsWith($projet) })
+[IO.File]::WriteAllText($file, (($reste | ForEach-Object { "$_`r`n" }) -join ''), $utf8)
+$code = 1
+$alerte = $false
+$mesures = Join-Path $dossier 'mesures.csv'
+'heure;ram_libre_mo;cpu_total_pct;role;pid;memoire_mo;cpu_pct;chromium_mo' | Out-File -Encoding utf8 $mesures
+try {
+    Write-Output "Verrou pris à $(Get-Date -Format HH:mm:ss) ; journaux : $dossier"
+    Set-Location $racine
+    # Le monde du banc repart neuf (le monde de l'E2E, « world », n'est pas touché) ; images d'un passage précédent rangées.
+    foreach ($d in @('run-server\deux-clients', 'run\frames-duo', 'run-client2\frames-duo')) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+    $communs = '--offline --priority low -PsansPack'
+    $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 -PtelephoneShotsLangue=fr_fr"
+    $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=2G -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru
+    $debut = Get-Date
+    while (-not (Test-Rcon)) {
+        if ($serveur.HasExited -or ((Get-Date) - $debut).TotalMinutes -gt 6) { throw 'serveur jamais prêt (RCON muet)' }
+        Start-Sleep -Seconds 3
+    }
+    Write-Output "Serveur prêt à $(Get-Date -Format HH:mm:ss)"
+    $a = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsRole=a -PtelephoneShotsAutre=$NomB -PfenetrePosition=$PositionA runClient --args=--username=$NomA > `"$dossier\client-a.log`" 2>&1" -WindowStyle Hidden -PassThru
+    # Le second Gradle part une fois le premier client lancé : les deux ne recopient pas Chromium en même temps.
+    $debut = Get-Date
+    while (-not (Get-Banc | Where-Object Role -eq 'client-a')) {
+        if ($a.HasExited -or ((Get-Date) - $debut).TotalMinutes -gt 5) { throw 'client a jamais lancé' }
+        Start-Sleep -Seconds 2
+    }
+    Start-Sleep -Seconds 15
+    $b = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsRole=b -PtelephoneShotsAutre=$NomA -PfenetrePosition=$PositionB -Pclient2Nom=$NomB runClient2 > `"$dossier\client-b.log`" 2>&1" -WindowStyle Hidden -PassThru
+    Write-Output "Clients lancés à $(Get-Date -Format HH:mm:ss)"
+    $nCoeurs = [Environment]::ProcessorCount
+    $avant = @{}
+    $fin = (Get-Date).AddMinutes($MaxMinutes)
+    while (-not ($a.HasExited -and $b.HasExited)) {
+        if ((Get-Date) -gt $fin) { Write-Output 'Durée maximale atteinte : clients arrêtés.'; $alerte = $true; break }
+        if (Test-Path (Join-Path $dossier 'alerte')) { Write-Output 'Coupe-circuit déclenché.'; $alerte = $true; break }
+        $os = Get-CimInstance Win32_OperatingSystem
+        $libre = [int]($os.FreePhysicalMemory / 1KB)
+        $cpu = (Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average
+        $chromium = [int]((Get-Process -Name 'jcef_helper' -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+        $heure = Get-Date -Format 'HH:mm:ss'
+        foreach ($j in Get-Banc) {
+            $p = Get-Process -Id $j.Pid -ErrorAction SilentlyContinue
+            if (-not $p) { continue }
+            $t = $p.TotalProcessorTime.TotalSeconds
+            $pct = if ($avant.ContainsKey($j.Pid)) { [math]::Round(100 * ($t - $avant[$j.Pid].t) / ((Get-Date) - $avant[$j.Pid].d).TotalSeconds / $nCoeurs, 1) } else { '' }
+            $avant[$j.Pid] = @{ t = $t; d = Get-Date }
+            "$heure;$libre;$cpu;$($j.Role);$($j.Pid);$([int]($p.WorkingSet64 / 1MB));$pct;$chromium" | Out-File -Append -Encoding utf8 $mesures
+        }
+        if ($libre -lt $RamLibreMinMo) { Write-Output "ALERTE mémoire : $libre Mo libres ; clients arrêtés."; $alerte = $true; break }
+        Start-Sleep -Seconds 5
+    }
+    if ($alerte) {
+        foreach ($j in Get-Banc | Where-Object { $_.Role -like 'client-*' }) { Stop-Process -Id $j.Pid -Force -ErrorAction SilentlyContinue }
+    }
+    Write-Output "Clients finis à $(Get-Date -Format HH:mm:ss) ; arrêt du serveur : $(Send-Rcon 'stop')"
+    $serveur.WaitForExit(180000) | Out-Null
+    $code = if ($alerte) { 2 } else { 0 }
+} catch {
+    Write-Output "ÉCHEC : $_"
+    if (Test-Rcon) { try { Send-Rcon 'stop' | Out-Null } catch { } }
+    $code = 1
+} finally {
+    if ((Read-Lignes $verrou) -join '' -match [regex]::Escape($marque)) { [IO.File]::WriteAllText($verrou, '', $utf8) }
+    New-Item (Join-Path $dossier 'fini') -ItemType File -Force | Out-Null
+    Wait-Job $guet -Timeout 10 | Out-Null
+    Stop-Job $guet -ErrorAction SilentlyContinue
+    Write-Output "Verrou libéré à $(Get-Date -Format HH:mm:ss)"
+}
+foreach ($c in 'client-a', 'client-b') {
+    $l = Join-Path $dossier "$c.log"
+    if (Test-Path $l) { Write-Output "$c : $((Select-String -Path $l -Pattern '\[telephone\].*bilan' | Select-Object -Last 1).Line)" }
+}
+exit $code

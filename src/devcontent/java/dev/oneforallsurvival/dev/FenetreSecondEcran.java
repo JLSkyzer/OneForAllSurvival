@@ -101,6 +101,18 @@ public final class FenetreSecondEcran {
         }
         int px = x[0] + MARGE;
         int py = y[0] + MARGE;
+        // Banc à deux clients (et futur film à deux points de vue) : position fixe « x,y » dans la zone de travail du
+        // second écran, pour que les deux fenêtres ne se recouvrent pas (-PfenetrePosition).
+        String position = System.getProperty("oneforallsurvival.fenetre.position", "");
+        String[] xy = position.split(",");
+        if (xy.length == 2) {
+            try {
+                px = x[0] + Integer.parseInt(xy[0].trim());
+                py = y[0] + Integer.parseInt(xy[1].trim());
+            } catch (NumberFormatException e) {
+                LOG.info("[fenetre] position « {} » illisible, marge par défaut", position);
+            }
+        }
         GLFW.glfwSetWindowPos(handle, px, py);
         LOG.info("[fenetre] second écran ({}, {})", px, py);
     }
