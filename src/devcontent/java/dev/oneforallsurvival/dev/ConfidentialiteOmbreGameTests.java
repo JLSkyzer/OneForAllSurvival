@@ -103,7 +103,7 @@ public final class ConfidentialiteOmbreGameTests {
     }
 
     /** Cherche un identifiant (texte, texte compact, 16 octets) et un nom (casse ignorée) dans ce que B a reçu. */
-    private static void chercher(GameTestHelper helper, byte[] recu, String ou, UUID joueur, String nom, UUID telephone) {
+    static void chercher(GameTestHelper helper, byte[] recu, String ou, UUID joueur, String nom, UUID telephone) {
         String texte = new String(recu, StandardCharsets.ISO_8859_1).toLowerCase(Locale.ROOT);
         for (UUID id : new UUID[] {joueur, telephone}) {
             String dashes = id.toString().toLowerCase(Locale.ROOT);

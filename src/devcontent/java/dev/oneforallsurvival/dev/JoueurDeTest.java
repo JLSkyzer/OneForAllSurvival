@@ -73,6 +73,12 @@ public final class JoueurDeTest {
     /** Les états de la messagerie reçus (lot T3, tâche 10), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> etatsMessage = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> etatsMedia = new ArrayList<>();
+    /** Les états d'Écho, d'Ombre et de l'App Store reçus (lot T5), décodés depuis les octets réellement envoyés. */
+    private final List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEcho = new ArrayList<>();
+    private final List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbre = new ArrayList<>();
+    private final List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> etatsStore = new ArrayList<>();
+    /** Les octets des états d'Ombre, tels qu'envoyés (sans le numéro du message) : l'anonymat s'y cherche. */
+    private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.call.PhoneFaceTimePacket> facetimes = new ArrayList<>();
     /** Les noms des sons joués au joueur (« minecraft:block.note_block.bell »…), dans l'ordre. */
@@ -310,6 +316,15 @@ public final class JoueurDeTest {
                     etatsAppel.add(dev.oneforallsurvival.phone.call.PhoneCallStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MESSAGE_STATE) {
                     etatsMessage.add(dev.oneforallsurvival.phone.message.PhoneMessageStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_ECHO_STATE) {
+                    etatsEcho.add(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_SHADOW_STATE) {
+                    byte[] brut = new byte[donnees.readableBytes()];
+                    donnees.getBytes(donnees.readerIndex(), brut);
+                    octetsOmbre.add(brut);
+                    etatsOmbre.add(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_STORE_STATE) {
+                    etatsStore.add(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
                     facetimes.add(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MEDIA_STATE) {
@@ -348,6 +363,38 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> out = new ArrayList<>(etatsMessage);
         etatsMessage.clear();
+        return out;
+    }
+
+    /** Les états d'Écho reçus depuis le dernier appel, retirés. */
+    public List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEchoRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> out = new ArrayList<>(etatsEcho);
+        etatsEcho.clear();
+        return out;
+    }
+
+    /** Les états d'Ombre reçus depuis le dernier appel, retirés. */
+    public List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbreRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> out = new ArrayList<>(etatsOmbre);
+        etatsOmbre.clear();
+        return out;
+    }
+
+    /** Les octets des états d'Ombre reçus depuis le dernier appel, retirés. */
+    public List<byte[]> octetsOmbreRecus() {
+        lire();
+        List<byte[]> out = new ArrayList<>(octetsOmbre);
+        octetsOmbre.clear();
+        return out;
+    }
+
+    /** Les états de l'App Store et de ses applis reçus depuis le dernier appel, retirés. */
+    public List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> etatsStoreRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> out = new ArrayList<>(etatsStore);
+        etatsStore.clear();
         return out;
     }
 
