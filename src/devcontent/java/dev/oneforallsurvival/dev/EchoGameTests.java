@@ -78,11 +78,11 @@ public final class EchoGameTests {
     static final String LOT_QUOTA = "telephone_echo_quota";
     static final String LOT_BALAYAGE = "telephone_echo_balayage";
 
-    private static final Vec3 ICI = new Vec3(1, 2, 1);
+    static final Vec3 ICI = new Vec3(1, 2, 1);
     private static final String CLE_MENTIONS = "message.oneforallsurvival.echo.mentions_notice";
 
-    private static final List<EchoListener> ECOUTEURS = new CopyOnWriteArrayList<>();
-    private static final List<JoueurDeTest> REJOINTS = new CopyOnWriteArrayList<>();
+    static final List<EchoListener> ECOUTEURS = new CopyOnWriteArrayList<>();
+    static final List<JoueurDeTest> REJOINTS = new CopyOnWriteArrayList<>();
     private static final List<GameProfile> EQUIPE = new CopyOnWriteArrayList<>();
     /** Le maire d'avant le lot, rendu à la fin (l'essai de la Mairie en nomme un). */
     private static volatile Optional<UUID> maireAvant = Optional.empty();
@@ -158,19 +158,19 @@ public final class EchoGameTests {
         demonter(level);
     }
 
-    private static long quatorzeHeures() {
+    static long quatorzeHeures() {
         ZoneId zone = EconomyCalendar.configuredZone();
         return LocalDate.now(zone).atTime(14, 0).atZone(zone).toInstant().toEpochMilli();
     }
 
-    private static void monter(ServerLevel level) {
+    static void monter(ServerLevel level) {
         PhotoStockageGameTests.preparer(null);
         PhotoStockageGameTests.viderRegistres(level.getServer());
         EchoService.resetThrottles();
         vider(level.getServer());
     }
 
-    private static void demonter(ServerLevel level) {
+    static void demonter(ServerLevel level) {
         for (EchoListener l : ECOUTEURS) {
             EchoService.removeListener(l);
         }
@@ -205,51 +205,51 @@ public final class EchoGameTests {
     // Aides
     // ---------------------------------------------------------------------------------------------
 
-    private static Paire paire(GameTestHelper helper, String prefixe) {
+    static Paire paire(GameTestHelper helper, String prefixe) {
         return AppelGameTests.paire(helper, "ec_" + prefixe);
     }
 
-    private static void enService(GameTestHelper helper, Essai essai) {
+    static void enService(GameTestHelper helper, Essai essai) {
         helper.assertTrue(essai.enService(AppelGameTests.A) && essai.enService(AppelGameTests.B), "antennes en service");
     }
 
-    private static MinecraftServer serveur(GameTestHelper helper) {
+    static MinecraftServer serveur(GameTestHelper helper) {
         return helper.getLevel().getServer();
     }
 
-    private static EchoBook livre(GameTestHelper helper) {
+    static EchoBook livre(GameTestHelper helper) {
         return EchoBook.get(serveur(helper));
     }
 
-    private static int session(GameTestHelper helper, JoueurDeTest j) {
+    static int session(GameTestHelper helper, JoueurDeTest j) {
         return AppelPaquetsGameTests.session(helper, j);
     }
 
-    private static PhoneSession sessionDe(GameTestHelper helper, JoueurDeTest j) {
+    static PhoneSession sessionDe(GameTestHelper helper, JoueurDeTest j) {
         Optional<PhoneSession> s = PhoneService.session(j.uuid());
         helper.assertTrue(s.isPresent(), "session ouverte attendue");
         return s.orElse(null);
     }
 
-    private static UUID telephone(ItemStack phone) {
+    static UUID telephone(ItemStack phone) {
         return PhoneItem.phoneId(phone).orElse(new UUID(0L, 0L));
     }
 
-    private static int reserve(Essai essai) {
+    static int reserve(Essai essai) {
         return essai.antenne(AppelGameTests.A).energy().getEnergyStored();
     }
 
-    private static EchoService.Published publier(GameTestHelper helper, JoueurDeTest j, String texte, UUID photo) {
+    static EchoService.Published publier(GameTestHelper helper, JoueurDeTest j, String texte, UUID photo) {
         return EchoService.publish(j.joueur(), session(helper, j), texte, photo, false);
     }
 
-    private static void issue(GameTestHelper helper, EchoService.Published p, Outcome attendue, String quand) {
+    static void issue(GameTestHelper helper, EchoService.Published p, Outcome attendue, String quand) {
         helper.assertTrue(p.outcome() == attendue, quand + " : " + attendue + " attendu, vu " + p.outcome());
         helper.assertTrue((p.outcome() == Outcome.POSTED) == (p.id() != null), quand + " : identifiant incohérent");
     }
 
     /** Range une photo au nom de {@code j} ; avec {@code enGalerie}, la galerie du téléphone {@code phone} la cite. */
-    private static UUID deposer(GameTestHelper helper, JoueurDeTest j, ItemStack phone, int graine, boolean enGalerie) {
+    static UUID deposer(GameTestHelper helper, JoueurDeTest j, ItemStack phone, int graine, boolean enGalerie) {
         PhotoStore.Stored s = PhotoStore.store(j.joueur(), telephone(phone), PhotoStockageGameTests.vraieImage(graine),
                 false);
         helper.assertTrue(s.outcome() == PhotoStore.Outcome.STORED && s.id() != null, "dépôt : " + s.outcome());
@@ -266,11 +266,11 @@ public final class EchoGameTests {
         return s.id();
     }
 
-    private static boolean vignettePrete(GameTestHelper helper, UUID post) {
+    static boolean vignettePrete(GameTestHelper helper, UUID post) {
         return livre(helper).get(post).filter(EchoPost::hasThumb).isPresent();
     }
 
-    private static Optional<EchoView> vue(JoueurDeTest lecteur, UUID post) {
+    static Optional<EchoView> vue(JoueurDeTest lecteur, UUID post) {
         return EchoService.view(lecteur.joueur(), post);
     }
 

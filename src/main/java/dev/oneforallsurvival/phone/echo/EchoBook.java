@@ -38,6 +38,8 @@ public final class EchoBook extends SavedData {
     static final int HARD_MAX_MENTIONS = 50;
     static final int HARD_MAX_LIKES = 100_000;
     static final int HARD_MAX_PLAYERS = 100_000;
+    /** Avis de retrait gardés au plus par auteur : au-delà, le compte ne grandit plus. */
+    static final int HARD_MAX_NOTICES = 1_000;
 
     /** Dans l'ordre de naissance : la dernière entrée est la plus récente. */
     private final Map<UUID, EchoPost> posts = new LinkedHashMap<>();
@@ -48,6 +50,8 @@ public final class EchoBook extends SavedData {
     private final Map<UUID, Long> mentionsSeen = new LinkedHashMap<>();
     /** Joueur → instant jusqu'où ses mentions lui ont été annoncées (en ligne, ou à sa connexion). */
     private final Map<UUID, Long> mentionsNoticed = new LinkedHashMap<>();
+    /** Auteur → publications retirées par l'équipe dont il n'a pas encore été prévenu (il était absent). */
+    private final Map<UUID, Integer> removalNotices = new LinkedHashMap<>();
     private long officialDay = Long.MIN_VALUE;
     private int officialCount;
 
@@ -127,6 +131,22 @@ public final class EchoBook extends SavedData {
     }
 
     /**
+     * Retire une publication pour tous (l'équipe) : elle reste au livre, marquée retirée, pour qu'on sache encore qui
+     * l'a écrite et quoi en dire à l'auteur, mais n'apparaît plus dans aucun fil, perd ses « j'aime » et ne retient plus
+     * sa photo. Rend la publication telle qu'elle était, vide si elle n'existe pas ou l'est déjà.
+     */
+    public Optional<EchoPost> retire(UUID id) {
+        EchoPost post = posts.get(id);
+        if (post == null || post.removed()) {
+            return Optional.empty();
+        }
+        posts.put(id, post.withRemoved(true));
+        likes.remove(id);
+        setDirty();
+        return Optional.of(post);
+    }
+
+    /**
      * Les publications qui passent {@code filter} (hors retirées), la plus récente d'abord, à partir de celle qui suit
      * {@code before} dans cet ordre (nul : depuis la plus récente), {@code max} au plus. Un curseur qui n'existe plus ne
      * rend rien.
@@ -185,7 +205,8 @@ public final class EchoBook extends SavedData {
 
     /** Pose ou retire le « j'aime » ; vrai si quelque chose a changé (un deuxième « j'aime » n'en fait pas deux). */
     public boolean setLike(UUID post, UUID player, boolean on) {
-        if (!posts.containsKey(post)) {
+        EchoPost target = posts.get(post);
+        if (target == null || target.removed()) {
             return false;
         }
         boolean changed;
@@ -288,6 +309,38 @@ public final class EchoBook extends SavedData {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Avis de retrait gardés pour un auteur absent
+    // ---------------------------------------------------------------------------------------------
+
+    /** Garde un avis de retrait pour cet auteur, qui le lira à sa connexion. */
+    public void addRemovalNotice(UUID author) {
+        int n = removalNotices.getOrDefault(author, 0);
+        if (n >= HARD_MAX_NOTICES) {
+            return;
+        }
+        removalNotices.remove(author);
+        removalNotices.put(author, n + 1);
+        while (removalNotices.size() > HARD_MAX_PLAYERS) {
+            removalNotices.remove(removalNotices.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    public int pendingRemovalNotices(UUID author) {
+        return removalNotices.getOrDefault(author, 0);
+    }
+
+    /** Remet les avis gardés pour cet auteur (et les oublie) : leur nombre. */
+    public int takeRemovalNotices(UUID author) {
+        Integer n = removalNotices.remove(author);
+        if (n == null) {
+            return 0;
+        }
+        setDirty();
+        return n;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Publications officielles du jour
     // ---------------------------------------------------------------------------------------------
 
@@ -350,6 +403,14 @@ public final class EchoBook extends SavedData {
         tag.put("suspensions", longMap(suspensions));
         tag.put("mentionsSeen", longMap(mentionsSeen));
         tag.put("mentionsNoticed", longMap(mentionsNoticed));
+        ListTag notices = new ListTag();
+        for (Map.Entry<UUID, Integer> e : removalNotices.entrySet()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("player", e.getKey());
+            t.putInt("count", e.getValue());
+            notices.add(t);
+        }
+        tag.put("removalNotices", notices);
         tag.putLong("officialDay", officialDay);
         tag.putInt("officialCount", officialCount);
         return tag;
@@ -424,6 +485,16 @@ public final class EchoBook extends SavedData {
         readLongMap(tag, "suspensions", book.suspensions);
         readLongMap(tag, "mentionsSeen", book.mentionsSeen);
         readLongMap(tag, "mentionsNoticed", book.mentionsNoticed);
+        if (tag.contains("removalNotices", Tag.TAG_LIST)) {
+            ListTag notices = tag.getList("removalNotices", Tag.TAG_COMPOUND);
+            for (int i = 0; i < notices.size() && book.removalNotices.size() < HARD_MAX_PLAYERS; i++) {
+                CompoundTag t = notices.getCompound(i);
+                int count = Math.min(HARD_MAX_NOTICES, t.getInt("count"));
+                if (t.hasUUID("player") && count > 0) {
+                    book.removalNotices.put(t.getUUID("player"), count);
+                }
+            }
+        }
         book.officialDay = tag.contains("officialDay", Tag.TAG_LONG) ? tag.getLong("officialDay") : Long.MIN_VALUE;
         book.officialCount = Math.max(0, tag.getInt("officialCount"));
         return book;

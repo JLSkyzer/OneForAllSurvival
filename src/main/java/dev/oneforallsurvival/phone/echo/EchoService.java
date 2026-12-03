@@ -309,7 +309,8 @@ public final class EchoService {
 
     /** Une publication tombée du plafond ou périmée : sa vignette part, ses lecteurs sont prévenus. */
     private static void afterDropped(MinecraftServer server, EchoPost post) {
-        if (post.photo() != null) {
+        // Une autre publication visible qui cite la même photo garde sa vignette (le fichier est celui de la photo).
+        if (post.photo() != null && !EchoBook.get(server).referencedPhotos().contains(post.photo())) {
             EchoThumbs.delete(PhotoStore.engine(server), post.photo());
         }
         announce(listener -> listener.postRemoved(post.id()));
@@ -477,6 +478,78 @@ public final class EchoService {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Modération par l'équipe (lot T5, tâche 3)
+    // ---------------------------------------------------------------------------------------------
+
+    /** Le membre de l'équipe « sans joueur » (console, RCON) au journal de modération : une valeur fixe, jamais une identité. */
+    public static final UUID CONSOLE = new UUID(0L, 0L);
+
+    /**
+     * L'équipe retire une publication : elle disparaît de tous les fils (« Tout », « Mentions », « Mes publications »),
+     * perd ses « j'aime » et la rétention de sa photo, sa vignette part si aucune autre publication visible ne la cite, les
+     * lecteurs branchés sont prévenus ({@link EchoListener#postRemoved}). L'auteur reçoit un avis sans le nom du membre de
+     * l'équipe : tout de suite s'il est en ligne, à sa connexion sinon (un auteur « système » n'en a pas). Une ligne
+     * {@code REMOVED} reste au journal de modération, avec l'auteur réel et le membre de l'équipe ({@code staff}).
+     * Faux (rien fait) si la publication n'existe pas ou est déjà retirée. Fil du serveur.
+     */
+    public static boolean remove(MinecraftServer server, UUID post, UUID staff) {
+        if (server == null || post == null || staff == null) {
+            return false;
+        }
+        EchoBook book = EchoBook.get(server);
+        Optional<EchoPost> gone = book.retire(post);
+        if (gone.isEmpty()) {
+            return false;
+        }
+        EchoPost p = gone.get();
+        boolean system = SYSTEM_AUTHOR.equals(p.author());
+        ModerationLog.get(server).add(new ModerationLog.Line(EconomyClock.now(), ModerationLog.Family.ECHO,
+                ModerationLog.Kind.REMOVED, p.id(), system ? null : p.author(), p.authorName(), staff));
+        afterDropped(server, p);
+        if (!system) {
+            ServerPlayer author = server.getPlayerList().getPlayer(p.author());
+            if (author != null) {
+                author.sendSystemMessage(Component.translatable(MESSAGE + "removed_notice"));
+            } else {
+                book.addRemovalNotice(p.author());
+            }
+        }
+        LOGGER.info("Echo : publication {} retiree par l'equipe", shortId(p.id()));
+        return true;
+    }
+
+    /**
+     * Suspend le compte Écho de ce joueur : il ne publie plus et n'aime plus, ses publications restent visibles
+     * (l'équipe les retire à part). {@code hours} vide : « toujours » ; sinon cette durée, ramenée à un an au plus. Une
+     * suspension déjà en cours est remplacée. Rend l'instant de fin ({@link EchoRules#FOREVER} pour « toujours »). Une
+     * ligne {@code SUSPENDED} reste au journal. Fil du serveur.
+     */
+    public static long suspend(MinecraftServer server, UUID target, String targetName, java.util.OptionalLong hours,
+            UUID staff) {
+        long now = EconomyClock.now();
+        long until = hours.isPresent() ? EchoRules.suspensionUntil(now, hours.getAsLong()) : EchoRules.FOREVER;
+        EchoBook.get(server).suspend(target, until);
+        ModerationLog.get(server).add(new ModerationLog.Line(now, ModerationLog.Family.ECHO,
+                ModerationLog.Kind.SUSPENDED, target, target, targetName, staff));
+        LOGGER.info("Echo : un compte suspendu par l'equipe");
+        return until;
+    }
+
+    /** Lève la suspension de ce joueur. Faux (rien fait, rien au journal) s'il n'était pas suspendu à cet instant. */
+    public static boolean lift(MinecraftServer server, UUID target, String targetName, UUID staff) {
+        EchoBook book = EchoBook.get(server);
+        long now = EconomyClock.now();
+        boolean wasSuspended = book.suspended(target, now);
+        boolean had = book.lift(target);
+        if (!wasSuspended) {
+            return false;
+        }
+        ModerationLog.get(server).add(new ModerationLog.Line(now, ModerationLog.Family.ECHO, ModerationLog.Kind.LIFTED,
+                target, target, targetName, staff));
+        return had;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Purge et évènements
     // ---------------------------------------------------------------------------------------------
 
@@ -515,6 +588,12 @@ public final class EchoService {
         }
         EchoBook book = EchoBook.get(player.server);
         UUID who = player.getUUID();
+        int removed = book.takeRemovalNotices(who);
+        if (removed == 1) {
+            player.sendSystemMessage(Component.translatable(MESSAGE + "removed_notice"));
+        } else if (removed > 1) {
+            player.sendSystemMessage(Component.translatable(MESSAGE + "removed_notice_many", removed));
+        }
         long since = Math.max(book.mentionsSeen(who), book.mentionsNoticed(who));
         int news = book.mentionsAfter(who, since);
         if (news > 0) {

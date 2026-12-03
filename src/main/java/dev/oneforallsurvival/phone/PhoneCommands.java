@@ -34,7 +34,8 @@ public final class PhoneCommands {
         dispatcher.register(Commands.literal("phone").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("reset").executes(PhoneCommands::reset))
                 .then(Commands.literal("urgences").executes(PhoneCommands::emergencies))
-                .then(dev.oneforallsurvival.phone.photo.PhotoCommands.node()));
+                .then(dev.oneforallsurvival.phone.photo.PhotoCommands.node())
+                .then(dev.oneforallsurvival.phone.echo.EchoCommands.node()));
     }
 
     /** Efface le code, le propriétaire et les réglages du téléphone tenu en main principale, et ferme ses sessions. */

@@ -234,6 +234,75 @@ class EchoBookTest {
     }
 
     @Test
+    void retirerUnePublicationLaCacheDeTousLesFilsEtLuiPrendSesJaimeEtSaPhoto() {
+        EchoBook b = new EchoBook();
+        UUID photo = new UUID(7, 7);
+        b.add(post(1, ANA, "à retirer @Ben", photo, List.of(BEN)), 100);
+        b.add(post(2, CLE, "reste", null, List.of(BEN)), 100);
+        b.setLike(new UUID(100, 1), BEN, true);
+        assertEquals(2, b.mentionsAfter(BEN, 0));
+        EchoPost avant = b.retire(new UUID(100, 1)).orElseThrow();
+        assertFalse(avant.removed(), "rendue telle qu'elle était");
+        assertEquals(List.of(2), ordre(b.newestFirst(p -> true, null, 5)), "Tout");
+        assertEquals(List.of(2), ordre(b.newestFirst(p -> p.mentions().contains(BEN), null, 5)), "Mentions");
+        assertEquals(List.of(), ordre(b.newestFirst(p -> p.author().equals(ANA), null, 5)), "Mes publications");
+        assertEquals(1, b.mentionsAfter(BEN, 0), "la mention retirée ne compte plus");
+        assertTrue(b.visible(new UUID(100, 1)).isEmpty());
+        assertTrue(b.get(new UUID(100, 1)).orElseThrow().removed(), "elle reste au livre, marquée");
+        assertEquals(0, b.likeCount(new UUID(100, 1)), "ses « j'aime » partent");
+        assertFalse(b.referencedPhotos().contains(photo), "elle ne retient plus sa photo");
+        assertTrue(b.retire(new UUID(100, 1)).isEmpty(), "deux fois : rien");
+        assertTrue(b.retire(new UUID(100, 99)).isEmpty(), "inconnue : rien");
+        EchoBook relu = EchoBook.load(b.save(new CompoundTag()));
+        assertTrue(relu.get(new UUID(100, 1)).orElseThrow().removed(), "le retrait tient après relance");
+        assertEquals(List.of(2), ordre(relu.newestFirst(p -> true, null, 5)));
+    }
+
+    @Test
+    void lesAvisDeRetraitSeGardentSeRemettentUneFoisEtSeRelisent() {
+        EchoBook b = new EchoBook();
+        assertEquals(0, b.takeRemovalNotices(ANA));
+        b.addRemovalNotice(ANA);
+        b.addRemovalNotice(ANA);
+        b.addRemovalNotice(BEN);
+        assertEquals(2, b.pendingRemovalNotices(ANA));
+        EchoBook relu = EchoBook.load(b.save(new CompoundTag()));
+        assertEquals(2, relu.pendingRemovalNotices(ANA));
+        assertEquals(1, relu.pendingRemovalNotices(BEN));
+        assertEquals(2, relu.takeRemovalNotices(ANA));
+        assertEquals(0, relu.takeRemovalNotices(ANA), "remis une seule fois");
+        assertEquals(1, relu.pendingRemovalNotices(BEN), "l'avis d'un autre reste");
+    }
+
+    @Test
+    void lesAvisDeRetraitSontBornesEtUnDisqueAbimeNeFaitPasPlanter() {
+        EchoBook b = new EchoBook();
+        for (int i = 0; i < EchoBook.HARD_MAX_NOTICES + 50; i++) {
+            b.addRemovalNotice(ANA);
+        }
+        assertEquals(EchoBook.HARD_MAX_NOTICES, b.pendingRemovalNotices(ANA), "le compte ne grandit plus");
+        CompoundTag tag = new CompoundTag();
+        ListTag notices = new ListTag();
+        CompoundTag sansJoueur = new CompoundTag();
+        sansJoueur.putInt("count", 3);
+        notices.add(sansJoueur);
+        CompoundTag negatif = new CompoundTag();
+        negatif.putUUID("player", BEN);
+        negatif.putInt("count", -4);
+        notices.add(negatif);
+        CompoundTag enorme = new CompoundTag();
+        enorme.putUUID("player", CLE);
+        enorme.putInt("count", Integer.MAX_VALUE);
+        notices.add(enorme);
+        tag.put("removalNotices", notices);
+        EchoBook relu = EchoBook.load(tag);
+        assertEquals(0, relu.pendingRemovalNotices(BEN));
+        assertEquals(EchoBook.HARD_MAX_NOTICES, relu.pendingRemovalNotices(CLE));
+        tag.putString("removalNotices", "pas une liste");
+        assertEquals(0, EchoBook.load(tag).pendingRemovalNotices(CLE));
+    }
+
+    @Test
     void niTexteNiNomNiIdentifiantEntierDansUnToString() {
         EchoPost p = new EchoPost(new UUID(0x1234567890abcdefL, 1), ANA, "Secrete", false, "mot de passe: hunter2",
                 null, false, 1, List.of(BEN), false);
