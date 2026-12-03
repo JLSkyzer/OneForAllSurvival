@@ -436,6 +436,130 @@
       ]
     },
     {
+      "id": "cagoule",
+      "title": "La cagoule",
+      "group": "En jeu",
+      "lead": "Portée sur la tête, elle cache ton nom aux autres joueurs : plus rien au-dessus de toi, ni pseudo ni surnom.",
+      "cover": "shots/interface/cagoule-avec.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Pour",
+          "v": "Tous"
+        },
+        {
+          "k": "Se fabrique",
+          "v": "Table de craft"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "states",
+          "list": [
+            {
+              "img": "shots/interface/cagoule-sans.webp",
+              "alt": "Vu par un autre joueur : Robin sans cagoule, « [Citoyen] Robin » écrit au-dessus de sa tête",
+              "tone": "off",
+              "title": "Sans cagoule",
+              "text": "Les autres lisent ton nom au-dessus de ta tête."
+            },
+            {
+              "img": "shots/interface/cagoule-avec.webp",
+              "alt": "Le même joueur avec la cagoule noire sur la tête : plus aucun nom au-dessus de lui",
+              "tone": "ok",
+              "title": "Avec la cagoule",
+              "text": "Plus rien au-dessus de ta tête, ni ton pseudo ni ton surnom."
+            }
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:cagoule"
+        },
+        {
+          "type": "step",
+          "title": "La mettre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-en-main.webp",
+              "alt": "En vue à la première personne, la cagoule tenue en main face à un autre joueur"
+            },
+            {
+              "type": "text",
+              "text": "Cagoule en main, clic droit : elle va sur ta tête, à la place du casque. Pour l'enlever, retire-la de la case du casque dans ton inventaire : ton nom revient aussitôt."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Accroupi, rien non plus",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-accroupi.webp",
+              "alt": "Le joueur cagoulé accroupi : aucun nom au-dessus de lui"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Quand tu parles",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-parle.webp",
+              "alt": "Le joueur cagoulé parle : une icône de haut-parleur au-dessus de sa tête, sans aucun nom"
+            },
+            {
+              "type": "text",
+              "text": "Le chat vocal montre toujours qu'un inconnu parle (l'icône de haut-parleur), sans nom. Dans l'affichage de Voice Physics, tu deviens « Inconnu masqué »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ce qu'elle ne cache pas",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-tab.webp",
+              "alt": "La liste des joueurs pendant que Robin porte la cagoule : Robin y figure toujours"
+            },
+            {
+              "type": "text",
+              "text": "La liste des joueurs (Tab), le chat et les messages de mort gardent ton nom, ou ton surnom si tu en as un."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Protection",
+              "v": "aucune (0 point d'armure)",
+              "item": "oneforallsurvival:cagoule"
+            },
+            {
+              "k": "Durabilité",
+              "v": "55, réparée à la laine noire"
+            },
+            {
+              "k": "Enchantement",
+              "v": "aucun à la table d'enchantement"
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Ce qui cache le nom : un objet du tag `oneforallsurvival:hides_identity` porté à la tête (la cagoule seule par défaut ; réglable par datapack).",
+        "Le masquage se fait dans le client de chaque joueur qui regarde : le serveur n'envoie que l'objet porté, comme pour tout casque.",
+        "Hidden Names et Nickname Easy (pack) font double emploi avec la cagoule et /nickname : retrait prévu avec l'export du jar.",
+        "Prouvé au banc à deux clients le 03/12 ; la vraie voix au micro n'est pas essayée (parole simulée). Voir docs/verifications/cagoule.md."
+      ]
+    },
+    {
       "id": "f3",
       "title": "Le menu F3",
       "group": "En jeu",

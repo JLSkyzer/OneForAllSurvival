@@ -301,6 +301,12 @@
     {"sortie": "shots/telephone/tel-facetime-parle.webp", "source": "run/frames-wiki-facetime/ft06-parle.png", "recadrage": [470, 12, 338, 694], "coins": 46},
     {"sortie": "shots/telephone/tel-facetime-ma-camera-coupee.webp", "source": "run/frames-wiki-facetime/ft08-ma-camera-coupee.png", "recadrage": [470, 12, 338, 694], "coins": 46},
     {"sortie": "shots/telephone/tel-facetime-fin.webp", "source": "run/frames-wiki-facetime/ft10-apres-l-appel.png", "recadrage": [470, 12, 338, 694], "coins": 46},
-    {"sortie": "shots/telephone/couv-facetime.webp", "source": "run/frames-wiki-facetime/ft05-tete-de-l-autre-cote.png", "recadrage": [470, 115, 338, 200], "reperes": false}
+    {"sortie": "shots/telephone/couv-facetime.webp", "source": "run/frames-wiki-facetime/ft05-tete-de-l-autre-cote.png", "recadrage": [470, 115, 338, 200], "reperes": false},
+    {"sortie": "shots/interface/cagoule-sans.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c01-b-avant.png", "recadrage": [400, 180, 480, 400]},
+    {"sortie": "shots/interface/cagoule-avec.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c07-b-plus-de-plaque.png", "recadrage": [400, 180, 480, 400]},
+    {"sortie": "shots/interface/cagoule-en-main.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c05-a-cagoule-en-main.png", "recadrage": [480, 120, 800, 480]},
+    {"sortie": "shots/interface/cagoule-accroupi.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c09-b-accroupi-sans-plaque.png", "recadrage": [400, 180, 480, 400]},
+    {"sortie": "shots/interface/cagoule-parle.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c10-b-parle-sans-nom.png", "recadrage": [400, 180, 480, 400]},
+    {"sortie": "shots/interface/cagoule-tab.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c08-b-tab-inchange.png", "recadrage": [300, 10, 676, 160]}
   ]
 }

@@ -67,6 +67,10 @@
   "icone": "img/objets/minecraft__barrel.png",
   "nom": "Tonneau"
  },
+ "minecraft:black_wool": {
+  "icone": "img/objets/minecraft__black_wool.png",
+  "nom": "Laine noire"
+ },
  "minecraft:blaze_powder": {
   "icone": "img/objets/minecraft__blaze_powder.png",
   "nom": "Poudre de Blaze"
@@ -202,6 +206,10 @@
  "oneforallsurvival:breaker": {
   "icone": "img/objets/oneforallsurvival__breaker.png",
   "nom": "Disjoncteur d'abonné"
+ },
+ "oneforallsurvival:cagoule": {
+  "icone": "img/objets/oneforallsurvival__cagoule.png",
+  "nom": "Cagoule"
  },
  "oneforallsurvival:canteen_pot": {
   "icone": "img/objets/oneforallsurvival__canteen_pot.png",

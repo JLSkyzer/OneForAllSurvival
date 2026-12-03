@@ -874,6 +874,39 @@
   "secondes": 9
  },
  {
+  "recette": "oneforallsurvival:cagoule",
+  "sortie": "oneforallsurvival:cagoule",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:black_wool",
+    "minecraft:black_wool",
+    "minecraft:black_wool"
+   ],
+   [
+    "minecraft:black_wool",
+    "minecraft:string",
+    "minecraft:black_wool"
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:black_wool",
+    "nombre": 5
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:engineer_bench",
   "sortie": "oneforallsurvival:engineer_bench",
   "nombre": 1,
