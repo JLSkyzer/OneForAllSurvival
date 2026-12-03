@@ -1,6 +1,6 @@
 # Cahier des charges : le métier de médecin sur Lost Island
 
-Date : 2026-11-08, révisé le 2026-12-03 (blessé, à terre par les joueurs, bandage de fortune). Statut : en attente de validation par Killian.
+Date : 2026-11-08, révisé et confirmé le 2026-12-03 (blessé, à terre par les joueurs, bandage de fortune). Statut : en attente de validation par Killian pour le reste.
 
 Ce document complète le [cahier des charges de l'électricité](archive/2026-11-06-features-lost-island-design.md)
 et celui de [l'agriculteur](2026-11-08-metier-agriculteur-design.md). Il reprend leur socle : rôles,
@@ -491,6 +491,8 @@ Le lot M1 doit commencer par vérifier les trois points de la section 3, car tou
 - À terre : seulement par un autre joueur (déduit de cette décision ; voir les questions), avec le
   **relèvement seul au bout de 5 minutes**.
 - Un **petit objet du mod, libre à tous**, pour les premiers soins (38 bis).
+- **Confirmé le 2026-12-03** : à terre seulement par les joueurs ; plancher de 2 cœurs, noyade et asphyxie
+  comprises ; bandage de fortune à 1 cœur et plafond de 50 % ; effets du blessé légers comme écrits.
 
 ### Choix faits par l'auteur du document
 
@@ -513,17 +515,7 @@ Ces choix n'ont pas été validés par Killian et peuvent être contestés :
 
 ## 10. Questions ouvertes
 
-À confirmer par Killian ; la valeur recommandée s'applique en attendant.
-1. **À terre par les joueurs seulement ?** Recommandé : oui (le monde blesse, un joueur met à terre).
-   Sinon, plus aucun cas ne met à terre et les features 38 B, 39, le repère des médecins et l'achèvement
-   sont à retirer.
-2. **Plancher** : 2 cœurs ou 1 cœur ? Recommandé : 2 cœurs, réglable.
-3. **Noyade et asphyxie** dans les dégâts qui ne tuent pas : recommandé oui (un blessé sous l'eau ne meurt pas
-   mais reste lent), le vide et `/kill` restent mortels.
-4. **Bandage de fortune** : plafond de 50 % de la partie et 1 cœur par bandage, fabriqué par tous.
-   Recommandé ; à ajuster si le médecin y perd trop de clients.
-5. **Effets du blessé** : lenteur, minage plus lent, pas de sprint. Recommandé ; dis-moi si c'est trop ou
-   pas assez.
+Aucune. Les cinq questions du 2026-12-03 ont reçu la réponse recommandée (voir section 9).
 
 **À vérifier au lot M2** : que First Aid laisse annuler un dégât mortel et fixer le plancher par partie
 (`FirstAidLivingDamageEvent`, déjà à vérifier en section 3) ; la distinction mob/joueur sur les dégâts
