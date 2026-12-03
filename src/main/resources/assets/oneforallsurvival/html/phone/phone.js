@@ -78,6 +78,14 @@
 //   porte echoUnread (pastille de l'icône). Boîtes de layout : app-echo, ec-close, ec-refresh, ec-new, ec-tab-all, ec-tab-mentions,
 //   ec-tab-mine, ec-more, ec-like-<k>, ec-del-<k>, ec-photo-<k>, ec-cancel, ec-send, ec-input, ec-pick, ec-unpick, ec-official,
 //   ec-pick-cancel, ec-pick-<n>, ec-vback, pv-echo. Champ de saisie : textFocus "text".
+//   Lot T5, tâche 11 (Ombre) : un canal est désigné par son nom, un message par son numéro m de cet écran. Page -> Java :
+//   {"a":"shadowHome"} ; {"a":"shadowPseudo","pseudo":"…"} ; {"a":"shadowJoin","channel":"…"} ; {"a":"shadowLeave","channel":"…"} ;
+//   {"a":"shadowOpen","channel":"…","before":0|m} ; {"a":"shadowSend","channel":"…","text":"…"}. Java -> page : phone.shadow(objet) avec
+//   objet.kind : "HOME" {issue, pseudo, channels: [{name, key, fresh}], maxText, keepHours}, "CHANNEL" {issue, name, key, before,
+//   messages: [{m, pseudo, text, at, mine}], maxText, keepHours}, "OUTCOME" {action, issue, name, key}, "NEW" {key}, "REMOVED"
+//   {key, m}, "CLOSED" {key}. La vue porte shadowNew (pastille de l'icône, sans son ni bandeau). Boîtes de layout : app-shadow,
+//   om-close, om-back, om-leave, om-pseudo, om-pseudo-ok, om-channel, om-join, om-row-<n>, om-input, om-send, om-more. Champ de
+//   saisie : textFocus "text".
 // Le serveur fait foi : la page ne juge aucun code, elle les transmet. Tout texte venu de la vue passe par textContent.
 // Un téléphone neuf (lock SETUP) montre l'assistant de première configuration : Bonjour, Configuration rapide, Fond
 // d'écran, le code (écran #lock), puis Tout est prêt. Rien n'est configuré avant l'envoi du code : fermer avant laisse
@@ -251,7 +259,8 @@
       lockoutSeconds: num(v.lockoutSeconds, 0, 604800, 0), // le plus haut lockoutMaxSeconds : sept jours
       last: typeof v.last === 'string' ? v.last : 'NONE',
       net: cleanNet(v.net, unlocked),
-      echoUnread: unlocked ? num(v.echoUnread, 0, 999999, 0) : 0
+      echoUnread: unlocked ? num(v.echoUnread, 0, 999999, 0) : 0,
+      shadowNew: unlocked && v.shadowNew === true
     };
   }
 
@@ -570,6 +579,7 @@
       || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open')
       || (phoneEl.classList.contains('ph-open') && !phoneEl.classList.contains('pv-open'))
       || (phoneEl.classList.contains('ec-open') && !phoneEl.classList.contains('ecv-open')))
+      && !phoneEl.classList.contains('om-open') // Ombre est sombre : la barre d'état y reste claire
       && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
     phoneEl.classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
@@ -602,6 +612,9 @@
     }
     if (screen !== 'home' && ecs.open) {
       closeEcho();
+    }
+    if (screen !== 'home' && oms.open) {
+      closeShadow();
     }
     if (screen !== 'settings' && state.simOpen) {
       state.simOpen = false;
@@ -1089,6 +1102,8 @@
       closeMsg();
       closeEcho();
       forgetEcho();
+      closeShadow();
+      forgetShadow();
       msgs.requested = false;
       msgs.loaded = false;
       stopEnding();
@@ -1107,6 +1122,7 @@
 
     state.lockoutEnd = v.lockoutSeconds > 0 ? performance.now() + v.lockoutSeconds * 1000 : 0;
     echoView(v);
+    shadowView(v);
 
     paintStatic(v);
     tickClock();
@@ -2881,6 +2897,618 @@
     }
   }
 
+  // ------------------------------------------------------------------------------------------- Application Ombre (T5, tâche 11)
+
+  // Voir l'en-tête du fichier pour le contrat. Le serveur fait foi : la page ne juge ni un pseudo, ni un nom de canal,
+  // ni un message, ni le réseau ; elle montre ce qu'on lui répond. Elle ne sait d'un auteur que son pseudo.
+  var OM_PAGE = 100; // une page du serveur : pleine, il y en a peut-être d'autres
+  var OM_MAX_LINES = 500; // messages gardés à l'écran
+  var OM_CHANNELS = 500;
+  var OM_PSEUDO_MAX = 16;
+  var OM_CHANNEL_MAX = 32;
+  var OM_TEXT_MAX = 1000;
+  var OM_WAIT_MS = 4000; // sans réponse (geste trop rapproché ignoré par le serveur), la page le dit
+  var OM_VIEWS = ['wait', 'first', 'home', 'channel'];
+  var OM_ISSUES = {
+    UNAVAILABLE: 'Ce pseudo n’est pas disponible.',
+    INVALID: 'Ce n’est pas permis.',
+    ALREADY_SET: 'Ce téléphone a déjà un pseudo.',
+    SERVER_FULL: 'Ombre est plein.',
+    TOO_FAST: 'Trop de gestes à la suite : attends un peu.',
+    TOO_MANY: 'Tu as trop de canaux : quittes-en un.',
+    EMPTY: 'Écris quelque chose.',
+    TOO_LONG: 'Le message est trop long.',
+    NOT_MEMBER: 'Tu n’es plus dans ce canal.',
+    NO_NETWORK: 'Pas de réseau.',
+    NO_PSEUDO: 'Choisis d’abord un pseudo.',
+    NO_SESSION: 'Le téléphone n’est plus ouvert.',
+    LOCKED: 'Le téléphone est verrouillé.',
+    NO_BATTERY: 'La batterie est vide.',
+    BANNED: 'Ce téléphone est banni d’Ombre.'
+  };
+  var OM_BAD_PSEUDO = 'Pseudo non permis : 3 à 16 caractères, sans accent ni espace.';
+  var OM_BAD_CHANNEL = 'Un nom de canal fait 4 à 32 caractères.';
+  var oms = {
+    open: false,
+    view: 'wait', // 'wait', 'first', 'home' ou 'channel'
+    pseudo: '',
+    channels: [], // [{name, key, fresh}], tels que le serveur les a donnés
+    channel: null, // {name, key} du canal ouvert
+    lines: [], // [{m, pseudo, text, at, mine}], du plus ancien au plus récent
+    loaded: false, // le fil du canal ouvert a reçu une réponse
+    more: false,
+    off: false, // le serveur a dit « pas de réseau »
+    maxText: 280,
+    keepHours: 24,
+    dot: false, // la pastille de l'icône
+    pending: null, // le minuteur d'un geste qui écrit, en route
+    reach: null // le dernier état du réseau vu dans la vue
+  };
+
+  /** Une nouvelle session : tout d'Ombre est oublié, saisies comprises. */
+  function forgetShadow() {
+    oms.view = 'wait';
+    oms.pseudo = '';
+    oms.channels = [];
+    oms.channel = null;
+    oms.lines = [];
+    oms.loaded = false;
+    oms.more = false;
+    oms.off = false;
+    oms.dot = false;
+    oms.reach = null;
+    shadowAnswered();
+    $('om-pseudo').value = '';
+    $('om-channel').value = '';
+    $('om-input').value = '';
+    setText('om-pseudo-error', '');
+    setText('om-join-error', '');
+  }
+
+  /** La vue du jeu : la pastille de l'icône ; le réseau qui revient ou s'en va fait redemander ce qui est ouvert. */
+  function shadowView(v) {
+    oms.dot = v.shadowNew;
+    paintShadowDot();
+    var reach = v.lock !== 'UNLOCKED' ? null : v.airplane ? 'plane' : v.net && v.net.bars > 0 ? 'on' : 'none';
+    var changed = oms.reach !== null && reach !== null && reach !== oms.reach;
+    oms.reach = reach;
+    if (oms.open && changed) {
+      if (oms.view === 'channel') {
+        askChannel(0);
+      } else {
+        askShadowHome();
+      }
+    }
+  }
+
+  function paintShadowDot() {
+    $('shadow-badge').classList.toggle('gone', !oms.dot);
+  }
+
+  function dotFromChannels() {
+    oms.dot = oms.channels.some(function (c) { return c.fresh; });
+    paintShadowDot();
+  }
+
+  function askShadowHome() {
+    send({ a: 'shadowHome' });
+  }
+
+  function askChannel(before) {
+    if (oms.channel) {
+      send({ a: 'shadowOpen', channel: oms.channel.name, before: before });
+    }
+  }
+
+  function openShadow() {
+    if (state.screen !== 'home' || oms.open || ecs.open || phs.open || msgs.open || tel.open || ant.open || !state.view
+      || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var icon = $('app-shadow').querySelector('.app-icon').getBoundingClientRect();
+    var box = phoneEl.getBoundingClientRect();
+    $('shadow').style.transformOrigin =
+      Math.round(icon.left - box.left + icon.width / 2) + 'px ' + Math.round(icon.top - box.top + icon.height / 2) + 'px';
+    oms.open = true;
+    oms.view = 'wait';
+    oms.channel = null;
+    oms.off = false;
+    paintShadow();
+    phoneEl.classList.add('om-open');
+    paintChrome();
+    askShadowHome();
+    scheduleLayout();
+  }
+
+  function closeShadow() {
+    if (!oms.open) {
+      return;
+    }
+    blurShadow();
+    shadowAnswered();
+    oms.open = false;
+    oms.channel = null;
+    oms.lines = [];
+    phoneEl.classList.remove('om-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function showShadowHome() {
+    blurShadow();
+    oms.channel = null;
+    oms.lines = [];
+    oms.off = false;
+    oms.view = oms.pseudo ? 'home' : 'first';
+    $('om-home').scrollTop = 0;
+    paintShadow();
+    scheduleLayout(150);
+  }
+
+  function openChannel(name, key) {
+    blurShadow();
+    oms.channel = { name: name, key: key };
+    oms.lines = [];
+    oms.loaded = false;
+    oms.more = false;
+    oms.off = false;
+    oms.view = 'channel';
+    $('om-input').value = '';
+    paintShadow();
+    askChannel(0);
+    scheduleLayout(150);
+  }
+
+  function cleanChannels(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < OM_CHANNELS; i++) {
+      var c = list[i];
+      if (c && typeof c.name === 'string' && c.name && typeof c.key === 'string' && c.key) {
+        out.push({ name: c.name.slice(0, 64), key: c.key.slice(0, 128), fresh: c.fresh === true });
+      }
+    }
+    return out;
+  }
+
+  function cleanShadowLines(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < OM_PAGE; i++) {
+      var l = list[i];
+      if (l && finite(l.m) && l.m >= 1 && l.m === Math.floor(l.m)) {
+        out.push({
+          m: l.m,
+          pseudo: typeof l.pseudo === 'string' ? l.pseudo.slice(0, 32) : '',
+          text: typeof l.text === 'string' ? l.text.slice(0, OM_TEXT_MAX) : '',
+          at: finite(l.at) ? Math.max(0, l.at) : 0,
+          mine: l.mine === true
+        });
+      }
+    }
+    return out;
+  }
+
+  function channelAt(key) {
+    for (var i = 0; i < oms.channels.length; i++) {
+      if (oms.channels[i].key === key) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  function shadowSettings(raw) {
+    if (finite(raw.maxText) && raw.maxText >= 1) {
+      oms.maxText = Math.min(OM_TEXT_MAX, Math.floor(raw.maxText));
+    }
+    if (finite(raw.keepHours) && raw.keepHours >= 1) {
+      oms.keepHours = Math.floor(raw.keepHours);
+    }
+  }
+
+  /** Java appelle window.phone.shadow(objet) : voir l'en-tête du fichier. */
+  function onShadow(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return;
+    }
+    var key = typeof raw.key === 'string' ? raw.key : '';
+    if (raw.kind === 'HOME') {
+      shadowHome(raw);
+    } else if (raw.kind === 'CHANNEL') {
+      shadowChannel(raw);
+    } else if (raw.kind === 'OUTCOME') {
+      shadowOutcome(raw, key);
+    } else if (raw.kind === 'NEW') {
+      shadowNews(key);
+    } else if (raw.kind === 'REMOVED') {
+      if (oms.channel && oms.channel.key === key) {
+        oms.lines = oms.lines.filter(function (l) { return l.m !== raw.m; });
+        paintShadow();
+      }
+    } else if (raw.kind === 'CLOSED') {
+      var i = channelAt(key);
+      if (i >= 0) {
+        oms.channels.splice(i, 1);
+      }
+      dotFromChannels();
+      if (oms.open && oms.channel && oms.channel.key === key) {
+        toast('L’équipe a fermé ce canal.');
+        showShadowHome();
+      } else {
+        paintShadow();
+      }
+    }
+    scheduleLayout(150);
+  }
+
+  function shadowHome(raw) {
+    shadowSettings(raw);
+    var issue = typeof raw.issue === 'string' ? raw.issue : '';
+    if (issue !== 'OK') {
+      if (issue === 'NO_NETWORK') {
+        oms.off = true;
+      } else if (OM_ISSUES[issue]) {
+        toast(OM_ISSUES[issue]);
+      }
+      paintShadow();
+      return;
+    }
+    oms.pseudo = typeof raw.pseudo === 'string' ? raw.pseudo.slice(0, OM_PSEUDO_MAX) : '';
+    oms.channels = cleanChannels(raw.channels);
+    dotFromChannels();
+    if (oms.view !== 'channel') {
+      oms.off = false;
+      oms.view = oms.pseudo ? 'home' : 'first';
+    }
+    paintShadow();
+  }
+
+  function shadowChannel(raw) {
+    shadowSettings(raw);
+    if (!oms.open || oms.view !== 'channel') {
+      return; // la réponse d'un canal quitté
+    }
+    var issue = typeof raw.issue === 'string' ? raw.issue : '';
+    if (issue !== 'OK') {
+      oms.loaded = true;
+      if (issue === 'NO_NETWORK') {
+        oms.off = true; // les derniers messages reçus restent, grisés
+      } else {
+        toast(OM_ISSUES[issue] || OM_ISSUES.INVALID);
+        if (issue === 'NOT_MEMBER') {
+          showShadowHome();
+          askShadowHome();
+          return;
+        }
+      }
+      paintShadow();
+      return;
+    }
+    if (raw.key !== oms.channel.key) {
+      return;
+    }
+    if (typeof raw.name === 'string' && raw.name) {
+      oms.channel.name = raw.name.slice(0, 64);
+    }
+    var list = cleanShadowLines(raw.messages);
+    var older = finite(raw.before) && raw.before > 0;
+    var box = $('om-channel-view');
+    var atBottom = !oms.loaded || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    var height = box.scrollHeight;
+    if (older) {
+      var seen = {};
+      oms.lines.forEach(function (l) { seen[l.m] = true; });
+      oms.lines = list.filter(function (l) { return !seen[l.m]; }).concat(oms.lines);
+      oms.more = list.length >= OM_PAGE && oms.lines.length < OM_MAX_LINES;
+    } else {
+      oms.lines = list;
+      oms.more = list.length >= OM_PAGE;
+    }
+    oms.loaded = true;
+    oms.off = false;
+    var i = channelAt(oms.channel.key);
+    if (i >= 0) {
+      oms.channels[i].fresh = false;
+    }
+    dotFromChannels();
+    paintShadow();
+    if (older) {
+      box.scrollTop = box.scrollTop + (box.scrollHeight - height); // ce qu'on lisait ne bouge pas
+    } else if (atBottom) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  function shadowNews(key) {
+    if (oms.open && oms.channel && oms.channel.key === key) {
+      askChannel(0); // le message arrive sous les yeux : montré, donc lu
+      return;
+    }
+    var i = channelAt(key);
+    if (i >= 0) {
+      oms.channels[i].fresh = true;
+    }
+    oms.dot = true;
+    paintShadowDot();
+    paintShadow();
+  }
+
+  function shadowOutcome(raw, key) {
+    var action = typeof raw.action === 'string' ? raw.action : '';
+    var issue = typeof raw.issue === 'string' ? raw.issue : '';
+    var phrase = OM_ISSUES[issue] || OM_ISSUES.INVALID;
+    shadowAnswered();
+    if (action === 'PSEUDO') {
+      if (issue === 'OK') {
+        $('om-pseudo').value = '';
+        setText('om-pseudo-error', '');
+        blurShadow();
+      } else {
+        setText('om-pseudo-error', issue === 'INVALID' ? OM_BAD_PSEUDO : phrase);
+      }
+    } else if (action === 'JOIN') {
+      if (issue === 'OK') {
+        $('om-channel').value = '';
+        setText('om-join-error', '');
+        if (oms.open) {
+          openChannel(typeof raw.name === 'string' ? raw.name.slice(0, 64) : '', key);
+        }
+      } else {
+        setText('om-join-error', issue === 'INVALID' ? OM_BAD_CHANNEL : phrase);
+      }
+    } else if (action === 'SEND') {
+      if (issue === 'OK') {
+        $('om-input').value = '';
+        askChannel(0);
+      } else {
+        // Le message reste dans le champ : rien n'est perdu.
+        if (issue === 'NO_NETWORK') {
+          oms.off = true;
+        }
+        toast(phrase);
+      }
+    } else if (action === 'LEAVE') {
+      if (issue === 'OK') {
+        var i = channelAt(key);
+        if (i >= 0) {
+          oms.channels.splice(i, 1);
+        }
+        dotFromChannels();
+        toast('Canal quitté');
+        showShadowHome();
+      } else {
+        toast(phrase);
+      }
+    }
+    paintShadow();
+  }
+
+  // --- Gestes qui écrivent -----------------------------------------------------------------------------------------
+
+  /** Un geste est en route : un seul à la fois, et le silence du serveur se dit. */
+  function shadowAwait() {
+    shadowAnswered();
+    oms.pending = setTimeout(function () {
+      oms.pending = null;
+      paintShadow();
+      toast('Pas de réponse : réessaie.');
+    }, OM_WAIT_MS);
+    paintShadow();
+  }
+
+  function shadowAnswered() {
+    if (oms.pending !== null) {
+      clearTimeout(oms.pending);
+      oms.pending = null;
+    }
+  }
+
+  function choosePseudo() {
+    var pseudo = $('om-pseudo').value.trim();
+    if (oms.pending !== null || !pseudo) {
+      return;
+    }
+    setText('om-pseudo-error', '');
+    send({ a: 'shadowPseudo', pseudo: pseudo });
+    shadowAwait();
+  }
+
+  function joinChannel() {
+    var name = $('om-channel').value.trim();
+    if (oms.pending !== null || !name) {
+      return;
+    }
+    setText('om-join-error', '');
+    send({ a: 'shadowJoin', channel: name });
+    shadowAwait();
+  }
+
+  function sendShadow() {
+    var words = $('om-input').value;
+    if (oms.pending !== null || !oms.channel || oms.off || !words.trim()) {
+      return;
+    }
+    send({ a: 'shadowSend', channel: oms.channel.name, text: words });
+    shadowAwait();
+  }
+
+  function askLeave() {
+    if (!oms.channel) {
+      return;
+    }
+    var name = oms.channel.name;
+    blurShadow();
+    showAlert('Quitter ce canal ?', 'Pour y revenir, il faudra réécrire son nom.', [
+      { label: 'Annuler', strong: true, run: null },
+      {
+        label: 'Quitter',
+        danger: true,
+        run: function () {
+          send({ a: 'shadowLeave', channel: name });
+          shadowAwait();
+        }
+      }
+    ]);
+  }
+
+  // --- Dessin ------------------------------------------------------------------------------------------------------
+
+  function paintShadow() {
+    var inChannel = oms.view === 'channel';
+    for (var v = 0; v < OM_VIEWS.length; v++) {
+      phoneEl.classList.toggle('om-is-' + OM_VIEWS[v], oms.view === OM_VIEWS[v]);
+    }
+    phoneEl.classList.toggle('om-is-off', oms.off);
+    phoneEl.classList.toggle('om-is-none', oms.channels.length === 0);
+    phoneEl.classList.toggle('om-is-quiet', inChannel && oms.loaded && !oms.off && oms.lines.length === 0);
+    phoneEl.classList.toggle('om-is-loading', inChannel && !oms.loaded);
+    phoneEl.classList.toggle('om-is-more', inChannel && oms.more);
+    var hours = oms.keepHours === 1 ? '1 heure' : oms.keepHours + ' heures';
+    setText('om-title', inChannel && oms.channel ? oms.channel.name : 'Ombre');
+    setText('om-me', oms.view === 'home' || inChannel ? 'Tu es ' + oms.pseudo : '');
+    setText('om-hint', 'Qui connaît le nom d’un canal peut le rejoindre. Les messages s’effacent au bout de ' + hours + '.');
+    setText('om-silence', 'Aucun message depuis ' + hours);
+    $('om-input').maxLength = oms.maxText;
+    var busy = oms.pending !== null;
+    $('om-pseudo-ok').classList.toggle('off', busy || !$('om-pseudo').value.trim());
+    $('om-join').classList.toggle('off', busy || !$('om-channel').value.trim());
+    $('om-send').classList.toggle('off', busy || oms.off || !$('om-input').value.trim());
+    paintChannels();
+    paintLines();
+  }
+
+  function paintChannels() {
+    var box = $('om-list');
+    clearBox(box);
+    for (var i = 0; i < oms.channels.length; i++) {
+      var c = oms.channels[i];
+      var row = el('div', 'om-row' + (c.fresh ? ' fresh' : ''));
+      row.id = 'om-row-' + i;
+      row.setAttribute('data-i', String(i));
+      row.appendChild(el('span', 'om-row-name', c.name));
+      if (c.fresh) {
+        row.appendChild(el('span', 'om-row-new'));
+      }
+      box.appendChild(row);
+    }
+  }
+
+  function paintLines() {
+    var box = $('om-lines');
+    var view = $('om-channel-view');
+    var kept = view.scrollTop;
+    clearBox(box);
+    for (var i = 0; i < oms.lines.length; i++) {
+      var l = oms.lines[i];
+      var line = el('div', 'om-msg' + (l.mine ? ' mine' : ''));
+      var head = el('div', 'om-msg-head');
+      head.appendChild(el('span', 'om-who', l.pseudo));
+      head.appendChild(el('span', 'om-time', threadWhen(l.at)));
+      line.appendChild(head);
+      line.appendChild(el('div', 'om-text', l.text));
+      box.appendChild(line);
+    }
+    view.scrollTop = kept;
+  }
+
+  function onShadowInput(e) {
+    if (e.target.id === 'om-pseudo') {
+      setText('om-pseudo-error', '');
+    } else if (e.target.id === 'om-channel') {
+      setText('om-join-error', '');
+    }
+    paintShadow();
+    scheduleLayout(150);
+  }
+
+  // --- Gestes, touches, mise en page -------------------------------------------------------------------------------
+
+  function blurShadow() {
+    var a = document.activeElement;
+    if (a && $('shadow').contains(a)) {
+      a.blur();
+    }
+  }
+
+  function shadowTap(t) {
+    if (t.closest('#home-bar') || t.closest('#om-close')) {
+      closeShadow();
+      return;
+    }
+    if (t.closest('input')) {
+      return;
+    }
+    if (t.closest('#om-pseudo-ok')) {
+      choosePseudo();
+    } else if (t.closest('#om-join')) {
+      joinChannel();
+    } else if (t.closest('#om-send')) {
+      sendShadow();
+    } else if (t.closest('#om-back')) {
+      showShadowHome();
+      askShadowHome();
+    } else if (t.closest('#om-leave')) {
+      askLeave();
+    } else if (t.closest('#om-more')) {
+      if (oms.lines.length > 0) {
+        askChannel(oms.lines[0].m);
+      }
+    } else if (t.closest('.om-row')) {
+      var c = oms.channels[Number(t.closest('.om-row').getAttribute('data-i'))];
+      if (c) {
+        openChannel(c.name, c.key);
+      }
+    } else {
+      blurShadow();
+    }
+  }
+
+  /** Entrée dans un champ vaut son bouton. */
+  function shadowKey(e) {
+    var c = e.keyCode || e.which || 0;
+    if (!oms.open || call.shown || phoneEl.classList.contains('alert-open') || !(e.key === 'Enter' || c === 13)) {
+      return false;
+    }
+    var id = document.activeElement ? document.activeElement.id : '';
+    var run = id === 'om-pseudo' ? choosePseudo : id === 'om-channel' ? joinChannel : id === 'om-input' ? sendShadow : null;
+    if (!run) {
+      return false;
+    }
+    e.preventDefault();
+    if (!e.repeat) {
+      run();
+    }
+    return true;
+  }
+
+  function shadowRects(add) {
+    if (oms.view === 'channel') {
+      add('om-back');
+      add('om-leave');
+      add('om-input');
+      add('om-send');
+      var cv = $('om-channel-view').getBoundingClientRect();
+      add('om-more', { left: cv.left, top: cv.top, right: cv.right, bottom: cv.bottom });
+    } else {
+      add('om-close');
+      if (oms.view === 'first') {
+        add('om-pseudo');
+        add('om-pseudo-ok');
+      } else if (oms.view === 'home') {
+        var sc = $('om-home').getBoundingClientRect();
+        var clip = { left: sc.left, top: sc.top, right: sc.right, bottom: sc.bottom };
+        add('om-channel', clip);
+        add('om-join', clip);
+        var rows = $('om-list').children;
+        for (var i = 0; i < rows.length; i++) {
+          add(rows[i].id, clip);
+        }
+      }
+    }
+    add('home-bar');
+  }
+
   // ------------------------------------------------------------------------------------------- Application Messages (T3, tâche 10)
 
   // Java appelle window.phone.messages(objet) à chaque état de la messagerie : la liste des conversations (LIST), le fil
@@ -3755,7 +4383,7 @@
   }
 
   function openEcho() {
-    if (state.screen !== 'home' || ecs.open || phs.open || msgs.open || tel.open || ant.open || !state.view
+    if (state.screen !== 'home' || ecs.open || oms.open || phs.open || msgs.open || tel.open || ant.open || !state.view
       || state.view.lock !== 'UNLOCKED') {
       return;
     }
@@ -4668,7 +5296,7 @@
   }
 
   function openPhotos() {
-    if (state.screen !== 'home' || phs.open || ecs.open || msgs.open || tel.open || ant.open || !state.view
+    if (state.screen !== 'home' || phs.open || ecs.open || oms.open || msgs.open || tel.open || ant.open || !state.view
       || state.view.lock !== 'UNLOCKED') {
       return;
     }
@@ -4938,6 +5566,10 @@
       echoRects(add);
       return rects;
     }
+    if (oms.open) {
+      shadowRects(add);
+      return rects;
+    }
     if (tel.open && share.open) {
       shareRects(add);
       return rects;
@@ -5085,6 +5717,10 @@
       echoTap(t);
       return;
     }
+    if (oms.open) {
+      shadowTap(t);
+      return;
+    }
     if (tel.open) {
       telTap(t);
       return;
@@ -5121,6 +5757,10 @@
     }
     if (t.closest('#app-messages')) {
       openMsg();
+      return;
+    }
+    if (t.closest('#app-shadow')) {
+      openShadow();
       return;
     }
     if (t.closest('#app-photos')) {
@@ -5300,7 +5940,7 @@
   }
 
   function onKey(e) {
-    if (antennaKey(e) || telKey(e) || msgKey(e) || echoKey(e)) {
+    if (antennaKey(e) || telKey(e) || msgKey(e) || echoKey(e) || shadowKey(e)) {
       return;
     }
     var k = keyOf(e);
@@ -6200,7 +6840,8 @@
   // ------------------------------------------------------------------------------------------- Démarrage
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
-    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho };
+    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho,
+    shadow: onShadow };
 
   function start() {
     $('pad').classList.add('pad-park');
@@ -6223,6 +6864,11 @@
     $('ec-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('ec-pick-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('ec-input').addEventListener('input', onEchoInput);
+    $('om-home').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('om-channel-view').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('om-pseudo').addEventListener('input', onShadowInput);
+    $('om-channel').addEventListener('input', onShadowInput);
+    $('om-input').addEventListener('input', onShadowInput);
     $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-input').addEventListener('input', onMsgInput);

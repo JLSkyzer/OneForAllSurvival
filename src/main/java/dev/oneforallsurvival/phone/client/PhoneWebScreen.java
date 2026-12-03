@@ -81,6 +81,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private final PhotoFetcher thumbs = new PhotoFetcher();
     /** Lot T5 : les numéros que la page d'Écho voit à la place des identifiants. */
     private final EchoRefs echo = new EchoRefs();
+    /** Lot T5 : les numéros que la page d'Ombre voit à la place des identifiants de messages. */
+    private final ShadowRefs shadow = new ShadowRefs();
     /** Lot T5 : la photo ouverte en entier dans Écho, ou nulle. */
     @Nullable private UUID echoFull;
     /** Les photos que les applications Photos et Messages ont demandées (leur dernière demande). */
@@ -191,6 +193,19 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private void pushEcho(JsonObject message) {
         if (isReady()) {
             run(WebScript.call("phone.echo", message));
+        }
+    }
+
+    /**
+     * Lot T5, tâche 11 : un état d'Ombre part à {@code window.phone.shadow} ({@link ShadowBridgeMessages#state}), les
+     * identifiants de messages remplacés par les numéros de cet écran.
+     */
+    @Override
+    public void showShadow(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket next) {
+        if (isReady()) {
+            run(WebScript.call("phone.shadow", ShadowBridgeMessages.state(next.body(), shadow,
+                    dev.oneforallsurvival.phone.PhoneConfig.shadowMaxText(),
+                    dev.oneforallsurvival.phone.PhoneConfig.shadowKeepHours())));
         }
     }
 
@@ -697,6 +712,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 } else if (EchoBridgeMessages.isEcho(a)) {
                     // Lot T5, tâche 10 : Écho ; le serveur rejoue tout, au numéro de session de cet écran.
                     onEchoMessage(message);
+                } else if (ShadowBridgeMessages.isShadow(a)) {
+                    // Lot T5, tâche 11 : Ombre ; le serveur rejoue tout, au numéro de session de cet écran.
+                    ShadowBridgeMessages.toAction(message, state.session(), shadow).ifPresent(this::sendToServer);
                 } else if (MediaBridgeMessages.isMedia(a)) {
                     // Lot T4, tâche 6 : Photos et Appareil photo ; le serveur juge le droit de voir et de supprimer.
                     onMediaMessage(message);

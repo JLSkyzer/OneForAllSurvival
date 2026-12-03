@@ -48,7 +48,7 @@ class PhoneViewJsonTest {
         JsonObject v = PhoneViewJson.toJson(etat(Lock.UNLOCKED, "Alex", Result.NONE));
         assertEquals(Set.of("session", "lock", "battery", "serverMillis", "zoneOffsetSeconds", "wallpaper", "airplane",
                 "faceId", "owner", "ownerName", "attemptsLeft", "lockoutSeconds", "last", "net",
-                "echoUnread"), v.keySet());
+                "echoUnread", "shadowNew"), v.keySet());
         assertEquals(9, v.get("session").getAsInt());
         assertEquals(76, v.get("battery").getAsInt());
         assertEquals(1_763_600_000_000L, v.get("serverMillis").getAsLong());
@@ -65,11 +65,12 @@ class PhoneViewJsonTest {
     @Test
     void laPastilleDEchoSeLitDeverrouilleSeulement() {
         dev.oneforallsurvival.phone.PhoneHomeView home =
-                new dev.oneforallsurvival.phone.PhoneHomeView(List.of(), 3, false);
+                new dev.oneforallsurvival.phone.PhoneHomeView(List.of(), 3, true);
         for (Lock lock : Lock.values()) {
             PhoneStatePacket p = new PhoneStatePacket(9, Kind.UPDATE, lock, 76, 1_763_600_000_000L, 3600, "nuit", false,
                     true, "Alex", 4, 0, Result.NONE, CloseReason.NONE, PhoneNetView.NONE, false, home);
             assertEquals(lock == Lock.UNLOCKED ? 3 : 0, PhoneViewJson.toJson(p).get("echoUnread").getAsInt(), lock.name());
+            assertEquals(lock == Lock.UNLOCKED, PhoneViewJson.toJson(p).get("shadowNew").getAsBoolean(), lock.name());
         }
     }
 

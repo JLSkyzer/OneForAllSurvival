@@ -13,7 +13,8 @@ import dev.oneforallsurvival.phone.net.PhoneSims;
  * {@code zoneOffsetSeconds}, {@code wallpaper}, {@code airplane}, {@code faceId} (retours d'essai du 27/11 : Face ID
  * actif, vue déverrouillée du propriétaire seulement), {@code owner}, {@code ownerName},
  * {@code attemptsLeft}, {@code lockoutSeconds}, {@code last} (nom de {@link PhoneStatePacket.Result}),
- * {@code echoUnread} (lot T5 : mentions d'Écho non vues, 0 hors déverrouillé) et, depuis le lot
+ * {@code echoUnread} (lot T5 : mentions d'Écho non vues, 0 hors déverrouillé), {@code shadowNew} (lot T5 : un message
+ * d'Ombre attend, faux hors déverrouillé) et, depuis le lot
  * T2, {@code net} : {@code {sim, operator, bars, number, holder, founderApp, founderAppAvailable, choices: [{slot,
  * number, operator, validity}], requestable: [{id, name, bars}]}} ({@code sim} et {@code validity} : noms de
  * {@link PhoneSims.Validity} ; {@code founderApp} : l'icône « Antenne » se montre ; {@code founderAppAvailable} : le
@@ -47,6 +48,7 @@ public final class PhoneViewJson {
         v.add("net", net(unlocked ? state.net() : state.net().locked(), unlocked));
         // Lot T5 : la pastille d'Écho (mentions non vues), vue déverrouillée seulement.
         v.addProperty("echoUnread", unlocked ? state.home().echoUnread() : 0);
+        v.addProperty("shadowNew", unlocked && state.home().shadowNew());
         return v;
     }
 

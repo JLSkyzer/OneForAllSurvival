@@ -131,6 +131,18 @@
           <i class="app-badge gone" id="echo-badge"></i>
           <div class="app-name">Écho</div>
         </div>
+        <div class="app" id="app-shadow">
+          <div class="app-icon icon-shadow">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M30 9c-11 0-18 9-18 22 0 8 1.5 13 4 19 4-4 8.5-5.5 14-5.5S40 46 44 50c2.5-6 4-11 4-19C48 18 41 9 30 9z" fill="#4a4568"/>
+              <path d="M30 17c-7 0-11.5 5.5-11.5 13.5 0 7 4.5 12 11.5 12s11.5-5 11.5-12C41.5 22.5 37 17 30 17z" fill="#050507"/>
+              <ellipse cx="25.2" cy="29" rx="3.2" ry="1.9" fill="#b9a8ff"/>
+              <ellipse cx="34.8" cy="29" rx="3.2" ry="1.9" fill="#b9a8ff"/>
+            </svg>
+          </div>
+          <i class="app-badge om-dot gone" id="shadow-badge"></i>
+          <div class="app-name">Ombre</div>
+        </div>
       </div>
     </div>
   </section>
@@ -596,6 +608,48 @@
         <img class="pv-img" id="ec-vimg" alt="">
         <div class="pv-note" id="ec-vnote"></div>
       </div>
+    </div>
+  </section>
+
+  <!-- Application Ombre (lot T5, tâche 11) : le premier lancement (#om-first), l'accueil des canaux rejoints
+       (#om-home) et le fil d'un canal (#om-channel-view). Le serveur fait foi (phone.shadow) ; un message est désigné
+       par un numéro de l'écran. Tout texte d'un joueur est posé comme du texte (textContent). -->
+  <section id="shadow" class="layer">
+    <div class="om-head">
+      <span class="ant-close" id="om-close">Accueil</span>
+      <span class="ant-close" id="om-back">Canaux</span>
+      <span class="om-leave" id="om-leave">Quitter</span>
+      <div class="om-title" id="om-title">Ombre</div>
+      <div class="om-me" id="om-me"></div>
+    </div>
+    <div class="om-offline" id="om-offline">Pas de réseau</div>
+    <div class="om-wait" id="om-wait">Chargement…</div>
+    <div class="om-first" id="om-first">
+      <div class="om-lead">Choisis ton pseudo</div>
+      <div class="om-note">Personne ne saura que c’est toi. Il ne pourra pas être changé, et ne peut pas être le nom d’un joueur.</div>
+      <input class="om-field" id="om-pseudo" type="text" maxlength="16" placeholder="Pseudo" autocomplete="off" spellcheck="false">
+      <div class="om-error" id="om-pseudo-error"></div>
+      <span class="om-go" id="om-pseudo-ok">Valider</span>
+      <div class="om-note om-small">3 à 16 caractères : lettres sans accent, chiffres, point, tiret et souligné.</div>
+    </div>
+    <div class="om-scroll om-home" id="om-home">
+      <div class="om-join">
+        <input class="om-field" id="om-channel" type="text" maxlength="32" placeholder="Nom d’un canal" autocomplete="off" spellcheck="false">
+        <span class="om-go" id="om-join">Rejoindre</span>
+      </div>
+      <div class="om-error" id="om-join-error"></div>
+      <div class="om-note om-small" id="om-hint"></div>
+      <div class="om-list" id="om-list"></div>
+      <div class="om-empty" id="om-empty">Aucun canal pour l’instant</div>
+    </div>
+    <div class="om-scroll om-channel-view" id="om-channel-view">
+      <span class="om-more" id="om-more">Messages précédents</span>
+      <div class="om-lines" id="om-lines"></div>
+      <div class="om-empty" id="om-silence">Aucun message</div>
+    </div>
+    <div class="om-compose" id="om-compose">
+      <input class="om-input" id="om-input" type="text" maxlength="280" placeholder="Message anonyme" autocomplete="off" spellcheck="false">
+      <span class="om-send" id="om-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </div>
   </section>
 
