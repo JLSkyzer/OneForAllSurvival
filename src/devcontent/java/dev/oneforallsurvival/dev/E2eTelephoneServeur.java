@@ -228,7 +228,7 @@ public final class E2eTelephoneServeur {
                                         .executes(E2eTelephoneServeur::msgMiroir)))))
                 .then(noeudPhoto())
                 .then(noeudFaceTime())
-                .then(noeudDuo()));
+                .then(E2eEcosystemeServeur.ajouter(noeudDuo())));
     }
 
     // --------------------------------------------------------------------------------------------- arbres de commandes (lot T4, tâche 10)
@@ -311,7 +311,7 @@ public final class E2eTelephoneServeur {
 
     // --------------------------------------------------------------------------------------------- outils
 
-    private static int dire(CommandContext<CommandSourceStack> ctx, String texte) {
+    static int dire(CommandContext<CommandSourceStack> ctx, String texte) {
         ctx.getSource().sendSuccess(() -> Component.literal(texte + FIN), false);
         return 1;
     }
@@ -320,7 +320,7 @@ public final class E2eTelephoneServeur {
         return texte.replace(';', ',').replace('[', '(').replace(']', ')').replace('\n', '|').replace(' ', '_');
     }
 
-    private static String nom(CommandContext<CommandSourceStack> ctx) {
+    static String nom(CommandContext<CommandSourceStack> ctx) {
         return StringArgumentType.getString(ctx, "nom");
     }
 
@@ -333,7 +333,7 @@ public final class E2eTelephoneServeur {
     }
 
     /** Un joueur, simulé (de cette console) ou réel (Dev) ; vide s'il n'est pas en ligne. */
-    private static Optional<ServerPlayer> joueur(MinecraftServer serveur, String nom) {
+    static Optional<ServerPlayer> joueur(MinecraftServer serveur, String nom) {
         Optional<JoueurDeTest> j = present(nom);
         if (j.isPresent()) {
             return Optional.of(j.get().joueur());
@@ -1952,7 +1952,8 @@ public final class E2eTelephoneServeur {
      * les deux clients ({@code poser}, {@code drapeaux}), des antennes tenues pleines sans le pack ({@code alimenter} : la
      * réserve remise au plein chaque seconde, faute du bloc d'énergie créative de Crafts &amp; Additions), le contact de
      * l'autre dans le carnet ({@code contact} : aucun numéro dans la réponse), une trame de micro simulée pendant un temps
-     * donné pour un vrai joueur ({@code parler}), et la galerie du téléphone en main ({@code galerie}).
+     * donné pour un vrai joueur ({@code parler}), et la galerie du téléphone en main ({@code galerie}). Les commandes
+     * du lot T5 sont dans {@link E2eEcosystemeServeur}.
      */
     private static final Map<String, Long> DRAPEAUX = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<BlockPos> ALIMENTEES = java.util.concurrent.ConcurrentHashMap.newKeySet();

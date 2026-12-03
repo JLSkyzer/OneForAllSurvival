@@ -3,7 +3,10 @@ package dev.oneforallsurvival.dev;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 /**
  * Les contrôles du bilan de {@link TelephoneShots}, sans Minecraft : seuils de performance du plan et étapes attendues
@@ -20,6 +23,8 @@ final class TelephoneBilan {
     static final double TAS_MAX_MO = 64;
     /** Tas après GC sur cinq cycles d'ouverture : au plus 20 Mo de plus par ouverture. */
     static final double PAR_OUVERTURE_MAX_MO = 20;
+
+    private static final Pattern COMPARAISON_OMBRE = Pattern.compile("^(e2etel duo ombre \\S+ (?:pseudo|canal)) .+$");
 
     private TelephoneBilan() {}
 
@@ -131,6 +136,10 @@ final class TelephoneBilan {
             case "duo" -> List.of("duo-op", "duo-pret", "duo-tel-glisser", "duo-configure", "duo-porteur", "duo-messages",
                     "duo-photo", "duo-facetime", "duo-refus", "duo-ecrit", "duo-non-distribue", "duo-photo-sans-reseau",
                     "duo-equipe", "duo-suppression", "duo-hors-ligne", "duo-appareil", "bilan-du-pont", "duo-fin");
+            // Les trois modes du lot T5 (les tâches 10 à 12 y ajoutent leurs pas, ici aussi).
+            case "duo-echo" -> duoDuLot("duo-echo-releve", "duo-echo-retrait-vide");
+            case "duo-ombre" -> duoDuLot("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal");
+            case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
             case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");
@@ -218,6 +227,33 @@ final class TelephoneBilan {
             l.addAll(List.of("antenne-desactiver-double", "antenne-montants", "antenne-icone-grisee-releve",
                     "antenne-icone-grisee-ok"));
         }
+        return l;
+    }
+
+    /** Un mode du banc à deux vrais clients : {@code duo} (lot T4) et les modes {@code duo-*} (lot T5). */
+    static boolean deuxClients(String mode) {
+        return mode.equals("duo") || mode.startsWith("duo-");
+    }
+
+    /** Les écarts d'un relevé du serveur à ce qui est attendu, clé par clé (les autres clés relevées sont libres). */
+    static List<String> ecarts(Map<String, String> lu, Map<String, String> attendu) {
+        return new TreeMap<>(attendu).entrySet().stream()
+                .filter(e -> !e.getValue().equals(lu.get(e.getKey())))
+                .map(e -> e.getKey() + " : lu " + lu.getOrDefault(e.getKey(), "rien") + ", attendu " + e.getValue())
+                .toList();
+    }
+
+    /** Une commande de console telle qu'elle entre au journal : le pseudo ou le canal d'Ombre comparé y est masqué. */
+    static String auJournal(String commande) {
+        return COMPARAISON_OMBRE.matcher(commande).replaceFirst("$1 ***");
+    }
+
+    /** Les pas d'un mode du lot T5 : le socle commun aux deux rôles, puis les relevés propres au mode. */
+    private static List<String> duoDuLot(String... releves) {
+        List<String> l = new ArrayList<>(List.of("duo-op", "duo-pret", "duo-tel-glisser", "duo-configure",
+                "duo-attente-configure", "duo-protocole"));
+        l.addAll(List.of(releves));
+        l.addAll(List.of("duo-releves", "bilan-du-pont", "duo-fin", "duo-attente-fin-autre"));
         return l;
     }
 

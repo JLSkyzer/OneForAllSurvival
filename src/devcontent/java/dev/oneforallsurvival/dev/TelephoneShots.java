@@ -365,6 +365,7 @@ public final class TelephoneShots {
                         case "facetime", "facetime-repli" -> composerFaceTime(mc, false);
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
+                        case "duo-echo", "duo-ombre", "duo-store" -> composerDuoDuLot(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
                         case "cagoule-chat" -> composerCagouleChat(mc);
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
@@ -5276,7 +5277,7 @@ public final class TelephoneShots {
     private static final String ROLE = System.getProperty("oneforallsurvival.telephoneShots.role", "a").trim();
     /** Le nom de l'autre vrai client (mode {@code duo}). */
     private static final String AUTRE = System.getProperty("oneforallsurvival.telephoneShots.autre", "").trim();
-    private static final boolean DUO = ACTIF && "duo".equals(MODE);
+    private static final boolean DUO = ACTIF && TelephoneBilan.deuxClients(MODE);
     private static final boolean DUO_A = "a".equals(ROLE);
     private static final String DUO_MSG_1 = "Salut Maëlle, tu es où ?";
     private static final String DUO_MSG_2 = "Je t'attends au ponton.";
@@ -5448,24 +5449,15 @@ public final class TelephoneShots {
     }
 
     /**
-     * Mode {@code duo} : deux vrais clients sur un serveur dédié, sans le pack. {@code a} (Robin) fonde Mairie, pose son
-     * antenne (tenue pleine par la console), remet une carte à chacun ; chacun configure son téléphone et glisse sa carte
-     * par de vrais clics. Puis : chacun voit l'autre tenir son téléphone (pile reçue sans identifiant ni carte) ; a écrit à b
-     * écran fermé (barre d'action « Message de … », son, pastille), puis écran ouvert (bandeau de la page), b répond ; a
-     * prend une photo et la partage, b la voit et l'enregistre ; FaceTime de a vers b, décroché par b, caméras allumées et
-     * coupées de chaque côté, la vraie tête de b qui tourne, l'anneau « parle » sur une trame de micro simulée ; raccroché.
-     * Les deux clients se suivent par des drapeaux posés au serveur ({@code e2etel duo}).
+     * Le début commun aux modes à deux clients : opérateur, décor et téléphone chargé, la scène et le réseau (a), sans le
+     * pack (une antenne tenue pleine par la console, une carte remise à chacun), puis le téléphone configuré par de vrais
+     * clics, sa carte glissée, et le drapeau {@code <rôle>_configure}.
      */
-    private static void composerDuo(Minecraft mc) {
-        if (SERVEUR == null || AUTRE.isEmpty()) {
-            echec("duo", "le mode duo se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
-            return;
-        }
-        String moi = nomJoueur(mc);
+    private static void socleDuo(Minecraft mc, String moi) {
         String r = ROLE;
         pas("duo-op", () -> {
             E2eReseau.rcon("op " + moi);
-            journal("duo : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + ", page " + web);
+            journal("duo : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + ", mode " + MODE + ", page " + web);
         }, () -> attendu(1.5), 10, null);
         decor(mc, 100);
         pas("duo-pret", () -> poser(r + "_pret"), () -> true, 5, null);
@@ -5496,6 +5488,87 @@ public final class TelephoneShots {
         }
         configurer(mc, "duo-tel", 0, MAIRIE);
         pas("duo-configure", () -> poser(r + "_configure"), () -> true, 5, null);
+    }
+
+    // --- Les modes à deux clients du lot T5 (tâche 9) -------------------------------------------------------------------
+
+    /**
+     * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : pour l'instant la plomberie seule (les tâches 10 à
+     * 12 y ajoutent les gestes dans la page). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
+     * relevés du mode par la console ({@link E2eEcosystemeServeur}), puis la fin, chacun attendant celle de l'autre.
+     */
+    private static void composerDuoDuLot(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        socleDuo(mc, moi);
+        attendreDrapeau("duo-attente-configure", autreRole() + "_configure", 240);
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "16", "accepte16", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;]"));
+        switch (MODE) {
+            case "duo-echo" -> {
+                releveDuo("duo-echo-releve", "e2etel duo echo " + moi, Map.of("publications", "0", "jaime", "0",
+                        "mentions", "0", "suspendu", "false", "total", "0"));
+                releveDuo("duo-echo-retrait-vide", "e2etel duo echo " + moi + " retirer", Map.of("retiree", "false"));
+            }
+            case "duo-ombre" -> {
+                releveDuo("duo-ombre-releve", "e2etel duo ombre " + moi, Map.of("pseudo", "false", "canaux", "0",
+                        "messages", "0", "banni", "false", "total", "0"));
+                releveDuo("duo-ombre-pseudo", "e2etel duo ombre " + moi + " pseudo Corbeau", Map.of("egal", "false"));
+                releveDuo("duo-ombre-canal", "e2etel duo ombre " + moi + " canal quai-nord", Map.of("valide", "true",
+                        "existe", "false", "membre", "false", "messages", "0"));
+            }
+            default -> {
+                // a publie Notes à 50 cuivres et reçoit 100 cuivres ; b le lit au serveur, sans pièces.
+                if (DUO_A) {
+                    releveDuo("duo-store-publier", "e2etel duo store notes 50", Map.of("issue", "PUBLISHED"));
+                    releveDuo("duo-store-donner", "e2etel duo pieces " + moi + " 100", Map.of("pieces", "100"));
+                    pas("duo-store-pose", () -> poser("a_store"), () -> true, 5, null);
+                } else {
+                    attendreDrapeau("duo-attente-store", "a_store", 120);
+                }
+                releveDuo("duo-store-releve", "e2etel duo applis " + moi, Map.of("installees", "[]", "achetees", "[]",
+                        "catalogue", "[notes:50]", "achats", "0", "puits", "0"));
+                releveDuo("duo-store-pieces", "e2etel duo pieces " + moi, Map.of("pieces", DUO_A ? "100" : "0"));
+            }
+        }
+        pas("duo-releves", () -> poser(ROLE + "_releves"), () -> true, 5,
+                "d00-" + ROLE + "-" + MODE.substring("duo-".length()) + "-plomberie");
+        attendreDrapeau("duo-attente-releves", autreRole() + "_releves", 120);
+        bilanDuPont();
+        pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    /** Un relevé du serveur lu par la console et comparé clé par clé ; un écart est un échec, les pas suivants se jouent. */
+    private static void releveDuo(String nom, String commande, Map<String, String> attendu) {
+        pas(nom, () -> {
+            List<String> ecarts = TelephoneBilan.ecarts(rconLu(commande), attendu);
+            if (!ecarts.isEmpty()) {
+                echec(nom, String.join(" ; ", ecarts));
+            }
+        }, () -> true, 5, null);
+    }
+
+    /**
+     * Mode {@code duo} : deux vrais clients sur un serveur dédié, sans le pack. {@code a} (Robin) fonde Mairie, pose son
+     * antenne (tenue pleine par la console), remet une carte à chacun ; chacun configure son téléphone et glisse sa carte
+     * par de vrais clics. Puis : chacun voit l'autre tenir son téléphone (pile reçue sans identifiant ni carte) ; a écrit à b
+     * écran fermé (barre d'action « Message de … », son, pastille), puis écran ouvert (bandeau de la page), b répond ; a
+     * prend une photo et la partage, b la voit et l'enregistre ; FaceTime de a vers b, décroché par b, caméras allumées et
+     * coupées de chaque côté, la vraie tête de b qui tourne, l'anneau « parle » sur une trame de micro simulée ; raccroché.
+     * Les deux clients se suivent par des drapeaux posés au serveur ({@code e2etel duo}).
+     */
+    private static void composerDuo(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec("duo", "le mode duo se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String r = ROLE;
+        socleDuo(mc, moi);
         if (DUO_A) {
             attendreDrapeau("duo-attente-b-configure", "b_configure", 180);
             pas("duo-contacts", () -> noteServeur = E2eReseau.rcon("e2etel duo contact " + moi + " " + AUTRE + " " + AUTRE)

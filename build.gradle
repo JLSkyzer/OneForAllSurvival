@@ -728,6 +728,8 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     // TitleLayoutTest compare la disposition à la projection pure du jar de service.
     testImplementation sourceSets.earlywindow.output.classesDirs
+    // TelephoneBilanTest et RelevesBancTest : les règles pures du banc d'essai (devcontent, jamais empaqueté).
+    testImplementation sourceSets.devcontent.output
 
     earlywindowTestImplementation sourceSets.earlywindow.output.classesDirs
     earlywindowTestImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"

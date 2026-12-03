@@ -1,0 +1,112 @@
+package dev.oneforallsurvival.dev;
+
+import dev.oneforallsurvival.economy.EconomyLedger;
+import dev.oneforallsurvival.economy.MoneySink;
+import dev.oneforallsurvival.phone.echo.EchoBook;
+import dev.oneforallsurvival.phone.echo.EchoPost;
+import dev.oneforallsurvival.phone.shadow.ShadowBook;
+import dev.oneforallsurvival.phone.shadow.ShadowRules;
+import dev.oneforallsurvival.phone.store.PhoneApps;
+import dev.oneforallsurvival.phone.store.StoreApp;
+import dev.oneforallsurvival.phone.store.StoreCatalog;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+/**
+ * Les relevés du banc à deux clients pour le lot T5 (commandes {@code e2etel duo echo|ombre|applis}), calculés sur les
+ * livres du serveur sans rien y changer. Une réponse finit au journal des clients : elle ne porte que des comptes, des
+ * oui ou non et des identifiants d'appli, jamais un texte, un nom, un pseudo, un nom de canal ni un UUID.
+ */
+final class RelevesBanc {
+
+    private RelevesBanc() {}
+
+    /** Ce qu'Écho garde de ce joueur ; {@code total} : toutes les publications visibles du serveur. */
+    static String echo(EchoBook book, UUID joueur, long now) {
+        List<EchoPost> visibles = book.all().stream().filter(p -> !p.removed()).toList();
+        List<EchoPost> siennes = visibles.stream().filter(p -> p.author().equals(joueur)).toList();
+        return "DUO_ECHO publications=" + siennes.size()
+                + " photos=" + siennes.stream().filter(p -> p.photo() != null).count()
+                + " officielles=" + siennes.stream().filter(EchoPost::official).count()
+                + " jaime=" + siennes.stream().mapToInt(p -> book.likeCount(p.id())).sum()
+                + " aimees=" + visibles.stream().filter(p -> book.liked(p.id(), joueur)).count()
+                + " mentions=" + visibles.stream().filter(p -> p.mentions().contains(joueur)).count()
+                + " nonVues=" + book.mentionsAfter(joueur, book.mentionsSeen(joueur))
+                + " suspendu=" + book.suspended(joueur, now)
+                + " avis=" + book.pendingRemovalNotices(joueur)
+                + " total=" + visibles.size();
+    }
+
+    /** La dernière publication visible de ce joueur (celle que l'équipe retire au banc). */
+    static Optional<UUID> derniere(EchoBook book, UUID joueur) {
+        return book.newestFirst(p -> p.author().equals(joueur), null, 1).stream().map(EchoPost::id).findFirst();
+    }
+
+    /**
+     * Ce qu'Ombre garde pour ce téléphone : un pseudo ou non, ses canaux, les messages vivants de ces canaux, ceux qu'il
+     * a écrits ; {@code total} : tous les messages rangés sur le serveur.
+     */
+    static String ombre(ShadowBook book, UUID phone, UUID joueur, long now, int keepHours) {
+        List<String> rejoints = book.channelKeys().stream().filter(k -> book.isMember(k, phone)).toList();
+        return "DUO_OMBRE pseudo=" + book.pseudoOf(phone).isPresent()
+                + " canaux=" + rejoints.size()
+                + " messages=" + vivants(book, rejoints, now, keepHours).size()
+                + " siens=" + vivants(book, book.channelKeys(), now, keepHours).stream()
+                        .filter(m -> m.phoneId().equals(phone)).count()
+                + " banni=" + book.banned(joueur, phone, now)
+                + " total=" + book.messageCount();
+    }
+
+    /** Le pseudo de ce téléphone est-il exactement {@code attendu} ? Le pseudo lui-même ne sort pas. */
+    static String pseudo(ShadowBook book, UUID phone, String attendu) {
+        return "DUO_OMBRE_PSEUDO egal=" + book.pseudoOf(phone).map(p -> p.name().equals(attendu)).orElse(false);
+    }
+
+    /** Un canal désigné par son nom, comme un joueur le taperait : existe-t-il, ce téléphone en est-il, que porte-t-il. */
+    static String canal(ShadowBook book, UUID phone, String brut, long now, int keepHours) {
+        Optional<String> cle = ShadowRules.channel(brut).map(ShadowRules::channelKey);
+        List<ShadowBook.Message> messages = cle.map(k -> vivants(book, List.of(k), now, keepHours)).orElse(List.of());
+        return "DUO_OMBRE_CANAL valide=" + cle.isPresent()
+                + " existe=" + cle.map(book::channelExists).orElse(false)
+                + " membre=" + cle.map(k -> book.isMember(k, phone)).orElse(false)
+                + " messages=" + messages.size()
+                + " siens=" + messages.stream().filter(m -> m.phoneId().equals(phone)).count();
+    }
+
+    /**
+     * Les applis de ce téléphone, ses achats notés, le catalogue publié ({@code appli:prix}), et les achats de ce joueur
+     * aux lignes données du registre de l'économie (leur nombre et leur somme).
+     */
+    static String applis(PhoneApps apps, StoreCatalog catalog, UUID phone, UUID joueur,
+            Iterable<EconomyLedger.Entry> registre) {
+        int achats = 0;
+        long paye = 0;
+        for (EconomyLedger.Entry e : registre) {
+            if (MoneySink.APP_STORE.kind().equals(e.kind()) && joueur.equals(e.author())) {
+                achats++;
+                paye += e.amount();
+            }
+        }
+        List<StoreApp> toutes = List.of(StoreApp.values());
+        return "DUO_APPLIS installees=" + liste(toutes.stream().filter(a -> apps.isInstalled(phone, a)).map(StoreApp::id)
+                        .toList())
+                + " achetees=" + liste(toutes.stream().filter(a -> apps.owned(phone, a)).map(StoreApp::id).toList())
+                + " catalogue=" + liste(catalog.apps().stream().map(a -> a.id() + ":" + catalog.price(a).orElse(0)).toList())
+                + " achats=" + achats
+                + " paye=" + paye;
+    }
+
+    private static String liste(Collection<String> elements) {
+        return elements.stream().sorted().collect(Collectors.joining(";", "[", "]"));
+    }
+
+    private static List<ShadowBook.Message> vivants(ShadowBook book, List<String> cles, long now, int keepHours) {
+        return cles.stream()
+                .flatMap(k -> book.latest(k, null, Integer.MAX_VALUE, m -> !ShadowRules.expired(m.at(), now, keepHours))
+                        .stream())
+                .toList();
+    }
+}

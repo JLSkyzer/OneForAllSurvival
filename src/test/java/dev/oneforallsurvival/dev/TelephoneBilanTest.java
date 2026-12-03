@@ -1,0 +1,72 @@
+package dev.oneforallsurvival.dev;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
+
+/** Le bilan du banc à deux clients : étapes attendues des modes du lot T5, relevés comparés, journal sans pseudo ni canal. */
+class TelephoneBilanTest {
+
+    private static final List<String> SOCLE = List.of("duo-op", "duo-pret", "duo-tel-glisser", "duo-configure",
+            "duo-attente-configure", "duo-protocole", "duo-releves", "bilan-du-pont", "duo-fin",
+            "duo-attente-fin-autre");
+
+    @Test
+    void chaqueModeDuLotASesEtapesEtNonCellesDuParcoursParDefaut() {
+        Map<String, List<String>> propres = Map.of(
+                "duo-echo", List.of("duo-echo-releve", "duo-echo-retrait-vide"),
+                "duo-ombre", List.of("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal"),
+                "duo-store", List.of("duo-store-releve", "duo-store-pieces"));
+        propres.forEach((mode, siennes) -> {
+            List<String> attendues = TelephoneBilan.attendues(mode, true, true);
+            assertTrue(attendues.containsAll(SOCLE), mode + " : le socle commun, vu " + attendues);
+            assertTrue(attendues.containsAll(siennes), mode + " : ses relevés, vu " + attendues);
+            assertFalse(attendues.contains("ouverture-1"), mode + " : retombé sur le parcours par défaut");
+            propres.forEach((autre, etrangeres) -> {
+                if (!autre.equals(mode)) {
+                    etrangeres.forEach(e -> assertFalse(attendues.contains(e), mode + " attend " + e + " de " + autre));
+                }
+            });
+        });
+    }
+
+    @Test
+    void unBilanSansEtapeReussieNommeCeQuiManque() {
+        List<String> attendues = TelephoneBilan.attendues("duo-store", true, true);
+        assertEquals(attendues, TelephoneBilan.manquantes(attendues, Set.of()));
+        assertTrue(TelephoneBilan.manquantes(attendues, Set.copyOf(attendues)).isEmpty());
+    }
+
+    @Test
+    void seulsLesModesADeuxClientsPublientLeurArretALAutre() {
+        for (String mode : List.of("duo", "duo-echo", "duo-ombre", "duo-store")) {
+            assertTrue(TelephoneBilan.deuxClients(mode), mode);
+        }
+        for (String mode : List.of("parcours", "messages", "cagoule", "duolingo")) {
+            assertFalse(TelephoneBilan.deuxClients(mode), mode);
+        }
+    }
+
+    @Test
+    void unReleveSeCompareCleParCle() {
+        Map<String, String> lu = Map.of("pieces", "100", "achats", "0", "autre", "x");
+        assertEquals(List.of(), TelephoneBilan.ecarts(lu, Map.of("pieces", "100", "achats", "0")));
+        assertEquals(List.of("achats : lu 0, attendu 1", "installees : lu rien, attendu []"),
+                TelephoneBilan.ecarts(lu, Map.of("pieces", "100", "installees", "[]", "achats", "1")));
+    }
+
+    @Test
+    void ceQuUneCommandeDOmbreCompareNEntrePasAuJournal() {
+        assertEquals("e2etel duo ombre Robin pseudo ***", TelephoneBilan.auJournal("e2etel duo ombre Robin pseudo Corbeau"));
+        assertEquals("e2etel duo ombre Maelle canal ***",
+                TelephoneBilan.auJournal("e2etel duo ombre Maelle canal \"Quai Nord\""));
+        assertEquals("e2etel duo ombre Robin", TelephoneBilan.auJournal("e2etel duo ombre Robin"));
+        assertEquals("e2etel duo echo Robin retirer", TelephoneBilan.auJournal("e2etel duo echo Robin retirer"));
+        assertEquals("e2etel duo store notes 50", TelephoneBilan.auJournal("e2etel duo store notes 50"));
+    }
+}

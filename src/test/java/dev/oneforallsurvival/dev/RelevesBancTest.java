@@ -1,0 +1,118 @@
+package dev.oneforallsurvival.dev;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import dev.oneforallsurvival.economy.EconomyLedger;
+import dev.oneforallsurvival.economy.MoneySink;
+import dev.oneforallsurvival.phone.echo.EchoBook;
+import dev.oneforallsurvival.phone.echo.EchoPost;
+import dev.oneforallsurvival.phone.shadow.ShadowBook;
+import dev.oneforallsurvival.phone.shadow.ShadowRules;
+import dev.oneforallsurvival.phone.store.PhoneApps;
+import dev.oneforallsurvival.phone.store.StoreApp;
+import dev.oneforallsurvival.phone.store.StoreCatalog;
+import java.util.List;
+import java.util.UUID;
+import java.util.regex.Pattern;
+import org.junit.jupiter.api.Test;
+
+/** Les relevés du banc à deux clients (lot T5) sur des livres remplis : des comptes justes, ni texte, ni pseudo, ni UUID. */
+class RelevesBancTest {
+
+    private static final UUID ANA = new UUID(1, 1);
+    private static final UUID BEN = new UUID(2, 2);
+    private static final UUID TEL_A = new UUID(3, 3);
+    private static final UUID TEL_B = new UUID(4, 4);
+    private static final long NOW = 100L * ShadowRules.HOUR;
+    private static final Pattern UN_UUID = Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
+
+    private static EchoPost post(int n, UUID author, boolean official, UUID photo, List<UUID> mentions) {
+        return new EchoPost(new UUID(100, n), author, "NomSecret", official, "texte secret " + n, photo, false,
+                NOW - 1000 + n, mentions, false);
+    }
+
+    private static void sansSecret(String reponse) {
+        assertFalse(reponse.contains("secret") || reponse.contains("Secret") || UN_UUID.matcher(reponse).find(), reponse);
+    }
+
+    @Test
+    void lEchoDUnJoueurSeCompte() {
+        EchoBook b = new EchoBook();
+        b.add(post(1, ANA, false, new UUID(9, 9), List.of()), 100);
+        b.add(post(2, ANA, true, null, List.of()), 100);
+        b.add(post(3, BEN, false, null, List.of(ANA)), 100);
+        b.add(post(4, ANA, false, null, List.of()), 100);
+        b.retire(new UUID(100, 4));
+        b.setLike(new UUID(100, 1), BEN, true);
+        b.setLike(new UUID(100, 1), ANA, true);
+        b.setLike(new UUID(100, 3), ANA, true);
+        b.addRemovalNotice(ANA);
+
+        String ana = RelevesBanc.echo(b, ANA, NOW);
+        assertEquals("DUO_ECHO publications=2 photos=1 officielles=1 jaime=2 aimees=2 mentions=1 nonVues=1 "
+                + "suspendu=false avis=1 total=3", ana);
+        sansSecret(ana);
+        b.suspend(BEN, NOW + 1000);
+        assertEquals("DUO_ECHO publications=1 photos=0 officielles=0 jaime=1 aimees=1 mentions=0 nonVues=0 "
+                + "suspendu=true avis=0 total=3", RelevesBanc.echo(b, BEN, NOW));
+        assertEquals(new UUID(100, 2), RelevesBanc.derniere(b, ANA).orElseThrow(), "la retirée ne compte plus");
+        assertEquals(java.util.Optional.empty(), RelevesBanc.derniere(b, TEL_A));
+    }
+
+    @Test
+    void lOmbreDUnTelephoneSeCompte() {
+        ShadowBook b = new ShadowBook();
+        assertEquals("DUO_OMBRE pseudo=false canaux=0 messages=0 siens=0 banni=false total=0",
+                RelevesBanc.ombre(b, TEL_A, ANA, NOW, 24));
+        b.setPseudo(TEL_A, new ShadowBook.Pseudo("CorbeauSecret", ANA, "NomSecret", NOW));
+        b.join("quai-nord", "Quai-Nord", TEL_A);
+        b.join("quai-nord", "Quai-Nord", TEL_B);
+        b.join("ailleurs", "Ailleurs", TEL_B);
+        b.addMessage("quai-nord", message(1, TEL_A, ANA, NOW - 25 * ShadowRules.HOUR), 100);
+        b.addMessage("quai-nord", message(2, TEL_A, ANA, NOW - 10), 100);
+        b.addMessage("quai-nord", message(3, TEL_B, BEN, NOW - 5), 100);
+        b.addMessage("ailleurs", message(4, TEL_B, BEN, NOW - 5), 100);
+
+        String a = RelevesBanc.ombre(b, TEL_A, ANA, NOW, 24);
+        assertEquals("DUO_OMBRE pseudo=true canaux=1 messages=2 siens=1 banni=false total=4", a);
+        sansSecret(a);
+        assertEquals("DUO_OMBRE_PSEUDO egal=true", RelevesBanc.pseudo(b, TEL_A, "CorbeauSecret"));
+        assertEquals("DUO_OMBRE_PSEUDO egal=false", RelevesBanc.pseudo(b, TEL_A, "corbeausecret"));
+        assertEquals("DUO_OMBRE_PSEUDO egal=false", RelevesBanc.pseudo(b, TEL_B, "CorbeauSecret"));
+        assertEquals("DUO_OMBRE_CANAL valide=true existe=true membre=true messages=2 siens=1",
+                RelevesBanc.canal(b, TEL_A, "QUAI-NORD", NOW, 24));
+        assertEquals("DUO_OMBRE_CANAL valide=true existe=true membre=false messages=1 siens=0",
+                RelevesBanc.canal(b, TEL_A, "ailleurs", NOW, 24));
+        assertEquals("DUO_OMBRE_CANAL valide=true existe=false membre=false messages=0 siens=0",
+                RelevesBanc.canal(b, TEL_A, "quai-nor", NOW, 24));
+        assertEquals("DUO_OMBRE_CANAL valide=false existe=false membre=false messages=0 siens=0",
+                RelevesBanc.canal(b, TEL_A, "", NOW, 24));
+    }
+
+    private static ShadowBook.Message message(int n, UUID phone, UUID author, long at) {
+        return new ShadowBook.Message(new UUID(200, n), phone, author, "CorbeauSecret", "texte secret " + n, at);
+    }
+
+    @Test
+    void lesApplisDUnTelephoneEtSesAchatsSeComptent() {
+        StoreCatalog catalog = new StoreCatalog();
+        PhoneApps apps = new PhoneApps();
+        assertEquals("DUO_APPLIS installees=[] achetees=[] catalogue=[] achats=0 paye=0",
+                RelevesBanc.applis(apps, catalog, TEL_A, ANA, List.of()));
+        catalog.publish(StoreApp.NOTES, 50);
+        catalog.publish(StoreApp.ADS, 7);
+        apps.install(TEL_A, StoreApp.NOTES, true);
+        apps.install(TEL_A, StoreApp.MAP, true);
+        apps.uninstall(TEL_A, StoreApp.MAP);
+        String achat = MoneySink.APP_STORE.kind();
+        List<EconomyLedger.Entry> registre = List.of(
+                new EconomyLedger.Entry(1, ANA, 50, achat, "achat"),
+                new EconomyLedger.Entry(2, BEN, 50, achat, "achat"),
+                new EconomyLedger.Entry(3, ANA, 100, MoneySink.STAFF.kind(), "retrait"));
+        String lu = RelevesBanc.applis(apps, catalog, TEL_A, ANA, registre);
+        assertEquals("DUO_APPLIS installees=[notes] achetees=[carte;notes] catalogue=[annonces:7;notes:50] "
+                + "achats=1 paye=50", lu);
+        sansSecret(lu);
+    }
+}
