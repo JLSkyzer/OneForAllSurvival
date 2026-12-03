@@ -6,13 +6,14 @@
 # Paramètres réutilisables (film à deux points de vue) : noms des joueurs, scénario (mode de TelephoneShots), positions des
 # fenêtres « x,y » dans la zone de travail du second écran (côte à côte, sans recouvrement, en 1280 x 720).
 # -Plus : propriétés Gradle ajoutées aux deux clients (par exemple « -PwithVoicePhysics » pour la cagoule).
+# -DureeMin : durée annoncée dans la ligne du verrou (« fin estimée HH:mm »).
 # -LigneFile : début exact de SA ligne dans la file d'attente (par exemple « OneForAllSurvival — cagoule »), quand
 # l'agent s'y est inscrit lui-même. Le script n'attend que derrière les lignes qui précèdent celle-là et ne retire
 # qu'elle : plusieurs agents du dépôt partagent le préfixe « OneForAllSurvival ». Sans lui, le script s'inscrit
 # avec sa propre ligne (marquée de son pid) et ne retire que celle-ci.
 param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
       [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40', [switch]$GarderMonde,
-      [string]$Plus = '', [string]$LigneFile = '')
+      [string]$Plus = '', [string]$LigneFile = '', [int]$DureeMin = 0)
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
 $verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
@@ -96,7 +97,9 @@ while (-not (Test-Path $journalGuet) -or -not (Select-String -Path $journalGuet 
 # Relu juste avant d'écrire : on n'écrit que dans un verrou vide.
 if ((Read-Lignes $verrou).Count) { Write-Output 'Verrou repris entre-temps : rien.'; New-Item (Join-Path $dossier 'fini') -ItemType File | Out-Null; exit 1 }
 $marque = "pid $PID"
-[IO.File]::WriteAllText($verrou, "$projet - $libelle - $(Get-Date -Format HH:mm) - $marque`r`n", $utf8)
+# La fin estimée est annoncée à la prise : -DureeMin, sinon le plafond des clients plus le démarrage du serveur.
+$finEstimee = (Get-Date).AddMinutes($(if ($DureeMin) { $DureeMin } else { $MaxMinutes + 3 })).ToString('HH:mm')
+[IO.File]::WriteAllText($verrou, "$projet - $libelle - $(Get-Date -Format HH:mm) - fin estimée $finEstimee - $marque`r`n", $utf8)
 # Seulement sa propre ligne (la première qui commence par elle) : jamais celles des autres agents du dépôt.
 $retiree = $false
 $reste = @(Read-Lignes $file | Where-Object { if (-not $retiree -and (Test-MaLigne $_)) { $retiree = $true; $false } else { $true } })
