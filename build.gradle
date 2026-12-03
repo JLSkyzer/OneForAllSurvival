@@ -179,6 +179,11 @@ minecraft {
             if (project.hasProperty('sondeT4Finish')) {
                 property 'oneforallsurvival.sondeT4.finish', 'true'
             }
+            // `-PsondeT5=repli` : sonde du lot T5 (tache 0, fait F8, docs/superpowers/plans/2026-12-03-lot-t5-ecosysteme.md) :
+            // les caracteres que la police du repli sait dessiner, capture puis fermeture. Voir SondeT5 (devcontent).
+            if (project.hasProperty('sondeT5')) {
+                property 'oneforallsurvival.sondeT5', project.sondeT5
+            }
             // `-PwithMcef` : Chromium (MCEF) copie du launcher dans run-mcef/mcef-libraries, jamais telecharge.
             // MCEF 2.1.6 ecrase lui-meme `mcef.libraries.path` (CefDownloadMixin.setupLibraryPath, lu par javap) :
             // ../build/mcef-libraries si ../build existe, ce qui est le cas depuis run/. La tache prepareMcefLibraries
@@ -248,7 +253,7 @@ minecraft {
             }
             // Un lancement d'automate (captures, film de la scène) ouvre aussi la fenêtre de chargement sur le second
             // écran (WindowPlacement du jar de service) ; un runClient ordinaire n'est pas touché.
-            if (['titleShots', 'debugShots', 'tabShots', 'sceneFrames', 'webShots', 'telephoneShots', 'sondeT4'].any { project.hasProperty(it) }) {
+            if (['titleShots', 'debugShots', 'tabShots', 'sceneFrames', 'webShots', 'telephoneShots', 'sondeT4', 'sondeT5'].any { project.hasProperty(it) }) {
                 property 'oneforallsurvival.fenetre.secondEcran', 'true'
             }
             // `-PoverlayFail=first` : la première image de l'overlay du mod échoue, celui de Forge prend la main.

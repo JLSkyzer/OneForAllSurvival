@@ -212,6 +212,19 @@ Aucune tâche suivante n'est envoyée tant que son fait n'est pas établi et not
 
 ---
 
+### Verdicts de la tâche 0 (03/12/2026, détail et sources : [lot-t5.md](../../verifications/lot-t5.md))
+
+| # | Verdict | Conséquence pour le plan |
+|---|---|---|
+| F1 | **Établi** | Page de 20 publications au pire : 18 783 octets (1,8 % de 1 048 576) ; état de canal de 100 messages : 91 700 octets (8,8 %). Marge de 11 à 55 fois. **Ajout** : la liste complète de 50 notes de 2 000 caractères fait 300 902 octets (28,7 %) et un geste « enregistrer une note » 6 020 octets : tâche 8, la liste des notes ne part qu'en titres et extraits, la note entière à l'ouverture. |
+| F2 | **Établi** | `e2etresor horloge <minutes>` existe déjà (niveau 4, tout serveur de développement, y compris le banc) : la tâche 9 n'ajoute **pas** `e2etel duo horloge`. La règle d'horloge qui recule reste à écrire et à tester en tâche 4. |
+| F3 | **Établi** (lecture du code) | Signature de `uplink` inchangée (tâche 1). |
+| F4 | **Établi**, avec une règle | Un joueur sans droits ne reçoit ni `phone`, ni ses sous-commandes, ni `e2etel` dans l'arbre, et le serveur ne lui suggère rien sous `/phone ` ; mais `/pho` lui suggère `phone` (Brigadier ne filtre pas les suggestions de la racine). **Règle ajoutée aux tâches 3 et 5** : `/phone echo`, `/phone ombre`, `/phone store`, `/phone annonces` restent des sous-commandes de `/phone` (niveau 2) ; jamais une commande racine, dont le nom se devinerait par suggestion. |
+| F5 | **Établi** par `PowerPairing.knownPlayer` | La tâche 4 appelle `PowerPairing.knownPlayer` (table du cache lue sans réseau) : pas d'index de noms à écrire. Jamais `GameProfileCache.get(String)` (réseau en ligne, profil inventé et mémorisé hors ligne). |
+| F6 | **Établi en partie** | Tailles : toutes les vignettes à 480 px font 21 à 33 Kio à la qualité 0,8 (plafond 48 Kio tenu, jamais besoin de baisser). Temps : sous 50 ms jusqu'à 1920 x 1080 seulement ; 55 à 75 ms à 2560 x 1421 et 108 à 119 ms en 3840 x 2160 en décodage complet ; le décodage sous-échantillonné (`setSourceSubsampling`) ramène 2560 à 36 ms et 4K à 58 ms sans perte visible. **Tâche 2** : vignette sur le fil d'E/S des photos, décodage sous-échantillonné au-delà de 1920 de large, budget corrigé « sous 120 ms au pire » (le critère « 50 ms » n'était pas tenable en 4K, mais il ne touche pas le tic). Lecture de 200 vignettes : aucun tic retardé. |
+| F7 | **Établi avec une réserve** | `take` est tout ou rien, mais il **lâche la monnaie au sol** si elle ne tient pas ; et `InventoryFit.fits` est trop prudent (il compte la case des pièces qu'on va retirer comme occupée : refus à tort, vu). **Tâche 6** : écrire un contrôle qui simule le retrait avant de placer la monnaie (`PlayerCoins.canTake(player, amount)`), refus `NO_ROOM_FOR_CHANGE` sinon. Deux paquets dans le même tic : traités l'un après l'autre sur le fil du serveur (vu), sans chevauchement. |
+| F8 | **Faux tel qu'écrit** : le repli ne remplace pas par « ? », il dessine un carré de secours (espaces spéciaux, U+FE0F, U+200D, RLO/PDF) ; accents, guillemets, cyrillique, CJK sont dessinés | Retirer le « ? » ; nettoyer le texte libre côté serveur (caractères de contrôle de direction, espaces de largeur nulle, sélecteurs de variante, liaison) ; voir `lot-t5.md` |
+
 ### Task 0: Preuves préalables (aucun code de production)
 
 **Files :**
@@ -470,7 +483,7 @@ construction.
 ### Task 9: Banc à deux clients : commandes et drapeaux du lot
 
 **Files :**
-- Modify : `src/devcontent/.../E2eTelephoneServeur.java` (`e2etel duo pieces <nom> <cuivres>`, `horloge <+ms>` (F2),
+- Modify : `src/devcontent/.../E2eTelephoneServeur.java` (`e2etel duo pieces <nom> <cuivres>`, `horloge` : réutiliser `e2etresor horloge <minutes>` existante (F2), aucune commande ajoutée,
   `store <appli> <prix>`, `echo <nom> …` (relevés : nombre de publications, « j'aime », mentions, sans texte au
   journal), `ombre <nom> …` (relevés côté serveur : pseudo de ce téléphone, canaux, nombre de messages)),
   `TelephoneShots` (modes `duo-echo`, `duo-ombre`, `duo-store` vides au départ, rôles a et b, `TelephoneBilan.attendues`
