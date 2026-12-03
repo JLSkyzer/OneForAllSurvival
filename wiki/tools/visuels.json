@@ -308,7 +308,7 @@
     {"sortie": "shots/interface/cagoule-accroupi.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c09-b-accroupi-sans-plaque.png", "recadrage": [400, 180, 480, 400]},
     {"sortie": "shots/interface/cagoule-parle.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c10-b-parle-sans-nom.png", "recadrage": [400, 180, 480, 400]},
     {"sortie": "shots/interface/cagoule-tab.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c20-b-tab-inconnu-masque.png", "recadrage": [306, 62, 414, 78]},
-    {"sortie": "shots/interface/cagoule-chat.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c22-b-chat-inconnu-masque.png", "recadrage": [0, 240, 720, 400]},
-    {"sortie": "shots/interface/cagoule-mort.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c23-b-mort-inconnu-masque.png", "recadrage": [0, 480, 680, 160]}
+    {"sortie": "shots/interface/cagoule-chat.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c22-b-chat-inconnu-masque.png", "recadrage": [0, 612, 500, 30]},
+    {"sortie": "shots/interface/cagoule-mort.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c23-b-mort-inconnu-masque.png", "recadrage": [0, 496, 500, 146]}
   ]
 }

@@ -369,7 +369,7 @@
             },
             {
               "type": "text",
-              "text": "Sous une cagoule, ton surnom ne paraît plus : les autres lisent « Inconnu masqué ».",
+              "text": "Sous une cagoule, ton surnom ne paraît plus : rien au-dessus de ta tête, « Inconnu masqué » dans la liste des joueurs et le chat (sauf pour l'équipe).",
               "link": "#interface/cagoule"
             }
           ]
@@ -533,7 +533,7 @@
             },
             {
               "type": "text",
-              "text": "Dans la liste des joueurs (Tab), les autres lisent « Inconnu masqué » à la place de ton nom ou de ton surnom."
+              "text": "Dans la liste des joueurs (Tab), les autres joueurs lisent « Inconnu masqué » à la place de ton nom ou de ton surnom."
             },
             {
               "type": "shot",
@@ -565,7 +565,11 @@
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur lit toujours ton vrai nom (ou ton surnom) dans la liste des joueurs et le chat."
+              "text": "Dans la liste des joueurs, ta tête (ta peau) et ton métier restent affichés : seul le nom change."
+            },
+            {
+              "type": "text",
+              "text": "L'équipe du serveur (niveau 2 et plus) lit ton vrai nom (ou ton surnom) dans la liste des joueurs et le chat. La plaque au-dessus de ta tête reste vide, équipe comprise."
             }
           ]
         },
@@ -593,7 +597,7 @@
         "Ce qui cache le nom : un objet du tag `oneforallsurvival:hides_identity` porté à la tête (la cagoule seule par défaut ; réglable par datapack).",
         "La plaque se cache dans le client de chaque joueur qui regarde (le serveur n'envoie que l'objet porté). Le Tab, le chat et les messages de mort sont réécrits par le serveur, paquet par paquet, pour chaque joueur hors équipe.",
         "L'équipe (niveau 2) lit le vrai nom ou le surnom dans le Tab et le chat ; le journal du serveur garde toujours le vrai nom. Le nom du profil reste dans le paquet d'ajout à la liste (peau du joueur) : un client modifié pourrait le lire.",
-        "Voice Physics : la ligne de parole envoyée par le serveur (/voice hud, pour les joueurs sans l'addon) montre encore le nom ; le HUD de l'addon client dit « Inconnu masqué » (non illustré ici). Voir docs/verifications/cagoule.md.",
+        "Voice Physics : la ligne de parole envoyée par le serveur (/voice hud, pour les joueurs sans l'addon) montrerait encore le nom d'après la lecture du code (non essayé au banc) ; tous les joueurs du pack ont l'addon, dont le HUD dit « Inconnu masqué » (non illustré ici). Voir docs/verifications/cagoule.md.",
         "Hidden Names et Nickname Easy (pack) font double emploi avec la cagoule et /nickname : retrait prévu avec l'export du jar.",
         "Prouvé au banc à deux clients le 03/12 (plaque, voix, Tab, chat, mort, équipe) ; la vraie voix au micro n'est pas essayée (parole simulée). Voir docs/verifications/cagoule.md."
       ]
