@@ -67,6 +67,8 @@ public final class PhotoActions {
         // Une photo citée par un message envoyé ou reçu vit tant que le fil la garde (lot T4, tâche 7).
         PhotoStore.addReferenceSource(server -> PhoneMessages.get(server).referencedPhotos());
         PhotoRemovals.addListener(PhotoActions::onPhotoRemoved);
+        // Écho : ses publications citent des photos et perdent celles que l'équipe retire (lot T5).
+        dev.oneforallsurvival.phone.echo.EchoService.install();
     }
 
     /** Ce joueur a-t-il un envoi en cours ? (essais de développement) */

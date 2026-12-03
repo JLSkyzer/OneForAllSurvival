@@ -2,6 +2,7 @@ package dev.oneforallsurvival.phone.photo;
 
 import dev.oneforallsurvival.phone.PhoneService;
 import dev.oneforallsurvival.phone.PhoneSession;
+import dev.oneforallsurvival.phone.echo.EchoService;
 import dev.oneforallsurvival.phone.message.PhoneMessages;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import net.minecraftforge.common.util.FakePlayer;
  *
  * <p>Une photo reçue ou envoyée dans Messages (tâche 7) se voit aussi : elle est citée par un fil de la carte SIM du
  * téléphone de la session (le droit suit la carte, comme les conversations), pas par un autre fil d'un autre joueur.
+ * Une photo citée par une publication d'Écho non retirée se voit par tout joueur dont la session a du réseau (lot T5).
  */
 public final class PhotoAccess {
 
@@ -45,8 +47,10 @@ public final class PhotoAccess {
         if (PhoneGallery.get(server).contains(session.phoneId(), photo)) {
             return true;
         }
-        return PhoneService.held(player, session.id()).flatMap(held -> PhoneSims.line(server, held.phone()))
+        boolean inThread = PhoneService.held(player, session.id()).flatMap(held -> PhoneSims.line(server, held.phone()))
                 .filter(card -> PhoneMessages.get(server).cites(card.simId(), photo)).isPresent();
+        // Une photo d'une publication d'Écho visible se voit par qui a du réseau (lot T5, tâche 2).
+        return inThread || EchoService.maySeePublished(player, session, photo);
     }
 
     /** L'équipe peut voir toute photo gardée (jamais une retirée). */

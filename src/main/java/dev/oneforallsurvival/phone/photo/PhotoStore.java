@@ -237,6 +237,33 @@ public final class PhotoStore {
         }
 
         /**
+         * Du travail d'entrée-sortie d'un autre service (vignettes d'Écho) sur le fil des photos, derrière les écritures
+         * déjà lancées ; {@code done} reçoit le résultat au tic suivant ({@link #drain()}), jamais sur le fil appelant.
+         * Une faute du travail donne {@code null}. Faux, et rien n'est lancé, si le moteur est arrêté ou refuse.
+         */
+        public <T> boolean async(Supplier<T> work, Consumer<T> done) {
+            if (closed) {
+                return false;
+            }
+            try {
+                io.execute(() -> {
+                    T result;
+                    try {
+                        result = work.get();
+                    } catch (RuntimeException e) {
+                        LOGGER.warn("Photo : un travail d'entree-sortie a echoue ({})", e.getClass().getSimpleName());
+                        result = null;
+                    }
+                    T finished = result;
+                    completions.add(() -> done.accept(finished));
+                });
+                return true;
+            } catch (RejectedExecutionException e) {
+                return false;
+            }
+        }
+
+        /**
          * Retire une photo pour l'équipe : l'entrée est marquée « retirée » (le quota de l'auteur est libéré), la ligne
          * {@code STAFF_REMOVED} est écrite, le fichier part sur le fil des entrées-sorties (derrière une écriture en
          * cours). Rend l'entrée telle qu'elle était, ou vide si la photo est inconnue ou déjà retirée.

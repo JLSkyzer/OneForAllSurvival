@@ -1371,6 +1371,7 @@
   "command.oneforallsurvival.phone.photos.retirer.done": "Photo %s from %s removed",
   "message.oneforallsurvival.photo.removed_notice": "One of your photos was removed by the staff.",
   "message.oneforallsurvival.photo.removed_notice_many": "%s of your photos were removed by the staff.",
+  "message.oneforallsurvival.echo.mentions_notice": "Echo: you were mentioned in %s post(s) you have not seen yet.",
   "command.oneforallsurvival.phone.urgences.empty": "No emergency call in the log",
   "command.oneforallsurvival.phone.urgences.header": "The last %s emergency calls:",
   "command.oneforallsurvival.phone.urgences.line": "%s · %s · %s · %s %s %s (%s) · %s",
