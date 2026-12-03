@@ -5646,7 +5646,8 @@ public final class TelephoneShots {
         clic(mc, "echo-a-moi", "ec-tab-mine", () -> attendu(0.3), 10, null);
         voirPost(mc, "echo-a-aime-vu", moi, true, x -> "1".equals(x.get("likes").getAsString())
                 && !x.get("on").getAsBoolean(), "e11-a-un-jaime");
-        releveDuo("echo-a-releve-3", "e2etel duo echo " + moi, Map.of("aimees", "1"));
+        // « jaime » : ceux reçus par ses publications ; « aimees » : celles qu'il aime lui-même.
+        releveDuo("echo-a-releve-3", "e2etel duo echo " + moi, Map.of("jaime", "1", "aimees", "0"));
         pasDEchange("aime");
 
         // 5. Mode avion : « Pas de réseau », la publication est refusée.
@@ -5790,12 +5791,13 @@ public final class TelephoneShots {
 
     /** « Publier », puis la rédaction fermée par la réponse du serveur, ou l'alerte d'un refus. */
     private static void envoyer(Minecraft mc, String nom) {
+        // « a » est la clé réservée du relevé (« essai ») : l'alerte se lit sous « al ».
         pas(nom, () -> stable(mc, "ec-send"), () -> {
             releveDemande = false;
             cliquer(mc, "ec-send");
-        }, () -> pageDit(mc, "{c:document.getElementById('phone').classList.contains('ecc-open'),a:document.getElementById("
-                + "'phone').classList.contains('alert-open')}",
-                x -> !x.get("c").getAsBoolean() || x.get("a").getAsBoolean()) != null && attendu(0.6), 15, null);
+        }, () -> pageDit(mc, "{c:document.getElementById('phone').classList.contains('ecc-open'),al:document"
+                + ".getElementById('phone').classList.contains('alert-open')}",
+                x -> !x.get("c").getAsBoolean() || x.get("al").getAsBoolean()) != null && attendu(0.6), 15, null);
     }
 
     /**
