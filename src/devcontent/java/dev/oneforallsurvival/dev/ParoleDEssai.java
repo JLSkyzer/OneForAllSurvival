@@ -80,7 +80,9 @@ public final class ParoleDEssai implements VoicechatPlugin {
                 while ((System.nanoTime() - debut) / 1_000_000L < ms) {
                     for (int i = 0; i < ECHANTILLONS; i++) {
                         double t = (n * ECHANTILLONS + i) / 48_000.0;
-                        trame[i] = (short) (Math.sin(2 * Math.PI * 440 * t) * 9000);
+                        // Très bas (≈ −44 dB) : le banc tourne la nuit sur les haut-parleurs du PC ; l'icône de parole
+                        // vient de l'arrivée des paquets, pas du volume.
+                        trame[i] = (short) (Math.sin(2 * Math.PI * 440 * t) * 200);
                     }
                     canal.send(codeur.encode(trame));
                     n++;

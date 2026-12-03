@@ -567,7 +567,13 @@ def couperFenetreForge(File fml) {
 // dans un client (lot T3, tâche 5).
 def passerAccueilVoix(File proprietes) {
     def texte = proprietes.exists() ? proprietes.getText('UTF-8') : ''
+    if (texte =~ /(?m)^onboarding_finished\s*=\s*true\s*$/) {
+        return
+    }
+    // Simple Voice Chat écrit lui-même « onboarding_finished=false » au premier lancement : tant que l'accueil n'est pas
+    // fini, il tient la voix pour coupée (ClientPlayerStateManager.canEnable), et le serveur n'envoie aucun son au client.
     if (texte =~ /(?m)^onboarding_finished\s*=/) {
+        proprietes.write(texte.replaceAll(/(?m)^onboarding_finished\s*=.*$/, 'onboarding_finished=true'), 'UTF-8')
         return
     }
     proprietes.parentFile.mkdirs()

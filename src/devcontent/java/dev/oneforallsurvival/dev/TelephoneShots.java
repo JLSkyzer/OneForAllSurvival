@@ -6565,6 +6565,7 @@ public final class TelephoneShots {
                 origine = new BlockPos(o.getX(), 150, o.getZ());
                 BlockPos p = origine;
                 noteServeur = String.join(" | ",
+                        E2eReseau.rcon("gamerule logAdminCommands false"),
                         E2eReseau.rcon("fill " + (p.getX() - 8) + " 149 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 149 "
                                 + (p.getZ() + 8) + " minecraft:grass_block"),
                         E2eReseau.rcon("fill " + (p.getX() - 8) + " 150 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 153 "
@@ -6584,6 +6585,7 @@ public final class TelephoneShots {
         }
         pas("cg-regard", () -> {
             regarderLAutre(mc);
+            mc.gui.getChat().clearMessages(false);
             plan("sync-scene", pdv, "Ils se font face. Au-dessus de la tête : le vrai nom.");
         }, () -> lAutre(mc) != null && attendu(3.0), 20, null);
         pas("cg-avant", () -> regarderLAutre(mc), () -> {
@@ -6674,12 +6676,7 @@ public final class TelephoneShots {
                 mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             }, () -> mc.player.getItemBySlot(EquipmentSlot.HEAD).is(dev.oneforallsurvival.identity.IdentityRegistry.CAGOULE.get())
                     && attendu(2.0), 15, null);
-            pas("cg-a-mise-pose", () -> {
-                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
-                poser("a_cagoule");
-            }, () -> attendu(2.5), 5, "c06-a-cagoule-portee");
-            pas("cg-a-vue", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON),
-                    () -> true, 3, null);
+            pas("cg-a-mise-pose", () -> poser("a_cagoule"), () -> attendu(2.5), 5, "c06-a-cagoule-portee");
             attendreDrapeau("cg-attente-vu", "b_cache", 60);
             pas("cg-a-accroupi", () -> {
                 filmLegende = "Accroupi, rien non plus.";
