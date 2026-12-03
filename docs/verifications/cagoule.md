@@ -51,9 +51,35 @@ pack à faire plus tard, avec l'export du jar et sur son accord (rien n'a été 
 
 ## Preuve réelle (banc à deux clients)
 
-À remplir après le passage.
+`& .\tools\minecraft\deux-clients.ps1 -Mode cagoule -Plus "-PwithVoicePhysics" -LigneFile "OneForAllSurvival — cagoule"`
+: serveur dédié sans le pack, deux vrais clients (Robin porte la cagoule, Maelle regarde). Simple Voice Chat 2.6.22 et
+Voice Physics 2.12.6 tournent sur les deux clients. Les captures sont rangées dans `run-client2/frames-wiki-cagoule/` (non
+versionné), avec les journaux du passage.
+
+- **Passage 1 (03/12, 03:01)** : tout passe sauf l'icône de parole. Le serveur a bien envoyé 250 trames, mais les deux
+  clients se déclaraient `disabled=true`. Cause, lue par javap sur `ClientPlayerStateManager.canEnable` : l'accueil de
+  Simple Voice Chat n'était pas fini (`onboarding_finished=false`, écrit par le mod lui-même). `passerAccueilVoix`
+  (build.gradle) ne corrigeait pas une ligne déjà présente. Corrigé dans `f9ccd80`.
+- **Passage 2 (03/12, 03:28)** : « TOUT PASSE » des deux côtés (19 pas réussis chacun). Ce qu'on voit sur les captures, et
+  ce que les relevés de b disent :
+
+| Moment | Capture (côté b) | Relevé |
+|---|---|---|
+| Avant | `c01-b-avant` : plaque « [Citoyen] Robin » | plaque cachée `false` |
+| Cagoule mise (clic droit réel de a, `c05-a`) | `c07-b-plus-de-plaque` : la cagoule noire sur la tête, **aucune plaque** | plaque cachée `true` ; Voice Physics « Inconnu masqué » |
+| Liste des joueurs | `c08-b-tab-inchange` : « Robin » toujours listé | comme décidé |
+| a accroupi | `c09-b-accroupi-sans-plaque` : aucune plaque | |
+| a parle (tonalité `/e2evoix`) | `c10`, `c11` : **icône de haut-parleur** au-dessus de la tête, sans nom ; HUD de Voice Physics en haut à droite : « Inconnu masqué 4 bl. ↑ · behind a wall » | parle `true`, nom pour les addons « Inconnu masqué » |
+| Cagoule retirée | `c12-b-plaque-revenue` : plaque « [Citoyen] Robin » revenue | plaque cachée `false`, nom d'origine |
+
+Remarques : « behind a wall » est un texte anglais de Voice Physics, pas du mod, et il n'y a aucun mur dans la scène. Le
+mod de Voice Physics en juge lui-même ; non traité. Les messages « [Rcon : …] » du chat viennent de la préparation par la
+console.
 
 ## Hors de portée
 
-- La **vraie voix** avec de vrais micros (la parole du banc est simulée par des trames au `VoiceService`).
+- La **vraie voix** avec de vrais micros : la parole du banc est une tonalité envoyée par la console dans un canal
+  d'entité de Simple Voice Chat posé sur le joueur (`ParoleDEssai`), et non le chemin du micro.
+- Hidden Names présent avec la cagoule : il n'est pas dans le banc, et son `ALLOW` n'est contré que par la lecture du
+  code.
 - Le pack complet (Embeddium, Oculus, shaders) : le banc tourne sans le pack.
