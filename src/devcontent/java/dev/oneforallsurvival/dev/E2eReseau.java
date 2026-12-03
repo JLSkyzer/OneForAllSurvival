@@ -491,7 +491,8 @@ final class E2eReseau {
             }
             envoyerRcon(out, 2, 2, commandeConsole);
             String reponse = lireRcon(in, entete);
-            LOG.info("[e2e] rcon : {} -> {}", TelephoneBilan.auJournal(commandeConsole), reponse);
+            LOG.info("[e2e] rcon : {} -> {}", TelephoneBilan.auJournal(commandeConsole),
+                    TelephoneBilan.auJournal(reponse));
             return reponse;
         } catch (IOException e) {
             throw new IllegalStateException("RCON injoignable sur le port " + port, e);

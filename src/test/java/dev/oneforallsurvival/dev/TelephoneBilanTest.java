@@ -69,4 +69,12 @@ class TelephoneBilanTest {
         assertEquals("e2etel duo echo Robin retirer", TelephoneBilan.auJournal("e2etel duo echo Robin retirer"));
         assertEquals("e2etel duo store notes 50", TelephoneBilan.auJournal("e2etel duo store notes 50"));
     }
+
+    @Test
+    void uneReponseEntreAuJournalSansAucunUuid() {
+        assertEquals("REMETTRE mise=true id=*** cartes=[***:Robin;***:Maelle;] id=1fb3d19ebf08",
+                TelephoneBilan.auJournal("REMETTRE mise=true id=0f8b1c2d-1111-4222-8333-944455556666 "
+                        + "cartes=[ABCDEF01-2345-6789-ABCD-EF0123456789:Robin;"
+                        + "00000000-0000-0000-0000-000000000000:Maelle;] id=1fb3d19ebf08"));
+    }
 }

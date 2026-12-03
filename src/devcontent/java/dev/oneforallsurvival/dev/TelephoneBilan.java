@@ -25,6 +25,8 @@ final class TelephoneBilan {
     static final double PAR_OUVERTURE_MAX_MO = 20;
 
     private static final Pattern COMPARAISON_OMBRE = Pattern.compile("^(e2etel duo ombre \\S+ (?:pseudo|canal)) .+$");
+    private static final Pattern UUID_ECRIT =
+            Pattern.compile("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
     private TelephoneBilan() {}
 
@@ -243,9 +245,12 @@ final class TelephoneBilan {
                 .toList();
     }
 
-    /** Une commande de console telle qu'elle entre au journal : le pseudo ou le canal d'Ombre comparé y est masqué. */
-    static String auJournal(String commande) {
-        return COMPARAISON_OMBRE.matcher(commande).replaceFirst("$1 ***");
+    /**
+     * Une commande ou une réponse de console telle qu'elle entre au journal : le pseudo ou le canal d'Ombre comparé et
+     * tout UUID (cartes du socle, par exemple) y sont masqués.
+     */
+    static String auJournal(String texte) {
+        return UUID_ECRIT.matcher(COMPARAISON_OMBRE.matcher(texte).replaceFirst("$1 ***")).replaceAll("***");
     }
 
     /** Les pas d'un mode du lot T5 : le socle commun aux deux rôles, puis les relevés propres au mode. */
