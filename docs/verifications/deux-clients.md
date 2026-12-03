@@ -17,7 +17,8 @@ les 5 s, arrête le serveur par la console RCON (`stop`, jamais en tuant), vide 
 affiche le bilan des deux clients. Code de sortie : 0 fini, 1 refus ou échec, 2 alerte (garde ou mémoire libre sous
 2 000 Mo : les clients sont fermés).
 
-Paramètres : `-NomA Robin -NomB Maelle` (comptes hors ligne), `-Mode duo` (le scénario de `TelephoneShots`),
+Paramètres : `-NomA Robin -NomB Maelle` (comptes hors ligne), `-Mode duo` (le scénario de `TelephoneShots` ; modes du
+lot T5 plus bas), `-LigneFile` (la ligne déjà écrite dans la file d'attente), `-Plus` (propriétés Gradle en plus),
 `-PositionA 8,40 -PositionB 1272,40` (fenêtres côte à côte dans la zone de travail du second écran), `-MaxMinutes 25`,
 `-RamLibreMinMo 2000`.
 
@@ -47,6 +48,22 @@ garde, déconnexion imprévue) est publié à l'autre (`<rôle>_echec`).
 `alimenter <pos>` (l'antenne du banc tenue pleine à chaque seconde, faute du pack d'électricité), `contact <nom> <autre>
 <affiché>` (carnet, aucun numéro dans la réponse), `parler <nom> <ms>` (trames de micro simulées au `VoiceService`),
 `galerie <nom>`, `avion <nom> <on>`, `photos <nom>` (photos servies dont il est l'auteur), `pile <nom> <fe>`.
+
+Lot T5 (`E2eEcosystemeServeur`, réponses de `RelevesBanc` : ni texte, ni pseudo, ni nom de canal, ni UUID) :
+`pieces <nom>` (pièces portées) et `pieces <nom> <cuivres>` (les donne d'abord, comptées au registre comme un don de
+l'équipe) ; `store <appli> <prix>` (publier ou changer le prix) ; `applis <nom>` (applis et achats du téléphone en main,
+catalogue, achats au registre, total du puits) ; `echo <nom>` et `echo <nom> retirer` (l'équipe retire sa dernière
+publication) ; `ombre <nom>`, `ombre <nom> pseudo <attendu>`, `ombre <nom> canal <canal>` (téléphone en main ; la valeur
+comparée est masquée `***` dans le journal du client). L'horloge se décale par `e2etresor horloge <minutes>`.
+
+### Modes du lot T5
+
+`-Mode duo-echo`, `duo-ombre`, `duo-store` : pour l'instant la **plomberie seule** (les tâches 10 à 12 du lot y ajoutent
+les gestes dans la page). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
+clics), drapeaux de rendez-vous, protocole relu au serveur, relevés du mode par la console, bilan du pont, une image
+`d00-<rôle>-<echo|ombre|store>-plomberie`.
+
+Le journal du client masque (`***`) la valeur comparée à Ombre et **tout UUID**, commandes et réponses comprises.
 
 ## Mods chargés (sans le pack)
 
@@ -125,6 +142,23 @@ qu'ils ont appris sont à la fin.
 | 4 (03/12 00:33) | b tout passe, a un échec du banc | Le relevé de la sonnerie courait avec le décroché de b : b attend maintenant `a_appel` |
 | 5 (03/12 00:51) | b tout passe ; a un échec du banc | Sonnerie prouvée. La batterie « deux caméras coupées » mesurait 2,62 FE/t : elle se paie par blocs de 20 tics (`ItemBattery.Prepaid`), une fenêtre de 60 tics en compte 3 ou 4 selon la phase. La mesure attend maintenant 1,2 s (le bloc payé à l'ancien taux) et dure 6 s, marge d'un bloc |
 | 6 (03/12 01:00) | **Tout passe** des deux côtés (228 et 133 pas) | Le banc complet est vert ; ressources plus bas |
+
+### Plomberie des modes du lot T5 (tâche 9, 03/12)
+
+| Mode | Passage qui fait foi | Bilan (a ; b) | Ce qui est prouvé en jeu |
+|---|---|---|---|
+| `duo-echo` | `03-205841` | **Tout passe** : 40 pas ; 38 pas | Deux clients connectés et relevé du serveur `version=16`, protocoles 10 à 15 refusés ; socle et drapeaux ; Écho vide pour les deux ; `retirer` sans publication : `retiree=false` |
+| `duo-ombre` | `03-212527` | **Tout passe** : 41 pas ; 39 pas | Même socle ; Ombre vide ; pseudo comparé `egal=false` ; canal `valide=true existe=false` ; valeurs comparées masquées au journal |
+| `duo-store` | `03-214907` | **Tout passe** : 43 pas ; 39 pas | Même socle ; Notes publiée à 50 cuivres (`PUBLISHED`) ; 100 cuivres donnés à a (`pieces=100`, visibles dans sa barre sur l'image), 0 chez b ; rien d'installé ni d'acheté, puits à 0 ; aucun UUID dans les lignes du banc des journaux des clients |
+
+Une image par rôle et par passage (copies dans `images-a/`, `images-b/` du dossier de journaux). Aucun paquet du lot
+(39 à 44) n'est envoyé par ces modes : la page ne les utilise pas encore (tâches 10 à 12).
+
+Trois passages ont d'abord été **coupés par la garde de la souris** pendant que le poste servait : `03-200101` (saisie
+sur la barre des tâches ; le script avait rendu le code 0, corrigé depuis), `03-200851` (bouton gauche enfoncé sur la
+barre des tâches), `03-203854` (le client b prend le premier plan 4 s après sa fenêtre, saisie 78 ms avant, curseur sur
+un `javaw` de l'écran principal). Les trois réussis n'ont eu aucune alerte. **Lancer le banc quand clavier et souris
+sont au repos** : Windows peut donner le premier plan à une fenêtre du banc quand une autre se ferme ou se réduit.
 
 ## Hors de portée du banc (reste à l'œil humain)
 
