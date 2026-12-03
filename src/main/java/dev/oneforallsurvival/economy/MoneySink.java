@@ -11,7 +11,9 @@ public enum MoneySink {
     /** Restée 5 minutes au sol. */
     DESPAWN,
     /** Retrait par l'équipe ({@code /eco take}), ou pièce au sol retirée par une commande ou un autre mod. */
-    STAFF;
+    STAFF,
+    /** Pièces payées pour une appli de l'App Store du téléphone : elles quittent l'économie (lot T5). */
+    APP_STORE;
 
     /** Genre de la ligne du registre pour une destruction : {@code destroyed.fire}. */
     public String kind() {

@@ -3,6 +3,7 @@ package dev.oneforallsurvival.economy;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +26,16 @@ public final class InventoryFit {
      * cases comme n'importe quel objet.
      */
     public static boolean fits(Player player, List<ItemStack> incoming) {
+        return fits(player, incoming, Map.of());
+    }
+
+    /**
+     * Comme {@link #fits(Player, List)}, mais une fois {@code removed} retiré (des bourses d'abord, puis des cases de
+     * l'inventaire, comme {@link PlayerCoins#remove}) : la monnaie d'un paiement peut prendre la place que le paiement
+     * libère. Le retrait n'est simulé que dans les 36 cases principales : ce qui s'y trouve en moins libère moins de
+     * place, jamais plus (le résultat peut refuser à tort une monnaie qui tiendrait, jamais l'inverse).
+     */
+    public static boolean fits(Player player, List<ItemStack> incoming, Map<Coin, Long> removed) {
         List<ItemStack> slots = new ArrayList<>(MAIN_SLOTS);
         for (int slot = 0; slot < MAIN_SLOTS; slot++) {
             slots.add(player.getInventory().getItem(slot).copy());
@@ -34,6 +45,24 @@ public final class InventoryFit {
         for (ItemStack purse : Purse.purses(player)) {
             for (Coin coin : Coin.values()) {
                 purseRoom.merge(coin, Purse.room(purse, coin), (a, b) -> a + b < a ? Long.MAX_VALUE : a + b);
+            }
+        }
+        for (Map.Entry<Coin, Long> take : removed.entrySet()) {
+            long left = take.getValue();
+            for (ItemStack purse : Purse.purses(player)) {
+                long moved = Math.min(left, Purse.count(purse, take.getKey()));
+                if (moved > 0L) {
+                    purseRoom.merge(take.getKey(), moved, Long::sum);
+                    left -= moved;
+                }
+            }
+            for (int slot = 0; slot < slots.size() && left > 0L; slot++) {
+                ItemStack stack = slots.get(slot);
+                if (!stack.isEmpty() && stack.getItem() == take.getKey().item()) {
+                    int moved = (int) Math.min(left, stack.getCount());
+                    stack.shrink(moved);
+                    left -= moved;
+                }
             }
         }
         for (ItemStack stack : incoming) {

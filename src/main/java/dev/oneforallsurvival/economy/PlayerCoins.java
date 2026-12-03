@@ -185,4 +185,36 @@ public final class PlayerCoins {
         giveOrDrop(player, payment.get().change());
         return true;
     }
+
+    /**
+     * Sait, sans rien retirer, si {@link #take} réussirait <b>et</b> rendrait la monnaie dans l'inventaire : les pièces
+     * portées couvrent la somme, et la monnaie tient (bourses puis cases, place libérée par le paiement comprise).
+     * {@code take} seul ne refuse jamais pour manque de place : il lâche la monnaie au sol (fait F7 du lot T5), ce que
+     * l'App Store ne veut pas.
+     */
+    public static boolean canTake(ServerPlayer player, long amount) {
+        Optional<CoinMath.Payment> payment = CoinMath.makeChange(heldInPurses(player), amount);
+        if (payment.isEmpty()) {
+            payment = CoinMath.makeChange(held(player), amount);
+        }
+        if (payment.isEmpty()) {
+            return false;
+        }
+        java.util.List<ItemStack> change = new java.util.ArrayList<>();
+        for (Map.Entry<Coin, Long> entry : payment.get().change().entrySet()) {
+            long left = entry.getValue();
+            int max = new ItemStack(entry.getKey().item()).getMaxStackSize();
+            while (left > 0L) {
+                int size = (int) Math.min(left, max);
+                change.add(new ItemStack(entry.getKey().item(), size));
+                left -= size;
+            }
+        }
+        return InventoryFit.fits(player, change, payment.get().taken());
+    }
+
+    /** Les pièces portées (bourses et inventaire) couvrent-elles cette somme, monnaie rendue ou non ? */
+    public static boolean canPay(ServerPlayer player, long amount) {
+        return CoinMath.makeChange(held(player), amount).isPresent();
+    }
 }

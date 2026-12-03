@@ -36,7 +36,8 @@ public final class PhoneCommands {
                 .then(Commands.literal("urgences").executes(PhoneCommands::emergencies))
                 .then(dev.oneforallsurvival.phone.photo.PhotoCommands.node())
                 .then(dev.oneforallsurvival.phone.echo.EchoCommands.node())
-                .then(dev.oneforallsurvival.phone.shadow.ShadowCommands.node()));
+                .then(dev.oneforallsurvival.phone.shadow.ShadowCommands.node())
+                .then(dev.oneforallsurvival.phone.store.StoreCommands.node()));
     }
 
     /** Efface le code, le propriétaire et les réglages du téléphone tenu en main principale, et ferme ses sessions. */
@@ -53,6 +54,8 @@ public final class PhoneCommands {
         dev.oneforallsurvival.phone.photo.PhotoActions.onPhoneErased(source.getServer(), id.get());
         // Ombre : le pseudo est libéré et le téléphone quitte ses canaux (lot T5).
         dev.oneforallsurvival.phone.shadow.ShadowService.onPhoneErased(source.getServer(), id.get());
+        // App Store : les applis et les achats de ce téléphone s'effacent (lot T5).
+        dev.oneforallsurvival.phone.store.StoreService.onPhoneErased(source.getServer(), id.get());
         // Aucun écran ne reste ouvert sur l'ancien code (copies comprises).
         PhoneService.closeAll(source.getServer(), id.get(), PhoneStatePacket.CloseReason.ERASED);
         source.sendSuccess(() -> Component.translatable("message.oneforallsurvival.phone.reset"), true);
