@@ -2000,7 +2000,46 @@ public final class E2eTelephoneServeur {
                         return dire(ctx, "ABSENT");
                     }
                     return dire(ctx, "DUO_GALERIE n=" + PhoneGallery.get(ctx.getSource().getServer()).photos(phone.get()).size());
-                }, mot("nom")));
+                }, mot("nom")))
+                // Mode avion du téléphone en main (comme le réglage de la page).
+                .then(cmd("avion", ctx -> {
+                    MinecraftServer serveur = ctx.getSource().getServer();
+                    Optional<ServerPlayer> p = joueur(serveur, nom(ctx));
+                    Optional<UUID> phone = p.flatMap(x -> PhoneItem.phoneId(x.getMainHandItem()));
+                    if (phone.isEmpty()) {
+                        return dire(ctx, "ABSENT");
+                    }
+                    boolean on = BoolArgumentType.getBool(ctx, "on");
+                    dev.oneforallsurvival.phone.PhoneData data = dev.oneforallsurvival.phone.PhoneData.get(serveur);
+                    dev.oneforallsurvival.phone.PhoneData.PhoneRecord r = data.record(phone.get());
+                    data.put(phone.get(), new dev.oneforallsurvival.phone.PhoneData.PhoneRecord(r.owner(), r.ownerName(), r.salt(),
+                            r.codeHash(), r.failures(), r.lockedUntil(), r.lockoutLevel(), r.wallpaper(), on));
+                    return dire(ctx, "DUO_AVION nom=" + nom(ctx) + " on=" + on);
+                }, mot("nom"), booleen("on")))
+                // Les photos encore servies dont nom est l'auteur : nombre et la plus récente.
+                .then(cmd("photos", ctx -> {
+                    MinecraftServer serveur = ctx.getSource().getServer();
+                    Optional<ServerPlayer> p = joueur(serveur, nom(ctx));
+                    if (p.isEmpty()) {
+                        return dire(ctx, "ABSENT");
+                    }
+                    var entrees = new ArrayList<>(dev.oneforallsurvival.phone.photo.PhotoStore.engine(serveur).index()
+                            .by(p.get().getUUID()));
+                    entrees.removeIf(e -> e.removed() != null);
+                    entrees.sort(java.util.Comparator.comparingLong(dev.oneforallsurvival.phone.photo.PhotoIndex.Entry::atMillis));
+                    return dire(ctx, "DUO_PHOTOS n=" + entrees.size() + " derniere="
+                            + (entrees.isEmpty() ? "-" : entrees.get(entrees.size() - 1).id()) + " avant="
+                            + (entrees.size() < 2 ? "-" : entrees.get(entrees.size() - 2).id()));
+                }, mot("nom")))
+                // La batterie du téléphone en main, en FE.
+                .then(cmd("pile", ctx -> {
+                    Optional<ServerPlayer> p = joueur(ctx.getSource().getServer(), nom(ctx));
+                    if (p.isEmpty() || !p.get().getMainHandItem().is(PhoneRegistry.PHONE.get())) {
+                        return dire(ctx, "ABSENT");
+                    }
+                    PhoneItem.store(p.get().getMainHandItem(), IntegerArgumentType.getInteger(ctx, "fe"));
+                    return dire(ctx, "DUO_PILE pile=" + PhoneItem.stored(p.get().getMainHandItem()));
+                }, mot("nom"), entier("fe", 0, 10_000_000)));
     }
 
     /** {@code affiche} enregistré dans le carnet de la carte de {@code nom} sous le numéro de la carte de {@code autre}. */
