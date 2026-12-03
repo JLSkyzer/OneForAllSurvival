@@ -68,6 +68,16 @@
 //   Java -> page : les lignes d'un fil portent photo ("<uuid>" ou "") et photoGone (retirée par l'équipe), un chat photo (le dernier
 //   message est une photo), l'issue "NO_PHOTO", et phone.photos({kind: "OUTCOME", outcome}) (« PLAYER_FULL » : galerie pleine).
 //   Boîtes de layout de plus : mt-save-<n>.
+//   Lot T5, tâche 10 (Écho) : une publication est désignée par son numéro k de cet écran, jamais par un identifiant. Page -> Java :
+//   {"a":"echoPage","feed":"ALL"|"MENTIONS"|"MINE","before":0|k} ; {"a":"echoPost","text":"…","photo":""|"<uuid d'une photo de la
+//   galerie>","official":bool} ; {"a":"echoLike","post":k,"on":bool} ; {"a":"echoDelete","post":k} ; {"a":"echoThumbs","posts":[k,…]}
+//   (les vignettes qu'on voit, 20 au plus) ; {"a":"echoFull","post":k} (l'image entière ; 0 : la visionneuse est fermée). Java -> page :
+//   phone.echo(objet) avec objet.kind : "PAGE" {feed, before, issue, mayOfficial, unread, maxText, posts: [{k, name, verified, text,
+//   photo, thumb, at, likes, liked, mine}]}, "OUTCOME" {action, issue, post, view: [publication]}, "REMOVED" {post}, "PHOTO_REMOVED"
+//   {post}, "BADGE" {unread}, "THUMB" / "IMAGE" {post, src: data:image/jpeg;base64,…}, "THUMB_MISSING" / "IMAGE_MISSING" {post}. La vue
+//   porte echoUnread (pastille de l'icône). Boîtes de layout : app-echo, ec-close, ec-refresh, ec-new, ec-tab-all, ec-tab-mentions,
+//   ec-tab-mine, ec-more, ec-like-<k>, ec-del-<k>, ec-photo-<k>, ec-cancel, ec-send, ec-input, ec-pick, ec-unpick, ec-official,
+//   ec-pick-cancel, ec-pick-<n>, ec-vback, pv-echo. Champ de saisie : textFocus "text".
 // Le serveur fait foi : la page ne juge aucun code, elle les transmet. Tout texte venu de la vue passe par textContent.
 // Un téléphone neuf (lock SETUP) montre l'assistant de première configuration : Bonjour, Configuration rapide, Fond
 // d'écran, le code (écran #lock), puis Tout est prêt. Rien n'est configuré avant l'envoi du code : fermer avant laisse
@@ -240,7 +250,8 @@
       attemptsLeft: num(v.attemptsLeft, 0, 99, 0),
       lockoutSeconds: num(v.lockoutSeconds, 0, 604800, 0), // le plus haut lockoutMaxSeconds : sept jours
       last: typeof v.last === 'string' ? v.last : 'NONE',
-      net: cleanNet(v.net, unlocked)
+      net: cleanNet(v.net, unlocked),
+      echoUnread: unlocked ? num(v.echoUnread, 0, 999999, 0) : 0
     };
   }
 
@@ -557,7 +568,8 @@
     var light = (state.screen === 'settings' || phoneEl.classList.contains('sheet-open')
       || phoneEl.classList.contains('sim-open') || phoneEl.classList.contains('ant-open')
       || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open')
-      || (phoneEl.classList.contains('ph-open') && !phoneEl.classList.contains('pv-open')))
+      || (phoneEl.classList.contains('ph-open') && !phoneEl.classList.contains('pv-open'))
+      || (phoneEl.classList.contains('ec-open') && !phoneEl.classList.contains('ecv-open')))
       && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
     phoneEl.classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
@@ -587,6 +599,9 @@
     }
     if (screen !== 'home' && phs.open) {
       closePhotos();
+    }
+    if (screen !== 'home' && ecs.open) {
+      closeEcho();
     }
     if (screen !== 'settings' && state.simOpen) {
       state.simOpen = false;
@@ -1072,6 +1087,8 @@
       closeAntenna(false);
       closeTel();
       closeMsg();
+      closeEcho();
+      forgetEcho();
       msgs.requested = false;
       msgs.loaded = false;
       stopEnding();
@@ -1089,6 +1106,7 @@
     }
 
     state.lockoutEnd = v.lockoutSeconds > 0 ? performance.now() + v.lockoutSeconds * 1000 : 0;
+    echoView(v);
 
     paintStatic(v);
     tickClock();
@@ -3587,6 +3605,880 @@
     add('home-bar');
   }
 
+  // ------------------------------------------------------------------------------------------- Application Écho (T5, tâche 10)
+
+  // Voir l'en-tête du fichier pour le contrat. Le serveur fait foi : la page ne compte pas elle-même les « j'aime », ne
+  // décide ni du réseau, ni du droit de publier comme Mairie ; elle montre ce qu'on lui répond. Sans réseau, la dernière
+  // page reçue reste à l'écran, grisée, sous « Pas de réseau ».
+  var EC_FEEDS = ['ALL', 'MENTIONS', 'MINE'];
+  var EC_PAGE = 20; // une page du serveur : pleine, il y en a peut-être d'autres
+  var EC_THUMBS = 20;
+  var EC_MAX_POSTS = 200; // publications gardées à l'écran
+  var EC_KEEP = 40; // vignettes gardées dans la page
+  var EC_TEXT_MAX = 1000;
+  var EC_WAIT_MS = 4000; // sans réponse (geste trop rapproché ignoré par le serveur), la page le dit
+  var EC_EMPTY = {
+    ALL: 'Aucune publication pour le moment',
+    MENTIONS: 'Personne ne t’a encore mentionné',
+    MINE: 'Tu n’as encore rien publié'
+  };
+  var EC_ISSUES = {
+    EMPTY: 'Écris un texte ou ajoute une photo.',
+    TOO_LONG: 'Le texte est trop long.',
+    TOO_FAST: 'Trop de gestes à la suite : attends un peu.',
+    SUSPENDED: 'Ton compte Écho est suspendu.',
+    NO_NETWORK: 'Pas de réseau.',
+    NOT_IN_GALLERY: 'Cette photo n’est plus dans la galerie.',
+    NOT_OFFICIAL: 'Seuls la Mairie et l’équipe publient en son nom.',
+    OFFICIAL_LIMIT: 'La Mairie a déjà publié tous ses messages du jour.',
+    NO_SUCH_POST: 'Cette publication n’existe plus.',
+    REFUSED: 'Geste refusé.',
+    NO_SESSION: 'Le téléphone n’est plus ouvert.',
+    LOCKED: 'Le téléphone est verrouillé.',
+    NO_BATTERY: 'La batterie est vide.'
+  };
+  var ecs = {
+    open: false,
+    feed: 'ALL',
+    posts: [], // les publications du fil montré
+    loaded: false, // une réponse du serveur pour ce fil
+    more: false,
+    off: false, // le serveur a dit « pas de réseau »
+    mayOfficial: false,
+    maxText: 280,
+    unread: 0,
+    thumbs: {}, // k -> data:…
+    thumbOrder: [],
+    thumbGone: {},
+    wantKey: '',
+    compose: false,
+    picker: false,
+    photo: '', // la photo jointe (identifiant de la galerie)
+    official: false,
+    pickKey: '',
+    sending: null, // le minuteur de la publication en route
+    asked: {}, // k -> l'instant d'un « j'aime » en route
+    viewer: 0,
+    full: '', // data:… de la photo en entier
+    fullGone: '', // pourquoi elle ne se montre pas
+    reach: null // le dernier état du réseau vu dans la vue (pour redemander quand il change)
+  };
+
+  /** Une nouvelle session : tout d'Écho est oublié, brouillon compris. */
+  function forgetEcho() {
+    ecs.feed = 'ALL';
+    ecs.posts = [];
+    ecs.loaded = false;
+    ecs.more = false;
+    ecs.off = false;
+    ecs.mayOfficial = false;
+    ecs.unread = 0;
+    ecs.thumbs = {};
+    ecs.thumbOrder = [];
+    ecs.thumbGone = {};
+    ecs.asked = {};
+    ecs.reach = null;
+    echoSent();
+    clearDraft();
+  }
+
+  function clearDraft() {
+    ecs.photo = '';
+    ecs.official = false;
+    $('ec-input').value = '';
+  }
+
+  function cleanPost(p) {
+    if (!p || typeof p !== 'object' || !finite(p.k) || p.k < 1 || p.k !== Math.floor(p.k)) {
+      return null;
+    }
+    return {
+      k: p.k,
+      name: typeof p.name === 'string' ? p.name.slice(0, 40) : '',
+      verified: p.verified === true,
+      text: typeof p.text === 'string' ? p.text.slice(0, EC_TEXT_MAX) : '',
+      photo: p.photo === true,
+      thumb: p.photo === true && p.thumb === true,
+      at: finite(p.at) ? Math.max(0, p.at) : 0,
+      likes: finite(p.likes) ? Math.max(0, Math.floor(p.likes)) : 0,
+      liked: p.liked === true,
+      mine: p.mine === true
+    };
+  }
+
+  function cleanPosts(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < EC_PAGE; i++) {
+      var p = cleanPost(list[i]);
+      if (p) {
+        out.push(p);
+      }
+    }
+    return out;
+  }
+
+  function postAt(k) {
+    for (var i = 0; i < ecs.posts.length; i++) {
+      if (ecs.posts[i].k === k) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /** La vue du jeu : la pastille de l'icône ; le réseau qui revient ou s'en va fait redemander le fil ouvert. */
+  function echoView(v) {
+    ecs.unread = v.echoUnread;
+    paintEchoBadge();
+    var reach = v.lock !== 'UNLOCKED' ? null : v.airplane ? 'plane' : v.net && v.net.bars > 0 ? 'on' : 'none';
+    var changed = ecs.reach !== null && reach !== null && reach !== ecs.reach;
+    ecs.reach = reach;
+    if (ecs.open && changed) {
+      askEcho(0);
+    }
+  }
+
+  function paintEchoBadge() {
+    var n = ecs.unread;
+    var text = n === 0 ? '' : n > 99 ? '99+' : String(n);
+    var ids = ['echo-badge', 'ec-badge'];
+    for (var i = 0; i < ids.length; i++) {
+      var badge = $(ids[i]);
+      badge.textContent = text;
+      badge.classList.toggle('gone', n === 0);
+    }
+  }
+
+  function askEcho(before) {
+    send({ a: 'echoPage', feed: ecs.feed, before: before });
+  }
+
+  function openEcho() {
+    if (state.screen !== 'home' || ecs.open || phs.open || msgs.open || tel.open || ant.open || !state.view
+      || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var icon = $('app-echo').querySelector('.app-icon').getBoundingClientRect();
+    var box = phoneEl.getBoundingClientRect();
+    $('echo').style.transformOrigin =
+      Math.round(icon.left - box.left + icon.width / 2) + 'px ' + Math.round(icon.top - box.top + icon.height / 2) + 'px';
+    ecs.open = true;
+    $('ec-scroll').scrollTop = 0;
+    paintEcho();
+    phoneEl.classList.add('ec-open');
+    paintChrome();
+    askEcho(0);
+    scheduleLayout();
+  }
+
+  function closeEcho() {
+    if (!ecs.open) {
+      return;
+    }
+    closeEchoViewer();
+    closePicker();
+    closeCompose();
+    ecs.open = false;
+    ecs.wantKey = '';
+    send({ a: 'echoThumbs', posts: [] });
+    phoneEl.classList.remove('ec-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function showFeed(feed) {
+    if (ecs.feed !== feed) {
+      ecs.feed = feed;
+      ecs.posts = [];
+      ecs.loaded = false;
+      ecs.more = false;
+      paintEcho();
+    }
+    $('ec-scroll').scrollTop = 0;
+    askEcho(0);
+    scheduleLayout(150);
+  }
+
+  /** Java appelle window.phone.echo(objet) : voir l'en-tête du fichier. */
+  function onEcho(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return;
+    }
+    var k = finite(raw.post) ? raw.post : 0;
+    if (raw.kind === 'PAGE') {
+      echoPage(raw);
+    } else if (raw.kind === 'OUTCOME') {
+      echoOutcome(raw, k);
+    } else if (raw.kind === 'BADGE') {
+      ecs.unread = finite(raw.unread) ? Math.max(0, Math.floor(raw.unread)) : 0;
+      paintEchoBadge();
+      if (ecs.open && ecs.feed === 'MENTIONS' && ecs.unread > 0 && !ecs.viewer && !ecs.compose) {
+        askEcho(0); // la mention arrive sous les yeux : montrée, donc vue
+      }
+    } else if (raw.kind === 'REMOVED') {
+      dropPost(k);
+    } else if (raw.kind === 'PHOTO_REMOVED') {
+      var i = postAt(k);
+      if (i >= 0) {
+        ecs.posts[i].photo = false;
+        ecs.posts[i].thumb = false;
+        delete ecs.thumbs[k];
+        paintEcho();
+      }
+      if (ecs.viewer === k) {
+        ecs.full = '';
+        ecs.fullGone = 'Photo retirée';
+        paintEchoViewer();
+      }
+    } else if (raw.kind === 'THUMB' || raw.kind === 'IMAGE') {
+      if (typeof raw.src !== 'string' || raw.src.length > PH_SRC_MAX || !PH_SRC_RE.test(raw.src)) {
+        return;
+      }
+      if (raw.kind === 'IMAGE') {
+        if (ecs.viewer !== k || ecs.full === raw.src) {
+          return;
+        }
+        ecs.full = raw.src;
+        ecs.fullGone = '';
+        paintEchoViewer();
+      } else {
+        if (ecs.thumbs[k] === raw.src) {
+          return; // déjà là : rien à repeindre, aucune mise en page à redemander
+        }
+        keepThumb(k, raw.src);
+        paintPostPhoto(k);
+      }
+    } else if (raw.kind === 'THUMB_MISSING') {
+      if (ecs.thumbGone[k]) {
+        return;
+      }
+      ecs.thumbGone[k] = true;
+      paintPostPhoto(k);
+    } else if (raw.kind === 'IMAGE_MISSING') {
+      if (ecs.viewer !== k || ecs.full) {
+        return;
+      }
+      ecs.fullGone = 'Photo introuvable';
+      paintEchoViewer();
+    } else {
+      return;
+    }
+    scheduleLayout(150);
+  }
+
+  function echoPage(raw) {
+    ecs.mayOfficial = raw.mayOfficial === true;
+    if (finite(raw.maxText) && raw.maxText >= 1) {
+      ecs.maxText = Math.min(EC_TEXT_MAX, Math.floor(raw.maxText));
+    }
+    if (finite(raw.unread)) {
+      ecs.unread = Math.max(0, Math.floor(raw.unread));
+      paintEchoBadge();
+    }
+    paintDraft();
+    if (raw.feed !== ecs.feed) {
+      return; // la réponse d'un onglet quitté
+    }
+    ecs.loaded = true;
+    if (raw.issue !== 'OK') {
+      ecs.off = raw.issue === 'NO_NETWORK';
+      if (!ecs.off && EC_ISSUES[raw.issue]) {
+        toast(EC_ISSUES[raw.issue]);
+      }
+      paintEcho();
+      return;
+    }
+    ecs.off = false;
+    ecs.thumbGone = {};
+    var list = cleanPosts(raw.posts);
+    ecs.more = list.length >= EC_PAGE;
+    if (finite(raw.before) && raw.before > 0) {
+      for (var i = 0; i < list.length; i++) {
+        if (postAt(list[i].k) < 0) {
+          ecs.posts.push(list[i]);
+        }
+      }
+      if (ecs.posts.length >= EC_MAX_POSTS) {
+        ecs.posts.length = EC_MAX_POSTS;
+        ecs.more = false;
+      }
+    } else {
+      ecs.posts = list;
+    }
+    paintEcho();
+    if (ecs.viewer && postAt(ecs.viewer) < 0) {
+      closeEchoViewer();
+    }
+  }
+
+  function echoOutcome(raw, k) {
+    var issue = typeof raw.issue === 'string' ? raw.issue : '';
+    if (issue === 'NO_NETWORK') {
+      ecs.off = true;
+    }
+    var view = cleanPosts(raw.view)[0];
+    if (raw.action === 'POST') {
+      echoSent();
+      if (issue === 'OK') {
+        clearDraft();
+        closePicker();
+        closeCompose();
+        toast('Publié');
+        $('ec-scroll').scrollTop = 0;
+        askEcho(0);
+      } else {
+        // Le brouillon reste : rien n'est perdu, on peut réessayer.
+        showAlert('Publication refusée', EC_ISSUES[issue] || EC_ISSUES.REFUSED,
+          [{ label: 'OK', strong: true, run: null }]);
+      }
+    } else if (raw.action === 'LIKE' || raw.action === 'UNLIKE') {
+      delete ecs.asked[k];
+      var i = postAt(k);
+      if (view && i >= 0 && view.k === k) {
+        ecs.posts[i] = view;
+      } else if (issue === 'NO_SUCH_POST') {
+        dropPost(k);
+      }
+      if (issue !== 'OK' && issue !== 'UNCHANGED') {
+        toast(EC_ISSUES[issue] || EC_ISSUES.REFUSED);
+      }
+    } else if (raw.action === 'DELETE') {
+      if (issue === 'OK' || issue === 'NO_SUCH_POST') {
+        dropPost(k);
+        toast(issue === 'OK' ? 'Publication supprimée' : EC_ISSUES.NO_SUCH_POST);
+      } else {
+        toast(EC_ISSUES[issue] || EC_ISSUES.REFUSED);
+      }
+    }
+    paintEcho();
+  }
+
+  function dropPost(k) {
+    var i = postAt(k);
+    if (i >= 0) {
+      ecs.posts.splice(i, 1);
+      delete ecs.thumbs[k];
+      paintEcho();
+    }
+    if (ecs.viewer === k) {
+      closeEchoViewer();
+      toast(EC_ISSUES.NO_SUCH_POST);
+    }
+  }
+
+  function keepThumb(k, src) {
+    ecs.thumbs[k] = src;
+    ecs.thumbOrder = ecs.thumbOrder.filter(function (n) { return n !== k; });
+    ecs.thumbOrder.push(k);
+    while (ecs.thumbOrder.length > EC_KEEP) {
+      delete ecs.thumbs[ecs.thumbOrder.shift()];
+    }
+  }
+
+  /** « à l'instant », « il y a 5 min », puis l'heure ou la date : l'heure est celle du serveur. */
+  function echoWhen(at) {
+    if (!at || !state.view) {
+      return '';
+    }
+    var age = nowLocal() - state.view.zoneOffsetSeconds * 1000 - at;
+    if (age < 60000) {
+      return 'à l’instant';
+    }
+    if (age < 3600000) {
+      return 'il y a ' + Math.floor(age / 60000) + ' min';
+    }
+    return threadWhen(at);
+  }
+
+  function fillPhoto(box, p) {
+    clearBox(box);
+    var src = ecs.thumbs[p.k];
+    if (src) {
+      var img = document.createElement('img');
+      img.setAttribute('alt', '');
+      img.setAttribute('src', src);
+      box.appendChild(img);
+    } else {
+      // La vignette arrive ; sans elle (pas encore faite, ou refusée), la photo entière se demande au toucher.
+      box.appendChild(el('span', null, p.thumb && !ecs.thumbGone[p.k] ? 'Chargement…' : 'Toucher pour voir la photo'));
+    }
+  }
+
+  function paintPostPhoto(k) {
+    var box = $('ec-photo-' + k);
+    var i = postAt(k);
+    if (box && i >= 0) {
+      fillPhoto(box, ecs.posts[i]);
+    }
+  }
+
+  /** Un dessin fixe de la page, recopié de son modèle (#ec-drawings). */
+  function drawing(id) {
+    var copy = $(id).cloneNode(true);
+    copy.removeAttribute('id');
+    return copy;
+  }
+
+  function postNode(p) {
+    var node = el('div', 'ec-post');
+    node.id = 'ec-post-' + p.k;
+    var head = el('div', 'ec-post-head');
+    head.appendChild(el('span', 'ec-name', p.name));
+    if (p.verified) {
+      var check = el('span', 'ec-check');
+      check.setAttribute('aria-label', 'Compte vérifié');
+      check.appendChild(drawing('ec-drawing-check'));
+      head.appendChild(check);
+    }
+    head.appendChild(el('span', 'ec-when', echoWhen(p.at)));
+    node.appendChild(head);
+    node.appendChild(el('div', 'ec-text', p.text));
+    if (p.photo) {
+      var photo = el('div', 'ec-photo');
+      photo.id = 'ec-photo-' + p.k;
+      photo.setAttribute('data-k', p.k);
+      fillPhoto(photo, p);
+      node.appendChild(photo);
+    }
+    var foot = el('div', 'ec-post-foot');
+    var like = el('span', 'ec-like' + (p.liked ? ' on' : ''));
+    like.id = 'ec-like-' + p.k;
+    like.setAttribute('data-like', p.k);
+    like.appendChild(drawing('ec-drawing-heart'));
+    like.appendChild(el('span', null, String(p.likes)));
+    foot.appendChild(like);
+    if (p.mine) {
+      var del = el('span', 'ec-del', 'Supprimer');
+      del.id = 'ec-del-' + p.k;
+      del.setAttribute('data-del', p.k);
+      foot.appendChild(del);
+    }
+    node.appendChild(foot);
+    return node;
+  }
+
+  function paintEcho() {
+    for (var f = 0; f < EC_FEEDS.length; f++) {
+      phoneEl.classList.toggle('ec-feed-' + EC_FEEDS[f].toLowerCase(), ecs.feed === EC_FEEDS[f]);
+    }
+    phoneEl.classList.toggle('ec-waiting', !ecs.loaded);
+    phoneEl.classList.toggle('ec-off', ecs.off);
+    phoneEl.classList.toggle('ec-none', ecs.loaded && !ecs.off && ecs.posts.length === 0);
+    phoneEl.classList.toggle('ec-has-more', ecs.more && !ecs.off && ecs.posts.length > 0);
+    setText('ec-empty', EC_EMPTY[ecs.feed]);
+    var scroll = $('ec-scroll').scrollTop;
+    var box = $('ec-list');
+    clearBox(box);
+    for (var i = 0; i < ecs.posts.length; i++) {
+      box.appendChild(postNode(ecs.posts[i]));
+    }
+    $('ec-scroll').scrollTop = scroll;
+    ecs.wantKey = '';
+  }
+
+  /** Les vignettes des publications qu'on voit, seules demandées. */
+  function wantThumbs() {
+    var ids = [];
+    var sc = $('ec-scroll').getBoundingClientRect();
+    for (var i = 0; i < ecs.posts.length && ids.length < EC_THUMBS; i++) {
+      var p = ecs.posts[i];
+      var box = p.thumb && !ecs.thumbs[p.k] && !ecs.thumbGone[p.k] ? $('ec-photo-' + p.k) : null;
+      if (box) {
+        var r = box.getBoundingClientRect();
+        if (r.bottom > sc.top && r.top < sc.bottom) {
+          ids.push(p.k);
+        }
+      }
+    }
+    var key = ids.join(',');
+    if (key !== ecs.wantKey) {
+      ecs.wantKey = key;
+      send({ a: 'echoThumbs', posts: ids });
+    }
+  }
+
+  function likePost(k) {
+    var i = postAt(k);
+    var since = ecs.asked[k];
+    if (i < 0 || (since && performance.now() - since < EC_WAIT_MS)) {
+      return;
+    }
+    ecs.asked[k] = performance.now();
+    send({ a: 'echoLike', post: k, on: !ecs.posts[i].liked });
+  }
+
+  function deletePost(k) {
+    showAlert('Supprimer la publication ?', 'Elle disparaîtra pour tout le monde.',
+      [{ label: 'Annuler', strong: false, run: null },
+        { label: 'Supprimer', danger: true, run: function () { send({ a: 'echoDelete', post: k }); } }]);
+  }
+
+  // --- La rédaction ------------------------------------------------------------------------------------------------
+
+  function openCompose(photo) {
+    if (!ecs.open || ecs.compose || ecs.viewer) {
+      return;
+    }
+    ecs.compose = true;
+    if (photo !== undefined) {
+      ecs.photo = photo;
+    }
+    paintDraft();
+    phoneEl.classList.add('ecc-open');
+    wantAttached();
+    scheduleLayout();
+  }
+
+  function closeCompose() {
+    if (!ecs.compose) {
+      return;
+    }
+    ecs.compose = false;
+    blurDraft();
+    phoneEl.classList.remove('ecc-open');
+    scheduleLayout();
+  }
+
+  function blurDraft() {
+    var f = document.activeElement;
+    if (f && f.id === 'ec-input') {
+      f.blur();
+    }
+  }
+
+  function sendable() {
+    var text = $('ec-input').value;
+    return ecs.sending === null && text.length <= ecs.maxText && (text.trim() !== '' || ecs.photo !== '');
+  }
+
+  function paintDraft() {
+    var n = $('ec-input').value.length;
+    setText('ec-counter', n + ' / ' + ecs.maxText);
+    $('ec-counter').classList.toggle('over', n > ecs.maxText);
+    $('ec-send').classList.toggle('off', !sendable());
+    setText('ec-send', ecs.sending !== null ? 'Envoi…' : 'Publier');
+    phoneEl.classList.toggle('ec-attached', ecs.photo !== '');
+    phoneEl.classList.toggle('ec-may-official', ecs.mayOfficial);
+    phoneEl.classList.toggle('ec-as-official', ecs.mayOfficial && ecs.official);
+    setText('ec-pick', ecs.photo ? 'Changer de photo' : 'Ajouter une photo');
+    var img = $('ec-attach-img');
+    var src = ecs.photo ? phs.images[ecs.photo] || '' : '';
+    if (!src) {
+      img.removeAttribute('src');
+    } else if (img.getAttribute('src') !== src) {
+      img.setAttribute('src', src);
+    }
+    img.classList.toggle('gone', !src);
+    setText('ec-attach-note', src || !ecs.photo ? ''
+      : phs.removed[ecs.photo] || phs.missing[ecs.photo] ? 'Photo introuvable' : 'Chargement…');
+  }
+
+  function onEchoInput() {
+    paintDraft();
+  }
+
+  function wantAttached() {
+    if (ecs.photo && !phs.images[ecs.photo]) {
+      send({ a: 'photoWant', ids: [ecs.photo] });
+    }
+  }
+
+  function sendPost() {
+    if (!sendable()) {
+      return;
+    }
+    ecs.sending = setTimeout(function () {
+      ecs.sending = null;
+      paintDraft();
+      toast('Pas de réponse : réessaie.');
+    }, EC_WAIT_MS);
+    send({ a: 'echoPost', text: $('ec-input').value, photo: ecs.photo, official: ecs.mayOfficial && ecs.official });
+    paintDraft();
+  }
+
+  function echoSent() {
+    if (ecs.sending !== null) {
+      clearTimeout(ecs.sending);
+      ecs.sending = null;
+      paintDraft();
+    }
+  }
+
+  /** « Publier sur Écho » dans la visionneuse de Photos : Écho s'ouvre sur la rédaction, la photo jointe. */
+  function publishPhoto() {
+    var id = phs.viewer;
+    if (!id || phs.removed[id]) {
+      return;
+    }
+    closePhotos();
+    openEcho();
+    openCompose(id);
+  }
+
+  // --- Le choix d'une photo de la galerie --------------------------------------------------------------------------
+
+  function openPicker() {
+    if (!ecs.compose || ecs.picker) {
+      return;
+    }
+    ecs.picker = true;
+    ecs.pickKey = '';
+    blurDraft();
+    $('ec-pick-scroll').scrollTop = 0;
+    paintPicker();
+    phoneEl.classList.add('ecp-open');
+    send({ a: 'photoList' });
+    scheduleLayout();
+  }
+
+  function closePicker() {
+    if (!ecs.picker) {
+      return;
+    }
+    ecs.picker = false;
+    phoneEl.classList.remove('ecp-open');
+    scheduleLayout();
+  }
+
+  function paintPicker() {
+    phoneEl.classList.toggle('ec-pick-none', phs.loaded && phs.photos.length === 0);
+    var box = $('ec-pick-grid');
+    while (box.children.length > phs.photos.length) {
+      box.removeChild(box.lastChild);
+    }
+    for (var i = 0; i < phs.photos.length; i++) {
+      var cell = box.children[i];
+      if (!cell) {
+        cell = el('div', 'ph-cell');
+        cell.id = 'ec-pick-' + i;
+        cell.appendChild(document.createElement('img'));
+        cell.firstChild.setAttribute('alt', '');
+        box.appendChild(cell);
+      }
+      cell.setAttribute('data-photo', phs.photos[i].id);
+      fillCell(cell, phs.photos[i]);
+    }
+  }
+
+  function wantPicker() {
+    var ids = [];
+    var sc = $('ec-pick-scroll').getBoundingClientRect();
+    var cells = $('ec-pick-grid').children;
+    for (var i = 0; i < cells.length && ids.length < PH_WANT; i++) {
+      var r = cells[i].getBoundingClientRect();
+      var id = cells[i].getAttribute('data-photo');
+      if (r.bottom > sc.top && r.top < sc.bottom && id && !phs.images[id] && !phs.missing[id] && !phs.removed[id]) {
+        ids.push(id);
+      }
+    }
+    var key = ids.join(',');
+    if (key !== ecs.pickKey) {
+      ecs.pickKey = key;
+      send({ a: 'photoWant', ids: ids });
+    }
+  }
+
+  /** Un état des photos est arrivé : le choix et la photo jointe le suivent. */
+  function echoPhotos() {
+    if (!ecs.open) {
+      return;
+    }
+    if (ecs.picker) {
+      paintPicker();
+    }
+    if (ecs.compose) {
+      paintDraft();
+    }
+  }
+
+  // --- La photo en entier ------------------------------------------------------------------------------------------
+
+  function openEchoViewer(k) {
+    var i = postAt(k);
+    if (ecs.viewer || i < 0 || !ecs.posts[i].photo) {
+      return;
+    }
+    ecs.viewer = k;
+    ecs.full = '';
+    ecs.fullGone = '';
+    paintEchoViewer();
+    phoneEl.classList.add('ecv-open');
+    paintChrome();
+    send({ a: 'echoFull', post: k });
+    scheduleLayout();
+  }
+
+  function closeEchoViewer() {
+    if (!ecs.viewer) {
+      return;
+    }
+    ecs.viewer = 0;
+    ecs.full = '';
+    phoneEl.classList.remove('ecv-open');
+    $('ec-vimg').removeAttribute('src');
+    send({ a: 'echoFull', post: 0 });
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function paintEchoViewer() {
+    var img = $('ec-vimg');
+    if (ecs.full) {
+      img.setAttribute('src', ecs.full);
+    } else {
+      img.removeAttribute('src');
+    }
+    img.classList.toggle('gone', !ecs.full);
+    var note = ecs.full ? '' : ecs.fullGone || 'Chargement…';
+    setText('ec-vnote', note);
+    $('ec-vnote').style.display = note ? 'block' : 'none';
+  }
+
+  // --- Gestes, touches, mise en page -------------------------------------------------------------------------------
+
+  function echoTap(t) {
+    if (t.closest('#home-bar')) {
+      closeEcho();
+      return;
+    }
+    if (ecs.viewer) {
+      if (t.closest('#ec-vback')) {
+        closeEchoViewer();
+      }
+    } else if (ecs.picker) {
+      pickerTap(t);
+    } else if (ecs.compose) {
+      composeTap(t);
+    } else {
+      feedTap(t);
+    }
+  }
+
+  function pickerTap(t) {
+    if (t.closest('#ec-pick-cancel')) {
+      closePicker();
+      return;
+    }
+    var cell = t.closest('.ph-cell');
+    if (cell && cell.getAttribute('data-photo')) {
+      ecs.photo = cell.getAttribute('data-photo');
+      closePicker();
+      paintDraft();
+      wantAttached();
+    }
+  }
+
+  function composeTap(t) {
+    if (t.closest('#ec-cancel')) {
+      echoSent();
+      clearDraft();
+      closeCompose();
+    } else if (t.closest('#ec-send')) {
+      sendPost();
+    } else if (t.closest('#ec-pick')) {
+      openPicker();
+    } else if (t.closest('#ec-unpick')) {
+      ecs.photo = '';
+      paintDraft();
+      scheduleLayout(150);
+    } else if (t.closest('#ec-official')) {
+      ecs.official = !ecs.official;
+      paintDraft();
+    } else if (!t.closest('textarea')) {
+      blurDraft();
+    }
+  }
+
+  function feedTap(t) {
+    if (t.closest('#ec-close')) {
+      closeEcho();
+      return;
+    }
+    if (t.closest('#ec-new')) {
+      openCompose();
+      return;
+    }
+    if (t.closest('#ec-refresh')) {
+      $('ec-scroll').scrollTop = 0;
+      askEcho(0);
+      return;
+    }
+    if (t.closest('#ec-more')) {
+      if (ecs.posts.length > 0) {
+        askEcho(ecs.posts[ecs.posts.length - 1].k);
+      }
+      return;
+    }
+    for (var i = 0; i < EC_FEEDS.length; i++) {
+      if (t.closest('#ec-tab-' + EC_FEEDS[i].toLowerCase())) {
+        showFeed(EC_FEEDS[i]);
+        return;
+      }
+    }
+    var like = t.closest('[data-like]');
+    var del = t.closest('[data-del]');
+    var photo = t.closest('.ec-photo');
+    if (like) {
+      likePost(Number(like.getAttribute('data-like')));
+    } else if (del) {
+      deletePost(Number(del.getAttribute('data-del')));
+    } else if (photo) {
+      openEchoViewer(Number(photo.getAttribute('data-k')));
+    }
+  }
+
+  /** Entrée dans le texte passe à la ligne : en jeu, la touche arrive à la page par le jeu, qui ne l'écrit pas. */
+  function echoKey(e) {
+    var c = e.keyCode || e.which || 0;
+    var input = ecs.open ? $('ec-input') : null;
+    if (!ecs.compose || ecs.picker || phoneEl.classList.contains('alert-open') || call.shown
+      || document.activeElement !== input || !(e.key === 'Enter' || c === 13)) {
+      return false;
+    }
+    e.preventDefault();
+    if (input.value.length < input.maxLength) {
+      input.setRangeText('\n', input.selectionStart, input.selectionEnd, 'end');
+      paintDraft();
+    }
+    return true;
+  }
+
+  function echoRects(add) {
+    var i;
+    if (ecs.viewer) {
+      add('ec-vback');
+    } else if (ecs.picker) {
+      add('ec-pick-cancel');
+      var ps = $('ec-pick-scroll').getBoundingClientRect();
+      var pclip = { left: ps.left, top: ps.top, right: ps.right, bottom: ps.bottom };
+      var cells = $('ec-pick-grid').children;
+      for (i = 0; i < cells.length; i++) {
+        add(cells[i].id, pclip);
+      }
+      wantPicker();
+    } else if (ecs.compose) {
+      var ids = ['ec-cancel', 'ec-send', 'ec-input', 'ec-pick', 'ec-unpick', 'ec-official'];
+      for (i = 0; i < ids.length; i++) {
+        add(ids[i]);
+      }
+    } else {
+      var head = ['ec-close', 'ec-refresh', 'ec-new', 'ec-tab-all', 'ec-tab-mentions', 'ec-tab-mine'];
+      for (i = 0; i < head.length; i++) {
+        add(head[i]);
+      }
+      var sc = $('ec-scroll').getBoundingClientRect();
+      var clip = { left: sc.left, top: sc.top, right: sc.right, bottom: sc.bottom };
+      var zones = $('ec-list').querySelectorAll('[id^="ec-like-"], [id^="ec-del-"], [id^="ec-photo-"]');
+      for (i = 0; i < zones.length; i++) {
+        add(zones[i].id, clip);
+      }
+      add('ec-more', clip);
+      wantThumbs();
+    }
+    add('home-bar');
+  }
+
   // ------------------------------------------------------------------------------------------- Application Photos (T4, tâche 6)
 
   // Java appelle window.phone.photos(objet) à chaque état des photos : GALLERY {photos: [{id, at, selfie}]} (la plus
@@ -3690,6 +4582,7 @@
         }
       }
     }
+    echoPhotos();
     scheduleLayout(150);
   }
 
@@ -3775,7 +4668,7 @@
   }
 
   function openPhotos() {
-    if (state.screen !== 'home' || phs.open || msgs.open || tel.open || ant.open || !state.view
+    if (state.screen !== 'home' || phs.open || ecs.open || msgs.open || tel.open || ant.open || !state.view
       || state.view.lock !== 'UNLOCKED') {
       return;
     }
@@ -3855,6 +4748,7 @@
     var removed = phs.removed[id] === true;
     $('pv-delete').classList.toggle('gone', removed);
     $('pv-share').classList.toggle('gone', removed);
+    $('pv-echo').classList.toggle('gone', removed);
     setText('pv-title', p ? (p.selfie ? 'Selfie · ' : '') + threadWhen(p.at) : '');
     if (removed) {
       img.classList.add('gone');
@@ -3923,6 +4817,9 @@
       if (!$('pv-share').classList.contains('gone')) {
         add('pv-share');
       }
+      if (!$('pv-echo').classList.contains('gone')) {
+        add('pv-echo');
+      }
       add('home-bar');
       return;
     }
@@ -3949,6 +4846,8 @@
         deletePhoto();
       } else if (t.closest('#pv-share')) {
         sharePhoto();
+      } else if (t.closest('#pv-echo')) {
+        publishPhoto();
       }
       return;
     }
@@ -4035,6 +4934,10 @@
       photosRects(add);
       return rects;
     }
+    if (ecs.open) {
+      echoRects(add);
+      return rects;
+    }
     if (tel.open && share.open) {
       shareRects(add);
       return rects;
@@ -4103,6 +5006,7 @@
       add('app-settings');
       add('app-photos');
       add('app-camera');
+      add('app-echo');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
       }
@@ -4177,6 +5081,10 @@
       photosTap(t);
       return;
     }
+    if (ecs.open) {
+      echoTap(t);
+      return;
+    }
     if (tel.open) {
       telTap(t);
       return;
@@ -4221,6 +5129,10 @@
     }
     if (t.closest('#app-camera')) {
       openCamera();
+      return;
+    }
+    if (t.closest('#app-echo')) {
+      openEcho();
       return;
     }
     if (t.closest('#app-antenna')) {
@@ -4388,7 +5300,7 @@
   }
 
   function onKey(e) {
-    if (antennaKey(e) || telKey(e) || msgKey(e)) {
+    if (antennaKey(e) || telKey(e) || msgKey(e) || echoKey(e)) {
       return;
     }
     var k = keyOf(e);
@@ -5288,7 +6200,7 @@
   // ------------------------------------------------------------------------------------------- Démarrage
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
-    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos };
+    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho };
 
   function start() {
     $('pad').classList.add('pad-park');
@@ -5308,6 +6220,9 @@
     $('share-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('msg-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('ph-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('ec-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('ec-pick-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    $('ec-input').addEventListener('input', onEchoInput);
     $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-input').addEventListener('input', onMsgInput);

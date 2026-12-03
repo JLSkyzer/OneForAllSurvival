@@ -121,6 +121,16 @@
           </div>
           <div class="app-name">Appareil photo</div>
         </div>
+        <div class="app" id="app-echo">
+          <div class="app-icon icon-echo">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <circle cx="21" cy="30" r="5.5" fill="#fff"/>
+              <path d="M29.5 21.5a12 12 0 0 1 0 17M36 15.5a21 21 0 0 1 0 29M42.5 9.5a30 30 0 0 1 0 41" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".92"/>
+            </svg>
+          </div>
+          <i class="app-badge gone" id="echo-badge"></i>
+          <div class="app-name">Écho</div>
+        </div>
       </div>
     </div>
   </section>
@@ -515,7 +525,77 @@
         <img class="pv-img" id="pv-img" alt="">
         <div class="pv-note" id="pv-note"></div>
       </div>
-      <span class="pv-share" id="pv-share">Partager</span>
+      <div class="pv-actions">
+        <span class="pv-share" id="pv-share">Partager</span>
+        <span class="pv-share" id="pv-echo">Publier sur Écho</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Application Écho (lot T5, tâche 10) : le fil (« Pour toi », « Mentions », « Moi »), la rédaction (#ec-compose),
+       le choix d'une photo de la galerie (#ec-picker) et la photo en entier (#ec-viewer). Le serveur fait foi
+       (phone.echo) ; les publications sont désignées par un numéro de l'écran, jamais par un identifiant. Tout texte
+       d'un joueur est posé comme du texte (textContent). -->
+  <section id="echo" class="layer">
+    <div class="tel-head ec-head">
+      <span class="ant-close" id="ec-close">Accueil</span>
+      <span class="ec-btn ec-refresh" id="ec-refresh" aria-label="Actualiser"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.1-5M19 4v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="ec-btn ec-new" id="ec-new" aria-label="Nouvelle publication"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15zM13 7l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div class="tel-title">Écho</div>
+    </div>
+    <!-- Les dessins que le fil recopie à chaque publication (jamais du HTML écrit depuis une chaîne). -->
+    <div id="ec-drawings" hidden>
+      <svg id="ec-drawing-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z" stroke-linejoin="round"/></svg>
+      <svg id="ec-drawing-check" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="ec-tabs">
+      <span class="ec-tab" id="ec-tab-all">Pour toi</span>
+      <span class="ec-tab" id="ec-tab-mentions">Mentions<i class="ec-count-badge gone" id="ec-badge"></i></span>
+      <span class="ec-tab" id="ec-tab-mine">Moi</span>
+    </div>
+    <div class="ec-scroll" id="ec-scroll">
+      <div class="ec-offline" id="ec-offline">Pas de réseau</div>
+      <div class="ec-list" id="ec-list"></div>
+      <div class="ec-empty" id="ec-empty"></div>
+      <span class="ec-more" id="ec-more">Publications précédentes</span>
+      <div class="tel-wait ec-wait" id="ec-wait">Chargement…</div>
+    </div>
+    <div id="ec-compose" class="ec-sheet">
+      <div class="sheet-nav">
+        <span class="sheet-cancel" id="ec-cancel">Annuler</span>
+        <span class="sheet-title">Publication</span>
+        <span class="sheet-done" id="ec-send">Publier</span>
+      </div>
+      <div class="ec-form">
+        <textarea class="ec-input" id="ec-input" placeholder="Quoi de neuf ?" maxlength="1000" spellcheck="false"></textarea>
+        <div class="ec-counter" id="ec-counter"></div>
+        <div class="ec-attach" id="ec-attach">
+          <img class="ec-attach-img" id="ec-attach-img" alt="">
+          <span class="ec-attach-note" id="ec-attach-note"></span>
+        </div>
+        <span class="ec-row ec-pick" id="ec-pick">Ajouter une photo</span>
+        <span class="ec-row ec-unpick" id="ec-unpick">Retirer la photo</span>
+        <span class="ec-row ec-official" id="ec-official">Publier comme Mairie<i class="ec-switch"></i></span>
+      </div>
+    </div>
+    <div id="ec-picker" class="ec-sheet">
+      <div class="sheet-nav">
+        <span class="sheet-cancel" id="ec-pick-cancel">Annuler</span>
+        <span class="sheet-title">Choisir une photo</span>
+      </div>
+      <div class="ec-pick-scroll" id="ec-pick-scroll">
+        <div class="ph-grid" id="ec-pick-grid"></div>
+        <div class="ec-pick-empty" id="ec-pick-empty">Aucune photo</div>
+      </div>
+    </div>
+    <div id="ec-viewer">
+      <div class="pv-head">
+        <span class="ant-close" id="ec-vback">Écho</span>
+      </div>
+      <div class="pv-stage">
+        <img class="pv-img" id="ec-vimg" alt="">
+        <div class="pv-note" id="ec-vnote"></div>
+      </div>
     </div>
   </section>
 

@@ -2374,13 +2374,19 @@ body {
   align-items: center;
   justify-content: center;
 }
-.pv-share {
+.pv-actions {
   position: absolute;
-  left: 50%;
+  left: 12px;
+  right: 12px;
   bottom: 58px;
-  transform: translateX(-50%);
   z-index: 3;
-  padding: 10px 28px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.pv-share {
+  padding: 10px 22px;
+  white-space: nowrap;
   border-radius: 22px;
   background: #0a84ff;
   color: #fff;
@@ -2435,3 +2441,290 @@ body {
 }
 .tel-fcam svg { width: 23px; height: 23px; }
 .tel-fcam:active { opacity: 0.4; }
+
+/* ------------------------------------------------------------ Application Écho (lot T5, tâche 10) */
+
+.icon-echo { background: linear-gradient(160deg, #64d2ff 0%, #0a84ff 45%, #5e5ce6 100%); }
+.icon-echo svg { width: 100%; height: 100%; display: block; }
+
+#echo {
+  z-index: 25;
+  background: #fff;
+  color: #000;
+  transform: scale(0.18);
+  opacity: 0;
+  border-radius: 48px;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s, border-radius 0.42s, visibility 0s linear 0.42s;
+}
+#phone.ec-open #echo {
+  transform: scale(1);
+  opacity: 1;
+  border-radius: 0;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.48s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s, border-radius 0.48s, visibility 0s;
+}
+#phone.ec-open #home { transform: scale(0.92); filter: blur(2px) brightness(0.8); }
+.ec-btn {
+  position: absolute;
+  top: 48px;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #007aff;
+}
+.ec-btn svg { width: 23px; height: 23px; }
+.ec-btn:active { opacity: 0.4; }
+.ec-new { right: 14px; }
+.ec-refresh { right: 58px; }
+.ec-tabs {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 136px;
+  height: 32px;
+  display: flex;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #eeeef0;
+  z-index: 2;
+}
+.ec-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#phone.ec-feed-all #ec-tab-all, #phone.ec-feed-mentions #ec-tab-mentions, #phone.ec-feed-mine #ec-tab-mine {
+  background: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+.ec-count-badge {
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: #ff3b30;
+  color: #fff;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+}
+.ec-count-badge.gone { display: none; }
+.ec-scroll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 176px;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 64px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+.ec-scroll::-webkit-scrollbar { display: none; }
+.ec-offline {
+  display: none;
+  margin: 4px 16px 6px;
+  padding: 8px 0;
+  border-radius: 10px;
+  background: #fff1d6;
+  color: #8a5a00;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+#phone.ec-off .ec-offline { display: block; }
+#phone.ec-off .ec-list { opacity: 0.45; filter: grayscale(1); }
+.ec-post { padding: 11px 16px 9px; border-bottom: 0.5px solid #d1d1d6; }
+.ec-post-head { display: flex; align-items: center; gap: 5px; font-size: 15px; }
+.ec-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-check { flex: none; width: 16px; height: 16px; display: block; color: #0a84ff; }
+.ec-check svg { width: 100%; height: 100%; display: block; }
+.ec-when { flex: none; margin-left: auto; padding-left: 6px; font-size: 13px; color: #8a8a8e; }
+.ec-text {
+  margin-top: 4px;
+  font-size: 15px;
+  line-height: 1.34;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ec-text:empty { display: none; }
+.ec-photo {
+  margin-top: 8px;
+  height: 190px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #e5e5ea;
+  color: #6c6c70;
+  font-size: 14px;
+}
+.ec-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ec-photo:active { opacity: 0.75; }
+.ec-post-foot { display: flex; align-items: center; margin-top: 5px; }
+.ec-like {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 52px;
+  padding: 5px 10px 5px 0;
+  font-size: 14px;
+  color: #6c6c70;
+  font-variant-numeric: tabular-nums;
+}
+.ec-like svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.ec-like.on { color: #ff2d55; }
+.ec-like.on svg { fill: currentColor; }
+.ec-like:active { opacity: 0.4; }
+.ec-del { margin-left: auto; padding: 5px 0 5px 12px; font-size: 13px; color: #ff3b30; }
+.ec-del:active { opacity: 0.4; }
+.ec-empty { display: none; padding: 110px 30px 0; text-align: center; font-size: 16px; color: #8a8a8e; }
+#phone.ec-none .ec-empty { display: block; }
+.ec-more { display: none; padding: 14px 0; text-align: center; font-size: 15px; color: #007aff; }
+#phone.ec-has-more .ec-more { display: block; }
+.ec-more:active { opacity: 0.4; }
+#phone.ec-waiting .ec-list, #phone.ec-waiting .ec-empty, #phone.ec-waiting .ec-more { display: none; }
+#phone.ec-waiting .ec-wait { display: block; }
+
+.ec-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: #f2f2f7;
+  transform: translateY(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.38s;
+}
+#ec-picker { z-index: 5; }
+#phone.ecc-open #ec-compose, #phone.ecp-open #ec-picker {
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+#ec-send.off { opacity: 0.35; }
+.ec-form { position: absolute; left: 16px; right: 16px; top: 106px; }
+.ec-input {
+  display: block;
+  width: 100%;
+  height: 150px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 12px;
+  outline: none;
+  resize: none;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.34;
+}
+.ec-counter { margin: 5px 4px 0; text-align: right; font-size: 12px; color: #8a8a8e; font-variant-numeric: tabular-nums; }
+.ec-counter.over { color: #ff3b30; font-weight: 600; }
+.ec-attach {
+  display: none;
+  position: relative;
+  margin-top: 8px;
+  height: 170px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e5e5ea;
+  color: #6c6c70;
+  font-size: 14px;
+}
+#phone.ec-attached .ec-attach { display: flex; }
+.ec-attach-img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ec-attach-img.gone { display: none; }
+.ec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 16px;
+  color: #007aff;
+}
+.ec-row:active { opacity: 0.5; }
+.ec-unpick { display: none; color: #ff3b30; }
+#phone.ec-attached .ec-unpick { display: flex; }
+.ec-official { display: none; color: #000; }
+#phone.ec-may-official .ec-official { display: flex; }
+.ec-switch {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: #e5e5ea;
+  transition: background 0.2s;
+}
+.ec-switch::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  transition: transform 0.2s;
+}
+#phone.ec-as-official .ec-switch { background: #34c759; }
+#phone.ec-as-official .ec-switch::after { transform: translateX(18px); }
+.ec-pick-scroll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 106px;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 48px;
+  box-sizing: border-box;
+  scrollbar-width: none;
+}
+.ec-pick-scroll::-webkit-scrollbar { display: none; }
+.ec-pick-empty { display: none; padding-top: 140px; text-align: center; font-size: 16px; color: #8a8a8e; }
+#phone.ec-pick-none .ec-pick-empty { display: block; }
+
+#ec-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: #000;
+  color: #fff;
+  transform: translateX(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.38s;
+}
+#phone.ecv-open #ec-viewer {
+  transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}

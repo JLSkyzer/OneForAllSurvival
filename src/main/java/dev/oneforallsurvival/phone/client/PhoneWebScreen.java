@@ -77,6 +77,14 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private boolean toCamera;
     /** Les images que la page voit, demandées au serveur trois à la fois (lot T4, tâche 6). */
     private final PhotoFetcher fetcher = new PhotoFetcher();
+    /** Lot T5 : les vignettes d'Écho qu'on voit, par la même file du serveur que les images. */
+    private final PhotoFetcher thumbs = new PhotoFetcher();
+    /** Lot T5 : les numéros que la page d'Écho voit à la place des identifiants. */
+    private final EchoRefs echo = new EchoRefs();
+    /** Lot T5 : la photo ouverte en entier dans Écho, ou nulle. */
+    @Nullable private UUID echoFull;
+    /** Les photos que les applications Photos et Messages ont demandées (leur dernière demande). */
+    private java.util.Set<UUID> pageWants = java.util.Set.of();
     /** Le panneau de l'appli « Antenne » montré par la page (son numéro), et sa dernière vue. */
     private final AntennaSession antenna = new AntennaSession();
     @Nullable private OperatorView antennaView;
@@ -163,6 +171,90 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         }
     }
 
+    /**
+     * Lot T5, tâche 10 : un état d'Écho part à {@code window.phone.echo} ({@link EchoBridgeMessages#state}), les
+     * identifiants remplacés par les numéros de cet écran. Une page reçue permet de redemander ses images.
+     */
+    @Override
+    public void showEcho(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket next) {
+        if (next.body() instanceof dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket.Page p
+                && p.issue() == dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket.Issue.OK) {
+            p.posts().forEach(post -> {
+                if (post.photo() != null) {
+                    PhotoClient.retry(post.photo());
+                }
+            });
+        }
+        pushEcho(EchoBridgeMessages.state(next.body(), echo, dev.oneforallsurvival.phone.PhoneConfig.echoMaxText()));
+    }
+
+    private void pushEcho(JsonObject message) {
+        if (isReady()) {
+            run(WebScript.call("phone.echo", message));
+        }
+    }
+
+    /** La vignette d'une photo, à chaque publication vue qui la porte. */
+    private void pushThumb(UUID photo) {
+        for (int post : echo.postsShowing(photo)) {
+            pushEcho(EchoBridgeMessages.image("THUMB", post, PhotoClient.thumb(photo))
+                    .orElseGet(() -> EchoBridgeMessages.about("THUMB_MISSING", post)));
+        }
+    }
+
+    /** La photo ouverte en entier dans Écho : l'image réduite pour la page, ou « introuvable ». */
+    private void pushEchoFull(UUID photo) {
+        byte[] forPage = forPage(photo).orElse(null);
+        for (int post : echo.postsShowing(photo)) {
+            pushEcho(EchoBridgeMessages.image("IMAGE", post, forPage)
+                    .orElseGet(() -> EchoBridgeMessages.about("IMAGE_MISSING", post)));
+        }
+    }
+
+    private void pushEchoFullMissing(UUID photo) {
+        echo.postsShowing(photo).forEach(post -> pushEcho(EchoBridgeMessages.about("IMAGE_MISSING", post)));
+    }
+
+    /**
+     * Une photo que seule l'appli Écho connaît : rien d'elle (son identifiant compris) ne part aux applications Photos
+     * et Messages.
+     */
+    private boolean echoOnly(UUID photo) {
+        return (photo.equals(echoFull) || !echo.postsShowing(photo).isEmpty()) && !pageWants.contains(photo)
+                && PhotoClient.gallery().stream().noneMatch(ref -> ref.id().equals(photo));
+    }
+
+    /** Un geste d'Écho, relu : au serveur, ou aux vignettes et à l'image entière demandées par la page. */
+    private void onEchoMessage(JsonObject message) {
+        EchoBridgeMessages.toGesture(message, state.session(), echo).ifPresent(g -> {
+            if (g instanceof EchoBridgeMessages.Gesture.Send s) {
+                sendToServer(s.packet());
+            } else if (g instanceof EchoBridgeMessages.Gesture.Thumbs t) {
+                thumbs.want(t.photos());
+                for (UUID photo : t.photos()) {
+                    if (PhotoClient.thumb(photo) != null) {
+                        pushThumb(photo);
+                    } else if (PhotoClient.thumbMissing(photo)) {
+                        echo.postsShowing(photo)
+                                .forEach(post -> pushEcho(EchoBridgeMessages.about("THUMB_MISSING", post)));
+                    }
+                }
+                pumpPhotos();
+            } else if (g instanceof EchoBridgeMessages.Gesture.Full f) {
+                echoFull = f.photo();
+                if (echoFull == null) {
+                    fetcher.want(java.util.List.of());
+                } else if (PhotoClient.image(echoFull) != null) {
+                    pushEchoFull(echoFull);
+                } else {
+                    PhotoClient.retry(echoFull);
+                    fetcher.want(java.util.List.of(echoFull));
+                    pumpPhotos();
+                }
+            }
+        });
+    }
+
     private void pushCall(PhoneCallStatePacket c) {
         run(WebScript.call("phone.call", callJson(c, c.message().getString())));
         PhoneCallJson.directoryOf(c).ifPresent(d -> run(WebScript.call("phone.directory", d)));
@@ -232,15 +324,40 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             case OUTCOME -> push(MediaBridgeMessages.outcome(media.outcome().name()));
             case IMAGE_REQUESTED, IMAGE_PUSHED -> {
                 fetcher.done(media.photo());
-                pushImage(media.photo());
+                if (media.photo().equals(echoFull)) {
+                    pushEchoFull(media.photo());
+                }
+                if (event == PhotoClient.Event.IMAGE_PUSHED || !echoOnly(media.photo())) {
+                    pushImage(media.photo());
+                }
             }
             case MISSING -> {
                 fetcher.done(media.photo());
-                push(MediaBridgeMessages.missing(media.photo()));
+                if (media.photo().equals(echoFull)) {
+                    pushEchoFullMissing(media.photo());
+                }
+                if (!echoOnly(media.photo())) {
+                    push(MediaBridgeMessages.missing(media.photo()));
+                }
             }
             case REMOVED -> {
                 fetcher.done(media.photo());
-                push(MediaBridgeMessages.removed(media.photo()));
+                thumbs.done(media.photo());
+                if (media.photo().equals(echoFull)) {
+                    pushEchoFullMissing(media.photo());
+                }
+                if (!echoOnly(media.photo())) {
+                    push(MediaBridgeMessages.removed(media.photo()));
+                }
+            }
+            case THUMB -> {
+                thumbs.done(media.photo());
+                pushThumb(media.photo());
+            }
+            case THUMB_MISSING -> {
+                thumbs.done(media.photo());
+                echo.postsShowing(media.photo())
+                        .forEach(post -> pushEcho(EchoBridgeMessages.about("THUMB_MISSING", post)));
             }
             default -> {
             }
@@ -262,16 +379,22 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         }
     };
 
-    private void pushImage(UUID photo) {
-        byte[] image = PhotoClient.image(photo);
-        if (image != null) {
-            byte[] forPage = pageImages.get(photo);
-            if (forPage == null) {
-                forPage = PageImage.forPage(image).orElse(null);
-                if (forPage != null) {
-                    pageImages.put(photo, forPage);
-                }
+    /** L'image reçue de cette photo, réduite pour la page (gardée) ; vide si elle manque ou ne se lit pas. */
+    private java.util.Optional<byte[]> forPage(UUID photo) {
+        byte[] forPage = pageImages.get(photo);
+        if (forPage == null) {
+            byte[] image = PhotoClient.image(photo);
+            forPage = image == null ? null : PageImage.forPage(image).orElse(null);
+            if (forPage != null) {
+                pageImages.put(photo, forPage);
             }
+        }
+        return java.util.Optional.ofNullable(forPage);
+    }
+
+    private void pushImage(UUID photo) {
+        if (PhotoClient.image(photo) != null) {
+            byte[] forPage = forPage(photo).orElse(null);
             if (forPage == null) {
                 push(MediaBridgeMessages.missing(photo));
                 return;
@@ -282,22 +405,28 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     }
 
     /**
-     * Demande au serveur les images voulues qui ne sont ni là, ni introuvables, ni retirées (trois en route au plus).
+     * Demande au serveur les images voulues qui ne sont ni là, ni introuvables, ni retirées, puis les vignettes d'Écho
+     * (trois en route au plus pour les deux ensemble : le serveur n'a qu'une file par joueur).
      * Une image déjà reçue n'est jamais redemandée ni renvoyée ici : {@link #wanted} la donne une fois à la page.
      */
     private void pumpPhotos() {
         for (UUID photo : fetcher.next(p -> PhotoClient.image(p) != null || PhotoClient.missing(p)
-                || PhotoClient.removed(p), System.currentTimeMillis())) {
+                || PhotoClient.removed(p), System.currentTimeMillis(), thumbs.inFlight())) {
             if (PhotoClient.request(photo)) {
                 PhoneClient.sendMedia(PhoneMediaUploadPacket.fetch(state.session(), photo));
             } else {
                 fetcher.done(photo);
             }
         }
+        for (UUID photo : thumbs.next(p -> PhotoClient.thumb(p) != null || PhotoClient.thumbMissing(p)
+                || PhotoClient.removed(p), System.currentTimeMillis(), fetcher.inFlight())) {
+            PhoneClient.sendMedia(PhoneMediaUploadPacket.fetchThumb(state.session(), photo));
+        }
     }
 
     /** Ce que la page veut voir : ce que le client sait déjà lui part tout de suite (une fois), le reste est demandé. */
     private void wanted(java.util.List<UUID> photos) {
+        pageWants = java.util.Set.copyOf(photos);
         fetcher.want(photos);
         for (UUID photo : photos) {
             if (PhotoClient.image(photo) != null) {
@@ -314,7 +443,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     @Override
     public void tick() {
         super.tick();
-        if (fetcher.inFlight() > 0 || isReady()) {
+        if (fetcher.inFlight() > 0 || thumbs.inFlight() > 0 || isReady()) {
             pumpPhotos();
         }
     }
@@ -563,6 +692,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             default -> {
                 if (AntennaBridgeMessages.isAntenna(a)) {
                     onAntennaMessage(message);
+                } else if (EchoBridgeMessages.isEcho(a)) {
+                    // Lot T5, tâche 10 : Écho ; le serveur rejoue tout, au numéro de session de cet écran.
+                    onEchoMessage(message);
                 } else if (MediaBridgeMessages.isMedia(a)) {
                     // Lot T4, tâche 6 : Photos et Appareil photo ; le serveur juge le droit de voir et de supprimer.
                     onMediaMessage(message);

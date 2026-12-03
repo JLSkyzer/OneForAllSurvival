@@ -94,4 +94,14 @@ class PhotoFetcherTest {
         f.done(a.get(0));
         assertEquals(List.of(a.get(1)), f.next(p -> false, 1));
     }
+
+    @Test
+    void lesPlacesPrisesAilleursSontDeduites() {
+        PhotoFetcher f = new PhotoFetcher();
+        List<UUID> a = ids(4);
+        f.want(a);
+        assertEquals(1, f.next(p -> false, 0, 2).size(), "deux places prises par les vignettes : une seule reste");
+        assertTrue(f.next(p -> false, 1, 3).isEmpty());
+        assertEquals(2, f.next(p -> false, 2, 0).size());
+    }
 }

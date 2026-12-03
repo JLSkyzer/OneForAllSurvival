@@ -43,10 +43,18 @@ public final class PhotoFetcher {
      * introuvables ou retirées, dans la limite des places libres. Elles sont comptées en route.
      */
     public List<UUID> next(Predicate<UUID> satisfied, long nowMillis) {
+        return next(satisfied, nowMillis, 0);
+    }
+
+    /**
+     * Comme {@link #next(Predicate, long)}, quand {@code taken} places de la même file du serveur sont déjà occupées par
+     * un autre demandeur (les vignettes d'Écho et les images passent par la même file, lot T5).
+     */
+    public List<UUID> next(Predicate<UUID> satisfied, long nowMillis, int taken) {
         inFlight.values().removeIf(since -> nowMillis - since >= TIMEOUT_MILLIS);
         List<UUID> out = new ArrayList<>();
         for (UUID photo : wanted) {
-            if (inFlight.size() >= maxInFlight) {
+            if (inFlight.size() + Math.max(0, taken) >= maxInFlight) {
                 break;
             }
             if (!inFlight.containsKey(photo) && !satisfied.test(photo)) {

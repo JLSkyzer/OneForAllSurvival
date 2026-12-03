@@ -178,6 +178,15 @@ public final class PhotoClient {
         return THUMBS_MISSING.contains(photo);
     }
 
+    /**
+     * Cette photo pourra être redemandée (lot T5) : une page d'Écho vient d'arriver, ce qui était introuvable (peut-être
+     * faute de réseau, ou vignette pas encore faite) mérite un nouvel essai.
+     */
+    public static void retry(UUID photo) {
+        THUMBS_MISSING.remove(photo);
+        MISSING.remove(photo);
+    }
+
     private static void remember(Set<UUID> set, UUID photo) {
         set.remove(photo);
         set.add(photo);
