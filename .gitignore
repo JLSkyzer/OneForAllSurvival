@@ -43,3 +43,4 @@ export/
 # Jar de Reggadium recopié du pack pour -PwithReggadium (tiers, non versionné)
 libs/reggadium-*.jar
 run-titre-forge
+libs/voice-physics-*.jar

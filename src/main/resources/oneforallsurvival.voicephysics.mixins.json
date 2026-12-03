@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dev.oneforallsurvival.compat.mixin.voicephysics",
+  "plugin": "dev.oneforallsurvival.compat.OptionalModMixinPlugin$VoicePhysics",
+  "refmap": "oneforallsurvival.refmap.json",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "NearbyPlayerMixin",
+    "SpeakerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

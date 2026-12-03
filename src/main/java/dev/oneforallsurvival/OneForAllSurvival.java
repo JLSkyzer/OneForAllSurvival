@@ -71,6 +71,7 @@ public final class OneForAllSurvival {
         ExploreRegistry.register(modEventBus);
         EconomyRegistry.register(modEventBus);
         dev.oneforallsurvival.phone.PhoneRegistry.register(modEventBus);
+        dev.oneforallsurvival.identity.IdentityRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());

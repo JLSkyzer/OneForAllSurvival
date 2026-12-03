@@ -79,6 +79,7 @@ public final class BenchRegistry {
                         ExploreRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         EconomyRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         dev.oneforallsurvival.phone.PhoneRegistry.tabItems().forEach(item -> output.accept(item.get()));
+                        dev.oneforallsurvival.identity.IdentityRegistry.tabItems().forEach(item -> output.accept(item.get()));
                     })
                     .build());
 

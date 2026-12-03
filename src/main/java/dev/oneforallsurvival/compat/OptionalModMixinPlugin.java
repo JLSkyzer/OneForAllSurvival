@@ -135,6 +135,17 @@ public abstract class OptionalModMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    /**
+     * Voice Physics (addon de Simple Voice Chat, modid {@code vc_audio_distance}) : bytecode lu sur 2.12.6
+     * ({@code NearbyPlayers.Player.name}, {@code SpeakerRegistry.Speaker.getDisplayName}). Sans eux, son HUD écrit le
+     * vrai nom d'un joueur qui porte la cagoule.
+     */
+    public static final class VoicePhysics extends OptionalModMixinPlugin {
+        public VoicePhysics() {
+            super("vc_audio_distance", "[2.12.6]");
+        }
+    }
+
     /** Farmer's Delight : bytecode lu sur 1.20.1-1.3.4 ({@code CookingPotResultSlot}, {@code CookingPotMenu}). */
     public static final class FarmersDelight extends OptionalModMixinPlugin {
         public FarmersDelight() {

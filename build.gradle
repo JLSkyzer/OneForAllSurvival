@@ -615,6 +615,8 @@ mixin {
     config 'oneforallsurvival.createaddition.mixins.json'
     // Reggadium (lot C) : mesure de la charge processeur de son panneau hors du fil de rendu, client seulement.
     config 'oneforallsurvival.reggadium.mixins.json'
+    // Voice Physics (cagoule) : le HUD de l'addon de Simple Voice Chat ne nomme pas un joueur masqué, client seulement.
+    config 'oneforallsurvival.voicephysics.mixins.json'
 }
 
 // Le jar livré déclare sa configuration de mixins, Forge la lit dans le manifeste.
@@ -622,7 +624,7 @@ tasks.named('jar', Jar).configure {
     manifest {
         attributes('MixinConfigs': 'oneforallsurvival.mixins.json,oneforallsurvival.create.mixins.json,'
                 + 'oneforallsurvival.farmersdelight.mixins.json,oneforallsurvival.createaddition.mixins.json,'
-                + 'oneforallsurvival.reggadium.mixins.json')
+                + 'oneforallsurvival.reggadium.mixins.json,oneforallsurvival.voicephysics.mixins.json')
     }
 }
 
@@ -862,7 +864,7 @@ def traduireNomsSrg = { File source, File cible ->
     }
 }
 // Copies d'essai de ces mods (build/essai-compat), déclarées avant toute résolution.
-if (project.hasProperty('withQuickSkin') || project.hasProperty('withReggadium')) {
+if (project.hasProperty('withQuickSkin') || project.hasProperty('withReggadium') || project.hasProperty('withVoicePhysics')) {
     repositories {
         flatDir {
             dir 'build/essai-compat'
@@ -931,6 +933,27 @@ if (project.hasProperty('withReggadium')) {
     }
     dependencies {
         runtimeOnly fg.deobf("local.essai:reggadium-forge-1.20.1:${reggadium_version}-sansmixins")
+    }
+}
+// `-PwithVoicePhysics` (cagoule) : Voice Physics, addon de Simple Voice Chat du pack, jar recopié à la main depuis le
+// pack dans libs/ (non versionné, MIT d'après son mods.toml) et vérifié par son sha1. Il n'a pas de mixins ; une copie
+// sous un nom que flatDir sait résoudre suffit. Sert à l'essai réel des mixins `oneforallsurvival.voicephysics`.
+if (project.hasProperty('withVoicePhysics')) {
+    def jarVp = project.file("libs/voice-physics-forge-neoforge-${voicephysics_version}-mc1.16.5-26.x.jar")
+    if (!jarVp.isFile()) {
+        throw new GradleException("-PwithVoicePhysics : ${jarVp} absent ; le recopier depuis le pack (jamais le télécharger)")
+    }
+    def empreinteVp = java.security.MessageDigest.getInstance('SHA-1').digest(jarVp.bytes).encodeHex().toString()
+    if (empreinteVp != voicephysics_sha1) {
+        throw new GradleException("-PwithVoicePhysics : ${jarVp.name} a le sha1 ${empreinteVp}, attendu ${voicephysics_sha1} (jar du pack)")
+    }
+    def copieVp = project.file("build/essai-compat/voice-physics-${voicephysics_version}.jar")
+    if (!copieVp.isFile() || copieVp.lastModified() < jarVp.lastModified()) {
+        copieVp.parentFile.mkdirs()
+        java.nio.file.Files.copy(jarVp.toPath(), copieVp.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+    dependencies {
+        runtimeOnly fg.deobf("local.essai:voice-physics:${voicephysics_version}")
     }
 }
 
