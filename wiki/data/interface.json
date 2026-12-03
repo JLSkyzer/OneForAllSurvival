@@ -366,6 +366,11 @@
             {
               "type": "text",
               "text": "/nickname tout seul dit ton surnom actuel. /nickname reset le retire : les autres te revoient sous ton vrai nom."
+            },
+            {
+              "type": "text",
+              "text": "Sous une cagoule, ton surnom ne paraît plus : les autres lisent « Inconnu masqué ».",
+              "link": "#interface/cagoule"
             }
           ]
         },
@@ -439,7 +444,7 @@
       "id": "cagoule",
       "title": "La cagoule",
       "group": "En jeu",
-      "lead": "Portée sur la tête, elle cache ton nom aux autres joueurs : plus rien au-dessus de toi, ni pseudo ni surnom.",
+      "lead": "Portée sur la tête, elle cache ton nom aux autres joueurs : au-dessus de toi, dans la liste des joueurs, le chat et les messages de mort.",
       "cover": "shots/interface/cagoule-avec.webp",
       "covers": [],
       "chips": [
@@ -519,16 +524,48 @@
         },
         {
           "type": "step",
-          "title": "Ce qu'elle ne cache pas",
+          "title": "Dans la liste des joueurs et le chat",
           "blocks": [
             {
               "type": "shot",
               "img": "shots/interface/cagoule-tab.webp",
-              "alt": "La liste des joueurs pendant que Robin porte la cagoule : Robin y figure toujours"
+              "alt": "La liste des joueurs vue par Maelle pendant que Robin porte la cagoule : « Inconnu masqué » à la place de Robin"
             },
             {
               "type": "text",
-              "text": "La liste des joueurs (Tab), le chat et les messages de mort gardent ton nom, ou ton surnom si tu en as un."
+              "text": "Dans la liste des joueurs (Tab), les autres lisent « Inconnu masqué » à la place de ton nom ou de ton surnom."
+            },
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-chat.webp",
+              "alt": "Le chat de Maelle : le message de Robin cagoulé signé « Inconnu masqué »"
+            },
+            {
+              "type": "text",
+              "text": "Quand tu écris dans le chat, ton message est signé « Inconnu masqué »."
+            },
+            {
+              "type": "shot",
+              "img": "shots/interface/cagoule-mort.webp",
+              "alt": "Le chat de Maelle à la mort de Robin cagoulé : « Inconnu masqué s'est fait tuer », la cagoule tombée au sol"
+            },
+            {
+              "type": "text",
+              "text": "Si tu meurs avec la cagoule, le message de mort dit « Inconnu masqué »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ce qu'elle ne cache pas",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La liste des membres d'un groupe vocal garde le nom de ton profil (pas ton surnom) : on rejoint un groupe de son plein gré."
+            },
+            {
+              "type": "text",
+              "text": "L'équipe du serveur lit toujours ton vrai nom (ou ton surnom) dans la liste des joueurs et le chat."
             }
           ]
         },
@@ -554,9 +591,11 @@
       ],
       "staff": [
         "Ce qui cache le nom : un objet du tag `oneforallsurvival:hides_identity` porté à la tête (la cagoule seule par défaut ; réglable par datapack).",
-        "Le masquage se fait dans le client de chaque joueur qui regarde : le serveur n'envoie que l'objet porté, comme pour tout casque.",
+        "La plaque se cache dans le client de chaque joueur qui regarde (le serveur n'envoie que l'objet porté). Le Tab, le chat et les messages de mort sont réécrits par le serveur, paquet par paquet, pour chaque joueur hors équipe.",
+        "L'équipe (niveau 2) lit le vrai nom ou le surnom dans le Tab et le chat ; le journal du serveur garde toujours le vrai nom. Le nom du profil reste dans le paquet d'ajout à la liste (peau du joueur) : un client modifié pourrait le lire.",
+        "Voice Physics : la ligne de parole envoyée par le serveur (/voice hud, pour les joueurs sans l'addon) montre encore le nom ; le HUD de l'addon client dit « Inconnu masqué » (non illustré ici). Voir docs/verifications/cagoule.md.",
         "Hidden Names et Nickname Easy (pack) font double emploi avec la cagoule et /nickname : retrait prévu avec l'export du jar.",
-        "Prouvé au banc à deux clients le 03/12 ; la vraie voix au micro n'est pas essayée (parole simulée). Voir docs/verifications/cagoule.md."
+        "Prouvé au banc à deux clients le 03/12 (plaque, voix, Tab, chat, mort, équipe) ; la vraie voix au micro n'est pas essayée (parole simulée). Voir docs/verifications/cagoule.md."
       ]
     },
     {
