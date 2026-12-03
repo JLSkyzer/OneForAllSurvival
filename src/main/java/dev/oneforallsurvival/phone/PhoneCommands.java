@@ -50,6 +50,8 @@ public final class PhoneCommands {
         }
         PhoneData.get(source.getServer()).erase(id.get());
         dev.oneforallsurvival.phone.photo.PhotoActions.onPhoneErased(source.getServer(), id.get());
+        // Ombre : le pseudo est libéré et le téléphone quitte ses canaux (lot T5).
+        dev.oneforallsurvival.phone.shadow.ShadowService.onPhoneErased(source.getServer(), id.get());
         // Aucun écran ne reste ouvert sur l'ancien code (copies comprises).
         PhoneService.closeAll(source.getServer(), id.get(), PhoneStatePacket.CloseReason.ERASED);
         source.sendSuccess(() -> Component.translatable("message.oneforallsurvival.phone.reset"), true);
