@@ -19,7 +19,9 @@ class TelephoneBilanTest {
     @Test
     void chaqueModeDuLotASesEtapesEtNonCellesDuParcoursParDefaut() {
         Map<String, List<String>> propres = Map.of(
-                "duo-echo", List.of("duo-echo-releve", "duo-echo-retrait-vide"),
+                "duo-echo", List.of("duo-echo-releve", "duo-echo-retrait-vide", "duo-echo-zero", "duo-echo-texte",
+                        "duo-echo-photo", "duo-echo-mention", "duo-echo-aime", "duo-echo-reseau", "duo-echo-retrait",
+                        "duo-echo-mairie"),
                 "duo-ombre", List.of("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal"),
                 "duo-store", List.of("duo-store-releve", "duo-store-pieces"));
         propres.forEach((mode, siennes) -> {

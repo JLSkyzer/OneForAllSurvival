@@ -139,7 +139,9 @@ final class TelephoneBilan {
                     "duo-photo", "duo-facetime", "duo-refus", "duo-ecrit", "duo-non-distribue", "duo-photo-sans-reseau",
                     "duo-equipe", "duo-suppression", "duo-hors-ligne", "duo-appareil", "bilan-du-pont", "duo-fin");
             // Les trois modes du lot T5 (les tâches 10 à 12 y ajoutent leurs pas, ici aussi).
-            case "duo-echo" -> duoDuLot("duo-echo-releve", "duo-echo-retrait-vide");
+            case "duo-echo" -> duoDuLot("duo-echo-releve", "duo-echo-retrait-vide", "duo-echo-zero", "duo-echo-texte",
+                    "duo-echo-photo", "duo-echo-mention", "duo-echo-aime", "duo-echo-reseau", "duo-echo-retrait",
+                    "duo-echo-mairie");
             case "duo-ombre" -> duoDuLot("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal");
             case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).

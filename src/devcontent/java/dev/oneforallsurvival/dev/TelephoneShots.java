@@ -5039,9 +5039,10 @@ public final class TelephoneShots {
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker", "callCamera", "callFaceTime",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
             "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
-            "msgSendPhoto", "photoSave");
+            "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
-            "op", "value", "n", "number", "name", "to", "field", "text", "ids");
+            "op", "value", "n", "number", "name", "to", "field", "text", "ids", "feed", "before", "photo", "official",
+            "post", "posts");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut
@@ -5289,6 +5290,8 @@ public final class TelephoneShots {
     /** Barre d'action et son reçus (mode {@code duo}) : relevés par les écouteurs, comptés depuis la dernière remise à zéro. */
     private static final List<String> BARRES_RECUES = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final List<String> SONS_RECUS = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Les clés des messages de la discussion reçus (jamais leur texte), pour l'avis de retrait (mode duo-echo). */
+    private static final List<String> CHAT_RECU = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile boolean teteDuo;
     private static float teteBase;
     private static long teteDebutNs;
@@ -5302,6 +5305,14 @@ public final class TelephoneShots {
             String cle = c.getContents() instanceof TranslatableContents t ? t.getKey() : "";
             BARRES_RECUES.add(cle + "|" + c.getString());
             journal("barre d'action reçue : clé " + cle + ", texte « " + c.getString() + " »");
+        }
+    }
+
+    @SubscribeEvent
+    public static void onAvisDuo(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+        if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()
+                && event.getMessage().getContents() instanceof TranslatableContents t) {
+            CHAT_RECU.add(t.getKey());
         }
     }
 
@@ -5493,8 +5504,8 @@ public final class TelephoneShots {
     // --- Les modes à deux clients du lot T5 (tâche 9) -------------------------------------------------------------------
 
     /**
-     * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : pour l'instant la plomberie seule (les tâches 10 à
-     * 12 y ajoutent les gestes dans la page). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
+     * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : la plomberie, puis les gestes dans la page de
+     * l'appli ({@link #composerEcho} ; Ombre et le magasin aux tâches 11 et 12). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
      * relevés du mode par la console ({@link E2eEcosystemeServeur}), puis la fin, chacun attendant celle de l'autre.
      */
     private static void composerDuoDuLot(Minecraft mc) {
@@ -5512,6 +5523,7 @@ public final class TelephoneShots {
                 releveDuo("duo-echo-releve", "e2etel duo echo " + moi, Map.of("publications", "0", "jaime", "0",
                         "mentions", "0", "suspendu", "false", "total", "0"));
                 releveDuo("duo-echo-retrait-vide", "e2etel duo echo " + moi + " retirer", Map.of("retiree", "false"));
+                composerEcho(mc, moi);
             }
             case "duo-ombre" -> {
                 releveDuo("duo-ombre-releve", "e2etel duo ombre " + moi, Map.of("pseudo", "false", "canaux", "0",
@@ -5540,6 +5552,307 @@ public final class TelephoneShots {
         bilanDuPont();
         pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Écho à deux vrais clients (lot T5, tâche 10) --------------------------------------------------------------------
+
+    private static final String ECHO_TEXTE = "Bonjour à tous depuis l'épave !";
+    private static final String ECHO_PHOTO = "Les ruines au sud, vous avez vu ?";
+    private static final String ECHO_MENTION = "Trop belle vue, merci @";
+    private static final String ECHO_SANS_RESEAU = "Il y a quelqu'un ?";
+    private static final String ECHO_MAIRIE = "Réunion ce soir autour du feu.";
+    private static final String ECHO_AVIS = "message.oneforallsurvival.echo.removed_notice";
+    /** Le numéro, dans l'écran de ce client, de la publication visée par le prochain toucher. */
+    private static String echoK = "";
+    private static int echoLargeurVignette;
+
+    /**
+     * La preuve de l'appli Écho, par de vrais clics et de vraies touches : a publie un texte, puis une photo prise avec
+     * l'appareil (« Publier sur Écho » depuis Photos) ; b voit le texte, la vignette puis l'image entière ; b mentionne a
+     * (pastille de l'icône et onglet « Mentions » chez a) et aime sa photo (compte 1 chez a) ; a en mode avion : « Pas de
+     * réseau », publication refusée ; l'équipe retire la photo de a (console) : disparue chez b sans rien toucher, avis
+     * chez a ; a, mis maire par la console et sans droits d'équipe, publie comme « Mairie » : badge chez b. Aucun texte
+     * n'est écrit au journal : seulement des comptes et des faits.
+     */
+    private static void composerEcho(Minecraft mc, String moi) {
+        // Les deux relevés à zéro lus avant que quiconque publie.
+        acteurSansAttente("zero");
+        temoin("zero");
+        if (DUO_A) {
+            composerEchoA(mc, moi);
+        } else {
+            composerEchoB(mc);
+        }
+    }
+
+    private static void composerEchoA(Minecraft mc, String moi) {
+        // 1. Un texte.
+        ouvrirEtDeverrouiller(mc, "echo-a", "app-echo", "e01-a-accueil");
+        clic(mc, "echo-a-ouvrir", "app-echo", () -> stable(mc, "ec-new") && attendu(1.0), 15, null);
+        publier(mc, "echo-a-texte", ECHO_TEXTE, null);
+        voirPost(mc, "echo-a-texte-publie", moi, false, x -> x.get("t").getAsString().equals(ECHO_TEXTE), "e02-a-publie");
+        releveDuo("echo-a-releve-1", "e2etel duo echo " + moi, Map.of("publications", "1", "photos", "0"));
+        acteur("texte");
+
+        // 2. Une photo prise avec l'appareil, publiée depuis la visionneuse de Photos.
+        echap(mc, "echo-a-echap-1");
+        pas("echo-a-face", () -> regarderLAutre(mc), () -> attendu(1.0), 5, null);
+        ouvrirEtDeverrouiller(mc, "echo-a-photo", "app-camera", null);
+        pas("echo-a-appareil", () -> stable(mc, "app-camera"), () -> cliquer(mc, "app-camera"),
+                () -> mc.screen == null && CameraClient.active() && attendu(1.5), 10, null);
+        pas("echo-a-prise", () -> {
+            photosAvantDuo = CameraClient.shots();
+            clicDeLiaison(mc.options.keyAttack);
+        }, () -> CameraClient.shots() == photosAvantDuo + 1 && PhotoClient.lastOutcome() != null && !CameraClient.busy()
+                && attendu(1.4), 15, null);
+        pas("echo-a-retour", () -> mc.pauseGame(false), () -> !CameraClient.active() && mc.screen instanceof PhoneWebScreen
+                && attendu(1.5), 10, null);
+        pas("echo-a-photos", () -> stable(mc, "app-photos"), () -> {
+            releveDemande = false;
+            cliquer(mc, "app-photos");
+        }, () -> pageDit(mc, "{n:document.querySelectorAll('.ph-cell img[src]').length}", x -> x.get("n").getAsInt() == 1)
+                != null && stable(mc, "ph-cell-0") && attendu(1.0), 15, null);
+        clic(mc, "echo-a-vignette", "ph-cell-0", () -> stable(mc, "pv-echo") && attendu(1.0), 10, "e03-a-publier-sur-echo");
+        clic(mc, "echo-a-vers-echo", "pv-echo", () -> stable(mc, "ec-send") && attendu(1.2), 12, null);
+        clic(mc, "echo-a-champ", "ec-input", () -> attendu(0.4), 10, null);
+        pas("echo-a-saisie", () -> {
+            ecrire(mc, ECHO_PHOTO);
+            releveDemande = false;
+        }, () -> pageDit(mc, "{t:document.getElementById('ec-input').value,w:document.getElementById('ec-attach-img')"
+                + ".naturalWidth}", x -> x.get("t").getAsString().equals(ECHO_PHOTO) && x.get("w").getAsInt() > 0) != null
+                && attendu(1.0), 15, "e04-a-redige-avec-photo");
+        envoyer(mc, "echo-a-photo-envoi");
+        voirPost(mc, "echo-a-photo-publiee", moi, true, x -> x.get("t").getAsString().equals(ECHO_PHOTO), null);
+        releveDuo("echo-a-releve-2", "e2etel duo echo " + moi, Map.of("publications", "2", "photos", "1"));
+        clic(mc, "echo-a-accueil", "ec-close", () -> stable(mc, "app-echo") && attendu(1.0), 10, null);
+        acteur("photo");
+
+        // 3. b mentionne a : pastille sur l'icône, puis l'onglet « Mentions ».
+        temoin("mention");
+        pas("echo-a-pastille", () -> releveDemande = false, () -> pageDit(mc, "{p:" + texteDe("echo-badge") + "}",
+                x -> "1".equals(x.get("p").getAsString())) != null && attendu(1.0), 20, "e07-a-pastille-sur-l-icone");
+        clic(mc, "echo-a-ouvrir-2", "app-echo", () -> stable(mc, "ec-tab-mentions") && attendu(1.2), 15,
+                "e08-a-pastille-sur-l-onglet");
+        clic(mc, "echo-a-mentions", "ec-tab-mentions", () -> attendu(0.3), 10, null);
+        pas("echo-a-mention-lue", () -> releveDemande = false, () -> pageDit(mc, "{n:document.querySelectorAll("
+                + "'#ec-list .ec-post').length,m:(" + texteDe("ec-list") + ").indexOf('@" + moi + "')>=0,p:"
+                + texteDe("ec-badge") + ",i:" + texteDe("echo-badge") + "}",
+                x -> x.get("n").getAsInt() == 1 && x.get("m").getAsBoolean() && x.get("p").getAsString().isEmpty()
+                        && x.get("i").getAsString().isEmpty()) != null && attendu(1.2), 20, "e09-a-onglet-mentions");
+        pasDEchange("mention");
+
+        // 4. b aime la photo de a : compte 1 chez a.
+        temoin("aime");
+        clic(mc, "echo-a-moi", "ec-tab-mine", () -> attendu(0.3), 10, null);
+        voirPost(mc, "echo-a-aime-vu", moi, true, x -> "1".equals(x.get("likes").getAsString())
+                && !x.get("on").getAsBoolean(), "e11-a-un-jaime");
+        releveDuo("echo-a-releve-3", "e2etel duo echo " + moi, Map.of("aimees", "1"));
+        pasDEchange("aime");
+
+        // 5. Mode avion : « Pas de réseau », la publication est refusée.
+        pas("echo-a-avion", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " true")),
+                () -> attendu(1.0), 5, null);
+        clic(mc, "echo-a-actualiser", "ec-refresh", () -> attendu(0.3), 10, null);
+        pas("echo-a-pas-de-reseau", () -> releveDemande = false, () -> pageDit(mc, "{h:document.getElementById('phone')"
+                + ".classList.contains('ec-off'),n:document.querySelectorAll('#ec-list .ec-post').length}",
+                x -> x.get("h").getAsBoolean() && x.get("n").getAsInt() >= 1) != null && attendu(1.0), 15,
+                "e12-a-pas-de-reseau");
+        clic(mc, "echo-a-nouveau-sans-reseau", "ec-new", () -> stable(mc, "ec-send") && attendu(1.0), 10, null);
+        clic(mc, "echo-a-champ-sans-reseau", "ec-input", () -> attendu(0.4), 10, null);
+        pas("echo-a-saisie-sans-reseau", () -> ecrire(mc, ECHO_SANS_RESEAU), () -> attendu(0.8), 5, null);
+        envoyer(mc, "echo-a-envoi-sans-reseau");
+        pas("echo-a-refus", () -> releveDemande = false, () -> pageDit(mc, "{o:document.getElementById('phone')"
+                + ".classList.contains('alert-open'),t:" + texteDe("alert-title") + ",m:" + texteDe("alert-msg") + "}",
+                x -> x.get("o").getAsBoolean() && "Publication refusée".equals(x.get("t").getAsString())
+                        && "Pas de réseau.".equals(x.get("m").getAsString())) != null && stable(mc, "alert-0")
+                && attendu(1.0), 15, "e13-a-publication-refusee");
+        clic(mc, "echo-a-ok", "alert-0", () -> stable(mc, "ec-cancel") && attendu(0.8), 10, null);
+        clic(mc, "echo-a-annuler", "ec-cancel", () -> stable(mc, "ec-new") && attendu(0.8), 10, null);
+        releveDuo("echo-a-releve-4", "e2etel duo echo " + moi, Map.of("publications", "2"));
+        pas("echo-a-avion-fin", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " false")),
+                () -> attendu(1.0), 5, null);
+        clic(mc, "echo-a-actualiser-2", "ec-refresh", () -> attendu(0.3), 10, null);
+        pas("echo-a-reseau-revenu", () -> releveDemande = false, () -> pageDit(mc, "{h:document.getElementById('phone')"
+                + ".classList.contains('ec-off')}", x -> !x.get("h").getAsBoolean()) != null, 15, null);
+        acteur("reseau");
+
+        // 6. L'équipe retire la dernière publication de a : avis chez a (écran fermé, dans la discussion).
+        temoin("pret-retrait");
+        echap(mc, "echo-a-echap-2");
+        pas("echo-a-retirer", () -> {
+            CHAT_RECU.clear();
+            Map<String, String> r = rconLu("e2etel duo echo " + moi + " retirer");
+            if (!"true".equals(r.get("retiree"))) {
+                echec("echo-a-retirer", "retrait par la console : " + r);
+            }
+        }, () -> CHAT_RECU.contains(ECHO_AVIS) && attendu(1.5), 15, "e14-a-avis-de-retrait");
+        releveDuo("echo-a-releve-5", "e2etel duo echo " + moi, Map.of("publications", "1"));
+        acteur("retrait");
+
+        // 7. Maire (et sans droits d'équipe) : « Publier comme Mairie ».
+        temoin("retrait-vu");
+        pas("echo-a-maire", () -> journal("maire : " + E2eReseau.rcon("deop " + moi) + " | "
+                + E2eReseau.rcon("role mayor set " + moi)), () -> attendu(1.5), 5, null);
+        ouvrirEtDeverrouiller(mc, "echo-a-mairie", "app-echo", null);
+        clic(mc, "echo-a-ouvrir-3", "app-echo", () -> stable(mc, "ec-new") && attendu(1.2), 15, null);
+        clic(mc, "echo-a-nouveau-mairie", "ec-new", () -> stable(mc, "ec-official") && attendu(1.0), 10, null);
+        clic(mc, "echo-a-champ-mairie", "ec-input", () -> attendu(0.4), 10, null);
+        pas("echo-a-saisie-mairie", () -> ecrire(mc, ECHO_MAIRIE), () -> attendu(0.6), 5, null);
+        pas("echo-a-interrupteur", () -> stable(mc, "ec-official"), () -> {
+            releveDemande = false;
+            cliquer(mc, "ec-official");
+        }, () -> pageDit(mc, "{o:document.getElementById('phone').classList.contains('ec-as-official')}",
+                x -> x.get("o").getAsBoolean()) != null && attendu(0.8), 10, "e16-a-publier-comme-mairie");
+        envoyer(mc, "echo-a-envoi-mairie");
+        voirPost(mc, "echo-a-mairie-publiee", "Mairie", false, x -> x.get("v").getAsBoolean()
+                && x.get("t").getAsString().equals(ECHO_MAIRIE), null);
+        releveDuo("echo-a-releve-6", "e2etel duo echo " + moi, Map.of("officielles", "1"));
+        pas("echo-a-maire-fin", () -> journal("maire : " + E2eReseau.rcon("role mayor remove") + " | "
+                + E2eReseau.rcon("op " + moi)), () -> attendu(1.0), 5, null);
+        acteur("mairie");
+    }
+
+    private static void composerEchoB(Minecraft mc) {
+        String a = AUTRE;
+        String moi = nomJoueur(mc);
+        // 1. Le texte de a.
+        temoin("texte");
+        ouvrirEtDeverrouiller(mc, "echo-b", "app-echo", null);
+        clic(mc, "echo-b-ouvrir", "app-echo", () -> attendu(0.3), 15, null);
+        voirPost(mc, "echo-b-voit-le-texte", a, false, x -> x.get("t").getAsString().equals(ECHO_TEXTE),
+                "e02-b-voit-le-texte");
+        pasDEchange("texte");
+
+        // 2. La photo de a : la vignette, puis l'image entière.
+        temoin("photo");
+        clic(mc, "echo-b-actualiser", "ec-refresh", () -> attendu(0.3), 10, null);
+        voirPost(mc, "echo-b-vignette", a, true, x -> x.get("img").getAsInt() > 0
+                && x.get("t").getAsString().equals(ECHO_PHOTO), "e05-b-vignette");
+        pas("echo-b-vignette-relevee", () -> journal("vignette : " + echoLargeurVignette + " px de large"), () -> true, 2,
+                null);
+        pas("echo-b-toucher-photo", () -> !echoK.isEmpty() && stable(mc, "ec-photo-" + echoK), () -> {
+            releveDemande = false;
+            cliquer(mc, "ec-photo-" + echoK);
+        }, () -> {
+            JsonObject x = pageDit(mc, "{w:document.getElementById('ec-vimg').naturalWidth,h:document.getElementById("
+                    + "'ec-vimg').naturalHeight}", y -> y.get("w").getAsInt() > echoLargeurVignette);
+            return x != null && attendu(1.0) && journalVrai("image entière : " + x.get("w") + " x " + x.get("h") + " px");
+        }, 30, "e06-b-image-entiere");
+        clic(mc, "echo-b-retour", "ec-vback", () -> stable(mc, "ec-new") && attendu(1.0), 10, null);
+        pasDEchange("photo");
+
+        // 3. b mentionne a.
+        publier(mc, "echo-b-mention", ECHO_MENTION + a, null);
+        voirPost(mc, "echo-b-mention-publiee", moi, false, x -> x.get("t").getAsString().equals(ECHO_MENTION + a), null);
+        acteur("mention");
+
+        // 4. b aime la photo de a.
+        voirPost(mc, "echo-b-cible", a, true, x -> "0".equals(x.get("likes").getAsString()), null);
+        pas("echo-b-aimer", () -> !echoK.isEmpty() && stable(mc, "ec-like-" + echoK), () -> cliquer(mc, "ec-like-" + echoK),
+                () -> attendu(0.5), 10, null);
+        voirPost(mc, "echo-b-aime", a, true, x -> "1".equals(x.get("likes").getAsString()) && x.get("on").getAsBoolean(),
+                "e10-b-jaime");
+        acteur("aime");
+
+        // 5. a est en mode avion : rien à faire ici.
+        temoin("reseau");
+        clic(mc, "echo-b-actualiser-2", "ec-refresh", () -> attendu(0.3), 10, null);
+        voirPost(mc, "echo-b-avant-retrait", a, true, x -> x.get("n").getAsInt() == 3, null);
+        pasDEchange("reseau");
+        acteurSansAttente("pret-retrait");
+
+        // 6. La photo de a disparaît de l'écran de b sans rien toucher.
+        temoin("retrait");
+        pas("echo-b-disparue", () -> releveDemande = false, () -> pageDit(mc, "{n:document.querySelectorAll("
+                + "'#ec-list .ec-post').length,p:document.querySelectorAll('#ec-list .ec-photo').length}",
+                x -> x.get("n").getAsInt() == 2 && x.get("p").getAsInt() == 0) != null && attendu(1.0), 15,
+                "e15-b-publication-disparue");
+        pasDEchange("retrait");
+        acteurSansAttente("retrait-vu");
+
+        // 7. Le compte vérifié de la Mairie.
+        temoin("mairie");
+        clic(mc, "echo-b-actualiser-3", "ec-refresh", () -> attendu(0.3), 10, null);
+        voirPost(mc, "echo-b-badge", "Mairie", false, x -> x.get("v").getAsBoolean()
+                && x.get("t").getAsString().equals(ECHO_MAIRIE), "e17-b-badge-mairie");
+        pasDEchange("mairie");
+    }
+
+    /** « Nouvelle publication », le champ, la saisie touche par touche, « Publier ». */
+    private static void publier(Minecraft mc, String nom, String texte, @Nullable String image) {
+        clic(mc, nom + "-nouveau", "ec-new", () -> stable(mc, "ec-send") && attendu(1.0), 10, null);
+        clic(mc, nom + "-champ", "ec-input", () -> attendu(0.4), 10, null);
+        pas(nom + "-saisie", () -> {
+            ecrire(mc, texte);
+            releveDemande = false;
+        }, () -> pageDit(mc, "{t:document.getElementById('ec-input').value}",
+                x -> x.get("t").getAsString().equals(texte)) != null && attendu(0.8), 10, image);
+        envoyer(mc, nom + "-envoi");
+    }
+
+    /** « Publier », puis la rédaction fermée par la réponse du serveur, ou l'alerte d'un refus. */
+    private static void envoyer(Minecraft mc, String nom) {
+        pas(nom, () -> stable(mc, "ec-send"), () -> {
+            releveDemande = false;
+            cliquer(mc, "ec-send");
+        }, () -> pageDit(mc, "{c:document.getElementById('phone').classList.contains('ecc-open'),a:document.getElementById("
+                + "'phone').classList.contains('alert-open')}",
+                x -> !x.get("c").getAsBoolean() || x.get("a").getAsBoolean()) != null && attendu(0.6), 15, null);
+    }
+
+    /**
+     * Attend, dans le fil montré, la première publication de ce nom (avec ou sans photo) qui convient ; son numéro est
+     * gardé dans {@link #echoK}.
+     */
+    private static void voirPost(Minecraft mc, String nom, String auteur, boolean photo,
+            java.util.function.Predicate<JsonObject> bon, @Nullable String image) {
+        String objet = "(function(){var a=Array.prototype.slice.call(document.querySelectorAll('#ec-list .ec-post'));"
+                + "var f=a.filter(function(p){return p.querySelector('.ec-name').textContent==='" + auteur
+                + "'&&!!p.querySelector('.ec-photo')===" + photo + ";});var p=f[0];if(!p){return{n:a.length,k:''};}"
+                + "var i=p.querySelector('.ec-photo img');var l=p.querySelector('.ec-like');return{n:a.length,"
+                + "k:p.id.slice(8),t:p.querySelector('.ec-text').textContent,img:i?i.naturalWidth:0,"
+                + "v:!!p.querySelector('.ec-check'),likes:l.textContent,on:l.classList.contains('on')};})()";
+        pas(nom, () -> {
+            releveDemande = false;
+            echoK = "";
+        }, () -> {
+            JsonObject x = pageDit(mc, objet, y -> !y.get("k").getAsString().isEmpty() && bon.test(y));
+            if (x == null) {
+                return false;
+            }
+            if (echoK.isEmpty()) {
+                echoK = x.get("k").getAsString();
+                if (x.get("img").getAsInt() > 0) {
+                    echoLargeurVignette = x.get("img").getAsInt();
+                }
+                journal(nom + " : " + x.get("n") + " publication(s), photo " + photo + ", vérifié " + x.get("v")
+                        + ", j'aime « " + x.get("likes").getAsString() + " »");
+                releveNs = System.nanoTime();
+            }
+            return secondes(releveNs) >= 1.0;
+        }, 30, image);
+    }
+
+    private static long releveNs;
+
+    /** Celui qui agit : il pose le drapeau de la phase, puis attend que l'autre dise l'avoir vue. */
+    private static void acteur(String phase) {
+        acteurSansAttente(phase);
+        attendreDrapeau("echo-attente-" + phase + "-vu", autreRole() + "_echo-" + phase + "-vu", 240);
+    }
+
+    private static void acteurSansAttente(String phase) {
+        pas("duo-echo-" + phase, () -> poser(ROLE + "_echo-" + phase), () -> true, 5, null);
+    }
+
+    /** Celui qui regarde : il attend le drapeau de la phase de l'autre. */
+    private static void temoin(String phase) {
+        attendreDrapeau("echo-attente-" + phase, autreRole() + "_echo-" + phase, 300);
+    }
+
+    /** Le témoin dit avoir vu la phase. */
+    private static void pasDEchange(String phase) {
+        pas("duo-echo-" + phase, () -> poser(ROLE + "_echo-" + phase + "-vu"), () -> true, 5, null);
     }
 
     /** Un relevé du serveur lu par la console et comparé clé par clé ; un écart est un échec, les pas suivants se jouent. */

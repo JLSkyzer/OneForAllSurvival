@@ -675,6 +675,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 textFocus = PhoneKeys.Field.NONE; // page (re)chargée : aucun champ n'a la main
                 held.clear();
                 typed.clear();
+                echoFull = null; // plus de visionneuse d'Écho ni de vignette voulue
+                thumbs.reset();
                 render();
                 if (call != null && call.here() && call.phase() != PhoneCallStatePacket.Phase.NONE) {
                     // Un appel en cours au chargement de la page : montré tout de suite (sans carnet, l'appli le demande).
