@@ -66,6 +66,15 @@ class OmbrePageTest {
     }
 
     @Test
+    void lIconeDeLAccueilEstUneBoiteDeLaPage() throws IOException {
+        String js = lire("html/phone/phone.js");
+        int debut = js.indexOf("      add('app-phone');");
+        assertTrue(debut > 0, "boîtes de l'accueil absentes");
+        String accueil = js.substring(debut, js.indexOf("} else if (state.screen === 'settings')", debut));
+        assertTrue(accueil.contains("add('app-shadow');"), "sans sa boîte, le jeu ne sait pas où est l'icône d'Ombre");
+    }
+
+    @Test
     void chaqueIssueDuServeurAUnePhrase() throws IOException {
         String js = section();
         int debut = js.indexOf("var OM_ISSUES = {");

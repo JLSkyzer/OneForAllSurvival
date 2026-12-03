@@ -5639,6 +5639,7 @@
       add('app-photos');
       add('app-camera');
       add('app-echo');
+      add('app-shadow');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
       }
