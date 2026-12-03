@@ -262,6 +262,7 @@ public final class TelephoneShots {
         FINS_IMAGES[(int) (imagesRendues % FINS_IMAGES.length)] = System.nanoTime();
         animerCorrespondant(Minecraft.getInstance());
         animerDuo(Minecraft.getInstance());
+        filmerCagoule(Minecraft.getInstance());
         Minecraft mc = Minecraft.getInstance();
         if (secondes(DEBUT_NS) > GARDE_S) {
             echec("garde", "délai de garde dépassé à la phase " + phase);
@@ -364,9 +365,9 @@ public final class TelephoneShots {
                         case "facetime", "facetime-repli" -> composerFaceTime(mc, false);
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
-                        default -> composer(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
+                        default -> composer(mc);
                     }
                     passer(Phase.ETAPES);
                 } else if (s > 180) {
@@ -5833,7 +5834,6 @@ public final class TelephoneShots {
         pas("duo-fin", () -> poser(r + "_fin"), () -> true, 5, null);
     }
 
-    private static final String DUO_MSG_4 = "Je tape doucement…";
     /** Les surnoms que le mode {@code surnom} pose, puis cherche à la relance du serveur. */
     private static final String SURNOM_A = "Capitaine \u00C9clair";
     private static final String SURNOM_B = "La Pirate";
@@ -5971,6 +5971,7 @@ public final class TelephoneShots {
                 + " », mon nom d'affichage « " + mc.player.getDisplayName().getString() + " »";
     }
 
+    private static final String DUO_MSG_4 = "Je tape doucement…";
     private static final String DUO_MSG_5 = "Ce message part sans réseau.";
     private static final String DUO_MSG_6 = "Tu le liras en revenant.";
     private static boolean cameraAvantDuo;
@@ -6468,6 +6469,298 @@ public final class TelephoneShots {
         indice++;
         joue = false;
         debutAttenteNs = 0;
+    }
+
+    // --- Mode cagoule (et film-cagoule) -------------------------------------------------------------------------------
+
+    /** Le surnom que a prend dans le mode {@code film-cagoule}. */
+    private static final String CG_SURNOM = "Capitaine Éclair";
+    /** Le film du mode {@code film-cagoule} : une suite d'images par client, à 30 par seconde. */
+    @Nullable private static FilmPrise filmCagoule;
+    private static volatile String filmTitre = "";
+    private static volatile String filmLegende = "";
+
+    /** Appelé à chaque image : le film du mode {@code film-cagoule}, s'il tourne. */
+    private static void filmerCagoule(Minecraft mc) {
+        if (filmCagoule != null && phase != Phase.FIN) {
+            filmCagoule.capturer(mc, filmTitre, filmLegende, null, false);
+        }
+    }
+
+    /** Un plan du film : titre, légende, et repère dans {@code plans.csv} (sert à caler les deux points de vue). */
+    private static void plan(String nom, String titre, String legende) {
+        filmTitre = titre;
+        filmLegende = legende;
+        if (filmCagoule != null) {
+            filmCagoule.plan(nom, titre);
+        }
+    }
+
+    /** Ce que ce client voit de l'autre : plaque (règle du mod), icône de parole de Simple Voice Chat, nom du tab. */
+    private static String relevCagoule(Minecraft mc, String moment) {
+        var o = lAutre(mc);
+        if (o == null) {
+            return "cagoule [" + moment + "] : l'autre est absent";
+        }
+        boolean parle = false;
+        try {
+            var client = de.maxhenkel.voicechat.voice.client.ClientManager.getClient();
+            parle = client != null && client.getTalkCache().isTalking(o);
+        } catch (RuntimeException | LinkageError e) {
+            journal("talkcache illisible : " + e);
+        }
+        String vp = dev.oneforallsurvival.identity.client.MaskedNamesClient.maskedNameOf(o.getUUID());
+        return "cagoule [" + moment + "] : tête de " + AUTRE + " = " + o.getItemBySlot(EquipmentSlot.HEAD)
+                + ", plaque cachée par le mod " + dev.oneforallsurvival.identity.NameVisibility.hidesName(o)
+                + ", nom d'affichage « " + o.getDisplayName().getString() + " », parle (Simple Voice Chat) " + parle
+                + ", nom pour les addons de voix « " + (vp == null ? "(nom d'origine)" : vp) + " », Voice Physics chargé "
+                + ModList.get().isLoaded("vc_audio_distance") + ", liste des joueurs « " + tabDe(mc) + " »";
+    }
+
+    private static boolean parleSelonSvc(Minecraft mc) {
+        var o = lAutre(mc);
+        try {
+            var client = de.maxhenkel.voicechat.voice.client.ClientManager.getClient();
+            return o != null && client != null && client.getTalkCache().isTalking(o);
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
+    }
+
+    /**
+     * Mode {@code cagoule} (preuve) et {@code film-cagoule} (preuve filmée, surnom compris) : deux vrais clients sur un
+     * serveur dédié. a (le porteur) et b (le témoin) se font face. Film : a prend un surnom (b voit la plaque et le tab
+     * changer), essaie le vrai nom de b (refusé), se reconnecte (le surnom reste). Puis, dans les deux modes : a met la
+     * cagoule (donnée par la console, mise par le vrai clic droit), b ne voit plus sa plaque, même accroupi ; a « parle »
+     * (tonalité envoyée par la console dans un canal d'entité de Simple Voice Chat, {@code e2evoix}) : b voit l'icône de
+     * parole sans nom ; a retire la cagoule, la plaque revient.
+     */
+    private static void composerCagoule(Minecraft mc, boolean film) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec("cagoule", "le mode cagoule se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String r = ROLE;
+        String moi = nomJoueur(mc);
+        String robin = DUO_A ? moi : AUTRE;
+        String pdv = DUO_A ? "Point de vue de " + moi + " (porte la cagoule)" : "Point de vue de " + moi + " (témoin)";
+        if (film) {
+            try {
+                filmCagoule = new FilmPrise(mc.gameDirectory.toPath().resolve(DOSSIER).resolve("film"), true);
+            } catch (IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        pas("cg-regles", () -> {
+            plan("debut", pdv, "Deux joueurs sur un serveur : " + robin + " et son témoin.");
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.options.hideGui = false;
+            journal("cagoule : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + (film ? ", FILM" : ""));
+        }, () -> attendu(1.0), 10, null);
+        pas("cg-pret", () -> poser(r + "_pret"), () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("cg-attente-b", "b_pret", 300);
+            pas("cg-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                origine = new BlockPos(o.getX(), 150, o.getZ());
+                BlockPos p = origine;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("fill " + (p.getX() - 8) + " 149 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 149 "
+                                + (p.getZ() + 8) + " minecraft:grass_block"),
+                        E2eReseau.rcon("fill " + (p.getX() - 8) + " 150 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 153 "
+                                + (p.getZ() + 8) + " minecraft:air"),
+                        E2eReseau.rcon("time set 6000"),
+                        E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("item replace entity " + moi + " armor.head with air"),
+                        E2eReseau.rcon("clear " + moi + " oneforallsurvival:cagoule"),
+                        E2eReseau.rcon("tp " + moi + " " + (p.getX() + 0.5) + " 150 " + (p.getZ() + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + AUTRE + " " + (p.getX() + 4.5) + " 150 " + (p.getZ() + 0.5) + " 90 5"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.5), 20, null);
+            pas("cg-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("cg-attente-scene", "a_scene", 300);
+        }
+        pas("cg-regard", () -> {
+            regarderLAutre(mc);
+            plan("sync-scene", pdv, "Ils se font face. Au-dessus de la tête : le vrai nom.");
+        }, () -> lAutre(mc) != null && attendu(3.0), 20, null);
+        pas("cg-avant", () -> regarderLAutre(mc), () -> {
+            journal(relevCagoule(mc, "avant"));
+            return attendu(1.0);
+        }, 10, "c01-" + r + "-avant");
+
+        if (film) {
+            // 1. Le surnom.
+            if (DUO_A) {
+                pas("cg-a-surnom", () -> {
+                    plan("sync-surnom", pdv, robin + " tape /nickname " + CG_SURNOM);
+                    mc.player.connection.sendCommand("nickname " + CG_SURNOM);
+                }, () -> dev.oneforallsurvival.nickname.NicknameView.nickname(mc.player.getUUID()).isPresent()
+                        && attendu(3.0), 20, "c02-a-surnom-pris");
+                pas("cg-a-surnom-pose", () -> poser("a_surnom"), () -> true, 5, null);
+                attendreDrapeau("cg-attente-tab-b", "b_tab", 60);
+                pas("cg-a-refus", () -> {
+                    plan("sync-refus", pdv, "Prendre le nom d'un autre joueur : refusé.");
+                    mc.player.connection.sendCommand("nickname " + AUTRE);
+                }, () -> attendu(4.0), 10, "c03-a-refus-nom-d-un-autre");
+                pas("cg-a-depart", () -> {
+                    horsLigneVoulu = true;
+                    plan("sync-depart", pdv, robin + " se déconnecte, puis revient.");
+                    poser("a_parti");
+                    mc.tell(() -> {
+                        if (mc.level != null) {
+                            mc.level.disconnect();
+                        }
+                        mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                        mc.setScreen(new TitleScreen());
+                    });
+                }, () -> mc.level == null && attendu(3.0), 20, null);
+                pas("cg-a-reconnexion", () -> mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc,
+                        ServerAddress.parseString(SERVEUR), new ServerData("Lost Island (essai de la cagoule)", SERVEUR, false),
+                        false)), () -> mc.player != null && mc.level != null && mc.screen == null
+                        && mc.levelRenderer.hasRenderedAllChunks() && attendu(3.0), 90, null);
+                pas("cg-a-revenu", () -> {
+                    horsLigneVoulu = false;
+                    regarderLAutre(mc);
+                    plan("sync-revenu", pdv, "De retour : le surnom est toujours là.");
+                    poser("a_revenu");
+                }, () -> attendu(3.0), 10, "c04-a-revenu");
+                attendreDrapeau("cg-attente-revenu-vu", "b_revenu_vu", 60);
+            } else {
+                attendreDrapeau("cg-attente-surnom", "a_surnom", 120);
+                pas("cg-b-voit-surnom", () -> {
+                    regarderLAutre(mc);
+                    plan("sync-surnom-vu", pdv, "La plaque de l'autre devient « " + CG_SURNOM + " ».");
+                }, () -> {
+                    var o = lAutre(mc);
+                    return o != null && o.getDisplayName().getString().contains(CG_SURNOM) && attendu(2.5);
+                }, 20, "c02-b-voit-le-surnom");
+                pas("cg-b-tab", () -> {
+                    mc.options.keyPlayerList.setDown(true);
+                    filmLegende = "Et dans la liste des joueurs (Tab) aussi.";
+                }, () -> tabDe(mc).contains(CG_SURNOM) && attendu(3.0), 15, "c03-b-tab-surnom");
+                pas("cg-b-tab-fin", () -> {
+                    mc.options.keyPlayerList.setDown(false);
+                    poser("b_tab");
+                }, () -> true, 3, null);
+                attendreDrapeau("cg-attente-depart", "a_parti", 60);
+                pas("cg-b-depart-vu", () -> plan("sync-depart-vu", pdv, AUTRE + " se déconnecte, puis revient."),
+                        () -> true, 3, null);
+                attendreDrapeau("cg-attente-revenu", "a_revenu", 120);
+                pas("cg-b-revenu", () -> {
+                    regarderLAutre(mc);
+                    plan("sync-revenu-vu", pdv, "Il revient : toujours « " + CG_SURNOM + " ».");
+                }, () -> {
+                    var o = lAutre(mc);
+                    return o != null && o.getDisplayName().getString().contains(CG_SURNOM) && attendu(3.0);
+                }, 30, "c04-b-surnom-apres-reconnexion");
+                pas("cg-b-revenu-pose", () -> poser("b_revenu_vu"), () -> true, 5, null);
+            }
+        }
+
+        // 2. La cagoule.
+        if (DUO_A) {
+            pas("cg-a-donnee", () -> {
+                plan("sync-cagoule", pdv, "Une cagoule (laine noire et ficelle, sur la table ordinaire).");
+                journal("cagoule donnée : " + E2eReseau.rcon("item replace entity " + moi
+                        + " hotbar.0 with oneforallsurvival:cagoule"));
+                mc.player.getInventory().selected = 0;
+            }, () -> mc.player.getMainHandItem().is(dev.oneforallsurvival.identity.IdentityRegistry.CAGOULE.get())
+                    && attendu(2.0), 15, "c05-a-cagoule-en-main");
+            pas("cg-a-mise", () -> {
+                filmLegende = robin + " la met (clic droit).";
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            }, () -> mc.player.getItemBySlot(EquipmentSlot.HEAD).is(dev.oneforallsurvival.identity.IdentityRegistry.CAGOULE.get())
+                    && attendu(2.0), 15, null);
+            pas("cg-a-mise-pose", () -> {
+                mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+                poser("a_cagoule");
+            }, () -> attendu(2.5), 5, "c06-a-cagoule-portee");
+            pas("cg-a-vue", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON),
+                    () -> true, 3, null);
+            attendreDrapeau("cg-attente-vu", "b_cache", 60);
+            pas("cg-a-accroupi", () -> {
+                filmLegende = "Accroupi, rien non plus.";
+                mc.options.keyShift.setDown(true);
+                poser("a_accroupi");
+            }, () -> attendu(3.0), 5, null);
+            pas("cg-a-debout", () -> mc.options.keyShift.setDown(false), () -> true, 3, null);
+            pas("cg-a-parle", () -> {
+                plan("sync-parle", pdv, robin + " parle (Simple Voice Chat).");
+                journal("parole : " + E2eReseau.rcon("e2evoix parler " + moi + " 5000"));
+                poser("a_parle");
+            }, () -> attendu(5.5), 10, null);
+            attendreDrapeau("cg-attente-parle-vu", "b_parle_vu", 60);
+            pas("cg-a-retire", () -> {
+                plan("sync-retire", pdv, robin + " retire la cagoule.");
+                journal("retrait : " + E2eReseau.rcon("item replace entity " + moi + " armor.head with air")
+                        + " | " + E2eReseau.rcon("give " + moi + " oneforallsurvival:cagoule"));
+            }, () -> mc.player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && attendu(1.0), 15, null);
+            pas("cg-a-retire-pose", () -> poser("a_retire"), () -> true, 5, null);
+            attendreDrapeau("cg-attente-revient", "b_revient", 60);
+        } else {
+            attendreDrapeau("cg-attente-cagoule", "a_cagoule", 120);
+            pas("cg-b-cache", () -> {
+                regarderLAutre(mc);
+                plan("sync-cagoule-vu", pdv, "Cagoule sur la tête : plus de nom au-dessus.");
+            }, () -> {
+                var o = lAutre(mc);
+                boolean cache = o != null && dev.oneforallsurvival.identity.NameVisibility.hidesName(o);
+                journal(relevCagoule(mc, "cagoule mise"));
+                return cache && attendu(3.0);
+            }, 20, "c07-b-plus-de-plaque");
+            pas("cg-b-tab-cagoule", () -> mc.options.keyPlayerList.setDown(true),
+                    () -> attendu(1.5), 5, "c08-b-tab-inchange");
+            pas("cg-b-tab-cagoule-fin", () -> {
+                mc.options.keyPlayerList.setDown(false);
+                poser("b_cache");
+            }, () -> true, 3, null);
+            attendreDrapeau("cg-attente-accroupi", "a_accroupi", 60);
+            pas("cg-b-accroupi", () -> regarderLAutre(mc), () -> {
+                var o = lAutre(mc);
+                return o != null && o.isCrouching() && attendu(1.5);
+            }, 10, "c09-b-accroupi-sans-plaque");
+            attendreDrapeau("cg-attente-parle", "a_parle", 60);
+            pas("cg-b-parle", () -> {
+                regarderLAutre(mc);
+                plan("sync-parle-vu", pdv, "Il parle : l'icône de voix, sans nom.");
+            }, () -> {
+                boolean parle = parleSelonSvc(mc);
+                if (parle) {
+                    journal(relevCagoule(mc, "pendant la parole"));
+                }
+                return parle && attendu(1.5);
+            }, 15, "c10-b-parle-sans-nom");
+            pas("cg-b-parle-hud", () -> {}, () -> parleSelonSvc(mc) ? attendu(1.0) : attendu(0.5), 6,
+                    "c11-b-parle-hud");
+            pas("cg-b-parle-pose", () -> poser("b_parle_vu"), () -> true, 5, null);
+            attendreDrapeau("cg-attente-retire", "a_retire", 60);
+            pas("cg-b-revient", () -> {
+                regarderLAutre(mc);
+                plan("sync-retire-vu", pdv, "Cagoule retirée : le nom revient.");
+            }, () -> {
+                var o = lAutre(mc);
+                boolean revenu = o != null && !dev.oneforallsurvival.identity.NameVisibility.hidesName(o);
+                journal(relevCagoule(mc, "cagoule retirée"));
+                return revenu && attendu(3.0);
+            }, 20, "c12-b-plaque-revenue");
+            pas("cg-b-revient-pose", () -> poser("b_revient"), () -> true, 5, null);
+        }
+        pas("cg-fin", () -> {
+            plan("fin", pdv, "");
+            poser(r + "_fin");
+        }, () -> attendu(2.0), 5, null);
+        if (film) {
+            pas("cg-film-fin", () -> {
+                journal("film : " + (filmCagoule == null ? 0 : filmCagoule.images()) + " images");
+                if (filmCagoule != null) {
+                    filmCagoule.terminer("");
+                    filmCagoule = null;
+                }
+            }, () -> true, 3, null);
+        }
     }
 
     private static boolean attendu(double secondes) {

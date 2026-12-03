@@ -128,6 +128,9 @@ final class TelephoneBilan {
             case "duo" -> List.of("duo-op", "duo-pret", "duo-tel-glisser", "duo-configure", "duo-porteur", "duo-messages",
                     "duo-photo", "duo-facetime", "duo-refus", "duo-ecrit", "duo-non-distribue", "duo-photo-sans-reseau",
                     "duo-equipe", "duo-suppression", "duo-hors-ligne", "duo-appareil", "bilan-du-pont", "duo-fin");
+            // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
+            case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
+            case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");
             case "messages-photo" -> webAttendu
                     ? List.of("mp-correspondant", "mp-lignes", "mp-donnees", "mp-deverrouillage", "mp-photos-appli",
                             "mp-vignette", "mp-partager", "mp-envoyer", "mp-recue", "mp-avant-enregistrer",
