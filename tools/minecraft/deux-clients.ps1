@@ -11,7 +11,7 @@
 # qu'elle : plusieurs agents du dépôt partagent le préfixe « OneForAllSurvival ». Sans lui, le script s'inscrit
 # avec sa propre ligne (marquée de son pid) et ne retire que celle-ci.
 param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
-      [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40',
+      [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40', [switch]$GarderMonde,
       [string]$Plus = '', [string]$LigneFile = '')
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
@@ -109,7 +109,10 @@ try {
     Write-Output "Verrou pris à $(Get-Date -Format HH:mm:ss) ; journaux : $dossier"
     Set-Location $racine
     # Le monde du banc repart neuf (le monde de l'E2E, « world », n'est pas touché) ; images d'un passage précédent rangées.
-    foreach ($d in @('run-server\deux-clients', 'run\frames-duo', 'run-client2\frames-duo')) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+    # -GarderMonde : le monde du serveur est gardé (preuve d'une relance : surnoms, par exemple).
+    $aEffacer = @('run\frames-duo', 'run-client2\frames-duo')
+    if (-not $GarderMonde) { $aEffacer = @('run-server\deux-clients') + $aEffacer }
+    foreach ($d in $aEffacer) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     $communs = '--offline --priority low -PsansPack'
     $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 -PtelephoneShotsLangue=fr_fr $Plus"
     $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=2G -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru

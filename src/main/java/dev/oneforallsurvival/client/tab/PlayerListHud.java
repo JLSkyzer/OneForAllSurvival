@@ -106,7 +106,9 @@ public final class PlayerListHud {
         for (PlayerInfo info : listed) {
             Job job = jobOf(info);
             boolean spectator = info.getGameMode() == GameType.SPECTATOR;
-            String name = info.getProfile().getName();
+            // Le nom que le serveur donne à la liste (le surnom, /nickname) ; sans lui, le vrai nom du profil.
+            String name = info.getTabListDisplayName() != null ? info.getTabListDisplayName().getString()
+                    : info.getProfile().getName();
             Entry e = new Entry(info, name, job, TabRules.truncate(job.label(), TabRules.JOB_MAX_W, font::width),
                     info.getLatency(), spectator);
             if (!spectator) {

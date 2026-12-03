@@ -98,6 +98,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, ExploreConfig.SPEC, "oneforallsurvival-explore.toml");
         context.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC, "oneforallsurvival-economy.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.phone.PhoneConfig.SPEC, "oneforallsurvival-phone.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.nickname.NicknameConfig.SPEC, "oneforallsurvival-nickname.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

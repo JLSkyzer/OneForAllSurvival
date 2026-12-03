@@ -365,6 +365,8 @@ public final class TelephoneShots {
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
                         default -> composer(mc);
+                        case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
+                        case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
                     }
                     passer(Phase.ETAPES);
                 } else if (s > 180) {
@@ -5832,6 +5834,143 @@ public final class TelephoneShots {
     }
 
     private static final String DUO_MSG_4 = "Je tape doucement…";
+    /** Les surnoms que le mode {@code surnom} pose, puis cherche à la relance du serveur. */
+    private static final String SURNOM_A = "Capitaine \u00C9clair";
+    private static final String SURNOM_B = "La Pirate";
+
+    /**
+     * Mode {@code surnom} (et {@code surnom-relance}, sur le même monde gardé) : deux vrais clients sur un serveur dédié.
+     * a pose son surnom par la vraie commande {@code /nickname} ; b doit voir la plaque et la liste des joueurs changer ;
+     * puis b pose le sien et a le voit. À la relance du serveur, les deux surnoms sont là dès l'entrée en jeu. Chaque
+     * client relève le nom d'affichage, le nom de la liste des joueurs, et capture l'image (liste des joueurs ouverte).
+     */
+    private static void composerSurnom(Minecraft mc, boolean relance) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec("surnom", "le mode surnom se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String r = ROLE;
+        String moi = nomJoueur(mc);
+        String monSurnom = DUO_A ? SURNOM_A : SURNOM_B;
+        String sonSurnom = DUO_A ? SURNOM_B : SURNOM_A;
+        pas("sn-regles", () -> {
+            mc.player.connection.sendCommand("gamemode creative");
+            mc.player.connection.sendCommand("time set noon");
+            mc.player.connection.sendCommand("gamerule doDaylightCycle false");
+            journal("surnom : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + (relance ? ", RELANCE" : ""));
+        }, () -> attendu(1.5), 10, null);
+        pas("sn-pret", () -> poser(r + "_pret"), () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("sn-attente-b", "b_pret", 300);
+            pas("sn-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                origine = new BlockPos(o.getX(), 150, o.getZ());
+                BlockPos p = origine;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("fill " + (p.getX() - 6) + " 149 " + (p.getZ() - 6) + " " + (p.getX() + 8) + " 149 "
+                                + (p.getZ() + 6) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("tp " + moi + " " + (p.getX() + 0.5) + " 150 " + (p.getZ() + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + AUTRE + " " + (p.getX() + 3.5) + " 150 " + (p.getZ() + 0.5) + " 90 5"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0), 20, null);
+            pas("sn-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("sn-attente-scene", "a_scene", 300);
+        }
+        pas("sn-regard", () -> regarderLAutre(mc), () -> lAutre(mc) != null && attendu(2.5), 20, null);
+
+        if (!relance) {
+            // 1. Avant : chacun voit le vrai nom de l'autre.
+            pas("sn-avant", () -> regarderLAutre(mc), () -> {
+                journal(relevSurnom(mc, "avant"));
+                if (!AUTRE.equals(lAutre(mc).getDisplayName().getString())) {
+                    echec("sn-avant", "avant tout surnom, le nom d'affichage de l'autre est « "
+                            + lAutre(mc).getDisplayName().getString() + " »");
+                }
+                return attendu(1.0);
+            }, 10, "s01-" + r + "-avant");
+            // 2. a pose son surnom par la vraie commande.
+            if (DUO_A) {
+                pas("sn-a-commande", () -> mc.player.connection.sendCommand("nickname " + SURNOM_A),
+                        () -> dev.oneforallsurvival.nickname.NicknameView.nickname(mc.player.getUUID()).isPresent(), 15, null);
+                pas("sn-a-pose", () -> poser("a_surnom"), () -> true, 5, null);
+            } else {
+                attendreDrapeau("sn-attente-surnom-a", "a_surnom", 120);
+            }
+            if (!DUO_A) {
+                pas("sn-b-voit-a", () -> {
+                    regarderLAutre(mc);
+                    mc.options.keyPlayerList.setDown(true);
+                }, () -> {
+                    var o = lAutre(mc);
+                    boolean nom = o != null && o.getDisplayName().getString().contains(SURNOM_A);
+                    boolean tab = tabDe(mc).contains(SURNOM_A);
+                    journal(relevSurnom(mc, "après la commande de a"));
+                    if (nom && tab && attendu(1.5)) {
+                        return true;
+                    }
+                    return false;
+                }, 15, "s02-b-voit-le-surnom-de-a");
+                pas("sn-b-lache-liste", () -> mc.options.keyPlayerList.setDown(false), () -> true, 3, null);
+                // b pose le sien : refus d'un vrai nom d'abord (la vraie commande), puis un bon surnom.
+                pas("sn-b-refus", () -> mc.player.connection.sendCommand("nickname " + AUTRE),
+                        () -> attendu(1.5), 5, "s03-b-refus-vrai-nom");
+                pas("sn-b-commande", () -> mc.player.connection.sendCommand("nickname " + SURNOM_B),
+                        () -> dev.oneforallsurvival.nickname.NicknameView.nickname(mc.player.getUUID()).isPresent(), 15, null);
+                pas("sn-b-pose", () -> poser("b_surnom"), () -> true, 5, null);
+            } else {
+                attendreDrapeau("sn-attente-surnom-b", "b_surnom", 180);
+                pas("sn-a-voit-b", () -> {
+                    regarderLAutre(mc);
+                    mc.options.keyPlayerList.setDown(true);
+                }, () -> {
+                    var o = lAutre(mc);
+                    boolean nom = o != null && o.getDisplayName().getString().contains(SURNOM_B);
+                    boolean tab = tabDe(mc).contains(SURNOM_B);
+                    journal(relevSurnom(mc, "après la commande de b"));
+                    return nom && tab && attendu(1.5);
+                }, 15, "s04-a-voit-le-surnom-de-b");
+                pas("sn-a-lache-liste", () -> mc.options.keyPlayerList.setDown(false), () -> true, 3, null);
+            }
+        } else {
+            // Relance : le surnom de l'autre et le mien sont déjà là, relus du monde par le serveur.
+            pas("sn-relance", () -> {
+                regarderLAutre(mc);
+                mc.options.keyPlayerList.setDown(true);
+            }, () -> {
+                var o = lAutre(mc);
+                boolean nom = o != null && o.getDisplayName().getString().contains(sonSurnom);
+                boolean tab = tabDe(mc).contains(sonSurnom);
+                boolean mien = dev.oneforallsurvival.nickname.NicknameView.nickname(mc.player.getUUID())
+                        .filter(monSurnom::equals).isPresent();
+                journal(relevSurnom(mc, "après la relance du serveur") + " ; mon surnom connu " + mien);
+                return nom && tab && mien && attendu(1.5);
+            }, 20, "s05-" + r + "-apres-relance");
+            pas("sn-relance-liste", () -> mc.options.keyPlayerList.setDown(false), () -> true, 3, null);
+            pas("sn-relance-show", () -> mc.player.connection.sendCommand("nickname"), () -> attendu(1.5), 5,
+                    "s06-" + r + "-nickname-seul");
+        }
+        pas("sn-fin", () -> poser(r + "_fin"), () -> true, 5, null);
+    }
+
+    /** Le nom de l'autre dans la liste des joueurs (nom du jeu ou nom d'affichage envoyé par le serveur). */
+    private static String tabDe(Minecraft mc) {
+        var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(AUTRE);
+        if (info == null) {
+            return "(absent de la liste)";
+        }
+        return info.getTabListDisplayName() == null ? info.getProfile().getName() : info.getTabListDisplayName().getString();
+    }
+
+    private static String relevSurnom(Minecraft mc, String moment) {
+        var o = lAutre(mc);
+        return "surnom [" + moment + "] : plaque (nom d'affichage) de " + AUTRE + " = « "
+                + (o == null ? "absent" : o.getDisplayName().getString()) + " », nom du profil « "
+                + (o == null ? "absent" : o.getGameProfile().getName()) + " », liste des joueurs « " + tabDe(mc)
+                + " », mon nom d'affichage « " + mc.player.getDisplayName().getString() + " »";
+    }
+
     private static final String DUO_MSG_5 = "Ce message part sans réseau.";
     private static final String DUO_MSG_6 = "Tu le liras en revenant.";
     private static boolean cameraAvantDuo;
