@@ -3,16 +3,27 @@ package dev.oneforallsurvival.dev;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.identity.CagouleItem;
 import dev.oneforallsurvival.identity.IdentityRegistry;
+import dev.oneforallsurvival.identity.MaskedNames;
 import dev.oneforallsurvival.identity.NameVisibility;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.ChatType;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.PlayerChatMessage;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -51,6 +62,10 @@ public final class CagouleGameTests {
             }
         }
         OUVERTS.clear();
+        // Le témoin de l'équipe ne doit pas rester opérateur d'un lot à l'autre.
+        level.getServer().getPlayerList().getOps().remove(new com.mojang.authlib.GameProfile(
+                java.util.UUID.nameUUIDFromBytes("OfflinePlayer:cg_equipe".getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                "cg_equipe"));
     }
 
     private static JoueurDeTest joueur(GameTestHelper helper, String nom, double x) {
@@ -189,5 +204,170 @@ public final class CagouleGameTests {
                     o.quitter();
                 })
                 .thenSucceed();
+    }
+
+    /** Vrai si le texte contient « Inconnu masqué » (sa clé), dans ses arguments ou ses enfants. */
+    private static boolean masque(Component c) {
+        if (c == null) {
+            return false;
+        }
+        if (c.getContents() instanceof TranslatableContents t) {
+            if (t.getKey().equals(NameVisibility.MASKED_KEY)) {
+                return true;
+            }
+            for (Object arg : t.getArgs()) {
+                if (arg instanceof Component inner && masque(inner)) {
+                    return true;
+                }
+            }
+        }
+        return c.getSiblings().stream().anyMatch(CagouleGameTests::masque);
+    }
+
+    /** Vrai si le texte porte le vrai nom {@code nom}, en texte ou en argument (survol du nom compris). */
+    private static boolean nomme(Component c, String nom) {
+        return c != null && c.getString().contains(nom);
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void leMasqueRemplaceLeNomEtRienDAutre(GameTestHelper helper) {
+        java.util.UUID robin = java.util.UUID.randomUUID();
+        java.util.UUID maelle = java.util.UUID.randomUUID();
+        Component nomRobin = Component.literal("[Citoyen] Robin").withStyle(st -> st.withHoverEvent(new HoverEvent(
+                HoverEvent.Action.SHOW_ENTITY, new HoverEvent.EntityTooltipInfo(EntityType.PLAYER, robin,
+                        Component.literal("Robin")))).withInsertion("Robin"));
+        Component nomMaelle = Component.literal("Maelle").withStyle(st -> st.withHoverEvent(new HoverEvent(
+                HoverEvent.Action.SHOW_ENTITY, new HoverEvent.EntityTooltipInfo(EntityType.PLAYER, maelle,
+                        Component.literal("Maelle")))));
+        // La forme d'un message de mort : « %1$s a été tué par %2$s », suivi d'un enfant.
+        Component mort = Component.translatable("death.attack.player", nomMaelle, nomRobin)
+                .append(Component.literal(" (").append(nomRobin).append(")"));
+        Component vu = NameVisibility.mask(mort, id -> id.equals(robin));
+        helper.assertTrue(vu != mort, "le message doit changer");
+        helper.assertTrue(!vu.getString().contains("Robin"), "le vrai nom ne doit plus paraître : " + vu.getString());
+        helper.assertTrue(vu.getString().contains("Maelle"), "le nom d'un joueur non masqué reste : " + vu.getString());
+        helper.assertTrue(masque(vu), "« Inconnu masqué » doit le remplacer");
+        helper.assertTrue(vu.getContents() instanceof TranslatableContents t && t.getKey().equals("death.attack.player"),
+                "la clé du message reste");
+        helper.assertTrue(NameVisibility.mask(mort, id -> false) == mort, "rien à cacher : le même objet");
+        helper.assertTrue(NameVisibility.mask(null, id -> true) == null, "rien reste rien");
+        helper.succeed();
+    }
+
+    /** Le nom du Tab que ce témoin a reçu en dernier pour {@code joueur}, ou vide s'il n'en a reçu aucun. */
+    private static java.util.Optional<java.util.Optional<Component>> tab(List<Packet<?>> paquets, java.util.UUID joueur) {
+        java.util.Optional<java.util.Optional<Component>> dernier = java.util.Optional.empty();
+        for (Packet<?> p : paquets) {
+            if (p instanceof ClientboundPlayerInfoUpdatePacket info
+                    && info.actions().contains(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_DISPLAY_NAME)) {
+                for (ClientboundPlayerInfoUpdatePacket.Entry e : info.entries()) {
+                    if (e.profileId().equals(joueur)) {
+                        dernier = java.util.Optional.of(java.util.Optional.ofNullable(e.displayName()));
+                    }
+                }
+            }
+        }
+        return dernier;
+    }
+
+    /** Le nom de l'auteur des messages de joueur reçus. */
+    private static List<Component> auteurs(List<Packet<?>> paquets) {
+        List<Component> out = new ArrayList<>();
+        for (Packet<?> p : paquets) {
+            if (p instanceof ClientboundPlayerChatPacket chat) {
+                out.add(chat.chatType().name());
+            } else if (p instanceof ClientboundDisguisedChatPacket chat) {
+                out.add(chat.chatType().name());
+            }
+        }
+        return out;
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
+    public static void tabChatEtMortCachentLeNomSaufPourLEquipe(GameTestHelper helper) {
+        JoueurDeTest a = joueur(helper, "cg_cagoule", 1.5);
+        JoueurDeTest t = joueur(helper, "cg_temoin2", 4.5);
+        JoueurDeTest e = joueur(helper, "cg_equipe", 6.5);
+        var liste = helper.getLevel().getServer().getPlayerList();
+        // Le niveau d'opérateur par défaut du serveur de GameTest n'est pas 2 : l'entrée le dit elle-même.
+        liste.getOps().add(new net.minecraft.server.players.ServerOpListEntry(e.joueur().getGameProfile(),
+                NameVisibility.STAFF_LEVEL, false));
+        liste.sendPlayerPermissionLevel(e.joueur());
+        String vrai = a.joueur().getGameProfile().getName();
+        List<Packet<?>> vusT = new ArrayList<>();
+        List<Packet<?>> vusE = new ArrayList<>();
+        List<Component> mortsT = new ArrayList<>();
+        List<Component> mortsE = new ArrayList<>();
+        helper.startSequence()
+                .thenExecute(() -> {
+                    helper.assertTrue(NameVisibility.seesRealNames(e.joueur()), "le témoin de l'équipe doit être niveau 2");
+                    helper.assertTrue(!NameVisibility.seesRealNames(t.joueur()), "le témoin ordinaire n'est pas de l'équipe");
+                    t.paquetsNomsRecus();
+                    e.paquetsNomsRecus();
+                    a.joueur().setItemSlot(EquipmentSlot.HEAD, cagoule());
+                    a.joueur().doTick();
+                })
+                .thenWaitUntil(() -> {
+                    vusT.addAll(t.paquetsNomsRecus());
+                    vusE.addAll(e.paquetsNomsRecus());
+                    var nomT = tab(vusT, a.uuid());
+                    var nomE = tab(vusE, a.uuid());
+                    helper.assertTrue(nomT.isPresent() && nomT.get().isPresent() && masque(nomT.get().get()),
+                            "le Tab du témoin doit lire « Inconnu masqué » : " + nomT);
+                    helper.assertTrue(nomE.isPresent() && (nomE.get().isEmpty() || !masque(nomE.get().get())),
+                            "le Tab de l'équipe doit garder le vrai nom : " + nomE);
+                })
+                .thenExecute(() -> {
+                    vusT.clear();
+                    vusE.clear();
+                    liste.broadcastChatMessage(PlayerChatMessage.unsigned(a.uuid(), "bonjour"), a.joueur(),
+                            ChatType.bind(ChatType.CHAT, a.joueur()));
+                })
+                .thenWaitUntil(() -> {
+                    vusT.addAll(t.paquetsNomsRecus());
+                    vusE.addAll(e.paquetsNomsRecus());
+                    List<Component> deT = auteurs(vusT);
+                    List<Component> deE = auteurs(vusE);
+                    helper.assertTrue(!deT.isEmpty() && !deE.isEmpty(), "les deux témoins doivent recevoir le message");
+                    helper.assertTrue(masque(deT.get(0)) && !nomme(deT.get(0), vrai),
+                            "le chat du témoin doit nommer « Inconnu masqué » : " + deT.get(0).getString());
+                    helper.assertTrue(nomme(deE.get(0), vrai) && !masque(deE.get(0)),
+                            "le chat de l'équipe doit garder le vrai nom : " + deE.get(0).getString());
+                    helper.assertTrue(nomme(a.joueur().getDisplayName(), vrai),
+                            "le serveur (journal) garde le vrai nom : " + a.joueur().getDisplayName().getString());
+                })
+                .thenExecute(() -> {
+                    t.composantsRecus();
+                    e.composantsRecus();
+                    a.joueur().kill();
+                })
+                .thenWaitUntil(() -> {
+                    mortsT.addAll(t.composantsRecus());
+                    mortsE.addAll(e.composantsRecus());
+                    helper.assertTrue(mortsT.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents k
+                                    && k.getKey().startsWith("death.") && masque(c) && !nomme(c, vrai)),
+                            "le message de mort du témoin doit nommer « Inconnu masqué » : "
+                                    + mortsT.stream().map(Component::getString).toList());
+                    helper.assertTrue(mortsE.stream().anyMatch(c -> c.getContents() instanceof TranslatableContents k
+                                    && k.getKey().startsWith("death.") && nomme(c, vrai) && !masque(c)),
+                            "le message de mort de l'équipe doit garder le vrai nom : "
+                                    + mortsE.stream().map(Component::getString).toList());
+                })
+                .thenExecute(() -> {
+                    liste.getOps().remove(e.joueur().getGameProfile());
+                    a.quitter();
+                    t.quitter();
+                    e.quitter();
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void unPaquetSansJoueurMasqueResteLeMeme(GameTestHelper helper) {
+        JoueurDeTest t = joueur(helper, "cg_temoin3", 3.5);
+        var paquet = new net.minecraft.network.protocol.game.ClientboundSystemChatPacket(Component.literal("x"), false);
+        helper.assertTrue(MaskedNames.forViewer(t.joueur(), paquet) == paquet, "aucun masqué : le paquet passe tel quel");
+        t.quitter();
+        helper.succeed();
     }
 }

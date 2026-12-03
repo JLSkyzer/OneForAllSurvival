@@ -366,6 +366,7 @@ public final class TelephoneShots {
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
+                        case "cagoule-chat" -> composerCagouleChat(mc);
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
                         default -> composer(mc);
                     }
@@ -6762,6 +6763,153 @@ public final class TelephoneShots {
                 }
             }, () -> true, 3, null);
         }
+    }
+
+    // --- Mode cagoule-chat : Tab, chat et message de mort d'un joueur cagoulé (suite du 03/12) ----------------------
+
+    /** Les textes du chat de ce client, du plus récent au plus ancien. */
+    @SuppressWarnings("unchecked")
+    private static List<String> chatDe(Minecraft mc) {
+        try {
+            Field f = ChatComponent.class.getDeclaredField("allMessages");
+            f.setAccessible(true);
+            List<String> out = new ArrayList<>();
+            for (GuiMessage m : (List<GuiMessage>) f.get(mc.gui.getChat())) {
+                out.add(m.content().getString());
+            }
+            return out;
+        } catch (ReflectiveOperationException e) {
+            return List.of("(chat illisible : " + e + ")");
+        }
+    }
+
+    /** Vrai si un message du chat contient {@code texte}, et nomme l'autre « Inconnu masqué » ({@code masque}) ou non. */
+    private static boolean chatVu(Minecraft mc, String texte, boolean masque) {
+        String inconnu = dev.oneforallsurvival.identity.NameVisibility.maskedName().getString();
+        return chatDe(mc).stream().anyMatch(m -> m.contains(texte)
+                && (masque ? m.contains(inconnu) && !m.contains(AUTRE) : m.contains(AUTRE) && !m.contains(inconnu)));
+    }
+
+    /**
+     * Mode {@code cagoule-chat} : a porte la cagoule (posée par la console), b est un joueur ordinaire. b lit
+     * « Inconnu masqué » dans le Tab, dans le chat quand a écrit, et dans le message de mort de a. Puis b entre dans
+     * l'équipe (op, niveau 2) : il lit le vrai nom dans le Tab et le chat. Les deux joueurs sont ôtés de l'équipe au début.
+     */
+    private static void composerCagouleChat(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec("cagoule-chat", "le mode se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String r = ROLE;
+        String moi = nomJoueur(mc);
+        String inconnu = dev.oneforallsurvival.identity.NameVisibility.maskedName().getString();
+        String bonjour = "Bonjour ! Devinez qui je suis.";
+        String encore = "Et maintenant, qui suis-je ?";
+        pas("cc-regles", () -> {
+            mc.player.connection.sendCommand("gamemode survival");
+            mc.options.hideGui = false;
+            journal("cagoule-chat : rôle " + r + ", moi " + moi + ", l'autre " + AUTRE + ", hors équipe : "
+                    + E2eReseau.rcon("deop " + moi));
+        }, () -> attendu(1.5), 10, null);
+        pas("cc-pret", () -> poser(r + "_pret"), () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("cc-attente-b", "b_pret", 300);
+            pas("cc-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                origine = new BlockPos(o.getX(), 150, o.getZ());
+                BlockPos p = origine;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("gamerule logAdminCommands false"),
+                        E2eReseau.rcon("gamerule showDeathMessages true"),
+                        E2eReseau.rcon("fill " + (p.getX() - 8) + " 149 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 149 "
+                                + (p.getZ() + 8) + " minecraft:grass_block"),
+                        E2eReseau.rcon("fill " + (p.getX() - 8) + " 150 " + (p.getZ() - 8) + " " + (p.getX() + 10) + " 153 "
+                                + (p.getZ() + 8) + " minecraft:air"),
+                        E2eReseau.rcon("time set 6000"),
+                        E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + p.getX() + " 150 " + p.getZ()),
+                        E2eReseau.rcon("tp " + moi + " " + (p.getX() + 0.5) + " 150 " + (p.getZ() + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + AUTRE + " " + (p.getX() + 4.5) + " 150 " + (p.getZ() + 0.5) + " 90 5"),
+                        E2eReseau.rcon("item replace entity " + moi + " armor.head with oneforallsurvival:cagoule"));
+                journal("scène : " + noteServeur);
+            }, () -> mc.player.getItemBySlot(EquipmentSlot.HEAD).is(dev.oneforallsurvival.identity.IdentityRegistry.CAGOULE.get())
+                    && attendu(2.5), 20, null);
+            pas("cc-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("cc-attente-scene", "a_scene", 300);
+        }
+        pas("cc-regard", () -> {
+            regarderLAutre(mc);
+            mc.gui.getChat().clearMessages(false);
+        }, () -> lAutre(mc) != null && attendu(2.0), 20, null);
+        if (DUO_A) {
+            attendreDrapeau("cc-attente-tab", "b_tab", 60);
+            pas("cc-a-ecrit", () -> mc.player.connection.sendChat(bonjour),
+                    () -> chatDe(mc).stream().anyMatch(m -> m.contains(bonjour)) && attendu(2.0), 15, "c21-a-son-chat");
+            pas("cc-a-ecrit-pose", () -> {
+                journal("chat de a : " + chatDe(mc));
+                poser("a_chat");
+            }, () -> true, 5, null);
+            attendreDrapeau("cc-attente-chat-vu", "b_chat", 60);
+            pas("cc-a-mort", () -> journal("mort : " + E2eReseau.rcon("kill " + moi)),
+                    () -> mc.player.isDeadOrDying() && attendu(2.0), 15, null);
+            pas("cc-a-mort-pose", () -> poser("a_mort"), () -> true, 5, null);
+            attendreDrapeau("cc-attente-mort-vue", "b_mort", 60);
+            pas("cc-a-reapparait", () -> mc.tell(() -> {
+                mc.player.respawn();
+                mc.setScreen(null);
+            }), () -> mc.player != null && mc.player.isAlive() && mc.screen == null && attendu(2.0), 30, null);
+            pas("cc-a-recagoule", () -> journal("cagoule remise : " + E2eReseau.rcon("item replace entity " + moi
+                    + " armor.head with oneforallsurvival:cagoule")), () -> mc.player.getItemBySlot(EquipmentSlot.HEAD)
+                    .is(dev.oneforallsurvival.identity.IdentityRegistry.CAGOULE.get()) && attendu(1.5), 15, null);
+            pas("cc-a-recagoule-pose", () -> poser("a_revenu"), () -> true, 5, null);
+            attendreDrapeau("cc-attente-equipe", "b_op", 90);
+            pas("cc-a-ecrit-encore", () -> mc.player.connection.sendChat(encore),
+                    () -> chatDe(mc).stream().anyMatch(m -> m.contains(encore)) && attendu(1.0), 15, null);
+            pas("cc-a-ecrit-encore-pose", () -> poser("a_chat2"), () -> true, 5, null);
+            attendreDrapeau("cc-attente-fin-b", "b_fini", 90);
+        } else {
+            pas("cc-b-tab", () -> mc.options.keyPlayerList.setDown(true), () -> {
+                String tab = tabDe(mc);
+                return tab.equals(inconnu) && attendu(2.0);
+            }, 20, "c20-b-tab-inconnu-masque");
+            pas("cc-b-tab-fin", () -> {
+                journal("Tab de b, cagoule portée : « " + tabDe(mc) + " »");
+                mc.options.keyPlayerList.setDown(false);
+                poser("b_tab");
+            }, () -> true, 3, null);
+            attendreDrapeau("cc-attente-chat", "a_chat", 60);
+            pas("cc-b-chat", () -> {}, () -> chatVu(mc, bonjour, true) && attendu(1.5), 15, "c22-b-chat-inconnu-masque");
+            pas("cc-b-chat-pose", () -> {
+                journal("chat de b : " + chatDe(mc));
+                poser("b_chat");
+            }, () -> true, 5, null);
+            attendreDrapeau("cc-attente-mort", "a_mort", 60);
+            pas("cc-b-mort", () -> {}, () -> chatDe(mc).stream().anyMatch(m -> m.contains(inconnu) && !m.contains(AUTRE)
+                    && !m.contains(bonjour)) && attendu(1.5), 15, "c23-b-mort-inconnu-masque");
+            pas("cc-b-mort-pose", () -> {
+                journal("chat de b après la mort : " + chatDe(mc));
+                poser("b_mort");
+            }, () -> true, 5, null);
+            attendreDrapeau("cc-attente-revenu", "a_revenu", 90);
+            pas("cc-b-op", () -> journal("b entre dans l'équipe : " + E2eReseau.rcon("op " + moi)),
+                    () -> tabDe(mc).equals(AUTRE) && attendu(1.0), 20, null);
+            pas("cc-b-op-tab", () -> mc.options.keyPlayerList.setDown(true), () -> attendu(2.0), 5,
+                    "c24-b-equipe-tab-vrai-nom");
+            pas("cc-b-op-tab-fin", () -> {
+                journal("Tab de b, équipe : « " + tabDe(mc) + " »");
+                mc.options.keyPlayerList.setDown(false);
+                poser("b_op");
+            }, () -> true, 3, null);
+            attendreDrapeau("cc-attente-chat2", "a_chat2", 60);
+            pas("cc-b-chat2", () -> {}, () -> chatVu(mc, encore, false) && attendu(1.5), 15, "c25-b-equipe-chat-vrai-nom");
+            pas("cc-b-chat2-pose", () -> {
+                journal("chat de b, équipe : " + chatDe(mc) + " ; hors équipe : " + E2eReseau.rcon("deop " + moi));
+                poser("b_fini");
+            }, () -> true, 5, null);
+        }
+        pas("cc-fin", () -> poser(r + "_fin"), () -> attendu(1.0), 5, null);
     }
 
     private static boolean attendu(double secondes) {

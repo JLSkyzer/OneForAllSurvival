@@ -90,6 +90,8 @@ public final class JoueurDeTest {
     private final List<Packet<?>> menus = new ArrayList<>();
     /** Les paquets d'équipement d'autres entités (main, armure) reçus, dans l'ordre (tâche 15 du lot T2). */
     private final List<ClientboundSetEquipmentPacket> equipements = new ArrayList<>();
+    /** Les paquets qui nomment des joueurs (liste des joueurs, chat de joueur, chat déguisé, mort), dans l'ordre (cagoule). */
+    private final List<Packet<?>> paquetsNoms = new ArrayList<>();
     /** Les fragments du catalogue que l'entrée en jeu elle-même a envoyés, avant qu'on ne les oublie. */
     private final List<RecipeListPacket> listesALaConnexion = new ArrayList<>();
     /** Les clés des messages que l'entrée en jeu elle-même a envoyés (livraison en attente, avis), avant qu'on ne les oublie. */
@@ -264,6 +266,11 @@ public final class JoueurDeTest {
             composants.add(chat.content());
         } else if (message instanceof ClientboundSetEquipmentPacket equipement) {
             equipements.add(equipement);
+        } else if (message instanceof net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket
+                || message instanceof net.minecraft.network.protocol.game.ClientboundPlayerChatPacket
+                || message instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket
+                || message instanceof net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket) {
+            paquetsNoms.add((Packet<?>) message);
         } else if (message instanceof ClientboundSoundPacket son) {
             sons.add(son.getPitch());
             sonsNommes.add(son.getSound().unwrapKey().map(k -> k.location().toString()).orElse("?"));
@@ -377,6 +384,14 @@ public final class JoueurDeTest {
     }
 
     /** Les paquets d'équipement reçus depuis le dernier appel (objets tenus et portés par d'autres entités), retirés. */
+    /** Les paquets qui nomment des joueurs reçus depuis le dernier appel (Tab, chat, mort), retirés. */
+    public List<Packet<?>> paquetsNomsRecus() {
+        lire();
+        List<Packet<?>> out = new ArrayList<>(paquetsNoms);
+        paquetsNoms.clear();
+        return out;
+    }
+
     public List<ClientboundSetEquipmentPacket> equipementsRecus() {
         lire();
         List<ClientboundSetEquipmentPacket> out = new ArrayList<>(equipements);

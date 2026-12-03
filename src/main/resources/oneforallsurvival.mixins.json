@@ -13,6 +13,7 @@
     "HopperBlockEntityMixin",
     "HoverEventItemStackInfoMixin",
     "InventoryMenuMixin",
+    "PlayerInfoUpdatePacketAccessor",
     "RecipeBookMenuMixin",
     "ServerGamePacketListenerImplMixin",
     "SlotItemHandlerMixin",
