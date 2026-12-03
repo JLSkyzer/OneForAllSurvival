@@ -26,3 +26,18 @@ du journal de la sonde. Lecture de bytecode par `javap -p -c` sur
 ### Conséquences pour les tâches suivantes
 
 Consignées dans le plan (section « Verdicts de la tâche 0 »).
+
+## Appli Écho dans la page (tâche 10, 03/12/2026)
+
+- JUnit : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` :
+  2013 tests, 0 échec, 0 sauté (dont `EchoBridgeMessagesTest`, `EchoPageTest`). Mutations vues rouges puis retirées :
+  un UUID ajouté au JSON de la page et la place prise par les images ignorée (36 tests, 3 échecs) ; drapeaux du banc
+  laissés avec leur tiret (1 échec sur 7). Pas de GameTests : aucun état serveur ajouté.
+- Hors jeu (Edge sans fenêtre, page sans CSP, 390 x 844, touchers par `elementFromPoint`) : 31 états, 0 échec, images
+  regardées ; un texte `<img onerror>` s'affiche tel quel.
+- En jeu à deux clients, mode `duo-echo`, passage `03-233723` : tout passe ; détail dans
+  [deux-clients.md](deux-clients.md). Images regardées, en français ; trois copiées dans `art/films/t5-echo/` (non suivi).
+- Aucun UUID de publication ni de photo d'autrui n'entre dans la page (numéros d'écran) ; la photo jointe garde
+  l'identifiant de galerie que la page tient déjà par l'appli Photos.
+- **Non essayé** : l'appli sur le repli sans MCEF (tâche 13), le pack complet, deux vrais joueurs, « Publications
+  précédentes » en jeu (plus de 20 publications ; vu hors jeu), suppression de sa publication en jeu (vue hors jeu).

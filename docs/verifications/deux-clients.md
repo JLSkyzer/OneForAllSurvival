@@ -58,8 +58,8 @@ comparée est masquée `***` dans le journal du client). L'horloge se décale pa
 
 ### Modes du lot T5
 
-`-Mode duo-echo`, `duo-ombre`, `duo-store` : pour l'instant la **plomberie seule** (les tâches 10 à 12 du lot y ajoutent
-les gestes dans la page). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
+`-Mode duo-echo`, `duo-ombre`, `duo-store` : `duo-echo` joue l'appli Écho dans la page (tâche 10) ; `duo-ombre` et
+`duo-store` sont encore la **plomberie seule** (tâches 11 et 12). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
 clics), drapeaux de rendez-vous, protocole relu au serveur, relevés du mode par la console, bilan du pont, une image
 `d00-<rôle>-<echo|ombre|store>-plomberie`.
 
@@ -159,6 +159,28 @@ sur la barre des tâches ; le script avait rendu le code 0, corrigé depuis), `0
 barre des tâches), `03-203854` (le client b prend le premier plan 4 s après sa fenêtre, saisie 78 ms avant, curseur sur
 un `javaw` de l'écran principal). Les trois réussis n'ont eu aucune alerte. **Lancer le banc quand clavier et souris
 sont au repos** : Windows peut donner le premier plan à une fenêtre du banc quand une autre se ferme ou se réduit.
+
+### Appli Écho dans la page (tâche 10, 03/12)
+
+Passage qui fait foi : `03-233723` (23:37 à 23:42), **TOUT PASSE** des deux côtés (a 121 pas et 13 images, b 78 pas et
+7 images), garde sans alerte, pont sans message étranger, aucun UUID ni texte de publication dans les lignes du banc.
+Gestes par de vrais clics et de vraies touches :
+
+| Fait | Vu |
+|---|---|
+| a publie un texte, b le lit | toast « Publié » chez a ; publication chez b |
+| a prend une photo, « Publier sur Écho » depuis Photos | rédaction avec la photo jointe ; serveur `publications=2 photos=1` |
+| b voit la vignette puis l'image entière | vignette de 480 px de large, image de 1280 x 720 |
+| b mentionne a | pastille 1 sur l'icône, puis sur « Mentions » ; effacée une fois l'onglet ouvert |
+| b aime la photo | coeur plein et 1 chez b, 1 chez a (`jaime=1`) |
+| a en mode avion | « Pas de réseau », fil grisé ; « Publication refusée : Pas de réseau. », rien au serveur |
+| retrait par la console | disparue chez b sans rien toucher ; avis dans la discussion de a |
+| a maire et sans droits d'équipe | « Publier comme Mairie » ; badge vérifié chez b |
+
+Deux passages avant celui-là : `03-222834` perdu (drapeaux à tiret, relus coupés par la console : chaque client attendait
+l'autre jusqu'à expiration, arrêt à la durée maximale) ; `03-230917` presque vert (b tout passe ; chez a deux erreurs
+du banc : mauvaise clé de relevé pour les « j'aime » reçus, et alerte lue sous la clé réservée `a`). La ligne du verrou
+annonce désormais la fin estimée (`-DureeMin`).
 
 ## Hors de portée du banc (reste à l'œil humain)
 
