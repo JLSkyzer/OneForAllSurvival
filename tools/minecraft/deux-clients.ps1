@@ -5,8 +5,14 @@
 # Code de sortie : 0 les deux clients ont fini ; 1 refus ou échec ; 2 alerte (coupe-circuit ou mémoire) : comprendre avant de relancer.
 # Paramètres réutilisables (film à deux points de vue) : noms des joueurs, scénario (mode de TelephoneShots), positions des
 # fenêtres « x,y » dans la zone de travail du second écran (côte à côte, sans recouvrement, en 1280 x 720).
+# -Plus : propriétés Gradle ajoutées aux deux clients (par exemple « -PwithVoicePhysics » pour la cagoule).
+# -LigneFile : début exact de SA ligne dans la file d'attente (par exemple « OneForAllSurvival — cagoule »), quand
+# l'agent s'y est inscrit lui-même. Le script n'attend que derrière les lignes qui précèdent celle-là et ne retire
+# qu'elle : plusieurs agents du dépôt partagent le préfixe « OneForAllSurvival ». Sans lui, le script s'inscrit
+# avec sa propre ligne (marquée de son pid) et ne retire que celle-ci.
 param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
-      [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40')
+      [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40',
+      [string]$Plus = '', [string]$LigneFile = '')
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
 $verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
@@ -17,7 +23,10 @@ $libelle = 'deux clients (serveur + 2 clients, 3 JVM, ~15 min)'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
 function Read-Lignes($chemin) { if (Test-Path $chemin) { @([IO.File]::ReadAllLines($chemin) | Where-Object { $_.Trim() }) } else { @() } }
-function Test-Libre { (Read-Lignes $verrou).Count -eq 0 -and ((Read-Lignes $file).Count -eq 0 -or @(Read-Lignes $file)[0].StartsWith($projet)) }
+# Sa propre ligne de file : celle que l'agent a écrite (-LigneFile), sinon une ligne marquée du pid de ce script.
+$maLigne = if ($LigneFile) { $LigneFile } else { "$projet - $libelle - pid $PID" }
+function Test-MaLigne($l) { $l.StartsWith($maLigne) }
+function Test-Libre { (Read-Lignes $verrou).Count -eq 0 -and ((Read-Lignes $file).Count -eq 0 -or (Test-MaLigne @(Read-Lignes $file)[0])) }
 
 # Console RCON du serveur de développement (mot de passe lu dans run-server/server.properties, jamais affiché).
 function Send-Rcon([string]$commande) {
@@ -64,8 +73,8 @@ function Get-Banc {
     }
 }
 
-if (-not (Test-Libre) -and -not (Read-Lignes $file | Where-Object { $_.StartsWith($projet) })) {
-    [IO.File]::AppendAllText($file, "$projet - $libelle - $(Get-Date -Format HH:mm)`r`n", $utf8)
+if (-not (Test-Libre) -and -not (Read-Lignes $file | Where-Object { Test-MaLigne $_ })) {
+    [IO.File]::AppendAllText($file, "$maLigne - $(Get-Date -Format HH:mm)`r`n", $utf8)
     Write-Output "En file ; verrou : $((Read-Lignes $verrou) -join ' | ')"
 }
 $limite = (Get-Date).AddMinutes(8)
@@ -88,7 +97,9 @@ while (-not (Test-Path $journalGuet) -or -not (Select-String -Path $journalGuet 
 if ((Read-Lignes $verrou).Count) { Write-Output 'Verrou repris entre-temps : rien.'; New-Item (Join-Path $dossier 'fini') -ItemType File | Out-Null; exit 1 }
 $marque = "pid $PID"
 [IO.File]::WriteAllText($verrou, "$projet - $libelle - $(Get-Date -Format HH:mm) - $marque`r`n", $utf8)
-$reste = @(Read-Lignes $file | Where-Object { -not $_.StartsWith($projet) })
+# Seulement sa propre ligne (la première qui commence par elle) : jamais celles des autres agents du dépôt.
+$retiree = $false
+$reste = @(Read-Lignes $file | Where-Object { if (-not $retiree -and (Test-MaLigne $_)) { $retiree = $true; $false } else { $true } })
 [IO.File]::WriteAllText($file, (($reste | ForEach-Object { "$_`r`n" }) -join ''), $utf8)
 $code = 1
 $alerte = $false
@@ -100,7 +111,7 @@ try {
     # Le monde du banc repart neuf (le monde de l'E2E, « world », n'est pas touché) ; images d'un passage précédent rangées.
     foreach ($d in @('run-server\deux-clients', 'run\frames-duo', 'run-client2\frames-duo')) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     $communs = '--offline --priority low -PsansPack'
-    $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 -PtelephoneShotsLangue=fr_fr"
+    $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 -PtelephoneShotsLangue=fr_fr $Plus"
     $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=2G -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru
     $debut = Get-Date
     while (-not (Test-Rcon)) {
