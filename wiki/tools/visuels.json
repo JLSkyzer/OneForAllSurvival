@@ -277,6 +277,8 @@
     {"sortie": "shots/interface/titre-cover.webp", "reperes": false, "source": "run-titre/frames-wiki-titre/04-titre-30s.png", "recadrage": [560, 120, 720, 260]},
     {"sortie": "shots/interface/f3-cover.webp", "reperes": false, "source": "run-titre/frames-wiki-f3/08-f3-reduit.png", "recadrage": [300, 280, 700, 300]},
     {"sortie": "shots/interface/tab-cover.webp", "reperes": false, "source": "run-titre/frames-wiki-tab/b-12-joueurs.png", "recadrage": [540, 149, 410, 108]},
+    {"sortie": "shots/interface/surnom-plaque.webp", "reperes": false, "source": "run-wiki/captures/interface/surnom-plaque.png", "recadrage": [300, 5, 680, 385]},
+    {"sortie": "shots/interface/surnom-cover.webp", "reperes": false, "source": "run-wiki/captures/interface/surnom-plaque.png", "recadrage": [300, 10, 680, 235]},
     {"sortie": "shots/maire/le-maire-cover.webp", "reperes": false, "source": "run-wiki/captures/maire/mairie.png", "recadrage": [300, 305, 800, 135]},
     {"sortie": "shots/telephone/photo-couv.webp", "reperes": false, "source": "run/frames-wiki-photos/ph01-viseur.png", "recadrage": [0, 0, 1280, 720], "largeur": 800},
     {"sortie": "shots/telephone/tel-photo-accueil.webp", "source": "run/frames-wiki-photos/ph00-accueil.png", "recadrage": [470, 12, 338, 694], "coins": 46},

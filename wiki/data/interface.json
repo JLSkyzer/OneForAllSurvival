@@ -311,6 +311,119 @@
       ]
     },
     {
+      "id": "surnom",
+      "title": "Ton surnom : /nickname",
+      "group": "En jeu",
+      "lead": "Change le nom que les autres voient au-dessus de ta tête, dans la liste des joueurs et dans le chat.",
+      "cover": "shots/interface/surnom-cover.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Pour",
+          "v": "Tous"
+        },
+        {
+          "k": "Commande",
+          "v": "/nickname"
+        },
+        {
+          "k": "Délai",
+          "v": "10 min entre deux changements"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "shot",
+          "img": "shots/interface/surnom-plaque.webp",
+          "alt": "Un survivant vu par un autre : sur sa plaque « [Citoyen] La Pirate », et dans la liste des joueurs « La Pirate » à côté de « Capitaine Éclair », à la place des vrais noms",
+          "marks": [
+            {
+              "x": 50,
+              "y": 54,
+              "text": "La plaque au-dessus de la tête montre le surnom."
+            },
+            {
+              "x": 16,
+              "y": 31,
+              "text": "La liste des joueurs aussi."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Choisir son surnom",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Écris /nickname suivi du nom voulu, par exemple /nickname Capitaine Éclair. Le chat confirme : « Ton surnom est maintenant « … ». »"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le voir ou le retirer",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "/nickname tout seul dit ton surnom actuel. /nickname reset le retire : les autres te revoient sous ton vrai nom."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ce qui est permis",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "3 à 20 caractères : lettres latines (accents compris), chiffres, espace simple, « _ » et « - ». Ni espace au début ou à la fin, ni deux espaces de suite."
+            },
+            {
+              "type": "text",
+              "text": "Refusé : le vrai nom d'un joueur connu du serveur (même écrit autrement), un surnom déjà porté par un autre (sans tenir compte de la casse, des accents ni des espaces), un caractère invisible."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Longueur",
+              "v": "3 à 20 caractères (réglable)"
+            },
+            {
+              "k": "Délai entre deux changements",
+              "v": "10 minutes (réglable) ; /nickname reset ne le remet pas à zéro"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "« Ce surnom ressemble au vrai nom d'un joueur : choisis-en un autre. »",
+              "text": "Un joueur connu du serveur porte ce nom, à la casse, aux accents, aux espaces, aux « _ » et aux « - » près."
+            },
+            {
+              "msg": "« Ce surnom est déjà porté par un autre joueur. »",
+              "text": "Choisis-en un autre."
+            },
+            {
+              "msg": "« Tu pourras changer de surnom dans … »",
+              "text": "Le délai entre deux changements n'est pas écoulé."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Le surnom est gardé par joueur dans le monde (fichier oneforallsurvival_nicknames) : il survit aux reconnexions et aux redémarrages. Le profil et le vrai nom du joueur ne changent pas ; les journaux du serveur gardent le vrai nom.",
+        "/nickname set <joueur> <nom> et /nickname reset <joueur> (niveau 2) : sans délai ni règle de ressemblance à un vrai nom ; le joueur est prévenu. Cela ne déclenche pas son délai.",
+        "/nickname whois <nom ou joueur> donne le vrai nom derrière un surnom et inversement ; chaque consultation est écrite dans le journal du serveur.",
+        "Règles dans la configuration serveur (oneforallsurvival-nickname.toml) : longueur minimale et maximale, délai en minutes.",
+        "Images : banc à deux vrais clients (deux-clients.ps1, mode surnom), serveur dédié, vraie commande /nickname."
+      ]
+    },
+    {
       "id": "f3",
       "title": "Le menu F3",
       "group": "En jeu",
