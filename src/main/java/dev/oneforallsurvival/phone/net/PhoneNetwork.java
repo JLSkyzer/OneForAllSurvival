@@ -150,23 +150,13 @@ public final class PhoneNetwork {
      */
     public static Either<RelayPlanner.Route, RelayFailure> route(MinecraftServer server, ServerPlayer caller,
             ItemStack callerPhone, boolean airplane, String calleeNumber, @Nullable GlobalPos calleePos) {
-        if (airplane) {
-            return fail(RelayFailure.Reason.CALLER_AIRPLANE);
+        Either<Departure, RelayFailure> start = departure(server, caller, callerPhone, airplane);
+        if (start.right().isPresent()) {
+            return Either.right(start.right().get());
         }
         PhoneOperators registry = PhoneOperators.get(server);
-        Optional<SimCard> mine = lodged(server, registry, callerPhone);
-        if (mine.isPresent() && registry.byId(mine.get().operatorId()).isEmpty()) {
-            return fail(RelayFailure.Reason.CALLER_OPERATOR_REMOVED);
-        }
-        if (mine.isEmpty() || mine.get().state() != SimCard.State.ACTIVE) {
-            return fail(RelayFailure.Reason.CALLER_SIM_INACTIVE);
-        }
-        RelayPlanner.Snapshot net = snapshot(server, now(server));
-        RelayPlanner.Endpoint from = new RelayPlanner.Endpoint(mine.get().operatorId(), caller.level().dimension(),
-                caller.blockPosition());
-        if (RelayPlanner.best(from, net).isEmpty()) {
-            return fail(RelayFailure.Reason.CALLER_NO_SIGNAL);
-        }
+        RelayPlanner.Snapshot net = start.left().get().net();
+        RelayPlanner.Endpoint from = start.left().get().from();
         Optional<SimCard> callee = calleeNumber == null ? Optional.empty() : registry.cardByNumber(calleeNumber);
         if (callee.isEmpty()) {
             return fail(RelayFailure.Reason.CALLEE_UNKNOWN);
@@ -199,6 +189,67 @@ public final class PhoneNetwork {
 
     private static Either<RelayPlanner.Route, RelayFailure> fail(RelayFailure.Reason reason) {
         return Either.right(new RelayFailure(reason, ""));
+    }
+
+    /** Le point de départ d'un trajet : où est l'appelant, sur quel réseau, et l'antenne qui le sert. */
+    private record Departure(RelayPlanner.Endpoint from, RelayPlanner.Snapshot net, RelayPlanner.AntennaPoint best) {}
+
+    /**
+     * Les contrôles de l'appelant, communs à {@link #route} et à {@link #uplink}, dans cet ordre : mode avion ; opérateur
+     * de la carte supprimé ; carte qui n'est pas {@code ACTIVE} (aucune, morte, suspendue) ; aucune antenne en service
+     * de son opérateur à portée.
+     */
+    private static Either<Departure, RelayFailure> departure(MinecraftServer server, ServerPlayer caller,
+            ItemStack callerPhone, boolean airplane) {
+        if (airplane) {
+            return Either.right(new RelayFailure(RelayFailure.Reason.CALLER_AIRPLANE, ""));
+        }
+        PhoneOperators registry = PhoneOperators.get(server);
+        Optional<SimCard> mine = lodged(server, registry, callerPhone);
+        if (mine.isPresent() && registry.byId(mine.get().operatorId()).isEmpty()) {
+            return Either.right(new RelayFailure(RelayFailure.Reason.CALLER_OPERATOR_REMOVED, ""));
+        }
+        if (mine.isEmpty() || mine.get().state() != SimCard.State.ACTIVE) {
+            return Either.right(new RelayFailure(RelayFailure.Reason.CALLER_SIM_INACTIVE, ""));
+        }
+        RelayPlanner.Snapshot net = snapshot(server, now(server));
+        RelayPlanner.Endpoint from = new RelayPlanner.Endpoint(mine.get().operatorId(), caller.level().dimension(),
+                caller.blockPosition());
+        Optional<RelayPlanner.AntennaPoint> best = RelayPlanner.best(from, net);
+        if (best.isEmpty()) {
+            return Either.right(new RelayFailure(RelayFailure.Reason.CALLER_NO_SIGNAL, ""));
+        }
+        return Either.left(new Departure(from, net, best.get()));
+    }
+
+    /**
+     * La liaison montante (lot T5) : le trajet d'un téléphone vers le réseau seul, sans appelé, pour lire ou écrire sur
+     * Écho, Ombre, les annonces ou l'App Store. Même ordre de refus que {@link #route} côté appelant : mode avion ;
+     * opérateur supprimé ; carte qui n'est pas {@code ACTIVE} (une carte suspendue n'a plus de liaison) ; aucune antenne
+     * en service à portée.
+     *
+     * <p>Le trajet rendu est {@code Route(a, a)}, {@code a} étant la meilleure antenne en service de l'opérateur de la
+     * carte : {@link #uplinkSent} ne la fait donc payer qu'une fois. Ni numéro, ni jeton, ni position n'est écrit dans un
+     * journal ou une exception.
+     */
+    public static Either<RelayPlanner.Route, RelayFailure> uplink(MinecraftServer server, ServerPlayer holder,
+            ItemStack phone, boolean airplane) {
+        Either<Departure, RelayFailure> start = departure(server, holder, phone, airplane);
+        if (start.right().isPresent()) {
+            return Either.right(start.right().get());
+        }
+        RelayPlanner.AntennaPoint a = start.left().get().best();
+        return Either.left(new RelayPlanner.Route(a, a));
+    }
+
+    /**
+     * Un geste est parti par cette liaison montante : {@code fe} est retiré une fois de la réserve de l'antenne
+     * ({@code antennaMessageFe} pour une publication, {@code antennaPhotoMessageFe} avec une photo,
+     * {@code antennaDownloadFe} pour un téléchargement). Mêmes règles que {@link #messageSent} : chunk chargé
+     * seulement, réserve trop maigre vidée sans plus.
+     */
+    public static void uplinkSent(MinecraftServer server, RelayPlanner.Route route, int fe) {
+        relayed(server, route, Math.max(0, fe));
     }
 
     /**
@@ -253,7 +304,7 @@ public final class PhoneNetwork {
     }
 
     /** Les antennes d'un trajet, chacune une fois. */
-    private static List<UUID> antennasOf(RelayPlanner.Route route) {
+    static List<UUID> antennasOf(RelayPlanner.Route route) {
         UUID caller = route.caller().id();
         UUID callee = route.callee().id();
         return caller.equals(callee) ? List.of(caller) : List.of(caller, callee);

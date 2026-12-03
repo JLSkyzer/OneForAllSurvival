@@ -217,6 +217,11 @@ public final class PhoneConfig {
                 .comment("Durée au plus du viseur de l'appareil photo (secondes) : au-delà, le serveur ferme la session"
                         + " du téléphone. L'écran est fermé pendant le viseur, la batterie se dépense comme écran allumé.")
                 .defineInRange("cameraMaxSeconds", DEFAULT_CAMERA_MAX_SECONDS, 10, 3_600);
+        builder.push("social");
+        for (Social setting : Social.values()) {
+            setting.define(builder);
+        }
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -576,5 +581,164 @@ public final class PhoneConfig {
         } catch (IllegalStateException e) {
             return DEFAULT_GALLERY_MAX;
         }
+    }
+
+    /**
+     * Les réglages de la vie sociale du téléphone (lot T5), section {@code social} : plafonds, freins et coûts d'Écho,
+     * d'Ombre, de l'App Store, des annonces, des notes et de la carte. Tout ce qu'un joueur fait naître est plafonné ici.
+     */
+    private enum Social {
+        ECHO_MAX_TEXT("echoMaxText", 280, 1, 1000, "Écho : caractères au plus d'une publication."),
+        ECHO_POSTS_PER_HOUR("echoPostsPerHour", 10, 1, 1000, "Écho : publications qu'un joueur peut faire par heure."),
+        ECHO_LIKES_PER_HOUR("echoLikesPerHour", 120, 1, 10000, "Écho : « j'aime » qu'un joueur peut donner ou retirer par heure."),
+        ECHO_POSTS_MAX("echoPostsMax", 2000, 10, 100000, "Écho : publications gardées par le serveur ; au-delà, la plus ancienne tombe."),
+        ECHO_KEEP_DAYS("echoKeepDays", 30, 1, 3650, "Écho : jours pendant lesquels une publication est gardée."),
+        ECHO_MENTIONS_MAX("echoMentionsMax", 5, 0, 50, "Écho : mentions comptées au plus par publication."),
+        ECHO_OFFICIAL_PER_DAY("echoOfficialPerDay", 3, 1, 100, "Écho : publications officielles du compte « Mairie » par jour."),
+        ECHO_THUMB_MAX_BYTES("echoThumbMaxBytes", 49152, 4096, 1048576, "Écho : octets au plus de la vignette d'une photo."),
+        ECHO_THUMB_WIDTH("echoThumbWidth", 480, 64, 1920, "Écho : largeur (pixels) au plus de la vignette d'une photo."),
+        SHADOW_MAX_TEXT("shadowMaxText", 280, 1, 1000, "Ombre : caractères au plus d'un message."),
+        SHADOW_MESSAGES_PER_MINUTE("shadowMessagesPerMinute", 6, 1, 600, "Ombre : messages qu'un téléphone peut envoyer par minute."),
+        SHADOW_JOINS_PER_MINUTE("shadowJoinsPerMinute", 5, 1, 600, "Ombre : essais « Rejoindre » d'un téléphone par minute."),
+        SHADOW_CHANNELS_PER_PHONE("shadowChannelsPerPhone", 20, 1, 500, "Ombre : canaux qu'un téléphone peut avoir rejoints."),
+        SHADOW_CHANNELS_MAX("shadowChannelsMax", 2000, 10, 100000, "Ombre : canaux gardés par le serveur."),
+        SHADOW_MESSAGES_PER_CHANNEL("shadowMessagesPerChannel", 500, 10, 10000, "Ombre : messages gardés par canal ; au-delà, le plus ancien tombe."),
+        SHADOW_KEEP_HOURS("shadowKeepHours", 24, 1, 720, "Ombre : heures réelles avant qu'un message s'efface."),
+        SHADOW_PSEUDOS_MAX("shadowPseudosMax", 5000, 10, 100000, "Ombre : pseudos gardés par le serveur."),
+        ANTENNA_DOWNLOAD_FE("antennaDownloadFe", 1000, 0, 100000, "FE d'un coup pour chaque téléchargement d'appli relayé par l'antenne."),
+        STORE_BUYS_PER_MINUTE("storeBuysPerMinute", 6, 1, 600, "App Store : achats qu'un joueur peut tenter par minute."),
+        ADS_ACTIVE_PER_PLAYER("adsActivePerPlayer", 3, 1, 100, "Annonces : annonces actives au plus par joueur."),
+        ADS_KEEP_DAYS("adsKeepDays", 7, 1, 365, "Annonces : jours pendant lesquels une annonce reste active."),
+        ADS_MAX("adsMax", 500, 10, 100000, "Annonces : annonces gardées par le serveur."),
+        NOTES_PER_PHONE("notesPerPhone", 50, 1, 1000, "Notes : notes au plus par téléphone."),
+        NOTE_MAX_TEXT("noteMaxText", 2000, 1, 20000, "Notes : caractères au plus d'une note."),
+        MAP_ANTENNAS_PER_PHONE("mapAntennasPerPhone", 256, 1, 4096, "Carte : antennes captées gardées au plus par téléphone.");
+
+        private final String key;
+        private final int fallback;
+        private final int min;
+        private final int max;
+        private final String comment;
+        private ForgeConfigSpec.IntValue value;
+
+        Social(String key, int fallback, int min, int max, String comment) {
+            this.key = key;
+            this.fallback = fallback;
+            this.min = min;
+            this.max = max;
+            this.comment = comment;
+        }
+
+        private void define(ForgeConfigSpec.Builder builder) {
+            value = builder.comment(comment).defineInRange(key, fallback, min, max);
+        }
+
+        private int get() {
+            try {
+                return value.get();
+            } catch (IllegalStateException e) {
+                return fallback;
+            }
+        }
+    }
+
+    public static int echoMaxText() {
+        return Social.ECHO_MAX_TEXT.get();
+    }
+
+    public static int echoPostsPerHour() {
+        return Social.ECHO_POSTS_PER_HOUR.get();
+    }
+
+    public static int echoLikesPerHour() {
+        return Social.ECHO_LIKES_PER_HOUR.get();
+    }
+
+    public static int echoPostsMax() {
+        return Social.ECHO_POSTS_MAX.get();
+    }
+
+    public static int echoKeepDays() {
+        return Social.ECHO_KEEP_DAYS.get();
+    }
+
+    public static int echoMentionsMax() {
+        return Social.ECHO_MENTIONS_MAX.get();
+    }
+
+    public static int echoOfficialPerDay() {
+        return Social.ECHO_OFFICIAL_PER_DAY.get();
+    }
+
+    public static int echoThumbMaxBytes() {
+        return Social.ECHO_THUMB_MAX_BYTES.get();
+    }
+
+    public static int echoThumbWidth() {
+        return Social.ECHO_THUMB_WIDTH.get();
+    }
+
+    public static int shadowMaxText() {
+        return Social.SHADOW_MAX_TEXT.get();
+    }
+
+    public static int shadowMessagesPerMinute() {
+        return Social.SHADOW_MESSAGES_PER_MINUTE.get();
+    }
+
+    public static int shadowJoinsPerMinute() {
+        return Social.SHADOW_JOINS_PER_MINUTE.get();
+    }
+
+    public static int shadowChannelsPerPhone() {
+        return Social.SHADOW_CHANNELS_PER_PHONE.get();
+    }
+
+    public static int shadowChannelsMax() {
+        return Social.SHADOW_CHANNELS_MAX.get();
+    }
+
+    public static int shadowMessagesPerChannel() {
+        return Social.SHADOW_MESSAGES_PER_CHANNEL.get();
+    }
+
+    public static int shadowKeepHours() {
+        return Social.SHADOW_KEEP_HOURS.get();
+    }
+
+    public static int shadowPseudosMax() {
+        return Social.SHADOW_PSEUDOS_MAX.get();
+    }
+
+    public static int antennaDownloadFe() {
+        return Social.ANTENNA_DOWNLOAD_FE.get();
+    }
+
+    public static int storeBuysPerMinute() {
+        return Social.STORE_BUYS_PER_MINUTE.get();
+    }
+
+    public static int adsActivePerPlayer() {
+        return Social.ADS_ACTIVE_PER_PLAYER.get();
+    }
+
+    public static int adsKeepDays() {
+        return Social.ADS_KEEP_DAYS.get();
+    }
+
+    public static int adsMax() {
+        return Social.ADS_MAX.get();
+    }
+
+    public static int notesPerPhone() {
+        return Social.NOTES_PER_PHONE.get();
+    }
+
+    public static int noteMaxText() {
+        return Social.NOTE_MAX_TEXT.get();
+    }
+
+    public static int mapAntennasPerPhone() {
+        return Social.MAP_ANTENNAS_PER_PHONE.get();
     }
 }

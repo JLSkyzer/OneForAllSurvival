@@ -34,7 +34,7 @@ public final class MessageRules {
      *         coupé) ou si {@code raw} est nul
      */
     public static Optional<String> cleanText(String raw) {
-        return strip(raw).filter(text -> !text.isEmpty());
+        return clean(raw, MAX_TEXT).filter(text -> !text.isEmpty());
     }
 
     /**
@@ -45,14 +45,24 @@ public final class MessageRules {
      *         dépasse {@value #MAX_TEXT} après nettoyage
      */
     public static Optional<String> cleanCaption(String raw) {
-        return raw == null ? Optional.of("") : strip(raw);
+        return raw == null ? Optional.of("") : clean(raw, MAX_TEXT);
     }
 
-    private static Optional<String> strip(String raw) {
+    /**
+     * Le même nettoyage à une autre longueur (lot T5 : publications d'Écho, messages d'Ombre, notes, annonces). Sont
+     * retirés, en plus de ce que dit {@link #cleanText} : les caractères invisibles ou qui renversent le sens du texte
+     * (largeur nulle, liaison, marques et isolats de sens, U+202E compris, séparateurs de ligne, sélecteurs de variante,
+     * marque d'ordre des octets), que le repli de Minecraft dessine en carrés. La longueur se mesure après nettoyage.
+     *
+     * @param max la longueur au plus, en unités UTF-16
+     * @return le texte propre, <b>vide s'il ne reste rien</b> (l'appelant décide si c'est permis), ou
+     *         {@code Optional.empty()} si {@code raw} est nul ou si le texte dépasse {@code max} (jamais coupé)
+     */
+    public static Optional<String> clean(String raw, int max) {
         if (raw == null) {
             return Optional.empty();
         }
-        StringBuilder text = new StringBuilder(Math.min(raw.length(), MAX_TEXT + 1));
+        StringBuilder text = new StringBuilder(Math.min(raw.length(), Math.max(0, max) + 1));
         for (int i = 0; i < raw.length(); ) {
             int c = raw.codePointAt(i);
             i += Character.charCount(c);
@@ -68,7 +78,7 @@ public final class MessageRules {
         while (end > start && blank(text.charAt(end - 1))) {
             end--;
         }
-        if (end - start > MAX_TEXT) {
+        if (end - start > max) {
             return Optional.empty();
         }
         return Optional.of(text.substring(start, end));
@@ -76,7 +86,22 @@ public final class MessageRules {
 
     private static boolean removed(int c) {
         int type = Character.getType(c);
-        return c == SECTION_SIGN || (type == Character.CONTROL && c != '\n') || type == Character.SURROGATE;
+        return c == SECTION_SIGN || (type == Character.CONTROL && c != '\n') || type == Character.SURROGATE
+                || invisible(c);
+    }
+
+    /**
+     * Les caractères que le repli dessine en carré ou qui renversent le sens du texte (tâche 0 du lot T5, F8) : tous
+     * retirés, y compris la liaison U+200D et le sélecteur U+FE0F des émojis composés (qui s'écrivent alors sans eux).
+     */
+    private static boolean invisible(int c) {
+        return (c >= 0x200B && c <= 0x200F) // largeur nulle, liaison, marques de sens
+                || c == 0x2028 || c == 0x2029 // séparateurs de ligne et de paragraphe
+                || (c >= 0x202A && c <= 0x202E) // LRE, RLE, PDF, LRO, RLO
+                || (c >= 0x2060 && c <= 0x2064) // joint de mots, opérateurs invisibles
+                || (c >= 0x2066 && c <= 0x2069) // isolats de sens
+                || (c >= 0xFE00 && c <= 0xFE0F) // sélecteurs de variante
+                || c == 0xFEFF; // marque d'ordre des octets
     }
 
     private static boolean blank(char c) {
