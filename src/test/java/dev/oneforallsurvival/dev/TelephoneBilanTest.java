@@ -59,14 +59,14 @@ class TelephoneBilanTest {
         // La réponse « drapeaux » se relit en clés « \w+=valeur » : un tiret couperait le nom, l'autre attendrait sans fin.
         for (String phase : List.of("zero", "texte", "pret-retrait")) {
             for (boolean vu : new boolean[] {false, true}) {
-                String drapeau = TelephoneBilan.drapeauEcho("a", phase, vu);
+                String drapeau = TelephoneBilan.drapeauDuo("a", "echo", phase, vu);
                 assertTrue(drapeau.matches("\\w+"), drapeau);
             }
         }
-        assertFalse(TelephoneBilan.drapeauEcho("a", "texte", false)
-                .equals(TelephoneBilan.drapeauEcho("a", "texte", true)));
-        assertFalse(TelephoneBilan.drapeauEcho("a", "texte", false)
-                .equals(TelephoneBilan.drapeauEcho("b", "texte", false)));
+        assertFalse(TelephoneBilan.drapeauDuo("a", "echo", "texte", false)
+                .equals(TelephoneBilan.drapeauDuo("a", "echo", "texte", true)));
+        assertFalse(TelephoneBilan.drapeauDuo("a", "echo", "texte", false)
+                .equals(TelephoneBilan.drapeauDuo("b", "echo", "texte", false)));
     }
 
     @Test
@@ -85,6 +85,26 @@ class TelephoneBilanTest {
         assertEquals("e2etel duo ombre Robin", TelephoneBilan.auJournal("e2etel duo ombre Robin"));
         assertEquals("e2etel duo echo Robin retirer", TelephoneBilan.auJournal("e2etel duo echo Robin retirer"));
         assertEquals("e2etel duo store notes 50", TelephoneBilan.auJournal("e2etel duo store notes 50"));
+    }
+
+    @Test
+    void leNomRenduParLaLeveeDAnonymatNEntrePasAuJournal() {
+        assertEquals("The pseudonym Corbeau belongs to *** (phone 1a2b3c4d…, chosen on 2026-12-04 01:00).",
+                TelephoneBilan.auJournal(
+                        "The pseudonym Corbeau belongs to Robin (phone 1a2b3c4d…, chosen on 2026-12-04 01:00)."));
+        assertEquals("Le pseudo Corbeau est celui de *** (téléphone 1a2b3c4d…).",
+                TelephoneBilan.auJournal("Le pseudo Corbeau est celui de Robin (téléphone 1a2b3c4d…)."));
+    }
+
+    @Test
+    void lesDrapeauxDOmbreSeRelisentParLaConsole() {
+        for (String phase : List.of("zero", "choix", "message", "reponse", "absent", "pastille", "lu", "horloge")) {
+            for (boolean vu : new boolean[] {false, true}) {
+                String drapeau = TelephoneBilan.drapeauDuo("b", "ombre", phase, vu);
+                assertTrue(drapeau.matches("\\w+"), drapeau);
+            }
+        }
+        assertTrue(TelephoneBilan.attendues("duo-ombre", true, true).contains("duo-ombre-horloge"));
     }
 
     @Test

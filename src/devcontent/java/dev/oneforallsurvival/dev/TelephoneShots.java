@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import com.google.gson.JsonObject;
+import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.client.web.WebAvailability;
 import dev.oneforallsurvival.client.web.WebBridge;
 import dev.oneforallsurvival.client.web.WebFailure;
@@ -5505,7 +5506,7 @@ public final class TelephoneShots {
 
     /**
      * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : la plomberie, puis les gestes dans la page de
-     * l'appli ({@link #composerEcho} ; Ombre et le magasin aux tâches 11 et 12). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
+     * l'appli ({@link #composerEcho}, {@link #composerOmbre} ; le magasin à la tâche 12). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
      * relevés du mode par la console ({@link E2eEcosystemeServeur}), puis la fin, chacun attendant celle de l'autre.
      */
     private static void composerDuoDuLot(Minecraft mc) {
@@ -5531,6 +5532,7 @@ public final class TelephoneShots {
                 releveDuo("duo-ombre-pseudo", "e2etel duo ombre " + moi + " pseudo Corbeau", Map.of("egal", "false"));
                 releveDuo("duo-ombre-canal", "e2etel duo ombre " + moi + " canal quai-nord", Map.of("valide", "true",
                         "existe", "false", "membre", "false", "messages", "0"));
+                composerOmbre(mc, moi);
             }
             default -> {
                 // a publie Notes à 50 cuivres et reçoit 100 cuivres ; b le lit au serveur, sans pièces.
@@ -5552,6 +5554,272 @@ public final class TelephoneShots {
         bilanDuPont();
         pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Ombre à deux vrais clients (lot T5, tâche 11) --------------------------------------------------------------------
+
+    private static final String OMBRE_A = "Corbeau";
+    private static final String OMBRE_B = "Hibou";
+    private static final String OMBRE_CANAL_A = "quai-nord";
+    private static final String OMBRE_CANAL_B = "Quai-Nord";
+    private static final String OMBRE_AUTRE_CANAL = "quai-nor";
+    private static final String OMBRE_MESSAGE = "Rendez-vous derrière l'épave ce soir.";
+    private static final String OMBRE_REPONSE = "J'y serai.";
+    private static final String OMBRE_ENCORE = "Viens seul.";
+    private static final String OMBRE_PRIS = "Ce pseudo n’est pas disponible.";
+    /** Les octets des états d'Ombre reçus par b ; nul chez a. */
+    @Nullable private static OctetsRecus octetsOmbre;
+
+    /**
+     * La preuve de l'appli Ombre, par de vrais clics et de vraies touches : a choisit « Corbeau » ; b essaie « corbeau »
+     * puis le nom de a (« pas disponible » les deux fois) puis « Hibou » ; a rejoint « quai-nord » et écrit ; b rejoint
+     * « Quai-Nord » et lit « Corbeau », jamais le nom de a (page relue et octets reçus relevés) ; b répond (arrivé chez a
+     * sans rien toucher), écrit encore pendant que a est sur l'accueil (pastille) ; b rejoint « quai-nor » : vide, puis
+     * le quitte ; l'horloge avance de 24 h : messages partis chez les deux ; {@code /phone ombre qui Corbeau} chez
+     * l'équipe donne le nom de a (relevé en un fait, jamais écrit au journal).
+     */
+    private static void composerOmbre(Minecraft mc, String moi) {
+        acteurSansAttente("zero");
+        temoin("zero");
+        if (DUO_A) {
+            composerOmbreA(mc, moi);
+        } else {
+            composerOmbreB(mc, moi);
+        }
+    }
+
+    private static void composerOmbreA(Minecraft mc, String moi) {
+        // 1. Premier lancement : « Corbeau ».
+        ouvrirEtDeverrouiller(mc, "ombre-a", "app-shadow", "o01-a-accueil");
+        clic(mc, "ombre-a-ouvrir", "app-shadow", () -> stable(mc, "om-pseudo") && attendu(1.0), 15,
+                "o02-a-choisis-ton-pseudo");
+        saisirOmbre(mc, "ombre-a-pseudo", "om-pseudo", OMBRE_A, null);
+        clic(mc, "ombre-a-valider", "om-pseudo-ok", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "ombre-a-corbeau", "{t:" + texteDe("om-me") + "}",
+                x -> ("Tu es " + OMBRE_A).equals(x.get("t").getAsString()), "o03-a-corbeau");
+        releveDuo("ombre-a-releve-1", "e2etel duo ombre " + moi + " pseudo " + OMBRE_A, Map.of("egal", "true"));
+        acteur("choix");
+
+        // 2. a rejoint « quai-nord » (Entrée) et écrit (Entrée).
+        saisirOmbre(mc, "ombre-a-canal", "om-channel", OMBRE_CANAL_A, null);
+        entreeOmbre(mc, "ombre-a-rejoindre");
+        voirOmbre(mc, "ombre-a-dans-le-canal", "{t:" + texteDe("om-title") + ",n:" + LIGNES_OMBRE + "}",
+                x -> OMBRE_CANAL_A.equals(x.get("t").getAsString()) && x.get("n").getAsInt() == 0, "o06-a-canal-neuf");
+        saisirOmbre(mc, "ombre-a-message", "om-input", OMBRE_MESSAGE, null);
+        entreeOmbre(mc, "ombre-a-envoyer");
+        voirOmbre(mc, "ombre-a-ecrit", ETAT_OMBRE, x -> x.get("n").getAsInt() == 1 && x.get("s").getAsInt() == 1,
+                "o07-a-ecrit");
+        releveDuo("ombre-a-releve-2", "e2etel duo ombre " + moi + " canal " + OMBRE_CANAL_A,
+                Map.of("existe", "true", "membre", "true", "messages", "1", "siens", "1"));
+        acteur("message");
+
+        // 3. La réponse de b arrive sous les yeux de a, sans rien toucher.
+        temoin("reponse");
+        voirOmbre(mc, "ombre-a-reponse", ETAT_OMBRE, x -> x.get("n").getAsInt() == 2
+                && x.get("t").getAsString().contains(OMBRE_B), "o09-a-reponse-arrivee");
+        pasDEchange("reponse");
+
+        // 4. a revient à l'accueil du téléphone : le message suivant de b allume la pastille.
+        clic(mc, "ombre-a-canaux", "om-back", () -> stable(mc, "om-close") && attendu(1.0), 10, null);
+        clic(mc, "ombre-a-fermer", "om-close", () -> stable(mc, "app-shadow") && attendu(1.0), 10, null);
+        acteurSansAttente("absent");
+        temoin("pastille");
+        voirOmbre(mc, "ombre-a-pastille", "{p:document.getElementById('shadow-badge').classList.contains('gone')}",
+                x -> !x.get("p").getAsBoolean(), "o10-a-pastille");
+        clic(mc, "ombre-a-ouvrir-2", "app-shadow", () -> stable(mc, "om-row-0") && attendu(1.2), 15,
+                "o11-a-canal-non-lu");
+        clic(mc, "ombre-a-rangee", "om-row-0", () -> attendu(0.5), 10, null);
+        voirOmbre(mc, "ombre-a-lu", "{n:" + LIGNES_OMBRE + ",p:document.getElementById('shadow-badge').classList"
+                + ".contains('gone')}", x -> x.get("n").getAsInt() == 3 && x.get("p").getAsBoolean(), null);
+        pasDEchange("pastille");
+
+        // 5. L'horloge avance de 24 h : les messages sont partis.
+        temoin("lu");
+        releveDuo("ombre-a-releve-3", "e2etel duo ombre " + moi + " canal " + OMBRE_CANAL_A,
+                Map.of("messages", "3", "siens", "1"));
+        pasDEchange("lu");
+        pas("ombre-a-horloge", () -> journal("horloge : " + E2eReseau.rcon("e2etresor horloge 1440")),
+                () -> attendu(1.5), 5, null);
+        clic(mc, "ombre-a-canaux-2", "om-back", () -> stable(mc, "om-row-0") && attendu(1.2), 10, null);
+        clic(mc, "ombre-a-rangee-2", "om-row-0", () -> attendu(0.5), 10, null);
+        voirOmbre(mc, "ombre-a-24h", ETAT_OMBRE, x -> x.get("n").getAsInt() == 0 && x.get("q").getAsBoolean(),
+                "o14-a-24-heures");
+        releveDuo("ombre-a-releve-4", "e2etel duo ombre " + moi + " canal " + OMBRE_CANAL_A,
+                Map.of("existe", "true", "membre", "true", "messages", "0"));
+        // 6. L'équipe lève l'anonymat : la réponse nomme a. Ni la réponse ni le nom n'entrent au journal.
+        pas("ombre-a-qui", () -> {
+            String r = E2eReseau.rcon("phone ombre qui " + OMBRE_A);
+            boolean nomme = r.contains(OMBRE_A) && r.contains(moi);
+            journal("/phone ombre qui " + OMBRE_A + " : le pseudo et le joueur attendu " + nomme);
+            if (!nomme) {
+                echec("ombre-a-qui", "la levée d'anonymat ne donne pas le joueur attendu");
+            }
+        }, () -> attendu(1.0), 5, null);
+        acteur("horloge");
+        pas("ombre-a-horloge-fin", () -> journal("horloge : " + E2eReseau.rcon("e2etresor horloge 0")),
+                () -> attendu(1.0), 5, null);
+    }
+
+    private static void composerOmbreB(Minecraft mc, String moi) {
+        String a = AUTRE;
+        pas("ombre-b-sonde", () -> brancherLaSonde(mc, a), () -> octetsOmbre != null, 5, null);
+        // 1. « corbeau » puis le nom de a : « pas disponible » ; « Hibou » passe.
+        temoin("choix");
+        ouvrirEtDeverrouiller(mc, "ombre-b", "app-shadow", null);
+        clic(mc, "ombre-b-ouvrir", "app-shadow", () -> stable(mc, "om-pseudo") && attendu(1.0), 15, null);
+        refusPseudo(mc, "ombre-b-corbeau", OMBRE_A.toLowerCase(Locale.ROOT), "o04-b-corbeau-pris");
+        refusPseudo(mc, "ombre-b-nom", a, "o05-b-nom-de-joueur");
+        saisirOmbre(mc, "ombre-b-hibou", "om-pseudo", OMBRE_B, null);
+        clic(mc, "ombre-b-valider", "om-pseudo-ok", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "ombre-b-est-hibou", "{t:" + texteDe("om-me") + "}",
+                x -> ("Tu es " + OMBRE_B).equals(x.get("t").getAsString()), null);
+        releveDuo("ombre-b-releve-1", "e2etel duo ombre " + moi + " pseudo " + OMBRE_B, Map.of("egal", "true"));
+        pasDEchange("choix");
+
+        // 2. b rejoint « Quai-Nord » (même canal) : « Corbeau », jamais le nom de a.
+        temoin("message");
+        saisirOmbre(mc, "ombre-b-canal", "om-channel", OMBRE_CANAL_B, null);
+        clic(mc, "ombre-b-rejoindre", "om-join", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "ombre-b-lit", etatSans(a), x -> x.get("n").getAsInt() == 1 && x.get("c").getAsBoolean()
+                && !x.get("r").getAsBoolean(), "o08-b-lit-corbeau");
+        releveDuo("ombre-b-releve-2", "e2etel duo ombre " + moi + " canal " + OMBRE_CANAL_B,
+                Map.of("membre", "true", "messages", "1", "siens", "0"));
+        pasDEchange("message");
+
+        // 3. b répond ; puis écrit encore quand a est sur l'accueil de son téléphone.
+        saisirOmbre(mc, "ombre-b-reponse", "om-input", OMBRE_REPONSE, null);
+        entreeOmbre(mc, "ombre-b-repondre");
+        voirOmbre(mc, "ombre-b-repondu", ETAT_OMBRE, x -> x.get("n").getAsInt() == 2 && x.get("s").getAsInt() == 1, null);
+        acteur("reponse");
+        temoin("absent");
+        saisirOmbre(mc, "ombre-b-encore", "om-input", OMBRE_ENCORE, null);
+        clic(mc, "ombre-b-envoyer", "om-send", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "ombre-b-envoye", ETAT_OMBRE, x -> x.get("n").getAsInt() == 3 && x.get("s").getAsInt() == 2, null);
+        acteur("pastille");
+
+        // 4. « quai-nor » : un autre canal, vide ; puis b le quitte.
+        clic(mc, "ombre-b-canaux", "om-back", () -> stable(mc, "om-channel") && attendu(1.0), 10, null);
+        saisirOmbre(mc, "ombre-b-autre", "om-channel", OMBRE_AUTRE_CANAL, null);
+        entreeOmbre(mc, "ombre-b-autre-rejoindre");
+        voirOmbre(mc, "ombre-b-autre-vide", "{t:" + texteDe("om-title") + ",n:" + LIGNES_OMBRE + ",q:document"
+                + ".getElementById('phone').classList.contains('om-is-quiet')}",
+                x -> OMBRE_AUTRE_CANAL.equals(x.get("t").getAsString()) && x.get("n").getAsInt() == 0
+                        && x.get("q").getAsBoolean(), "o12-b-quai-nor-vide");
+        releveDuo("ombre-b-releve-3", "e2etel duo ombre " + moi + " canal " + OMBRE_AUTRE_CANAL,
+                Map.of("existe", "true", "membre", "true", "messages", "0"));
+        clic(mc, "ombre-b-quitter", "om-leave", () -> stable(mc, "alert-1") && attendu(0.8), 10, "o13-b-quitter");
+        clic(mc, "ombre-b-confirmer", "alert-1", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "ombre-b-quitte", "{n:document.querySelectorAll('#om-list .om-row').length,h:document"
+                + ".getElementById('phone').classList.contains('om-is-home')}",
+                x -> x.get("n").getAsInt() == 1 && x.get("h").getAsBoolean(), null);
+        releveDuo("ombre-b-releve-4", "e2etel duo ombre " + moi, Map.of("pseudo", "true", "canaux", "1",
+                "messages", "3", "siens", "2"));
+        clic(mc, "ombre-b-rangee", "om-row-0", () -> attendu(0.5), 10, null);
+        voirOmbre(mc, "ombre-b-trois", etatSans(a), x -> x.get("n").getAsInt() == 3 && !x.get("r").getAsBoolean(), null);
+        releverLaSonde("ombre-b-octets");
+        acteur("lu");
+
+        // 5. 24 h plus tard : plus rien.
+        temoin("horloge");
+        clic(mc, "ombre-b-canaux-2", "om-back", () -> stable(mc, "om-row-0") && attendu(1.2), 10, null);
+        clic(mc, "ombre-b-rangee-2", "om-row-0", () -> attendu(0.5), 10, null);
+        voirOmbre(mc, "ombre-b-24h", ETAT_OMBRE, x -> x.get("n").getAsInt() == 0 && x.get("q").getAsBoolean(),
+                "o15-b-24-heures");
+        releveDuo("ombre-b-releve-5", "e2etel duo ombre " + moi + " canal " + OMBRE_CANAL_B,
+                Map.of("existe", "true", "membre", "true", "messages", "0"));
+        releverLaSonde("ombre-b-octets-fin");
+        pasDEchange("horloge");
+    }
+
+    private static final String LIGNES_OMBRE = "document.querySelectorAll('#om-lines .om-msg').length";
+    /** Le fil montré : n lignes, s à moi, t les pseudos, q « aucun message ». */
+    private static final String ETAT_OMBRE = "(function(){var w=Array.prototype.slice.call(document.querySelectorAll("
+            + "'#om-lines .om-who')).map(function(e){return e.textContent;});return{n:" + LIGNES_OMBRE
+            + ",s:document.querySelectorAll('#om-lines .om-msg.mine').length,t:w.join(' '),q:document.getElementById("
+            + "'phone').classList.contains('om-is-quiet')};})()";
+
+    /** Le fil montré, et ce que l'appli entière porte : c « Corbeau » parmi les pseudos, r le nom donné quelque part. */
+    private static String etatSans(String nom) {
+        return "(function(){var h=document.getElementById('shadow').innerHTML.toLowerCase();var w=Array.prototype.slice"
+                + ".call(document.querySelectorAll('#om-lines .om-who')).map(function(e){return e.textContent;});return{n:"
+                + LIGNES_OMBRE + ",c:w.indexOf('" + OMBRE_A + "')>=0,r:h.indexOf('" + nom.toLowerCase(Locale.ROOT)
+                + "')>=0};})()";
+    }
+
+    /** Attend que la page dise ce qu'on attend d'elle, une seconde de plus, puis l'image. */
+    private static void voirOmbre(Minecraft mc, String nom, String objet,
+            java.util.function.Predicate<JsonObject> bon, @Nullable String image) {
+        pas(nom, () -> {
+            releveDemande = false;
+            releveNs = 0;
+        }, () -> {
+            if (releveNs == 0) {
+                JsonObject x = pageDit(mc, objet, bon);
+                if (x == null) {
+                    return false;
+                }
+                journal(nom + " : " + (x.has("n") ? x.get("n") + " élément(s)" : "vu"));
+                releveNs = System.nanoTime();
+            }
+            return secondes(releveNs) >= 1.0;
+        }, 25, image);
+    }
+
+    /** Un clic dans le champ, le champ vidé au clavier, le texte touche par touche, relu dans la page. */
+    private static void saisirOmbre(Minecraft mc, String nom, String champ, String texte, @Nullable String image) {
+        clic(mc, nom + "-champ", champ, () -> attendu(0.4), 10, null);
+        pas(nom + "-saisie", () -> {
+            for (int i = 0; i < 20; i++) {
+                toucheReelle(mc, GLFW.GLFW_KEY_BACKSPACE, (char) 0);
+            }
+            ecrire(mc, texte);
+            releveDemande = false;
+        }, () -> pageDit(mc, "{t:document.getElementById('" + champ + "').value}",
+                x -> x.get("t").getAsString().equals(texte)) != null && attendu(0.8), 10, image);
+    }
+
+    /** La vraie touche Entrée, dans le champ qui a la main. */
+    private static void entreeOmbre(Minecraft mc, String nom) {
+        pas(nom, () -> toucheReelle(mc, GLFW.GLFW_KEY_ENTER, (char) 0), () -> attendu(0.8), 5, null);
+    }
+
+    /** Un pseudo essayé et refusé : la phrase « pas disponible » reparaît sous le champ après la saisie. */
+    private static void refusPseudo(Minecraft mc, String nom, String pseudo, String image) {
+        saisirOmbre(mc, nom, "om-pseudo", pseudo, null);
+        voirOmbre(mc, nom + "-efface", "{e:" + texteDe("om-pseudo-error") + "}",
+                x -> x.get("e").getAsString().isEmpty(), null);
+        clic(mc, nom + "-valider", "om-pseudo-ok", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, nom + "-refus", "{e:" + texteDe("om-pseudo-error") + ",f:document.getElementById('phone')"
+                + ".classList.contains('om-is-first')}",
+                x -> OMBRE_PRIS.equals(x.get("e").getAsString()) && x.get("f").getAsBoolean(), image);
+    }
+
+    /** La sonde des octets reçus : les états d'Ombre (paquet {@code ID_PHONE_SHADOW_STATE}) de cette connexion. */
+    private static void brancherLaSonde(Minecraft mc, String auteur) {
+        var info = mc.getConnection() == null ? null : mc.getConnection().getPlayerInfo(auteur);
+        if (info == null) {
+            echec("ombre-b-sonde", "l'autre joueur est inconnu de cette connexion");
+            return;
+        }
+        OctetsRecus sonde = new OctetsRecus(BenchNetwork.CHANNEL_ID.toString(), BenchNetwork.ID_PHONE_SHADOW_STATE,
+                OMBRE_A, auteur, info.getProfile().getId());
+        sonde.brancher(mc.getConnection().getConnection().channel().pipeline());
+        octetsOmbre = sonde;
+        journal("sonde des octets reçus branchée");
+    }
+
+    private static void releverLaSonde(String nom) {
+        pas(nom, () -> {
+            OctetsRecus sonde = octetsOmbre;
+            if (sonde == null) {
+                echec(nom, "pas de sonde");
+                return;
+            }
+            journal("octets reçus (états d'Ombre) : " + sonde.resume());
+            if (!sonde.propre()) {
+                echec(nom, "les octets reçus ne prouvent pas l'anonymat : " + sonde.resume());
+            }
+        }, () -> true, 5, null);
     }
 
     // --- Écho à deux vrais clients (lot T5, tâche 10) --------------------------------------------------------------------
@@ -5835,24 +6103,33 @@ public final class TelephoneShots {
 
     private static long releveNs;
 
+    /** L'appli prouvée par ce mode : « echo » pour {@code duo-echo}, « ombre » pour {@code duo-ombre}. */
+    private static String appliDuo() {
+        return MODE.substring("duo-".length());
+    }
+
+    private static String drapeauPhase(String role, String phase, boolean vu) {
+        return TelephoneBilan.drapeauDuo(role, appliDuo(), phase, vu);
+    }
+
     /** Celui qui agit : il pose le drapeau de la phase, puis attend que l'autre dise l'avoir vue. */
     private static void acteur(String phase) {
         acteurSansAttente(phase);
-        attendreDrapeau("echo-attente-" + phase + "-vu", TelephoneBilan.drapeauEcho(autreRole(), phase, true), 90);
+        attendreDrapeau(appliDuo() + "-attente-" + phase + "-vu", drapeauPhase(autreRole(), phase, true), 90);
     }
 
     private static void acteurSansAttente(String phase) {
-        pas("duo-echo-" + phase, () -> poser(TelephoneBilan.drapeauEcho(ROLE, phase, false)), () -> true, 5, null);
+        pas("duo-" + appliDuo() + "-" + phase, () -> poser(drapeauPhase(ROLE, phase, false)), () -> true, 5, null);
     }
 
     /** Celui qui regarde : il attend le drapeau de la phase de l'autre. */
     private static void temoin(String phase) {
-        attendreDrapeau("echo-attente-" + phase, TelephoneBilan.drapeauEcho(autreRole(), phase, false), 90);
+        attendreDrapeau(appliDuo() + "-attente-" + phase, drapeauPhase(autreRole(), phase, false), 90);
     }
 
     /** Le témoin dit avoir vu la phase. */
     private static void pasDEchange(String phase) {
-        pas("duo-echo-" + phase, () -> poser(TelephoneBilan.drapeauEcho(ROLE, phase, true)), () -> true, 5, null);
+        pas("duo-" + appliDuo() + "-" + phase, () -> poser(drapeauPhase(ROLE, phase, true)), () -> true, 5, null);
     }
 
     /** Un relevé du serveur lu par la console et comparé clé par clé ; un écart est un échec, les pas suivants se jouent. */

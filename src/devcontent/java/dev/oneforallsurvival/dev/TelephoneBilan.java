@@ -25,6 +25,8 @@ final class TelephoneBilan {
     static final double PAR_OUVERTURE_MAX_MO = 20;
 
     private static final Pattern COMPARAISON_OMBRE = Pattern.compile("^(e2etel duo ombre \\S+ (?:pseudo|canal)) .+$");
+    /** La réponse de {@code /phone ombre qui}, en anglais (serveur dédié) comme en français. */
+    private static final Pattern AUTEUR_LEVE = Pattern.compile("(belongs to |est celui de )\\w+");
     private static final Pattern UUID_ECRIT =
             Pattern.compile("(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
 
@@ -142,7 +144,9 @@ final class TelephoneBilan {
             case "duo-echo" -> duoDuLot("duo-echo-releve", "duo-echo-retrait-vide", "duo-echo-zero", "duo-echo-texte",
                     "duo-echo-photo", "duo-echo-mention", "duo-echo-aime", "duo-echo-reseau", "duo-echo-retrait",
                     "duo-echo-mairie");
-            case "duo-ombre" -> duoDuLot("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal");
+            case "duo-ombre" -> duoDuLot("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal", "duo-ombre-zero",
+                    "duo-ombre-choix", "duo-ombre-message", "duo-ombre-reponse", "duo-ombre-pastille", "duo-ombre-lu",
+                    "duo-ombre-horloge");
             case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
@@ -248,11 +252,12 @@ final class TelephoneBilan {
     }
 
     /**
-     * Une commande ou une réponse de console telle qu'elle entre au journal : le pseudo ou le canal d'Ombre comparé et
-     * tout UUID (cartes du socle, par exemple) y sont masqués.
+     * Une commande ou une réponse de console telle qu'elle entre au journal : le pseudo ou le canal d'Ombre comparé,
+     * tout UUID (cartes du socle, par exemple) et le nom rendu par {@code /phone ombre qui} y sont masqués.
      */
     static String auJournal(String texte) {
-        return UUID_ECRIT.matcher(COMPARAISON_OMBRE.matcher(texte).replaceFirst("$1 ***")).replaceAll("***");
+        String sans = UUID_ECRIT.matcher(COMPARAISON_OMBRE.matcher(texte).replaceFirst("$1 ***")).replaceAll("***");
+        return AUTEUR_LEVE.matcher(sans).replaceAll("$1***");
     }
 
     /** Les pas d'un mode du lot T5 : le socle commun aux deux rôles, puis les relevés propres au mode. */
@@ -265,11 +270,11 @@ final class TelephoneBilan {
     }
 
     /**
-     * Le drapeau d'une phase du mode {@code duo-echo} ({@code vu} : celui qui regarde dit l'avoir vue). La réponse
-     * « drapeaux » de la console se relit en clés {@code \w+=valeur} : un tiret couperait le nom.
+     * Le drapeau d'une phase d'un mode d'appli à deux clients ({@code vu} : celui qui regarde dit l'avoir vue). La
+     * réponse « drapeaux » de la console se relit en clés {@code \w+=valeur} : un tiret couperait le nom.
      */
-    static String drapeauEcho(String role, String phase, boolean vu) {
-        return role + "_echo_" + phase.replace('-', '_') + (vu ? "_vu" : "");
+    static String drapeauDuo(String role, String appli, String phase, boolean vu) {
+        return role + "_" + appli + "_" + phase.replace('-', '_') + (vu ? "_vu" : "");
     }
 
     /** Les étapes attendues absentes des étapes réussies. */
