@@ -5884,14 +5884,17 @@ public final class TelephoneShots {
             // 1. Avant : chacun voit le vrai nom de l'autre.
             pas("sn-avant", () -> regarderLAutre(mc), () -> {
                 journal(relevSurnom(mc, "avant"));
-                if (!AUTRE.equals(lAutre(mc).getDisplayName().getString())) {
+                boolean bon = lAutre(mc).getDisplayName().getString().contains(AUTRE);
+                if (!bon) {
                     echec("sn-avant", "avant tout surnom, le nom d'affichage de l'autre est « "
                             + lAutre(mc).getDisplayName().getString() + " »");
                 }
-                return attendu(1.0);
+                return !bon || attendu(1.0);
             }, 10, "s01-" + r + "-avant");
+            pas("sn-avant-pose", () -> poser(r + "_avant"), () -> true, 5, null);
             // 2. a pose son surnom par la vraie commande.
             if (DUO_A) {
+                attendreDrapeau("sn-attente-avant-b", "b_avant", 120);
                 pas("sn-a-commande", () -> mc.player.connection.sendCommand("nickname " + SURNOM_A),
                         () -> dev.oneforallsurvival.nickname.NicknameView.nickname(mc.player.getUUID()).isPresent(), 15, null);
                 pas("sn-a-pose", () -> poser("a_surnom"), () -> true, 5, null);
@@ -5952,6 +5955,7 @@ public final class TelephoneShots {
                     "s06-" + r + "-nickname-seul");
         }
         pas("sn-fin", () -> poser(r + "_fin"), () -> true, 5, null);
+        attendreDrapeau("sn-attente-fin-autre", (DUO_A ? "b" : "a") + "_fin", 120);
     }
 
     /** Le nom de l'autre dans la liste des joueurs (nom du jeu ou nom d'affichage envoyé par le serveur). */

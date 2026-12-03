@@ -71,6 +71,9 @@ final class TelephoneBilan {
     /** Les étapes qu'un mode doit avoir réussies, quel que soit le détail de sa composition. */
     static List<String> attendues(String mode, boolean serveur, boolean webAttendu) {
         return switch (mode) {
+            case "surnom" -> List.of("sn-regles", "sn-pret", "sn-regard", "sn-avant", "sn-fin");
+            case "surnom-relance" -> List.of("sn-regles", "sn-pret", "sn-regard", "sn-relance", "sn-relance-show",
+                    "sn-fin");
             case "perf" -> List.of("perf-avant", "perf-tas-avant", "perf-pendant", "perf-apres", "perf-tas-apres",
                     "perf-cycle-5-tas", "perf-bilan");
             case "webdisplays" -> List.of("wd-pad-ouvert", "wd-pad-en-main-gauche", "wd-telephone-deverrouille",

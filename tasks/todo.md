@@ -92,3 +92,9 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
 - [x] Refus de casse du tableau de la mairie et du trésor : nomme l'outil de maintenance, comme le refus de pose.
 - [ ] `SceneLifecycle` : double scène rare sur le chemin de repli : cause non établie par la lecture, sautée (voir le rapport `.superpowers/sdd/2026-12-02-defauts-mineurs/report.md`).
 - Textes de la page du téléphone en français en dur : aucun mécanisme `en_us` côté page (le repli, lui, a `en_us.json`). Rien changé.
+
+## /nickname pour tous (2026-12-03)
+
+- [x] `/nickname` niveau 0 (`<nom>`, `reset`, seul) et équipe niveau 2 (`set`, `reset`, `whois` écrit au journal) ; surnom par UUID dans `oneforallsurvival_nicknames`, plaque + liste des joueurs + chat (`NameFormat`, `TabListNameFormat`, rediffusion immédiate) ; règles et délai en config serveur (`oneforallsurvival-nickname.toml`). Rapport : `.superpowers/sdd/nickname-report.md`.
+- [ ] Wiki (article « Ton surnom » du chapitre Interface) : commit à part, non poussé, en attente de relecture de Killian.
+- [ ] Cagoule : le contenu (`NameVisibility`, tag `oneforallsurvival:hides_identity`) appartient à l'agent cagoule ; le surnom ne contourne pas la plaque cachée.
