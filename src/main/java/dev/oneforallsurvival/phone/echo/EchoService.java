@@ -111,6 +111,7 @@ public final class EchoService {
             return;
         }
         installed = true;
+        addListener(new EchoUpdates());
         PhotoStore.addReferenceSource(server -> EchoBook.get(server).referencedPhotos());
         PhotoRemovals.addListener(EchoService::onPhotoRemoved);
         MinecraftForge.EVENT_BUS.addListener(EchoService::onLoggedIn);
@@ -522,7 +523,8 @@ public final class EchoService {
      * Suspend le compte Écho de ce joueur : il ne publie plus et n'aime plus, ses publications restent visibles
      * (l'équipe les retire à part). {@code hours} vide : « toujours » ; sinon cette durée, ramenée à un an au plus. Une
      * suspension déjà en cours est remplacée. Rend l'instant de fin ({@link EchoRules#FOREVER} pour « toujours »). Une
-     * ligne {@code SUSPENDED} reste au journal. Fil du serveur.
+     * ligne {@code SUSPENDED} reste au journal. Le joueur, s'il est connecté, en est prévenu avec la durée, sans le nom
+     * de qui l'a posée ; hors ligne, rien (réponse de Killian, 03/12). Fil du serveur.
      */
     public static long suspend(MinecraftServer server, UUID target, String targetName, java.util.OptionalLong hours,
             UUID staff) {
@@ -531,6 +533,12 @@ public final class EchoService {
         EchoBook.get(server).suspend(target, until);
         ModerationLog.get(server).add(new ModerationLog.Line(now, ModerationLog.Family.ECHO,
                 ModerationLog.Kind.SUSPENDED, target, target, targetName, staff));
+        ServerPlayer online = server.getPlayerList().getPlayer(target);
+        if (online != null) {
+            online.sendSystemMessage(until == EchoRules.FOREVER
+                    ? Component.translatable(MESSAGE + "suspended_notice_forever")
+                    : Component.translatable(MESSAGE + "suspended_notice", (until - now) / HOUR));
+        }
         LOGGER.info("Echo : un compte suspendu par l'equipe");
         return until;
     }

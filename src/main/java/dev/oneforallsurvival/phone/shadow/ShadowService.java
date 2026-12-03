@@ -87,6 +87,7 @@ public final class ShadowService {
             return;
         }
         installed = true;
+        addListener(ShadowUpdates.LISTENER);
         MinecraftForge.EVENT_BUS.addListener(ShadowService::onServerStarted);
         MinecraftForge.EVENT_BUS.addListener(ShadowService::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(ShadowService::onServerStopping);
@@ -585,6 +586,7 @@ public final class ShadowService {
      */
     public static void onPhoneErased(MinecraftServer server, UUID phoneId) {
         ShadowBook.get(server).release(phoneId);
+        ShadowUpdates.erased(phoneId);
     }
 
     private static void onServerStarted(ServerStartedEvent event) {
@@ -599,5 +601,6 @@ public final class ShadowService {
 
     private static void onServerStopping(ServerStoppingEvent event) {
         resetThrottles();
+        ShadowUpdates.reset();
     }
 }

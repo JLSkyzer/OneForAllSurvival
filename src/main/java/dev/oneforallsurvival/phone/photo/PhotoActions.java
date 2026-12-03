@@ -234,9 +234,30 @@ public final class PhotoActions {
         if (photo.isEmpty()) {
             return;
         }
+        if (packet.thumb()) {
+            fetchThumb(player, session, photo.get());
+            return;
+        }
         // Inconnue, retirée, d'un autre ou file pleine : la même réponse, rien ne dit laquelle des raisons.
         if (!PhotoAccess.maySee(player, session, photo.get()) || !serve(player, photo.get())) {
             send(player, PhoneMediaStatePacket.missing(photo.get()));
+        }
+    }
+
+    /**
+     * La vignette d'une photo publiée sur Écho (lot T5), par la même file que les images : {@link
+     * dev.oneforallsurvival.phone.echo.EchoService#readThumb} juge le droit. Tout refus répond « introuvable ».
+     */
+    private static void fetchThumb(ServerPlayer player, PhoneSession session, UUID photo) {
+        UUID who = player.getUUID();
+        if (!SERVING.request(who, photo, true)) {
+            send(player, PhoneMediaStatePacket.thumbMissing(photo));
+            return;
+        }
+        boolean reading = dev.oneforallsurvival.phone.echo.EchoService.readThumb(player, session, photo,
+                bytes -> SERVING.deliver(who, photo, true, bytes.orElse(null)));
+        if (!reading) {
+            SERVING.deliver(who, photo, true, null);
         }
     }
 
@@ -342,9 +363,7 @@ public final class PhotoActions {
                     break;
                 }
                 var st = next.get();
-                send(player, st.missing()
-                        ? PhoneMediaStatePacket.missing(st.photo())
-                        : PhoneMediaStatePacket.part(st.photo(), st.index(), st.total(), st.data()));
+                send(player, packet(st));
             }
         }
         if (UPLOADS.inProgress() == 0) {
@@ -357,6 +376,15 @@ public final class PhotoActions {
                 reply(player, dropped.upload(), Outcome.INVALID, null);
             }
         }
+    }
+
+    private static PhoneMediaStatePacket packet(PhotoServing.Step st) {
+        if (st.thumb()) {
+            return st.missing() ? PhoneMediaStatePacket.thumbMissing(st.photo())
+                    : PhoneMediaStatePacket.thumbPart(st.photo(), st.index(), st.total(), st.data());
+        }
+        return st.missing() ? PhoneMediaStatePacket.missing(st.photo())
+                : PhoneMediaStatePacket.part(st.photo(), st.index(), st.total(), st.data());
     }
 
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {

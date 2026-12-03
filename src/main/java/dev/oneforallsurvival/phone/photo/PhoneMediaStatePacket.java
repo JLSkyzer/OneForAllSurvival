@@ -24,9 +24,11 @@ import net.minecraftforge.network.NetworkEvent;
  *   <li>{@link Kind#MISSING} : cette image ne se donne pas. Même réponse pour une photo inconnue, retirée, d'un autre ou
  *       qui n'est dans aucune galerie de ce téléphone : rien ne dit si elle existe.
  * </ul>
+ *
+ * <p>{@link #thumb} (lot T5) : le morceau ou le refus concerne la vignette d'Écho de cette photo, pas l'image entière.
  */
 public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome outcome, UUID photo, int index,
-        int total, List<PhotoRef> photos, byte[] data) {
+        int total, List<PhotoRef> photos, byte[] data, boolean thumb) {
 
     private static final UUID NO_PHOTO = new UUID(0L, 0L);
     private static final byte[] NONE = new byte[0];
@@ -45,6 +47,7 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
         total = Math.max(0, Math.min(total, PhoneMediaUploadPacket.MAX_TOTAL));
         index = Math.max(0, Math.min(index, PhoneMediaUploadPacket.MAX_TOTAL));
         photos = photos == null ? List.of() : List.copyOf(photos.subList(0, Math.min(photos.size(), MAX_PHOTOS)));
+        thumb = (kind == Kind.PART || kind == Kind.MISSING) && thumb;
         if (data == null) {
             data = NONE;
         }
@@ -52,6 +55,12 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
             throw new IllegalArgumentException("morceau de " + data.length + " octets (au plus "
                     + PhotoRules.CHUNK_BYTES + ")");
         }
+    }
+
+    /** Un état sans vignette (tout ce qui précède le lot T5). */
+    public PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome outcome, UUID photo, int index, int total,
+            List<PhotoRef> photos, byte[] data) {
+        this(kind, upload, outcome, photo, index, total, photos, data, false);
     }
 
     /** L'issue d'un envoi ; {@code photo} est l'identifiant rangé (nul si l'envoi est refusé). */
@@ -67,6 +76,18 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
         return new PhoneMediaStatePacket(Kind.PART, 0, PhotoStore.Outcome.STORED, photo, index, total, List.of(), data);
     }
 
+    /** Un morceau de la vignette de cette photo. */
+    public static PhoneMediaStatePacket thumbPart(UUID photo, int index, int total, byte[] data) {
+        return new PhoneMediaStatePacket(Kind.PART, 0, PhotoStore.Outcome.STORED, photo, index, total, List.of(), data,
+                true);
+    }
+
+    /** La vignette de cette photo ne se donne pas. */
+    public static PhoneMediaStatePacket thumbMissing(UUID photo) {
+        return new PhoneMediaStatePacket(Kind.MISSING, 0, PhotoStore.Outcome.STORED, photo, 0, 0, List.of(), NONE,
+                true);
+    }
+
     public static PhoneMediaStatePacket removed(UUID photo) {
         return new PhoneMediaStatePacket(Kind.REMOVED, 0, PhotoStore.Outcome.STORED, photo, 0, 0, List.of(), NONE);
     }
@@ -79,7 +100,7 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
     @Override
     public String toString() {
         return "PhoneMediaStatePacket[kind=" + kind + ", upload=" + upload + ", outcome=" + outcome + ", photo=***, "
-                + (index + 1) + "/" + total + ", photos=" + photos.size() + ", data=***(" + data.length + ")]";
+                + (index + 1) + "/" + total + ", photos=" + photos.size() + ", data=***(" + data.length + "), vignette=" + thumb + "]";
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -107,8 +128,13 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
                 buf.writeVarInt(index);
                 buf.writeVarInt(total);
                 buf.writeByteArray(data);
+                buf.writeBoolean(thumb);
             }
-            case REMOVED, MISSING -> buf.writeUUID(photo);
+            case REMOVED -> buf.writeUUID(photo);
+            case MISSING -> {
+                buf.writeUUID(photo);
+                buf.writeBoolean(thumb);
+            }
         }
     }
 
@@ -138,13 +164,15 @@ public record PhoneMediaStatePacket(Kind kind, int upload, PhotoStore.Outcome ou
                 if (total <= 0 || total > PhoneMediaUploadPacket.MAX_TOTAL || index < 0 || index >= total) {
                     throw new DecoderException("morceau " + index + " sur " + total);
                 }
-                return part(photo, index, total, buf.readByteArray(PhotoRules.CHUNK_BYTES));
+                byte[] data = buf.readByteArray(PhotoRules.CHUNK_BYTES);
+                return buf.readBoolean() ? thumbPart(photo, index, total, data) : part(photo, index, total, data);
             }
             case REMOVED -> {
                 return removed(buf.readUUID());
             }
             default -> {
-                return missing(buf.readUUID());
+                UUID photo = buf.readUUID();
+                return buf.readBoolean() ? thumbMissing(photo) : missing(photo);
             }
         }
     }

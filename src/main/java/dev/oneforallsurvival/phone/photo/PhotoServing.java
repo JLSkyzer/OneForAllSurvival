@@ -19,6 +19,8 @@ import javax.annotation.Nullable;
  * lecture du fichier se fait ailleurs, sur le fil des entrées-sorties : une demande dont l'image n'est pas encore lue
  * attend sa lecture sans en faire passer une autre devant (l'ordre des demandes est l'ordre des réponses).
  *
+ * <p>Une vignette d'Écho (lot T5) passe par la même file, à part de l'image entière de la même photo.
+ *
  * <p>La file retient aussi, pour chaque joueur, les photos que son client a reçues en entier (bornées à
  * {@link #MAX_SERVED}, la plus ancienne oubliée) : un retrait par l'équipe les lui annonce. Fil du serveur seulement.
  */
@@ -30,7 +32,7 @@ public final class PhotoServing {
     public static final int MAX_SERVED = 512;
 
     /** Un pas du service : un morceau d'image, ou « introuvable » pour une demande sans image. */
-    public record Step(UUID photo, int index, int total, byte[] data, boolean missing) {
+    public record Step(UUID photo, int index, int total, byte[] data, boolean missing, boolean thumb) {
 
         /** Aucun octet dans un journal : que la progression. */
         @Override
@@ -41,13 +43,15 @@ public final class PhotoServing {
 
     private static final class Job {
         final UUID photo;
+        final boolean thumb;
         byte[] data;
         boolean ready;
         boolean missing;
         int next;
 
-        Job(UUID photo) {
+        Job(UUID photo, boolean thumb) {
             this.photo = photo;
+            this.thumb = thumb;
         }
     }
 
@@ -59,16 +63,21 @@ public final class PhotoServing {
      * attente pour cette photo est acceptée sans être doublée.
      */
     public boolean request(UUID player, UUID photo) {
+        return request(player, photo, false);
+    }
+
+    /** La même demande, de l'image entière ou ({@code thumb}) de sa vignette. */
+    public boolean request(UUID player, UUID photo, boolean thumb) {
         Deque<Job> queue = queues.computeIfAbsent(player, p -> new ArrayDeque<>());
         for (Job job : queue) {
-            if (job.photo.equals(photo)) {
+            if (job.photo.equals(photo) && job.thumb == thumb) {
                 return true;
             }
         }
         if (queue.size() >= MAX_QUEUE) {
             return false;
         }
-        queue.addLast(new Job(photo));
+        queue.addLast(new Job(photo, thumb));
         return true;
     }
 
@@ -77,12 +86,16 @@ public final class PhotoServing {
      * joueur est parti, la photo a été retirée), rien ne se passe.
      */
     public void deliver(UUID player, UUID photo, @Nullable byte[] bytes) {
+        deliver(player, photo, false, bytes);
+    }
+
+    public void deliver(UUID player, UUID photo, boolean thumb, @Nullable byte[] bytes) {
         Deque<Job> queue = queues.get(player);
         if (queue == null) {
             return;
         }
         for (Job job : queue) {
-            if (job.photo.equals(photo) && !job.ready) {
+            if (job.photo.equals(photo) && job.thumb == thumb && !job.ready) {
                 job.ready = true;
                 job.missing = bytes == null || bytes.length == 0;
                 job.data = job.missing ? null : bytes;
@@ -106,12 +119,12 @@ public final class PhotoServing {
         if (job.missing) {
             queue.pollFirst();
             tidy(player, queue);
-            return Optional.of(new Step(job.photo, 0, 0, new byte[0], true));
+            return Optional.of(new Step(job.photo, 0, 0, new byte[0], true, job.thumb));
         }
         int total = PhotoUploads.totalFor(job.data.length);
         int from = job.next * PhotoRules.CHUNK_BYTES;
         byte[] chunk = Arrays.copyOfRange(job.data, from, Math.min(job.data.length, from + PhotoRules.CHUNK_BYTES));
-        Step step = new Step(job.photo, job.next, total, chunk, false);
+        Step step = new Step(job.photo, job.next, total, chunk, false, job.thumb);
         job.next++;
         if (job.next >= total) {
             queue.pollFirst();

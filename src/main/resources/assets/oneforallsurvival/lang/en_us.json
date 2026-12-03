@@ -1374,6 +1374,8 @@
   "message.oneforallsurvival.echo.mentions_notice": "Echo: you were mentioned in %s post(s) you have not seen yet.",
   "message.oneforallsurvival.echo.removed_notice": "Echo: one of your posts was removed by the staff.",
   "message.oneforallsurvival.echo.removed_notice_many": "Echo: %s of your posts were removed by the staff.",
+  "message.oneforallsurvival.echo.suspended_notice": "Echo: your account is suspended for %s hour(s). You cannot post or like during that time.",
+  "message.oneforallsurvival.echo.suspended_notice_forever": "Echo: your account is suspended indefinitely. You can no longer post or like.",
   "command.oneforallsurvival.phone.echo.journal.empty": "No line in the Echo log",
   "command.oneforallsurvival.phone.echo.journal.header": "The last %s lines of the Echo log:",
   "command.oneforallsurvival.phone.echo.journal.line": "%s · %s · %s · author %s · by %s",

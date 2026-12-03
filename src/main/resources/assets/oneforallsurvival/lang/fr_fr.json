@@ -1374,6 +1374,8 @@
   "message.oneforallsurvival.echo.mentions_notice": "Écho : tu as été mentionné dans %s publication(s) que tu n'as pas encore vue(s).",
   "message.oneforallsurvival.echo.removed_notice": "Écho : une de tes publications a été retirée par l'équipe.",
   "message.oneforallsurvival.echo.removed_notice_many": "Écho : %s de tes publications ont été retirées par l'équipe.",
+  "message.oneforallsurvival.echo.suspended_notice": "Écho : ton compte est suspendu pour %s heure(s). Tu ne peux plus publier ni aimer pendant ce temps.",
+  "message.oneforallsurvival.echo.suspended_notice_forever": "Écho : ton compte est suspendu sans limite de durée. Tu ne peux plus publier ni aimer.",
   "command.oneforallsurvival.phone.echo.journal.empty": "Aucune ligne au journal d'Écho",
   "command.oneforallsurvival.phone.echo.journal.header": "Les %s dernières lignes du journal d'Écho :",
   "command.oneforallsurvival.phone.echo.journal.line": "%s · %s · %s · auteur %s · par %s",

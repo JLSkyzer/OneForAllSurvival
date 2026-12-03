@@ -113,6 +113,26 @@ class PhotoServingTest {
         assertTrue(serving.request(ALICE, UUID.randomUUID()));
     }
 
+    /** Lot T5 : la vignette et l'image entière d'une même photo sont deux demandes, jamais l'une pour l'autre. */
+    @Test
+    void laVignetteEtLImageDUneMemePhotoNeSeConfondentPas() {
+        PhotoServing file = new PhotoServing();
+        UUID joueur = UUID.randomUUID();
+        UUID photo = UUID.randomUUID();
+        assertTrue(file.request(joueur, photo, true));
+        assertTrue(file.request(joueur, photo));
+        assertEquals(2, file.queued(joueur));
+        file.deliver(joueur, photo, new byte[] {9, 9});
+        assertTrue(file.next(joueur).isEmpty(), "la vignette, demandée d'abord, attend sa propre lecture");
+        file.deliver(joueur, photo, true, new byte[] {1});
+        PhotoServing.Step vignette = file.next(joueur).orElseThrow();
+        assertTrue(vignette.thumb());
+        assertEquals(1, vignette.data().length);
+        PhotoServing.Step image = file.next(joueur).orElseThrow();
+        assertTrue(!image.thumb());
+        assertEquals(2, image.data().length);
+    }
+
     @Test
     void uneImageIntrouvableRepondIntrouvableEtLibereLaFile() {
         UUID photo = UUID.randomUUID();

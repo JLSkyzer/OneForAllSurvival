@@ -34,7 +34,11 @@ public final class PhotoClient {
         /** Une image que personne n'a demandée est entière (envoyée par la commande de l'équipe). */
         IMAGE_PUSHED,
         MISSING,
-        REMOVED
+        REMOVED,
+        /** Lot T5 : une vignette d'Écho est entière ({@link #thumb}). */
+        THUMB,
+        /** Lot T5 : cette vignette ne se donne pas ({@link #thumbMissing}). */
+        THUMB_MISSING
     }
 
     /** Images en cours de réception au plus (le serveur n'en sert qu'une à la fois par joueur). */
@@ -52,6 +56,10 @@ public final class PhotoClient {
     private static final Set<UUID> MISSING = new LinkedHashSet<>();
     private static final Set<UUID> REMOVED = new LinkedHashSet<>();
     private static final Set<UUID> REQUESTED = new LinkedHashSet<>();
+    /** Les vignettes d'Écho (lot T5), à part : jamais prises pour l'image entière de la même photo. */
+    private static final PhotoCache THUMBS = new PhotoCache();
+    private static final Map<UUID, PhotoDownload> THUMB_DOWNLOADS = new HashMap<>();
+    private static final Set<UUID> THUMBS_MISSING = new LinkedHashSet<>();
     @Nullable
     private static UUID lastReady;
     /** Faux tant que le serveur n'a pas envoyé la galerie de cette session (la liste vide n'est pas « chargée »). */
@@ -61,6 +69,9 @@ public final class PhotoClient {
 
     /** Un état reçu du serveur, sur le fil principal du client. */
     public static Event accept(PhoneMediaStatePacket media) {
+        if (media.thumb()) {
+            return thumbState(media);
+        }
         switch (media.kind()) {
             case OUTCOME -> {
                 lastOutcome = media;
@@ -78,6 +89,8 @@ public final class PhotoClient {
                 CACHE.forget(media.photo());
                 DOWNLOADS.remove(media.photo());
                 REQUESTED.remove(media.photo());
+                THUMBS.forget(media.photo());
+                THUMB_DOWNLOADS.remove(media.photo());
                 gallery = gallery.stream().filter(ref -> !ref.id().equals(media.photo())).toList();
                 remember(REMOVED, media.photo());
                 return Event.REMOVED;
@@ -121,6 +134,48 @@ public final class PhotoClient {
             return Event.NONE;
         }
         return Event.PART;
+    }
+
+    private static Event thumbState(PhoneMediaStatePacket media) {
+        UUID photo = media.photo();
+        if (media.kind() == PhoneMediaStatePacket.Kind.MISSING) {
+            THUMB_DOWNLOADS.remove(photo);
+            remember(THUMBS_MISSING, photo);
+            return Event.THUMB_MISSING;
+        }
+        PhotoDownload download = THUMB_DOWNLOADS.get(photo);
+        if (download == null) {
+            if (media.index() != 0 || THUMB_DOWNLOADS.size() >= MAX_DOWNLOADS) {
+                return Event.NONE;
+            }
+            download = new PhotoDownload();
+            THUMB_DOWNLOADS.put(photo, download);
+        }
+        PhotoDownload.Result result = download.accept(media.index(), media.total(), media.data());
+        if (result == PhotoDownload.Result.DONE) {
+            THUMB_DOWNLOADS.remove(photo);
+            byte[] image = download.image();
+            if (!REMOVED.contains(photo) && image != null && THUMBS.put(photo, image)) {
+                THUMBS_MISSING.remove(photo);
+                return Event.THUMB;
+            }
+            return Event.NONE;
+        } else if (result == PhotoDownload.Result.BAD) {
+            THUMB_DOWNLOADS.remove(photo);
+            return Event.NONE;
+        }
+        return Event.PART;
+    }
+
+    /** La vignette reçue de cette photo, ou nul. */
+    @Nullable
+    public static byte[] thumb(UUID photo) {
+        return THUMBS.get(photo);
+    }
+
+    /** Le serveur a-t-il dit cette vignette introuvable ? */
+    public static boolean thumbMissing(UUID photo) {
+        return THUMBS_MISSING.contains(photo);
     }
 
     private static void remember(Set<UUID> set, UUID photo) {
@@ -174,6 +229,8 @@ public final class PhotoClient {
         gallery = List.of();
         galleryLoaded = false;
         REQUESTED.clear();
+        // Une vignette introuvable l'était peut-être faute de réseau : la nouvelle session la redemandera.
+        THUMBS_MISSING.clear();
     }
 
     /** L'image reçue de cette photo, ou nul. */
@@ -212,6 +269,9 @@ public final class PhotoClient {
         MISSING.clear();
         REMOVED.clear();
         REQUESTED.clear();
+        THUMBS.clear();
+        THUMB_DOWNLOADS.clear();
+        THUMBS_MISSING.clear();
         lastReady = null;
     }
 }

@@ -5,6 +5,7 @@ import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.MoneySink;
 import dev.oneforallsurvival.economy.PlayerCoins;
 import dev.oneforallsurvival.phone.PhoneConfig;
+import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.social.ModerationLog;
 import dev.oneforallsurvival.phone.social.SocialGate;
 import dev.oneforallsurvival.phone.social.SocialThrottle;
@@ -21,6 +22,9 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * L'App Store côté serveur (lot T5, tâche 6) : le catalogue que l'équipe a publié, l'achat en pièces de l'inventaire,
  * l'installation sur le téléphone de la session. La page n'en fait rien d'autre que demander.
+ *
+ * <p>Un téléchargement (achat comme réinstallation) retire {@code antennaDownloadFe} à l'antenne qui le relaie, une
+ * fois, après tout refus possible.
  *
  * <p>Le serveur fait foi. {@link #buy} vérifie dans cet ordre, sans rien écrire ni prélever avant la dernière :
  * session, téléphone en main, déverrouillé, batterie, réseau ({@link SocialGate}) ; appli connue et publiée
@@ -120,6 +124,7 @@ public final class StoreService {
         }
         if (owned) {
             apps.install(phone, app, false);
+            PhoneNetwork.uplinkSent(server, gate.route(), PhoneConfig.antennaDownloadFe());
             return Buy.INSTALLED;
         }
         if (!PlayerCoins.canTake(player, price)) {
@@ -130,6 +135,8 @@ public final class StoreService {
         }
         EconomyLedger.get(server).destroyed(MoneySink.APP_STORE, price, player.getUUID(), "achat d'une appli");
         apps.install(phone, app, true);
+        // Le téléchargement est relayé par l'antenne, payé une fois, après tout refus possible.
+        PhoneNetwork.uplinkSent(server, gate.route(), PhoneConfig.antennaDownloadFe());
         ModerationLog.get(server).add(new ModerationLog.Line(EconomyClock.now(), ModerationLog.Family.STORE,
                 ModerationLog.Kind.PURCHASED, targetOf(app), player.getUUID(), player.getGameProfile().getName(), null));
         return Buy.INSTALLED;

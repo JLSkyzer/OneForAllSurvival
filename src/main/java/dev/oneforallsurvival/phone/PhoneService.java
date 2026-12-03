@@ -8,6 +8,7 @@ import dev.oneforallsurvival.phone.PhoneStatePacket.CloseReason;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Kind;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Lock;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Result;
+import dev.oneforallsurvival.phone.echo.EchoService;
 import dev.oneforallsurvival.phone.net.NetworkStatus;
 import dev.oneforallsurvival.phone.net.OperatorPanels;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
@@ -17,6 +18,8 @@ import dev.oneforallsurvival.phone.net.PhoneSims;
 import dev.oneforallsurvival.phone.net.RelayPlanner;
 import dev.oneforallsurvival.phone.net.SignalMath;
 import dev.oneforallsurvival.phone.net.SimNumbers;
+import dev.oneforallsurvival.phone.shadow.ShadowUpdates;
+import dev.oneforallsurvival.phone.store.PhoneApps;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -719,7 +722,25 @@ public final class PhoneService {
         return new PhoneStatePacket(session.id(), kind, session.lock(), battery, now, offset, record.wallpaper(),
                 unlocked && record.airplane(), unlocked && viewer.getUUID().equals(record.owner()),
                 unlocked ? record.ownerName() : "", attemptsLeft, lockoutSeconds, last, reason, net,
-                unlocked && viewer.getUUID().equals(record.owner()) && record.faceId());
+                unlocked && viewer.getUUID().equals(record.owner()) && record.faceId(),
+                unlocked && same ? homeView(viewer, session.phoneId()) : PhoneHomeView.NONE);
+    }
+
+    /** Les applis installées sur ce téléphone et les pastilles d'Écho (compte du joueur) et d'Ombre (téléphone). */
+    private static PhoneHomeView homeView(ServerPlayer viewer, UUID phoneId) {
+        return new PhoneHomeView(List.copyOf(PhoneApps.get(viewer.server).installed(phoneId)),
+                EchoService.unreadMentions(viewer.getUUID(), viewer.server), ShadowUpdates.unread(phoneId));
+    }
+
+    /**
+     * Renvoie la vue à jour à l'écran ouvert de ce joueur, s'il en a un : ce que l'accueil montre a changé (une appli
+     * installée ou retirée, lot T5).
+     */
+    public static void refresh(ServerPlayer player) {
+        PhoneSession session = SESSIONS.get(player.getUUID());
+        if (session != null) {
+            send(player, view(player, session, Kind.UPDATE, Result.NONE, CloseReason.NONE));
+        }
     }
 
     // ---------------------------------------------------------------------------------------------

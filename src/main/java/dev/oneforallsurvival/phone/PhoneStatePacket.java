@@ -27,10 +27,12 @@ import net.minecraftforge.network.NetworkEvent;
  * @param last l'issue du dernier geste, {@link Result#NONE} à l'ouverture ou pour un geste sans message
  * @param net ce que le téléphone montre du réseau (lot T2) ; nul se lit {@link PhoneNetView#NONE}
  * @param faceId Face ID est actif (retours d'essai du 27/11) : vue déverrouillée du propriétaire seulement, faux sinon
+ * @param home les applis installées et les pastilles (lot T5) : vue déverrouillée seulement, {@link PhoneHomeView#NONE}
+ *     sinon
  */
 public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, long serverMillis,
         int zoneOffsetSeconds, String wallpaper, boolean airplane, boolean owner, String ownerName, int attemptsLeft,
-        int lockoutSeconds, Result last, CloseReason reason, PhoneNetView net, boolean faceId) {
+        int lockoutSeconds, Result last, CloseReason reason, PhoneNetView net, boolean faceId, PhoneHomeView home) {
 
     /** Borne des textes sur le réseau (un nom de joueur fait 16 caractères au plus, un fond bien moins). */
     public static final int MAX_TEXT = 32;
@@ -60,6 +62,16 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
         wallpaper = wallpaper == null ? "" : wallpaper;
         ownerName = ownerName == null ? "" : ownerName;
         net = net == null ? PhoneNetView.NONE : net;
+        // Un écran qui n'est pas déverrouillé n'apprend rien des applis ni des pastilles.
+        home = home == null || lock != Lock.UNLOCKED ? PhoneHomeView.NONE : home;
+    }
+
+    /** Sans accueil ({@link PhoneHomeView#NONE}) : la forme d'avant le lot T5, gardée pour les essais. */
+    public PhoneStatePacket(int session, Kind kind, Lock lock, int battery, long serverMillis, int zoneOffsetSeconds,
+            String wallpaper, boolean airplane, boolean owner, String ownerName, int attemptsLeft, int lockoutSeconds,
+            Result last, CloseReason reason, PhoneNetView net, boolean faceId) {
+        this(session, kind, lock, battery, serverMillis, zoneOffsetSeconds, wallpaper, airplane, owner, ownerName,
+                attemptsLeft, lockoutSeconds, last, reason, net, faceId, PhoneHomeView.NONE);
     }
 
     /** Sans Face ID (faux) : la forme d'avant les retours d'essai du 27/11, gardée pour les essais. */
@@ -73,7 +85,7 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
     /** Le même état, avec l'issue {@code result}. */
     public PhoneStatePacket withLast(Result result) {
         return new PhoneStatePacket(session, kind, lock, battery, serverMillis, zoneOffsetSeconds, wallpaper, airplane,
-                owner, ownerName, attemptsLeft, lockoutSeconds, result, reason, net, faceId);
+                owner, ownerName, attemptsLeft, lockoutSeconds, result, reason, net, faceId, home);
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -97,6 +109,7 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
         buf.writeByte(last.ordinal());
         buf.writeByte(reason.ordinal());
         net.encode(buf);
+        home.encode(buf);
     }
 
     public static PhoneStatePacket decode(FriendlyByteBuf buf) {
@@ -116,7 +129,8 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
         Result last = pick(Result.values(), buf.readUnsignedByte(), "last");
         CloseReason reason = pick(CloseReason.values(), buf.readUnsignedByte(), "reason");
         return new PhoneStatePacket(session, kind, lock, battery, serverMillis, zoneOffsetSeconds, wallpaper, airplane,
-                owner, ownerName, attemptsLeft, lockoutSeconds, last, reason, PhoneNetView.decode(buf), faceId);
+                owner, ownerName, attemptsLeft, lockoutSeconds, last, reason, PhoneNetView.decode(buf), faceId,
+                PhoneHomeView.decode(buf));
     }
 
     static <E> E pick(E[] values, int ordinal, String what) {

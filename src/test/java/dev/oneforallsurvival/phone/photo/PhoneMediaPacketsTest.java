@@ -78,6 +78,35 @@ class PhoneMediaPacketsTest {
         assertEquals(Part.CANCEL, allerRetour(PhoneMediaUploadPacket.cancel(12, 3)).part());
     }
 
+    /** Lot T5 : le drapeau de vignette ne vaut qu'au geste FETCH et à sa réponse, et fait l'aller-retour. */
+    @Test
+    void laVignetteFaitLAllerRetourEtNeVautQueLaOuElleASonSens() {
+        UUID photo = UUID.randomUUID();
+        PhoneMediaUploadPacket geste = allerRetour(PhoneMediaUploadPacket.fetchThumb(3, photo));
+        assertTrue(geste.thumb());
+        assertEquals(photo, geste.photo().orElseThrow());
+        assertTrue(!allerRetour(PhoneMediaUploadPacket.fetch(3, photo)).thumb());
+        assertTrue(!new PhoneMediaUploadPacket(3, Part.DELETE, 0, 0, 0, 0, false, geste.data(), true).thumb());
+        FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            for (PhoneMediaStatePacket etat : new PhoneMediaStatePacket[] {
+                    PhoneMediaStatePacket.thumbPart(photo, 0, 2, new byte[] {1, 2}),
+                    PhoneMediaStatePacket.thumbMissing(photo), PhoneMediaStatePacket.missing(photo),
+                    PhoneMediaStatePacket.part(photo, 0, 1, new byte[] {3})}) {
+                buf.clear();
+                etat.encode(buf);
+                PhoneMediaStatePacket relu = PhoneMediaStatePacket.decode(buf);
+                assertEquals(0, buf.readableBytes());
+                assertEquals(etat.kind(), relu.kind());
+                assertEquals(etat.thumb(), relu.thumb());
+                assertEquals(etat.photo(), relu.photo());
+                assertArrayEquals(etat.data(), relu.data());
+            }
+        } finally {
+            buf.release();
+        }
+    }
+
     @Test
     void leMorceauLePlusGrosTientSousLaLimiteDuCanal() {
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());

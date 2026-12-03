@@ -52,6 +52,15 @@ public final class PhoneClient {
         /** Lot T4, tâche 6 : un état des photos (galerie, image reçue, introuvable, retirée) déjà pris par {@code PhotoClient}. */
         default void showMedia(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket media,
                 dev.oneforallsurvival.phone.photo.client.PhotoClient.Event event) {}
+
+        /** Lot T5 : un état d'Écho (page, issue, publication disparue, pastille) ; la page le prendra (tâche 10). */
+        default void showEcho(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket echo) {}
+
+        /** Lot T5 : un état d'Ombre (accueil, canal, issue, pastille) ; la page le prendra (tâche 11). */
+        default void showShadow(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket shadow) {}
+
+        /** Lot T5 : un état de l'App Store et de ses applis ; la page le prendra (tâche 12). */
+        default void showStore(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket store) {}
     }
 
     @Nullable private static PhoneStatePacket last;
@@ -143,6 +152,30 @@ public final class PhoneClient {
             if (photo != null) {
                 mc.setScreen(new dev.oneforallsurvival.phone.photo.client.PhotoViewerScreen(photo));
             }
+        }
+    }
+
+    /** Un état d'Écho (lot T5) : à l'écran du téléphone ouvert seulement, rien n'en est gardé écran fermé. */
+    public static void acceptEcho(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket echo) {
+        Shown shown = shown(Minecraft.getInstance().screen);
+        if (shown != null) {
+            shown.showEcho(echo);
+        }
+    }
+
+    /** Un état d'Ombre (lot T5) : à l'écran du téléphone ouvert seulement, sans son ni message à l'écran. */
+    public static void acceptShadow(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket shadow) {
+        Shown shown = shown(Minecraft.getInstance().screen);
+        if (shown != null) {
+            shown.showShadow(shadow);
+        }
+    }
+
+    /** Un état de l'App Store et de ses applis (lot T5) : à l'écran du téléphone ouvert seulement. */
+    public static void acceptStore(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket store) {
+        Shown shown = shown(Minecraft.getInstance().screen);
+        if (shown != null) {
+            shown.showStore(store);
         }
     }
 

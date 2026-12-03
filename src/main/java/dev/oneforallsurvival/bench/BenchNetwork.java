@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 15 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 16 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,6 +48,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
+     * l'état du téléphone, vignette au chemin de lecture des photos) ;
      * « 15 » depuis les photos (lot T4, tâche 3 : envoi par morceaux et état des photos, une seule montée pour tout le lot,
      * FaceTime compris : tâche 8, paquet 38 et caméras de l'état d'appel) ;
      * « 14 » depuis l'application Messages (lot T3, tâche 10 : gestes et état de la messagerie) ;
@@ -56,7 +58,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "15";
+    private static final String PROTOCOL = "16";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -122,6 +124,13 @@ public final class BenchNetwork {
     public static final int ID_PHONE_MEDIA_STATE = 37;
     /** FaceTime (lot T4, tâche 8) : profil puis pose de tête de l'autre bout, serveur vers client. */
     public static final int ID_PHONE_FACETIME = 38;
+    /** Écho, Ombre, App Store et applis (lot T5, tâche 8) : geste puis état, par application. */
+    public static final int ID_PHONE_ECHO_ACTION = 39;
+    public static final int ID_PHONE_ECHO_STATE = 40;
+    public static final int ID_PHONE_SHADOW_ACTION = 41;
+    public static final int ID_PHONE_SHADOW_STATE = 42;
+    public static final int ID_PHONE_STORE_ACTION = 43;
+    public static final int ID_PHONE_STORE_STATE = 44;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -281,6 +290,36 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket.class,
+                        ID_PHONE_ECHO_ACTION, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket.class,
+                        ID_PHONE_ECHO_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.shadow.PhoneShadowActionPacket.class,
+                        ID_PHONE_SHADOW_ACTION, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.shadow.PhoneShadowActionPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.shadow.PhoneShadowActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.shadow.PhoneShadowActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.class,
+                        ID_PHONE_SHADOW_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket.class,
+                        ID_PHONE_STORE_ACTION, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket.class,
+                        ID_PHONE_STORE_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

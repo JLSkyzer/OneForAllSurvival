@@ -88,6 +88,22 @@ class PhoneStatePacketTest {
         assertEquals(seize, allerRetour(seize));
     }
 
+    /** Lot T5 : l'accueil (applis installées, pastilles) fait l'aller-retour, et n'existe pas hors écran déverrouillé. */
+    @Test
+    void lAccueilNExisteQuEcranDeverrouille() {
+        PhoneHomeView accueil = new PhoneHomeView(List.of(dev.oneforallsurvival.phone.store.StoreApp.NOTES,
+                dev.oneforallsurvival.phone.store.StoreApp.ADS, dev.oneforallsurvival.phone.store.StoreApp.NOTES), 3, true);
+        assertEquals(2, accueil.apps().size());
+        for (PhoneStatePacket.Lock lock : PhoneStatePacket.Lock.values()) {
+            PhoneStatePacket p = new PhoneStatePacket(1, PhoneStatePacket.Kind.UPDATE, lock, 50, 0L, 0, "aube", false,
+                    false, "", 5, 0, PhoneStatePacket.Result.NONE, PhoneStatePacket.CloseReason.NONE,
+                    PhoneNetView.NONE, false, accueil);
+            assertEquals(lock == PhoneStatePacket.Lock.UNLOCKED ? accueil : PhoneHomeView.NONE, p.home(), lock.name());
+            assertEquals(p, allerRetour(p));
+            assertEquals(p.home(), p.withLast(PhoneStatePacket.Result.NONE).home());
+        }
+    }
+
     /** Une vue réseau pleine : 41 cartes (chaque case, chaque état), 16 opérateurs, textes à la borne de 32. */
     private static PhoneNetView pleine() {
         List<PhoneSims.SimChoice> cartes = new ArrayList<>();
