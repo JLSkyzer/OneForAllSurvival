@@ -1,6 +1,6 @@
 # Cahier des charges : le métier de médecin sur Lost Island
 
-Date : 2026-11-08. Statut : en attente de validation par Killian.
+Date : 2026-11-08, révisé le 2026-12-03 (blessé, à terre par les joueurs, bandage de fortune). Statut : en attente de validation par Killian.
 
 Ce document complète le [cahier des charges de l'électricité](archive/2026-11-06-features-lost-island-design.md)
 et celui de [l'agriculteur](2026-11-08-metier-agriculteur-design.md). Il reprend leur socle : rôles,
@@ -16,19 +16,21 @@ un métier :
 - les 44 pilules d'Hospitals sont des aliments sans effet médical ;
 - la plupart des blocs d'Hospitals (radiographie, bloc opératoire, centrifugeuse) sont décoratifs ou
   presque ;
-- la mort arrive d'un coup, sans place pour un secours.
+- la mort arrive d'un coup, sans place pour un secours, et un mob ou une chute suffit à tout recommencer.
 
 Ce mod relie ces trois mods et en fait un métier.
 
-**Critère de réussite : quand un joueur tombe, la ville appelle le médecin ; les citoyens savent faire
-les premiers gestes, mais seul le médecin sait soigner vraiment.**
+**Critère de réussite : un joueur blessé par le monde (mob, chute, feu…) ne meurt pas : il boite jusqu'au
+médecin, et les citoyens savent faire les premiers gestes ; un joueur mis à terre par un autre joueur
+est secouru, ou se relève seul au bout de 5 minutes. Seul le médecin soigne vraiment.**
 
 ## 2. Objectifs et limites
 
 ### Objectifs
 - Séparer les **premiers secours**, ouverts à tous en cas d'urgence, des **soins**, réservés au médecin.
 - Donner un usage aux objets et aux blocs d'Hospitals plutôt que d'en ajouter de nouveaux.
-- Remplacer la mort brutale par un moment de secours, avec un garde-fou.
+- Remplacer la mort brutale par un moment de secours, avec un garde-fou : **blessé** (jamais de mort par le
+  monde) et **à terre** (mis à terre par un joueur).
 - Faire dépendre l'hôpital de l'ingénieur (courant, défibrillateur) et du dessalinisateur (eau potable).
 
 ### Hors périmètre
@@ -41,8 +43,10 @@ les premiers gestes, mais seul le médecin sait soigner vraiment.**
 
 ### Ce qui serait un échec, même si tout fonctionne
 - Un joueur bloqué à terre sans médecin connecté, sans aucune issue.
+- Un joueur blessé qui ne peut plus rien faire (au lieu de jouer en boitant) ou qui reste coincé au plancher
+  sans médecin et sans aucun moyen de remonter un peu.
 - Un citoyen qui regarde quelqu'un saigner sans rien pouvoir faire.
-- Une blessure ou une infection qui tue directement, sans passer par l'état à terre.
+- Une blessure, une infection ou un dégât du monde (mob, chute, feu, lave…) qui tue directement.
 - Des soins si longs ou si compliqués que les joueurs évitent l'hôpital.
 
 ### Règle de conception
@@ -220,7 +224,7 @@ départ, à équilibrer.
   membre tant qu'un médecin n'a pas soigné.
 - **Hémorragie interne** au torse : aucun premier secours ne l'arrête, ils la ralentissent seulement. Elle
   exige une opération (feature 41).
-- Un saignement ne tue jamais directement : il mène à l'état à terre.
+- Un saignement ne tue jamais et ne met pas à terre : il s'arrête au plancher des blessés (feature 38).
 
 **37. Fractures.**
 - Une chute au-dessus d'un seuil, ou un coup très violent sur un membre, provoque une **fracture** de la
@@ -234,9 +238,31 @@ départ, à équilibrer.
 - Certaines fractures sont **cachées** : le joueur ressent le malus, mais seule la radiographie (feature
   42) permet de les plâtrer.
 
-**38. À terre au lieu de mort.**
-- Quand la tête ou le torse tomberait à zéro, le joueur **tombe à terre** au lieu de mourir. Les dégâts
-  mortels sont annulés et la partie critique reste au minimum.
+**38. Blessé au lieu de mort, à terre au lieu de tué.**
+Refonte demandée par Killian le 2026-12-03 : **le monde ne tue plus et ne met plus à terre**. Seul un
+autre joueur le peut.
+
+*A. Blessé : les dégâts du monde (mobs, chute, feu, lave, explosion, foudre, cactus, poison, noyade…).*
+- Un dégât qui ferait tomber la tête ou le torse à zéro est **annulé pour son excédent** : la partie
+  s'arrête à un **plancher** de **1 à 2 cœurs** (valeur de départ : 2 cœurs, réglable). Le joueur ne meurt
+  pas et ne tombe pas à terre.
+- Tant qu'une partie critique est au plancher, le joueur est **blessé** : **lenteur**, fatigue au travail
+  (minage plus lent), **pas de sprint**, quelques particules de souffle court. Les effets sont **légers**,
+  pour qu'il puisse encore jouer, marcher jusqu'à l'hôpital, rentrer chez lui : il n'est pas puni, il est
+  **blessé et doit voir un médecin**. Ils partent dès qu'il remonte au-dessus du plancher.
+- Les saignements, infections et fractures (36, 37, 43) **ne descendent jamais sous le plancher** : au
+  plancher, ils ne font plus de dégât, mais gardent leurs autres effets (malus, particules de sang) jusqu'au
+  soin.
+- Il remonte par les premiers secours (le **bandage de fortune** du 38 bis, les pansements) jusqu'à une
+  fraction réglable de sa vie, puis par le médecin et le lit d'hôpital. La régénération naturelle reste
+  coupée par First Aid.
+- Les médecins ne reçoivent pas d'alerte pour un blessé : il vient, ou appelle par le téléphone du mod.
+- Restent **immédiats** : le vide, `/kill`, et les types de dégâts listés en config.
+
+*B. À terre : les dégâts d'un autre joueur.*
+- Quand la tête ou le torse tomberait à zéro **sous les coups d'un joueur** (arme, projectile tiré par un
+  joueur, explosion ou piège posé par un joueur), le joueur **tombe à terre** au lieu de mourir. Le dégât
+  mortel est annulé et la partie critique reste au minimum.
 - **À terre**, il rampe lentement, ne peut ni utiliser d'objet ni attaquer, peut parler. Un écran montre
   le temps restant.
 - **Notification** : chaque médecin connecté reçoit un message avec le nom du blessé et la distance.
@@ -247,8 +273,9 @@ départ, à équilibrer.
     grave ne continue ;
   - le défibrillateur (feature 39) relève presque instantanément ;
   - les premiers secours d'un citoyen ne relèvent pas, mais peuvent arrêter un saignement léger.
-- **Garde-fou**, demandé par Killian : au bout de **5 minutes** (réglable), le joueur se relève seul,
-  **avec très peu de vie** sur chaque partie et l'effet de convalescence (feature 45).
+- **Garde-fou, confirmé par Killian le 2026-12-03** : au bout de **5 minutes** (réglable), le joueur se
+  **relève seul**, au plancher des blessés (donc encore **blessé**) et avec l'effet de convalescence
+  (feature 45).
 - Se déconnecter à terre ne sert à rien : on revient à terre, avec le temps restant.
 - Les mobs perdent leur cible quand un joueur tombe à terre, et **ne lui font plus de dégâts** tant qu'il
   y est.
@@ -257,10 +284,25 @@ départ, à équilibrer.
   meurt pas et ne réapparaît pas** : il reste à terre, jusqu'à ce qu'un médecin le relève ou que le
   garde-fou des 5 minutes le relève. Achever ne rallonge pas le temps à terre (choix de l'auteur), pour
   qu'on ne puisse pas garder quelqu'un au sol sans fin.
-- **Protection après le relevage** (demande de Killian) : un joueur relevé ne prend **aucun dégât des
-  mobs** pendant **5 minutes**, ou jusqu'à ce qu'il ait retrouvé **toute sa vie**, au premier des deux
-  termes. Les dégâts des joueurs, eux, comptent.
-- Certaines morts restent immédiates : vide, `/kill`, et les types de dégâts listés en config.
+- La **protection de 5 minutes contre les mobs après un relevage** (décision du 2026-11-11) est
+  **supprimée** : les mobs ne peuvent plus ni tuer ni mettre à terre, elle n'a plus d'objet.
+
+**38 bis. Bandage de fortune.**
+Demandé par Killian le 2026-12-03 : un petit objet du mod, **libre à tous**, pour les tout premiers soins.
+- **Fabrication** sur la table de craft ordinaire, par tout le monde, avec des matériaux que des
+  survivants trouvent (départ : laine ou tissu, ficelle, un peu de miel ou de papier). Il est ajouté à
+  `tableAllowedItems` et ne passe pas par la paillasse.
+- **Usage** : sur soi ou sur un autre joueur (accroupi + clic droit), par l'écran de choix de la partie de
+  First Aid (`ItemHealing` de l'API, à confirmer au lot). Utilisation de quelques secondes, interrompue si
+  l'on bouge ou si l'on est frappé.
+- **Effet** : rend un peu de vie à la partie choisie (départ : 1 cœur), arrête un **saignement léger**,
+  fait sortir du plancher, et ne soigne **jamais au-delà d'un plafond** réglable (départ : 50 % de la
+  partie). Il ne soigne ni fracture, ni infection, ni saignement grave, et ne relève pas un joueur à
+  terre.
+- **Place dans l'échelle** : bandage de fortune (tous, faible, plafond bas) < pansements et trousse de
+  premiers secours (tous, fabriqués par le médecin, plafond plus haut) < soins médicaux (médecin seul).
+  Le médecin garde donc tout ce qui soigne vraiment ; le bandage évite seulement qu'un blessé reste coincé
+  au plancher faute de médecin connecté.
 
 **39. Défibrillateur.**
 - Objet à batterie FE, rechargeable comme le poste à souder du lot 2. Il se fabrique à l'**établi
@@ -309,10 +351,11 @@ départ, à équilibrer.
 - **Trois stades** :
   - **locale** : la partie ne guérit plus ;
   - **fièvre** : faiblesse et faim plus rapide ;
-  - **grave** : perte de vie lente au torse, qui peut mener à terre.
+  - **grave** : perte de vie lente au torse, jusqu'au plancher des blessés.
 - **Traitement** : une série de doses d'antibiotiques (feature 34), plusieurs en quelques heures de jeu,
   et une opération pour le stade grave.
-- Une infection ne tue jamais directement et ne progresse que tant que le joueur est connecté.
+- Une infection ne tue jamais, ne met pas à terre et ne descend pas sous le plancher des blessés ; elle ne
+  progresse que tant que le joueur est connecté.
 
 **44. Repos à l'hôpital.**
 - La régénération naturelle étant coupée par First Aid, le **lit d'hôpital** d'Hospitals fait guérir
@@ -381,7 +424,7 @@ par Killian.
 | Lot | Contenu | Ce qu'il prouve |
 |---|---|---|
 | M1 | Rôles généralisés, deux niveaux de soin, paillasse, nettoyage du pack ; 33, 35, 49 | Le médecin a ses gestes réservés, les citoyens leurs premiers secours, et chaque soin laisse une trace |
-| M2 | 38, 39, 40, 45 | La mort devient un secours, avec son garde-fou |
+| M2 | 38 (blessé et à terre), 38 bis, 39, 40, 45 | Le monde ne tue plus, un joueur à terre est secouru, tous ont un premier geste |
 | M3 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi |
 | M4 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur |
 | M5 | 44, 48 | L'hôpital soigne et produit dans la durée |
@@ -405,7 +448,10 @@ Le lot M1 doit commencer par vérifier les trois points de la section 3, car tou
 - **Lancement réel obligatoire à chaque lot.**
 - **GameTests** pour les règles :
   - un citoyen ne peut pas piquer un autre joueur, mais peut lui mettre un pansement ;
-  - un coup mortel met à terre ;
+  - un coup mortel de mob, de chute ou de feu laisse la partie au plancher, sans mort ni état à terre ;
+  - un coup mortel d'un joueur met à terre ;
+  - le blessé a ses effets légers, qui partent au-dessus du plancher ;
+  - le bandage de fortune soigne une partie jusqu'à son plafond, pas au-delà ;
   - le garde-fou relève au bout du délai ;
   - le vide tue quand même ;
   - un saignement léger s'arrête au pansement ;
@@ -413,7 +459,9 @@ Le lot M1 doit commencer par vérifier les trois points de la section 3, car tou
   - une infection ne tue pas ;
   - un instrument sale augmente le risque ;
   - une coupure du coffret suspend une opération.
-- **Scénario d'acceptation de l'état à terre**, avec deux clients : un joueur tombe, le médecin reçoit la
+- **Scénario d'acceptation du blessé**, un client : tomber de haut ou se faire attaquer par un mob jusqu'au
+  plancher, constater les effets légers, se soigner au bandage de fortune, puis chez le médecin.
+- **Scénario d'acceptation de l'état à terre**, avec deux clients : un joueur est mis à terre par l'autre, le médecin reçoit la
   notification et voit le repère, que le citoyen ne voit pas ; le médecin relève au défibrillateur. Un
   second essai sans médecin : le joueur se relève seul après 5 minutes.
 - **Scénario d'acceptation de l'hôpital** : une chute avec fracture cachée, la radiographie, le plâtre, le
@@ -437,6 +485,13 @@ Le lot M1 doit commencer par vérifier les trois points de la section 3, car tou
 - Le **charbon actif** du médecin dégrise et coupe une descente
   ([cahier des substances](2026-11-11-substances-design.md), feature 138).
 
+### Décisions de Killian (2026-12-03)
+- **Le monde ne tue plus et ne met plus à terre** : mobs et dégâts naturels (chute, feu…) laissent le joueur
+  à **1-2 cœurs**, **blessé** (lenteur et gêne légères, pour qu'il puisse jouer) : il doit voir un médecin.
+- À terre : seulement par un autre joueur (déduit de cette décision ; voir les questions), avec le
+  **relèvement seul au bout de 5 minutes**.
+- Un **petit objet du mod, libre à tous**, pour les premiers soins (38 bis).
+
 ### Choix faits par l'auteur du document
 
 Ces choix n'ont pas été validés par Killian et peuvent être contestés :
@@ -458,4 +513,18 @@ Ces choix n'ont pas été validés par Killian et peuvent être contestés :
 
 ## 10. Questions ouvertes
 
-Aucune pour l'instant.
+À confirmer par Killian ; la valeur recommandée s'applique en attendant.
+1. **À terre par les joueurs seulement ?** Recommandé : oui (le monde blesse, un joueur met à terre).
+   Sinon, plus aucun cas ne met à terre et les features 38 B, 39, le repère des médecins et l'achèvement
+   sont à retirer.
+2. **Plancher** : 2 cœurs ou 1 cœur ? Recommandé : 2 cœurs, réglable.
+3. **Noyade et asphyxie** dans les dégâts qui ne tuent pas : recommandé oui (un blessé sous l'eau ne meurt pas
+   mais reste lent), le vide et `/kill` restent mortels.
+4. **Bandage de fortune** : plafond de 50 % de la partie et 1 cœur par bandage, fabriqué par tous.
+   Recommandé ; à ajuster si le médecin y perd trop de clients.
+5. **Effets du blessé** : lenteur, minage plus lent, pas de sprint. Recommandé ; dis-moi si c'est trop ou
+   pas assez.
+
+**À vérifier au lot M2** : que First Aid laisse annuler un dégât mortel et fixer le plancher par partie
+(`FirstAidLivingDamageEvent`, déjà à vérifier en section 3) ; la distinction mob/joueur sur les dégâts
+indirects (projectile, explosion, feu posé par un joueur) ; que `ItemHealing` accepte un objet du mod.
