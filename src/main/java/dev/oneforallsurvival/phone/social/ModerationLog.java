@@ -38,7 +38,11 @@ public final class ModerationLog extends SavedData {
     public enum Kind {
         POSTED, OFFICIAL_POSTED, DELETED, REMOVED, SUSPENDED, LIFTED,
         BANNED, UNBANNED, CHANNEL_CLOSED, PSEUDO_RELEASED,
-        PUBLISHED, PRICE_SET, WITHDRAWN, PURCHASED
+        PUBLISHED, PRICE_SET, WITHDRAWN, PURCHASED,
+        /** L'équipe a levé l'anonymat d'un pseudo d'Ombre (qui a regardé quoi). */
+        UNMASKED,
+        /** L'équipe a lu les messages d'un canal d'Ombre avec leurs auteurs réels. */
+        CHANNEL_READ
     }
 
     /**

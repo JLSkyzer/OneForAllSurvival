@@ -205,4 +205,64 @@ class ShadowBookTest {
             assertFalse(s.contains("Nom de"), s);
         }
     }
+
+    // ---------------------------------------------------------------------------------------------
+    // Tâche 5 : retrait par l'équipe, bannissements
+    // ---------------------------------------------------------------------------------------------
+
+    @Test
+    void unRetraitEnleveLeMessageEtLeCanalSeVideAvecSesMembres() {
+        ShadowBook b = new ShadowBook();
+        b.join(CANAL, "Quai-Nord", TEL_A);
+        b.addMessage(CANAL, msg(1, TEL_A, 5_000), 100);
+        b.addMessage(CANAL, msg(2, TEL_A, 6_000), 100);
+        var gone = b.removeMessage(msg(1, TEL_A, 0).id()).orElseThrow();
+        assertEquals(CANAL, gone.getKey());
+        assertEquals("texte 1", gone.getValue().text());
+        assertEquals(List.of(2), ordre(b.latest(CANAL, null, 10, m -> true)));
+        assertTrue(b.removeMessage(msg(1, TEL_A, 0).id()).isEmpty(), "deuxième retrait : rien");
+        b.removeMessage(msg(2, TEL_A, 0).id());
+        assertTrue(b.isMember(CANAL, TEL_A), "le téléphone reste membre : le canal reste");
+        b.leave(CANAL, TEL_A);
+        assertFalse(b.channelExists(CANAL));
+    }
+
+    @Test
+    void unBanVisantLeJoueurOuLeTelephoneTientJusqueSaFinEtToujoursNeFinitPas() {
+        ShadowBook b = new ShadowBook();
+        long now = 1_000 * H;
+        b.ban(new ShadowBook.Ban(JOUEUR_A, TEL_A, now + 2 * H));
+        assertTrue(b.banned(JOUEUR_A, TEL_B, now), "le joueur, sur un autre téléphone");
+        assertTrue(b.banned(new UUID(5, 5), TEL_A, now), "le téléphone, avec un autre joueur");
+        assertFalse(b.banned(new UUID(5, 5), TEL_B, now), "ni l'un ni l'autre");
+        assertTrue(b.banned(JOUEUR_A, TEL_A, now + 2 * H - 1));
+        assertFalse(b.banned(JOUEUR_A, TEL_A, now + 2 * H), "à l'heure dite");
+        b.ban(new ShadowBook.Ban(JOUEUR_A, TEL_A, Long.MAX_VALUE));
+        assertEquals(1, b.banCount(), "un seul ban par joueur : le dernier remplace");
+        assertTrue(b.banned(JOUEUR_A, TEL_A, now + 100_000 * H), "toujours");
+        assertTrue(b.lift(JOUEUR_A, null));
+        assertFalse(b.banned(JOUEUR_A, TEL_A, now));
+        assertFalse(b.lift(JOUEUR_A, TEL_A), "rien à lever");
+    }
+
+    @Test
+    void lesBansFinisSontOublieEtLeDisqueLesRelitSansLesAbimes() {
+        ShadowBook b = new ShadowBook();
+        long now = 1_000 * H;
+        b.ban(new ShadowBook.Ban(JOUEUR_A, TEL_A, now - 1));
+        b.ban(new ShadowBook.Ban(new UUID(7, 7), TEL_B, Long.MAX_VALUE));
+        ShadowBook lu = ShadowBook.load(b.save(new CompoundTag()));
+        assertEquals(2, lu.banCount());
+        assertEquals(1, lu.purgeBans(now), "le ban fini est oublié");
+        assertTrue(lu.banned(new UUID(7, 7), new UUID(0, 0), now));
+        CompoundTag tag = b.save(new CompoundTag());
+        CompoundTag sansFin = new CompoundTag();
+        sansFin.putUUID("player", new UUID(8, 8));
+        sansFin.putUUID("phone", TEL_B);
+        tag.getList("bans", 10).add(sansFin);
+        assertEquals(2, ShadowBook.load(tag).banCount(), "un ban sans fin est sauté");
+        assertEquals(0, ShadowBook.load(new CompoundTag()).banCount());
+        assertFalse(b.toString().contains(JOUEUR_A.toString()));
+        assertFalse(new ShadowBook.Ban(JOUEUR_A, TEL_A, 1L).toString().contains(JOUEUR_A.toString()));
+    }
 }

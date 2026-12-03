@@ -38,6 +38,7 @@ public final class ShadowBook extends SavedData {
     static final int HARD_MAX_MESSAGES = 10_000;
     static final int HARD_MAX_TEXT = 1_000;
     static final int HARD_MAX_NAME = 64;
+    static final int HARD_MAX_BANS = 10_000;
 
     /**
      * Le pseudo d'un téléphone et qui l'a pris (l'équipe seule le sait : la tâche 5 le lit pour {@code /phone ombre qui}).
@@ -78,6 +79,21 @@ public final class ShadowBook extends SavedData {
     /** Index inverse : clé du pseudo → téléphone. */
     private final Map<String, UUID> byKey = new HashMap<>();
     private final Map<String, Channel> channels = new LinkedHashMap<>();
+    /** Les bannissements posés par l'équipe : un par joueur au plus (le dernier remplace le précédent). */
+    private final Map<UUID, Ban> bans = new LinkedHashMap<>();
+
+    /**
+     * Un bannissement : il vise le joueur réel <b>et</b> le téléphone qui portait le pseudo, de sorte qu'un {@code /phone
+     * reset} ne le contourne pas et qu'un téléphone volé ne le fait pas passer. {@code until} : instant de fin
+     * ({@code Long.MAX_VALUE} : sans fin).
+     */
+    public record Ban(UUID player, UUID phone, long until) {
+
+        @Override
+        public String toString() {
+            return "Ban[]";
+        }
+    }
 
     public static ShadowBook get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(ShadowBook::load, ShadowBook::new, KEY);
@@ -183,6 +199,11 @@ public final class ShadowBook extends SavedData {
             }
         }
         return out;
+    }
+
+    /** Les clés de tous les canaux (équipe : retrouver un canal par son identifiant de journal). */
+    public List<String> channelKeys() {
+        return new ArrayList<>(channels.keySet());
     }
 
     /** Le nom d'origine d'un canal, s'il existe. */
@@ -348,17 +369,84 @@ public final class ShadowBook extends SavedData {
         return removed;
     }
 
-    /** Essais : vide le livre (pseudos, canaux, messages). */
+    /** Retire un message par son identifiant (équipe). Rend la clé de son canal et le message, ou vide s'il n'existe plus. */
+    public Optional<Map.Entry<String, Message>> removeMessage(UUID id) {
+        for (Map.Entry<String, Channel> e : channels.entrySet()) {
+            Channel c = e.getValue();
+            for (Message m : c.messages) {
+                if (m.id().equals(id)) {
+                    c.messages.remove(m);
+                    Optional<Map.Entry<String, Message>> out = Optional.of(Map.entry(e.getKey(), m));
+                    if (c.empty()) {
+                        channels.remove(e.getKey());
+                    }
+                    setDirty();
+                    return out;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Bannissements (équipe)
+    // ---------------------------------------------------------------------------------------------
+
+    /** Pose (ou remplace) le bannissement de ce joueur ; la table est bornée (le plus ancien tombe). */
+    public void ban(Ban ban) {
+        bans.remove(ban.player());
+        bans.put(ban.player(), ban);
+        while (bans.size() > HARD_MAX_BANS) {
+            bans.remove(bans.keySet().iterator().next());
+        }
+        setDirty();
+    }
+
+    /** Ce joueur ou ce téléphone est-il banni à cet instant ? */
+    public boolean banned(UUID player, UUID phone, long now) {
+        for (Ban b : bans.values()) {
+            if ((b.player().equals(player) || b.phone().equals(phone))
+                    && dev.oneforallsurvival.phone.echo.EchoRules.suspended(b.until(), now)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Lève tout bannissement qui vise ce joueur ou ce téléphone ; faux s'il n'y en avait aucun. */
+    public boolean lift(@Nullable UUID player, @Nullable UUID phone) {
+        boolean changed = bans.values().removeIf(b -> b.player().equals(player) || b.phone().equals(phone));
+        if (changed) {
+            setDirty();
+        }
+        return changed;
+    }
+
+    /** Oublie les bannissements finis. */
+    public int purgeBans(long now) {
+        int before = bans.size();
+        if (bans.values().removeIf(b -> !dev.oneforallsurvival.phone.echo.EchoRules.suspended(b.until(), now))) {
+            setDirty();
+        }
+        return before - bans.size();
+    }
+
+    public int banCount() {
+        return bans.size();
+    }
+
+    /** Essais : vide le livre (pseudos, canaux, messages, bannissements). */
     public void clear() {
         pseudos.clear();
         byKey.clear();
         channels.clear();
+        bans.clear();
         setDirty();
     }
 
     @Override
     public String toString() {
-        return "ShadowBook[" + pseudos.size() + " pseudos, " + channels.size() + " canaux]";
+        return "ShadowBook[" + pseudos.size() + " pseudos, " + channels.size() + " canaux, " + bans.size() + " bans]";
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -402,6 +490,15 @@ public final class ShadowBook extends SavedData {
             cs.add(t);
         }
         tag.put("channels", cs);
+        ListTag bs = new ListTag();
+        for (Ban b : bans.values()) {
+            CompoundTag t = new CompoundTag();
+            t.putUUID("player", b.player());
+            t.putUUID("phone", b.phone());
+            t.putLong("until", b.until());
+            bs.add(t);
+        }
+        tag.put("bans", bs);
         return tag;
     }
 
@@ -463,6 +560,15 @@ public final class ShadowBook extends SavedData {
                 }
                 if (!c.empty()) {
                     book.channels.put(ShadowRules.channelKey(name.get()), c);
+                }
+            }
+        }
+        if (tag.contains("bans", Tag.TAG_LIST)) {
+            ListTag list = tag.getList("bans", Tag.TAG_COMPOUND);
+            for (int i = 0; i < list.size() && book.bans.size() < HARD_MAX_BANS; i++) {
+                CompoundTag t = list.getCompound(i);
+                if (t.hasUUID("player") && t.hasUUID("phone") && t.contains("until", Tag.TAG_LONG)) {
+                    book.bans.put(t.getUUID("player"), new Ban(t.getUUID("player"), t.getUUID("phone"), t.getLong("until")));
                 }
             }
         }

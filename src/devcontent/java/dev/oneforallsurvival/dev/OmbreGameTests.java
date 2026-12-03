@@ -87,12 +87,12 @@ public final class OmbreGameTests {
         demonter(level);
     }
 
-    private static void monter(ServerLevel level) {
+    static void monter(ServerLevel level) {
         ShadowService.resetThrottles();
         ShadowBook.get(level.getServer()).clear();
     }
 
-    private static void demonter(ServerLevel level) {
+    static void demonter(ServerLevel level) {
         AppelGameTests.apres();
         ShadowBook.get(level.getServer()).clear();
         ShadowService.resetThrottles();
@@ -102,46 +102,46 @@ public final class OmbreGameTests {
     // Aides
     // ---------------------------------------------------------------------------------------------
 
-    private static Paire paire(GameTestHelper helper, String prefixe) {
+    static Paire paire(GameTestHelper helper, String prefixe) {
         return AppelGameTests.paire(helper, "om_" + prefixe);
     }
 
-    private static MinecraftServer serveur(GameTestHelper helper) {
+    static MinecraftServer serveur(GameTestHelper helper) {
         return helper.getLevel().getServer();
     }
 
-    private static ShadowBook livre(GameTestHelper helper) {
+    static ShadowBook livre(GameTestHelper helper) {
         return ShadowBook.get(serveur(helper));
     }
 
-    private static int session(GameTestHelper helper, JoueurDeTest j) {
+    static int session(GameTestHelper helper, JoueurDeTest j) {
         return AppelPaquetsGameTests.session(helper, j);
     }
 
-    private static void enService(GameTestHelper helper, Essai essai) {
+    static void enService(GameTestHelper helper, Essai essai) {
         helper.assertTrue(essai.enService(AppelGameTests.A) && essai.enService(AppelGameTests.B), "antennes en service");
     }
 
-    private static int reserve(Essai essai) {
+    static int reserve(Essai essai) {
         return essai.antenne(AppelGameTests.A).energy().getEnergyStored();
     }
 
-    private static void pseudo(GameTestHelper helper, JoueurDeTest j, String nom) {
+    static void pseudo(GameTestHelper helper, JoueurDeTest j, String nom) {
         Pseudo r = ShadowService.choosePseudo(j.joueur(), session(helper, j), nom);
         helper.assertTrue(r == Pseudo.OK, "pseudo " + nom + " : OK attendu, vu " + r);
     }
 
-    private static void pseudoAttendu(GameTestHelper helper, JoueurDeTest j, String nom, Pseudo attendu, String quand) {
+    static void pseudoAttendu(GameTestHelper helper, JoueurDeTest j, String nom, Pseudo attendu, String quand) {
         Pseudo r = ShadowService.choosePseudo(j.joueur(), session(helper, j), nom);
         helper.assertTrue(r == attendu, quand + " : " + attendu + " attendu, vu " + r);
     }
 
-    private static void rejoindre(GameTestHelper helper, JoueurDeTest j, String nom, Join attendu, String quand) {
+    static void rejoindre(GameTestHelper helper, JoueurDeTest j, String nom, Join attendu, String quand) {
         Join r = ShadowService.join(j.joueur(), session(helper, j), nom);
         helper.assertTrue(r == attendu, quand + " : " + attendu + " attendu, vu " + r);
     }
 
-    private static UUID ecrire(GameTestHelper helper, JoueurDeTest j, String canal, String texte, SendOutcome attendu,
+    static UUID ecrire(GameTestHelper helper, JoueurDeTest j, String canal, String texte, SendOutcome attendu,
             String quand) {
         ShadowService.Sent s = ShadowService.send(j.joueur(), session(helper, j), canal, texte);
         helper.assertTrue(s.outcome() == attendu, quand + " : " + attendu + " attendu, vu " + s.outcome());
@@ -149,16 +149,16 @@ public final class OmbreGameTests {
         return s.id();
     }
 
-    private static Page lire(JoueurDeTest j, int session, String canal) {
+    static Page lire(JoueurDeTest j, int session, String canal) {
         return ShadowService.view(j.joueur(), session, canal, null);
     }
 
-    private static UUID telephone(Paire p, JoueurDeTest j) {
+    static UUID telephone(Paire p, JoueurDeTest j) {
         return EchoGameTests.telephone(j == p.m() ? p.phoneM() : p.phoneL());
     }
 
     /** Tout ce qu'une page porte, en un texte, pour y chercher un nom ou un identifiant. */
-    private static String tout(Page page) {
+    static String tout(Page page) {
         StringBuilder out = new StringBuilder(String.valueOf(page.status()));
         for (ShadowView v : page.messages()) {
             out.append('|').append(v.id()).append('|').append(v.pseudo()).append('|').append(v.text()).append('|')

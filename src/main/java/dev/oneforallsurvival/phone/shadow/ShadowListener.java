@@ -10,4 +10,10 @@ public interface ShadowListener {
 
     /** Un message vient d'être écrit dans ce canal ; {@code members} sont les téléphones qui le lisent (serveur seulement). */
     default void messagePosted(String channelKey, UUID message, java.util.Set<UUID> members) {}
+
+    /** L'équipe a retiré ce message : la page des membres le retire aussi. */
+    default void messageRemoved(String channelKey, UUID message, java.util.Set<UUID> members) {}
+
+    /** L'équipe a fermé ce canal : ses membres (capturés avant la fermeture) le perdent. */
+    default void channelClosed(String channelKey, java.util.Set<UUID> members) {}
 }
