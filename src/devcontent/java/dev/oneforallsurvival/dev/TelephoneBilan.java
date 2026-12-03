@@ -264,6 +264,14 @@ final class TelephoneBilan {
         return l;
     }
 
+    /**
+     * Le drapeau d'une phase du mode {@code duo-echo} ({@code vu} : celui qui regarde dit l'avoir vue). La réponse
+     * « drapeaux » de la console se relit en clés {@code \w+=valeur} : un tiret couperait le nom.
+     */
+    static String drapeauEcho(String role, String phase, boolean vu) {
+        return role + "_echo_" + phase.replace('-', '_') + (vu ? "_vu" : "");
+    }
+
     /** Les étapes attendues absentes des étapes réussies. */
     static List<String> manquantes(List<String> attendues, Set<String> reussies) {
         return attendues.stream().filter(e -> !reussies.contains(e)).toList();

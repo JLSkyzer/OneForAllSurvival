@@ -55,6 +55,21 @@ class TelephoneBilanTest {
     }
 
     @Test
+    void unDrapeauDeRendezVousSeRelitDansLaReponseDeLaConsole() {
+        // La réponse « drapeaux » se relit en clés « \w+=valeur » : un tiret couperait le nom, l'autre attendrait sans fin.
+        for (String phase : List.of("zero", "texte", "pret-retrait")) {
+            for (boolean vu : new boolean[] {false, true}) {
+                String drapeau = TelephoneBilan.drapeauEcho("a", phase, vu);
+                assertTrue(drapeau.matches("\\w+"), drapeau);
+            }
+        }
+        assertFalse(TelephoneBilan.drapeauEcho("a", "texte", false)
+                .equals(TelephoneBilan.drapeauEcho("a", "texte", true)));
+        assertFalse(TelephoneBilan.drapeauEcho("a", "texte", false)
+                .equals(TelephoneBilan.drapeauEcho("b", "texte", false)));
+    }
+
+    @Test
     void unReleveSeCompareCleParCle() {
         Map<String, String> lu = Map.of("pieces", "100", "achats", "0", "autre", "x");
         assertEquals(List.of(), TelephoneBilan.ecarts(lu, Map.of("pieces", "100", "achats", "0")));

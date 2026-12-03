@@ -5690,7 +5690,6 @@ public final class TelephoneShots {
         acteur("retrait");
 
         // 7. Maire (et sans droits d'équipe) : « Publier comme Mairie ».
-        temoin("retrait-vu");
         pas("echo-a-maire", () -> journal("maire : " + E2eReseau.rcon("deop " + moi) + " | "
                 + E2eReseau.rcon("role mayor set " + moi)), () -> attendu(1.5), 5, null);
         ouvrirEtDeverrouiller(mc, "echo-a-mairie", "app-echo", null);
@@ -5768,7 +5767,6 @@ public final class TelephoneShots {
                 x -> x.get("n").getAsInt() == 2 && x.get("p").getAsInt() == 0) != null && attendu(1.0), 15,
                 "e15-b-publication-disparue");
         pasDEchange("retrait");
-        acteurSansAttente("retrait-vu");
 
         // 7. Le compte vérifié de la Mairie.
         temoin("mairie");
@@ -5838,21 +5836,21 @@ public final class TelephoneShots {
     /** Celui qui agit : il pose le drapeau de la phase, puis attend que l'autre dise l'avoir vue. */
     private static void acteur(String phase) {
         acteurSansAttente(phase);
-        attendreDrapeau("echo-attente-" + phase + "-vu", autreRole() + "_echo-" + phase + "-vu", 240);
+        attendreDrapeau("echo-attente-" + phase + "-vu", TelephoneBilan.drapeauEcho(autreRole(), phase, true), 90);
     }
 
     private static void acteurSansAttente(String phase) {
-        pas("duo-echo-" + phase, () -> poser(ROLE + "_echo-" + phase), () -> true, 5, null);
+        pas("duo-echo-" + phase, () -> poser(TelephoneBilan.drapeauEcho(ROLE, phase, false)), () -> true, 5, null);
     }
 
     /** Celui qui regarde : il attend le drapeau de la phase de l'autre. */
     private static void temoin(String phase) {
-        attendreDrapeau("echo-attente-" + phase, autreRole() + "_echo-" + phase, 300);
+        attendreDrapeau("echo-attente-" + phase, TelephoneBilan.drapeauEcho(autreRole(), phase, false), 90);
     }
 
     /** Le témoin dit avoir vu la phase. */
     private static void pasDEchange(String phase) {
-        pas("duo-echo-" + phase, () -> poser(ROLE + "_echo-" + phase + "-vu"), () -> true, 5, null);
+        pas("duo-echo-" + phase, () -> poser(TelephoneBilan.drapeauEcho(ROLE, phase, true)), () -> true, 5, null);
     }
 
     /** Un relevé du serveur lu par la console et comparé clé par clé ; un écart est un échec, les pas suivants se jouent. */
