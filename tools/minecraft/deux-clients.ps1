@@ -154,6 +154,8 @@ try {
         if ($libre -lt $RamLibreMinMo) { Write-Output "ALERTE mémoire : $libre Mo libres ; clients arrêtés."; $alerte = $true; break }
         Start-Sleep -Seconds 5
     }
+    # La garde a pu fermer les deux clients entre deux tours : la boucle sort alors sans avoir lu son alerte.
+    if (-not $alerte -and (Test-Path (Join-Path $dossier 'alerte'))) { Write-Output 'Coupe-circuit déclenché.'; $alerte = $true }
     if ($alerte) {
         foreach ($j in Get-Banc | Where-Object { $_.Role -like 'client-*' }) { Stop-Process -Id $j.Pid -Force -ErrorAction SilentlyContinue }
     }
