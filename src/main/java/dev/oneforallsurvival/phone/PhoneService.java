@@ -445,6 +445,9 @@ public final class PhoneService {
         // La galerie du téléphone s'efface avec lui (lot T4) ; ses photos seront balayées si rien d'autre ne les cite.
         dev.oneforallsurvival.phone.photo.PhotoActions.onPhoneErased(player.server, session.phoneId());
         dev.oneforallsurvival.phone.shadow.ShadowService.onPhoneErased(player.server, session.phoneId());
+        // Lot T5 : les notes et la carte sont à celui qui efface le téléphone, elles ne passent pas au suivant.
+        dev.oneforallsurvival.phone.apps.NotesService.onPhoneErased(player.server, session.phoneId());
+        dev.oneforallsurvival.phone.apps.MapService.onPhoneErased(player.server, session.phoneId());
         for (SessionOf other : othersOn(player.server, session.phoneId(), player)) {
             close(other.player(), CloseReason.ERASED);
         }
@@ -604,12 +607,19 @@ public final class PhoneService {
      * titulaire et le nom de son opérateur.
      */
     private static PhoneNetView netView(ServerPlayer viewer, PhoneSession session, ItemStack stack,
-            PhoneRecord record) {
+            PhoneRecord record, boolean capture) {
         if (!(stack.getItem() instanceof PhoneItem)) {
             return PhoneNetView.NONE;
         }
         boolean airplane = record.airplane();
-        NetworkStatus status = PhoneNetwork.status(viewer, stack, airplane);
+        PhoneNetwork.Reading reading = PhoneNetwork.reading(viewer, stack, airplane);
+        // Lot T5 : l'antenne captée entre dans la mémoire de la Carte de ce téléphone (jamais à la fermeture, qui suit
+        // un effacement).
+        if (capture) {
+            reading.antenna().ifPresent(a -> dev.oneforallsurvival.phone.apps.MapService.captured(viewer.server,
+                    session.phoneId(), a));
+        }
+        NetworkStatus status = reading.status();
         PhoneNetView full = new PhoneNetView(status.sim(), status.operatorName(), status.bars(),
                 status.number().isEmpty() ? "" : SimNumbers.format(status.number()), status.holderName(), false,
                 false, List.of(), List.of());
@@ -704,7 +714,7 @@ public final class PhoneService {
         int offset = EconomyCalendar.configuredZone().getRules().getOffset(Instant.ofEpochMilli(now))
                 .getTotalSeconds();
         PhoneNetView net = !same ? PhoneNetView.NONE
-                : computed != null ? computed : netView(viewer, session, stack, record);
+                : computed != null ? computed : netView(viewer, session, stack, record, kind != Kind.CLOSE);
         session.showNet(net);
         return new PhoneStatePacket(session.id(), kind, session.lock(), battery, now, offset, record.wallpaper(),
                 unlocked && record.airplane(), unlocked && viewer.getUUID().equals(record.owner()),
@@ -840,7 +850,7 @@ public final class PhoneService {
         } else if (session.refreshDue(PhoneConfig.signalRefreshTicks())) {
             PhoneRecord record = PhoneData.get(player.server).record(session.phoneId());
             syncLock(session, record);
-            PhoneNetView net = netView(player, session, stack, record);
+            PhoneNetView net = netView(player, session, stack, record, true);
             if (!net.equals(session.shownNet())) {
                 // Calculée une fois : view relit le même enregistrement dans le même tic, sans le recalculer.
                 send(player, view(player, session, Kind.UPDATE, Result.NONE, CloseReason.NONE, net));

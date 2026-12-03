@@ -88,25 +88,42 @@ public final class PhoneNetwork {
      * (une suspendue garde son opérateur affiché, sans barre) ou sans antenne en service à portée.
      */
     public static NetworkStatus status(ServerPlayer holder, ItemStack phone, boolean airplane) {
+        return reading(holder, phone, airplane).status();
+    }
+
+    /** Un relevé : le statut, et l'antenne qui donne les barres (vide à zéro barre). */
+    public record Reading(NetworkStatus status, Optional<RelayPlanner.AntennaPoint> antenna) {
+
+        /** Ni numéro ni position. */
+        @Override
+        public String toString() {
+            return "Reading[" + (antenna.isPresent() ? "capté" : "rien") + "]";
+        }
+    }
+
+    /** {@link #status}, avec l'antenne captée (lot T5 : la mémoire de la Carte), sans second calcul. */
+    public static Reading reading(ServerPlayer holder, ItemStack phone, boolean airplane) {
         MinecraftServer server = holder.server;
         PhoneSims.Validity sim = phone == null ? PhoneSims.Validity.NONE : PhoneSims.check(server, phone);
         Optional<SimCard> line = phone == null ? Optional.empty() : PhoneSims.line(server, phone);
         if (line.isEmpty()) {
-            return new NetworkStatus(sim, "", "", "", 0, airplane);
+            return new Reading(new NetworkStatus(sim, "", "", "", 0, airplane), Optional.empty());
         }
         SimCard card = line.get();
         PhoneOperators registry = PhoneOperators.get(server);
         String operatorName = registry.byId(card.operatorId()).map(PhoneOperator::name).orElse("");
         int bars = 0;
+        Optional<RelayPlanner.AntennaPoint> antenna = Optional.empty();
         if (!airplane && sim == PhoneSims.Validity.ACTIVE) {
             RelayPlanner.Endpoint here = new RelayPlanner.Endpoint(card.operatorId(), holder.level().dimension(),
                     holder.blockPosition());
             RelayPlanner.Snapshot net = snapshot(server, now(server));
-            bars = RelayPlanner.best(here, net)
-                    .map(a -> SignalMath.bars(SignalMath.distance(a.pos(), here.pos()), net.range()))
+            antenna = RelayPlanner.best(here, net);
+            bars = antenna.map(a -> SignalMath.bars(SignalMath.distance(a.pos(), here.pos()), net.range()))
                     .orElse(0);
         }
-        return new NetworkStatus(sim, card.number(), card.holderName(), operatorName, bars, airplane);
+        return new Reading(new NetworkStatus(sim, card.number(), card.holderName(), operatorName, bars, airplane),
+                antenna);
     }
 
     // ---------------------------------------------------------------------------------------------

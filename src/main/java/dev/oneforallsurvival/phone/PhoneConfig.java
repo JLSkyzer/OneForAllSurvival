@@ -610,6 +610,7 @@ public final class PhoneConfig {
         ADS_ACTIVE_PER_PLAYER("adsActivePerPlayer", 3, 1, 100, "Annonces : annonces actives au plus par joueur."),
         ADS_KEEP_DAYS("adsKeepDays", 7, 1, 365, "Annonces : jours pendant lesquels une annonce reste active."),
         ADS_MAX("adsMax", 500, 10, 100000, "Annonces : annonces gardées par le serveur."),
+        ADS_POSTS_PER_HOUR("adsPostsPerHour", 10, 1, 1000, "Annonces : annonces qu'un joueur peut publier par heure."),
         NOTES_PER_PHONE("notesPerPhone", 50, 1, 1000, "Notes : notes au plus par téléphone."),
         NOTE_MAX_TEXT("noteMaxText", 2000, 1, 20000, "Notes : caractères au plus d'une note."),
         MAP_ANTENNAS_PER_PHONE("mapAntennasPerPhone", 256, 1, 4096, "Carte : antennes captées gardées au plus par téléphone.");
@@ -728,6 +729,10 @@ public final class PhoneConfig {
 
     public static int adsMax() {
         return Social.ADS_MAX.get();
+    }
+
+    public static int adsPostsPerHour() {
+        return Social.ADS_POSTS_PER_HOUR.get();
     }
 
     public static int notesPerPhone() {
