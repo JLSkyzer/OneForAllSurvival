@@ -283,3 +283,17 @@ images regardées.
 - Publication : `check_wiki.py` et `--versions` à 0 erreur ; `shoot_wiki.py` 159 pages, 0 défaut ;
   `--essai-interactif` 5 pages, 0 défaut. Deux images construites d'une source plus ancienne (`tel-carte-legende`,
   `tel-store-avion`) remplacées par la reconstruction.
+
+## Fin de la tâche 15 (04 et 05/12/2026)
+
+| Contrôle | Résultat |
+|---|---|
+| JUnit : `gradlew --offline test --rerun` | 2151 tests, 0 échec |
+| GameTests sans le pack (`04-234315`) | « All 1443 required tests passed » |
+| GameTests avec le pack (`04-234556`) | « All 1443 required tests passed » |
+| Banc `duo-ombre` (`04-235945`) | a : tout passe, 89 pas, 10 images ; b : tout passe, 105 pas, 7 images |
+| Banc `duo` du T4, non-régression (`05-000510`) | a : tout passe, 228 pas, 42 images ; b : tout passe, 133 pas, 21 images ; 0 alerte du guet |
+| Banc `duo-store` et `duo-echo` | section précédente (`04-201521`, `04-202908`) |
+| Wiki | publié (`cf0afb3`), workflow « Wiki » réussi |
+
+Images des passages `04-235945` et `05-000510` non relues une à une : seul le bilan des pas l'est.

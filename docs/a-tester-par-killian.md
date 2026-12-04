@@ -173,6 +173,7 @@ Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et 
 
 ### C. Défauts connus, laissés
 
+- Page, Écho : la vignette de ta propre publication avec photo n'arrive qu'après « Actualiser » (au repli elle arrive seule).
 - Notes : « OK » puis le téléphone rangé dans la fraction de seconde qui précède la réponse du serveur : la note est enregistrée, mais son brouillon revient à la
   réouverture (« Abandonner » le jette ; « OK » sur une nouvelle note en ferait une seconde).
 - Page, Écho et Ombre : un geste freiné par le serveur n'a pas de refus expliqué, seulement « Pas de réponse : réessaie. » après 4 s.
@@ -187,14 +188,14 @@ Robin, et le reste se règle en RP.
 
 ### D. Pas encore fait
 
-- **Tâche 14** : bout en bout sur serveur dédié **avec le pack**.
-- **Reste de la tâche 15** : GameTests complets sans et avec le pack, banc à deux clients rejoué en entier, wiki.
+- Tout le banc automatique du lot est rejoué (05/12) : 2151 JUnit, 1443 GameTests sans et avec le pack, quatre bancs à deux clients, wiki publié. Restent les
+  essais « à toi » et l'export.
 
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
-remplacée par les photos à la taille de l'écran), et la 19 est tranchée le 03/12. Restent avant de le distribuer : la tâche 14 et la fin de la tâche 15 du
-lot T5 ; l'essai A2 (shaders) peut encore casser les photos chez les joueurs. Un export sera au protocole **16**, avec un `LISEZ-MOI.md`.
+remplacée par les photos à la taille de l'écran), et la 19 est tranchée le 03/12. Reste avant de le distribuer :
+l'essai A2 (shaders) peut encore casser les photos chez les joueurs. Un export sera au protocole **16**, avec un `LISEZ-MOI.md`.
 
 Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460), les GameTests (1 304, sans et avec
 le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore été lancé hors développement. Il n'a ni photos ni FaceTime.
