@@ -42,6 +42,7 @@ class PhoneFallbackStoreTest {
         int homes;
         int bottoms;
         boolean atBottom = true;
+        int kept;
 
         @Override public int session() { return 7; }
         @Override public long millis() { return now; }
@@ -51,6 +52,7 @@ class PhoneFallbackStoreTest {
         @Override public void top() {}
         @Override public void bottom() { bottoms++; }
         @Override public boolean atBottom() { return atBottom; }
+        @Override public void keepFromEnd() { kept++; }
         @Override public void home() { homes++; }
         @Override public List<String> installed() { return installed; }
         @Override public void open(String page) { opened.add(page); }

@@ -114,6 +114,12 @@ public record PhoneFallbackSheet(List<Block> head, List<Block> body, List<List<B
     public record Layout(List<Placed> placed, Rect body, int scroll, int maxScroll, int rowStep, @Nullable Rect track,
             @Nullable Rect thumb) {}
 
+    /** La feuille posée avec son corps à {@code fromEnd} de sa fin. */
+    public Layout placeFromEnd(Rect inner, int lineHeight, ToIntFunction<String> width, int fromEnd) {
+        int end = place(inner, lineHeight, width, Integer.MAX_VALUE).maxScroll();
+        return place(inner, lineHeight, width, end - fromEnd);
+    }
+
     /**
      * La feuille posée dans {@code inner} : la tête en haut, le pied en bas, le corps entre les deux, défilé de
      * {@code scroll} (ramené dans ses bornes). Une chose du corps qui ne tient pas entière dans la zone n'est pas posée.

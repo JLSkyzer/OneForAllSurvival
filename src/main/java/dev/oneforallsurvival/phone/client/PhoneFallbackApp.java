@@ -57,6 +57,9 @@ public abstract class PhoneFallbackApp {
         /** Le corps montre-t-il sa fin ? */
         boolean atBottom();
 
+        /** Des choses arrivent au-dessus : le corps reste à la même distance de sa fin, on garde sa lecture. */
+        void keepFromEnd();
+
         /** Retour à l'accueil du téléphone. */
         void home();
 

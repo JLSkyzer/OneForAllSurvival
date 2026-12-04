@@ -180,6 +180,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private String appName = "";
     @Nullable private PhoneFallbackSheet.Layout appLayout;
     private int appScroll;
+    /** La distance à la fin à garder à la prochaine mise en page d'une appli ; négative : le défilement reste. */
+    private int appFromEnd = -1;
     /** La feuille de l'appli a changé : elle se reconstruit à la fin du geste en cours. */
     private boolean appDirty;
     /** Le champ qui avait la main avant la reconstruction. */
@@ -1074,6 +1076,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             @Override
             public void top() {
                 appScroll = 0;
+                appFromEnd = -1;
                 appFocus = "";
                 appDirty = true;
             }
@@ -1087,6 +1090,14 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             @Override
             public boolean atBottom() {
                 return appLayout == null || appScroll >= appLayout.maxScroll();
+            }
+
+            @Override
+            public void keepFromEnd() {
+                if (appLayout != null) {
+                    appFromEnd = Math.max(0, appLayout.maxScroll() - appScroll);
+                    appDirty = true;
+                }
             }
 
             @Override
@@ -1166,7 +1177,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             return;
         }
         PhoneFallbackSheet sheet = open.sheet();
-        PhoneFallbackSheet.Layout layout = sheet.place(inner, font.lineHeight, font::width, appScroll);
+        PhoneFallbackSheet.Layout layout = appFromEnd < 0
+                ? sheet.place(inner, font.lineHeight, font::width, appScroll)
+                : sheet.placeFromEnd(inner, font.lineHeight, font::width, appFromEnd);
+        appFromEnd = -1;
         appLayout = layout;
         appScroll = layout.scroll();
         for (PhoneFallbackSheet.Placed placed : layout.placed()) {

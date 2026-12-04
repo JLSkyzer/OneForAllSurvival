@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import dev.oneforallsurvival.client.web.WebScreen.Rect;
 import org.junit.jupiter.params.provider.CsvSource;
 
 /** Ombre au repli (lot T5, tâche 13) : règles sans écran, dont l'anonymat. */
@@ -174,7 +175,15 @@ class PhoneFallbackShadowTest {
         press(shadow, "om-more");
         assertEquals(full[0].id(), last().before());
         int bottoms = screen.bottoms;
+        Rect zone = PhoneFallbackLayout.inner(PhoneFrameLayout.fit(427, 240), 9);
+        PhoneFallbackSheet.Layout read = shadow.sheet().place(zone, 9, s -> 6 * s.length(), 0);
+        int fromEnd = read.maxScroll(); // on lit tout en haut, là où est « Messages précédents »
+        assertEquals(0, screen.kept);
         channel(Issue.OK, full[0].id(), line("Renard", "avant"), full[0]);
+        assertEquals(1, screen.kept, "la lecture se garde");
+        PhoneFallbackSheet.Layout after = shadow.sheet().placeFromEnd(zone, 9, s -> 6 * s.length(), fromEnd);
+        assertEquals(fromEnd, after.maxScroll() - after.scroll(), "à la même distance de la fin");
+        assertTrue(after.scroll() > 0, "les anciens sont au-dessus, pas sous les yeux");
         List<String> shown = words(shadow);
         assertTrue(shown.indexOf("avant") < shown.indexOf("m0"));
         assertEquals(1, shown.stream().filter("m0"::equals).count(), "pas de doublon");

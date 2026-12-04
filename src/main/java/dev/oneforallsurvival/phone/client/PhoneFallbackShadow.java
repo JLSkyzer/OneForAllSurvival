@@ -226,6 +226,7 @@ public final class PhoneFallbackShadow extends PhoneFallbackApp {
         if (c.before() != null) {
             List<PhoneShadowStatePacket.Line> older = c.messages().stream()
                     .filter(l -> lines.stream().noneMatch(k -> k.id().equals(l.id()))).toList();
+            host.keepFromEnd(); // ce qu'on lisait ne bouge pas, comme à la page
             lines.addAll(0, older);
             more = full && lines.size() < MAX_LINES;
         } else {
