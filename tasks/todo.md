@@ -98,3 +98,7 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
 - [x] `/nickname` niveau 0 (`<nom>`, `reset`, seul) et équipe niveau 2 (`set`, `reset`, `whois` écrit au journal) ; surnom par UUID dans `oneforallsurvival_nicknames`, plaque + liste des joueurs + chat (`NameFormat`, `TabListNameFormat`, rediffusion immédiate) ; règles et délai en config serveur (`oneforallsurvival-nickname.toml`). Rapport : `.superpowers/sdd/nickname-report.md`.
 - [ ] Wiki (article « Ton surnom » du chapitre Interface) : commit à part, non poussé, en attente de relecture de Killian.
 - [ ] Cagoule : le contenu (`NameVisibility`, tag `oneforallsurvival:hides_identity`) appartient à l'agent cagoule ; le surnom ne contourne pas la plaque cachée.
+
+## Essais de salaire intermittents (2026-12-04)
+
+- [x] Cause : le guetteur de fichiers de Forge relisait `oneforallsurvival-economy.toml` pendant un essai qui change un taux puis le rend. `ConfigSansRelectureDEssai` (devcontent) le neutralise sur le serveur de GameTest. Une passe sans pack : 1443 essais, 0 échec, aucune relecture du fichier après le premier lot.
