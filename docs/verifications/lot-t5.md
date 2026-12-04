@@ -195,3 +195,38 @@ PASS Relance : Page : Dev touche l'icône de l'App Store : « app-store » touch
 PASS Relance : Page : l'App Store montre Notes et la Carte à obtenir, à leurs prix écrits en pièces : page : {"n":true,"c":true,"pn":"3 silvers 7 coppers","pc":"1 silver 1 copper","a":"essai"} ; capture .\captures-t2\t5_store_relance.png
 PASS Relance : Vrai client : Dev ferme le téléphone : le serveur ferme la session : session fermée
 ```
+
+### Passage complet et relance
+
+Toutes les étapes (E1 à E6, téléphone, quêtes), monde neuf `e2e-t5-complet`, client `-PwithPack` **sans MCEF**, passage
+`04-184026` (18:40 à 19:08). Lignes du lanceur, telles quelles :
+
+```
+19:04:20 premier : 568 PASS, 0 FAIL, bilan TOUT PASSE : True
+19:04:22 horloge de relance : 4621
+19:08:57 relance : 172 PASS, 0 FAIL, bilan TOUT PASSE : True
+19:08:57 verrou libere ; code 0
+```
+
+Coupe-circuit des fenêtres : 0 alerte. Aucune étape connue instable (`tasks/todo.md`) n'a rougi. Les lignes du lot T5
+sont celles de l'étape seule ci-dessus (44 au premier passage, 21 à la relance), aux identifiants internes tronqués des
+deux publications près, et sauf le vrai client, au repli faute de MCEF :
+
+```
+PASS Vrai client : le téléphone de Dev s'ouvre, déverrouillé, avec du réseau : écran PhoneFallbackScreen (client sans MCEF : Écho et l'App Store ne sont pas ouverts par la page dans ce passage), 4 barres
+PASS Page : Dev touche l'icône d'Écho : sans page (repli) : non essayé
+PASS Page : Écho montre la publication de Photographe, sa vignette chargée (480 px au plus) : sans page (repli) : non essayé
+PASS Page : Dev revient à l'accueil : sans page (repli) : non essayé
+PASS Page : Dev touche l'icône de l'App Store : sans page (repli) : non essayé
+PASS Page : l'App Store montre Notes et la Carte à obtenir, à leurs prix écrits en pièces : sans page (repli) : non essayé
+```
+
+(les cinq lignes « sans page (repli) » comptent en PASS sans rien prouver ; la relance porte les mêmes). La page n'est
+donc prouvée que par l'étape seule.
+
+JUnit après ces passages : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test
+--rerun` : 2136 tests, 0 échec, 0 sauté. GameTests non rejoués dans cette tâche (aucun code du mod changé : essai et
+`build.gradle` seulement).
+
+**Non essayé** : Écho et l'App Store par la page avec le pack complet sans repli ; Ombre, les Annonces, la Carte et les
+Notes par la page du vrai client dans ce banc (vus au banc à deux clients) ; deux vrais joueurs ; le jar de production.
