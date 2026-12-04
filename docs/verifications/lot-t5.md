@@ -100,3 +100,98 @@ Consignées dans le plan (section « Verdicts de la tâche 0 »).
 - **Non essayé en jeu** (JUnit seul) : pages précédentes d'Écho et d'Ombre, publication au nom de la Mairie
   (interrupteur seulement montré), photo retirée par l'équipe, pastille de message nouveau d'Ombre, canal fermé par
   l'équipe ; aucun essai à deux clients au repli.
+
+## Bout en bout : Écho, Ombre, App Store (tâche 14, 04/12/2026)
+
+Étape `E2eEcosysteme`, jouée après celle des photos : serveur dédié (`runServer -PwithPack`, monde neuf par
+`-PserverWorld=`), joueurs simulés et vrais paquets, commandes `e2etel echo|ombre|store` (développement seulement),
+vrai client `Dev` pour la page.
+
+### Étape seule et relance
+
+`E2E_TELEPHONE_SEUL=1`, monde `e2e-t5-seule3`, client `-PwithPack -PwithMcef -PsansWebDisplays`, passage `04-182400` :
+premier passage **149 PASS, 0 FAIL** ; relance (`-Pe2eHorloge=1440`) **47 PASS, 0 FAIL**. Ombre se vérifie à la
+relance par l'horloge avancée de 24 h : l'étape n'avance aucune horloge au premier passage. Coupe-circuit des
+fenêtres : 0 alerte. Images regardées : `run-e2e/captures-t2/t5_echo.png` et `t5_store.png` (non versionnées).
+
+Deux passages rouges avant celui-là, deux défauts de l'étape (pas du mod) :
+
+- `04-175305`, 134 PASS, 1 FAIL : la commande qui glisse la carte de `Dev` prenait la première carte de son sac, une
+  carte non reconnue laissée par les étapes du réseau. Elle prend désormais une carte active de Mairie.
+- `04-180358`, 140 PASS, 1 FAIL : le contrôle de l'App Store cherchait « 37 » dans la page, qui écrit les prix en
+  pièces. Il compare désormais chaque ligne au montant écrit en pièces.
+
+Lignes du client, premier passage (étape du lot T5), copiées telles quelles, horodatage ôté :
+
+```
+PASS Écho, Ombre, App Store : Photographe (simulé) revient dans l'aire A, son téléphone en main : ENTRE nom=Photographe sansDepart=false operateur=false role=citoyen connexion=[] porte=0
+PASS Écho : Photographe et Usager (simulés) ont leur ligne de Mairie et du réseau : Photographe : ACTIVE, 4 barres ; Usager : ACTIVE, 4 barres ;
+PASS Écho : Photographe publie sa première photo avec un texte qui mentionne Usager (vrai paquet) ; pastille chez lui : ECHO_PUBLIER issue=OK id=8fa523e1 vue=1 photo=true pastilles=[1]
+PASS Écho : la mention non vue est à l'accueil d'Usager : ACCUEIL applis=[] echoNonVues=1 ombreNeuf=false
+PASS Écho : Photographe publie une seconde publication, sans photo (celle que l'équipe retirera) : ECHO_PUBLIER issue=OK id=07fd2af3 vue=1 photo=false pastilles=[]
+PASS Écho : Usager lit « Pour toi » : la publication, son auteur, sa photo et sa vignette prête, l'heure à la minute : ECHO_PAGE issue=OK n=2 nonVues=1 presente=true photo=true vignette=true jaime=0 aimee=false mienne=false nomOk=true texteOk=true minute=true
+PASS Écho : Usager demande la vignette (il n'a pas la photo dans sa galerie) : ECHO_DEMANDER demande=true
+PASS Écho : la vignette arrive entière : un JPEG de 480 px et 48 Kio au plus, différent de l'original : ECHO_IMAGE complet=true morceaux=1 vignettes=1 manquants=0 octets=9107 largeur=480 identique=false sha=4069325161f5a910
+PASS Écho : Usager aime la publication : ECHO_AIMER issue=OK jaime=1 aimee=true
+PASS Écho : Usager ouvre « Mentions » : la publication y est : ECHO_PAGE issue=OK n=1 nonVues=0 presente=true photo=true vignette=true jaime=1 aimee=true mienne=false nomOk=true texteOk=true minute=true
+PASS Écho : la pastille de mention est éteinte à l'accueil d'Usager : ACCUEIL applis=[] echoNonVues=0 ombreNeuf=false
+PASS Écho : Usager a la seconde publication à l'écran : ECHO_PAGE issue=OK n=2 nonVues=0 presente=true photo=false vignette=false jaime=0 aimee=false mienne=false nomOk=true texteOk=true minute=true
+PASS Écho : l'équipe retire la dernière publication de Photographe : l'écran ouvert d'Usager l'apprend, l'auteur est prévenu : Usager : ECHO_RECU retraits=1 avis=0 ; Photographe : ECHO_RECU retraits=1 avis=1
+PASS Écho : la publication retirée n'est plus au fil : ECHO_PAGE issue=OK n=1 nonVues=0 presente=false
+PASS Écho : « Moi » de Photographe : sa publication, sienne, un j'aime : ECHO_PAGE issue=OK n=1 nonVues=0 presente=true photo=true vignette=true jaime=1 aimee=false mienne=true nomOk=true texteOk=true minute=true
+PASS Écho : le livre du serveur : une publication avec photo, un j'aime : DUO_ECHO publications=1 photos=1 officielles=0 jaime=1 aimees=0 mentions=0 nonVues=0 suspendu=false avis=0 total=1
+PASS Écho : le livre du serveur, côté Usager : un j'aime donné, une mention, aucune non vue : DUO_ECHO publications=0 photos=0 officielles=0 jaime=0 aimees=1 mentions=1 nonVues=0 suspendu=false avis=0 total=1
+PASS Ombre : Photographe choisit son pseudo (vrai paquet) : OMBRE_PSEUDO issue=OK
+PASS Ombre : Usager choisit le sien : OMBRE_PSEUDO issue=OK
+PASS Ombre : Photographe rejoint un canal par son nom : OMBRE_REJOINDRE issue=OK
+PASS Ombre : Usager rejoint le même : OMBRE_REJOINDRE issue=OK
+PASS Ombre : Photographe écrit : pastille chez Usager, à son écran et à son accueil : OMBRE_ENVOYER issue=OK pastilles=1 accueilNeuf=true
+PASS Ombre : Usager lit : le message sous pseudo, à la minute ; ses paquets ne portent ni UUID, ni nom, ni phone_id de l'auteur : OMBRE_LIRE issue=OK canaux=1 pseudoOk=true n=1 present=true auteurOk=true mien=false minute=true paquets=3 octets=110 temoin=true fuites=0
+PASS Ombre : Usager répond : pastille chez Photographe : OMBRE_ENVOYER issue=OK pastilles=1 accueilNeuf=true
+PASS Ombre : Photographe lit la réponse, sans rien de son auteur dans ses paquets : OMBRE_LIRE issue=OK canaux=1 pseudoOk=true n=2 present=true auteurOk=true mien=false minute=true paquets=3 octets=163 temoin=true fuites=0
+PASS App Store : le catalogue vu du téléphone de Photographe : les deux applis, ni installées ni payées : STORE_CATALOGUE issue=OK applis=[carte:11:false:false;notes:37:false:false]
+PASS App Store : Photographe ne porte aucune pièce : DUO_PIECES pieces=0
+PASS App Store : elle reçoit 100 cuivres (comptés comme un don de l'équipe) : DUO_PIECES pieces=100
+PASS App Store : achat de Notes au prix périmé (36) : « Le prix a changé », rien retiré, rien au registre : STORE_ACHAT issues=[PRICE_CHANGED] ; DUO_APPLIS installees=[] achetees=[] catalogue=[carte:11;notes:37] achats=0 paye=0 puits=0
+PASS App Store : deux paquets d'achat de Notes (37) dans le même tic : un seul achat, 63 cuivres rendus, une ligne au registre, 37 au puits : STORE_DOUBLE issues=[OK] memeTic=true ; DUO_APPLIS installees=[notes] achetees=[notes] catalogue=[carte:11;notes:37] achats=1 paye=37 puits=37 ; DUO_PIECES pieces=63
+PASS App Store : deux achats de la Carte (11) dans le même tic, frein oublié entre les deux : payée une fois, le second « déjà installée » : STORE_DOUBLE issues=[OK;ALREADY] memeTic=true ; DUO_APPLIS installees=[carte;notes] achetees=[carte;notes] catalogue=[carte:11;notes:37] achats=2 paye=48 puits=48 ; DUO_PIECES pieces=52
+PASS App Store : les deux applis sont à l'accueil de son téléphone : ACCUEIL applis=[carte;notes] echoNonVues=0 ombreNeuf=false
+PASS Notes : Photographe écrit une note de deux lignes (vrais paquets) : STORE_NOTE issues=[OK]
+PASS Notes : relue par paquet : une note : STORE_NOTES issue=OK n=1 lues=[28:bded67a99726bc52]
+PASS Vrai client : Dev, devant Mairie, tient son téléphone et reçoit une carte : carte remise à Dev, téléphone en main
+PASS Vrai client : Dev glisse la carte dans le téléphone : STORE_DEVCARTE issue=DONE validite=ACTIVE
+PASS Vrai client : le téléphone de Dev s'ouvre, déverrouillé, avec du réseau : écran PhoneWebScreen, 4 barres
+PASS Page : Dev touche l'icône d'Écho : « app-echo » touché, « ec-new » à l'écran
+PASS Page : Écho montre la publication de Photographe, sa vignette chargée (480 px au plus) : page : {"n":1,"auteur":true,"texte":true,"w":480,"a":"essai"} ; capture .\captures-t2\t5_echo.png
+PASS Page : Dev revient à l'accueil : « ec-close » touché, « app-store » à l'écran
+PASS Page : Dev touche l'icône de l'App Store : « app-store » touché, « store-get-notes » à l'écran
+PASS Page : l'App Store montre Notes et la Carte à obtenir, à leurs prix écrits en pièces : page : {"n":true,"c":true,"pn":"3 silvers 7 coppers","pc":"1 silver 1 copper","a":"essai"} ; capture .\captures-t2\t5_store.png
+PASS Vrai client : Dev ferme le téléphone : le serveur ferme la session : session fermée
+PASS Écho, Ombre, App Store : relevés avant l'arrêt, puis Photographe se déconnecte : Ombre DUO_OMBRE pseudo=true canaux=1 messages=2 siens=1 banni=false total=2 ; DUO_APPLIS installees=[carte;notes] achetees=[carte;notes] catalogue=[carte:11;notes:37] achats=2 paye=48 puits=48 ; pièces 52 ; notes [28:bded67a99726bc52]
+```
+
+Relance :
+
+```
+PASS Relance (Écho) : Photographe et Usager (simulés) ont leur ligne de Mairie et du réseau : Photographe : ACTIVE, 4 barres ; Usager : ACTIVE, 4 barres ;
+PASS Relance (Écho) : la publication relue : photo, vignette, un j'aime d'Usager, son auteur : ECHO_PAGE issue=OK n=1 nonVues=0 presente=true photo=true vignette=true jaime=1 aimee=true mienne=false nomOk=true texteOk=true minute=true
+PASS Relance (Écho) : la publication retirée n'est pas revenue : le fil n'en porte qu'une, celle qui reste : ECHO_PAGE issue=OK n=1 nonVues=0 presente=true photo=true vignette=true jaime=1 aimee=true mienne=false nomOk=true texteOk=true minute=true
+PASS Relance (Écho) : la mention est toujours dans « Mentions » : ECHO_PAGE issue=OK n=1 nonVues=0 presente=true photo=true vignette=true jaime=1 aimee=true mienne=false nomOk=true texteOk=true minute=true
+PASS Relance (Écho) : le livre du serveur : DUO_ECHO publications=1 photos=1 officielles=0 jaime=1 aimees=0 mentions=0 nonVues=0 suspendu=false avis=0 total=1
+PASS Relance (Écho) : la vignette redemandée : ECHO_DEMANDER demande=true
+PASS Relance (Écho) : la vignette relue du disque est celle du premier passage : ECHO_IMAGE complet=true morceaux=1 vignettes=1 manquants=0 octets=9107 largeur=480 identique=true sha=4069325161f5a910
+PASS Relance (Ombre) : les messages de plus de 24 h sont effacés ; pseudo et canal restent : DUO_OMBRE pseudo=true canaux=1 messages=0 siens=0 banni=false total=0
+PASS Relance (Ombre) : pareil pour Usager : DUO_OMBRE pseudo=true canaux=1 messages=0 siens=0 banni=false total=0
+PASS Relance (Ombre) : un nouveau message passe, sous le même pseudo : OMBRE_ENVOYER issue=OK pastilles=1 accueilNeuf=true
+PASS Relance (Ombre) : Usager ne lit que le nouveau, sans rien de son auteur dans ses paquets : OMBRE_LIRE issue=OK canaux=1 pseudoOk=true n=1 present=true auteurOk=true mien=false minute=true paquets=3 octets=111 temoin=true fuites=0
+PASS Relance (App Store) : applis, achats, registre, puits, pièces et note relus tels qu'à l'arrêt : DUO_APPLIS installees=[carte;notes] achetees=[carte;notes] catalogue=[carte:11;notes:37] achats=2 paye=48 puits=48 ; DUO_PIECES pieces=52 ; STORE_NOTES issue=OK n=1 lues=[28:bded67a99726bc52]
+PASS Relance : Vrai client : Dev, devant Mairie, tient son téléphone et reçoit une carte : carte remise à Dev, téléphone en main
+PASS Relance : Vrai client : Dev glisse la carte dans le téléphone : STORE_DEVCARTE issue=DONE validite=ACTIVE
+PASS Relance : Vrai client : le téléphone de Dev s'ouvre, déverrouillé, avec du réseau : écran PhoneWebScreen, 4 barres
+PASS Relance : Page : Dev touche l'icône d'Écho : « app-echo » touché, « ec-new » à l'écran
+PASS Relance : Page : Écho montre la publication de Photographe, sa vignette chargée (480 px au plus) : page : {"n":1,"auteur":true,"texte":true,"w":480,"a":"essai"} ; capture .\captures-t2\t5_echo_relance.png
+PASS Relance : Page : Dev revient à l'accueil : « ec-close » touché, « app-store » à l'écran
+PASS Relance : Page : Dev touche l'icône de l'App Store : « app-store » touché, « store-get-notes » à l'écran
+PASS Relance : Page : l'App Store montre Notes et la Carte à obtenir, à leurs prix écrits en pièces : page : {"n":true,"c":true,"pn":"3 silvers 7 coppers","pc":"1 silver 1 copper","a":"essai"} ; capture .\captures-t2\t5_store_relance.png
+PASS Relance : Vrai client : Dev ferme le téléphone : le serveur ferme la session : session fermée
+```
