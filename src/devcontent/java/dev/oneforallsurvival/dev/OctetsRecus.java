@@ -9,7 +9,11 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
+import java.util.function.IntFunction;
+import java.util.stream.Collectors;
 
 /**
  * Le banc d'Ombre (lot T5, tâche 11) : les octets que le client reçoit vraiment, relevés avant leur décodage. Dans les
@@ -31,6 +35,8 @@ final class OctetsRecus {
     private int avecTemoin;
     private int avecNom;
     private int avecUuid;
+    /** Par genre d'état (premier octet du contenu) : paquets lus, puis paquets portant le nom. */
+    private final Map<Integer, int[]> genres = new TreeMap<>();
 
     OctetsRecus(String canal, int discriminant, String temoin, String nom, UUID joueur) {
         this.canal = canal.getBytes(StandardCharsets.UTF_8);
@@ -64,8 +70,11 @@ final class OctetsRecus {
         if (contient(enBas, temoin)) {
             avecTemoin++;
         }
+        int[] genre = genres.computeIfAbsent(contenu.length == 0 ? -1 : contenu[0] & 0xff, k -> new int[2]);
+        genre[0]++;
         if (contient(enBas, nom)) {
             avecNom++;
+            genre[1]++;
         }
         if (uuid.stream().anyMatch(u -> contient(enBas, u))) {
             avecUuid++;
@@ -79,6 +88,13 @@ final class OctetsRecus {
 
     synchronized String resume() {
         return "paquets=" + paquets + " avecTemoin=" + avecTemoin + " avecNom=" + avecNom + " avecUuid=" + avecUuid;
+    }
+
+    /** Pour situer un échec : par genre d'état, « genre lus/avec le nom ». Le verdict, lui, reste {@link #propre}. */
+    synchronized String parGenre(IntFunction<String> nomDuGenre) {
+        return genres.entrySet().stream()
+                .map(e -> nomDuGenre.apply(e.getKey()) + " " + e.getValue()[0] + "/" + e.getValue()[1])
+                .collect(Collectors.joining(", "));
     }
 
     /** Branche la sonde dans le tuyau d'une connexion, avant le décodage ; une sonde déjà là est remplacée. */

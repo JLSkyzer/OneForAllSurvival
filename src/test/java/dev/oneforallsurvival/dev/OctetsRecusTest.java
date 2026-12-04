@@ -54,6 +54,16 @@ class OctetsRecusTest {
     }
 
     @Test
+    void unEchecSeSitueParGenreDEtat() {
+        OctetsRecus s = sonde();
+        s.lire(trame(CANAL, 42, b -> b.writeByte(0).writeCharSequence("Robineau", StandardCharsets.UTF_8)));
+        s.lire(trame(CANAL, 42, b -> b.writeByte(1).writeCharSequence("Corbeau", StandardCharsets.UTF_8)));
+        s.lire(trame(CANAL, 42, b -> b.writeByte(0)));
+        assertEquals("g0 2/1, g1 1/0", s.parGenre(g -> "g" + g));
+        assertFalse(s.propre(), "un nom au milieu d'un autre mot reste un échec");
+    }
+
+    @Test
     void unUuidSeVoitEnOctetsCommeEcrit() {
         OctetsRecus s = sonde();
         s.lire(trame(CANAL, 42, b -> b.writeUUID(AUTEUR)));

@@ -5040,10 +5040,11 @@ public final class TelephoneShots {
             "opPage", "opClose", "callDial", "callAnswer", "callDecline", "callHangup", "callMute", "callSpeaker", "callCamera", "callFaceTime",
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
             "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
-            "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull");
+            "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull", "shadowHome", "shadowPseudo",
+            "shadowJoin", "shadowLeave", "shadowOpen", "shadowSend");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
             "op", "value", "n", "number", "name", "to", "field", "text", "ids", "feed", "before", "photo", "official",
-            "post", "posts");
+            "post", "posts", "pseudo", "channel");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut
@@ -5769,8 +5770,10 @@ public final class TelephoneShots {
     private static void saisirOmbre(Minecraft mc, String nom, String champ, String texte, @Nullable String image) {
         clic(mc, nom + "-champ", champ, () -> attendu(0.4), 10, null);
         pas(nom + "-saisie", () -> {
+            // Le clic pose le curseur au milieu du texte déjà là : on efface des deux côtés.
             for (int i = 0; i < 20; i++) {
                 toucheReelle(mc, GLFW.GLFW_KEY_BACKSPACE, (char) 0);
+                toucheReelle(mc, GLFW.GLFW_KEY_DELETE, (char) 0);
             }
             ecrire(mc, texte);
             releveDemande = false;
@@ -5815,7 +5818,9 @@ public final class TelephoneShots {
                 echec(nom, "pas de sonde");
                 return;
             }
-            journal("octets reçus (états d'Ombre) : " + sonde.resume());
+            var genres = dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.Kind.values();
+            journal("octets reçus (états d'Ombre) : " + sonde.resume() + " ; par genre, lus/avec le nom : "
+                    + sonde.parGenre(g -> g >= 0 && g < genres.length ? genres[g].name() : "genre " + g));
             if (!sonde.propre()) {
                 echec(nom, "les octets reçus ne prouvent pas l'anonymat : " + sonde.resume());
             }
