@@ -269,8 +269,9 @@ public final class PhoneFallbackAds extends PhoneFallbackApp {
     private PhoneFallbackSheet board() {
         List<Block> head = new ArrayList<>();
         head.add(title(tr("ads.title")));
-        head.add(row(Btn.of("ad-tab-all", tr("ads.all"), () -> tab(false)).lit(!mine),
-                Btn.of("ad-tab-mine", tr("ads.mine"), () -> tab(true)).lit(mine)));
+        // Un onglet par rang : à 320 x 240, « Les miennes » ne tient pas sur une moitié.
+        head.add(row(Btn.of("ad-tab-all", tr("ads.all"), () -> tab(false)).lit(!mine)));
+        head.add(row(Btn.of("ad-tab-mine", tr("ads.mine"), () -> tab(true)).lit(mine)));
         if (off) {
             head.add(centered(tr("issue.no_network"), RED));
         }

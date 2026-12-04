@@ -500,11 +500,11 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
             body.add(centered(Component.literal((picked + 1) + " / " + count + " · " + when(c.atMillis())), SOFT));
             body.add(new Art("ec-pick-image", 0.75f, null));
             foot.add(List.of(Btn.of("ec-pick-prev", tr("echo.prev"), () -> picked--).active(picked > 0),
-                    Btn.of("ec-pick-use", tr("echo.use"), () -> {
-                        attached = c.id();
-                        closePicker();
-                    }),
                     Btn.of("ec-pick-next", tr("echo.next"), () -> picked++).active(picked < count - 1)));
+            foot.add(List.of(Btn.of("ec-pick-use", tr("echo.use"), () -> {
+                attached = c.id();
+                closePicker();
+            })));
         }
         foot.add(List.of(Btn.of("ec-pick-cancel", tr("cancel"), this::closePicker)));
         return new PhoneFallbackSheet(List.of(title(tr("echo.pick"))), body, foot);
@@ -522,8 +522,9 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
             body.add(row(Btn.of("ec-pick", tr("echo.add_photo"), this::openPicker)));
         }
         if (mayOfficial) {
-            body.add(row(Btn.of("ec-official", tr(official ? "echo.official_on" : "echo.official_off"),
-                    () -> official = !official).lit(official)));
+            body.add(centered(tr("echo.official"), SOFT));
+            body.add(row(Btn.of("ec-official", tr(official ? "yes" : "no"), () -> official = !official)
+                    .lit(official)));
         }
         return new PhoneFallbackSheet(List.of(title(tr("echo.compose"))), body, List.of(List.of(
                 Btn.of("ec-cancel", tr("cancel"), () -> {
@@ -539,11 +540,11 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
     private PhoneFallbackSheet feedPage() {
         List<Block> head = new ArrayList<>();
         head.add(title(tr("echo.title")));
-        head.add(row(tab(EchoService.Feed.ALL, tr("echo.tab.all")),
-                tab(EchoService.Feed.MENTIONS, unread > 0
-                        ? tr("echo.tab.mentions_count", unread > 99 ? "99+" : String.valueOf(unread))
-                        : tr("echo.tab.mentions")),
-                tab(EchoService.Feed.MINE, tr("echo.tab.mine"))));
+        // Deux par rang au plus : à 320 x 240, trois libellés côte à côte finiraient tous par « … ».
+        head.add(row(tab(EchoService.Feed.ALL, tr("echo.tab.all")), tab(EchoService.Feed.MINE, tr("echo.tab.mine"))));
+        head.add(row(tab(EchoService.Feed.MENTIONS, unread > 0
+                ? tr("echo.tab.mentions_count", unread > 99 ? "99+" : String.valueOf(unread))
+                : tr("echo.tab.mentions"))));
         if (off) {
             head.add(centered(tr("issue.no_network"), RED));
         }
@@ -573,15 +574,13 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
         if (more && !off && !posts.isEmpty()) {
             body.add(row(Btn.of("ec-more", tr("echo.more"), () -> askPage(posts.get(posts.size() - 1).id()))));
         }
-        return new PhoneFallbackSheet(head, body, List.of(List.of(Btn.of("ec-close", tr("home"), host::home),
-                Btn.of("ec-refresh", tr("echo.refresh"), () -> {
-                    host.top();
-                    askPage(null);
-                }),
-                Btn.of("ec-new", tr("echo.new"), () -> {
-                    composing = true;
-                    host.top();
-                }))));
+        return new PhoneFallbackSheet(head, body, List.of(List.of(Btn.of("ec-refresh", tr("echo.refresh"), () -> {
+            host.top();
+            askPage(null);
+        }), Btn.of("ec-new", tr("echo.new"), () -> {
+            composing = true;
+            host.top();
+        })), List.of(Btn.of("ec-close", tr("home"), host::home))));
     }
 
     private Btn tab(EchoService.Feed which, Component label) {
