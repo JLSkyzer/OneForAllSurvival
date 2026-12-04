@@ -105,15 +105,16 @@ Détail et preuves : `docs/verifications/lot-t4.md`. Les essais sont dans l'ordr
   le cadre disparaît.
 - [ ] **C7. Repli sans MCEF.** Mêmes gestes ; à 320 x 240 le cadre est petit (environ 50 pixels de haut) : lisible ou non ?
 
-### D. Décisions ouvertes pour toi (`.superpowers/sdd/2026-12-02-lot-t4-photos-facetime/questions.md`)
+### D. Décisions du lot T4 (`.superpowers/sdd/2026-12-02-lot-t4-photos-facetime/questions.md`)
 
-La réponse recommandée est appliquée en attendant. Le fichier contient les 19 questions ; celles-ci demandent ton avis avant l'export.
+Rien à décider ici : le 02/12 tu as répondu « oui » aux 19 questions (sauf la 4, remplacée par les photos à la taille de l'écran), et la 19 est tranchée
+le 03/12. Gardées pour mémoire.
 
-- [ ] **1. Viseur plein écran** (l'écran du téléphone se ferme, on vise à la souris) et **2. selfie à la troisième personne** : d'accord ? Ce sont les gestes de A1 et A3.
-- [ ] **5. Quotas** : 60 photos gardées par joueur, 3 000 sur le serveur, 6 par minute, 200 dans une galerie. Réglables (`photosPerPlayer`, `photosServerMax`,
+- [x] **1. Viseur plein écran** (l'écran du téléphone se ferme, on vise à la souris) et **2. selfie à la troisième personne** : d'accord ? Ce sont les gestes de A1 et A3.
+- [x] **5. Quotas** : 60 photos gardées par joueur, 3 000 sur le serveur, 6 par minute, 200 dans une galerie. Réglables (`photosPerPlayer`, `photosServerMax`,
   `photosPerMinute`, `galleryMax`).
-- [ ] **12. FaceTime, une caméra par côté** : chacun allume la sienne, on ne voit l'autre que s'il a allumé la sienne.
-- [ ] **18. Protocole 15** : tous les joueurs doivent mettre à jour en même temps que le serveur.
+- [x] **12. FaceTime, une caméra par côté** : chacun allume la sienne, on ne voit l'autre que s'il a allumé la sienne.
+- [x] **18. Protocole 15** : tous les joueurs doivent mettre à jour en même temps que le serveur.
 - [x] **19. Sauvegarde des photos** (décision du 03/12/2026 : plafonds gardés tels quels, ~3 Gio au pire) : elles vivent sur le disque du serveur de jeu. **Depuis la tâche 12 (photos à la taille de l'écran du joueur, décision du 02/12), l'ancien chiffre « environ 190 Mio au pire (3 000 x 64 Kio) » est faux** : le plafond d'une photo est maintenant 1 Mio (`photoMaxBytes` 1 048 576) et les quotas en nombre n'ont pas changé, donc au pire **60 Mio par joueur** (60 x 1 Mio) et **environ 3 Gio pour le serveur** (3 000 x 1 Mio). En pratique une photo de 1080p mesurée fait 0,3 à 0,5 Mio (1280 x 720 : 0,17 à 0,27 Mio), soit environ 0,9 à 1,5 Gio pour 3 000 photos (estimation à partir de ces mesures) ; le 4K n'est pas mesuré (estimé : 1 Mio, qualité baissée pour tenir). Acceptable pour la production, et faut-il
   les sauvegarder à part ? (recommandé : oui, sans sauvegarde à part, comme le monde)
 
