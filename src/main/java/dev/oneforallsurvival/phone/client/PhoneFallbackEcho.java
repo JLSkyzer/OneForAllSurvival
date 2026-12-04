@@ -40,6 +40,9 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
 
     /** Publications gardées à l'écran, comme la page. */
     static final int MAX_POSTS = 200;
+    /** Après une publication avec photo : combien de fois le fil se redemande tant que la vignette n'est pas faite. */
+    static final int THUMB_TRIES = 3;
+    private static final long THUMB_WAIT_MS = 1500L;
     /** Une vignette : hauteur sur largeur. */
     static final float THUMB_ASPECT = 0.5625f;
     private static final Set<String> OWN = Set.of("empty", "too_long", "too_fast", "suspended", "no_network",
@@ -91,6 +94,8 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
     @Nullable private UUID attached;
     private boolean official;
     private boolean sending;
+    /** Les redemandes qui restent pour la vignette de la publication qu'on vient de faire. */
+    private int thumbTries;
     private final Map<UUID, Long> asked = new HashMap<>();
     /** La publication dont la photo est ouverte en entier. */
     @Nullable private UUID viewing;
@@ -118,6 +123,7 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
         composing = false;
         picking = false;
         sending = false;
+        thumbTries = 0;
         asked.clear();
         closeViewer();
     }
@@ -217,6 +223,27 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
         if (viewing != null && indexOf(viewing) < 0) {
             closeViewer();
         }
+        awaitThumb(p.before() != null);
+    }
+
+    /**
+     * Le serveur répond à une publication avant d'avoir fait sa vignette : tant que la mienne la plus récente avec photo
+     * n'en a pas, le fil se redemande, {@value #THUMB_TRIES} fois au plus. Lire plus ancien y met fin.
+     */
+    private void awaitThumb(boolean older) {
+        if (thumbTries <= 0) {
+            return;
+        }
+        if (older || posts.stream().filter(p -> p.mine() && p.photo() != null).findFirst().map(p -> p.thumb())
+                .orElse(true)) {
+            thumbTries = 0;
+            done("thumb");
+            return;
+        }
+        expect("thumb", THUMB_WAIT_MS, () -> {
+            thumbTries--;
+            askPage(null);
+        });
     }
 
     private void outcome(PhoneEchoStatePacket.Outcome o) {
@@ -233,6 +260,7 @@ public final class PhoneFallbackEcho extends PhoneFallbackApp {
                 sending = false;
                 done("post");
                 if (issue == PhoneEchoStatePacket.Issue.OK) {
+                    thumbTries = attached == null ? 0 : THUMB_TRIES;
                     clearDraft();
                     composing = false;
                     picking = false;

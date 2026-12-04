@@ -215,6 +215,45 @@ class PhoneFallbackEchoTest {
     }
 
     @Test
+    void apresUnePublicationAvecPhotoLeFilSeRedemandeTantQueLaVignetteNEstPasFaite() {
+        UUID photo = UUID.randomUUID();
+        echo.enter();
+        page(EchoService.Feed.ALL, null, Issue.OK, false, 0);
+        echo.publish(photo);
+        press(echo, "ec-send");
+        outcome(Action.POST, Issue.OK, UUID.randomUUID(), null);
+        page(EchoService.Feed.ALL, null, Issue.OK, false, 0, post("", photo, false, false, true));
+        sent.clear();
+        screen.now += 1500;
+        echo.tick();
+        assertEquals(1, sent.size(), "la vignette se fait après la publication : on redemande");
+        assertEquals(Action.PAGE, last().action());
+        page(EchoService.Feed.ALL, null, Issue.OK, false, 0, post("", photo, true, false, true));
+        assertEquals(List.of(photo), echo.thumbsWanted(List.of("ec-photo-0")));
+        sent.clear();
+        screen.now += 60_000;
+        echo.tick();
+        assertTrue(sent.isEmpty(), "arrivée : on ne redemande plus");
+    }
+
+    @Test
+    void uneVignetteQuiNeVientPasNEstPasRedemandeeSansFin() {
+        UUID photo = UUID.randomUUID();
+        echo.enter();
+        page(EchoService.Feed.ALL, null, Issue.OK, false, 0);
+        echo.publish(photo);
+        press(echo, "ec-send");
+        outcome(Action.POST, Issue.OK, UUID.randomUUID(), null);
+        sent.clear();
+        for (int i = 0; i < 10; i++) {
+            page(EchoService.Feed.ALL, null, Issue.OK, false, 0, post("", photo, false, false, true));
+            screen.now += 1500;
+            echo.tick();
+        }
+        assertEquals(PhoneFallbackEcho.THUMB_TRIES, sent.size());
+    }
+
+    @Test
     void sansReponseLaPublicationLeDitEtLeBrouillonReste() {
         echo.enter();
         press(echo, "ec-new");
