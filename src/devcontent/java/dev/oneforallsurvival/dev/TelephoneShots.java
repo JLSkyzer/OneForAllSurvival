@@ -6011,9 +6011,11 @@ public final class TelephoneShots {
     private static final String STORE_NOTE_2 = "Revenir demain soir.";
     private static final String STORE_TITRE = "Cordes à vendre";
     private static final String STORE_PRIX = "3 cuivres";
-    private static final String STORE_TEXTE = "Cordes <b>solides</b> au quai.";
+    private static final String STORE_TEXTE = "Cordes solides au quai.";
     private static final String STORE_MESSAGE = "Je prends les cordes.";
     private static int achatsAvant;
+    /** Où se tient b avant d'aller voir la Carte de loin. */
+    private static BlockPos placeCarte;
 
     /**
      * La preuve de l'App Store et de ses applis, par de vrais clics et de vraies touches : a touche « Obtenir » (Notes,
@@ -6174,6 +6176,29 @@ public final class TelephoneShots {
         releveDuo("store-b-releve-3", "e2etel duo applis " + moi,
                 Map.of("installees", "[annonces;carte]", "achats", "2", "paye", "20"));
         releveDuo("store-b-pieces", "e2etel duo pieces " + moi, Map.of("pieces", "480"));
+        // Désinstaller la Carte : l'alerte, « Déjà achetée : gratuite », puis la réinstaller sans payer.
+        clic(mc, "store-b-desinstaller", "store-del-carte", () -> stable(mc, "alert-1") && attendu(1.0), 15,
+                "s13b-b-desinstaller");
+        clic(mc, "store-b-desinstaller-confirme", "alert-1", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-b-deja-achetee", "{t:(function(){var b=document.getElementById('store-get-carte');return b"
+                + "?b.closest('.store-row').querySelector('.store-price').textContent:'';})()}",
+                x -> "Déjà achetée : gratuite".equals(x.get("t").getAsString()), "s13c-b-deja-achetee");
+        releveDuo("store-b-releve-desinstallee", "e2etel duo applis " + moi,
+                Map.of("installees", "[annonces]", "achats", "2"));
+        clic(mc, "store-b-reinstaller", "store-get-carte", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-b-reinstallee", installee("carte"), x -> x.get("o").getAsBoolean(), null);
+        releveDuo("store-b-releve-reinstallee", "e2etel duo applis " + moi,
+                Map.of("installees", "[annonces;carte]", "achats", "2", "paye", "20"));
+        // Sans réseau : les applis installées gardent « Ouvrir » et « Désinstaller ».
+        pas("store-b-magasin-avion", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " true")),
+                () -> attendu(0.5), 5, null);
+        voirOmbre(mc, "store-b-magasin-sans-reseau", "{h:document.getElementById('mi-store').classList.contains('is-off')"
+                + ",d:!!document.getElementById('store-del-carte')&&!!document.getElementById('store-del-annonces')}",
+                x -> x.get("h").getAsBoolean() && x.get("d").getAsBoolean(), "s13d-b-sans-reseau-installees");
+        pas("store-b-magasin-avion-fin", () -> journal("mode avion : "
+                + E2eReseau.rcon("e2etel duo avion " + moi + " false")), () -> attendu(0.5), 5, null);
+        voirOmbre(mc, "store-b-magasin-reseau", "{h:document.getElementById('mi-store').classList.contains('is-off')}",
+                x -> !x.get("h").getAsBoolean(), null);
         clic(mc, "store-b-fermer-2", "store-close", () -> stable(mc, "app-ads") && attendu(1.0), 10, null);
 
         // 5. L'annonce de a : son texte comme du texte ; « Contacter » ouvre Messages vers lui, b répond.
@@ -6189,6 +6214,19 @@ public final class TelephoneShots {
         // 6. La Carte : l'antenne du banc, captée par ce téléphone ; sans réseau, son état est inconnu.
         clic(mc, "store-b-fil-retour", "mt-back", () -> stable(mc, "msg-close") && attendu(1.0), 10, null);
         clic(mc, "store-b-messages-fermer", "msg-close", () -> stable(mc, "app-map") && attendu(1.0), 10, null);
+        // À une centaine de blocs de l'antenne, encore dans sa portée : le joueur et l'antenne se voient à part.
+        pas("store-b-loin-charger", () -> {
+            placeCarte = mc.player.blockPosition();
+            journal("dalle au loin : " + E2eReseau.rcon("forceload add " + (placeCarte.getX() - 75) + " "
+                    + (placeCarte.getZ() + 80)));
+        }, () -> attendu(3.0), 8, null);
+        pas("store-b-loin", () -> {
+            int x = placeCarte.getX() - 75;
+            int z = placeCarte.getZ() + 80;
+            journal("au loin : " + E2eReseau.rcon("fill " + (x - 1) + " 149 " + (z - 1) + " " + (x + 1) + " 149 " + (z + 1)
+                    + " minecraft:smooth_stone") + " | " + E2eReseau.rcon("tp " + moi + " " + (x + 0.5) + " 150 "
+                    + (z + 0.5)));
+        }, () -> mc.player.getX() < placeCarte.getX() - 60 && attendu(4.0), 20, null);
         clic(mc, "store-b-ouvrir-carte", "app-map", () -> stable(mc, "mp-refresh") && attendu(0.8), 15, null);
         voirOmbre(mc, "store-b-carte-vue", CARTE, x -> x.get("n").getAsInt() == 1 && x.get("o").getAsString()
                 .equals(MAIRIE) && x.get("w").getAsString().startsWith("En service"), "s21-b-carte");
@@ -6199,6 +6237,10 @@ public final class TelephoneShots {
         pas("store-b-carte-avion-fin", () -> journal("mode avion : "
                 + E2eReseau.rcon("e2etel duo avion " + moi + " false")), () -> attendu(0.5), 5, null);
         clic(mc, "store-b-carte-fermer", "mp-close", () -> stable(mc, "app-store") && attendu(1.0), 10, null);
+        pas("store-b-retour-scene", () -> journal("retour : " + E2eReseau.rcon("tp " + moi + " " + (placeCarte.getX() + 0.5)
+                + " " + placeCarte.getY() + " " + (placeCarte.getZ() + 0.5) + " 90 5") + " | "
+                + E2eReseau.rcon("forceload remove " + (placeCarte.getX() - 75) + " " + (placeCarte.getZ() + 80))),
+                () -> attendu(2.0), 8, null);
     }
 
     private static final String NOTE_SAISIE = "{t:document.getElementById('nt-input').value}";
@@ -6548,6 +6590,9 @@ public final class TelephoneShots {
         // 2. Une photo prise avec l'appareil, publiée depuis la visionneuse de Photos.
         echap(mc, "echo-a-echap-1");
         pas("echo-a-face", () -> regarderLAutre(mc), () -> attendu(1.0), 5, null);
+        // La plaque de nom, réduite dans le téléphone, est illisible sur le ciel : cachée le temps de la prise.
+        pas("echo-a-sans-plaque", () -> journal("plaque : "
+                + E2eReseau.rcon("team modify ofas_citoyen nametagVisibility never")), () -> attendu(1.0), 5, null);
         ouvrirEtDeverrouiller(mc, "echo-a-photo", "app-camera", null);
         pas("echo-a-appareil", () -> stable(mc, "app-camera"), () -> cliquer(mc, "app-camera"),
                 () -> mc.screen == null && CameraClient.active() && attendu(1.5), 10, null);
@@ -6558,6 +6603,8 @@ public final class TelephoneShots {
                 && attendu(1.4), 15, null);
         pas("echo-a-retour", () -> mc.pauseGame(false), () -> !CameraClient.active() && mc.screen instanceof PhoneWebScreen
                 && attendu(1.5), 10, null);
+        pas("echo-a-plaque", () -> journal("plaque : "
+                + E2eReseau.rcon("team modify ofas_citoyen nametagVisibility always")), () -> attendu(0.5), 5, null);
         pas("echo-a-photos", () -> stable(mc, "app-photos"), () -> {
             releveDemande = false;
             cliquer(mc, "app-photos");
@@ -6573,7 +6620,12 @@ public final class TelephoneShots {
                 + ".naturalWidth}", x -> x.get("t").getAsString().equals(ECHO_PHOTO) && x.get("w").getAsInt() > 0) != null
                 && attendu(1.0), 15, "e04-a-redige-avec-photo");
         envoyer(mc, "echo-a-photo-envoi");
-        voirPost(mc, "echo-a-photo-publiee", moi, true, x -> x.get("t").getAsString().equals(ECHO_PHOTO), null);
+        voirPost(mc, "echo-a-photo-publiee", moi, true, x -> x.get("t").getAsString().equals(ECHO_PHOTO),
+                "e04b-a-photo-publiee");
+        // Le serveur fait la vignette après avoir répondu : la page de l'auteur ne la montre qu'en redemandant le fil.
+        clic(mc, "echo-a-actualiser-photo", "ec-refresh", () -> attendu(0.3), 10, null);
+        voirPost(mc, "echo-a-photo-vignette", moi, true, x -> x.get("img").getAsInt() > 0
+                && x.get("t").getAsString().equals(ECHO_PHOTO), "e04c-a-photo-actualisee");
         releveDuo("echo-a-releve-2", "e2etel duo echo " + moi, Map.of("publications", "2", "photos", "1"));
         clic(mc, "echo-a-accueil", "ec-close", () -> stable(mc, "app-echo") && attendu(1.0), 10, null);
         acteur("photo");
