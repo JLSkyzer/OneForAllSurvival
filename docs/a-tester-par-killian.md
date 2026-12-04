@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 03/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 04/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -117,11 +117,76 @@ La réponse recommandée est appliquée en attendant. Le fichier contient les 19
 - [x] **19. Sauvegarde des photos** (décision du 03/12/2026 : plafonds gardés tels quels, ~3 Gio au pire) : elles vivent sur le disque du serveur de jeu. **Depuis la tâche 12 (photos à la taille de l'écran du joueur, décision du 02/12), l'ancien chiffre « environ 190 Mio au pire (3 000 x 64 Kio) » est faux** : le plafond d'une photo est maintenant 1 Mio (`photoMaxBytes` 1 048 576) et les quotas en nombre n'ont pas changé, donc au pire **60 Mio par joueur** (60 x 1 Mio) et **environ 3 Gio pour le serveur** (3 000 x 1 Mio). En pratique une photo de 1080p mesurée fait 0,3 à 0,5 Mio (1280 x 720 : 0,17 à 0,27 Mio), soit environ 0,9 à 1,5 Gio pour 3 000 photos (estimation à partir de ces mesures) ; le 4K n'est pas mesuré (estimé : 1 Mio, qualité baissée pour tenir). Acceptable pour la production, et faut-il
   les sauvegarder à part ? (recommandé : oui, sans sauvegarde à part, comme le monde)
 
+## Écho, Ombre, App Store (lot T5) : code des 03 et 04/12, pas encore dans un jar
+
+Protocole **16** (il remplace le 15 de la section T4) : client et serveur se mettent à jour **ensemble**. Aucun jar ne contient ce lot : les essais
+« à toi » attendent un export. Détail : [vérification](verifications/lot-t5.md), [banc à deux clients](verifications/deux-clients.md).
+
+Pour commencer : le catalogue de l'App Store est **vide** au départ. En opérateur (niveau 2) : `/phone store publier notes 50`, puis de même
+`annonces` et `carte` (prix en cuivres).
+
+### A. Prouvé par le banc automatique (rien à refaire)
+
+Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et vraies touches. Images dans `art/films/` (dossier non suivi par Git).
+
+- [x] **Écho** (`duo-echo`, passage `03-233723`) : publier un texte, puis une photo depuis Photos ; vignette puis image entière chez l'autre ;
+  mention et pastilles ; « j'aime » ; refus « Pas de réseau » en mode avion ; retrait par la console (disparue chez l'autre, avis à l'auteur) ;
+  « Publier comme Mairie » par le maire sans droits d'équipe, badge vérifié chez l'autre. Image : `t5-echo/e10-b-jaime.png`.
+- [x] **Ombre** (`duo-ombre`, `04-014553`) : pseudo ; « corbeau » déjà pris et le nom de l'autre joueur refusés ; « Quai-Nord » = « quai-nord » ; message et
+  réponse ; pastille puis point sur le canal ; quitter ; effacement à 24 h (horloge avancée) ; `/phone ombre qui` nomme l'auteur. Chez l'autre, ni nom
+  ni identifiant de l'auteur dans la page ni dans les 21 paquets d'Ombre reçus (la liste des joueurs du jeu, elle, porte les noms). Image : `t5-ombre/o08-b-lit-corbeau.png`.
+- [x] **App Store, Notes, Annonces, Carte** (`duo-store`, `04-032144`) : « Pas assez de pièces. », « Le prix a changé. », refus en mode avion ; double toucher sur
+  « Obtenir » = un seul achat, pièces détruites ; note de deux lignes relue après reconnexion ; annonce avec numéro vue par l'autre, « Contacter » ouvre
+  Messages et le message arrive ; carte avec une antenne « En service » puis « État inconnu » sans réseau. Images : `t5-store/s16-b-annonce.png`, `t5-store/s21-b-carte.png`.
+
+**Vu en jeu avec un seul client** (monde solo, **avec le pack**, **sans MCEF**, taille normale, 320 x 240 et échelle 4 ; images dans `run/`) :
+
+- [x] **Repli App Store et applis** (`store-repli`, `04-044538`, `run/frames-t5-store-repli2/`) : installer les trois applis, tuiles à l'accueil ; note écrite,
+  relue, supprimée ; annonce avec prix et numéro, « Contacter » ; carte ; mode avion.
+- [x] **Repli Écho** (`echo-repli`, `04-044538`, `run/frames-t5-echo-repli2/`) : fil, mentions, « j'aime », publication avec photo, « Sur Écho » depuis Photos,
+  vignette puis photo entière, suppression confirmée, refus en mode avion. « Publier comme Mairie » : interrupteur seulement montré.
+- [x] **Repli Ombre** (`ombre-repli`, `04-042014`, `run/frames-t5-ombre-repli/`) : pseudo et refus, canaux, envoi, quitter, mode avion.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Avec le pack et MCEF** (Embeddium, Oculus) : les six applis dans la page, lisibilité, vignettes, ressenti des listes longues, fluidité, ta souris. Jamais vu ainsi.
+- [ ] **Anonymat d'Ombre en vrai RP, à trois joueurs** : peut-on deviner qui écrit ? Et un tour sur le **mini PC**.
+- [ ] **À deux vrais joueurs** : un tour d'Écho, d'Ombre et d'une annonce. Au repli, aucun essai à deux clients.
+- [ ] **Écho** : supprimer sa publication dans la page, « Publications précédentes » (plus de 20). *Vus hors jeu dans la page ; précédentes au repli : JUnit seul.*
+  Publier au nom de la Mairie et photo retirée par l'équipe, au repli : JUnit seul.
+- [ ] **Ombre** : « Messages précédents » (plus de 100) ; message retiré, canal fermé, bannissement par l'équipe, vus depuis le téléphone ; « Pas de réseau »
+  dans la page. *Vus hors jeu dans la page ; au repli, précédents, pastille, retrait et canal fermé : JUnit seul.*
+- [ ] **App Store** : désinstaller puis réinstaller gratuitement ; appli retirée de la vente qui reste installée. *Vus hors jeu dans la page ou couverts par les tests ;
+  pas joués en jeu.*
+- [ ] **Annonces et Carte** : « Les miennes » et retirer son annonce, « Annonces précédentes » (plus de 20), plusieurs antennes, antenne hors service, autre
+  dimension. **Notes** dans la page : supprimer, note longue, sans réseau.
+- [ ] **Commandes d'équipe** jamais vues avec un client (GameTests serveur) : `/phone echo journal|de|suspendre|lever` (le joueur connecté est prévenu, avec la
+  durée), `/phone ombre canal|retirer|bannir|lever|fermer|journal`, `/phone store liste|retirer|journal`, `/phone annonces journal|retirer`.
+- [ ] **Effacer son téléphone** (propriétaire) : notes et antennes de la carte effacées, applis installées et achats gardés. Pas vu en jeu.
+- [ ] **« Partager mon numéro »** : la feuille ne se repeignait plus depuis T4, corrigé (`8bffef0`), pas revu en jeu.
+- [ ] **Tes réponses** : `.superpowers/sdd/2026-12-03-lot-t5-ecosysteme/questions.md`. Tu as répondu le 03/12 sur la suspension, l'effacement et le prix des annonces
+  (texte libre) ; pour le reste, la réponse recommandée est appliquée et attend ta confirmation ou ton refus (compte Écho = le joueur, pseudo
+  d'Ombre définitif, équipe seule à lever l'anonymat, pièces détruites, pas de remboursement, chiffres des plafonds, protocole 16).
+
+### C. Défauts connus, laissés
+
+- Page, en-tête d'un fil de Messages : le rond du correspondant passe sous l'îlot (page d'avant ce lot).
+- Repli à 320 x 240 : « Appareil… » à l'accueil et « Précéde… » dans Photos restent coupés (écrans d'avant ce lot).
+- Repli Écho : juste après une publication, « Toucher pour voir la photo » à la place de la vignette jusqu'à « Actualiser ».
+- Repli Ombre : après « Messages précédents », le défilement reste en haut.
+- Page, Écho et Ombre : un geste freiné par le serveur n'a pas de refus expliqué, seulement « Pas de réponse : réessaie. » après 4 s.
+- Ombre : seul le nom **exact** d'un joueur est refusé comme pseudo (« Robineau » passe quand un joueur s'appelle Robin). À durcir si tu le veux.
+
+### D. Pas encore fait
+
+- **Tâche 14** : bout en bout sur serveur dédié **avec le pack**.
+- **Reste de la tâche 15** : GameTests complets sans et avec le pack, banc à deux clients rejoué en entier, wiki.
+
 ## Export
 
-**Pas d'export de jar pour ce lot** : les questions 1, 5, 12, 18 et 19 attendent ta réponse (une réponse différente changerait le protocole, les quotas ou
-le comportement), et l'essai A2 (shaders) est la seule chose qui peut encore casser les photos chez les joueurs. Un export `export/<date>-photos/` se fera après
-tes réponses, protocole 15, avec un `LISEZ-MOI.md`.
+**Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
+remplacée par les photos à la taille de l'écran), et la 19 est tranchée le 03/12. Restent avant de le distribuer : la tâche 14 et la fin de la tâche 15 du
+lot T5 ; l'essai A2 (shaders) peut encore casser les photos chez les joueurs. Un export sera au protocole **16**, avec un `LISEZ-MOI.md`.
 
 Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460), les GameTests (1 304, sans et avec
 le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore été lancé hors développement. Il n'a ni photos ni FaceTime.
