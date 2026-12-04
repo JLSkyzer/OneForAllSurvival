@@ -78,3 +78,25 @@ Consignées dans le plan (section « Verdicts de la tâche 0 »).
   désinstallation et la réinstallation gratuite, une appli retirée de la vente, « Les miennes » et le retrait d'une
   annonce, « Annonces précédentes » (plus de 20), la suppression d'une note, plusieurs antennes sur la carte (vus hors
   jeu ou couverts par les GameTests serveur).
+
+## Repli sans MCEF : les six applis (tâche 13, 04/12/2026)
+
+- JUnit : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` :
+  2136 tests, 0 échec (dont `PhoneFallbackStoreTest`, `PhoneFallbackEchoTest`, `PhoneFallbackShadowTest`,
+  `PhoneFallbackLabelsTest`). Trois mutations vues rouges puis retirées : garde du geste en cours de l'App Store
+  (1 test sur 26), garde du « j'aime » en route d'Écho (1 sur 15), garde du second « Rejoindre » d'Ombre (1 sur 16).
+  Pas de GameTests : aucun état serveur ni paquet ajouté.
+- En jeu, un client en monde solo, avec le pack, sans MCEF, en français, images regardées à la taille normale, à
+  320 x 240 et à l'échelle 4 :
+  - `store-repli`, passage `04-044538` : tout passe, 92 pas, 31 images (`run/frames-t5-store-repli2`).
+  - `echo-repli`, passage `04-044538` : tout passe, 93 pas, 29 images (`run/frames-t5-echo-repli2`).
+  - `ombre-repli`, passage `04-042014` : tout passe, 61 pas, 18 images (`run/frames-t5-ombre-repli`).
+- Défaut vu sur les captures et corrigé : à 320 x 240, des libellés fixes d'Écho et des Annonces finissaient par « … »
+  (trois boutons sur un rang, « Les miennes » sur une moitié). `PhoneFallbackLabelsTest` rouge puis vert.
+- **Relevé, non corrigé** (écrans d'avant cette tâche) : « Appareil… » à l'accueil et « Précéde… » dans Photos à
+  320 x 240.
+- **Limites vues** : juste après une publication, la vignette n'est pas encore faite (« Toucher pour voir la photo »
+  jusqu'à « Actualiser ») ; dans Ombre, après « Messages précédents », le défilement reste en haut.
+- **Non essayé en jeu** (JUnit seul) : pages précédentes d'Écho et d'Ombre, publication au nom de la Mairie
+  (interrupteur seulement montré), photo retirée par l'équipe, pastille de message nouveau d'Ombre, canal fermé par
+  l'équipe ; aucun essai à deux clients au repli.
