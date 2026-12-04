@@ -3890,11 +3890,11 @@
     openMsg();
     if (msgs.open) {
       msgs.share = id;
-      paintShare();
+      paintMsgShare();
     }
   }
 
-  function paintShare() {
+  function paintMsgShare() {
     var on = msgs.share !== '';
     setText('msg-title', on ? 'Envoyer la photo à…' : 'Messages');
     setText('msg-close', on ? 'Annuler' : 'Accueil');
@@ -3946,7 +3946,7 @@
     closeNForm();
     closeThread();
     msgs.share = '';
-    paintShare();
+    paintMsgShare();
     msgs.open = false;
     phoneEl.classList.remove('msg-open');
     paintChrome();
@@ -3971,7 +3971,7 @@
       // Une photo à partager : elle part dans cette conversation, puis la conversation reprend sa vie normale.
       var shared = msgs.share;
       msgs.share = '';
-      paintShare();
+      paintMsgShare();
       msgs.gesture = 'photo';
       send({ a: 'msgSendPhoto', number: number, id: shared });
     }
@@ -6103,7 +6103,7 @@
       };
     }
 
-    function simGesture(m) {
+    function mockSimGesture(m) {
       var i;
       if (mock.lock !== 'UNLOCKED') {
         return null;
@@ -6564,7 +6564,7 @@
         case 'removeSim':
         case 'requestSim':
         case 'antennaApp':
-          r = simGesture(m);
+          r = mockSimGesture(m);
           if (r !== null) {
             reply(r);
           }
