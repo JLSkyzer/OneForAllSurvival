@@ -2035,13 +2035,14 @@ body {
 }
 .mt-delete svg { width: 23px; height: 23px; }
 .mt-delete:active { opacity: 0.4; }
+/* Sous l'île (bas à 48 px) : le rond ne passe pas dessous. */
 .mt-avatar {
   position: absolute;
   left: 50%;
-  top: 44px;
-  width: 36px;
-  height: 36px;
-  margin-left: -18px;
+  top: 52px;
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
   border-radius: 50%;
   background: linear-gradient(180deg, #a5abb7 0%, #858b97 100%);
   color: #fff;
@@ -2056,7 +2057,7 @@ body {
   position: absolute;
   left: 70px;
   right: 70px;
-  top: 84px;
+  top: 89px;
   text-align: center;
   font-size: 12px;
   font-weight: 500;
