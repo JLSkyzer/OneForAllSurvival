@@ -5,8 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonParser;
 import dev.oneforallsurvival.phone.store.PhoneStoreStatePacket;
 import dev.oneforallsurvival.phone.store.StoreApp;
+import dev.oneforallsurvival.client.web.WebMessage;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -118,7 +120,8 @@ class StorePageTest {
                 assertTrue(html.contains("id=\"" + m.group(1) + "\""), "id absent de index.html : " + m.group(1));
             }
         }
-        for (String id : new String[] {"mi-store", "store-close", "store-list", "store-error"}) {
+        for (String id : new String[] {"mi-store", "store-close", "store-list", "store-error", "mi-notes", "nt-close",
+                "nt-add", "nt-back", "nt-save", "nt-input", "nt-delete"}) {
             assertTrue(html.contains("id=\"" + id + "\""), id);
         }
         for (StoreApp app : StoreApp.values()) {
@@ -143,6 +146,19 @@ class StorePageTest {
         String js = section();
         int debut = js.indexOf("function storeBuy(app)");
         assertTrue(js.substring(debut, js.indexOf("function storeRemove", debut)).contains("if (sts.busy ||"), "double achat");
+    }
+
+    @Test
+    void uneNoteLonguePartEnMorceauxQueLeJeuPorte() throws IOException {
+        Matcher m = Pattern.compile("var NT_PART = ([0-9]+);").matcher(section());
+        assertTrue(m.find(), "NT_PART absente");
+        int morceau = Integer.parseInt(m.group(1));
+        assertTrue((long) morceau * StoreRefs.NOTE_PARTS >= 20_000, "le plus haut réglage de noteMaxText tient");
+        assertTrue(morceau * 2 + 200 <= WebMessage.MAX_LENGTH, "un morceau de guillemets tient dans un message");
+        assertTrue(section().contains("{ a: 'noteSave', note: nts.k, part: i, parts: parts.length, text: parts[i] }"));
+        StoreRefs refs = new StoreRefs();
+        assertEquals(1, StoreBridgeMessages.toActions(JsonParser.parseString(
+                "{\"a\":\"noteSave\",\"note\":0,\"part\":0,\"parts\":1,\"text\":\"x\"}").getAsJsonObject(), 1, refs).size());
     }
 
     @Test

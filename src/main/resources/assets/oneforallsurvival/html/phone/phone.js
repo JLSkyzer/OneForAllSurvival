@@ -84,6 +84,10 @@
 //   [{app, price, priceText, installed, owned}]}, "OUTCOME" {action, issue, app, item}. La vue porte apps (les applis
 //   installées, déverrouillé seulement). Boîtes de layout : app-store, app-ads, app-map, app-notes, store-close,
 //   store-get-<appli>, store-open-<appli>, store-del-<appli>.
+//   Notes : page -> Java : {"a":"notesList"} ; {"a":"noteOpen"|"noteDelete","note":k} ; {"a":"noteSave","note":0|k,
+//   "part":i,"parts":n,"text":"morceau"} (0 : une nouvelle). Java -> page : "NOTES" {issue, notes: [{k, excerpt, length,
+//   at}], maxText, max}, "NOTE" {issue, k, text, at, maxText}. Boîtes : nt-close, nt-add, nt-row-<k>, nt-back, nt-save,
+//   nt-input, nt-delete.
 //   Lot T5, tâche 11 (Ombre) : un canal est désigné par son nom, un message par son numéro m de cet écran. Page -> Java :
 //   {"a":"shadowHome"} ; {"a":"shadowPseudo","pseudo":"…"} ; {"a":"shadowJoin","channel":"…"} ; {"a":"shadowLeave","channel":"…"} ;
 //   {"a":"shadowOpen","channel":"…","before":0|m} ; {"a":"shadowSend","channel":"…","text":"…"}. Java -> page : phone.shadow(objet) avec
@@ -3340,6 +3344,344 @@
         sts.busy = null;
       }
       paintStore();
+    }
+  };
+
+  // --- Les notes ---
+
+  // Elles vivent avec le téléphone, sans réseau. La page ne reçoit d'abord que des débuts de notes ; le texte entier
+  // arrive à l'ouverture. Une note longue part en morceaux : un message de la page au jeu est borné.
+  var NT_PART = 1800;
+  var NT_ISSUES = {
+    LIMIT: 'Trop de notes sur ce téléphone : supprimes-en une.',
+    INVALID: 'Cette note ne peut pas être enregistrée.',
+    NOT_FOUND: 'Cette note n’existe plus.',
+    SERVER_FULL: 'Il n’y a plus de place pour de nouvelles notes.'
+  };
+  var nts = {
+    list: [], // [{k, excerpt, length, at}], dans l'ordre du serveur
+    loaded: false,
+    error: '',
+    view: 'list', // 'list' ou 'edit'
+    k: 0, // la note ouverte (0 : une nouvelle)
+    loading: false,
+    original: '', // le texte tel qu'il est gardé
+    sent: '', // le texte envoyé, en attente de réponse
+    maxText: 2000,
+    busy: '', // '', 'save' ou 'delete'
+    wait: null,
+    listWait: null
+  };
+
+  function noteIssue(issue) {
+    return NT_ISSUES[issue] || MI_ISSUES[issue] || 'Ça n’a pas marché.';
+  }
+
+  /** Le texte sans caractères de commande (le saut de ligne reste, la tabulation devient une espace). */
+  function cleanNoteText(raw) {
+    var out = '';
+    for (var i = 0; i < raw.length; i++) {
+      var c = raw.charCodeAt(i);
+      if (c === 9) {
+        out += ' ';
+      } else if (c === 10 || (c >= 32 && c !== 127)) {
+        out += raw.charAt(i);
+      }
+    }
+    return out;
+  }
+
+  function noteParts(words) {
+    var parts = [];
+    for (var i = 0; i < words.length; i += NT_PART) {
+      parts.push(words.slice(i, i + NT_PART));
+    }
+    return parts;
+  }
+
+  function cleanNotes(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < 1000; i++) {
+      var n = list[i];
+      if (n && finite(n.k) && n.k >= 1 && n.k === Math.floor(n.k)) {
+        out.push({ k: n.k, excerpt: typeof n.excerpt === 'string' ? n.excerpt.slice(0, 80) : '',
+          length: num(n.length, 0, 20000, 0), at: finite(n.at) ? Math.max(0, n.at) : 0 });
+      }
+    }
+    return out;
+  }
+
+  function noteDirty() {
+    return nts.view === 'edit' && !nts.loading && cleanNoteText($('nt-input').value) !== nts.original;
+  }
+
+  function paintNoteCount() {
+    setText('nt-count', $('nt-input').value.length + ' / ' + nts.maxText);
+  }
+
+  function paintNotes() {
+    var edit = nts.view === 'edit';
+    miClass('notes', 'edit', edit);
+    miClass('notes', 'new', edit && nts.k === 0);
+    miClass('notes', 'wait', edit ? nts.loading : !nts.loaded && !nts.error);
+    miClass('notes', 'busy', !!nts.busy);
+    miClass('notes', 'empty', !edit && nts.loaded && !nts.error && nts.list.length === 0);
+    setText('nt-title', !edit ? 'Notes' : nts.k === 0 ? 'Nouvelle note' : 'Note');
+    setText('nt-error', edit ? '' : nts.error);
+    $('nt-input').maxLength = nts.maxText;
+    paintNoteCount();
+    var box = $('nt-list');
+    clearBox(box);
+    nts.list.forEach(function (n) {
+      var row = el('div', 'nt-row');
+      row.id = 'nt-row-' + n.k;
+      row.appendChild(el('div', 'nt-excerpt', n.excerpt || 'Sans titre'));
+      row.appendChild(el('div', 'nt-meta', threadWhen(n.at) + ' · ' + n.length + (n.length > 1 ? ' caractères' : ' caractère')));
+      box.appendChild(row);
+    });
+    scheduleLayout(150);
+  }
+
+  function askNotes() {
+    send({ a: 'notesList' });
+    miExpect(nts, 'listWait', function () {
+      nts.error = MI_SILENT;
+      paintNotes();
+    });
+  }
+
+  function resetEditor(view) {
+    miDone(nts, 'wait');
+    $('nt-input').blur();
+    $('nt-input').value = '';
+    nts.view = view;
+    nts.k = 0;
+    nts.loading = false;
+    nts.original = '';
+    nts.sent = '';
+    nts.busy = '';
+  }
+
+  function showNoteList() {
+    resetEditor('list');
+    $('mi-notes').querySelector('.mi-body').scrollTop = 0;
+    paintNotes();
+    askNotes();
+  }
+
+  function newNote() {
+    miDone(nts, 'listWait');
+    resetEditor('edit');
+    paintNotes();
+    scheduleLayout(150);
+  }
+
+  function openNote(k) {
+    miDone(nts, 'listWait');
+    resetEditor('edit');
+    nts.k = k;
+    nts.loading = true;
+    send({ a: 'noteOpen', note: k });
+    miExpect(nts, 'wait', function () {
+      toast(MI_SILENT);
+      showNoteList();
+    });
+    paintNotes();
+  }
+
+  function saveNote() {
+    if (nts.busy || nts.loading) {
+      return;
+    }
+    var words = cleanNoteText($('nt-input').value);
+    if (!words.trim()) {
+      toast('Écris quelque chose.');
+      return;
+    }
+    if (nts.k && words === nts.original) {
+      showNoteList(); // rien n'a changé
+      return;
+    }
+    nts.busy = 'save';
+    nts.sent = words;
+    var parts = noteParts(words);
+    for (var i = 0; i < parts.length; i++) {
+      send({ a: 'noteSave', note: nts.k, part: i, parts: parts.length, text: parts[i] });
+    }
+    miExpect(nts, 'wait', function () {
+      nts.busy = '';
+      toast(MI_SILENT);
+      paintNotes();
+    });
+    paintNotes();
+  }
+
+  function leaveEditor() {
+    if (nts.busy) {
+      return;
+    }
+    if (!noteDirty()) {
+      showNoteList();
+      return;
+    }
+    showAlert('Abandonner ?', 'Les changements ne seront pas enregistrés.', [
+      { label: 'Continuer', run: null },
+      { label: 'Abandonner', danger: true, run: function () {
+        if (mi.open === 'notes') {
+          showNoteList();
+        }
+      } }
+    ]);
+  }
+
+  function deleteNote() {
+    if (nts.busy || nts.loading || !nts.k) {
+      return;
+    }
+    var k = nts.k;
+    showAlert('Supprimer la note ?', 'Elle sera effacée de ce téléphone.', [
+      { label: 'Annuler', run: null },
+      { label: 'Supprimer', danger: true, run: function () {
+        if (mi.open !== 'notes' || nts.k !== k || nts.busy) {
+          return;
+        }
+        nts.busy = 'delete';
+        send({ a: 'noteDelete', note: k });
+        miExpect(nts, 'wait', function () {
+          nts.busy = '';
+          toast(MI_SILENT);
+          paintNotes();
+        });
+        paintNotes();
+      } }
+    ]);
+  }
+
+  function noteOutcome(raw) {
+    var action = raw.action === 'NOTES_SAVE' ? 'save' : 'delete';
+    if (nts.busy !== action) {
+      return;
+    }
+    miDone(nts, 'wait');
+    nts.busy = '';
+    if (raw.issue === 'OK') {
+      toast(action === 'save' ? 'Note enregistrée' : 'Note supprimée');
+      showNoteList();
+      return;
+    }
+    showAlert(action === 'save' ? 'Note non enregistrée' : 'Suppression impossible', noteIssue(raw.issue),
+      [{ label: 'OK', strong: true, run: null }]);
+    paintNotes();
+  }
+
+  miPages.notes = {
+    enter: function () {
+      nts.error = '';
+      if (nts.view === 'edit') {
+        paintNotes(); // un brouillon laissé par la barre d'accueil
+        return;
+      }
+      $('mi-notes').querySelector('.mi-body').scrollTop = 0;
+      paintNotes();
+      askNotes();
+    },
+    leave: function () {
+      miDone(nts, 'wait');
+      miDone(nts, 'listWait');
+      nts.busy = '';
+      if (nts.view === 'edit' && !noteDirty()) {
+        resetEditor('list');
+      }
+    },
+    forget: function () {
+      miDone(nts, 'listWait');
+      resetEditor('list');
+      nts.list = [];
+      nts.loaded = false;
+      nts.error = '';
+    },
+    reach: function () {}, // sans réseau
+    rects: function (add) {
+      if (nts.view === 'edit') {
+        add('nt-back');
+        add('nt-save');
+        add('nt-input');
+        add('nt-delete');
+        return;
+      }
+      add('nt-close');
+      add('nt-add');
+      var clip = miClip('notes');
+      var rows = $('nt-list').children;
+      for (var i = 0; i < rows.length; i++) {
+        add(rows[i].id, clip);
+      }
+    },
+    tap: function (t) {
+      if (t.closest('#nt-close')) {
+        closeMini();
+      } else if (t.closest('#nt-add')) {
+        newNote();
+      } else if (t.closest('#nt-back')) {
+        leaveEditor();
+      } else if (t.closest('#nt-save')) {
+        saveNote();
+      } else if (t.closest('#nt-delete')) {
+        deleteNote();
+      } else {
+        var row = t.closest('.nt-row');
+        if (row) {
+          openNote(Number(row.id.slice(7)));
+        }
+      }
+    },
+    /** Entrée passe à la ligne : en jeu, la touche arrive à la page par le jeu, qui ne l'écrit pas. */
+    key: function (e) {
+      var input = $('nt-input');
+      if (nts.view !== 'edit' || phoneEl.classList.contains('alert-open') || call.shown
+        || document.activeElement !== input || !(e.key === 'Enter' || (e.keyCode || e.which) === 13)) {
+        return false;
+      }
+      e.preventDefault();
+      if (input.value.length < input.maxLength) {
+        input.setRangeText('\n', input.selectionStart, input.selectionEnd, 'end');
+        paintNoteCount();
+      }
+      return true;
+    },
+    state: function (raw) {
+      if (mi.open !== 'notes') {
+        return;
+      }
+      if (raw.kind === 'OUTCOME') {
+        noteOutcome(raw);
+        return;
+      }
+      if (finite(raw.maxText) && raw.maxText >= 1) {
+        nts.maxText = Math.min(20000, Math.floor(raw.maxText));
+      }
+      if (raw.kind === 'NOTE') {
+        if (nts.view !== 'edit' || !nts.loading || raw.k !== nts.k) {
+          return;
+        }
+        miDone(nts, 'wait');
+        nts.loading = false;
+        if (raw.issue !== 'OK') {
+          showAlert('Notes', noteIssue(raw.issue), [{ label: 'OK', strong: true, run: null }]);
+          showNoteList();
+          return;
+        }
+        nts.original = typeof raw.text === 'string' ? raw.text.slice(0, 20000) : '';
+        $('nt-input').value = nts.original;
+        paintNotes();
+        return;
+      }
+      miDone(nts, 'listWait');
+      nts.loaded = true;
+      nts.error = raw.issue === 'OK' ? '' : noteIssue(raw.issue);
+      nts.list = raw.issue === 'OK' ? cleanNotes(raw.notes) : [];
+      paintNotes();
     }
   };
 
@@ -7339,6 +7681,7 @@
     $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-input').addEventListener('input', onMsgInput);
+    $('nt-input').addEventListener('input', paintNoteCount);
     setInterval(tickMsg, 500);
     if (mockMode && window.oneforall) {
       startMock();

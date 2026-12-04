@@ -709,6 +709,28 @@
     </div>
   </section>
 
+  <!-- Notes (T5, tâche 12) : la liste (#nt-list) et l'éditeur ; classes is-edit, is-new, is-wait, is-empty. -->
+  <section id="mi-notes" class="layer mi-app">
+    <div class="mi-head">
+      <span class="ant-close" id="nt-close">Accueil</span>
+      <span class="ant-close" id="nt-back">Notes</span>
+      <span class="mi-action" id="nt-add">Nouvelle</span>
+      <span class="mi-action mi-strong" id="nt-save">OK</span>
+      <div class="mi-title" id="nt-title">Notes</div>
+    </div>
+    <div class="mi-body">
+      <div class="mi-wait">Chargement…</div>
+      <div class="mi-error" id="nt-error"></div>
+      <div class="nt-list" id="nt-list"></div>
+      <div class="mi-empty">Aucune note pour l’instant</div>
+      <div class="nt-edit">
+        <textarea class="nt-input" id="nt-input" placeholder="Écris ta note" maxlength="2000" spellcheck="false"></textarea>
+        <div class="nt-foot"><span class="nt-count" id="nt-count"></span><span class="nt-delete" id="nt-delete">Supprimer</span></div>
+      </div>
+      <div class="mi-note">Les notes restent avec ce téléphone, même sans réseau.</div>
+    </div>
+  </section>
+
   <!-- Feuille « Nouveau message » : un numéro à écrire, ou un contact du carnet (le carnet vient de phone.directory). -->
   <section id="nform" class="layer">
     <div class="sheet-nav">
