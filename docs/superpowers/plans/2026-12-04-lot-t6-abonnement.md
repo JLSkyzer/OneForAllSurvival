@@ -3,8 +3,9 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan
 > task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**But :** le réseau se paie seul, chaque jour. À chaque minuit, l'opérateur émet une facture par carte SIM active, au
-tarif du jour qui se clôt ; le prélèvement générique de l'économie (feature 86, lot E6) la prend en pièces à l'abonné
+**But :** le réseau se paie seul, chaque jour. À chaque minuit, l'opérateur émet une facture par carte SIM active
+**à titulaire nommé** (les SIM sans nom sont prépayées, les cartes du fondateur gratuites : réponses de Killian du
+04/12), au tarif du jour qui se clôt ; le prélèvement générique de l'économie (feature 86, lot E6) la prend en pièces à l'abonné
 (inventaire et bourses, puis attente, puis coffre-fort ; tout ou rien, monnaie rendue, même absent), verse le montant
 à la caisse de l'opérateur moins la **taxe téléphone**, qui va au trésor. Un refus laisse la facture due, présentée
 chaque nuit, et prévient l'abonné et le fondateur, qui décide de suspendre. Le téléphone montre le tarif et l'impayé
@@ -44,7 +45,7 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
 | Caisse | `PhoneOperator.till()` (par opérateur, ouverte sur l'antenne principale) ; `PhoneOperators.till`, `tillRoom`, `deposit`, `withdraw` ; `OperatorTillMenu` ; `AntennaRules.mayTakeTill` (fondateur et équipe) | livré, reçoit 0 pièce à ce jour |
 | Émetteur de minuit | `OperatorDay` (`KIND = "phone"`, `install`, `SERVER`, `issue(server, day, now)`) inscrit par `OneForAllSurvival` ; commentaire « Lot T6 : les factures du jour […] s'émettent ici, avant les tarifs du lendemain » | livré, n'émet rien |
 | Avis aux absents | `PhoneOperators.addNotice`, `takeNotices` ; `OperatorActions.notify` (paquet `phone.net`) ; `OperatorDay.onLoggedIn` | livré |
-| Cartes | `SimCard` (`holder` nul pour une SIM sans nom, `state` `ACTIVE`/`SUSPENDED`/`DEACTIVATED`, `phoneId`) ; `PhoneOperators.cardsOf`, `setState`, `deactivateCards` ; suspendre/réactiver au panneau (`OperatorActions.card`) | livré ; **aucune trace du joueur qui glisse une SIM sans nom** |
+| Cartes | `SimCard` (`holder` nul pour une SIM sans nom, `state` `ACTIVE`/`SUSPENDED`/`DEACTIVATED`, `phoneId`) ; `PhoneOperators.cardsOf`, `setState`, `deactivateCards` ; suspendre/réactiver au panneau (`OperatorActions.card`) | livré ; le titulaire d'une carte ne change jamais (fixé à l'émission, gardé par « Remplacer la carte ») |
 | Carte suspendue hors réseau | `PhoneNetwork` (`route`, `uplink`) refuse `SUSPENDED` ; urgences à part (`emergencyAntenna`) | livré (T2, T3, T5) |
 | Consommation du jour d'une antenne | `AntennaRecord.feToday()`, ajoutée par `PhoneOperators.noteTick` à chaque tic en marche, remise à zéro par `closeAntennaDay()` | livré |
 | Suppression | `OperatorCommands.remove(server, registry, op, reason, author, sourceName, payer)` (caisse au fondateur, cartes désactivées) | livré ; **n'annule pas les factures dues** (renvoyé à T6, javadoc de `OperatorCommands`) |
@@ -69,8 +70,9 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   sa facture émise est annulée.
 - Dates par `EconomyClock.now()` et `EconomyCalendar` ; références et textes enregistrés formatés en `Locale.ROOT`.
 - Avis à un absent : toujours un lecteur branché à la connexion et un GameTest qui fait partir puis revenir le joueur
-  (leçon du 2026-11-24). Le nom du joueur qui paie une **SIM sans nom** n'apparaît dans aucun avis, vue ou ligne
-  destinés au fondateur (seulement le numéro) ; il reste dans la facture (le débiteur doit pouvoir la lire).
+  (leçon du 2026-11-24). Une **SIM sans nom** n'est jamais facturée ni rattachée à un joueur : aucune donnée nouvelle
+  sur qui la porte (elle reste anonyme). Une carte dont le titulaire est le **fondateur en vigueur à la clôture** n'est
+  jamais facturée.
 - Paquets bornés à la construction ; `toString` des `record` qui portent un identifiant de joueur masqué comme
   `SimCard` ; protocole **`"17"`**, une seule montée pour le lot, avec un essai « client en 16 refusé ».
 - Page : texte par `textContent` ; un bandeau ou une ligne superposée a `pointer-events: none` ; chaque état capturé
@@ -102,10 +104,11 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
    le prélèvement, monnaie qui ne tient pas dans l'inventaire, abonné hors ligne zone non chargée : total
    (abonné + attente + coffre-fort + caisse + trésor) conservé à la pièce près. Test :
    `AbonnementGameTests.caissePleineRendLeMontantEtLaFactureResteDue` (tâche 2).
-3. **Impayé hérité ou montré à qui ne doit pas le voir** : SIM sans nom passée d'un joueur à l'autre, carte remplacée
-   (« Remplacer la carte », même `simId`), téléphone d'un autre en main, téléphone verrouillé : l'impayé montré est
-   celui du payeur actuel de cette carte, seulement au propriétaire déverrouillé, et le fondateur ne lit jamais le nom
-   du payeur d'une SIM sans nom. Tests : `lesImpayesNeSuiventPasLAncienPoseur` (tâche 3),
+3. **Carte gratuite facturée, ou payante oubliée, après un changement de fondateur** : le maire passe l'opérateur à
+   un abonné (`/operator owner`) : dès la clôture suivante, les cartes du nouveau fondateur ne sont plus facturées et
+   celles de l'ancien le sont ; une SIM sans nom ne l'est jamais, même remplacée ou glissée par un autre ; les
+   factures déjà dues restent dues. Et l'impayé ne se montre qu'au propriétaire déverrouillé (pas verrouillé, pas
+   avec le téléphone d'un autre en main). Tests : `changerDeFondateurBasculeLesCartesGratuites` (tâche 3),
    `reglagesSansPlanVerrouilleOuTelephoneDUnAutre` (tâche 4).
 4. **Avis en rafale** : une carte impayée trente nuits de suite, un fondateur à 200 cartes, un abonné absent un mois :
    un seul avis de refus par facture (premier refus), une seule ligne au journal, une file d'avis bornée
@@ -119,19 +122,28 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
 
 ---
 
-## Choix de l'auteur (à confirmer par Killian, `questions.md`)
+## Décisions de Killian (04/12/2026, `questions.md`)
 
-Appliqués en attendant ; les quatre premiers sont les questions de
-`.superpowers/sdd/2026-12-04-lot-t6-abonnement/questions.md`, les suivants ne changent rien de fondamental.
-
-- **Q1, SIM sans nom** : paie le **dernier joueur qui l'a glissée dans un téléphone** (noté par `PhoneSims.insert`) ;
-  jamais glissée, pas de facture. Le fondateur voit le numéro et le montant, jamais le nom.
+- **Q1, SIM sans nom = carte prépayée** : jamais facturée ; elle se vend de la main à la main, le fondateur ne touche
+  rien chaque jour. Rien n'est noté sur qui la glisse.
 - **Q2, jour sans réseau** : pas de facture pour un jour où **aucune antenne de l'opérateur n'a consommé** (somme des
-  `feToday` nulle à la clôture). Conséquence voulue : après un arrêt du serveur de plusieurs jours, le rattrapage ne
-  facture que le jour où le réseau a tourné.
-- **Q3, payer tout de suite** : aucun bouton « Payer » dans le téléphone (cahier : pas d'appli de banque) ; le lien
-  « [Recevoir la facture] » de l'avis de refus donne déjà la facture papier qui se paie tout de suite (`DirectDebit.payNow`).
-- **Q4, cartes du fondateur** : facturées comme les autres (la taxe va au trésor, le reste revient à sa caisse).
+  `feToday` nulle à la clôture). Conséquence : après un arrêt du serveur de plusieurs jours, le rattrapage ne facture
+  que le jour où le réseau a tourné.
+- **Q3, payer tout de suite** : aucun bouton « Payer » dans le téléphone ; le lien « [Recevoir la facture] » de l'avis
+  de refus donne la facture papier, payable tout de suite (`DirectDebit.payNow`).
+- **Q4, cartes du fondateur gratuites** : jamais facturées.
+
+## Choix de l'auteur (cas limites tirés de ces réponses, l'option la plus simple)
+
+- « Carte du fondateur » = carte dont le **titulaire est le fondateur en vigueur de l'opérateur de la carte, à
+  l'instant de la clôture**. Rien n'est figé sur la carte : la règle se relit chaque minuit.
+- **Changement de fondateur** (`/operator owner`) : à la clôture suivante, les cartes nominatives du nouveau fondateur
+  deviennent gratuites et celles de l'ancien deviennent payantes (il n'est plus qu'un abonné). Aucune facture n'est
+  émise ni annulée au moment du changement.
+- **Factures déjà dues** au changement : elles restent dues, telles quelles (même celles que le nouveau fondateur
+  devait à son propre opérateur : payées, elles reviennent dans sa caisse moins la taxe). Rien n'est annulé.
+- Un fondateur qui porte une carte d'un **autre** opérateur la paie comme tout le monde.
+- Une SIM sans nom émise avant T6 ou remplacée (« Remplacer la carte ») reste sans nom, donc prépayée.
 - Carte émise dans la journée : facturée le jour même à minuit, sans prorata (comme l'abonnement d'électricité d'un
   client jumelé dans la journée ; cahier : « une facture par carte active »). Tarif 0 : aucune facture.
 - Une carte active hors de tout téléphone, à titulaire nommé, est facturée : c'est son abonnement. Le titulaire nommé
@@ -140,8 +152,8 @@ Appliqués en attendant ; les quatre premiers sont les questions de
   suspendue restent dues et présentées chaque nuit (cahier).
 - Le changement de fondateur ne change rien aux factures : les pièces vont à la caisse de l'opérateur, quel que soit le
   fondateur nommé sur une facture déjà émise.
-- La « recette » du panneau reste la caisse (choix du lot T2) ; le panneau ajoute le taux de taxe du jour et le total
-  des impayés.
+- La « recette » du panneau reste la caisse (choix du lot T2) ; le panneau ajoute le taux de taxe du jour, le total
+  des impayés, et pour chaque carte son régime : facturée, prépayée (sans nom) ou gratuite (fondateur).
 
 ## Faits à prouver avant de s'appuyer dessus (tâche 0)
 
@@ -208,13 +220,12 @@ Appliqués en attendant ; les quatre premiers sont les questions de
 - Create : `phone/net/PhoneBilling.java` (créancier `DebitPayee` et émission du jour), `phone/net/PhoneBillingRules.java`
   (règles pures : qui paie, faut-il facturer)
 - Modify : `phone/net/OperatorDay.java` (émettre avant `applyNextTariffs`, puis `applyNextTax`),
-  `phone/net/PhoneOperators.java` (dernier poseur d'une carte : `noteUser`, `userOf`, sauvegardé sous `users`),
-  `phone/net/PhoneSims.java` (`insert` appelle `noteUser`), `OneForAllSurvival.java` (`PhoneBilling.install(SERVER)`
+  `OneForAllSurvival.java` (`PhoneBilling.install(SERVER)`
   avant `OperatorDay.install` ; `PhoneBilling::onLoggedIn` branché après `DirectDebit.onLoggedIn`),
   `economy/EconomyLedger.java` (`phonePaid(long)`, `phoneBillsPaid()`, `phonePaidTotal()`, sauvegardés),
   `lang/*.json` ; les appels relevés en F1 (registre de factures détaché)
-- Test : `PhoneBillingRefTest`, `PhoneBillingRulesTest`, `PhoneOperatorsTest` ; GameTests `AbonnementGameTests` (lots
-  `telephone_t6_minuit`, `telephone_t6_payeur`)
+- Test : `PhoneBillingRefTest`, `PhoneBillingRulesTest` ; GameTests `AbonnementGameTests` (lots
+  `telephone_t6_minuit`, `telephone_t6_regime`)
 
 **Interfaces :**
 - Consumes : `OperatorDay.KIND` ; `PhoneOperators.cardsOf`, `antennasOf`, `taxPercent()`, `applyNextTax()`,
@@ -224,24 +235,22 @@ Appliqués en attendant ; les quatre premiers sont les questions de
   - `PhoneBilling.KIND = OperatorDay.KIND` (`"phone"`) ; `PhoneBilling.SERVER` ; `new PhoneBilling(@Nullable
     PhoneOperators, @Nullable InvoiceRegistry)` ; `static install(PhoneBilling)` (`DebitPayees.register`).
   - `record PhoneBilling.Ref(String operatorId, UUID simId, int taxPercent, long epochDay, long tariff, String number,
-    boolean anonymous, String operatorName)`, écrite `1/<op>/<sim>/<taxe>/<jour>/<tarif>/<numéro>/<0|1>/<nom>` (nom en
-    dernier : il peut contenir « / ») ; `Ref.encode()`, `static Optional<Ref> parse(String)` ; `static
-    Optional<Ref> ref(Invoice)`.
+    String operatorName)`, écrite `1/<op>/<sim>/<taxe>/<jour>/<tarif>/<numéro>/<nom>` (nom en dernier : il peut
+    contenir « / ») ; `Ref.encode()`, `static Optional<Ref> parse(String)` ; `static Optional<Ref> ref(Invoice)`.
   - `List<Invoice> issueDay(MinecraftServer, LocalDate day, long now)` (appelée par `OperatorDay.issue`).
   - `DebitPayee` : `exists` (l'opérateur existe), `receive`, `refused`, `describe`.
-  - `record PhoneBillingRules.Payer(UUID id, String name, boolean anonymous)` ; `static Optional<Payer> payer(SimCard
-    card, Optional<PhoneOperators.CardUser> lastUser)` ; `static boolean bills(SimCard.State state, long tariff,
-    boolean networkRan, Optional<Payer> payer)`.
-  - `record PhoneOperators.CardUser(UUID player, String name)` ; `noteUser(UUID simId, UUID player, String name)` ;
-    `Optional<CardUser> userOf(UUID simId)`.
+  - `enum PhoneBillingRules.Regime { BILLED, PREPAID, FOUNDER }` ; `static Regime regime(SimCard card, UUID
+    currentFounder)` (`holder` nul → `PREPAID` ; `holder` égal au fondateur → `FOUNDER` ; sinon `BILLED`) ;
+    `static boolean bills(SimCard card, UUID currentFounder, long tariff, boolean networkRan)` (vrai seulement pour
+    `BILLED`, état `ACTIVE`, tarif > 0, réseau en marche). Le débiteur d'une facture est toujours `card.holder()`.
   - `OperatorDay(@Nullable PhoneOperators, PhoneBilling)` ; l'ancien `OperatorDay(@Nullable PhoneOperators)` garde
     `new PhoneBilling(operators, null)`.
 
 - [ ] **Step 1 : JUnit rouges.** `PhoneBillingRefTest` : aller-retour, nom avec « / », référence abîmée → vide,
-  version inconnue → vide. `PhoneBillingRulesTest` : titulaire nommé → payeur titulaire, `anonymous` faux ; SIM sans
-  nom avec dernier poseur → payeur poseur, `anonymous` vrai ; SIM sans nom jamais glissée → vide ; `bills` faux pour
-  `SUSPENDED`, `DEACTIVATED`, tarif 0, réseau arrêté, payeur vide ; vrai sinon. `PhoneOperatorsTest` : `noteUser`
-  remplace le précédent, sauvegarde et relecture, NBT sans `users` relu sans erreur.
+  version inconnue → vide. `PhoneBillingRulesTest` : `regime` rend `BILLED` pour un titulaire autre que le fondateur,
+  `PREPAID` pour `holder` nul (quel que soit le fondateur), `FOUNDER` pour le fondateur donné, et `BILLED` pour la même
+  carte quand on passe un autre fondateur ; `bills` faux pour `PREPAID`, `FOUNDER`, `SUSPENDED`, `DEACTIVATED`, tarif 0,
+  réseau arrêté ; vrai seulement pour `BILLED` + `ACTIVE` + tarif > 0 + réseau.
 - [ ] **Step 2 : GameTests rouges** (`telephone_t6_minuit`, registre de factures détaché, horloge par minuits
   calculés comme `PanneauOperateurGameTests.minuit`) :
   - `minuitPreleveEtVerseALaCaisseMoinsLaTaxe` : tarif 10, taxe 20 %, abonné à 15 cuivres → abonné 5, caisse 8,
@@ -261,28 +270,30 @@ Appliqués en attendant ; les quatre premiers sont les questions de
     `closeDueDays` relancé au même instant → rien de plus ; horloge qui recule → rien.
   - `caissePleineRendLeMontantEtLaFactureResteDue` : caisse à `CoinStore.MAX_PER_COIN` sur la coupure versée →
     abonné rendu, facture `DUE`, fondateur prévenu ; total conservé.
-- [ ] **Step 3 : GameTests rouges** (`telephone_t6_payeur`) :
-  - `laSimSansNomFactureSonDernierPoseur` : B glisse la carte, puis C ; à minuit la facture est à C.
-  - `uneSimSansNomJamaisGlisseeNeFacturePersonne`.
-  - `lAvisAuFondateurNeNommePasLePoseurAnonyme` : arguments du `Component` relus, aucun ne contient le nom de C ;
-    le numéro y est.
+- [ ] **Step 3 : GameTests rouges** (`telephone_t6_regime`) :
+  - `uneSimSansNomNEstJamaisFacturee` : SIM sans nom active, glissée et utilisée par B, tarif 10, réseau en marche →
+    aucune facture après trois minuits ; B garde ses pièces ; caisse inchangée.
+  - `lesCartesDuFondateurSontGratuites` : carte nommée au fondateur, active, glissée → aucune facture ; une carte d'un
+    abonné du même opérateur, la même nuit → facturée (témoin).
+  - `unFondateurPaieLaCarteDUnAutreOperateur` : le fondateur de A titulaire d'une carte de B → facturé par B.
   - `unAbonneAbsentPaieSurSonAttenteEtSonCoffre` : joueur parti ; payé depuis l'attente puis le coffre-fort ; à son
     retour (`messagesALaConnexion()`), l'avis « prélevée » arrive une fois.
   - `leFondateurAbsentApprendLeRefusASaConnexion` (leçon du 2026-11-24).
-  - `lesCartesDuFondateurSontFacturees` (Q4).
 - [ ] **Step 4 :** implémenter. `issueDay` : pour chaque opérateur, réseau en marche = somme des `feToday` de
-  `antennasOf(op)` > 0 ; pour chaque carte, `bills(...)` puis `issuePublic(KIND, ref, op.founder(), op.founderName(),
-  payeur, nomDuPayeur, tarif, motif neutre « <opérateur> <jj/MM/aaaa> », now)` ; une carte sous `try`, journal au
+  `antennasOf(op)` > 0 ; pour chaque carte, `bills(card, op.founder(), op.tariff(), réseau)` puis
+  `issuePublic(KIND, ref, op.founder(), op.founderName(), card.holder(), card.holderName(), tarif, motif neutre
+  « <opérateur> <jj/MM/aaaa> », now)` ; une carte sous `try`, journal au
   niveau INFO avec l'identifiant court seulement. `receive` sur le modèle de `PowerBilling.receive` (place vérifiée,
   sinon avis « caisse pleine » au fondateur et exception) ; `refused` : `OperatorActions.notify` au fondateur
   (« Prélèvement refusé chez %s : ligne %s (%s), facture n° %s, %s. Elle reste due et sera présentée chaque minuit ; à
-  vous de décider de suspendre ou non. », le deuxième argument étant le titulaire ou « SIM sans nom ») ; `describe` :
+  vous de décider de suspendre ou non. », le troisième argument étant le titulaire) ; `describe` :
   clé `message.oneforallsurvival.operator.bill` (« d'abonnement %s, ligne %s, du %s (%s par jour) »). `OperatorDay.issue` :
   `billing.issueDay` → `applyNextTax` → `applyNextTariffs` (avis inchangés) → `closeAntennaDay`.
 - [ ] **Step 5 :** corriger les appels de F1 (registre détaché ou contrôle recalculé) ; GameTests du lot verts, puis
   passe complète sans puis avec le pack (`PanneauOperateurGameTests`, `MaireTelephoneGameTests` compris).
-- [ ] **Step 6 :** mutations vues rouges : émission après `applyNextTariffs` ; carte `SUSPENDED` facturée ; taxe lue
-  au paiement au lieu de la référence ; `receive` qui verse avant de vérifier la place.
+- [ ] **Step 6 :** mutations vues rouges : émission après `applyNextTariffs` ; carte `SUSPENDED` facturée ; SIM sans
+  nom facturée au fondateur ; fondateur lu à l'émission de la carte au lieu de la clôture ; taxe lue au paiement au
+  lieu de la référence ; `receive` qui verse avant de vérifier la place.
 - [ ] **Step 7 :** commit « feat(t6): l'abonnement est facturé à minuit et prélevé vers la caisse de l'opérateur ».
 
 **Estimation :** 5 à 7 h.
@@ -298,13 +309,15 @@ Appliqués en attendant ; les quatre premiers sont les questions de
 
 **Interfaces :**
 - Produces : `Map<UUID, Long> PhoneBilling.unpaidByCard(MinecraftServer, String operatorId)` (clé `simId`, factures
-  dues du **payeur actuel** seulement) ; `long unpaid(MinecraftServer, SimCard)` ; `void announceFounder(ServerPlayer)`
+  dues de cette carte dont le débiteur est son titulaire, qui ne change jamais) ; `long unpaid(MinecraftServer, SimCard)` ; `void announceFounder(ServerPlayer)`
   et `static onLoggedIn(PlayerLoggedInEvent)` ; `static Map<UUID, Integer> cancelDue(InvoiceRegistry, String
   operatorId, long now)` (débiteur → nombre annulé).
 
 - [ ] **Step 1 : GameTests rouges.**
-  - `lesImpayesNeSuiventPasLAncienPoseur` : facture due de B sur une SIM sans nom, puis C la glisse →
-    `unpaid(carte) == 0` ; la facture de B reste due et présentée à B.
+  - `changerDeFondateurBasculeLesCartesGratuites` : A fondateur, B abonné avec une facture due ; `/operator owner`
+    passe l'opérateur à B → à la clôture suivante, aucune facture nouvelle pour la carte de B, une facture pour la
+    carte de A ; la facture due de B reste `DUE`, présentée, et payée vers la caisse moins la taxe ; aucune facture
+    émise ni annulée au moment du changement.
   - `lesImpayesSontParCarte` : deux cartes du même titulaire, une seule impayée → la bonne carte, le bon montant.
   - `remplacerLaCarteGardeSesImpayes` (`PhoneSims.replaceCard`, même `simId`).
   - `supprimerLOperateurAnnuleSesFacturesDues` : deux factures dues → `CANCELLED`, débiteur prévenu du nombre, aucune
@@ -314,7 +327,8 @@ Appliqués en attendant ; les quatre premiers sont les questions de
     attendu calculé par la même fonction que la commande (leçon du 2026-11-27).
 - [ ] **Step 2 :** implémenter ; `/eco stats` : « Abonnements du téléphone : %s payé(s), %s, dont taxe %s ; caisses des
   opérateurs : %s ».
-- [ ] **Step 3 :** verts ; mutation vue rouge : `unpaidByCard` qui compte tous les débiteurs de la carte.
+- [ ] **Step 3 :** verts ; mutations vues rouges : `unpaidByCard` qui compte une autre carte du même titulaire ;
+  `/operator owner` qui annule les factures dues.
 - [ ] **Step 4 :** commit « feat(t6): impayés par carte, annulation à la suppression, abonnements dans /eco stats ».
 
 **Estimation :** 3 à 4 h.
@@ -322,7 +336,8 @@ Appliqués en attendant ; les quatre premiers sont les questions de
 ### Task 4: Vues et protocole 17
 
 **Files :**
-- Modify : `phone/net/OperatorView.java` (`CardLine` + `long unpaid` ; vue + `long unpaidTotal`, `int taxPercent`),
+- Modify : `phone/net/OperatorView.java` (`CardLine` + `PhoneBillingRules.Regime regime` + `long unpaid` ; vue +
+  `long unpaidTotal`, `int taxPercent`),
   `phone/net/OperatorViews.java` (`build` remplit depuis `PhoneBilling.unpaidByCard`, calculé une fois par vue),
   `phone/PhoneNetView.java` (`@Nullable Plan plan`), `phone/PhoneService.java` (`netView` : plan seulement dans la
   branche « propriétaire déverrouillé », celle qui remplit `choices`), `phone/PhoneStatePacket.java`,
@@ -333,15 +348,18 @@ Appliqués en attendant ; les quatre premiers sont les questions de
   `AbonnementVuesGameTests` (lot `telephone_t6_vues`)
 
 **Interfaces :**
-- Produces : `record PhoneNetView.Plan(long tariff, @Nullable Long nextTariff, long unpaid, boolean suspended)` ;
-  JSON du téléphone `net.plan = {tariff, tariffText, nextTariff, nextTariffText, unpaid, unpaidText, suspended}` ou
-  `null` ; JSON du panneau : `cards.items[].unpaid`, `unpaidText`, `unpaidTotal`, `unpaidTotalText`, `taxPercent`.
+- Produces : `record PhoneNetView.Plan(PhoneBillingRules.Regime regime, long tariff, @Nullable Long nextTariff,
+  long unpaid, boolean suspended)` (régime calculé avec le fondateur en vigueur, comme à la clôture) ; JSON du
+  téléphone `net.plan = {regime, tariff, tariffText, nextTariff, nextTariffText, unpaid, unpaidText, suspended}` ou
+  `null` ; JSON du panneau : `cards.items[].regime`, `unpaid`, `unpaidText`, `unpaidTotal`, `unpaidTotalText`,
+  `taxPercent`. La page et le repli lisent le régime dans `regime`, jamais dans un titulaire vide (leçon du 2026-11-24).
 
 - [ ] **Step 1 : tests rouges.** JUnit : aller-retour des vues avec et sans plan ; `PhoneNetView.locked()` sans plan ;
   montant négatif refusé à la construction ; JSON attendu en clair. GameTests :
   `lePanneauMontreLesImpayesParCarte` (fondateur : la ligne de la carte impayée porte le montant ; total juste),
   `reglagesSansPlanVerrouilleOuTelephoneDUnAutre` (verrouillé → `plan == null` ; autre téléphone du même type en
-  main, leçon du 2026-11-25 → rien de la carte de la session ; propriétaire déverrouillé → tarif, lendemain, impayé),
+  main, leçon du 2026-11-25 → rien de la carte de la session ; propriétaire déverrouillé → tarif, lendemain, impayé ;
+  SIM sans nom → `PREPAID` ; carte du fondateur → `FOUNDER`, puis `BILLED` dès que `/operator owner` l'a changé),
   `unClientEn16EstRefuse`.
 - [ ] **Step 2 :** implémenter ; bornes écrites à la construction ; `toString` du plan sans identifiant.
 - [ ] **Step 3 :** verts ; commit « feat(t6): tarif et impayés dans les vues du téléphone et du panneau (protocole 17) ».
@@ -361,11 +379,13 @@ Appliqués en attendant ; les quatre premiers sont les questions de
   fonctions préfixées (`paintPlan…`, aucun nom déjà déclaré dans `phone.js`, leçon du 2026-12-04) ; aucun
   `innerHTML`.
 - [ ] **Step 2 :** implémenter. Réglages : valeur « 7 c par jour » ; ligne fine « Demain : 10 c » si le tarif change,
-  « Impayé : 14 c » en avertissement, « Carte suspendue : seules les urgences passent » ; sans ligne : « — ». Antenne :
-  sous chaque carte impayée « Impayé 14 c » ; en tête des cartes « Impayés : 42 c » ; onglet du tarif « Taxe
-  téléphone : 20 % ».
+  « Impayé : 14 c » en avertissement, « Carte suspendue : seules les urgences passent » ; SIM sans nom : « Prépayée » ;
+  carte du fondateur : « Gratuite (fondateur) » ; sans ligne : « — ». Antenne : sous chaque carte impayée « Impayé
+  14 c », sous une SIM sans nom « Prépayée », sous une carte du fondateur « Gratuite » ; en tête des cartes
+  « Impayés : 42 c » ; onglet du tarif « Taxe téléphone : 20 % ».
 - [ ] **Step 3 :** banc Edge (copie sans CSP, `iframe` 390 x 844, touches par coordonnées) : chaque état capturé et
-  regardé (sans ligne, tarif sans changement, tarif qui change, impayé, suspendue ; Antenne avec et sans impayé), en
+  regardé (sans ligne, tarif sans changement, tarif qui change, impayé, suspendue, prépayée, gratuite ; Antenne avec
+  et sans impayé, avec une SIM sans nom et une carte du fondateur), en
   français jusqu'à la barre d'état.
 - [ ] **Step 4 :** commit « feat(t6): abonnement dans les Réglages et impayés dans l'appli Antenne ».
 
@@ -395,9 +415,12 @@ Appliqués en attendant ; les quatre premiers sont les questions de
   (`e2etel duo abonnement <role> [donner <cuivres> | vider | factures]` : relevés de la caisse, du trésor, des
   factures de la carte de B)
 
-**Scénario** (A = Robin, fondateur ; B = Maelle, carte nommée de A ; chaque attente de l'autre par drapeau, jamais par
-un délai ; `releveDemande` remis dans l'action d'un pas) :
-1. A fixe le tarif à 7 dans l'appli Antenne (vrais clics) → « Demain : 7 c » à l'écran.
+**Scénario** (A = Robin, fondateur, avec une carte nommée à lui dans son téléphone ; B = Maelle, carte nommée de A,
+et une SIM sans nom de A dans son inventaire ; chaque attente de l'autre par drapeau, jamais par un délai ;
+`releveDemande` remis dans l'action d'un pas ; à chaque minuit, relevé : aucune facture pour la carte de A ni pour la
+SIM sans nom) :
+1. A fixe le tarif à 7 dans l'appli Antenne (vrais clics) → « Demain : 7 c » à l'écran ; Réglages de A : « Gratuite
+   (fondateur) » ; Antenne de A : « Prépayée » sous la SIM sans nom.
 2. Minuit (`e2etresor horloge frontiere`) → B lit « 7 c par jour » dans Réglages ; aucune facture (le jour clos était à 0).
 3. B reçoit 20 cuivres ; minuit → facture payée (relevé), caisse de A +7, avis « prélevée » dans le chat de B.
 4. `/operator tax 20` (console) ; B vidé ; minuit → refus : avis dans le chat de B et de A, « Impayé : 7 c » dans les
@@ -405,6 +428,7 @@ un délai ; `releveDemande` remis dans l'action d'un pas) :
 5. A suspend la carte (vrai clic) ; minuit → aucune facture nouvelle ; B lit « Carte suspendue ».
 6. A réactive ; B reçoit 20 cuivres ; minuit → deux factures payées : l'ancienne à 0 % de taxe, la nouvelle à 20 %
    (attendu calculé sur l'état relevé juste avant le minuit, leçon du 2026-11-18).
+7. B glisse la SIM sans nom dans son téléphone (vrai geste) ; minuit → Réglages de B : « Prépayée », aucune facture.
 
 - [ ] **Step 1 :** écrire le mode et les relevés ; compiler les trois jeux de sources.
 - [ ] **Step 2 :** lancer sous le verrou (`deux-clients.ps1 -Mode duo-abonnement -MaxMinutes` au plus près de la durée
@@ -425,10 +449,12 @@ un délai ; `releveDemande` remis dans l'action d'un pas) :
   `EconomyClock` (trésor au premier passage, quêtes à la relance, Ombre) ; l'opérateur de l'étape du téléphone (T2) a
   un tarif : ses cartes seront prélevées par les minuits des autres étapes. Choisir et écrire : tarif remis à 0 avant
   ces minuits, ou contrôles recalculés d'après les chiffres du serveur (leçon du 2026-11-19).
-- [ ] **Step 2 :** étape : vrai client `Dev` titulaire d'une carte ; joueur simulé absent (zone non chargée,
-  alignement de chunk en x et en z, leçon du 2026-11-25) prélevé sur son coffre-fort ; refus d'un joueur sans pièce
-  et avis à sa connexion ; carte suspendue non facturée. Relance : les jours manqués serveur éteint rattrapés (une
-  facture au plus par jour, rien pour un jour sans réseau), impayé relu dans les Réglages de `Dev` par la page.
+- [ ] **Step 2 :** étape (à l'étape du T2, `Dev` fonde « Mairie » et émet une SIM sans nom et la carte d'`Abonne` :
+  sa propre carte et la SIM sans nom ne sont jamais facturées) : `Abonne`, joueur simulé absent (zone non chargée,
+  alignement de chunk en x et en z, leçon du 2026-11-25), prélevé sur son coffre-fort ; un second abonné sans pièce
+  refusé, avis à sa connexion ; carte suspendue non facturée ; `Dev` lit l'impayé dans l'appli Antenne par la page ;
+  relevé : zéro facture pour la carte de `Dev` et pour la SIM sans nom. Relance : les jours manqués serveur éteint rattrapés (une
+  facture au plus par jour, rien pour un jour sans réseau), impayé relu par `Dev` dans l'appli Antenne.
 - [ ] **Step 3 :** passages : étape seule (monde neuf) + relance, puis passage complet + relance
   (`-Pe2eHorloge` lu dans `run-e2e/e2e-tresor.txt`) ; résultats copiés tels quels dans `lot-t6.md` ; commit.
 
@@ -439,7 +465,10 @@ un délai ; `releveDemande` remis dans l'action d'un pas) :
 **Files :**
 - Modify : `docs/verifications/lot-t6.md`, `docs/a-tester-par-killian.md` (section « Abonnement (lot T6) » : prouvé par
   le banc / reste à l'œil : un vrai minuit réel sur le mini PC, le ressenti du tarif, le pack complet),
-  `wiki/data/telephone.json` (article « Abonnement » ; entrée `planned` 92 retirée ; « Opérateur » : taxe, impayés ;
+  `wiki/data/telephone.json` (article « Abonnement » : qui paie, SIM sans nom prépayée à vendre de la main à la main,
+  cartes du fondateur gratuites, ce qui change quand le maire change le fondateur, jour sans réseau non facturé ; entrée
+  `planned` 92 retirée, son texte « inventaire, puis coffre-fort » corrigé en inventaire, attente, coffre-fort ;
+  « Opérateur » : taxe, impayés, régime de chaque carte ;
   « Téléphone » : la ligne Abonnement des Réglages et sa note d'équipe « Prélèvement à venir » remplacée),
   `wiki/data/economie.json` (« Prélèvement » : l'abonnement est un genre prélevé ; « Trésor » : taxe téléphone),
   `wiki/data/maire.json` si un article y liste les gestes sur les opérateurs (`/operator tax`), `wiki/tools/visuels.json`,
