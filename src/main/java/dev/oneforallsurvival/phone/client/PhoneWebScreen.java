@@ -85,6 +85,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private final ShadowRefs shadow = new ShadowRefs();
     /** Lot T5, tâche 12 : les numéros et les morceaux de l'App Store et de ses applis. */
     private final StoreRefs store = new StoreRefs();
+    /** Lot T5 : le brouillon de notes gardé a été rendu à cette page. */
+    private boolean draftGiven;
     /** Lot T5 : la photo ouverte en entier dans Écho, ou nulle. */
     @Nullable private UUID echoFull;
     /** Les photos que les applications Photos et Messages ont demandées (leur dernière demande). */
@@ -702,6 +704,17 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
 
     private void render() {
         run(WebScript.call("phone.render", PhoneViewJson.toJson(opening.toShow(state))));
+        giveDraft();
+    }
+
+    /** Le brouillon de note de ce téléphone, rendu une fois à la page, après son premier état déverrouillé. */
+    private void giveDraft() {
+        if (draftGiven || state.lock() != PhoneStatePacket.Lock.UNLOCKED) {
+            return;
+        }
+        draftGiven = true;
+        PhoneClient.noteSlot(() -> state).get().ifPresent(d -> run(WebScript.call("phone.store",
+                StoreBridgeMessages.draft(d, store, dev.oneforallsurvival.phone.PhoneConfig.noteMaxText()))));
     }
 
     private void onPageMessage(JsonObject message) {
@@ -712,6 +725,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 held.clear();
                 typed.clear();
                 store.draft.clear(); // aucune note à moitié envoyée par la page d'avant
+                store.keeping.clear();
+                draftGiven = false;
                 echoFull = null; // plus de visionneuse d'Écho ni de vignette voulue
                 thumbs.reset();
                 render();
@@ -737,6 +752,10 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 } else if (ShadowBridgeMessages.isShadow(a)) {
                     // Lot T5, tâche 11 : Ombre ; le serveur rejoue tout, au numéro de session de cet écran.
                     ShadowBridgeMessages.toAction(message, state.session(), shadow).ifPresent(this::sendToServer);
+                } else if (StoreBridgeMessages.isDraft(a)) {
+                    // Le brouillon d'une note reste chez le client : rien n'en part au serveur.
+                    StoreBridgeMessages.toDraft(message, store)
+                            .ifPresent(k -> PhoneClient.noteSlot(() -> state).keep(k.draft()));
                 } else if (StoreBridgeMessages.isStore(a)) {
                     // Lot T5, tâche 12 : App Store, Annonces, Carte, Notes ; le serveur rejoue tout.
                     StoreBridgeMessages.toActions(message, state.session(), store).forEach(this::sendToServer);

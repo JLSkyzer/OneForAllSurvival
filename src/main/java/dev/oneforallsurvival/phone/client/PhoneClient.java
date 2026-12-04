@@ -5,6 +5,7 @@ import dev.oneforallsurvival.client.web.WebAvailability;
 import dev.oneforallsurvival.client.web.WebFallbackNotice;
 import dev.oneforallsurvival.phone.PhoneActionPacket;
 import dev.oneforallsurvival.phone.PhoneActionPacket.Action;
+import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneStatePacket;
 import dev.oneforallsurvival.phone.PhoneStatePacket.CloseReason;
 import dev.oneforallsurvival.phone.call.PhoneCallStatePacket;
@@ -13,9 +14,12 @@ import dev.oneforallsurvival.phone.net.OperatorView;
 import dev.oneforallsurvival.phone.net.client.OperatorPanelScreen;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -71,7 +75,62 @@ public final class PhoneClient {
     /** Le dernier panneau de l'appli « Antenne » fermé par le joueur : une vue de ce numéro arrivée après ne le rouvre pas. */
     private static int closedAntenna = -1;
 
+    /** Les brouillons de notes (lot T5) : en mémoire, tant que le jeu tourne. */
+    private static final NoteDrafts DRAFTS = new NoteDrafts();
+
     private PhoneClient() {}
+
+    /** La case du brouillon de notes de l'écran qui montre {@code shown}. */
+    static NoteDrafts.Slot noteSlot(Supplier<PhoneStatePacket> shown) {
+        return new NoteDrafts.Slot() {
+            @Override
+            public Optional<NoteDrafts.Draft> get() {
+                return noteKey(shown.get()).flatMap(DRAFTS::get);
+            }
+
+            @Override
+            public void keep(@Nullable NoteDrafts.Draft draft) {
+                noteKey(shown.get()).ifPresent(key -> DRAFTS.keep(key, draft));
+            }
+        };
+    }
+
+    private static Optional<NoteDrafts.Key> noteKey(PhoneStatePacket state) {
+        Minecraft mc = Minecraft.getInstance();
+        if (state.lock() != PhoneStatePacket.Lock.UNLOCKED || mc.player == null) {
+            return Optional.empty();
+        }
+        UUID player = mc.player.getUUID();
+        return DRAFTS.phoneOf(state.session(), PhoneClient::heldPhone)
+                .map(phone -> new NoteDrafts.Key(player, phone, state.owner() + ":" + state.ownerName()));
+    }
+
+    /** Le téléphone en main, comme un clic droit le choisit : la main principale s'il y est, sinon l'autre. */
+    private static Optional<UUID> heldPhone() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) {
+            return Optional.empty();
+        }
+        ItemStack stack = mc.player.getMainHandItem();
+        if (!(stack.getItem() instanceof PhoneItem)) {
+            stack = mc.player.getOffhandItem();
+        }
+        return stack.getItem() instanceof PhoneItem ? PhoneItem.phoneId(stack) : Optional.empty();
+    }
+
+    /** Un téléphone effacé (fermé comme tel, ou revenu à son assistant) perd son brouillon. */
+    private static void draftsOf(PhoneStatePacket state) {
+        if (state.kind() == PhoneStatePacket.Kind.OPEN) {
+            DRAFTS.forgetSessions();
+        }
+        boolean erased = state.kind() == PhoneStatePacket.Kind.CLOSE ? state.reason() == CloseReason.ERASED
+                : state.lock() == PhoneStatePacket.Lock.SETUP;
+        if (erased) {
+            DRAFTS.phoneOf(state.session(), PhoneClient::heldPhone).ifPresent(DRAFTS::erase);
+        } else if (state.kind() == PhoneStatePacket.Kind.OPEN) {
+            DRAFTS.phoneOf(state.session(), PhoneClient::heldPhone);
+        }
+    }
 
     /** Le dernier état reçu du serveur, quelle que soit sa sorte. */
     public static Optional<PhoneStatePacket> last() {
@@ -86,6 +145,7 @@ public final class PhoneClient {
         lastMessages = null;
         // Les numéros de panneau repartent de 1 sur un serveur relancé (revue de la tâche 10, mineur 5).
         closedAntenna = -1;
+        DRAFTS.forgetSessions();
         OperatorPanelScreen.forgetSessions();
         dev.oneforallsurvival.phone.photo.client.PhotoClient.reset();
         dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.reset();
@@ -202,6 +262,7 @@ public final class PhoneClient {
     public static void accept(PhoneStatePacket state) {
         Minecraft mc = Minecraft.getInstance();
         remember(state);
+        draftsOf(state);
         if (dev.oneforallsurvival.phone.client.camera.CameraClient.active()) {
             // Le viseur garde la session : une ouverture la remplace, une fermeture du serveur la ferme.
             if (state.kind() == PhoneStatePacket.Kind.OPEN) {

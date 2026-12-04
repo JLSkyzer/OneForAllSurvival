@@ -87,7 +87,9 @@
 //   Notes : page -> Java : {"a":"notesList"} ; {"a":"noteOpen"|"noteDelete","note":k} ; {"a":"noteSave","note":0|k,
 //   "part":i,"parts":n,"text":"morceau"} (0 : une nouvelle). Java -> page : "NOTES" {issue, notes: [{k, excerpt, length,
 //   at}], maxText, max}, "NOTE" {issue, k, text, at, maxText}. Boîtes : nt-close, nt-add, nt-row-<k>, nt-back, nt-save,
-//   nt-input, nt-delete.
+//   nt-input, nt-delete. Le brouillon reste chez le client (le serveur n'en voit rien) : page -> Java : {"a":"noteDraft",
+//   "note":0|k,"part":i,"parts":n,"text":"morceau"} à chaque changement ; {"a":"noteDraftDrop"} quand il n'y en a plus.
+//   Java -> page : "NOTE_DRAFT" {k, original, text, maxText}, une fois, à une page neuve du même téléphone.
 //   Annonces : page -> Java : {"a":"adsList","mine":bool,"before":0|k} ; {"a":"adsPost","title","text","price",
 //   "number":bool} ; {"a":"adsDelete"|"adsContact","ad":k}. Java -> page : "ADS" {issue, mine, before, ads: [{k, author,
 //   title, text, price, hasNumber, at, mine}], perPlayer, keepDays}, "CONTACT" {issue, ad, number}. Boîtes : ad-close,
@@ -3062,7 +3064,7 @@
         : a.indexOf('NOTES_') === 0 ? 'notes' : '';
     }
     return k === 'CATALOGUE' ? 'store' : k === 'ADS' || k === 'CONTACT' ? 'ads' : k === 'MAP' ? 'map'
-      : k === 'NOTES' || k === 'NOTE' ? 'notes' : '';
+      : k === 'NOTES' || k === 'NOTE' || k === 'NOTE_DRAFT' ? 'notes' : '';
   }
 
   /** Java appelle window.phone.store(objet) : voir l'en-tête du fichier. */
@@ -3383,6 +3385,7 @@
     sent: '', // le texte envoyé, en attente de réponse
     maxText: 2000,
     busy: '', // '', 'save' ou 'delete'
+    kept: false, // le jeu garde un brouillon de cet écran
     wait: null,
     listWait: null
   };
@@ -3434,6 +3437,46 @@
     setText('nt-count', $('nt-input').value.length + ' / ' + nts.maxText);
   }
 
+  /**
+   * Le brouillon suit la frappe jusqu'au jeu, qui le garde quand le téléphone se range (la page, elle, est jetée) : en
+   * morceaux comme un enregistrement, et abandonné dès qu'il n'y a plus rien à perdre.
+   */
+  function keepNoteDraft() {
+    if (noteDirty()) {
+      var parts = noteParts(cleanNoteText($('nt-input').value));
+      if (!parts.length) {
+        parts = [''];
+      }
+      nts.kept = true;
+      for (var i = 0; i < parts.length; i++) {
+        send({ a: 'noteDraft', note: nts.k, part: i, parts: parts.length, text: parts[i] });
+      }
+    } else if (nts.kept) {
+      nts.kept = false;
+      send({ a: 'noteDraftDrop' });
+    }
+  }
+
+  function onNoteInput() {
+    paintNoteCount();
+    keepNoteDraft();
+  }
+
+  /** Le brouillon que le jeu rend à une page neuve : l'éditeur le reprendra à l'ouverture de Notes. */
+  function takeNoteDraft(raw) {
+    if (nts.view === 'edit' || !finite(raw.k) || raw.k < 0 || typeof raw.text !== 'string'
+      || typeof raw.original !== 'string') {
+      return;
+    }
+    resetEditor('edit');
+    nts.k = Math.floor(raw.k);
+    nts.original = raw.original;
+    nts.kept = true;
+    $('nt-input').maxLength = nts.maxText;
+    $('nt-input').value = raw.text;
+    paintNotes();
+  }
+
   function paintNotes() {
     var edit = nts.view === 'edit';
     miClass('notes', 'edit', edit);
@@ -3479,6 +3522,7 @@
 
   function showNoteList() {
     resetEditor('list');
+    keepNoteDraft(); // enregistrée, supprimée, abandonnée ou inchangée
     $('mi-notes').querySelector('.mi-body').scrollTop = 0;
     paintNotes();
     askNotes();
@@ -3611,6 +3655,7 @@
     forget: function () {
       miDone(nts, 'listWait');
       resetEditor('list');
+      nts.kept = false; // le jeu garde le sien : il le rendra s'il est de ce téléphone
       nts.list = [];
       nts.loaded = false;
       nts.error = '';
@@ -3660,11 +3705,18 @@
       e.preventDefault();
       if (input.value.length < input.maxLength) {
         input.setRangeText('\n', input.selectionStart, input.selectionEnd, 'end');
-        paintNoteCount();
+        onNoteInput();
       }
       return true;
     },
     state: function (raw) {
+      if (raw.kind === 'NOTE_DRAFT') {
+        if (finite(raw.maxText) && raw.maxText >= 1) {
+          nts.maxText = Math.min(20000, Math.floor(raw.maxText));
+        }
+        takeNoteDraft(raw);
+        return;
+      }
       if (mi.open !== 'notes') {
         return;
       }
@@ -8250,7 +8302,7 @@
     $('mt-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('nform-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('mt-input').addEventListener('input', onMsgInput);
-    $('nt-input').addEventListener('input', paintNoteCount);
+    $('nt-input').addEventListener('input', onNoteInput);
     setInterval(tickMsg, 500);
     if (mockMode && window.oneforall) {
       startMock();

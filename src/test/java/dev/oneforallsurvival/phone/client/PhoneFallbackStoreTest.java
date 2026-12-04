@@ -366,6 +366,71 @@ class PhoneFallbackStoreTest {
         assertEquals("a", field(notes, "nt-input").value(), "le texte refusé reste");
     }
 
+    /** La case d'un brouillon, comme celle que le client tient pour un téléphone. */
+    private static NoteDrafts.Slot slot(NoteDrafts drafts, NoteDrafts.Key key) {
+        return new NoteDrafts.Slot() {
+            @Override
+            public java.util.Optional<NoteDrafts.Draft> get() {
+                return drafts.get(key);
+            }
+
+            @Override
+            public void keep(NoteDrafts.Draft draft) {
+                drafts.keep(key, draft);
+            }
+        };
+    }
+
+    @Test
+    void leBrouillonRevientQuandLeTelephoneEstRessortiEtSeulementSurLui() {
+        Ecran ecran = new Ecran();
+        List<PhoneStoreActionPacket> sent = new ArrayList<>();
+        NoteDrafts drafts = new NoteDrafts();
+        NoteDrafts.Key cle = new NoteDrafts.Key(UUID.randomUUID(), UUID.randomUUID(), "OWNER:Maëlle");
+        PhoneFallbackNotes notes = new PhoneFallbackNotes(ecran, sent::add, () -> 2000, slot(drafts, cle));
+        notes.enter();
+        press(notes, "nt-add");
+        field(notes, "nt-input").change().accept("à ne pas perdre");
+        notes.leave(); // le téléphone se range : l'écran est jeté
+        int before = sent.size();
+        PhoneFallbackNotes revenu = new PhoneFallbackNotes(ecran, sent::add, () -> 2000, slot(drafts, cle));
+        revenu.enter();
+        assertEquals("à ne pas perdre", field(revenu, "nt-input").value());
+        assertEquals(before, sent.size(), "rien n'est demandé au serveur");
+        PhoneFallbackNotes ailleurs = new PhoneFallbackNotes(ecran, sent::add, () -> 2000,
+                slot(drafts, new NoteDrafts.Key(cle.player(), UUID.randomUUID(), cle.whose())));
+        ailleurs.enter();
+        assertFalse(ailleurs.editing(), "un autre téléphone ne le voit pas");
+        press(revenu, "nt-save");
+        assertEquals("à ne pas perdre", sent.get(sent.size() - 1).second());
+        assertTrue(drafts.get(cle).isPresent(), "gardé tant que le serveur n'a pas dit oui");
+        revenu.accept(outcome(Action.NOTES_SAVE, Issue.OK, ""));
+        assertTrue(drafts.get(cle).isEmpty());
+    }
+
+    @Test
+    void unBrouillonDUneNoteExistanteSAbandonneOuSEffaceQuandRienNeChange() {
+        Ecran ecran = new Ecran();
+        List<PhoneStoreActionPacket> sent = new ArrayList<>();
+        NoteDrafts drafts = new NoteDrafts();
+        NoteDrafts.Key cle = new NoteDrafts.Key(UUID.randomUUID(), UUID.randomUUID(), "OWNER:Maëlle");
+        UUID id = UUID.randomUUID();
+        PhoneFallbackNotes notes = new PhoneFallbackNotes(ecran, sent::add, () -> 2000, slot(drafts, cle));
+        notes.enter();
+        notes.accept(PhoneStoreStatePacket.notes(Issue.OK,
+                List.of(new PhoneStoreStatePacket.Summary(id, "Courses", 12, 0L))).body());
+        press(notes, "nt-row-1");
+        notes.accept(PhoneStoreStatePacket.note(Issue.OK, id, "Courses", 0L).body());
+        field(notes, "nt-input").change().accept("Courses et sel");
+        assertEquals(new NoteDrafts.Draft(id, "Courses", "Courses et sel"), drafts.get(cle).orElseThrow());
+        field(notes, "nt-input").change().accept("Courses");
+        assertTrue(drafts.get(cle).isEmpty(), "revenu au texte gardé");
+        field(notes, "nt-input").change().accept("autre");
+        press(notes, "nt-back");
+        press(notes, "ask-1"); // « Abandonner »
+        assertTrue(drafts.get(cle).isEmpty(), "abandonné");
+    }
+
     // --- Annonces ----------------------------------------------------------------------------------------------
 
     private static PhoneStoreStatePacket.Ad ad(UUID id, boolean mine, boolean number) {

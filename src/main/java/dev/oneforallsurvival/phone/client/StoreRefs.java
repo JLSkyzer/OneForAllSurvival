@@ -79,6 +79,10 @@ public final class StoreRefs {
 
     /** La note que la page envoie. */
     public final Draft draft = new Draft();
+    /** Le brouillon que la page envoie à garder, en morceaux lui aussi. */
+    final Draft keeping = new Draft();
+    /** Les notes entières reçues, telles que le serveur les garde : l'original d'un brouillon. */
+    final Map<UUID, String> noteTexts = new HashMap<>();
     /** Les antennes des parties de carte déjà reçues. */
     final List<PhoneStoreStatePacket.Antenna> mapParts = new ArrayList<>();
     /** Le rang de la partie de carte attendue. */

@@ -5426,7 +5426,8 @@ public final class TelephoneShots {
             "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
             "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull", "shadowHome", "shadowPseudo",
             "shadowJoin", "shadowLeave", "shadowOpen", "shadowSend", "storeCatalogue", "storeBuy", "storeRemove",
-            "adsList", "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete");
+            "adsList", "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete",
+            "noteDraft", "noteDraftDrop");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
             "op", "value", "n", "number", "name", "to", "field", "text", "ids", "feed", "before", "photo", "official",
             "post", "posts", "pseudo", "channel", "app", "price", "mine", "title", "ad", "note", "part", "parts");

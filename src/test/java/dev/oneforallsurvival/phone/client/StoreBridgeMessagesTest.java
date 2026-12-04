@@ -164,4 +164,48 @@ class StoreBridgeMessagesTest {
         // Une seconde partie sans la première ne montre rien.
         assertTrue(StoreBridgeMessages.state(parties.get(1).body(), refs, REGLAGES, m -> "").isEmpty());
     }
+
+    private static Optional<StoreBridgeMessages.Keep> garde(String json, StoreRefs refs) {
+        JsonObject o = JsonParser.parseString(json).getAsJsonObject();
+        assertTrue(relu(json, new StoreRefs()).isEmpty(), "un brouillon ne part jamais au serveur");
+        return StoreBridgeMessages.toDraft(o, refs);
+    }
+
+    @Test
+    void leBrouillonDUneNoteResteChezLeClientEtRevientAUnePageNeuve() {
+        StoreRefs refs = new StoreRefs();
+        assertTrue(garde("{\"a\":\"noteDraft\",\"note\":0,\"part\":0,\"parts\":2,\"text\":\"pain \"}", refs)
+                .isEmpty(), "pas avant le dernier morceau");
+        assertEquals(new NoteDrafts.Draft(null, "", "pain et sel"),
+                garde("{\"a\":\"noteDraft\",\"note\":0,\"part\":1,\"parts\":2,\"text\":\"et sel\"}", refs)
+                        .orElseThrow().draft());
+        UUID id = UUID.randomUUID();
+        JsonObject recue = page(PhoneStoreStatePacket.note(Issue.OK, id, "Courses", 0L), refs);
+        int k = recue.get("k").getAsInt();
+        NoteDrafts.Draft modifiee = garde(
+                "{\"a\":\"noteDraft\",\"note\":" + k + ",\"part\":0,\"parts\":1,\"text\":\"Courses et sel\"}",
+                refs).orElseThrow().draft();
+        assertEquals(new NoteDrafts.Draft(id, "Courses", "Courses et sel"), modifiee);
+        StoreRefs neuve = new StoreRefs();
+        JsonObject rendu = StoreBridgeMessages.draft(modifiee, neuve, 2000);
+        assertEquals("NOTE_DRAFT", rendu.get("kind").getAsString());
+        assertEquals("Courses", rendu.get("original").getAsString());
+        assertEquals("Courses et sel", rendu.get("text").getAsString());
+        assertFalse(UUID_ECRIT.matcher(rendu.toString()).find(), "aucun UUID dans la page");
+        // La page neuve continue d'écrire sous le numéro reçu.
+        assertEquals(modifiee, garde("{\"a\":\"noteDraft\",\"note\":" + rendu.get("k").getAsInt()
+                + ",\"part\":0,\"parts\":1,\"text\":\"Courses et sel\"}", neuve).orElseThrow().draft());
+        assertTrue(garde("{\"a\":\"noteDraftDrop\"}", refs).orElseThrow().draft() == null);
+    }
+
+    @Test
+    void unBrouillonMalFormeOuDUneNoteInconnueEstRefuse() {
+        StoreRefs refs = new StoreRefs();
+        for (String json : List.of("{\"a\":\"noteDraft\",\"note\":9,\"part\":0,\"parts\":1,\"text\":\"x\"}",
+                "{\"a\":\"noteDraft\",\"note\":0,\"part\":1,\"parts\":2,\"text\":\"x\"}",
+                "{\"a\":\"noteDraft\",\"note\":0,\"part\":0,\"parts\":1}",
+                "{\"a\":\"noteDraftDrop\",\"note\":1}")) {
+            assertTrue(garde(json, refs).isEmpty(), json);
+        }
+    }
 }

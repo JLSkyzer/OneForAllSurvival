@@ -33,6 +33,8 @@ public final class PhoneFallbackNotes extends PhoneFallbackApp {
 
     private final Consumer<PhoneStoreActionPacket> send;
     private final IntSupplier maxText;
+    /** Là où le brouillon se garde quand le téléphone se range. */
+    private final NoteDrafts.Slot drafts;
     private List<PhoneStoreStatePacket.Summary> list = List.of();
     private boolean loaded;
     @Nullable private Component error;
@@ -46,18 +48,32 @@ public final class PhoneFallbackNotes extends PhoneFallbackApp {
     @Nullable private PhoneStoreActionPacket.Action busy;
 
     PhoneFallbackNotes(Host host, Consumer<PhoneStoreActionPacket> send, IntSupplier maxText) {
+        this(host, send, maxText, NoteDrafts.Slot.NONE);
+    }
+
+    PhoneFallbackNotes(Host host, Consumer<PhoneStoreActionPacket> send, IntSupplier maxText, NoteDrafts.Slot drafts) {
         super(host);
         this.send = send;
         this.maxText = maxText;
+        this.drafts = drafts;
     }
 
     @Override
     void enter() {
         error = null;
-        if (!editing) {
-            host.top();
-            askList();
+        if (editing) {
+            return;
         }
+        host.top();
+        NoteDrafts.Draft kept = drafts.get().orElse(null);
+        if (kept == null) {
+            askList();
+            return;
+        }
+        reset(true); // le brouillon laissé quand le téléphone a été rangé
+        open = kept.note();
+        original = kept.original();
+        typed = kept.text();
     }
 
     @Override
@@ -110,7 +126,13 @@ public final class PhoneFallbackNotes extends PhoneFallbackApp {
         busy = null;
     }
 
+    private void type(String value) {
+        typed = value;
+        drafts.keep(dirty() ? new NoteDrafts.Draft(open, original, typed) : null);
+    }
+
     private void showList() {
+        drafts.keep(null); // enregistrée, supprimée, abandonnée ou inchangée
         reset(false);
         host.top();
         askList();
@@ -260,7 +282,7 @@ public final class PhoneFallbackNotes extends PhoneFallbackApp {
             body.add(centered(tr("loading"), SOFT));
         } else {
             body.add(new Field("nt-input", typed, Math.max(1, maxText.getAsInt()), tr("notes.hint"), true, true,
-                    value -> typed = value));
+                    this::type));
         }
         List<List<Btn>> foot = new ArrayList<>();
         if (open != null) {

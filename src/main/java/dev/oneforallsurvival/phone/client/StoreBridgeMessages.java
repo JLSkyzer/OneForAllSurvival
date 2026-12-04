@@ -29,6 +29,11 @@ import javax.annotation.Nullable;
  * page est borné : une note longue part en morceaux, dans l'ordre), {@code {"a":"noteDelete","note":k}}. Exactement ces
  * champs, des types justes, des textes bornés, un numéro déjà vu : sinon rien ne part. Le serveur rejoue tout.
  *
+ * <p>Brouillon d'une note, qui ne part jamais au serveur ({@link NoteDrafts}) :
+ * {@code {"a":"noteDraft","note":0|k,"part":i,"parts":n,"text":"…"}} à chaque changement,
+ * {@code {"a":"noteDraftDrop"}} quand il n'y en a plus ; le jeu le rend par {@code NOTE_DRAFT} {@code {k, original, text,
+ * maxText}}.
+ *
  * <p>Jeu vers page ({@code window.phone.store}) : {@code CATALOGUE}, {@code OUTCOME}, {@code ADS}, {@code CONTACT},
  * {@code MAP} (une fois toutes les parties reçues), {@code NOTES}, {@code NOTE}. Les prix des applis sont écrits par le
  * jeu, en coupures. Aucun texte, nom ni numéro n'est écrit dans un journal par cette classe.
@@ -36,7 +41,8 @@ import javax.annotation.Nullable;
 public final class StoreBridgeMessages {
 
     private static final Set<String> GESTURES = Set.of("storeCatalogue", "storeBuy", "storeRemove", "adsList",
-            "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete");
+            "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete",
+            "noteDraft", "noteDraftDrop");
     private static final Set<String> BARE = Set.of("a");
 
     /** Les réglages que la page montre. */
@@ -47,6 +53,58 @@ public final class StoreBridgeMessages {
     /** Ce message est-il un geste de l'App Store ou d'une de ses applis ? */
     public static boolean isStore(@Nullable String a) {
         return a != null && GESTURES.contains(a);
+    }
+
+    /** Ce que la page dit de son brouillon ; {@code draft} nul : il n'y en a plus. */
+    public record Keep(@Nullable NoteDrafts.Draft draft) {}
+
+    /** Ce message parle-t-il du brouillon d'une note ? Il reste chez le client. */
+    public static boolean isDraft(@Nullable String a) {
+        return "noteDraft".equals(a) || "noteDraftDrop".equals(a);
+    }
+
+    /** Le brouillon à garder ; vide tant qu'il manque des morceaux, ou si le message est refusé. */
+    public static Optional<Keep> toDraft(@Nullable JsonObject message, StoreRefs refs) {
+        if (message == null) {
+            return Optional.empty();
+        }
+        String a = string(message.get("a"));
+        if ("noteDraftDrop".equals(a) && message.keySet().equals(BARE)) {
+            refs.keeping.clear();
+            return Optional.of(new Keep(null));
+        }
+        OptionalInt note = small(message.get("note"));
+        OptionalInt part = small(message.get("part"));
+        OptionalInt parts = small(message.get("parts"));
+        String chunk = string(message.get("text"));
+        if (!"noteDraft".equals(a) || !message.keySet().equals(Set.of("a", "note", "part", "parts", "text"))
+                || note.isEmpty() || part.isEmpty() || parts.isEmpty() || chunk == null) {
+            refs.keeping.clear();
+            return Optional.empty();
+        }
+        UUID id = refs.notes.id(note.getAsInt()).orElse(null);
+        String original = note.getAsInt() == 0 ? "" : id == null ? null : refs.noteTexts.get(id);
+        if (original == null) {
+            refs.keeping.clear();
+            return Optional.empty();
+        }
+        return refs.keeping.add(note.getAsInt(), part.getAsInt(), parts.getAsInt(), chunk,
+                        PhoneStoreActionPacket.MAX_NOTE_RAW)
+                .map(text -> new Keep(new NoteDrafts.Draft(id, original, text)));
+    }
+
+    /** Le brouillon gardé, rendu à une page neuve, sous les numéros de cet écran. */
+    public static JsonObject draft(NoteDrafts.Draft draft, StoreRefs refs, int maxText) {
+        if (draft.note() != null) {
+            refs.noteTexts.put(draft.note(), draft.original());
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("kind", "NOTE_DRAFT");
+        o.addProperty("k", refs.notes.of(draft.note()));
+        o.addProperty("original", draft.original());
+        o.addProperty("text", draft.text());
+        o.addProperty("maxText", maxText);
+        return o;
     }
 
     /** Les paquets d'un geste : aucun s'il est refusé (ou s'il manque des morceaux de note). */
@@ -203,6 +261,9 @@ public final class StoreBridgeMessages {
             o.addProperty("maxText", settings.noteMaxText());
             o.addProperty("max", settings.notesPerPhone());
         } else if (body instanceof PhoneStoreStatePacket.Note n) {
+            if (n.issue() == PhoneStoreStatePacket.Issue.OK && n.id() != null) {
+                refs.noteTexts.put(n.id(), n.text());
+            }
             o.addProperty("issue", n.issue().name());
             o.addProperty("k", refs.notes.of(n.id()));
             o.addProperty("text", n.text());

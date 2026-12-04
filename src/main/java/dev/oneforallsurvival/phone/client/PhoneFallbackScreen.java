@@ -1021,7 +1021,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
 
     private PhoneFallbackApp app(String name) {
         return apps.computeIfAbsent(name, n -> switch (n) {
-            case "notes" -> new PhoneFallbackNotes(appHost(), PhoneClient::sendStore, PhoneConfig::noteMaxText);
+            case "notes" -> new PhoneFallbackNotes(appHost(), PhoneClient::sendStore, PhoneConfig::noteMaxText,
+                    PhoneClient.noteSlot(() -> state));
             case "ads" -> new PhoneFallbackAds(appHost(), PhoneClient::sendStore, PhoneConfig::adsActivePerPlayer,
                     PhoneConfig::adsKeepDays);
             case "map" -> new PhoneFallbackMap(appHost(), PhoneClient::sendStore);
