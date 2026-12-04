@@ -1995,7 +1995,8 @@ public final class TelephoneShots {
     }
 
     /**
-     * Mode {@code store-repli} (monde solo, {@code -PphonePage=phone/absente.html}) : l'App Store, les Notes, les
+     * Mode {@code store-repli} (monde solo ; au repli : sans MCEF, ou avec MCEF et
+     * {@code -PphonePage=phone/absente.html}, jamais cette page sans MCEF) : l'App Store, les Notes, les
      * Annonces et la Carte par les boutons et les champs de l'écran de repli, à la molette quand il faut. Le serveur
      * intégré est relu : trois applis achetées (une fois chacune), une note gardée puis supprimée, une annonce publiée,
      * « Contacter » vers le fil de Messages, la carte et son état inconnu en mode avion.
@@ -2067,6 +2068,22 @@ public final class TelephoneShots {
         clic(mc, "sr-note-supprimer", "nt-delete", () -> la(mc, "ask-1"), 8, "sr08-note-confirmer");
         clic(mc, "sr-note-supprimee", "ask-1", () -> la(mc, "nt-add") && !((PhoneFallbackScreen) mc.screen).widgets()
                 .containsKey("nt-row-1"), 10, null);
+
+        // Le brouillon reste quand le téléphone se range, puis s'abandonne.
+        clic(mc, "sr-brouillon-nouveau", "nt-add", () -> la(mc, "nt-input"), 10, null);
+        saisirRepli(mc, "sr-brouillon-saisi", "nt-input", "Brouillon à ne pas perdre.");
+        echap(mc, "sr-brouillon-range");
+        ouvrirEtDeverrouiller(mc, "sr-b", "app-notes", null);
+        clic(mc, "sr-brouillon-notes", "app-notes", () -> la(mc, "nt-input"), 10, "sr08b-brouillon-rendu");
+        pas("sr-brouillon-relu", () -> {
+            if (!(mc.screen instanceof PhoneFallbackScreen r
+                    && r.widgets().get("nt-input") instanceof net.minecraft.client.gui.components.MultiLineEditBox b
+                    && b.getValue().equals("Brouillon à ne pas perdre."))) {
+                echec("sr-brouillon-relu", "le brouillon n'est pas revenu après avoir rangé le téléphone");
+            }
+        }, () -> true, 2, null);
+        clic(mc, "sr-brouillon-quitter", "nt-back", () -> la(mc, "ask-1"), 8, null);
+        clic(mc, "sr-brouillon-abandonne", "ask-1", () -> la(mc, "nt-add"), 10, null);
         clic(mc, "sr-notes-fermer", "nt-close", () -> la(mc, "app-ads"), 10, null);
 
         // Annonces : celle de Maëlle, la sienne publiée au formulaire, puis « Contacter ».
@@ -2096,6 +2113,11 @@ public final class TelephoneShots {
                 () -> PhoneClient.last().map(p -> p.airplane()).orElse(false) && attendu(2.0), 15, "sr15-carte-avion");
         clic(mc, "sr-carte-fermer", "mp-close", () -> la(mc, "app-store"), 10, null);
         clic(mc, "sr-magasin-avion", "app-store", () -> la(mc, "store-close") && attendu(1.5), 10, "sr16-magasin-avion");
+        // Sans réseau, une appli installée se montre et se désinstalle, et sa ligne le dit aussitôt.
+        clicRepli(mc, "sr-desinstaller-avion", "store-del-map", () -> la(mc, "ask-1"), "sr17-desinstaller-avion");
+        clic(mc, "sr-desinstallee-avion", "ask-1", () -> !installee(dev.oneforallsurvival.phone.store.StoreApp.MAP)
+                && la(mc, "store-close") && !((PhoneFallbackScreen) mc.screen).widgets().containsKey("store-del-map")
+                && attendu(1.5), 12, "sr18-desinstallee-avion");
         clic(mc, "sr-magasin-avion-fermer", "store-close", () -> la(mc, "app-store"), 10, null);
         echap(mc, "sr-fin-echap");
         sortirCorrespondant(mc, "sr-correspondant-sort");
@@ -2174,10 +2196,9 @@ public final class TelephoneShots {
         deuxTailles(mc, "er06b-redaction");
         clic(mc, "er-publier", "ec-send", () -> la(mc, "ec-like-0") && attendu(1.5), 12, "er07-publiee");
         relire(mc, "er-publiee-relue", (srv, sp) -> sesPosts(srv, sp), "1|1");
-        pas("er-attente-vignette", () -> {}, () -> attendu(2.0), 5, null);
-        clic(mc, "er-actualiser", "ec-refresh", () -> la(mc, "ec-like-0") && attendu(1.0), 10, null);
+        // Sans toucher « Actualiser » : la vignette, faite après la publication, arrive seule.
         defiler(mc, "er-vignette", "ec-photo-0");
-        pas("er-vignette-recue", () -> {}, () -> imagesDecodees(mc) >= 1 && attendu(1.0), 15, "er08-vignette");
+        pas("er-vignette-recue", () -> {}, () -> imagesDecodees(mc) >= 1 && attendu(4.0), 15, "er08-vignette");
         deuxTailles(mc, "er08b-vignette");
         clicRepli(mc, "er-photo-entiere", "ec-photo-0", () -> la(mc, "ec-vback") && imagesDecodees(mc) >= 2
                 && attendu(1.0), "er09-photo");
@@ -2244,6 +2265,13 @@ public final class TelephoneShots {
             livre.addMessage("quai-nord", new dev.oneforallsurvival.phone.shadow.ShadowBook.Message(
                     java.util.UUID.randomUUID(), autre, corr().getUUID(), "Renard",
                     "Rendez-vous au <b>vieux</b> phare, à côté de l'épave.", EconomyClock.now() - 120_000L), 200);
+            // Un canal plus long qu'une page, pour « Messages précédents ».
+            livre.join("longue", "Longue", autre);
+            for (int i = 0; i < 110; i++) {
+                livre.addMessage("longue", new dev.oneforallsurvival.phone.shadow.ShadowBook.Message(
+                        java.util.UUID.randomUUID(), autre, corr().getUUID(), "Renard",
+                        String.format("n%03d", i), EconomyClock.now() - 600_000L + i), 200);
+            }
         }), () -> attendu(1.5), 6, null);
 
         ouvrirEtDeverrouiller(mc, "or", "app-shadow", "or01-accueil");
@@ -2289,6 +2317,38 @@ public final class TelephoneShots {
         clic(mc, "or-quitte", "ask-1", () -> la(mc, "om-channel") && attendu(1.0), 10, "or09-quitte");
         relire(mc, "or-quitte-relu", (srv, sp) -> String.valueOf(dev.oneforallsurvival.phone.shadow.ShadowBook.get(srv)
                 .members("quai-nord").size()), "1");
+        // « Messages précédents » : les anciens se posent au-dessus, la lecture ne bouge pas.
+        saisirRepli(mc, "or-longue-nom", "om-channel", "Longue");
+        clicRepli(mc, "or-longue", "om-join", () -> la(mc, "om-send") && lit(mc, "n109") && attendu(1.0), null);
+        // Tout en haut d'un coup : un fil de cent messages est trop long pour l'aller-retour de defiler.
+        pas("or-longue-haut", () -> {}, () -> {
+            if (mc.screen instanceof PhoneFallbackScreen r) {
+                if (r.widgets().containsKey("om-more")) {
+                    return attendu(0.5);
+                }
+                Rect f = r.frameRect();
+                for (int i = 0; i < 4; i++) {
+                    r.mouseScrolled(f.x() + f.width() / 2.0, f.y() + 3.0, 1);
+                }
+            }
+            return false;
+        }, 25, null);
+        pas("or-longue-lu", () -> {
+            if (!lit(mc, "n010")) {
+                echec("or-longue-lu", "le plus ancien de la page n'est pas sous les yeux : "
+                        + ((PhoneFallbackScreen) mc.screen).appWords());
+            }
+        }, () -> true, 2, "or09b-avant-precedents");
+        clic(mc, "or-precedents", "om-more", () -> mc.screen instanceof PhoneFallbackScreen r
+                && !r.widgets().containsKey("om-more") && attendu(1.5), 10, "or09c-apres-precedents");
+        pas("or-lecture-gardee", () -> {
+            String vu = ((PhoneFallbackScreen) mc.screen).appWords();
+            if (!vu.contains("n010") || vu.contains("n000")) {
+                echec("or-lecture-gardee", "la lecture a bougé : " + vu);
+            }
+        }, () -> true, 2, null);
+        clic(mc, "or-longue-retour", "om-back", () -> la(mc, "om-channel") && attendu(1.0), 10, null);
+
         pas("or-avion", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, true)),
                 () -> PhoneClient.last().map(p -> p.airplane()).orElse(false) && attendu(2.0), 15, "or10-avion");
         saisirRepli(mc, "or-canal-avion", "om-channel", "Quai-Nord");
