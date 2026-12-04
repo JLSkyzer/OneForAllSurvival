@@ -230,3 +230,28 @@ JUnit après ces passages : `./gradlew.bat --offline -PsansPack compileJava comp
 
 **Non essayé** : Écho et l'App Store par la page avec le pack complet sans repli ; Ombre, les Annonces, la Carte et les
 Notes par la page du vrai client dans ce banc (vus au banc à deux clients) ; deux vrais joueurs ; le jar de production.
+
+## Défauts du téléphone corrigés (04/12/2026, après les relectures)
+
+| Défaut | Cause | Correction | Preuve |
+|---|---|---|---|
+| Magasin ouvert sans réseau : vide | la liste ne venait que du catalogue reçu | les applis installées (dernier état) s'ajoutent, avec « Désinstaller » (`57178e0`) | JUnit, hors jeu, `store-repli` |
+| Réseau perdu : ligne désinstallée toujours « installée » | l'ancien catalogue faisait foi | catalogue frais seul cru, sinon la liste installée du téléphone (`57178e0`) | JUnit, hors jeu |
+| Brouillon de note perdu quand on range le téléphone | page et applis du repli jetées avec l'écran | `NoteDrafts`, en mémoire du client, par joueur et téléphone (`467f69a`) | JUnit, hors jeu, `store-repli` |
+| Rond du fil de Messages sous l'îlot | rond à 44 px, îlot jusqu'à 48 px | rond plus bas et plus petit (`6aa3813`) | hors jeu, image regardée |
+| 320 x 240 : « Appareil… », « Précéde… » (et « Enregistrer ») coupés | moitiés égales pour des libellés inégaux | rangée partagée selon les libellés (`c52742a`) | JUnit, images en jeu |
+| Repli Écho : pas de vignette après publication | le serveur répond avant de l'avoir faite | le fil se redemande, 3 fois au plus (`b22b51c`) | JUnit, `echo-repli` |
+| Repli Ombre : « Messages précédents » remonte en haut | défilement compté depuis le haut | distance à la fin gardée (`a075a5e`) | JUnit, `ombre-repli` |
+
+- JUnit : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` : 2151 tests,
+  0 échec. Banc hors jeu (Edge) : 51 états, 0 échec.
+- Essais réels (`-PwithPack`, sans MCEF, fr_fr, 0 alerte du guet) : `04-195154` `echo-repli` (91 pas, 29 images),
+  `04-195658` `ombre-repli` (70 pas, 20 images), `04-200539` `store-repli` (106 pas, 34 images), tous « TOUT PASSE ».
+  Deux passages `store-repli` avant ont fini rouges sans pas du produit : `04-194557`, lancé avec
+  `-PphonePage=phone/absente.html` sans MCEF (3 contrôles « écran web vu d'abord » impossibles) ; `04-195924`, le départ du
+  correspondant simulé en plus de 8 s au dernier pas (serveur intégré « Running 11918ms behind »).
+- Non essayé en jeu : la page avec MCEF pour ces corrections (hors jeu seulement) ; le brouillon sur un second téléphone et
+  son effacement avec le téléphone (JUnit des règles ; le branchement `PhoneClient` n'est pas joué) ; « Précédente » en
+  320 x 240 vue grisée seulement.
+- Reste connu : « OK » puis téléphone rangé avant la réponse du serveur : le brouillon revient alors que la note est
+  enregistrée.

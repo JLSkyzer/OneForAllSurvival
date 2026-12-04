@@ -155,10 +155,12 @@ Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et 
 - [ ] **À deux vrais joueurs** : un tour d'Écho, d'Ombre et d'une annonce. Au repli, aucun essai à deux clients.
 - [ ] **Écho** : supprimer sa publication dans la page, « Publications précédentes » (plus de 20). *Vus hors jeu dans la page ; précédentes au repli : JUnit seul.*
   Publier au nom de la Mairie et photo retirée par l'équipe, au repli : JUnit seul.
-- [ ] **Ombre** : « Messages précédents » (plus de 100) ; message retiré, canal fermé, bannissement par l'équipe, vus depuis le téléphone ; « Pas de réseau »
-  dans la page. *Vus hors jeu dans la page ; au repli, précédents, pastille, retrait et canal fermé : JUnit seul.*
+- [ ] **Ombre** : « Messages précédents » (plus de 100) dans la page ; message retiré, canal fermé, bannissement par l'équipe, vus depuis le téléphone ; « Pas de
+  réseau » dans la page. *Vus hors jeu dans la page ; précédents joués en jeu au repli ; au repli, pastille, retrait et canal fermé : JUnit seul.*
 - [ ] **App Store** : désinstaller puis réinstaller gratuitement ; appli retirée de la vente qui reste installée. *Vus hors jeu dans la page ou couverts par les tests ;
-  pas joués en jeu.*
+  en jeu, seule la désinstallation sans réseau au repli.*
+- [ ] **Brouillon d'une note** : écrire, ranger le téléphone, le reprendre ; un second téléphone ne doit rien montrer. *Joué en jeu au repli ; dans la page, hors jeu
+  seulement ; second téléphone : tests.*
 - [ ] **Annonces et Carte** : « Les miennes » et retirer son annonce, « Annonces précédentes » (plus de 20), plusieurs antennes, antenne hors service, autre
   dimension. **Notes** dans la page : supprimer, note longue, sans réseau.
 - [ ] **Commandes d'équipe** jamais vues avec un client (GameTests serveur) : `/phone echo journal|de|suspendre|lever` (le joueur connecté est prévenu, avec la
@@ -171,11 +173,14 @@ Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et 
 
 ### C. Défauts connus, laissés
 
-- Page, en-tête d'un fil de Messages : le rond du correspondant passe sous l'îlot (page d'avant ce lot).
-- Repli à 320 x 240 : « Appareil… » à l'accueil et « Précéde… » dans Photos restent coupés (écrans d'avant ce lot).
-- Repli Écho : juste après une publication, « Toucher pour voir la photo » à la place de la vignette jusqu'à « Actualiser ».
-- Repli Ombre : après « Messages précédents », le défilement reste en haut.
+- Notes : « OK » puis le téléphone rangé dans la fraction de seconde qui précède la réponse du serveur : la note est enregistrée, mais son brouillon revient à la
+  réouverture (« Abandonner » le jette ; « OK » sur une nouvelle note en ferait une seconde).
 - Page, Écho et Ombre : un geste freiné par le serveur n'a pas de refus expliqué, seulement « Pas de réponse : réessaie. » après 4 s.
+
+Corrigés le 04/12 après les relectures : magasin ouvert sans réseau (les applis installées se désinstallent) ; réseau perdu liste affichée (la ligne change
+aussitôt) ; brouillon d'une note gardé quand on range le téléphone (en mémoire du jeu, effacé avec le téléphone) ; rond du fil de Messages sous l'îlot ; à
+320 x 240, « Appareil photo », « Précédente » et « Enregistrer » entiers ; repli Écho, la vignette arrive seule ; repli Ombre, « Messages précédents » garde la
+lecture. Au passage, un changement d'aspect : réseau perdu, seules les applis non installées se grisent (avant, toute la liste).
 
 Décidé le 04/12 (ce n'est pas un défaut) : Ombre refuse seulement le nom **exact** d'un joueur comme pseudo ; « Robineau » passe quand un joueur s'appelle
 Robin, et le reste se règle en RP.
