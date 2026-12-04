@@ -176,7 +176,9 @@ Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et 
 - Repli Écho : juste après une publication, « Toucher pour voir la photo » à la place de la vignette jusqu'à « Actualiser ».
 - Repli Ombre : après « Messages précédents », le défilement reste en haut.
 - Page, Écho et Ombre : un geste freiné par le serveur n'a pas de refus expliqué, seulement « Pas de réponse : réessaie. » après 4 s.
-- Ombre : seul le nom **exact** d'un joueur est refusé comme pseudo (« Robineau » passe quand un joueur s'appelle Robin). À durcir si tu le veux.
+
+Décidé le 04/12 (ce n'est pas un défaut) : Ombre refuse seulement le nom **exact** d'un joueur comme pseudo ; « Robineau » passe quand un joueur s'appelle
+Robin, et le reste se règle en RP.
 
 ### D. Pas encore fait
 
