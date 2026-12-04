@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import dev.oneforallsurvival.phone.apps.AdsBook;
 import dev.oneforallsurvival.phone.apps.AdsService;
+import dev.oneforallsurvival.phone.apps.MapService;
 import dev.oneforallsurvival.phone.store.PhoneStoreStatePacket;
 import dev.oneforallsurvival.phone.store.StoreApp;
 import dev.oneforallsurvival.client.web.WebMessage;
@@ -124,7 +125,8 @@ class StorePageTest {
         }
         for (String id : new String[] {"mi-store", "store-close", "store-list", "store-error", "mi-notes", "nt-close",
                 "nt-add", "nt-back", "nt-save", "nt-input", "nt-delete", "mi-ads", "ad-close", "ad-add", "ad-cancel", "ad-post",
-                "ad-tab-all", "ad-tab-mine", "ad-more", "ad-title", "ad-price", "ad-text", "ad-number", "ad-list"}) {
+                "ad-tab-all", "ad-tab-mine", "ad-more", "ad-title", "ad-price", "ad-text", "ad-number", "ad-list", "mi-map", "mp-close", "mp-refresh", "mp-plot", "mp-marks", "mp-legend",
+                "mp-span", "mp-others", "mp-error"}) {
             assertTrue(html.contains("id=\"" + id + "\""), id);
         }
         for (StoreApp app : StoreApp.values()) {
@@ -184,6 +186,20 @@ class StorePageTest {
         Matcher m = Pattern.compile("var " + nom + " = ([0-9]+);").matcher(js);
         assertTrue(m.find(), nom + " absente de phone.js");
         return Integer.parseInt(m.group(1));
+    }
+
+    @Test
+    void laCarteDitLesEtatsDuServeurLeNordEnHaut() throws IOException {
+        String js = section();
+        Map<String, String> etats = table(js, "MP_STATES");
+        for (MapService.State state : MapService.State.values()) {
+            assertNotNull(etats.get(state.name()), "état d'antenne sans phrase : " + state);
+        }
+        assertEquals(StoreRefs.MAP_SHOWN, constante(js, "MP_SHOWN"));
+        // Le nord est vers les Z décroissants : plus petit z, plus haut dans le carré ; le gisement le suit.
+        assertTrue(js.contains("mark.style.top = (100 * (z - square.z) / square.side) + '%';"), "nord en haut");
+        assertTrue(js.contains("Math.atan2(dx, -dz)"), "gisement : zéro vers le nord");
+        assertTrue(js.contains("el('div', 'mp-operator', a.operator || 'Antenne')"), "le nom d'un opérateur est du texte");
     }
 
     @Test

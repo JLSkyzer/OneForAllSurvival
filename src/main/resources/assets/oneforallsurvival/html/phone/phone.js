@@ -93,6 +93,9 @@
 //   title, text, price, hasNumber, at, mine}], perPlayer, keepDays}, "CONTACT" {issue, ad, number}. Boîtes : ad-close,
 //   ad-add, ad-tab-all, ad-tab-mine, ad-contact-<k>, ad-del-<k>, ad-more, ad-cancel, ad-post, ad-title, ad-price,
 //   ad-text, ad-number.
+//   Carte : page -> Java : {"a":"mapView"}. Java -> page : "MAP" {issue, network, range, x, z, total, elsewhere,
+//   antennas: [{operator, x, z, state: "UNKNOWN"|"UP"|"DOWN"}]} (dimension du joueur, les plus proches d'abord).
+//   Boîtes : mp-close, mp-refresh, mp-plot.
 //   Lot T5, tâche 11 (Ombre) : un canal est désigné par son nom, un message par son numéro m de cet écran. Page -> Java :
 //   {"a":"shadowHome"} ; {"a":"shadowPseudo","pseudo":"…"} ; {"a":"shadowJoin","channel":"…"} ; {"a":"shadowLeave","channel":"…"} ;
 //   {"a":"shadowOpen","channel":"…","before":0|m} ; {"a":"shadowSend","channel":"…","text":"…"}. Java -> page : phone.shadow(objet) avec
@@ -4077,6 +4080,171 @@
         ads.more = page.length >= AD_PAGE && ads.list.length < AD_MAX;
       }
       paintAds();
+    }
+  };
+
+  // --- La carte ---
+
+  // Les antennes que ce téléphone a déjà captées, dans la dimension du joueur, avec leur portée ; le nord (vers les Z
+  // décroissants) en haut. Le serveur ne dit leur état qu'avec du réseau ; la page ne devine rien.
+  var MP_STATES = { UP: 'En service', DOWN: 'Hors service', UNKNOWN: 'État inconnu' };
+  var MP_SHOWN = 256;
+  var MP_SIDES = ['au nord', 'au nord-est', 'à l’est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l’ouest', 'au nord-ouest'];
+  var mps = {
+    data: null, // la dernière carte reçue
+    error: '',
+    wait: null
+  };
+
+  function cleanMap(raw) {
+    var map = { network: raw.network === true, range: num(raw.range, 0, 100000, 0), x: num(raw.x, -3e7, 3e7, 0),
+      z: num(raw.z, -3e7, 3e7, 0), total: num(raw.total, 0, 100000, 0), elsewhere: num(raw.elsewhere, 0, 100000, 0),
+      antennas: [] };
+    var list = Array.isArray(raw.antennas) ? raw.antennas : [];
+    for (var i = 0; i < list.length && map.antennas.length < MP_SHOWN; i++) {
+      var a = list[i];
+      if (a && finite(a.x) && finite(a.z)) {
+        map.antennas.push({ operator: text(a.operator, 32), x: num(a.x, -3e7, 3e7, 0), z: num(a.z, -3e7, 3e7, 0),
+          state: Object.prototype.hasOwnProperty.call(MP_STATES, a.state) ? a.state : 'UNKNOWN' });
+      }
+    }
+    return map;
+  }
+
+  /** Où est ce point, vu du joueur : « 120 blocs au nord-est », ou « ici ». */
+  function mapWhere(map, a) {
+    var dx = a.x - map.x;
+    var dz = a.z - map.z;
+    var far = Math.round(Math.sqrt(dx * dx + dz * dz));
+    if (far < 1) {
+      return 'ici';
+    }
+    var side = (Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)) + 8) % 8;
+    return far + (far > 1 ? ' blocs ' : ' bloc ') + MP_SIDES[side];
+  }
+
+  /** Le carré qui tient le joueur, les antennes et leur portée : son coin nord-ouest et son côté, en blocs. */
+  function mapSquare(map) {
+    var minX = map.x;
+    var maxX = map.x;
+    var minZ = map.z;
+    var maxZ = map.z;
+    map.antennas.forEach(function (a) {
+      minX = Math.min(minX, a.x - map.range);
+      maxX = Math.max(maxX, a.x + map.range);
+      minZ = Math.min(minZ, a.z - map.range);
+      maxZ = Math.max(maxZ, a.z + map.range);
+    });
+    var side = Math.max(100, maxX - minX, maxZ - minZ) * 1.08;
+    return { x: (minX + maxX - side) / 2, z: (minZ + maxZ - side) / 2, side: side };
+  }
+
+  function mapMark(plot, square, cls, x, z, across) {
+    var mark = el('i', cls);
+    mark.style.left = (100 * (x - square.x) / square.side) + '%';
+    mark.style.top = (100 * (z - square.z) / square.side) + '%';
+    if (across) {
+      mark.style.width = mark.style.height = (100 * across / square.side) + '%';
+    }
+    plot.appendChild(mark);
+  }
+
+  function paintMap() {
+    var map = mps.data;
+    miClass('map', 'wait', !map && !mps.error);
+    miClass('map', 'off', !!map && !map.network);
+    miClass('map', 'drawn', !!map);
+    miClass('map', 'empty', !!map && map.antennas.length === 0);
+    setText('mp-error', mps.error);
+    var plot = $('mp-marks');
+    var legend = $('mp-legend');
+    clearBox(plot);
+    clearBox(legend);
+    setText('mp-span', '');
+    setText('mp-others', '');
+    if (!map) {
+      scheduleLayout(150);
+      return;
+    }
+    var square = mapSquare(map);
+    map.antennas.forEach(function (a) { mapMark(plot, square, 'mp-reach mp-' + a.state, a.x, a.z, 2 * map.range); });
+    map.antennas.forEach(function (a) { mapMark(plot, square, 'mp-mast mp-' + a.state, a.x, a.z, 0); });
+    mapMark(plot, square, 'mp-me', map.x, map.z, 0);
+    setText('mp-span', 'Côté du carré : ' + Math.round(square.side) + ' blocs');
+    map.antennas.forEach(function (a) {
+      var row = el('div', 'mp-row');
+      row.appendChild(el('i', 'mp-key mp-' + a.state));
+      var words = el('div', 'mp-words');
+      words.appendChild(el('div', 'mp-operator', a.operator || 'Antenne'));
+      words.appendChild(el('div', 'mp-where', MP_STATES[a.state] + ' · ' + mapWhere(map, a)));
+      row.appendChild(words);
+      legend.appendChild(row);
+    });
+    var others = [];
+    if (map.total > map.antennas.length) {
+      others.push('Les ' + map.antennas.length + ' plus proches sont montrées.');
+    }
+    if (map.elsewhere > 0) {
+      others.push(map.elsewhere + (map.elsewhere > 1 ? ' antennes captées' : ' antenne captée') + ' dans une autre dimension.');
+    }
+    setText('mp-others', others.join(' '));
+    scheduleLayout(150);
+  }
+
+  function askMap() {
+    send({ a: 'mapView' });
+    miExpect(mps, 'wait', function () {
+      mps.error = MI_SILENT;
+      paintMap();
+    });
+  }
+
+  miPages.map = {
+    enter: function () {
+      mps.error = '';
+      mps.data = null; // la position et les états ont pu changer : on ne montre pas une carte d'avant
+      $('mi-map').querySelector('.mi-body').scrollTop = 0;
+      paintMap();
+      askMap();
+    },
+    leave: function () {
+      miDone(mps, 'wait');
+    },
+    forget: function () {
+      miDone(mps, 'wait');
+      mps.data = null;
+      mps.error = '';
+    },
+    reach: function () {
+      askMap();
+    },
+    rects: function (add) {
+      add('mp-close');
+      add('mp-refresh');
+      add('mp-plot', miClip('map'));
+    },
+    tap: function (t) {
+      if (t.closest('#mp-close')) {
+        closeMini();
+      } else if (t.closest('#mp-refresh')) {
+        mps.error = '';
+        paintMap();
+        askMap();
+      }
+    },
+    state: function (raw) {
+      if (mi.open !== 'map') {
+        return;
+      }
+      miDone(mps, 'wait');
+      if (raw.issue === 'OK') {
+        mps.data = cleanMap(raw);
+        mps.error = '';
+      } else {
+        mps.data = null;
+        mps.error = MI_ISSUES[raw.issue] || 'Ça n’a pas marché.';
+      }
+      paintMap();
     }
   };
 

@@ -759,6 +759,28 @@
     </div>
   </section>
 
+  <!-- Carte (T5, tâche 12) : le carré (#mp-plot, nord en haut) et la légende ; classes is-wait, is-off, is-drawn,
+       is-empty. -->
+  <section id="mi-map" class="layer mi-app">
+    <div class="mi-head">
+      <span class="ant-close" id="mp-close">Accueil</span>
+      <span class="mi-action" id="mp-refresh">Actualiser</span>
+      <div class="mi-title">Carte</div>
+    </div>
+    <div class="mi-body">
+      <div class="mi-offline">Pas de réseau : état des antennes inconnu</div>
+      <div class="mi-wait">Chargement…</div>
+      <div class="mi-error" id="mp-error"></div>
+      <div class="mp-map">
+        <div class="mp-plot" id="mp-plot"><div class="mp-marks" id="mp-marks"></div><span class="mp-north">N</span></div>
+        <div class="mp-span" id="mp-span"></div>
+        <div class="mi-empty">Aucune antenne captée pour l’instant : elles s’ajoutent quand ce téléphone capte leur réseau.</div>
+        <div class="mp-legend" id="mp-legend"></div>
+        <div class="mp-span" id="mp-others"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- Feuille « Nouveau message » : un numéro à écrire, ou un contact du carnet (le carnet vient de phone.directory). -->
   <section id="nform" class="layer">
     <div class="sheet-nav">
