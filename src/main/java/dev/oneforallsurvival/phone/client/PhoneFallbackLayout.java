@@ -107,26 +107,52 @@ public final class PhoneFallbackLayout {
      * montre pas), dessiné grisé ({@code antennaDimmed}) quand le serveur refuserait de l'ouvrir.
      */
     public record Home(Rect settings, Rect phone, Rect messages, @Nullable Rect antenna, boolean antennaDimmed,
-            Rect camera, Rect photos) {}
+            Rect camera, Rect photos, Map<String, Rect> tiles) {}
 
     /**
      * L'accueil, de bas en haut : « Réglages », « Téléphone » (lot T3, tâche 7), « Messages » (lot T3, tâche 10), une
      * rangée « Appareil photo » et « Photos » côte à côte (lot T4, tâche 6), puis l'appli « Antenne ».
      */
     public static Home home(Rect inner, boolean founderApp, boolean founderAppAvailable) {
-        int y = inner.y() + inner.height() - HOME_BUTTON - 4;
-        Rect settings = new Rect(inner.x(), y, inner.width(), HOME_BUTTON);
-        Rect phone = new Rect(inner.x(), y - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
-        Rect messages = new Rect(inner.x(), phone.y() - HOME_BUTTON - 4, inner.width(), HOME_BUTTON);
+        return home(inner, 9, founderApp, founderAppAvailable, List.of());
+    }
+
+    /**
+     * Lot T5, tâche 13 : le même accueil avec les applis du téléphone ({@code tiles} : App Store, Écho, Ombre et les
+     * applis installées), deux par rangée au-dessus de « Appareil photo », la première en haut. Les rangées se serrent
+     * alors pour laisser au-dessus d'elles l'heure, le propriétaire et un message de deux lignes.
+     */
+    public static Home home(Rect inner, int lineHeight, boolean founderApp, boolean founderAppAvailable,
+            List<String> tiles) {
+        int tileRows = (tiles.size() + 1) / 2;
+        int rows = 4 + tileRows + (founderApp ? 1 : 0);
+        int gap = tiles.isEmpty() ? 4 : ROW_GAP;
+        int h = tiles.isEmpty() ? HOME_BUTTON : Math.max(MIN_ROW, Math.min(HOME_BUTTON,
+                (inner.height() - homeText(inner, lineHeight) - gap - (rows - 1) * gap) / rows));
+        int y = inner.y() + inner.height() - h - gap;
+        Rect settings = new Rect(inner.x(), y, inner.width(), h);
+        Rect phone = new Rect(inner.x(), y - h - gap, inner.width(), h);
+        Rect messages = new Rect(inner.x(), phone.y() - h - gap, inner.width(), h);
         int half = (inner.width() - ROW_GAP) / 2;
-        int mediaY = messages.y() - HOME_BUTTON - 4;
-        Rect camera = new Rect(inner.x(), mediaY, half, HOME_BUTTON);
-        Rect photos = new Rect(inner.x() + half + ROW_GAP, mediaY, inner.width() - half - ROW_GAP, HOME_BUTTON);
-        if (!founderApp) {
-            return new Home(settings, phone, messages, null, false, camera, photos);
+        int mediaY = messages.y() - h - gap;
+        Rect camera = new Rect(inner.x(), mediaY, half, h);
+        Rect photos = new Rect(inner.x() + half + ROW_GAP, mediaY, inner.width() - half - ROW_GAP, h);
+        int top = mediaY - tileRows * (h + gap);
+        Map<String, Rect> placed = new LinkedHashMap<>();
+        for (int i = 0; i < tiles.size(); i++) {
+            int rowY = top + (i / 2) * (h + gap);
+            placed.put(tiles.get(i), i % 2 == 0 ? new Rect(inner.x(), rowY, half, h)
+                    : new Rect(inner.x() + half + ROW_GAP, rowY, inner.width() - half - ROW_GAP, h));
         }
-        return new Home(settings, phone, messages, new Rect(inner.x(), mediaY - HOME_BUTTON - 4, inner.width(),
-                HOME_BUTTON), !founderAppAvailable, camera, photos);
+        Rect antenna = founderApp ? new Rect(inner.x(), top - h - gap, inner.width(), h) : null;
+        return new Home(settings, phone, messages, antenna, founderApp && !founderAppAvailable, camera, photos,
+                Collections.unmodifiableMap(placed));
+    }
+
+    /** La hauteur prise par le haut de l'accueil : l'heure en grand, le propriétaire, un message de deux lignes. */
+    static int homeText(Rect inner, int lineHeight) {
+        float big = Math.max(1f, Math.min(3f, inner.width() / 45f));
+        return 10 + Math.round(lineHeight * big) + 6 + lineHeight + 4 + 2 * (lineHeight + 1);
     }
 
     /**

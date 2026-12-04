@@ -114,6 +114,11 @@ final class TelephoneBilan {
                     "appel-vert-releve", "appel-fermer-appli", "appel-ile", "appel-raccrocher", "appel-fin-serveur",
                     "appel-entrant", "appel-entrant-verrouille", "appel-refuser", "appel-repondre", "appel-raccrocher-2",
                     "appel-inconnu", "appel-correspondant-sort", "bilan-du-pont");
+            case "store-repli" -> List.of("sr-correspondant", "sr-lignes", "sr-donnees", "sr-deverrouillage", "sr-magasin",
+                    "sr-acheter-notes", "sr-acheter-annonces", "sr-acheter-carte", "sr-pieces", "sr-note-ecrite",
+                    "sr-note-enregistrer", "sr-note-relue", "sr-note-supprimee", "sr-annonce-publier",
+                    "sr-annonce-relue", "sr-contacter", "sr-carte", "sr-avion", "sr-magasin-avion",
+                    "sr-correspondant-sort", "bilan-du-pont");
             case "clavier" -> List.of("clavier-correspondant", "clavier-lignes", "clavier-pave-code",
                     "clavier-rangee-code", "clavier-numero-au-pave", "clavier-numero-relu", "clavier-entree-du-pave",
                     "clavier-un-seul-appel", "clavier-raccrocher", "clavier-voix", "clavier-correspondant-sort",

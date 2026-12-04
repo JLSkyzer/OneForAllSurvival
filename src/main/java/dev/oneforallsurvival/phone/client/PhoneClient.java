@@ -322,6 +322,13 @@ public final class PhoneClient {
         }
     }
 
+    /** Envoie un geste de l'App Store ou d'une de ses applis (repli, lot T5, tâche 13 ; sans effet hors connexion). */
+    static void sendStore(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
     /** Le joueur a fermé l'écran : le serveur arrête la session (et la dépense de batterie). */
     public static void sendClose(int session) {
         send(new PhoneActionPacket(session, Action.CLOSE, "", "", false));

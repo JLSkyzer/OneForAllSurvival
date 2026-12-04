@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.phone.client;
 
 import dev.oneforallsurvival.client.web.WebScreen.Rect;
+import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneActionPacket;
 import dev.oneforallsurvival.phone.PhoneActionPacket.Action;
 import dev.oneforallsurvival.phone.PhoneCode;
@@ -21,6 +23,8 @@ import dev.oneforallsurvival.phone.photo.PhotoRef;
 import dev.oneforallsurvival.phone.photo.client.PhotoClient;
 import dev.oneforallsurvival.phone.photo.client.PhotoFetcher;
 import dev.oneforallsurvival.phone.photo.client.PhotoTexture;
+import dev.oneforallsurvival.phone.store.PhoneStoreStatePacket;
+import dev.oneforallsurvival.phone.store.StoreApp;
 import java.util.ArrayList;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -38,6 +42,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -65,7 +70,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private static final int SOFT = 0xFFD8DCE4;
     private static final int RED = 0xFFFF6B6B;
 
-    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS, MESSAGES, THREAD, NEWMSG, PHOTOS }
+    enum Page { CODE, HOME, SETTINGS, SIM, DIAL, SOS, MESSAGES, THREAD, NEWMSG, PHOTOS, APP }
 
     /** Les chiffres au plus du clavier de l'appli « Téléphone » (comme {@code DIAL_MAX} de la page). */
     static final int DIAL_MAX = 15;
@@ -167,6 +172,20 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
 
     private record PhotoHit(Rect rect, PhoneFallbackMessages.Bubble bubble) {}
 
+    // --- Applis de l'App Store, Écho et Ombre (lot T5, tâche 13) --------------------------------------------------------
+    /** Les applis déjà ouvertes sur cet écran (leurs saisies y restent), par nom de page. */
+    private final Map<String, PhoneFallbackApp> apps = new LinkedHashMap<>();
+    /** Le nom de page de l'appli ouverte ({@code store}, {@code notes}, {@code ads}, {@code map}). */
+    private String appName = "";
+    @Nullable private PhoneFallbackSheet.Layout appLayout;
+    private int appScroll;
+    /** La feuille de l'appli a changé : elle se reconstruit à la fin du geste en cours. */
+    private boolean appDirty;
+    /** Le champ qui avait la main avant la reconstruction. */
+    private String appFocus = "";
+    /** L'état du réseau vu en dernier ({@code plane}, {@code on}, {@code none}) : un changement se redemande. */
+    private String reach = "";
+
     /** Le viseur de l'appareil photo prend la suite : la session du téléphone reste ouverte (tâche 5). */
     private boolean toCamera;
     /** L'appli « Antenne » (panneau Minecraft) passe par-dessus : la session du téléphone reste ouverte. */
@@ -177,6 +196,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         this.state = state;
         this.page = state.lock() == Lock.UNLOCKED ? Page.HOME : Page.CODE;
         this.setupWallpaper = shownWallpaper(state.wallpaper());
+        this.reach = reachOf(state);
         noteLockout();
         if (state.lock() == Lock.UNLOCKED) {
             sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
@@ -198,7 +218,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         // Un état qui ne change que la batterie ou l'heure ne reconstruit rien : le champ en cours garde le focus.
         boolean widgetsChange = next.lock() != before || next.airplane() != state.airplane()
                 || !next.wallpaper().equals(state.wallpaper()) || next.lockoutSeconds() > 0 || lockedOutShown
-                || next.last() != Result.NONE || !next.net().equals(state.net());
+                || next.last() != Result.NONE || !next.net().equals(state.net())
+                || !next.home().equals(state.home());
         state = next;
         receivedAt = Util.getMillis();
         noteLockout();
@@ -210,6 +231,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             simScroll = 0;
             message = Component.empty();
             page = next.lock() == Lock.UNLOCKED ? Page.HOME : Page.CODE;
+            apps.values().forEach(PhoneFallbackApp::leave);
+            apps.clear();
+            appName = "";
             if (next.lock() == Lock.UNLOCKED) {
                 sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
             }
@@ -218,6 +242,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
         }
         result(next);
+        appView(next);
         if (widgetsChange) {
             rebuild();
         }
@@ -379,6 +404,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         String keptOld = oldBox == null ? "" : oldBox.getValue();
         String keptNew = newBox == null ? "" : newBox.getValue();
         String keptConfirm = confirmBox == null ? "" : confirmBox.getValue();
+        keepAppFocus();
         clearWidgets();
         named.clear();
         inputFocused = inputBox != null && inputBox.isFocused();
@@ -390,6 +416,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         newLayout = null;
         threadLayout = null;
         photosLayout = null;
+        appLayout = null;
+        appDirty = false;
         lockedOutShown = false;
         shownCall = calls.mode(Util.getMillis());
         if (shownCall != PhoneFallbackCall.Mode.NONE) {
@@ -407,6 +435,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case THREAD -> buildThread();
             case NEWMSG -> buildNewMessage();
             case PHOTOS -> buildPhotos();
+            case APP -> buildApp();
         }
     }
 
@@ -622,7 +651,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        boolean taken = super.mouseClicked(mouseX, mouseY, button);
+        // Après le jeu, qui rend la main au bouton touché : la feuille changée se reconstruit et choisit son champ.
+        if (appDirty && page == Page.APP) {
+            setFocused(null);
+            flushApp();
+        }
+        return taken;
     }
 
     /** La ligne du titre (rang et date), la photo en grand, ou ce qui en tient lieu (chargement, introuvable, retirée). */
@@ -861,8 +896,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     }
 
     private void buildHome() {
-        PhoneFallbackLayout.Home home = PhoneFallbackLayout.home(inner, net().founderApp(),
-                net().founderAppAvailable());
+        PhoneFallbackLayout.Home home = PhoneFallbackLayout.home(inner, font.lineHeight, net().founderApp(),
+                net().founderAppAvailable(), tiles());
+        home.tiles().forEach(this::buildTile);
         add("settings", new FitButton(home.settings(), Component.translatable(KEY + "settings"), b -> {
             page = Page.SETTINGS;
             message = Component.empty();
@@ -904,6 +940,307 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             antenna.dimmed = home.antennaDimmed();
             add("app-antenna", antenna);
         }
+    }
+
+    // --- Applis de l'App Store, Écho et Ombre (lot T5, tâche 13) --------------------------------------------------------
+
+    /** Les applis de l'accueil : l'App Store, puis celles que le serveur dit installées. */
+    private List<String> tiles() {
+        List<String> out = new ArrayList<>();
+        out.add("store");
+        for (StoreApp app : StoreApp.values()) {
+            if (state.home().apps().contains(app)) {
+                out.add(PhoneFallbackStore.page(app));
+            }
+        }
+        return out;
+    }
+
+    private void buildTile(String name, Rect r) {
+        Component label = name.equals("store") ? PhoneFallbackApp.tr("store.title")
+                : PhoneFallbackApp.tr(name + ".title");
+        add("app-" + name, new FitButton(r, label, b -> openApp(name), null));
+    }
+
+    private void openApp(String name) {
+        PhoneFallbackApp before = apps.get(appName);
+        if (page == Page.APP && before != null && !appName.equals(name)) {
+            before.leave();
+        }
+        appName = name;
+        page = Page.APP;
+        appScroll = 0;
+        appFocus = "";
+        message = Component.empty();
+        app(name).enter();
+        appDirty = true;
+    }
+
+    private PhoneFallbackApp app(String name) {
+        return apps.computeIfAbsent(name, n -> switch (n) {
+            case "notes" -> new PhoneFallbackNotes(appHost(), PhoneClient::sendStore, PhoneConfig::noteMaxText);
+            case "ads" -> new PhoneFallbackAds(appHost(), PhoneClient::sendStore, PhoneConfig::adsActivePerPlayer,
+                    PhoneConfig::adsKeepDays);
+            case "map" -> new PhoneFallbackMap(appHost(), PhoneClient::sendStore);
+            default -> new PhoneFallbackStore(appHost(), PhoneClient::sendStore,
+                    amount -> CoinMath.format(amount).getString());
+        });
+    }
+
+    private PhoneFallbackApp.Host appHost() {
+        return new PhoneFallbackApp.Host() {
+            @Override
+            public int session() {
+                return state.session();
+            }
+
+            @Override
+            public long millis() {
+                return Util.getMillis();
+            }
+
+            @Override
+            public int zoneOffsetSeconds() {
+                return state.zoneOffsetSeconds();
+            }
+
+            @Override
+            public void changed() {
+                appDirty = true;
+            }
+
+            @Override
+            public void top() {
+                appScroll = 0;
+                appFocus = "";
+                appDirty = true;
+            }
+
+            @Override
+            public void home() {
+                closeApp();
+            }
+
+            @Override
+            public List<String> installed() {
+                return state.home().apps().stream().map(StoreApp::id).toList();
+            }
+
+            @Override
+            public void open(String name) {
+                openApp(name);
+            }
+
+            @Override
+            public void write(String number) {
+                closeApp();
+                PhoneMessageStatePacket.Chat known = chatOf(number);
+                openThread(number, known == null ? "" : known.name());
+            }
+        };
+    }
+
+    private void closeApp() {
+        PhoneFallbackApp open = apps.get(appName);
+        if (open != null) {
+            open.leave();
+        }
+        appName = "";
+        page = Page.HOME;
+        appDirty = false;
+        rebuild();
+    }
+
+    private static String reachOf(PhoneStatePacket s) {
+        return s.lock() != Lock.UNLOCKED ? "" : s.airplane() ? "plane" : s.net().bars() > 0 ? "on" : "none";
+    }
+
+    /** Un nouvel état du téléphone : le réseau qui change se redemande, une appli désinstallée se ferme. */
+    private void appView(PhoneStatePacket next) {
+        String now = reachOf(next);
+        boolean changed = !now.isEmpty() && !reach.isEmpty() && !now.equals(reach);
+        reach = now;
+        PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
+        if (open == null) {
+            return;
+        }
+        for (StoreApp app : StoreApp.values()) {
+            if (PhoneFallbackStore.page(app).equals(appName) && !next.home().apps().contains(app)) {
+                closeApp();
+                return;
+            }
+        }
+        if (changed) {
+            open.reach();
+            appDirty = true;
+        }
+    }
+
+    /** Reconstruit la feuille de l'appli si un geste ou un état l'a changée. */
+    private void flushApp() {
+        if (appDirty && page == Page.APP) {
+            rebuild();
+        }
+        appDirty = false;
+    }
+
+    private void buildApp() {
+        PhoneFallbackApp open = apps.get(appName);
+        if (open == null) {
+            page = Page.HOME;
+            buildHome();
+            return;
+        }
+        PhoneFallbackSheet sheet = open.sheet();
+        PhoneFallbackSheet.Layout layout = sheet.place(inner, font.lineHeight, font::width, appScroll);
+        appLayout = layout;
+        appScroll = layout.scroll();
+        for (PhoneFallbackSheet.Placed placed : layout.placed()) {
+            if (placed instanceof PhoneFallbackSheet.Press p) {
+                addSheetButton(p.rect(), p.button());
+            } else if (placed instanceof PhoneFallbackSheet.Input i) {
+                addSheetField(i.rect(), i.field());
+            } else if (placed instanceof PhoneFallbackSheet.Picture p && p.art().press() != null) {
+                Runnable press = p.art().press();
+                add(p.art().id(), new FitButton(p.rect(), Component.empty(), b -> {
+                    press.run();
+                    appDirty = true;
+                }, null));
+            }
+        }
+    }
+
+    private void addSheetButton(Rect r, PhoneFallbackSheet.Btn button) {
+        Component full = button.label();
+        Component shown = button.data() ? fitted(full, r.width()) : full;
+        FitButton b = new FitButton(r, shown, w -> {
+            button.press().run();
+            appDirty = true;
+        }, full);
+        if (!shown.getString().equals(full.getString())) {
+            b.setTooltip(Tooltip.create(full));
+        }
+        b.active = button.active();
+        b.lit = button.lit();
+        add(button.id(), b);
+    }
+
+    private void addSheetField(Rect r, PhoneFallbackSheet.Field field) {
+        AbstractWidget box;
+        if (field.area()) {
+            MultiLineEditBox area = new MultiLineEditBox(font, r.x(), r.y(), r.width(), r.height(), field.hint(),
+                    field.hint());
+            area.setCharacterLimit(field.max());
+            area.setValue(field.value());
+            area.setValueListener(field.change());
+            box = area;
+        } else {
+            EditBox line = new EditBox(font, r.x() + 1, r.y() + 1, r.width() - 2, r.height() - 2, field.hint());
+            line.setMaxLength(field.max());
+            line.setValue(field.value());
+            line.setResponder(field.change());
+            box = line;
+        }
+        add(field.id(), box);
+        if (field.id().equals(appFocus) || appFocus.isEmpty() && field.focus()) {
+            appFocus = field.id();
+            setFocused(box);
+        }
+    }
+
+    /** Le nom du champ qui a la main, retenu avant une reconstruction. */
+    private void keepAppFocus() {
+        if (page != Page.APP) {
+            return;
+        }
+        for (Map.Entry<String, AbstractWidget> e : named.entrySet()) {
+            if (e.getValue() == getFocused()) {
+                appFocus = e.getValue() instanceof EditBox || e.getValue() instanceof MultiLineEditBox ? e.getKey() : "";
+                return;
+            }
+        }
+    }
+
+    /** Le texte, les dessins et la barre de défilement de la feuille de l'appli. */
+    private void drawApp(GuiGraphics g) {
+        PhoneFallbackSheet.Layout layout = appLayout;
+        if (layout == null) {
+            return;
+        }
+        for (PhoneFallbackSheet.Placed placed : layout.placed()) {
+            if (placed instanceof PhoneFallbackSheet.Line l) {
+                Rect r = l.rect();
+                int x = l.centered() ? r.x() + (r.width() - font.width(l.text())) / 2 : r.x();
+                g.drawString(font, l.text(), x, r.y(), l.color(), true);
+            }
+        }
+        if (layout.track() != null && layout.thumb() != null) {
+            Rect t = layout.track();
+            Rect c = layout.thumb();
+            g.fill(t.x(), t.y(), t.x() + t.width(), t.y() + t.height(), dev.oneforallsurvival.bench.client.BenchTheme.WELL);
+            g.fill(c.x(), c.y(), c.x() + c.width(), c.y() + c.height(), dev.oneforallsurvival.bench.client.BenchTheme.BRASS);
+        }
+    }
+
+    /** Les dessins de la feuille, par-dessus les boutons qui les rendent touchables. */
+    private void drawAppArt(GuiGraphics g) {
+        PhoneFallbackSheet.Layout layout = appLayout;
+        if (page != Page.APP || layout == null || shownCall != PhoneFallbackCall.Mode.NONE) {
+            return;
+        }
+        for (PhoneFallbackSheet.Placed placed : layout.placed()) {
+            if (placed instanceof PhoneFallbackSheet.Picture p && apps.get(appName) instanceof PhoneFallbackMap map
+                    && map.data() != null) {
+                drawMap(g, p.rect(), map.data());
+            }
+        }
+    }
+
+    /** La carte : le nord en haut, la portée de chaque antenne, son mât, le joueur en blanc. */
+    private void drawMap(GuiGraphics g, Rect r, PhoneFallbackMap.Data map) {
+        int side = Math.min(r.width(), r.height());
+        int left = r.x() + (r.width() - side) / 2;
+        g.fill(left, r.y(), left + side, r.y() + side, 0xE010141C);
+        PhoneFallbackMap.Square square = PhoneFallbackMap.square(map);
+        g.enableScissor(left, r.y(), left + side, r.y() + side);
+        for (var a : map.antennas()) {
+            disc(g, left + square.across(a.x(), side), r.y() + square.down(a.z(), side),
+                    square.length(map.range(), side), PhoneFallbackMap.color(a.state()) & 0x00FFFFFF | 0x30000000);
+        }
+        for (var a : map.antennas()) {
+            int x = left + square.across(a.x(), side);
+            int y = r.y() + square.down(a.z(), side);
+            g.fill(x - 2, y - 2, x + 2, y + 2, PhoneFallbackMap.color(a.state()));
+        }
+        int x = left + square.across(map.x(), side);
+        int y = r.y() + square.down(map.z(), side);
+        g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF000000);
+        g.fill(x - 1, y - 1, x + 2, y + 2, WHITE);
+        g.disableScissor();
+        String north = PhoneFallbackApp.tr("map.north").getString();
+        g.drawString(font, north, left + side - font.width(north) - 2, r.y() + 2, WHITE, true);
+    }
+
+    private static void disc(GuiGraphics g, int cx, int cy, int radius, int color) {
+        for (int dy = -radius; dy < radius; dy++) {
+            int half = (int) Math.round(Math.sqrt(Math.max(0.0, (double) radius * radius - (dy + 0.5) * (dy + 0.5))));
+            g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, color);
+        }
+    }
+
+    @Override
+    public void showStore(PhoneStoreStatePacket next) {
+        PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
+        if (open instanceof PhoneFallbackStore store) {
+            store.accept(next.body());
+        } else if (open instanceof PhoneFallbackNotes notes) {
+            notes.accept(next.body());
+        } else if (open instanceof PhoneFallbackAds ads) {
+            ads.accept(next.body());
+        } else if (open instanceof PhoneFallbackMap map && next.body() instanceof PhoneStoreStatePacket.MapPart part) {
+            map.accept(part);
+        }
+        flushApp();
     }
 
     // --- Messages (lot T3, tâche 10) ---------------------------------------------------------------------------------
@@ -1447,6 +1784,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         if (page == Page.PHOTOS) {
             pumpPhotos();
         }
+        if (page == Page.APP) {
+            PhoneFallbackApp open = apps.get(appName);
+            if (open != null) {
+                open.tick();
+            }
+            flushApp();
+        }
         if (page == Page.CODE && lockedOutShown && !lockedOut()) {
             message = Component.empty();
             rebuild(); // fin du blocage : le clavier revient
@@ -1508,7 +1852,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
             return true;
         }
-        return super.keyPressed(key, scan, modifiers);
+        boolean taken = super.keyPressed(key, scan, modifiers);
+        if (appDirty && page == Page.APP) {
+            flushApp();
+        }
+        return taken;
     }
 
     @Override
@@ -1521,6 +1869,19 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (page == Page.APP && shownCall == PhoneFallbackCall.Mode.NONE && appLayout != null) {
+            // Un champ à plusieurs lignes sous la souris défile d'abord.
+            if (super.mouseScrolled(mouseX, mouseY, delta)) {
+                return true;
+            }
+            int next = Math.max(0, Math.min(appLayout.maxScroll(),
+                    appScroll - (int) Math.signum(delta) * appLayout.rowStep()));
+            if (next != appScroll) {
+                appScroll = next;
+                rebuild();
+            }
+            return true;
+        }
         if (page == Page.SIM && simLayout != null && simLayout.maxScroll() > 0) {
             int next = Math.max(0, Math.min(simLayout.maxScroll(),
                     simScroll - (int) Math.signum(delta) * simLayout.rowStep()));
@@ -1579,6 +1940,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         entry.setLength(0);
         setupFirst = null;
         closePhotoTexture();
+        if (!toAntenna && !toCamera) {
+            apps.values().forEach(PhoneFallbackApp::leave);
+        }
         if (!byServer && !toAntenna && !toCamera) {
             PhoneClient.sendClose(state.session());
         }
@@ -1607,11 +1971,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 case THREAD -> drawThread(g);
                 case NEWMSG -> drawNewMessage(g);
                 case PHOTOS -> drawPhotos(g);
+                case APP -> drawApp(g);
                 case SOS -> drawCentered(g, callText("sos"), inner.x() + inner.width() / 2,
                         PhoneFallbackLayout.sos(inner, font.lineHeight).titleY(), WHITE);
             }
         }
         super.render(g, mouseX, mouseY, partialTick);
+        drawAppArt(g);
     }
 
     /** L'écran d'appel : le titre, puis la ligne d'état (position d'une urgence, durée, message de fin). */

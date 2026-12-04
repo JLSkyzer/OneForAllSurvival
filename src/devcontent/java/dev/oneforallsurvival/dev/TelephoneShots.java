@@ -367,6 +367,7 @@ public final class TelephoneShots {
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store" -> composerDuoDuLot(mc);
+                        case "store-repli" -> composerStoreRepli(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
                         case "cagoule-chat" -> composerCagouleChat(mc);
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
@@ -1913,6 +1914,190 @@ public final class TelephoneShots {
             });
             PhoneSims.line(srv, c.getMainHandItem()).ifPresent(l -> numeroCorr = l.number());
         }), () -> !numeroJoueur.isEmpty() && !numeroCorr.isEmpty(), 5, null);
+    }
+
+    // --- Le repli sans MCEF : App Store et ses applis (lot T5, tâche 13) -------------------------------------------------
+
+    private static long cranNs;
+    private static int crans;
+
+    /** La molette de l'écran de repli, vers le bas puis vers le haut, jusqu'à ce que la commande soit là. */
+    private static void defiler(Minecraft mc, String nom, String cible) {
+        pas(nom + "-molette", () -> {
+            crans = 0;
+            cranNs = System.nanoTime();
+        }, () -> {
+            if (mc.screen instanceof PhoneFallbackScreen r && secondes(cranNs) >= 0.15) {
+                if (r.widgets().containsKey(cible)) {
+                    return secondes(cranNs) >= 0.3;
+                }
+                Rect f = r.frameRect();
+                r.mouseScrolled(f.x() + f.width() / 2.0, f.y() + 3.0, (crans / 40) % 2 == 0 ? -1 : 1);
+                crans++;
+                cranNs = System.nanoTime();
+            }
+            return false;
+        }, 25, null);
+    }
+
+    /** La commande amenée à l'écran par la molette, puis cliquée. */
+    private static void clicRepli(Minecraft mc, String nom, String cible, BooleanSupplier fini, @Nullable String image) {
+        defiler(mc, nom, cible);
+        clic(mc, nom, cible, fini, 12, image);
+    }
+
+    private static boolean la(Minecraft mc, String nom) {
+        return mc.screen instanceof PhoneFallbackScreen r && r.widgets().containsKey(nom) && attendu(1.0);
+    }
+
+    /** Un champ du repli : amené à l'écran, cliqué, puis frappé touche par touche. */
+    private static void saisirRepli(Minecraft mc, String nom, String champ, String texte) {
+        defiler(mc, nom, champ);
+        pas(nom, () -> stable(mc, champ), () -> {
+            cliquer(mc, champ);
+            ecrire(mc, texte);
+        }, () -> attendu(0.4), 8, null);
+    }
+
+    /** La même vue à 320 x 240, puis à l'échelle 4, puis la fenêtre rendue. */
+    private static void deuxTailles(Minecraft mc, String image) {
+        pas(image + "-320x240", () -> {
+            taille(mc, 640, 480);
+            echelle(mc, 2);
+        }, () -> attendu(1.5) && mc.getWindow().getGuiScaledWidth() == 320, 8, image + "-320x240");
+        pas(image + "-echelle4", () -> {
+            taille(mc, 1920, 1040);
+            echelle(mc, 4);
+        }, () -> attendu(1.5) && mc.getWindow().getGuiScaledWidth() == 480, 8, image + "-echelle4");
+        pas(image + "-retour", () -> {
+            taille(mc, 1280, 720);
+            echelle(mc, 2);
+        }, () -> attendu(1.5) && mc.getWindow().getGuiScaledWidth() == 640, 8, null);
+    }
+
+    private static boolean installee(dev.oneforallsurvival.phone.store.StoreApp app) {
+        return PhoneClient.last().map(p -> p.home().apps().contains(app)).orElse(false);
+    }
+
+    private static void sortirCorrespondant(Minecraft mc, String nom) {
+        pas(nom, () -> serveur(mc, (srv, sp) -> {
+            if (ecouteAppels != null) {
+                dev.oneforallsurvival.phone.call.CallService.removeListener(ecouteAppels);
+            }
+            JoueurDeTest j = correspondant;
+            if (j != null && j.connecte()) {
+                j.quitter();
+            }
+            correspondant = null;
+        }), () -> correspondant == null, 8, null);
+    }
+
+    /**
+     * Mode {@code store-repli} (monde solo, {@code -PphonePage=phone/absente.html}) : l'App Store, les Notes, les
+     * Annonces et la Carte par les boutons et les champs de l'écran de repli, à la molette quand il faut. Le serveur
+     * intégré est relu : trois applis achetées (une fois chacune), une note gardée puis supprimée, une annonce publiée,
+     * « Contacter » vers le fil de Messages, la carte et son état inconnu en mode avion.
+     */
+    private static void composerStoreRepli(Minecraft mc) {
+        if (SERVEUR != null || web) {
+            echec(MODE, "le mode " + MODE + " se joue en monde solo, au repli (-PphonePage=phone/absente.html)");
+            return;
+        }
+        preparerAppels(mc, "sr");
+        pas("sr-donnees", () -> serveur(mc, (srv, sp) -> {
+            var qui = dev.oneforallsurvival.phone.echo.EchoService.CONSOLE;
+            dev.oneforallsurvival.phone.store.StoreService.publish(srv, dev.oneforallsurvival.phone.store.StoreApp.NOTES,
+                    50, qui);
+            dev.oneforallsurvival.phone.store.StoreService.publish(srv, dev.oneforallsurvival.phone.store.StoreApp.ADS,
+                    20, qui);
+            dev.oneforallsurvival.phone.store.StoreService.publish(srv, dev.oneforallsurvival.phone.store.StoreApp.MAP,
+                    10, qui);
+            dev.oneforallsurvival.economy.PlayerCoins.giveOrDrop(sp,
+                    dev.oneforallsurvival.economy.CoinMath.decompose(100));
+            ServerPlayer c = corr();
+            dev.oneforallsurvival.phone.apps.AdsBook.get(srv).add(new dev.oneforallsurvival.phone.apps.AdsBook.Ad(
+                    java.util.UUID.randomUUID(), c.getUUID(), "Maëlle", "Cordes à vendre",
+                    "Cordes <b>solides</b>, à débattre sur le quai.", "3 pains", numeroCorr, EconomyClock.now()));
+        }), () -> attendu(1.5), 6, null);
+
+        ouvrirEtDeverrouiller(mc, "sr", "app-store", "sr01-accueil");
+        deuxTailles(mc, "sr01b-accueil");
+        clic(mc, "sr-magasin", "app-store", () -> la(mc, "store-get-notes"), 12, "sr02-magasin");
+        deuxTailles(mc, "sr02b-magasin");
+        clicRepli(mc, "sr-acheter-notes", "store-get-notes",
+                () -> installee(dev.oneforallsurvival.phone.store.StoreApp.NOTES) && la(mc, "store-open-notes"),
+                "sr03-installee");
+        clicRepli(mc, "sr-acheter-annonces", "store-get-ads",
+                () -> installee(dev.oneforallsurvival.phone.store.StoreApp.ADS) && attendu(1.5), null);
+        clicRepli(mc, "sr-acheter-carte", "store-get-map",
+                () -> installee(dev.oneforallsurvival.phone.store.StoreApp.MAP) && attendu(1.5), null);
+        pas("sr-pieces", () -> releveDemande = false, () -> {
+            String reste = lu(mc, "sr-pieces", (srv, sp) -> String.valueOf(dev.oneforallsurvival.economy.CoinMath
+                    .valueOf(dev.oneforallsurvival.economy.PlayerCoins.held(sp))));
+            if (!reste.equals("20")) {
+                return false;
+            }
+            journal("trois applis achetées au repli : il reste " + reste + " cuivres sur 100");
+            return true;
+        }, 8, null);
+        clic(mc, "sr-magasin-fermer", "store-close", () -> la(mc, "app-map"), 10, "sr04-accueil-applis");
+        deuxTailles(mc, "sr04b-accueil-applis");
+
+        // Notes : deux lignes (Entrée), enregistrée, rouverte, supprimée avec confirmation.
+        clic(mc, "sr-notes", "app-notes", () -> la(mc, "nt-add"), 10, null);
+        clic(mc, "sr-note-nouvelle", "nt-add", () -> la(mc, "nt-input"), 10, null);
+        pas("sr-note-ecrite", () -> {
+            cliquer(mc, "nt-input");
+            ecrire(mc, "Cacher la lampe près de l'île.");
+            mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_ENTER), 0);
+            ecrire(mc, "Revenir à l'aube, côté épave.");
+        }, () -> attendu(1.0), 8, "sr05-note");
+        deuxTailles(mc, "sr05b-note");
+        clic(mc, "sr-note-enregistrer", "nt-save", () -> la(mc, "nt-row-1"), 10, "sr06-notes");
+        clic(mc, "sr-note-rouvrir", "nt-row-1", () -> la(mc, "nt-delete") && la(mc, "nt-input"), 10, "sr07-note-relue");
+        pas("sr-note-relue", () -> {
+            if (!(mc.screen instanceof PhoneFallbackScreen r
+                    && r.widgets().get("nt-input") instanceof net.minecraft.client.gui.components.MultiLineEditBox b
+                    && b.getValue().contains("\n") && b.getValue().endsWith("côté épave."))) {
+                echec("sr-note-relue", "la note relue n'a pas ses deux lignes");
+            }
+        }, () -> true, 2, null);
+        clic(mc, "sr-note-supprimer", "nt-delete", () -> la(mc, "ask-1"), 8, "sr08-note-confirmer");
+        clic(mc, "sr-note-supprimee", "ask-1", () -> la(mc, "nt-add") && !((PhoneFallbackScreen) mc.screen).widgets()
+                .containsKey("nt-row-1"), 10, null);
+        clic(mc, "sr-notes-fermer", "nt-close", () -> la(mc, "app-ads"), 10, null);
+
+        // Annonces : celle de Maëlle, la sienne publiée au formulaire, puis « Contacter ».
+        clic(mc, "sr-annonces", "app-ads", () -> la(mc, "ad-add") && attendu(1.5), 10, "sr09-annonces");
+        deuxTailles(mc, "sr09b-annonces");
+        clic(mc, "sr-annonce-nouvelle", "ad-add", () -> la(mc, "ad-title"), 10, null);
+        saisirRepli(mc, "sr-annonce-titre", "ad-title", "Pêche du matin");
+        saisirRepli(mc, "sr-annonce-prix", "ad-price", "2 pains");
+        saisirRepli(mc, "sr-annonce-texte", "ad-text", "Poisson frais, à côté de l'épave.");
+        pas("sr-annonce-formulaire", () -> {}, () -> attendu(0.5), 4, "sr10-formulaire");
+        deuxTailles(mc, "sr10b-formulaire");
+        clicRepli(mc, "sr-annonce-numero", "ad-number", () -> attendu(0.6), "sr11-numero-joint");
+        clic(mc, "sr-annonce-publier", "ad-post", () -> la(mc, "ad-tab-all") && attendu(1.5), 12, "sr12-publiee");
+        pas("sr-annonce-relue", () -> releveDemande = false, () -> "1".equals(lu(mc, "sr-annonce",
+                (srv, sp) -> String.valueOf(dev.oneforallsurvival.phone.apps.AdsBook.get(srv).countOf(sp.getUUID())))),
+                8, null);
+        clicRepli(mc, "sr-contacter", "ad-contact-2",
+                () -> mc.screen instanceof PhoneFallbackScreen r && "THREAD".equals(r.page()) && attendu(1.0),
+                "sr13-contacter");
+        clic(mc, "sr-fil-retour", "back", () -> la(mc, "back") && attendu(0.6), 8, null);
+        clic(mc, "sr-liste-retour", "back", () -> la(mc, "app-map"), 8, null);
+
+        // Carte : l'antenne captée, puis son état inconnu en mode avion ; le magasin grisé de même.
+        clic(mc, "sr-carte", "app-map", () -> la(mc, "mp-refresh") && attendu(1.5), 10, "sr14-carte");
+        deuxTailles(mc, "sr14b-carte");
+        pas("sr-avion", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, true)),
+                () -> PhoneClient.last().map(p -> p.airplane()).orElse(false) && attendu(2.0), 15, "sr15-carte-avion");
+        clic(mc, "sr-carte-fermer", "mp-close", () -> la(mc, "app-store"), 10, null);
+        clic(mc, "sr-magasin-avion", "app-store", () -> la(mc, "store-close") && attendu(1.5), 10, "sr16-magasin-avion");
+        clic(mc, "sr-magasin-avion-fermer", "store-close", () -> la(mc, "app-store"), 10, null);
+        echap(mc, "sr-fin-echap");
+        sortirCorrespondant(mc, "sr-correspondant-sort");
+        bilanDuPont();
     }
 
     /**
