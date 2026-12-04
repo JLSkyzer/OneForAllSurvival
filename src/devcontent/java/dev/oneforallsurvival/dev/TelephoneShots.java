@@ -6622,10 +6622,9 @@ public final class TelephoneShots {
         envoyer(mc, "echo-a-photo-envoi");
         voirPost(mc, "echo-a-photo-publiee", moi, true, x -> x.get("t").getAsString().equals(ECHO_PHOTO),
                 "e04b-a-photo-publiee");
-        // Le serveur fait la vignette après avoir répondu : la page de l'auteur ne la montre qu'en redemandant le fil.
-        clic(mc, "echo-a-actualiser-photo", "ec-refresh", () -> attendu(0.3), 10, null);
+        // Sans toucher « Actualiser » : la vignette, faite après la réponse du serveur, arrive seule.
         voirPost(mc, "echo-a-photo-vignette", moi, true, x -> x.get("img").getAsInt() > 0
-                && x.get("t").getAsString().equals(ECHO_PHOTO), "e04c-a-photo-actualisee");
+                && x.get("t").getAsString().equals(ECHO_PHOTO), "e04c-a-photo-vignette");
         releveDuo("echo-a-releve-2", "e2etel duo echo " + moi, Map.of("publications", "2", "photos", "1"));
         clic(mc, "echo-a-accueil", "ec-close", () -> stable(mc, "app-echo") && attendu(1.0), 10, null);
         acteur("photo");

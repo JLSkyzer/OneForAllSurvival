@@ -62,6 +62,17 @@ class EchoPageTest {
         assertTrue(lire("html/phone/index.html").contains("maxlength=\"" + PhoneEchoStatePacket.MAX_TEXT + "\""));
     }
 
+    /** Le comportement se joue au banc (Edge) et en vrai client ; ici, qu'il reste branché et borné comme au repli. */
+    @Test
+    void apresUnePublicationAvecPhotoLaPageRedemandeLeFilUnNombreBorneDeFois() throws IOException {
+        String js = section();
+        assertEquals(PhoneFallbackEcho.THUMB_TRIES, constante(js, "EC_THUMB_TRIES"));
+        assertTrue(js.contains("ecs.thumbTries = ecs.open && ecs.photo ? EC_THUMB_TRIES : 0;"), "rien ne l'arme");
+        assertTrue(Pattern.compile("ecs\\.thumbTries--;\\s+askEcho\\(0\\);").matcher(js).find(), "pas décomptée");
+        assertTrue(Pattern.compile("closeEchoViewer\\(\\);\\s+}\\s+awaitThumb\\(\\);").matcher(js).find(),
+                "aucune page reçue ne la relance");
+    }
+
     @Test
     void lesFilsDeLaPageSontCeuxDuServeur() throws IOException {
         Matcher m = Pattern.compile("var EC_FEEDS = \\[([^\\]]*)\\];").matcher(section());

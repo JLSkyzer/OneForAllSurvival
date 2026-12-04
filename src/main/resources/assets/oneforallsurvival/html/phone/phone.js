@@ -5654,6 +5654,8 @@
   var EC_KEEP = 40; // vignettes gardées dans la page
   var EC_TEXT_MAX = 1000;
   var EC_WAIT_MS = 4000; // sans réponse (geste trop rapproché ignoré par le serveur), la page le dit
+  var EC_THUMB_TRIES = 3; // après une publication avec photo : redemandes du fil tant que la vignette n'est pas faite
+  var EC_THUMB_WAIT_MS = 1500;
   var EC_EMPTY = {
     ALL: 'Aucune publication pour le moment',
     MENTIONS: 'Personne ne t’a encore mentionné',
@@ -5694,6 +5696,8 @@
     official: false,
     pickKey: '',
     sending: null, // le minuteur de la publication en route
+    thumbTries: 0, // les redemandes qui restent pour la vignette de la publication qu'on vient de faire
+    thumbTimer: null,
     asked: {}, // k -> l'instant d'un « j'aime » en route
     viewer: 0,
     full: '', // data:… de la photo en entier
@@ -5716,6 +5720,7 @@
     ecs.asked = {};
     ecs.reach = null;
     echoSent();
+    stopThumbWait();
     clearDraft();
   }
 
@@ -5816,6 +5821,7 @@
     closeEchoViewer();
     closePicker();
     closeCompose();
+    stopThumbWait();
     ecs.open = false;
     ecs.wantKey = '';
     send({ a: 'echoThumbs', posts: [] });
@@ -5947,6 +5953,32 @@
     if (ecs.viewer && postAt(ecs.viewer) < 0) {
       closeEchoViewer();
     }
+    awaitThumb();
+  }
+
+  /**
+   * Le serveur répond à une publication avant d'avoir fait sa vignette : tant que la mienne la plus récente avec photo
+   * n'en a pas, le fil se redemande, EC_THUMB_TRIES fois au plus. Quitter Écho ou lire plus ancien y met fin.
+   */
+  function awaitThumb() {
+    if (ecs.thumbTries <= 0) {
+      return;
+    }
+    var mine = ecs.posts.filter(function (p) { return p.mine && p.photo; })[0];
+    if (!mine || mine.thumb) {
+      stopThumbWait();
+      return;
+    }
+    clearTimeout(ecs.thumbTimer);
+    ecs.thumbTimer = setTimeout(function () {
+      ecs.thumbTries--;
+      askEcho(0);
+    }, EC_THUMB_WAIT_MS);
+  }
+
+  function stopThumbWait() {
+    clearTimeout(ecs.thumbTimer);
+    ecs.thumbTries = 0;
   }
 
   function echoOutcome(raw, k) {
@@ -5958,6 +5990,8 @@
     if (raw.action === 'POST') {
       echoSent();
       if (issue === 'OK') {
+        stopThumbWait();
+        ecs.thumbTries = ecs.open && ecs.photo ? EC_THUMB_TRIES : 0;
         clearDraft();
         closePicker();
         closeCompose();
@@ -6443,6 +6477,7 @@
     }
     if (t.closest('#ec-more')) {
       if (ecs.posts.length > 0) {
+        stopThumbWait(); // redemander depuis le haut perdrait les publications précédentes
         askEcho(ecs.posts[ecs.posts.length - 1].k);
       }
       return;
