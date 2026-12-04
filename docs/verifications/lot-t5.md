@@ -41,3 +41,21 @@ Consignées dans le plan (section « Verdicts de la tâche 0 »).
   l'identifiant de galerie que la page tient déjà par l'appli Photos.
 - **Non essayé** : l'appli sur le repli sans MCEF (tâche 13), le pack complet, deux vrais joueurs, « Publications
   précédentes » en jeu (plus de 20 publications ; vu hors jeu), suppression de sa publication en jeu (vue hors jeu).
+
+## Appli Ombre dans la page (tâche 11, 04/12/2026)
+
+- JUnit : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` :
+  2054 tests, 0 échec (dont `ShadowBridgeMessagesTest`, `OmbrePageTest`, `OctetsRecusTest`). Mutations vues rouges puis
+  retirées : un UUID ajouté au JSON du pont et un nom de fonction repris d'une autre section (3 échecs sur 63) ; la
+  boîte `app-shadow` retirée de l'accueil (1 sur 11). Pas de GameTests : aucun état serveur ajouté.
+- Hors jeu (Edge sans fenêtre, page sans CSP) : 33 états, 0 échec, images regardées ; un texte `<img onerror>`
+  s'affiche tel quel.
+- En jeu à deux clients, mode `duo-ombre`, passage `04-014553` : tout passe ; détail dans
+  [deux-clients.md](deux-clients.md). Les 15 images regardées ; trois copiées dans `art/films/t5-ombre/` (non suivi).
+- Anonymat chez b : page relue sans le nom de a ; 21 états d'Ombre reçus, mot témoin dans 4, nom de a dans 0, UUID
+  (binaire ou écrit) dans 0. La sonde ne lit que le paquet 42 : la liste des joueurs et les autres paquets du jeu
+  portent les noms, comme partout. Le journal de b ne nomme a que dans la ligne de départ du banc (« l'autre Robin ») ;
+  la réponse de `/phone ombre qui` entre au journal de a le nom masqué.
+- **Non essayé** : l'appli sur le repli sans MCEF (tâche 13), le pack complet, deux vrais joueurs, « Messages
+  précédents » en jeu (plus de 100 messages ; vu hors jeu), retrait, fermeture et bannissement par l'équipe vus dans la
+  page en jeu (vus hors jeu), « Pas de réseau » en jeu (vu hors jeu).

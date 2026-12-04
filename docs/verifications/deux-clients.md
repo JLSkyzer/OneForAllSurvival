@@ -58,8 +58,8 @@ comparée est masquée `***` dans le journal du client). L'horloge se décale pa
 
 ### Modes du lot T5
 
-`-Mode duo-echo`, `duo-ombre`, `duo-store` : `duo-echo` joue l'appli Écho dans la page (tâche 10) ; `duo-ombre` et
-`duo-store` sont encore la **plomberie seule** (tâches 11 et 12). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
+`-Mode duo-echo`, `duo-ombre`, `duo-store` : `duo-echo` joue l'appli Écho dans la page (tâche 10), `duo-ombre` l'appli
+Ombre (tâche 11) ; `duo-store` est encore la **plomberie seule** (tâche 12). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
 clics), drapeaux de rendez-vous, protocole relu au serveur, relevés du mode par la console, bilan du pont, une image
 `d00-<rôle>-<echo|ombre|store>-plomberie`.
 
@@ -181,6 +181,33 @@ Deux passages avant celui-là : `03-222834` perdu (drapeaux à tiret, relus coup
 l'autre jusqu'à expiration, arrêt à la durée maximale) ; `03-230917` presque vert (b tout passe ; chez a deux erreurs
 du banc : mauvaise clé de relevé pour les « j'aime » reçus, et alerte lue sous la clé réservée `a`). La ligne du verrou
 annonce désormais la fin estimée (`-DureeMin`).
+
+### Appli Ombre dans la page (tâche 11, 04/12)
+
+Passage qui fait foi : `04-014553` (01:45 à 01:50), **TOUT PASSE** des deux côtés (a 89 pas et 10 images, b 105 pas et
+7 images), garde sans alerte, 0 message étranger au pont. Gestes par de vrais clics et de vraies touches :
+
+| Fait | Vu |
+|---|---|
+| a choisit « Corbeau » | « Tu es Corbeau » ; serveur `egal=true` |
+| b essaie « corbeau » puis « Robin » (le nom de a), puis « Hibou » | deux fois « Ce pseudo n’est pas disponible. », puis « Tu es Hibou » |
+| a rejoint « quai-nord » et écrit | serveur `messages=1 siens=1` |
+| b rejoint « Quai-Nord » | le même canal, message de « Corbeau » ; nom de a absent de la page |
+| b répond | la réponse arrive chez a sans geste |
+| b écrit pendant que a est à l'accueil | pastille sur l'icône d'Ombre puis point sur le canal ; éteints après lecture |
+| b rejoint « quai-nor », puis le quitte | canal vide ; confirmation « Quitter ce canal ? » ; un seul canal ensuite |
+| horloge avancée de 24 h (`e2etresor horloge 1440`, remise à 0) | « Aucun message depuis 24 heures » chez les deux, serveur `messages=0` |
+| `/phone ombre qui Corbeau` par la console | la réponse nomme a (relevé en un oui/non ; nom masqué au journal) |
+| octets reçus par b (sonde avant le décodage, états d'Ombre) | 21 paquets (`HOME` 7, `CHANNEL` 6, `OUTCOME` 8), témoin « Corbeau » dans 4, nom de a 0, UUID de a 0 |
+
+Deux passages avant celui-là ont échoué et **ont été lus en entier** :
+
+- `04-002630` : l'icône d'Ombre n'était pas parmi les boîtes que la page déclare à l'accueil (corrigé, `OmbrePageTest`).
+- `04-010258` : messages `shadow*` inconnus du pont du banc ; et la sonde a trouvé « Robin » dans 8 puis 9 états. **Ce
+  n'était pas une fuite** : le clic avait posé le curseur au milieu de « corbeau » resté dans le champ, les retours
+  arrière n'ont effacé que la gauche, et le pseudo accepté de b a été « Robineau » (lu sur son écran et chez a). Les
+  comptes se refont paquet par paquet avec ce seul pseudo : 18 lus, 8 le portent (les `HOME` et les `CHANNEL` où b a
+  écrit), témoin 4 ; puis 20 et 9. Le contrôle n'a pas été assoupli ; la saisie efface des deux côtés.
 
 ## Hors de portée du banc (reste à l'œil humain)
 
