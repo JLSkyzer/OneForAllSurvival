@@ -731,6 +731,34 @@
     </div>
   </section>
 
+  <!-- Annonces (T5, tâche 12) : les cartes (#ad-list) et le formulaire ; classes is-form, is-wait, is-off, is-empty,
+       is-more, is-mine. -->
+  <section id="mi-ads" class="layer mi-app">
+    <div class="mi-head">
+      <span class="ant-close" id="ad-close">Accueil</span>
+      <span class="mi-action mi-left" id="ad-cancel">Annuler</span>
+      <span class="mi-action" id="ad-add">Nouvelle</span>
+      <span class="mi-action mi-strong" id="ad-post">Publier</span>
+      <div class="mi-title" id="mi-ads-title">Annonces</div>
+    </div>
+    <div class="mi-body">
+      <div class="ad-tabs"><span class="ad-tab" id="ad-tab-all">Toutes</span><span class="ad-tab" id="ad-tab-mine">Les miennes</span></div>
+      <div class="mi-offline">Pas de réseau</div>
+      <div class="mi-wait">Chargement…</div>
+      <div class="mi-error" id="ad-error"></div>
+      <div class="ad-list" id="ad-list"></div>
+      <div class="mi-empty">Aucune annonce</div>
+      <span class="ad-more" id="ad-more">Annonces plus anciennes</span>
+      <div class="ad-form">
+        <input class="ad-field" id="ad-title" type="text" maxlength="40" placeholder="Titre" autocomplete="off" spellcheck="false">
+        <input class="ad-field" id="ad-price" type="text" maxlength="24" placeholder="Prix (facultatif)" autocomplete="off" spellcheck="false">
+        <textarea class="ad-field ad-area" id="ad-text" maxlength="280" placeholder="Ce que tu proposes ou cherches" spellcheck="false"></textarea>
+        <div class="ad-line"><span>Joindre mon numéro</span><span class="switch" id="ad-number" role="switch"><span class="knob"></span></span></div>
+      </div>
+      <div class="mi-note" id="ad-note"></div>
+    </div>
+  </section>
+
   <!-- Feuille « Nouveau message » : un numéro à écrire, ou un contact du carnet (le carnet vient de phone.directory). -->
   <section id="nform" class="layer">
     <div class="sheet-nav">

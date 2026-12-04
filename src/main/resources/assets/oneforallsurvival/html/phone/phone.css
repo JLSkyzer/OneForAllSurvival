@@ -3123,3 +3123,57 @@ body {
 .nt-delete { padding: 4px 6px; font-size: 15px; color: #d70015; }
 .nt-delete:active { opacity: 0.4; }
 #mi-notes.is-new .nt-delete { display: none; }
+
+.mi-left { left: 10px; right: auto; }
+#ad-cancel, #ad-post, .ad-form, .ad-more { display: none; }
+#mi-ads.is-form #ad-close, #mi-ads.is-form #ad-add, #mi-ads.is-form .ad-tabs, #mi-ads.is-form .ad-list { display: none; }
+#mi-ads.is-form #ad-cancel, #mi-ads.is-form #ad-post, #mi-ads.is-form .ad-form { display: block; }
+#mi-ads.is-form .mi-note { display: none; }
+#mi-ads.is-wait .ad-list { display: none; }
+#mi-ads.is-off .ad-list { opacity: 0.5; filter: grayscale(1); }
+#mi-ads.is-more .ad-more { display: block; }
+.ad-tabs { display: flex; gap: 2px; margin-bottom: 12px; padding: 2px; border-radius: 10px; background: #e5e5ea; }
+.ad-tab { flex: 1; height: 30px; border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 30px; text-align: center; }
+#mi-ads:not(.is-mine) #ad-tab-all, #mi-ads.is-mine #ad-tab-mine { background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15); }
+.ad-card { padding: 12px 14px; border-radius: 14px; background: #fff; }
+.ad-card + .ad-card { margin-top: 10px; }
+.ad-name { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.ad-cost { margin-top: 2px; font-size: 14px; font-weight: 600; color: #f2700f; overflow-wrap: anywhere; }
+.ad-body { margin-top: 5px; font-size: 14.5px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ad-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 9px; min-height: 28px; }
+.ad-who { min-width: 0; font-size: 12.5px; color: #8a8a8e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ad-act {
+  flex: none;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: #e9e9ef;
+  color: #007aff;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 28px;
+}
+.ad-act.ad-remove { color: #d70015; }
+.ad-act:active { opacity: 0.5; }
+.ad-more { padding: 14px 0 4px; text-align: center; font-size: 14px; color: #007aff; }
+.ad-more:active { opacity: 0.4; }
+.ad-field {
+  display: block;
+  width: 100%;
+  height: 44px;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  outline: 0;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  color: #000;
+  -webkit-user-select: text;
+  user-select: text;
+}
+.ad-area { height: 190px; padding: 12px 14px; resize: none; line-height: 1.38; scrollbar-width: none; }
+.ad-area::-webkit-scrollbar { display: none; }
+.ad-line { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; border-radius: 12px; background: #fff; font-size: 16px; }

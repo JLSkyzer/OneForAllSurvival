@@ -88,6 +88,11 @@
 //   "part":i,"parts":n,"text":"morceau"} (0 : une nouvelle). Java -> page : "NOTES" {issue, notes: [{k, excerpt, length,
 //   at}], maxText, max}, "NOTE" {issue, k, text, at, maxText}. Boîtes : nt-close, nt-add, nt-row-<k>, nt-back, nt-save,
 //   nt-input, nt-delete.
+//   Annonces : page -> Java : {"a":"adsList","mine":bool,"before":0|k} ; {"a":"adsPost","title","text","price",
+//   "number":bool} ; {"a":"adsDelete"|"adsContact","ad":k}. Java -> page : "ADS" {issue, mine, before, ads: [{k, author,
+//   title, text, price, hasNumber, at, mine}], perPlayer, keepDays}, "CONTACT" {issue, ad, number}. Boîtes : ad-close,
+//   ad-add, ad-tab-all, ad-tab-mine, ad-contact-<k>, ad-del-<k>, ad-more, ad-cancel, ad-post, ad-title, ad-price,
+//   ad-text, ad-number.
 //   Lot T5, tâche 11 (Ombre) : un canal est désigné par son nom, un message par son numéro m de cet écran. Page -> Java :
 //   {"a":"shadowHome"} ; {"a":"shadowPseudo","pseudo":"…"} ; {"a":"shadowJoin","channel":"…"} ; {"a":"shadowLeave","channel":"…"} ;
 //   {"a":"shadowOpen","channel":"…","before":0|m} ; {"a":"shadowSend","channel":"…","text":"…"}. Java -> page : phone.shadow(objet) avec
@@ -3682,6 +3687,396 @@
       nts.error = raw.issue === 'OK' ? '' : noteIssue(raw.issue);
       nts.list = raw.issue === 'OK' ? cleanNotes(raw.notes) : [];
       paintNotes();
+    }
+  };
+
+  // --- Les annonces ---
+
+  // Les petites annonces de l'île, tous téléphones. Une annonce est désignée par son numéro k de cet écran ; d'un auteur
+  // la page ne sait que le nom. Le prix est un texte libre, facultatif. « Contacter » demande au serveur le numéro joint
+  // et ouvre le fil de Messages.
+  var AD_PAGE = 20; // une page du serveur : pleine, il y en a peut-être d'autres
+  var AD_MAX = 500;
+  var AD_TITLE_MAX = 40;
+  var AD_TEXT_MAX = 280;
+  var AD_PRICE_MAX = 24;
+  var AD_ISSUES = {
+    INVALID: 'Il faut un titre ; le texte et le prix sont facultatifs.',
+    NOT_FOUND: 'Cette annonce n’existe plus.',
+    NO_NUMBER: 'Cette annonce n’a pas de numéro.',
+    TOO_FAST: 'Trop d’annonces à la suite : attends un peu.',
+    SERVER_FULL: 'Le tableau des annonces est plein.'
+  };
+  var ads = {
+    mine: false,
+    list: [], // [{k, author, title, text, price, hasNumber, at, mine}], la plus récente d'abord
+    loaded: false,
+    off: false,
+    error: '',
+    more: false,
+    perPlayer: 3,
+    keepDays: 7,
+    view: 'list', // 'list' ou 'form'
+    withNumber: false,
+    busy: null, // {what: 'post'|'delete'|'contact', k}
+    wait: null,
+    listWait: null
+  };
+
+  function adIssue(issue) {
+    if (issue === 'LIMIT') {
+      return 'Tu as déjà ' + ads.perPlayer + ' annonces en cours : retires-en une.';
+    }
+    return AD_ISSUES[issue] || MI_ISSUES[issue] || 'Ça n’a pas marché.';
+  }
+
+  function cleanAds(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < AD_PAGE; i++) {
+      var a = list[i];
+      if (a && finite(a.k) && a.k >= 1 && a.k === Math.floor(a.k)) {
+        out.push({ k: a.k, author: text(a.author, 32), title: text(a.title, AD_TITLE_MAX), text: text(a.text, AD_TEXT_MAX),
+          price: text(a.price, AD_PRICE_MAX), hasNumber: a.hasNumber === true, at: finite(a.at) ? Math.max(0, a.at) : 0,
+          mine: a.mine === true });
+      }
+    }
+    return out;
+  }
+
+  function adCard(a) {
+    var card = el('div', 'ad-card');
+    card.appendChild(el('div', 'ad-name', a.title));
+    if (a.price) {
+      card.appendChild(el('div', 'ad-cost', a.price));
+    }
+    if (a.text) {
+      card.appendChild(el('div', 'ad-body', a.text));
+    }
+    var foot = el('div', 'ad-foot');
+    foot.appendChild(el('span', 'ad-who', (a.mine ? 'Toi' : a.author) + ' · ' + threadWhen(a.at)));
+    if (a.mine) {
+      var del = el('span', 'ad-act ad-remove', 'Retirer');
+      del.id = 'ad-del-' + a.k;
+      foot.appendChild(del);
+    } else if (a.hasNumber) {
+      var contact = el('span', 'ad-act', 'Contacter');
+      contact.id = 'ad-contact-' + a.k;
+      foot.appendChild(contact);
+    }
+    card.appendChild(foot);
+    return card;
+  }
+
+  function paintAds() {
+    var form = ads.view === 'form';
+    miClass('ads', 'form', form);
+    miClass('ads', 'wait', !form && !ads.loaded && !ads.error);
+    miClass('ads', 'off', ads.off);
+    miClass('ads', 'busy', !!ads.busy);
+    miClass('ads', 'more', !form && ads.more && !ads.off);
+    miClass('ads', 'empty', !form && ads.loaded && !ads.off && !ads.error && ads.list.length === 0);
+    miClass('ads', 'mine', ads.mine);
+    setText('mi-ads-title', form ? 'Nouvelle annonce' : 'Annonces');
+    setText('ad-error', form ? '' : ads.error);
+    setText('ad-note', 'Une annonce reste ' + ads.keepDays + ' jours ; ' + ads.perPlayer + ' en cours au plus par personne.');
+    $('ad-number').classList.toggle('on', ads.withNumber);
+    var box = $('ad-list');
+    clearBox(box);
+    ads.list.forEach(function (a) { box.appendChild(adCard(a)); });
+    scheduleLayout(150);
+  }
+
+  function askAds(before) {
+    send({ a: 'adsList', mine: ads.mine, before: before });
+    miExpect(ads, 'listWait', function () {
+      ads.error = MI_SILENT;
+      paintAds();
+    });
+  }
+
+  function adTab(mine) {
+    if (ads.mine !== mine) {
+      ads.mine = mine;
+      ads.list = [];
+      ads.loaded = false;
+      ads.more = false;
+    }
+    ads.error = '';
+    $('mi-ads').querySelector('.mi-body').scrollTop = 0;
+    paintAds();
+    askAds(0);
+  }
+
+  function adFields() {
+    return { title: cleanNoteText($('ad-title').value).trim(), price: cleanNoteText($('ad-price').value).trim(),
+      text: cleanNoteText($('ad-text').value).trim() };
+  }
+
+  function clearAdForm() {
+    ['ad-title', 'ad-price', 'ad-text'].forEach(function (id) {
+      $(id).blur();
+      $(id).value = '';
+    });
+    ads.withNumber = false;
+    ads.view = 'list';
+  }
+
+  function newAd() {
+    miDone(ads, 'listWait');
+    ads.view = 'form';
+    ads.error = '';
+    $('mi-ads').querySelector('.mi-body').scrollTop = 0;
+    paintAds();
+  }
+
+  function closeAdForm() {
+    clearAdForm();
+    paintAds();
+    askAds(0);
+  }
+
+  function cancelAd() {
+    if (ads.busy) {
+      return;
+    }
+    var f = adFields();
+    if (!f.title && !f.price && !f.text) {
+      closeAdForm();
+      return;
+    }
+    showAlert('Abandonner ?', 'L’annonce ne sera pas publiée.', [
+      { label: 'Continuer', run: null },
+      { label: 'Abandonner', danger: true, run: function () {
+        if (mi.open === 'ads') {
+          closeAdForm();
+        }
+      } }
+    ]);
+  }
+
+  /** Un geste qui attend sa réponse : un seul à la fois ; le silence du serveur finit par se dire. */
+  function adSend(busy, message) {
+    ads.busy = busy;
+    send(message);
+    miExpect(ads, 'wait', function () {
+      ads.busy = null;
+      toast(MI_SILENT);
+      paintAds();
+    });
+    paintAds();
+  }
+
+  function postAd() {
+    if (ads.busy) {
+      return;
+    }
+    var f = adFields();
+    if (!f.title) {
+      toast('Écris un titre.');
+      return;
+    }
+    adSend({ what: 'post', k: 0 }, { a: 'adsPost', title: f.title, text: f.text, price: f.price, number: ads.withNumber });
+  }
+
+  function removeAd(k) {
+    if (ads.busy) {
+      return;
+    }
+    showAlert('Retirer l’annonce ?', 'Elle ne sera plus visible.', [
+      { label: 'Annuler', run: null },
+      { label: 'Retirer', danger: true, run: function () {
+        if (mi.open === 'ads' && !ads.busy) {
+          adSend({ what: 'delete', k: k }, { a: 'adsDelete', ad: k });
+        }
+      } }
+    ]);
+  }
+
+  function contactAd(k) {
+    if (!ads.busy) {
+      adSend({ what: 'contact', k: k }, { a: 'adsContact', ad: k });
+    }
+  }
+
+  function adFailed(title, issue) {
+    if (issue === 'NO_NETWORK') {
+      ads.off = true;
+    }
+    showAlert(title, adIssue(issue), [{ label: 'OK', strong: true, run: null }]);
+    if (issue === 'NOT_FOUND' && ads.view === 'list') {
+      askAds(0);
+    }
+    paintAds();
+  }
+
+  function adOutcome(raw) {
+    var what = raw.action === 'ADS_POST' ? 'post' : 'delete';
+    if (!ads.busy || ads.busy.what !== what) {
+      return;
+    }
+    miDone(ads, 'wait');
+    ads.busy = null;
+    if (raw.issue !== 'OK') {
+      adFailed(what === 'post' ? 'Annonce non publiée' : 'Retrait impossible', raw.issue);
+      return;
+    }
+    toast(what === 'post' ? 'Annonce publiée' : 'Annonce retirée');
+    if (what === 'post') {
+      closeAdForm();
+    } else {
+      paintAds();
+      askAds(0);
+    }
+  }
+
+  function adContact(raw) {
+    if (!ads.busy || ads.busy.what !== 'contact' || ads.busy.k !== raw.ad) {
+      return;
+    }
+    miDone(ads, 'wait');
+    ads.busy = null;
+    var number = typeof raw.number === 'string' ? raw.number : '';
+    if (raw.issue !== 'OK' || !NUMBER_RE.test(number)) {
+      adFailed('Contact impossible', raw.issue === 'OK' ? 'NO_NUMBER' : raw.issue);
+      return;
+    }
+    closeMini();
+    openMsg();
+    openThread(number, '');
+  }
+
+  miPages.ads = {
+    enter: function () {
+      ads.error = '';
+      ads.off = false;
+      if (ads.view === 'form') {
+        paintAds(); // une annonce laissée en cours par la barre d'accueil
+        return;
+      }
+      $('mi-ads').querySelector('.mi-body').scrollTop = 0;
+      paintAds();
+      askAds(0);
+    },
+    leave: function () {
+      miDone(ads, 'wait');
+      miDone(ads, 'listWait');
+      ads.busy = null;
+    },
+    forget: function () {
+      this.leave();
+      clearAdForm();
+      ads.mine = false;
+      ads.list = [];
+      ads.loaded = false;
+      ads.more = false;
+      ads.off = false;
+      ads.error = '';
+    },
+    reach: function () {
+      if (ads.view === 'list') {
+        ads.off = false;
+        askAds(0);
+      }
+    },
+    rects: function (add) {
+      var clip = miClip('ads');
+      if (ads.view === 'form') {
+        ['ad-cancel', 'ad-post'].forEach(function (id) { add(id); });
+        ['ad-title', 'ad-price', 'ad-text', 'ad-number'].forEach(function (id) { add(id, clip); });
+        return;
+      }
+      ['ad-close', 'ad-add'].forEach(function (id) { add(id); });
+      ['ad-tab-all', 'ad-tab-mine'].forEach(function (id) { add(id, clip); });
+      var zones = $('ad-list').querySelectorAll('[id^="ad-contact-"], [id^="ad-del-"]');
+      for (var i = 0; i < zones.length; i++) {
+        add(zones[i].id, clip);
+      }
+      add('ad-more', clip);
+    },
+    tap: function (t) {
+      if (t.closest('#ad-close')) {
+        closeMini();
+      } else if (t.closest('#ad-add')) {
+        newAd();
+      } else if (t.closest('#ad-cancel')) {
+        cancelAd();
+      } else if (t.closest('#ad-post')) {
+        postAd();
+      } else if (t.closest('#ad-number')) {
+        ads.withNumber = !ads.withNumber;
+        $('ad-number').classList.toggle('on', ads.withNumber);
+      } else if (t.closest('#ad-tab-all')) {
+        adTab(false);
+      } else if (t.closest('#ad-tab-mine')) {
+        adTab(true);
+      } else if (t.closest('#ad-more')) {
+        if (ads.more && ads.list.length) {
+          askAds(ads.list[ads.list.length - 1].k);
+        }
+      } else {
+        var b = t.closest('.ad-act');
+        if (b) {
+          var parts = b.id.split('-');
+          if (parts[1] === 'del') {
+            removeAd(Number(parts[2]));
+          } else {
+            contactAd(Number(parts[2]));
+          }
+        }
+      }
+    },
+    /** Entrée dans le texte passe à la ligne : en jeu, la touche arrive à la page par le jeu, qui ne l'écrit pas. */
+    key: function (e) {
+      var input = $('ad-text');
+      if (ads.view !== 'form' || phoneEl.classList.contains('alert-open') || call.shown
+        || document.activeElement !== input || !(e.key === 'Enter' || (e.keyCode || e.which) === 13)) {
+        return false;
+      }
+      e.preventDefault();
+      if (input.value.length < input.maxLength) {
+        input.setRangeText('\n', input.selectionStart, input.selectionEnd, 'end');
+      }
+      return true;
+    },
+    state: function (raw) {
+      if (mi.open !== 'ads') {
+        return;
+      }
+      if (raw.kind === 'OUTCOME') {
+        adOutcome(raw);
+        return;
+      }
+      if (raw.kind === 'CONTACT') {
+        adContact(raw);
+        return;
+      }
+      if (raw.mine !== ads.mine) {
+        return; // la réponse d'un onglet quitté
+      }
+      miDone(ads, 'listWait');
+      if (finite(raw.perPlayer) && raw.perPlayer >= 0) {
+        ads.perPlayer = Math.floor(raw.perPlayer);
+      }
+      if (finite(raw.keepDays) && raw.keepDays >= 1) {
+        ads.keepDays = Math.floor(raw.keepDays);
+      }
+      ads.loaded = true;
+      ads.off = raw.issue === 'NO_NETWORK';
+      ads.error = raw.issue === 'OK' || ads.off ? '' : adIssue(raw.issue);
+      if (raw.issue === 'OK') {
+        var page = cleanAds(raw.ads);
+        var last = ads.list.length ? ads.list[ads.list.length - 1].k : 0;
+        if (!raw.before) {
+          ads.list = page;
+        } else if (raw.before === last) {
+          ads.list = ads.list.concat(page).slice(0, AD_MAX);
+        } else {
+          return;
+        }
+        ads.more = page.length >= AD_PAGE && ads.list.length < AD_MAX;
+      }
+      paintAds();
     }
   };
 

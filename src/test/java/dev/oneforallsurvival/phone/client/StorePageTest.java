@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
+import dev.oneforallsurvival.phone.apps.AdsBook;
+import dev.oneforallsurvival.phone.apps.AdsService;
 import dev.oneforallsurvival.phone.store.PhoneStoreStatePacket;
 import dev.oneforallsurvival.phone.store.StoreApp;
 import dev.oneforallsurvival.client.web.WebMessage;
@@ -121,7 +123,8 @@ class StorePageTest {
             }
         }
         for (String id : new String[] {"mi-store", "store-close", "store-list", "store-error", "mi-notes", "nt-close",
-                "nt-add", "nt-back", "nt-save", "nt-input", "nt-delete"}) {
+                "nt-add", "nt-back", "nt-save", "nt-input", "nt-delete", "mi-ads", "ad-close", "ad-add", "ad-cancel", "ad-post",
+                "ad-tab-all", "ad-tab-mine", "ad-more", "ad-title", "ad-price", "ad-text", "ad-number", "ad-list"}) {
             assertTrue(html.contains("id=\"" + id + "\""), id);
         }
         for (StoreApp app : StoreApp.values()) {
@@ -159,6 +162,28 @@ class StorePageTest {
         StoreRefs refs = new StoreRefs();
         assertEquals(1, StoreBridgeMessages.toActions(JsonParser.parseString(
                 "{\"a\":\"noteSave\",\"note\":0,\"part\":0,\"parts\":1,\"text\":\"x\"}").getAsJsonObject(), 1, refs).size());
+    }
+
+    @Test
+    void lesLimitesDesAnnoncesSontCellesDuServeur() throws IOException {
+        String js = section();
+        assertEquals(AdsService.PAGE_MAX, constante(js, "AD_PAGE"), "une page pleine : « Annonces plus anciennes »");
+        assertEquals(AdsBook.MAX_TITLE, constante(js, "AD_TITLE_MAX"));
+        assertEquals(AdsBook.MAX_TEXT, constante(js, "AD_TEXT_MAX"));
+        assertEquals(AdsBook.MAX_PRICE, constante(js, "AD_PRICE_MAX"));
+        String html = lire("html/phone/index.html");
+        assertTrue(html.contains("id=\"ad-title\" type=\"text\" maxlength=\"" + AdsBook.MAX_TITLE + "\""));
+        assertTrue(html.contains("id=\"ad-price\" type=\"text\" maxlength=\"" + AdsBook.MAX_PRICE + "\""));
+        assertTrue(html.contains("id=\"ad-text\" maxlength=\"" + AdsBook.MAX_TEXT + "\""));
+        assertTrue(js.contains("{ a: 'adsPost', title: f.title, text: f.text, price: f.price, number: ads.withNumber }"));
+        assertTrue(js.contains("el('div', 'ad-body', a.text)") && js.contains("el('div', 'ad-name', a.title)")
+                && js.contains("el('div', 'ad-cost', a.price)"), "le texte d'un joueur passe par textContent (el)");
+    }
+
+    private static int constante(String js, String nom) {
+        Matcher m = Pattern.compile("var " + nom + " = ([0-9]+);").matcher(js);
+        assertTrue(m.find(), nom + " absente de phone.js");
+        return Integer.parseInt(m.group(1));
     }
 
     @Test
