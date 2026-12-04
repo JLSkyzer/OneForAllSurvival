@@ -548,16 +548,18 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             buildThreadPhoto(layout);
             return;
         }
-        FitButton previous = new FitButton(layout.previous(), Component.translatable(KEY + "photos.previous"),
+        PhoneFallbackLayout.Pair step = pair(layout.previous(), layout.next(), "photos.previous", "photos.more");
+        FitButton previous = new FitButton(step.left(), Component.translatable(KEY + "photos.previous"),
                 b -> stepPhoto(-1), null);
         previous.dimmed = !PhoneFallbackPhotos.hasPrevious(photoIndex, photos.size());
         add("photo-prev", previous);
-        FitButton next = new FitButton(layout.next(), Component.translatable(KEY + "photos.more"), b -> stepPhoto(1),
+        FitButton next = new FitButton(step.right(), Component.translatable(KEY + "photos.more"), b -> stepPhoto(1),
                 null);
         next.dimmed = !PhoneFallbackPhotos.hasNext(photoIndex, photos.size());
         add("photo-next", next);
-        FitButton delete = new FitButton(layout.delete(), Component.translatable(KEY + (photoDeleteArmed
-                ? "photos.confirm" : "photos.delete")), b -> {
+        String deleteKey = photoDeleteArmed ? "photos.confirm" : "photos.delete";
+        PhoneFallbackLayout.Pair last = pair(layout.delete(), layout.back(), deleteKey, "back");
+        FitButton delete = new FitButton(last.left(), Component.translatable(KEY + deleteKey), b -> {
                     PhotoRef photo = currentPhoto();
                     if (photo == null) {
                         return;
@@ -614,7 +616,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         echo.setTooltip(Tooltip.create(publish));
         echo.dimmed = currentPhoto() == null;
         add("photo-echo", echo);
-        add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+        add("photo-back", new FitButton(last.right(), Component.translatable(KEY + "back"), b -> {
             page = Page.HOME;
             photoDeleteArmed = false;
             fetcher.reset();
@@ -628,17 +630,24 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
      * Une photo regardée depuis un fil (lot T4, tâche 7) : « Enregistrer » (dans la galerie de ce téléphone, sans nouveau
      * fichier ; grisé quand elle y est déjà) et « Retour » au fil.
      */
+    /** Deux boutons d'une rangée, partagés selon les libellés de la langue du jeu ({@link PhoneFallbackLayout#pair}). */
+    private PhoneFallbackLayout.Pair pair(Rect left, Rect right, String leftKey, String rightKey) {
+        return PhoneFallbackLayout.pair(left, right, font.width(Component.translatable(KEY + leftKey)),
+                font.width(Component.translatable(KEY + rightKey)));
+    }
+
     private void buildThreadPhoto(PhoneFallbackLayout.PhotosScreen layout) {
         boolean saved = threadPhoto != null && photos.stream().anyMatch(p -> p.id().equals(threadPhoto));
-        FitButton save = new FitButton(layout.delete(), Component.translatable(KEY + (saved ? "photos.saved"
-                : "photos.save")), b -> {
+        String saveKey = saved ? "photos.saved" : "photos.save";
+        PhoneFallbackLayout.Pair last = pair(layout.delete(), layout.back(), saveKey, "back");
+        FitButton save = new FitButton(last.left(), Component.translatable(KEY + saveKey), b -> {
                     if (threadPhoto != null && !threadPhotoGone && !PhotoClient.removed(threadPhoto)) {
                         PhoneClient.sendMedia(PhoneMediaUploadPacket.save(state.session(), threadPhoto));
                     }
                 }, null);
         save.dimmed = saved || threadPhotoGone;
         add("photo-save", save);
-        add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
+        add("photo-back", new FitButton(last.right(), Component.translatable(KEY + "back"), b -> {
             threadPhoto = null;
             fetcher.reset();
             closePhotoTexture();
@@ -958,9 +967,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                     sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
                     rebuild();
                 }, null));
-        add("app-camera", new FitButton(home.camera(), Component.translatable(KEY + "camera.app"), b -> openCamera(),
+        PhoneFallbackLayout.Pair media = pair(home.camera(), home.photos(), "camera.app", "photos.app");
+        add("app-camera", new FitButton(media.left(), Component.translatable(KEY + "camera.app"), b -> openCamera(),
                 null));
-        add("app-photos", new FitButton(home.photos(), Component.translatable(KEY + "photos.app"), b -> {
+        add("app-photos", new FitButton(media.right(), Component.translatable(KEY + "photos.app"), b -> {
             page = Page.PHOTOS;
             photoIndex = 0;
             photosLoaded = false;

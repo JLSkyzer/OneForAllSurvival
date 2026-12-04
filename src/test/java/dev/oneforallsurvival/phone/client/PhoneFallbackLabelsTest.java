@@ -76,6 +76,58 @@ class PhoneFallbackLabelsTest {
         assertTrue(cut.isEmpty(), "libellés coupés : " + cut);
     }
 
+    private static List<String> cutPair(PhoneFallbackLayout.Pair pair, String left, String right) throws IOException {
+        JsonObject lang = french();
+        String l = lang.get("screen.oneforallsurvival.phone." + left).getAsString();
+        String r = lang.get("screen.oneforallsurvival.phone." + right).getAsString();
+        List<String> out = new ArrayList<>();
+        if (PhoneFallbackLayout.button(l, pair.left().width(), FONT).cut()) {
+            out.add(l);
+        }
+        if (PhoneFallbackLayout.button(r, pair.right().width(), FONT).cut()) {
+            out.add(r);
+        }
+        return out;
+    }
+
+    private static PhoneFallbackLayout.Pair fitted(Rect left, Rect right, String leftKey, String rightKey)
+            throws IOException {
+        JsonObject lang = french();
+        return PhoneFallbackLayout.pair(left, right,
+                FONT.applyAsInt(lang.get("screen.oneforallsurvival.phone." + leftKey).getAsString()),
+                FONT.applyAsInt(lang.get("screen.oneforallsurvival.phone." + rightKey).getAsString()));
+    }
+
+    @Test
+    void lAccueilEtPhotosDisentLeursBoutonsEnEntier() throws IOException {
+        Rect zone = PhoneFallbackLayout.inner(PhoneFrameLayout.fit(320, 240), 9);
+        PhoneFallbackLayout.Home home = PhoneFallbackLayout.home(zone, 9, true, true, List.of("a", "b", "c"));
+        PhoneFallbackLayout.PhotosScreen photos = PhoneFallbackLayout.photos(zone, 9);
+        String[][] pairs = {{"camera.app", "photos.app"}, {"photos.previous", "photos.more"},
+                {"photos.delete", "back"}, {"photos.confirm", "back"}, {"photos.save", "back"},
+                {"photos.saved", "back"}};
+        Rect[][] rows = {{home.camera(), home.photos()}, {photos.previous(), photos.next()},
+                {photos.delete(), photos.back()}, {photos.delete(), photos.back()}, {photos.delete(), photos.back()},
+                {photos.delete(), photos.back()}};
+        List<String> cut = new ArrayList<>();
+        for (int i = 0; i < pairs.length; i++) {
+            PhoneFallbackLayout.Pair p = fitted(rows[i][0], rows[i][1], pairs[i][0], pairs[i][1]);
+            cut.addAll(cutPair(p, pairs[i][0], pairs[i][1]));
+            assertTrue(p.left().x() == rows[i][0].x() && p.right().x() + p.right().width()
+                    == rows[i][1].x() + rows[i][1].width(), "la rangée garde ses bords");
+            assertTrue(p.left().x() + p.left().width() < p.right().x(), "les deux boutons restent séparés");
+        }
+        assertTrue(cut.isEmpty(), "libellés coupés : " + cut);
+    }
+
+    @Test
+    void uneRangeeQuiTientNeBougePasEtUneRangeeImpossibleNonPlus() {
+        Rect a = new Rect(10, 0, 44, 12);
+        Rect b = new Rect(56, 0, 44, 12);
+        assertTrue(PhoneFallbackLayout.pair(a, b, 20, 30).equals(new PhoneFallbackLayout.Pair(a, b)));
+        assertTrue(PhoneFallbackLayout.pair(a, b, 90, 90).equals(new PhoneFallbackLayout.Pair(a, b)));
+    }
+
     @Test
     void echoDitSesLibellesEnEntier() throws IOException {
         PhoneFallbackStoreTest.Ecran screen = new PhoneFallbackStoreTest.Ecran();

@@ -543,6 +543,39 @@ public final class PhoneFallbackLayout {
         return Math.max(1, buttonWidth - 4);
     }
 
+    /** Deux boutons côte à côte. */
+    public record Pair(Rect left, Rect right) {}
+
+    /**
+     * La même rangée, partagée selon ses libellés quand deux moitiés en couperaient un (à 320 × 240 : « Appareil photo »
+     * à côté de « Photos », « Précédente » à côté de « Suivante ») : chacun reçoit au moins la place de son texte au
+     * plancher {@link #MIN_TEXT_SCALE}, quitte à resserrer l'écart à 1 px. Les moitiés restent quand elles suffisent, ou
+     * quand même le partage ne suffirait pas.
+     */
+    public static Pair pair(Rect left, Rect right, int leftText, int rightText) {
+        int needLeft = buttonFor(leftText);
+        int needRight = buttonFor(rightText);
+        if (needLeft <= left.width() && needRight <= right.width()) {
+            return new Pair(left, right);
+        }
+        int total = right.x() + right.width() - left.x();
+        int usual = right.x() - left.x() - left.width();
+        for (int gap : new int[] {usual, 1}) {
+            int spare = total - gap - needLeft - needRight;
+            if (spare >= 0) {
+                int wide = needLeft + spare / 2;
+                return new Pair(new Rect(left.x(), left.y(), wide, left.height()),
+                        new Rect(left.x() + wide + gap, right.y(), total - gap - wide, right.height()));
+            }
+        }
+        return new Pair(left, right);
+    }
+
+    /** La largeur de bouton où un texte de {@code textWidth} tient entier, rétréci au plus. */
+    private static int buttonFor(int textWidth) {
+        return (int) Math.ceil(textWidth * (double) MIN_TEXT_SCALE) + 4;
+    }
+
     /** Vrai si le libellé d'Effacer, rétréci pour tenir dans sa touche, deviendrait trop petit pour être lu. */
     public static boolean clearAsSymbol(int textWidth, int buttonWidth) {
         return fit(textWidth, textRoom(buttonWidth), 1f) < SYMBOL_BELOW;
