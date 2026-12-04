@@ -40,12 +40,17 @@ class PhoneFallbackStoreTest {
         final List<String> opened = new ArrayList<>();
         final List<String> written = new ArrayList<>();
         int homes;
+        int bottoms;
+        boolean atBottom = true;
 
         @Override public int session() { return 7; }
         @Override public long millis() { return now; }
+        @Override public long serverNow() { return 1_800_000_000_000L + now; }
         @Override public int zoneOffsetSeconds() { return 3600; }
         @Override public void changed() {}
         @Override public void top() {}
+        @Override public void bottom() { bottoms++; }
+        @Override public boolean atBottom() { return atBottom; }
         @Override public void home() { homes++; }
         @Override public List<String> installed() { return installed; }
         @Override public void open(String page) { opened.add(page); }
@@ -66,6 +71,9 @@ class PhoneFallbackStoreTest {
     private static List<PhoneFallbackSheet.Block> concat(PhoneFallbackSheet sheet) {
         List<PhoneFallbackSheet.Block> all = new ArrayList<>(sheet.head());
         all.addAll(sheet.body());
+        if (sheet.pinned() != null) {
+            all.add(sheet.pinned());
+        }
         return all;
     }
 

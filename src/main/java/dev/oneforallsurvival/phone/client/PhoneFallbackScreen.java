@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
@@ -233,6 +234,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             page = next.lock() == Lock.UNLOCKED ? Page.HOME : Page.CODE;
             apps.values().forEach(PhoneFallbackApp::leave);
             apps.clear();
+            dropAppPictures();
             appName = "";
             if (next.lock() == Lock.UNLOCKED) {
                 sendMessage(PhoneMessageActionPacket.Action.LIST, "", "");
@@ -454,7 +456,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                     rebuild();
                 }
             }
-            case IMAGE_REQUESTED, IMAGE_PUSHED, MISSING, REMOVED -> fetcher.done(media.photo());
+            case IMAGE_REQUESTED, IMAGE_PUSHED, MISSING, REMOVED -> {
+                fetcher.done(media.photo());
+                if (event == PhotoClient.Event.REMOVED) {
+                    thumbFetcher.done(media.photo());
+                }
+            }
+            case THUMB, THUMB_MISSING -> thumbFetcher.done(media.photo());
             default -> {
             }
         }
@@ -462,6 +470,13 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             rebuild(); // « [Photo retirée] » à la place de « [Photo] »
         }
         pumpPhotos();
+        if (page == Page.APP) {
+            if (event == PhotoClient.Event.GALLERY) {
+                appDirty = true;
+                flushApp();
+            }
+            pumpEcho();
+        }
     }
 
     @Nullable
@@ -576,7 +591,29 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             rebuild();
         }, null);
         share.dimmed = currentPhoto() == null;
+        Rect half = layout.share();
+        int wide = (half.width() - PhoneFallbackLayout.ROW_GAP) / 2;
+        share.setWidth(wide);
         add("photo-share", share);
+        // « Publier sur Écho », comme la visionneuse de la page : la rédaction s'ouvre, la photo jointe.
+        Component publish = PhoneFallbackApp.tr("echo.publish_photo");
+        FitButton echo = new FitButton(new Rect(half.x() + wide + PhoneFallbackLayout.ROW_GAP, half.y(),
+                half.width() - wide - PhoneFallbackLayout.ROW_GAP, half.height()),
+                PhoneFallbackApp.tr("echo.on_echo"), b -> {
+                    PhotoRef photo = currentPhoto();
+                    if (photo == null || PhotoClient.removed(photo.id())) {
+                        return;
+                    }
+                    photoDeleteArmed = false;
+                    fetcher.reset();
+                    closePhotoTexture();
+                    openApp("echo");
+                    ((PhoneFallbackEcho) app("echo")).publish(photo.id());
+                    rebuild();
+                }, publish);
+        echo.setTooltip(Tooltip.create(publish));
+        echo.dimmed = currentPhoto() == null;
+        add("photo-echo", echo);
         add("photo-back", new FitButton(layout.back(), Component.translatable(KEY + "back"), b -> {
             page = Page.HOME;
             photoDeleteArmed = false;
@@ -948,6 +985,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private List<String> tiles() {
         List<String> out = new ArrayList<>();
         out.add("store");
+        out.add("echo");
+        out.add("shadow");
         for (StoreApp app : StoreApp.values()) {
             if (state.home().apps().contains(app)) {
                 out.add(PhoneFallbackStore.page(app));
@@ -957,7 +996,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     }
 
     private void buildTile(String name, Rect r) {
-        Component label = name.equals("store") ? PhoneFallbackApp.tr("store.title")
+        int unseen = name.equals("echo") ? state.home().echoUnread() : 0;
+        Component label = unseen > 0
+                ? PhoneFallbackApp.tr("echo.tile_unread", unseen > 99 ? "99+" : String.valueOf(unseen))
+                : name.equals("shadow") && state.home().shadowNew() ? PhoneFallbackApp.tr("shadow.tile_new")
                 : PhoneFallbackApp.tr(name + ".title");
         add("app-" + name, new FitButton(r, label, b -> openApp(name), null));
     }
@@ -966,6 +1008,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         PhoneFallbackApp before = apps.get(appName);
         if (page == Page.APP && before != null && !appName.equals(name)) {
             before.leave();
+            dropAppPictures();
         }
         appName = name;
         page = Page.APP;
@@ -982,6 +1025,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case "ads" -> new PhoneFallbackAds(appHost(), PhoneClient::sendStore, PhoneConfig::adsActivePerPlayer,
                     PhoneConfig::adsKeepDays);
             case "map" -> new PhoneFallbackMap(appHost(), PhoneClient::sendStore);
+            case "echo" -> new PhoneFallbackEcho(appHost(), PhoneClient::sendEcho, pictures(), PhoneConfig::echoMaxText);
+            case "shadow" -> new PhoneFallbackShadow(appHost(), PhoneClient::sendShadow, PhoneConfig::shadowMaxText,
+                    PhoneConfig::shadowKeepHours);
             default -> new PhoneFallbackStore(appHost(), PhoneClient::sendStore,
                     amount -> CoinMath.format(amount).getString());
         });
@@ -1000,6 +1046,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
 
             @Override
+            public long serverNow() {
+                return state.serverMillis() + (Util.getMillis() - receivedAt);
+            }
+
+            @Override
             public int zoneOffsetSeconds() {
                 return state.zoneOffsetSeconds();
             }
@@ -1014,6 +1065,17 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 appScroll = 0;
                 appFocus = "";
                 appDirty = true;
+            }
+
+            @Override
+            public void bottom() {
+                appScroll = Integer.MAX_VALUE; // ramené dans ses bornes à la mise en page
+                appDirty = true;
+            }
+
+            @Override
+            public boolean atBottom() {
+                return appLayout == null || appScroll >= appLayout.maxScroll();
             }
 
             @Override
@@ -1045,6 +1107,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         if (open != null) {
             open.leave();
         }
+        dropAppPictures();
         appName = "";
         page = Page.HOME;
         appDirty = false;
@@ -1148,6 +1211,22 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         }
     }
 
+    /** Entrée dans le champ d'une ligne qui a la main : le geste de son bouton. */
+    private boolean submitAppField() {
+        PhoneFallbackApp open = apps.get(appName);
+        if (open == null) {
+            return false;
+        }
+        for (Map.Entry<String, AbstractWidget> e : named.entrySet()) {
+            if (e.getValue() == getFocused() && e.getValue() instanceof EditBox && open.submit(e.getKey())) {
+                appDirty = true;
+                flushApp();
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Le nom du champ qui a la main, retenu avant une reconstruction. */
     private void keepAppFocus() {
         if (page != Page.APP) {
@@ -1189,10 +1268,186 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             return;
         }
         for (PhoneFallbackSheet.Placed placed : layout.placed()) {
-            if (placed instanceof PhoneFallbackSheet.Picture p && apps.get(appName) instanceof PhoneFallbackMap map
-                    && map.data() != null) {
-                drawMap(g, p.rect(), map.data());
+            if (!(placed instanceof PhoneFallbackSheet.Picture p)) {
+                continue;
             }
+            if (apps.get(appName) instanceof PhoneFallbackMap map && map.data() != null) {
+                drawMap(g, p.rect(), map.data());
+            } else if (apps.get(appName) instanceof PhoneFallbackEcho echo) {
+                drawShot(g, p.rect(), echo.shot(p.art().id()));
+            }
+        }
+    }
+
+    // --- Photos d'Écho (vignettes et photo en entier) ----------------------------------------------------------------
+
+    /** Les dernières photos d'Écho décodées ; toutes libérées en quittant l'appli ou l'écran. */
+    private final Map<String, Optional<PhotoTexture>> appPictures = new LinkedHashMap<>(16, 0.75f, true);
+    private static final int APP_PICTURES = 12;
+    private final PhotoFetcher thumbFetcher = new PhotoFetcher();
+
+    private PhoneFallbackEcho.Pictures pictures() {
+        return new PhoneFallbackEcho.Pictures() {
+            @Override
+            public List<PhotoRef> gallery() {
+                return PhotoClient.gallery();
+            }
+
+            @Override
+            public boolean galleryLoaded() {
+                return PhotoClient.galleryLoaded();
+            }
+
+            @Override
+            public void askGallery() {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.list(state.session()));
+            }
+
+            @Override
+            public boolean hasThumb(UUID photo) {
+                return PhotoClient.thumb(photo) != null;
+            }
+
+            @Override
+            public boolean thumbMissing(UUID photo) {
+                return PhotoClient.thumbMissing(photo);
+            }
+
+            @Override
+            public boolean hasImage(UUID photo) {
+                return PhotoClient.image(photo) != null;
+            }
+
+            @Override
+            public boolean missing(UUID photo) {
+                return PhotoClient.missing(photo);
+            }
+
+            @Override
+            public boolean removed(UUID photo) {
+                return PhotoClient.removed(photo);
+            }
+
+            @Override
+            public void retry(UUID photo) {
+                PhotoClient.retry(photo);
+            }
+        };
+    }
+
+    /** Demande les vignettes des publications qu'on voit et l'image regardée ; les deux se partagent la file du serveur. */
+    private void pumpEcho() {
+        PhoneFallbackSheet.Layout layout = appLayout;
+        if (page != Page.APP || layout == null || !(apps.get(appName) instanceof PhoneFallbackEcho echo)) {
+            return;
+        }
+        List<String> shown = new ArrayList<>();
+        for (PhoneFallbackSheet.Placed placed : layout.placed()) {
+            if (placed instanceof PhoneFallbackSheet.Picture p) {
+                shown.add(p.art().id());
+            }
+        }
+        long now = System.currentTimeMillis();
+        fetcher.want(echo.imagesWanted());
+        for (UUID photo : fetcher.next(p -> PhotoClient.image(p) != null || PhotoClient.missing(p)
+                || PhotoClient.removed(p), now)) {
+            if (PhotoClient.request(photo)) {
+                PhoneClient.sendMedia(PhoneMediaUploadPacket.fetch(state.session(), photo));
+            } else {
+                fetcher.done(photo);
+            }
+        }
+        thumbFetcher.want(echo.thumbsWanted(shown));
+        for (UUID photo : thumbFetcher.next(p -> PhotoClient.thumb(p) != null || PhotoClient.thumbMissing(p)
+                || PhotoClient.removed(p), now, fetcher.inFlight())) {
+            PhoneClient.sendMedia(PhoneMediaUploadPacket.fetchThumb(state.session(), photo));
+        }
+    }
+
+    private void drawShot(GuiGraphics g, Rect r, @Nullable PhoneFallbackEcho.Shot shot) {
+        if (shot == null) {
+            return;
+        }
+        g.fill(r.x(), r.y(), r.x() + r.width(), r.y() + r.height(), 0x66000000);
+        byte[] bytes = shot.note() != null ? null
+                : shot.thumb() ? PhotoClient.thumb(shot.photo()) : PhotoClient.image(shot.photo());
+        Optional<PhotoTexture> texture = bytes == null ? Optional.empty() : appPicture(shot, bytes);
+        if (texture.isPresent()) {
+            Rect to = PhoneFallbackPhotos.fit(r, texture.get().width(), texture.get().height());
+            texture.get().draw(g, to.x(), to.y(), to.width(), to.height());
+            return;
+        }
+        Component note = shot.note() != null ? shot.note() : PhoneFallbackApp.tr("echo.photo_missing");
+        List<String> lines = PhoneFallbackSheet.lines(note.getString(), r.width() - 4, font::width);
+        int y = r.y() + (r.height() - lines.size() * (font.lineHeight + 1)) / 2;
+        for (String line : lines) {
+            g.drawString(font, line, r.x() + (r.width() - font.width(line)) / 2, y, WHITE, true);
+            y += font.lineHeight + 1;
+        }
+    }
+
+    private Optional<PhotoTexture> appPicture(PhoneFallbackEcho.Shot shot, byte[] bytes) {
+        String key = (shot.thumb() ? "v" : "i") + shot.photo();
+        Optional<PhotoTexture> known = appPictures.get(key);
+        if (known != null) {
+            return known;
+        }
+        Optional<PhotoTexture> made = PhotoTexture.of(bytes);
+        appPictures.put(key, made);
+        if (appPictures.size() > APP_PICTURES) {
+            var oldest = appPictures.values().iterator();
+            oldest.next().ifPresent(PhotoTexture::close);
+            oldest.remove();
+        }
+        return made;
+    }
+
+    /** Libère les photos décodées d'une appli et oublie les demandes en cours. */
+    private void dropAppPictures() {
+        appPictures.values().forEach(t -> t.ifPresent(PhotoTexture::close));
+        appPictures.clear();
+        thumbFetcher.reset();
+        if (page == Page.APP) {
+            fetcher.reset();
+        }
+    }
+
+    /** Les textes et les libellés de la feuille d'appli montrée (essais réels : ce que l'écran donne à lire). */
+    public String appWords() {
+        StringBuilder out = new StringBuilder();
+        if (page == Page.APP && appLayout != null) {
+            for (PhoneFallbackSheet.Placed placed : appLayout.placed()) {
+                if (placed instanceof PhoneFallbackSheet.Line l) {
+                    out.append(l.text()).append(' ');
+                } else if (placed instanceof PhoneFallbackSheet.Press p) {
+                    out.append(p.button().label().getString()).append(' ');
+                }
+            }
+        }
+        return out.toString();
+    }
+
+    /** Les photos d'Écho décodées à l'écran (essais réels : zéro une fois l'appli quittée). */
+    public int appPictureCount() {
+        return appPictures.size();
+    }
+
+    @Override
+    public void showShadow(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket next) {
+        PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
+        if (open instanceof PhoneFallbackShadow shadow) {
+            shadow.accept(next.body());
+            flushApp();
+        }
+    }
+
+    @Override
+    public void showEcho(dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket next) {
+        PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
+        if (open instanceof PhoneFallbackEcho echo) {
+            echo.accept(next.body());
+            flushApp();
+            pumpEcho();
         }
     }
 
@@ -1790,6 +2045,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 open.tick();
             }
             flushApp();
+            pumpEcho();
         }
         if (page == Page.CODE && lockedOutShown && !lockedOut()) {
             message = Component.empty();
@@ -1837,6 +2093,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         if (noCall && page == Page.NEWMSG && numberBox != null && numberBox.isFocused()
                 && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
             writeToNumber();
+            return true;
+        }
+        if (noCall && page == Page.APP && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
+                || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) && submitAppField()) {
             return true;
         }
         if (noCall && page == Page.PHOTOS && threadPhoto == null && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT
@@ -1940,6 +2200,7 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         entry.setLength(0);
         setupFirst = null;
         closePhotoTexture();
+        dropAppPictures();
         if (!toAntenna && !toCamera) {
             apps.values().forEach(PhoneFallbackApp::leave);
         }

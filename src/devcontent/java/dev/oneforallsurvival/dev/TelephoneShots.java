@@ -368,6 +368,8 @@ public final class TelephoneShots {
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store" -> composerDuoDuLot(mc);
                         case "store-repli" -> composerStoreRepli(mc);
+            case "echo-repli" -> composerEchoRepli(mc);
+            case "ombre-repli" -> composerOmbreRepli(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
                         case "cagoule-chat" -> composerCagouleChat(mc);
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
@@ -2097,6 +2099,203 @@ public final class TelephoneShots {
         clic(mc, "sr-magasin-avion-fermer", "store-close", () -> la(mc, "app-store"), 10, null);
         echap(mc, "sr-fin-echap");
         sortirCorrespondant(mc, "sr-correspondant-sort");
+        bilanDuPont();
+    }
+
+    private static volatile java.util.UUID postDeMaelle;
+
+    private static int imagesDecodees(Minecraft mc) {
+        return mc.screen instanceof PhoneFallbackScreen r ? r.appPictureCount() : -1;
+    }
+
+    /** Les publications du joueur gardées par le serveur : « total|avec photo ». */
+    private static String sesPosts(MinecraftServer srv, ServerPlayer sp) {
+        var siens = dev.oneforallsurvival.phone.echo.EchoBook.get(srv).all().stream()
+                .filter(p -> !p.removed() && p.author().equals(sp.getUUID())).toList();
+        return siens.size() + "|" + siens.stream().filter(p -> p.photo() != null).count();
+    }
+
+    private static void relire(Minecraft mc, String nom, ServeurLecture lecture, String attendue) {
+        pas(nom, () -> releveDemande = false, () -> attendue.equals(lu(mc, nom, lecture::lire)), 10, null);
+    }
+
+    @FunctionalInterface
+    private interface ServeurLecture {
+        String lire(MinecraftServer srv, ServerPlayer sp);
+    }
+
+    /**
+     * Mode {@code echo-repli} (monde solo, sans MCEF) : Écho par les boutons et les champs de l'écran de repli : la
+     * pastille des mentions, les trois fils, « j'aime », une publication avec une photo de la galerie, sa vignette et la
+     * photo en entier, la suppression confirmée, le refus sans réseau, « Publier sur Écho » depuis Photos, et les
+     * textures libérées en quittant. Le serveur intégré est relu.
+     */
+    private static void composerEchoRepli(Minecraft mc) {
+        if (SERVEUR != null || web) {
+            echec(MODE, "le mode " + MODE + " se joue en monde solo, au repli (sans MCEF)");
+            return;
+        }
+        preparerAppels(mc, "er");
+        pas("er-donnees", () -> serveur(mc, (srv, sp) -> {
+            var livre = dev.oneforallsurvival.phone.echo.EchoBook.get(srv);
+            long maintenant = EconomyClock.now();
+            livre.add(new dev.oneforallsurvival.phone.echo.EchoPost(java.util.UUID.randomUUID(),
+                    java.util.UUID.randomUUID(), "Soline", false,
+                    "Quelqu'un a vu la <b>caisse</b> près de l'épave ?", null, false, maintenant - 3_900_000L,
+                    java.util.List.of(), false), 500);
+            postDeMaelle = java.util.UUID.randomUUID();
+            livre.add(new dev.oneforallsurvival.phone.echo.EchoPost(postDeMaelle, corr().getUUID(), "Maëlle", false,
+                    "Salut @" + sp.getGameProfile().getName() + ", rendez-vous à côté de l'île ce soir.", null, false,
+                    maintenant - 300_000L, java.util.List.of(sp.getUUID()), false), 500);
+            if (deposerUnePhoto(sp, 3) == null) {
+                echec("er-donnees", "la photo de la galerie n'a pas été rangée");
+            }
+        }), () -> attendu(2.0), 8, null);
+
+        ouvrirEtDeverrouiller(mc, "er", "app-echo", "er01-accueil");
+        deuxTailles(mc, "er01b-accueil");
+        clic(mc, "er-ouvrir", "app-echo", () -> la(mc, "ec-like-0") && attendu(1.0), 12, "er02-fil");
+        deuxTailles(mc, "er02b-fil");
+        clic(mc, "er-mentions", "ec-tab-mentions", () -> la(mc, "ec-like-0") && attendu(1.0), 10, "er03-mentions");
+        relire(mc, "er-mention-vue", (srv, sp) -> String.valueOf(
+                dev.oneforallsurvival.phone.echo.EchoService.unreadMentions(sp.getUUID(), srv)), "0");
+        clic(mc, "er-tous", "ec-tab-all", () -> la(mc, "ec-like-0") && attendu(1.0), 10, null);
+        clicRepli(mc, "er-aimer", "ec-like-0", () -> attendu(1.2), "er04-jaime");
+        relire(mc, "er-jaime-relu", (srv, sp) -> String.valueOf(
+                dev.oneforallsurvival.phone.echo.EchoBook.get(srv).likeCount(postDeMaelle)), "1");
+
+        // Une publication avec une photo de la galerie.
+        clic(mc, "er-ecrire", "ec-new", () -> la(mc, "ec-input"), 10, null);
+        saisirRepli(mc, "er-texte", "ec-input", "Le feu de camp est prêt, venez à côté de l'épave !");
+        clicRepli(mc, "er-choisir", "ec-pick", () -> la(mc, "ec-pick-use") && imagesDecodees(mc) >= 1, "er05-choix");
+        deuxTailles(mc, "er05b-choix");
+        clic(mc, "er-photo-choisie", "ec-pick-use", () -> la(mc, "ec-send") && imagesDecodees(mc) >= 1
+                && attendu(0.8), 12, "er06-redaction");
+        deuxTailles(mc, "er06b-redaction");
+        clic(mc, "er-publier", "ec-send", () -> la(mc, "ec-like-0") && attendu(1.5), 12, "er07-publiee");
+        relire(mc, "er-publiee-relue", (srv, sp) -> sesPosts(srv, sp), "1|1");
+        pas("er-attente-vignette", () -> {}, () -> attendu(2.0), 5, null);
+        clic(mc, "er-actualiser", "ec-refresh", () -> la(mc, "ec-like-0") && attendu(1.0), 10, null);
+        defiler(mc, "er-vignette", "ec-photo-0");
+        pas("er-vignette-recue", () -> {}, () -> imagesDecodees(mc) >= 1 && attendu(1.0), 15, "er08-vignette");
+        deuxTailles(mc, "er08b-vignette");
+        clicRepli(mc, "er-photo-entiere", "ec-photo-0", () -> la(mc, "ec-vback") && imagesDecodees(mc) >= 2
+                && attendu(1.0), "er09-photo");
+        deuxTailles(mc, "er09b-photo");
+        clic(mc, "er-retour", "ec-vback", () -> la(mc, "ec-new"), 10, null);
+
+        // La sienne se supprime, avec confirmation.
+        clicRepli(mc, "er-supprimer", "ec-del-0", () -> la(mc, "ask-1"), "er10-confirmer");
+        clic(mc, "er-supprimee", "ask-1", () -> la(mc, "ec-new") && attendu(1.5), 10, null);
+        relire(mc, "er-supprimee-relue", (srv, sp) -> sesPosts(srv, sp), "0|0");
+
+        // Sans réseau : la publication est refusée avec le mot du serveur, le brouillon reste.
+        pas("er-avion", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, true)),
+                () -> PhoneClient.last().map(p -> p.airplane()).orElse(false) && attendu(2.0), 15, "er11-avion");
+        clic(mc, "er-ecrire-avion", "ec-new", () -> la(mc, "ec-input"), 10, null);
+        saisirRepli(mc, "er-texte-avion", "ec-input", "Personne ne lira ceci.");
+        clicRepli(mc, "er-publier-avion", "ec-send", () -> la(mc, "ask-0") && attendu(0.8), "er12-refus");
+        clic(mc, "er-compris", "ask-0", () -> la(mc, "ec-cancel"), 8, null);
+        clic(mc, "er-annuler", "ec-cancel", () -> la(mc, "ec-close"), 8, null);
+        pas("er-avion-fin", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, false)),
+                () -> PhoneClient.last().map(p -> !p.airplane()).orElse(false) && attendu(2.0), 15, null);
+        clic(mc, "er-fermer", "ec-close", () -> la(mc, "app-echo"), 10, null);
+        pas("er-textures-liberees", () -> {
+            if (imagesDecodees(mc) != 0) {
+                echec("er-textures-liberees", "textures d'Écho gardées : " + imagesDecodees(mc));
+            }
+        }, () -> true, 2, null);
+
+        // « Publier sur Écho » depuis Photos.
+        clic(mc, "er-photos", "app-photos", () -> la(mc, "photo-echo") && attendu(2.0), 12, "er13-photos");
+        deuxTailles(mc, "er13b-photos");
+        clic(mc, "er-vers-echo", "photo-echo", () -> la(mc, "ec-send") && imagesDecodees(mc) >= 1 && attendu(0.8), 12,
+                "er14-depuis-photos");
+        clic(mc, "er-annuler-2", "ec-cancel", () -> la(mc, "ec-close"), 8, null);
+        clic(mc, "er-fermer-2", "ec-close", () -> la(mc, "app-echo"), 10, null);
+        echap(mc, "er-fin-echap");
+        sortirCorrespondant(mc, "er-correspondant-sort");
+        bilanDuPont();
+    }
+
+    private static void touche(Minecraft mc, int code) {
+        mc.screen.keyPressed(code, GLFW.glfwGetKeyScancode(code), 0);
+    }
+
+    private static boolean lit(Minecraft mc, String morceau) {
+        return mc.screen instanceof PhoneFallbackScreen r && r.appWords().contains(morceau);
+    }
+
+    /**
+     * Mode {@code ombre-repli} (monde solo, sans MCEF) : Ombre par les boutons et les champs de l'écran de repli : un
+     * pseudo refusé puis pris (Entrée), un canal rejoint par son nom, le message d'un autre montré sous son seul pseudo,
+     * l'envoi, le départ confirmé et le refus sans réseau. Le serveur intégré est relu.
+     */
+    private static void composerOmbreRepli(Minecraft mc) {
+        if (SERVEUR != null || web) {
+            echec(MODE, "le mode " + MODE + " se joue en monde solo, au repli (sans MCEF)");
+            return;
+        }
+        preparerAppels(mc, "or");
+        pas("or-donnees", () -> serveur(mc, (srv, sp) -> {
+            var livre = dev.oneforallsurvival.phone.shadow.ShadowBook.get(srv);
+            java.util.UUID autre = java.util.UUID.randomUUID();
+            livre.join("quai-nord", "Quai-Nord", autre);
+            livre.addMessage("quai-nord", new dev.oneforallsurvival.phone.shadow.ShadowBook.Message(
+                    java.util.UUID.randomUUID(), autre, corr().getUUID(), "Renard",
+                    "Rendez-vous au <b>vieux</b> phare, à côté de l'épave.", EconomyClock.now() - 120_000L), 200);
+        }), () -> attendu(1.5), 6, null);
+
+        ouvrirEtDeverrouiller(mc, "or", "app-shadow", "or01-accueil");
+        clic(mc, "or-ouvrir", "app-shadow", () -> la(mc, "om-pseudo"), 12, "or02-pseudo");
+        deuxTailles(mc, "or02b-pseudo");
+        pas("or-nom-de-joueur", () -> stable(mc, "om-pseudo"), () -> {
+            cliquer(mc, "om-pseudo");
+            ecrire(mc, mc.getUser().getName());
+            touche(mc, GLFW.GLFW_KEY_ENTER);
+        }, () -> lit(mc, "disponible") && attendu(0.6), 10, "or03-pseudo-refuse");
+        pas("or-pseudo", () -> stable(mc, "om-pseudo"), () -> {
+            cliquer(mc, "om-pseudo");
+            for (int i = 0; i < 20; i++) {
+                touche(mc, GLFW.GLFW_KEY_BACKSPACE);
+            }
+            ecrire(mc, "Corbeau");
+            touche(mc, GLFW.GLFW_KEY_ENTER);
+        }, () -> la(mc, "om-channel") && lit(mc, "Corbeau") && attendu(0.8), 12, "or04-canaux");
+        deuxTailles(mc, "or04b-canaux");
+        saisirRepli(mc, "or-canal-nom", "om-channel", "Quai-Nord");
+        clicRepli(mc, "or-rejoindre", "om-join", () -> la(mc, "om-send") && lit(mc, "Renard") && attendu(1.0),
+                "or05-canal");
+        deuxTailles(mc, "or05b-canal");
+        pas("or-anonymat", () -> {
+            String vu = ((PhoneFallbackScreen) mc.screen).appWords();
+            if (vu.contains("Maëlle") || vu.matches("(?s).*[0-9a-f]{8}-[0-9a-f]{4}-.*")) {
+                echec("or-anonymat", "l'écran donne à lire un nom de joueur ou un identifiant");
+            }
+            if (!vu.contains("<b>vieux</b>")) {
+                echec("or-anonymat", "le texte n'est pas montré tel quel : " + vu);
+            }
+        }, () -> true, 2, null);
+        pas("or-envoyer", () -> stable(mc, "om-input"), () -> {
+            cliquer(mc, "om-input");
+            ecrire(mc, "J'y serai à l'aube.");
+            touche(mc, GLFW.GLFW_KEY_ENTER);
+        }, () -> lit(mc, "l'aube") && attendu(1.0), 10, "or06-envoye");
+        relire(mc, "or-envoye-relu", (srv, sp) -> String.valueOf(
+                dev.oneforallsurvival.phone.shadow.ShadowBook.get(srv).messageCount("quai-nord")), "2");
+        clic(mc, "or-retour", "om-back", () -> la(mc, "om-row-0") && attendu(1.0), 10, "or07-liste");
+        clic(mc, "or-rouvrir", "om-row-0", () -> la(mc, "om-leave") && lit(mc, "Renard"), 10, null);
+        clic(mc, "or-quitter", "om-leave", () -> la(mc, "ask-1"), 8, "or08-quitter");
+        clic(mc, "or-quitte", "ask-1", () -> la(mc, "om-channel") && attendu(1.0), 10, "or09-quitte");
+        relire(mc, "or-quitte-relu", (srv, sp) -> String.valueOf(dev.oneforallsurvival.phone.shadow.ShadowBook.get(srv)
+                .members("quai-nord").size()), "1");
+        pas("or-avion", () -> serveur(mc, (srv, sp) -> modeAvionDuJoueur(srv, sp, true)),
+                () -> PhoneClient.last().map(p -> p.airplane()).orElse(false) && attendu(2.0), 15, "or10-avion");
+        saisirRepli(mc, "or-canal-avion", "om-channel", "Quai-Nord");
+        clicRepli(mc, "or-rejoindre-avion", "om-join", () -> lit(mc, "Pas de réseau") && attendu(0.8), "or11-refus");
+        clic(mc, "or-fermer", "om-close", () -> la(mc, "app-shadow"), 10, null);
+        echap(mc, "or-fin-echap");
+        sortirCorrespondant(mc, "or-correspondant-sort");
         bilanDuPont();
     }
 

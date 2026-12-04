@@ -329,6 +329,20 @@ public final class PhoneClient {
         }
     }
 
+    /** Envoie un geste d'Écho (repli, lot T5, tâche 13 ; sans effet hors connexion). */
+    static void sendEcho(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
+    /** Envoie un geste d'Ombre (repli, lot T5, tâche 13 ; sans effet hors connexion). */
+    static void sendShadow(dev.oneforallsurvival.phone.shadow.PhoneShadowActionPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
     /** Le joueur a fermé l'écran : le serveur arrête la session (et la dépense de batterie). */
     public static void sendClose(int session) {
         send(new PhoneActionPacket(session, Action.CLOSE, "", "", false));

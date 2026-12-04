@@ -39,6 +39,9 @@ public abstract class PhoneFallbackApp {
         /** L'heure du client (ms), pour les attentes. */
         long millis();
 
+        /** L'heure du serveur (ms), pour « il y a 5 min ». */
+        long serverNow();
+
         /** Le décalage de l'heure du serveur, en secondes (dates affichées). */
         int zoneOffsetSeconds();
 
@@ -47,6 +50,12 @@ public abstract class PhoneFallbackApp {
 
         /** Une autre page de l'appli : le corps repart du haut. */
         void top();
+
+        /** Le corps va tout en bas (un fil dont le plus récent est en dernier). */
+        void bottom();
+
+        /** Le corps montre-t-il sa fin ? */
+        boolean atBottom();
 
         /** Retour à l'accueil du téléphone. */
         void home();
@@ -96,6 +105,11 @@ public abstract class PhoneFallbackApp {
     /** Le réseau du téléphone a changé. */
     void reach() {}
 
+    /** Entrée dans ce champ d'une ligne vaut son bouton ; faux si ce champ n'en a pas. */
+    boolean submit(String field) {
+        return false;
+    }
+
     /** Échap ne passe pas par ici : il ferme le téléphone, comme sur les autres écrans du repli. */
 
     // --- Ce que l'écran en lit ----------------------------------------------------------------------------------
@@ -123,7 +137,7 @@ public abstract class PhoneFallbackApp {
         }
         List<Block> head = new ArrayList<>(page.head());
         head.add(centered(note, PhoneFallbackSheet.GOLD));
-        return new PhoneFallbackSheet(head, page.body(), page.foot());
+        return new PhoneFallbackSheet(head, page.body(), page.foot(), page.pinned());
     }
 
     /** Les attentes échues. */

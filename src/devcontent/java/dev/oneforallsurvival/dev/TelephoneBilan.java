@@ -119,6 +119,15 @@ final class TelephoneBilan {
                     "sr-note-enregistrer", "sr-note-relue", "sr-note-supprimee", "sr-annonce-publier",
                     "sr-annonce-relue", "sr-contacter", "sr-carte", "sr-avion", "sr-magasin-avion",
                     "sr-correspondant-sort", "bilan-du-pont");
+            case "echo-repli" -> List.of("er-correspondant", "er-lignes", "er-donnees", "er-deverrouillage", "er-ouvrir",
+                    "er-mention-vue", "er-aimer", "er-jaime-relu", "er-texte", "er-choisir", "er-photo-choisie",
+                    "er-publier", "er-publiee-relue", "er-vignette-recue", "er-photo-entiere", "er-supprimer",
+                    "er-supprimee-relue", "er-avion", "er-publier-avion", "er-textures-liberees", "er-vers-echo",
+                    "er-correspondant-sort", "bilan-du-pont");
+            case "ombre-repli" -> List.of("or-correspondant", "or-lignes", "or-donnees", "or-deverrouillage", "or-ouvrir",
+                    "or-nom-de-joueur", "or-pseudo", "or-rejoindre", "or-anonymat", "or-envoyer", "or-envoye-relu",
+                    "or-quitter", "or-quitte-relu", "or-avion", "or-rejoindre-avion", "or-correspondant-sort",
+                    "bilan-du-pont");
             case "clavier" -> List.of("clavier-correspondant", "clavier-lignes", "clavier-pave-code",
                     "clavier-rangee-code", "clavier-numero-au-pave", "clavier-numero-relu", "clavier-entree-du-pave",
                     "clavier-un-seul-appel", "clavier-raccrocher", "clavier-voix", "clavier-correspondant-sort",

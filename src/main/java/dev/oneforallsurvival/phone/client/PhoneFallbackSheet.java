@@ -10,12 +10,17 @@ import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 
 /**
- * La feuille d'une appli du repli (lot T5, tâche 13), sans écran : une tête fixe, un corps qui défile, un pied fixe.
+ * La feuille d'une appli du repli (lot T5, tâche 13), sans écran : une tête fixe, un corps qui défile, un pied fixe
+ * (avec, s'il y en a un, un champ d'une ligne juste au-dessus de ses boutons).
  * Une appli ({@link PhoneFallbackApp}) la décrit, {@link PhoneFallbackScreen} en fait des boutons, des champs et du
  * texte aux places que {@link #place} calcule. Rien n'est jamais coupé d'un texte : il passe à la ligne et la feuille
  * défile ; seul le libellé d'un bouton qui porte une donnée libre finit par « … » (texte entier en bulle).
  */
-public record PhoneFallbackSheet(List<Block> head, List<Block> body, List<List<Btn>> foot) {
+public record PhoneFallbackSheet(List<Block> head, List<Block> body, List<List<Btn>> foot, @Nullable Field pinned) {
+
+    public PhoneFallbackSheet(List<Block> head, List<Block> body, List<List<Btn>> foot) {
+        this(head, body, foot, null);
+    }
 
     public static final int WHITE = 0xFFFFFFFF;
     public static final int SOFT = 0xFFD8DCE4;
@@ -117,9 +122,13 @@ public record PhoneFallbackSheet(List<Block> head, List<Block> body, List<List<B
         int rh = PhoneFallbackLayout.simRow(lineHeight);
         int gap = PhoneFallbackLayout.ROW_GAP;
         List<Placed> out = new ArrayList<>();
-        int footHeight = foot.size() * (rh + gap);
+        int footHeight = (foot.size() + (pinned == null ? 0 : 1)) * (rh + gap);
         int bottom = inner.y() + inner.height();
         int y = bottom - footHeight + gap;
+        if (pinned != null) {
+            out.add(new Input(new Rect(inner.x(), y, inner.width(), rh), pinned));
+            y += rh + gap;
+        }
         for (List<Btn> buttons : foot) {
             side(out, buttons, inner, y, rh);
             y += rh + gap;
