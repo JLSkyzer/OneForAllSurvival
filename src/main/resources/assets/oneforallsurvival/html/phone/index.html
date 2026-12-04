@@ -143,6 +143,45 @@
           <i class="app-badge om-dot gone" id="shadow-badge"></i>
           <div class="app-name">Ombre</div>
         </div>
+        <!-- L'App Store (lot T5, tâche 12), sur chaque téléphone ; les trois applis qui suivent ne paraissent
+             (classe gone ôtée) que lorsque la vue les dit installées. -->
+        <div class="app" id="app-store">
+          <div class="app-icon icon-store">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M19.5 43L30 17l10.5 26M23.5 35h13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="app-name">App Store</div>
+        </div>
+        <div class="app gone" id="app-ads">
+          <div class="app-icon icon-ads">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M13 26.5a2 2 0 0 1 2-2h6l17-9.5v30l-17-9.5h-6a2 2 0 0 1-2-2z" fill="#fff"/>
+              <path d="M19.5 36.5l3 10h5.5l-3.2-9" fill="#fff"/>
+              <path d="M43 24.5c3 2.8 3 8.2 0 11" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="app-name">Annonces</div>
+        </div>
+        <div class="app gone" id="app-map">
+          <div class="app-icon icon-map">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M11 18l12-4.5 14 4.5 12-4.5v29L37 47l-14-4.5L11 47z" fill="#fff"/>
+              <path d="M23 13.5v29M37 18v29" fill="none" stroke="#3a8f63" stroke-width="1.6"/>
+              <path d="M30 18.5a6.5 6.5 0 0 0-6.5 6.5c0 4.8 6.5 11 6.5 11s6.5-6.2 6.5-11a6.5 6.5 0 0 0-6.5-6.5z" fill="#ff453a"/>
+              <circle cx="30" cy="25" r="2.4" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="app-name">Carte</div>
+        </div>
+        <div class="app gone" id="app-notes">
+          <div class="app-icon icon-notes">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M11 29h38M11 37h38M11 45h24" fill="none" stroke="#c4c4c8" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="app-name">Notes</div>
+        </div>
       </div>
     </div>
   </section>
@@ -650,6 +689,23 @@
     <div class="om-compose" id="om-compose">
       <input class="om-input" id="om-input" type="text" maxlength="280" placeholder="Message anonyme" autocomplete="off" spellcheck="false">
       <span class="om-send" id="om-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </div>
+  </section>
+
+  <!-- Applications de l'App Store (lot T5, tâche 12) : le magasin (#mi-store) et les applis qu'il installe. Le serveur
+       fait foi (phone.store). Tout texte venu du jeu ou d'un joueur est posé comme du texte (textContent). -->
+  <section id="mi-store" class="layer mi-app">
+    <div class="mi-head">
+      <span class="ant-close" id="store-close">Accueil</span>
+      <div class="mi-title">App Store</div>
+    </div>
+    <div class="mi-body">
+      <div class="mi-offline">Pas de réseau</div>
+      <div class="mi-wait">Chargement…</div>
+      <div class="mi-error" id="store-error"></div>
+      <div class="store-list" id="store-list"></div>
+      <div class="mi-empty">Aucune appli publiée pour l’instant</div>
+      <div class="mi-note">Les applis se paient en pièces, prises sur toi. Un achat reste sur ce téléphone.</div>
     </div>
   </section>
 

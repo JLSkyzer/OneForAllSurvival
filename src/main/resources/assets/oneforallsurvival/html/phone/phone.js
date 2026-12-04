@@ -78,6 +78,12 @@
 //   porte echoUnread (pastille de l'icône). Boîtes de layout : app-echo, ec-close, ec-refresh, ec-new, ec-tab-all, ec-tab-mentions,
 //   ec-tab-mine, ec-more, ec-like-<k>, ec-del-<k>, ec-photo-<k>, ec-cancel, ec-send, ec-input, ec-pick, ec-unpick, ec-official,
 //   ec-pick-cancel, ec-pick-<n>, ec-vback, pv-echo. Champ de saisie : textFocus "text".
+//   Lot T5, tâche 12 (App Store et ses applis) : une annonce et une note sont désignées par un numéro k de cet écran.
+//   Page -> Java : {"a":"storeCatalogue"} ; {"a":"storeBuy","app":"notes","price":p} (le prix affiché, en cuivres) ;
+//   {"a":"storeRemove","app":"…"}. Java -> page : phone.store(objet) avec objet.kind : "CATALOGUE" {issue, apps:
+//   [{app, price, priceText, installed, owned}]}, "OUTCOME" {action, issue, app, item}. La vue porte apps (les applis
+//   installées, déverrouillé seulement). Boîtes de layout : app-store, app-ads, app-map, app-notes, store-close,
+//   store-get-<appli>, store-open-<appli>, store-del-<appli>.
 //   Lot T5, tâche 11 (Ombre) : un canal est désigné par son nom, un message par son numéro m de cet écran. Page -> Java :
 //   {"a":"shadowHome"} ; {"a":"shadowPseudo","pseudo":"…"} ; {"a":"shadowJoin","channel":"…"} ; {"a":"shadowLeave","channel":"…"} ;
 //   {"a":"shadowOpen","channel":"…","before":0|m} ; {"a":"shadowSend","channel":"…","text":"…"}. Java -> page : phone.shadow(objet) avec
@@ -260,7 +266,8 @@
       last: typeof v.last === 'string' ? v.last : 'NONE',
       net: cleanNet(v.net, unlocked),
       echoUnread: unlocked ? num(v.echoUnread, 0, 999999, 0) : 0,
-      shadowNew: unlocked && v.shadowNew === true
+      shadowNew: unlocked && v.shadowNew === true,
+      apps: unlocked ? cleanApps(v.apps) : []
     };
   }
 
@@ -578,7 +585,8 @@
       || phoneEl.classList.contains('sim-open') || phoneEl.classList.contains('ant-open')
       || phoneEl.classList.contains('tel-open') || phoneEl.classList.contains('msg-open')
       || (phoneEl.classList.contains('ph-open') && !phoneEl.classList.contains('pv-open'))
-      || (phoneEl.classList.contains('ec-open') && !phoneEl.classList.contains('ecv-open')))
+      || (phoneEl.classList.contains('ec-open') && !phoneEl.classList.contains('ecv-open'))
+      || phoneEl.classList.contains('mi-open'))
       && !phoneEl.classList.contains('om-open') // Ombre est sombre : la barre d'état y reste claire
       && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
@@ -615,6 +623,9 @@
     }
     if (screen !== 'home' && oms.open) {
       closeShadow();
+    }
+    if (screen !== 'home' && mi.open) {
+      closeMini();
     }
     if (screen !== 'settings' && state.simOpen) {
       state.simOpen = false;
@@ -1104,6 +1115,8 @@
       forgetEcho();
       closeShadow();
       forgetShadow();
+      closeMini();
+      forgetMinis();
       msgs.requested = false;
       msgs.loaded = false;
       stopEnding();
@@ -1123,6 +1136,7 @@
     state.lockoutEnd = v.lockoutSeconds > 0 ? performance.now() + v.lockoutSeconds * 1000 : 0;
     echoView(v);
     shadowView(v);
+    miView(v);
 
     paintStatic(v);
     tickClock();
@@ -2896,6 +2910,438 @@
       add(rows[k].id, clip);
     }
   }
+
+  // ------------------------------------------------------------------------------------------- Applications de l’App Store (T5, tâche 12)
+
+  // Voir l'en-tête du fichier pour le contrat. Le magasin est sur chaque téléphone ; les applis qu'il installe ne sont à
+  // l'accueil que si la vue les dit installées. Le serveur fait foi : la page ne juge ni un prix, ni un achat, ni le
+  // réseau. Tout texte venu du jeu ou d'un joueur est posé comme du texte.
+  var MI_WAIT_MS = 4000; // sans réponse (geste trop rapproché ignoré par le serveur), la page le dit
+  var MI_SILENT = 'Pas de réponse : réessaie.';
+  var MI_APPS = { annonces: 'ads', carte: 'map', notes: 'notes' }; // l'identifiant de l'appli, le nom de sa page
+  var MI_ISSUES = {
+    UNKNOWN: 'Cette appli n’est plus en vente.',
+    PRICE_CHANGED: 'Le prix a changé.',
+    NOT_ENOUGH: 'Pas assez de pièces.',
+    NO_ROOM_FOR_CHANGE: 'Pas de place pour la monnaie : libère une case.',
+    NO_NETWORK: 'Pas de réseau.',
+    TOO_FAST: 'Trop de gestes à la suite : attends un peu.',
+    NO_SESSION: 'Le téléphone n’est plus ouvert.',
+    LOCKED: 'Le téléphone est verrouillé.',
+    NO_BATTERY: 'La batterie est vide.',
+    UNKNOWN_APP: 'Cette appli n’est pas installée.',
+    INVALID: 'Ce n’est pas permis.',
+    NOT_FOUND: 'Introuvable : cela n’existe plus.',
+    NO_NUMBER: 'Pas de carte SIM utilisable.',
+    LIMIT: 'La limite est atteinte.',
+    SERVER_FULL: 'Il n’y a plus de place.'
+  };
+  var mi = {
+    open: '', // '' ou le nom de la page ouverte ('store', 'notes', 'ads', 'map')
+    installed: [], // les identifiants des applis installées, d'après la vue
+    reach: null // le dernier état du réseau vu dans la vue
+  };
+  var miPages = {}; // nom de page -> { enter, leave, forget, reach, rects, tap, state, key }
+
+  function cleanApps(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i] === 'string' && Object.prototype.hasOwnProperty.call(MI_APPS, list[i]) && out.indexOf(list[i]) < 0) {
+        out.push(list[i]);
+      }
+    }
+    return out;
+  }
+
+  function miHas(page) {
+    return mi.installed.some(function (id) { return MI_APPS[id] === page; });
+  }
+
+  function miClass(page, name, on) {
+    $('mi-' + page).classList.toggle('is-' + name, on);
+  }
+
+  /** Le minuteur d'une réponse attendue : un seul par nom. */
+  function miExpect(box, name, run) {
+    miDone(box, name);
+    box[name] = setTimeout(function () {
+      box[name] = null;
+      run();
+    }, MI_WAIT_MS);
+  }
+
+  function miDone(box, name) {
+    clearTimeout(box[name]);
+    box[name] = null;
+  }
+
+  function openMini(page) {
+    if (!miPages[page] || state.screen !== 'home' || mi.open || oms.open || ecs.open || phs.open || msgs.open || tel.open
+      || ant.open || !state.view || state.view.lock !== 'UNLOCKED' || (page !== 'store' && !miHas(page))) {
+      return;
+    }
+    var icon = $('app-' + page).querySelector('.app-icon').getBoundingClientRect();
+    var box = phoneEl.getBoundingClientRect();
+    $('mi-' + page).style.transformOrigin =
+      Math.round(icon.left - box.left + icon.width / 2) + 'px ' + Math.round(icon.top - box.top + icon.height / 2) + 'px';
+    mi.open = page;
+    miPages[page].enter();
+    $('mi-' + page).classList.add('on');
+    phoneEl.classList.add('mi-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  function closeMini() {
+    if (!mi.open) {
+      return;
+    }
+    var section = $('mi-' + mi.open);
+    if (document.activeElement && section.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+    miPages[mi.open].leave();
+    section.classList.remove('on');
+    mi.open = '';
+    phoneEl.classList.remove('mi-open');
+    paintChrome();
+    scheduleLayout();
+  }
+
+  /** Une nouvelle session : tout est oublié, saisies comprises. */
+  function forgetMinis() {
+    mi.reach = null;
+    for (var page in miPages) {
+      miPages[page].forget();
+    }
+  }
+
+  /** La vue du jeu : les icônes installées ; une appli désinstallée se ferme ; le réseau qui change se redemande. */
+  function miView(v) {
+    var changedApps = mi.installed.join() !== v.apps.join();
+    mi.installed = v.apps;
+    for (var id in MI_APPS) {
+      $('app-' + MI_APPS[id]).classList.toggle('gone', v.apps.indexOf(id) < 0);
+    }
+    var reach = v.lock !== 'UNLOCKED' ? null : v.airplane ? 'plane' : v.net && v.net.bars > 0 ? 'on' : 'none';
+    var changed = mi.reach !== null && reach !== null && reach !== mi.reach;
+    mi.reach = reach;
+    if (!mi.open) {
+      return;
+    }
+    if (mi.open !== 'store' && !miHas(mi.open)) {
+      closeMini();
+      return;
+    }
+    if (changed) {
+      miPages[mi.open].reach();
+    }
+    if (changedApps && mi.open === 'store') {
+      paintStore();
+    }
+  }
+
+  function miPageOf(raw) {
+    var k = raw.kind;
+    if (k === 'OUTCOME') {
+      var a = String(raw.action);
+      return a === 'BUY' || a === 'UNINSTALL' ? 'store' : a.indexOf('ADS_') === 0 ? 'ads'
+        : a.indexOf('NOTES_') === 0 ? 'notes' : '';
+    }
+    return k === 'CATALOGUE' ? 'store' : k === 'ADS' || k === 'CONTACT' ? 'ads' : k === 'MAP' ? 'map'
+      : k === 'NOTES' || k === 'NOTE' ? 'notes' : '';
+  }
+
+  /** Java appelle window.phone.store(objet) : voir l'en-tête du fichier. */
+  function onStore(raw) {
+    if (!raw || typeof raw !== 'object' || typeof raw.kind !== 'string') {
+      return;
+    }
+    var page = miPageOf(raw);
+    if (Object.prototype.hasOwnProperty.call(miPages, page)) {
+      miPages[page].state(raw);
+      scheduleLayout(150);
+    }
+  }
+
+  function miRects(add) {
+    miPages[mi.open].rects(add);
+    add('home-bar');
+  }
+
+  function miTap(t) {
+    if (t.closest('#home-bar')) {
+      closeMini();
+      return;
+    }
+    miPages[mi.open].tap(t);
+  }
+
+  function miKey(e) {
+    return !!mi.open && !!miPages[mi.open].key && miPages[mi.open].key(e);
+  }
+
+  /** La boîte visible de la zone qui défile d'une page : rien d'autre ne se touche dedans. */
+  function miClip(page) {
+    var r = $('mi-' + page).querySelector('.mi-body').getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }
+
+  // --- Le magasin ---
+
+  var STORE_NAMES = { annonces: 'Annonces', carte: 'Carte', notes: 'Notes' };
+  var STORE_DESCS = {
+    annonces: 'Les petites annonces de l’île',
+    carte: 'Les antennes captées par ce téléphone',
+    notes: 'Tes notes, gardées avec ce téléphone'
+  };
+  var STORE_BAR_MS = 1000; // la barre du téléchargement ; rien d'autre n'en dépend
+  var sts = {
+    apps: [], // [{app, price, priceText, installed, owned}], tels que le serveur les a donnés
+    loaded: false,
+    off: false,
+    error: '',
+    busy: null, // {app, what: 'buy'|'del', at, got, done}
+    wait: null,
+    bar: null
+  };
+
+  function cleanCatalogue(list) {
+    var out = [];
+    list = Array.isArray(list) ? list : [];
+    for (var i = 0; i < list.length && out.length < 16; i++) {
+      var a = list[i];
+      if (a && Object.prototype.hasOwnProperty.call(MI_APPS, a.app) && finite(a.price) && a.price >= 0) {
+        out.push({ app: a.app, price: a.price, priceText: typeof a.priceText === 'string' ? a.priceText.slice(0, 96) : '',
+          installed: a.installed === true, owned: a.owned === true, retired: false });
+      }
+    }
+    return out;
+  }
+
+  /** Ce que le magasin montre : le catalogue, et les applis installées retirées de la vente (on peut les ôter). */
+  function storeItems() {
+    var items = sts.apps.slice();
+    if (sts.loaded && !sts.off && !sts.error) {
+      mi.installed.forEach(function (id) {
+        if (!items.some(function (a) { return a.app === id; })) {
+          items.push({ app: id, price: 0, priceText: '', installed: true, owned: true, retired: true });
+        }
+      });
+    }
+    return items;
+  }
+
+  function storeItem(app) {
+    var items = storeItems();
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].app === app) {
+        return items[i];
+      }
+    }
+    return null;
+  }
+
+  function askCatalogue() {
+    send({ a: 'storeCatalogue' });
+    miExpect(sts, 'wait', function () {
+      if (sts.busy && sts.busy.done) {
+        sts.busy = null;
+      }
+      sts.error = MI_SILENT;
+      paintStore();
+    });
+  }
+
+  function storeButton(box, app, kind, label, cls) {
+    var b = el('span', cls, label);
+    b.id = 'store-' + kind + '-' + app;
+    box.appendChild(b);
+  }
+
+  function storeRow(item) {
+    var row = el('div', 'store-row');
+    var ico = el('div', 'store-ico');
+    ico.appendChild($('app-' + MI_APPS[item.app]).querySelector('.app-icon').cloneNode(true));
+    row.appendChild(ico);
+    var words = el('div', 'store-words');
+    words.appendChild(el('div', 'store-name', STORE_NAMES[item.app]));
+    words.appendChild(el('div', 'store-desc', STORE_DESCS[item.app]));
+    words.appendChild(el('div', 'store-price', item.retired ? 'Installée, retirée de la vente'
+      : item.installed ? 'Installée' : item.owned ? 'Déjà achetée : gratuite' : item.price === 0 ? 'Gratuite' : item.priceText));
+    row.appendChild(words);
+    var side = el('div', 'store-side');
+    var busy = sts.busy && sts.busy.app === item.app ? sts.busy : null;
+    if (busy && busy.what === 'buy') {
+      storeButton(side, item.app, 'get', '…', 'store-btn busy'); // la boîte reste : un second toucher ne fait rien
+    } else if (item.installed) {
+      storeButton(side, item.app, 'open', 'Ouvrir', 'store-btn');
+      storeButton(side, item.app, 'del', 'Désinstaller', 'store-del' + (busy ? ' busy' : ''));
+    } else {
+      storeButton(side, item.app, 'get', item.owned ? 'Installer' : 'Obtenir', 'store-btn');
+    }
+    row.appendChild(side);
+    if (busy && busy.what === 'buy') {
+      var bar = el('div', 'store-bar');
+      var fill = el('i');
+      fill.style.animationDelay = '-' + Math.round(performance.now() - busy.at) + 'ms'; // repeinte, elle ne repart pas
+      bar.appendChild(fill);
+      row.appendChild(bar);
+    }
+    return row;
+  }
+
+  function paintStore() {
+    var items = storeItems();
+    miClass('store', 'wait', !sts.loaded && !sts.error);
+    miClass('store', 'off', sts.off);
+    miClass('store', 'empty', sts.loaded && !sts.off && !sts.error && items.length === 0);
+    setText('store-error', sts.error);
+    var box = $('store-list');
+    clearBox(box);
+    items.forEach(function (item) { box.appendChild(storeRow(item)); });
+    scheduleLayout(150);
+  }
+
+  function storeSend(app, what, message) {
+    sts.busy = { app: app, what: what, at: performance.now(), got: false, done: false };
+    sts.error = '';
+    send(message);
+    miExpect(sts, 'wait', function () {
+      sts.busy = null;
+      toast(MI_SILENT);
+      askCatalogue();
+      paintStore();
+    });
+    paintStore();
+  }
+
+  function storeBuy(app) {
+    var item = storeItem(app);
+    if (sts.busy || !item || item.installed) {
+      return; // un achat est en route : le second toucher ne part pas
+    }
+    storeSend(app, 'buy', { a: 'storeBuy', app: app, price: item.price });
+  }
+
+  function storeRemove(app) {
+    if (sts.busy) {
+      return;
+    }
+    showAlert('Désinstaller ' + STORE_NAMES[app] + ' ?',
+      'Ses données restent avec ce téléphone, et la réinstaller est gratuit.', [
+        { label: 'Annuler', run: null },
+        { label: 'Désinstaller', danger: true, run: function () {
+          if (mi.open === 'store' && !sts.busy) {
+            storeSend(app, 'del', { a: 'storeRemove', app: app });
+          }
+        } }
+      ]);
+  }
+
+  function storeOutcome(raw) {
+    var busy = sts.busy;
+    if (!busy || busy.got || busy.app !== raw.app) {
+      return;
+    }
+    busy.got = true;
+    miDone(sts, 'wait');
+    if (raw.issue === 'OK' || raw.issue === 'ALREADY') {
+      // La barre finit sa seconde, puis le serveur redit ce qui est installé.
+      var rest = busy.what === 'buy' ? Math.max(0, STORE_BAR_MS - (performance.now() - busy.at)) : 0;
+      sts.bar = setTimeout(function () {
+        sts.bar = null;
+        busy.done = true;
+        askCatalogue();
+      }, rest);
+      return;
+    }
+    sts.busy = null;
+    if (raw.issue === 'NO_NETWORK') {
+      sts.off = true;
+    }
+    showAlert(busy.what === 'buy' ? 'Achat impossible' : 'Désinstallation impossible',
+      MI_ISSUES[raw.issue] || 'Ça n’a pas marché.', [{ label: 'OK', strong: true, run: null }]);
+    if (raw.issue === 'PRICE_CHANGED' || raw.issue === 'UNKNOWN') {
+      askCatalogue();
+    }
+    paintStore();
+  }
+
+  function storeStop() {
+    miDone(sts, 'wait');
+    clearTimeout(sts.bar);
+    sts.bar = null;
+    sts.busy = null;
+  }
+
+  miPages.store = {
+    enter: function () {
+      sts.error = '';
+      $('mi-store').querySelector('.mi-body').scrollTop = 0;
+      paintStore();
+      askCatalogue();
+    },
+    leave: storeStop,
+    forget: function () {
+      storeStop();
+      sts.apps = [];
+      sts.loaded = false;
+      sts.off = false;
+      sts.error = '';
+    },
+    reach: function () {
+      askCatalogue();
+    },
+    rects: function (add) {
+      add('store-close');
+      var clip = miClip('store');
+      var buttons = $('store-list').querySelectorAll('[id^="store-"]');
+      for (var i = 0; i < buttons.length; i++) {
+        add(buttons[i].id, clip);
+      }
+    },
+    tap: function (t) {
+      if (t.closest('#store-close')) {
+        closeMini();
+        return;
+      }
+      var b = t.closest('[id^="store-get-"], [id^="store-open-"], [id^="store-del-"]');
+      if (!b) {
+        return;
+      }
+      var parts = b.id.split('-');
+      if (parts[1] === 'get') {
+        storeBuy(parts[2]);
+      } else if (parts[1] === 'del') {
+        storeRemove(parts[2]);
+      } else if (miPages[MI_APPS[parts[2]]]) {
+        closeMini();
+        openMini(MI_APPS[parts[2]]);
+      }
+    },
+    state: function (raw) {
+      if (mi.open !== 'store') {
+        return;
+      }
+      if (raw.kind === 'OUTCOME') {
+        storeOutcome(raw);
+        return;
+      }
+      miDone(sts, 'wait');
+      sts.loaded = true;
+      sts.off = raw.issue === 'NO_NETWORK';
+      sts.error = raw.issue === 'OK' || sts.off ? '' : MI_ISSUES[raw.issue] || 'Ça n’a pas marché.';
+      if (raw.issue === 'OK') {
+        sts.apps = cleanCatalogue(raw.apps); // hors réseau, la dernière liste reste, grisée
+      }
+      if (sts.busy && sts.busy.done) {
+        sts.busy = null;
+      }
+      paintStore();
+    }
+  };
 
   // ------------------------------------------------------------------------------------------- Application Ombre (T5, tâche 11)
 
@@ -5570,6 +6016,10 @@
       shadowRects(add);
       return rects;
     }
+    if (mi.open) {
+      miRects(add);
+      return rects;
+    }
     if (tel.open && share.open) {
       shareRects(add);
       return rects;
@@ -5640,6 +6090,10 @@
       add('app-camera');
       add('app-echo');
       add('app-shadow');
+      add('app-store');
+      add('app-ads'); // sans boîte tant que l'icône est cachée
+      add('app-map');
+      add('app-notes');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
       }
@@ -5722,6 +6176,10 @@
       shadowTap(t);
       return;
     }
+    if (mi.open) {
+      miTap(t);
+      return;
+    }
     if (tel.open) {
       telTap(t);
       return;
@@ -5762,6 +6220,11 @@
     }
     if (t.closest('#app-shadow')) {
       openShadow();
+      return;
+    }
+    var mini = t.closest('#app-store, #app-ads, #app-map, #app-notes');
+    if (mini) {
+      openMini(mini.id.slice(4));
       return;
     }
     if (t.closest('#app-photos')) {
@@ -5941,7 +6404,7 @@
   }
 
   function onKey(e) {
-    if (antennaKey(e) || telKey(e) || msgKey(e) || echoKey(e) || shadowKey(e)) {
+    if (antennaKey(e) || telKey(e) || msgKey(e) || echoKey(e) || shadowKey(e) || miKey(e)) {
       return;
     }
     var k = keyOf(e);
@@ -6842,7 +7305,7 @@
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
     key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho,
-    shadow: onShadow };
+    shadow: onShadow, store: onStore };
 
   function start() {
     $('pad').classList.add('pad-park');
@@ -6866,6 +7329,9 @@
     $('ec-pick-scroll').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('ec-input').addEventListener('input', onEchoInput);
     $('om-home').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    Array.prototype.forEach.call(document.querySelectorAll('.mi-app .mi-body'), function (body) {
+      body.addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
+    });
     $('om-channel-view').addEventListener('scroll', function () { scheduleLayout(150); }, { passive: true });
     $('om-pseudo').addEventListener('input', onShadowInput);
     $('om-channel').addEventListener('input', onShadowInput);

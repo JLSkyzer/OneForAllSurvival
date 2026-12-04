@@ -83,6 +83,8 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private final EchoRefs echo = new EchoRefs();
     /** Lot T5 : les numéros que la page d'Ombre voit à la place des identifiants de messages. */
     private final ShadowRefs shadow = new ShadowRefs();
+    /** Lot T5, tâche 12 : les numéros et les morceaux de l'App Store et de ses applis. */
+    private final StoreRefs store = new StoreRefs();
     /** Lot T5 : la photo ouverte en entier dans Écho, ou nulle. */
     @Nullable private UUID echoFull;
     /** Les photos que les applications Photos et Messages ont demandées (leur dernière demande). */
@@ -207,6 +209,25 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                     dev.oneforallsurvival.phone.PhoneConfig.shadowMaxText(),
                     dev.oneforallsurvival.phone.PhoneConfig.shadowKeepHours())));
         }
+    }
+
+    /**
+     * Lot T5, tâche 12 : un état de l'App Store ou d'une de ses applis part à {@code window.phone.store}
+     * ({@link StoreBridgeMessages#state}) ; les prix des applis sont écrits par le jeu, en coupures.
+     */
+    @Override
+    public void showStore(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket next) {
+        StoreBridgeMessages.state(next.body(), store, new StoreBridgeMessages.Settings(
+                        dev.oneforallsurvival.phone.PhoneConfig.adsActivePerPlayer(),
+                        dev.oneforallsurvival.phone.PhoneConfig.adsKeepDays(),
+                        dev.oneforallsurvival.phone.PhoneConfig.noteMaxText(),
+                        dev.oneforallsurvival.phone.PhoneConfig.notesPerPhone()),
+                        amount -> dev.oneforallsurvival.economy.CoinMath.format(amount).getString())
+                .ifPresent(message -> {
+                    if (isReady()) {
+                        run(WebScript.call("phone.store", message));
+                    }
+                });
     }
 
     /** La vignette d'une photo, à chaque publication vue qui la porte. */
@@ -690,6 +711,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 textFocus = PhoneKeys.Field.NONE; // page (re)chargée : aucun champ n'a la main
                 held.clear();
                 typed.clear();
+                store.draft.clear(); // aucune note à moitié envoyée par la page d'avant
                 echoFull = null; // plus de visionneuse d'Écho ni de vignette voulue
                 thumbs.reset();
                 render();
@@ -715,6 +737,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 } else if (ShadowBridgeMessages.isShadow(a)) {
                     // Lot T5, tâche 11 : Ombre ; le serveur rejoue tout, au numéro de session de cet écran.
                     ShadowBridgeMessages.toAction(message, state.session(), shadow).ifPresent(this::sendToServer);
+                } else if (StoreBridgeMessages.isStore(a)) {
+                    // Lot T5, tâche 12 : App Store, Annonces, Carte, Notes ; le serveur rejoue tout.
+                    StoreBridgeMessages.toActions(message, state.session(), store).forEach(this::sendToServer);
                 } else if (MediaBridgeMessages.isMedia(a)) {
                     // Lot T4, tâche 6 : Photos et Appareil photo ; le serveur juge le droit de voir et de supprimer.
                     onMediaMessage(message);

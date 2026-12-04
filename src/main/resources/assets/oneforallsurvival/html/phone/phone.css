@@ -2959,3 +2959,125 @@ body {
 .om-send svg { width: 22px; height: 22px; }
 .om-send.off { background: #2a2a38; }
 .om-send:active { opacity: 0.6; }
+
+/* ----------------------------------------------------------------------- Applications de l’App Store (T5, tâche 12) */
+.icon-store { background: linear-gradient(180deg, #2fc2ff 0%, #0a63e0 100%); }
+.icon-ads { background: linear-gradient(180deg, #ffb340 0%, #f2700f 100%); }
+.icon-map { background: linear-gradient(160deg, #7ed99f 0%, #2f8f62 100%); }
+.icon-notes { background: linear-gradient(180deg, #ffd60a 0%, #ffd60a 30%, #fff 30%, #fff 100%); }
+.icon-store svg, .icon-ads svg, .icon-map svg, .icon-notes svg { width: 100%; height: 100%; display: block; }
+
+.mi-app {
+  z-index: 25;
+  background: #f2f2f7;
+  color: #000;
+  transform: scale(0.18);
+  opacity: 0;
+  border-radius: 48px;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.3s, border-radius 0.42s, visibility 0s linear 0.42s;
+}
+.mi-app.on {
+  transform: scale(1);
+  opacity: 1;
+  border-radius: 0;
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 0.48s cubic-bezier(0.2, 0.9, 0.25, 1), opacity 0.2s, border-radius 0.48s, visibility 0s;
+}
+#phone.mi-open #home { transform: scale(0.92); filter: blur(2px) brightness(0.8); }
+.mi-head {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 142px;
+  background: rgba(249, 249, 251, 0.96);
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.25);
+  z-index: 2;
+}
+.mi-title {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 90px;
+  font-size: 30px;
+  line-height: 38px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mi-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 142px;
+  bottom: 0;
+  padding: 14px 16px 64px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+}
+.mi-body::-webkit-scrollbar { display: none; }
+.mi-offline, .mi-wait, .mi-empty { display: none; }
+.mi-app.is-off .mi-offline {
+  display: block;
+  margin-bottom: 12px;
+  height: 34px;
+  border-radius: 10px;
+  background: #fff1cc;
+  color: #7a5600;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 34px;
+  text-align: center;
+}
+.mi-app.is-wait .mi-wait { display: block; padding-top: 150px; text-align: center; font-size: 15px; color: #8a8a8e; }
+.mi-app.is-empty .mi-empty { display: block; padding: 90px 20px 0; text-align: center; font-size: 15px; color: #8a8a8e; }
+.mi-error { font-size: 14px; color: #d70015; text-align: center; }
+.mi-error:not(:empty) { margin-bottom: 12px; }
+.mi-note { margin: 14px 6px 0; font-size: 12.5px; line-height: 1.4; color: #8a8a8e; text-align: center; }
+.mi-app.is-wait .mi-note { display: none; }
+
+.store-list:not(:empty) { border-radius: 14px; background: #fff; overflow: hidden; }
+.mi-app.is-off .store-list { opacity: 0.5; filter: grayscale(1); }
+.store-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 92px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+.store-row + .store-row { border-top: 0.5px solid rgba(60, 60, 67, 0.2); }
+.store-ico { flex: none; }
+.store-ico .app-icon { width: 54px; height: 54px; border-radius: 13px; }
+.store-words { flex: 1; min-width: 0; }
+.store-name { font-size: 16px; font-weight: 600; }
+.store-desc { margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: #8a8a8e; }
+.store-price { margin-top: 3px; font-size: 12.5px; font-weight: 600; color: #3a3a3c; overflow-wrap: anywhere; }
+.store-side { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 82px; }
+.store-btn {
+  display: block;
+  width: 82px;
+  height: 30px;
+  border-radius: 15px;
+  background: #e9e9ef;
+  color: #007aff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+.store-btn:active { opacity: 0.5; }
+.store-btn.busy { color: #8a8a8e; }
+.store-del { font-size: 12px; color: #d70015; padding: 2px 4px; }
+.store-del.busy { opacity: 0.35; }
+.store-bar { position: absolute; left: 78px; right: 12px; bottom: 5px; height: 3px; border-radius: 2px; background: #e5e5ea; overflow: hidden; }
+.store-bar i { display: block; height: 100%; width: 100%; background: #007aff; transform-origin: 0 50%; animation: store-load 1s linear both; }
+@keyframes store-load { from { transform: scaleX(0.02); } to { transform: scaleX(1); } }

@@ -14,7 +14,8 @@ import dev.oneforallsurvival.phone.net.PhoneSims;
  * actif, vue déverrouillée du propriétaire seulement), {@code owner}, {@code ownerName},
  * {@code attemptsLeft}, {@code lockoutSeconds}, {@code last} (nom de {@link PhoneStatePacket.Result}),
  * {@code echoUnread} (lot T5 : mentions d'Écho non vues, 0 hors déverrouillé), {@code shadowNew} (lot T5 : un message
- * d'Ombre attend, faux hors déverrouillé) et, depuis le lot
+ * d'Ombre attend, faux hors déverrouillé), {@code apps} (lot T5, tâche 12 : les identifiants des applis installées, vide
+ * hors déverrouillé) et, depuis le lot
  * T2, {@code net} : {@code {sim, operator, bars, number, holder, founderApp, founderAppAvailable, choices: [{slot,
  * number, operator, validity}], requestable: [{id, name, bars}]}} ({@code sim} et {@code validity} : noms de
  * {@link PhoneSims.Validity} ; {@code founderApp} : l'icône « Antenne » se montre ; {@code founderAppAvailable} : le
@@ -49,6 +50,12 @@ public final class PhoneViewJson {
         // Lot T5 : la pastille d'Écho (mentions non vues), vue déverrouillée seulement.
         v.addProperty("echoUnread", unlocked ? state.home().echoUnread() : 0);
         v.addProperty("shadowNew", unlocked && state.home().shadowNew());
+        // Lot T5, tâche 12 : les applis de l'App Store que le serveur dit installées, seules à paraître sur l'accueil.
+        JsonArray apps = new JsonArray();
+        if (unlocked) {
+            state.home().apps().forEach(app -> apps.add(app.id()));
+        }
+        v.add("apps", apps);
         return v;
     }
 

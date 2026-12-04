@@ -48,7 +48,7 @@ class PhoneViewJsonTest {
         JsonObject v = PhoneViewJson.toJson(etat(Lock.UNLOCKED, "Alex", Result.NONE));
         assertEquals(Set.of("session", "lock", "battery", "serverMillis", "zoneOffsetSeconds", "wallpaper", "airplane",
                 "faceId", "owner", "ownerName", "attemptsLeft", "lockoutSeconds", "last", "net",
-                "echoUnread", "shadowNew"), v.keySet());
+                "echoUnread", "shadowNew", "apps"), v.keySet());
         assertEquals(9, v.get("session").getAsInt());
         assertEquals(76, v.get("battery").getAsInt());
         assertEquals(1_763_600_000_000L, v.get("serverMillis").getAsLong());
@@ -71,6 +71,20 @@ class PhoneViewJsonTest {
                     true, "Alex", 4, 0, Result.NONE, CloseReason.NONE, PhoneNetView.NONE, false, home);
             assertEquals(lock == Lock.UNLOCKED ? 3 : 0, PhoneViewJson.toJson(p).get("echoUnread").getAsInt(), lock.name());
             assertEquals(lock == Lock.UNLOCKED, PhoneViewJson.toJson(p).get("shadowNew").getAsBoolean(), lock.name());
+        }
+    }
+
+    /** Lot T5, tâche 12 : les applis installées ne se disent qu'à un écran déverrouillé. */
+    @Test
+    void lesApplisInstalleesSeLisentDeverrouilleSeulement() {
+        dev.oneforallsurvival.phone.PhoneHomeView home = new dev.oneforallsurvival.phone.PhoneHomeView(
+                List.of(dev.oneforallsurvival.phone.store.StoreApp.NOTES,
+                        dev.oneforallsurvival.phone.store.StoreApp.ADS), 0, false);
+        for (Lock lock : Lock.values()) {
+            PhoneStatePacket p = new PhoneStatePacket(9, Kind.UPDATE, lock, 76, 1_763_600_000_000L, 3600, "nuit", false,
+                    true, "Alex", 4, 0, Result.NONE, CloseReason.NONE, PhoneNetView.NONE, false, home);
+            assertEquals(lock == Lock.UNLOCKED ? "[\"annonces\",\"notes\"]" : "[]",
+                    PhoneViewJson.toJson(p).getAsJsonArray("apps").toString(), lock.name());
         }
     }
 
