@@ -987,9 +987,9 @@ if (project.hasProperty('withMcef')) {
     // `skip-download=true` est posee, remplacee ou ajoutee, puis le fichier est relu : sans elle, la tache echoue.
     def ensureMcefSkipDownload = tasks.register('ensureMcefSkipDownload') {
         group = 'build'
-        description = 'Pose skip-download=true dans config/mcef/mcef.properties de run, run-client2 et run-wiki, et le verifie.'
+        description = 'Pose skip-download=true dans config/mcef/mcef.properties de run, run-client2, run-wiki et run-e2e, et le verifie.'
         doLast {
-            ['run', 'run-client2', 'run-wiki'].each { dossier ->
+            ['run', 'run-client2', 'run-wiki', 'run-e2e'].each { dossier ->
                 def reglages = project.file("${dossier}/config/mcef/mcef.properties")
                 def lignes = reglages.isFile() ? reglages.readLines('UTF-8')
                         : ['use-cache=true', 'download-mirror=https://mcef-download.cinemamod.com', 'user-agent=null']
@@ -1023,7 +1023,9 @@ if (project.hasProperty('withMcef')) {
             }
         }
     }
-    tasks.matching { it.name in ['runClient', 'runClient2', 'runWikiStudio'] }.configureEach { dependsOn prepareMcefLibraries }
+    // runE2eClient et runE2eRelance : l'essai de bout en bout ouvre Echo et l'App Store par la page (lot T5, tache 14).
+    tasks.matching { it.name in ['runClient', 'runClient2', 'runWikiStudio', 'runE2eClient', 'runE2eRelance'] }
+            .configureEach { dependsOn prepareMcefLibraries }
 }
 
 tasks.named('test', Test).configure {

@@ -228,12 +228,15 @@ public final class E2eTelephoneServeur {
                                         .executes(E2eTelephoneServeur::msgMiroir)))))
                 .then(noeudPhoto())
                 .then(noeudFaceTime())
-                .then(E2eEcosystemeServeur.ajouter(noeudDuo())));
+                .then(E2eEcosystemeServeur.ajouter(noeudDuo()))
+                .then(E2eEcosystemeBoutServeur.noeudEcho())
+                .then(E2eEcosystemeBoutServeur.noeudOmbre())
+                .then(E2eEcosystemeBoutServeur.noeudStore()));
     }
 
     // --------------------------------------------------------------------------------------------- arbres de commandes (lot T4, tâche 10)
 
-    private static RequiredArgumentBuilder<CommandSourceStack, String> mot(String nom) {
+    static RequiredArgumentBuilder<CommandSourceStack, String> mot(String nom) {
         return Commands.argument(nom, StringArgumentType.word());
     }
 
@@ -241,7 +244,7 @@ public final class E2eTelephoneServeur {
         return Commands.argument(nom, IntegerArgumentType.integer(min, max));
     }
 
-    private static RequiredArgumentBuilder<CommandSourceStack, ?> booleen(String nom) {
+    static RequiredArgumentBuilder<CommandSourceStack, ?> booleen(String nom) {
         return Commands.argument(nom, BoolArgumentType.bool());
     }
 
@@ -255,7 +258,7 @@ public final class E2eTelephoneServeur {
 
     /** Une sous-commande {@code nom} aux arguments imbriqués dans l'ordre, la dernière exécutant {@code action}. */
     @SafeVarargs
-    private static LiteralArgumentBuilder<CommandSourceStack> cmd(String nom, Command<CommandSourceStack> action,
+    static LiteralArgumentBuilder<CommandSourceStack> cmd(String nom, Command<CommandSourceStack> action,
             ArgumentBuilder<CommandSourceStack, ?>... args) {
         if (args.length == 0) {
             return Commands.literal(nom).executes(action);
@@ -324,7 +327,7 @@ public final class E2eTelephoneServeur {
         return StringArgumentType.getString(ctx, "nom");
     }
 
-    private static Optional<JoueurDeTest> present(String nom) {
+    static Optional<JoueurDeTest> present(String nom) {
         JoueurDeTest j = JOUEURS.get(nom);
         if (j == null || !j.connecte() || j.joueur().server.getPlayerList().getPlayer(j.uuid()) != j.joueur()) {
             return Optional.empty();
@@ -362,7 +365,7 @@ public final class E2eTelephoneServeur {
     }
 
     /** Oublie le frein du téléphone ({@code PhoneService.clearThrottle}, de visibilité paquet) : deux gestes d'un tic. */
-    private static void sansFrein(UUID joueur) {
+    static void sansFrein(UUID joueur) {
         try {
             Method m = PhoneService.class.getDeclaredMethod("clearThrottle", UUID.class);
             m.setAccessible(true);
@@ -373,7 +376,7 @@ public final class E2eTelephoneServeur {
     }
 
     /** La session du téléphone tenu en main principale, ouverte (et déverrouillée) si besoin. */
-    private static Optional<PhoneSession> session(ServerPlayer p) {
+    static Optional<PhoneSession> session(ServerPlayer p) {
         Optional<PhoneSession> s = PhoneService.session(p.getUUID());
         if (s.isEmpty()) {
             PhoneService.open(p, InteractionHand.MAIN_HAND);
@@ -386,7 +389,7 @@ public final class E2eTelephoneServeur {
         return s;
     }
 
-    private static PhoneService.Outcome geste(ServerPlayer p, PhoneActionPacket.Action action, String premier) {
+    static PhoneService.Outcome geste(ServerPlayer p, PhoneActionPacket.Action action, String premier) {
         Optional<PhoneSession> s = session(p);
         if (s.isEmpty()) {
             return null;

@@ -48,9 +48,11 @@ import org.lwjgl.glfw.GLFW;
  *
  * <p><b>Ordre.</b> Au premier passage, juste avant l'étape du trésor (E3) : elle note le tarif du lendemain avant que le
  * trésor n'avance l'horloge de l'économie de deux minuits, qui le font entrer en vigueur au démarrage de la relance. À la
- * relance, après l'électricité (E6) et avant les quêtes, qui restent les dernières. Elle ne crée aucune pièce : ses joueurs
- * simulés ({@code Fondatrice}, {@code Usager}, {@code Voisin}) entrent sans somme de départ ; elle ne prend pas
- * {@code Abonne}, dont l'étape de l'électricité attend la première entrée (leçon du 2026-11-15).
+ * relance, après l'électricité (E6) et avant les quêtes, qui restent les dernières. Ses joueurs simulés
+ * ({@code Fondatrice}, {@code Usager}, {@code Voisin}) entrent sans somme de départ ; elle ne prend pas {@code Abonne},
+ * dont l'étape de l'électricité attend la première entrée (leçon du 2026-11-15). Les seules pièces créées sont les 100
+ * cuivres que {@code Photographe} reçoit pour ses achats à l'App Store ({@link E2eEcosysteme}, lot T5), au premier
+ * passage seulement.
  *
  * <p><b>Aire</b> à part, close, couverte, éclairée, loin du départ : la boîte A (Mairie, l'allée de Dev) et la boîte B
  * (Lagon), chaque antenne sur la première colonne de son chunk, Lagon à 48 blocs (un autre chunk). Dev (ingénieur, survie,
@@ -64,10 +66,10 @@ final class E2eTelephone {
     private static final String CAPTURES = "captures-t2";
     private static final double DELAI = 25;
     private static final int Y_AIRE = 150;
-    private static final String MAIRIE = "Mairie";
+    static final String MAIRIE = "Mairie";
     private static final String LAGON = "Lagon";
     private static final String FONDATRICE = "Fondatrice";
-    private static final String USAGER = "Usager";
+    static final String USAGER = "Usager";
     private static final String VOISIN = "Voisin";
     private static final long TARIF = 7;
     private static final String OUTIL = "oneforallsurvival:maintenance_tool";
@@ -83,7 +85,7 @@ final class E2eTelephone {
     private static boolean actionFaite;
     private static long debut;
 
-    private static Minecraft mc;
+    static Minecraft mc;
     private static BlockPos depart;
     private static BlockPos o;
     private static boolean airePrete;
@@ -115,7 +117,7 @@ final class E2eTelephone {
     private static int largeurAvant;
     private static int hauteurAvant;
     private static int echelleAvant;
-    private static final Map<String, String> VU = new LinkedHashMap<>();
+    static final Map<String, String> VU = new LinkedHashMap<>();
 
     private E2eTelephone() {}
 
@@ -145,11 +147,11 @@ final class E2eTelephone {
     // Disposition : boîte A, intérieur (0, 0, 0) à (14, 3, 8) ; boîte B, intérieur (48, 0, 0) à (54, 3, 8)
     // ================================================================================================
 
-    private static BlockPos p(int dx, int dy, int dz) {
+    static BlockPos p(int dx, int dy, int dz) {
         return o.offset(dx, dy, dz);
     }
 
-    private static BlockPos mairie() {
+    static BlockPos mairie() {
         return p(2, 0, 4);
     }
 
@@ -174,7 +176,7 @@ final class E2eTelephone {
         return p(50, 0, 3);
     }
 
-    private static BlockPos alleeA() {
+    static BlockPos alleeA() {
         return p(5, 0, 4);
     }
 
@@ -245,15 +247,15 @@ final class E2eTelephone {
         return false;
     }
 
-    private static double ecoule() {
+    static double ecoule() {
         return (System.nanoTime() - debut) / 1e9;
     }
 
-    private static void pas(String legende, Runnable action, BooleanSupplier pret, Supplier<String> echec, Supplier<String> succes) {
+    static void pas(String legende, Runnable action, BooleanSupplier pret, Supplier<String> echec, Supplier<String> succes) {
         PAS.add(new Pas(legende, action, pret, echec, succes, DELAI));
     }
 
-    private static void pasD(double delai, String legende, Runnable action, BooleanSupplier pret, Supplier<String> echec,
+    static void pasD(double delai, String legende, Runnable action, BooleanSupplier pret, Supplier<String> echec,
             Supplier<String> succes) {
         PAS.add(new Pas(legende, action, pret, echec, succes, delai));
     }
@@ -266,7 +268,7 @@ final class E2eTelephone {
         return mc.player.getGameProfile().getName();
     }
 
-    private static String xyz(BlockPos p) {
+    static String xyz(BlockPos p) {
         return p.getX() + " " + p.getY() + " " + p.getZ();
     }
 
@@ -278,11 +280,11 @@ final class E2eTelephone {
         return mc.player.hasPermissions(2);
     }
 
-    private static String rcon(String commandeConsole) {
+    static String rcon(String commandeConsole) {
         return E2eReseau.rcon(commandeConsole);
     }
 
-    private static Map<String, String> lire(String texte) {
+    static Map<String, String> lire(String texte) {
         Map<String, String> out = new LinkedHashMap<>();
         Matcher m = CLE_VALEUR.matcher(texte);
         while (m.find()) {
@@ -295,7 +297,7 @@ final class E2eTelephone {
         return s != null && s.length() >= 2 && (s.startsWith("[") || s.startsWith("{")) ? s.substring(1, s.length() - 1) : s;
     }
 
-    private static List<String> liste(String s) {
+    static List<String> liste(String s) {
         List<String> out = new ArrayList<>();
         for (String x : sansCrochets(s == null ? "" : s).split(";")) {
             if (!x.isBlank()) {
@@ -305,7 +307,7 @@ final class E2eTelephone {
         return out;
     }
 
-    private static long num(Map<String, String> m, String cle) {
+    static long num(Map<String, String> m, String cle) {
         String v = m.get(cle);
         if (v == null) {
             throw new IllegalStateException("cle " + cle + " absente de " + m);
@@ -313,7 +315,7 @@ final class E2eTelephone {
         return Long.parseLong(v);
     }
 
-    private static String sans(String reponseRcon) {
+    static String sans(String reponseRcon) {
         return reponseRcon.replace(" FIN_E2E", "").trim();
     }
 
@@ -325,7 +327,7 @@ final class E2eTelephone {
         return lire(rcon("e2etel antenne " + xyz(pos)));
     }
 
-    private static Map<String, String> etatDe(String qui) {
+    static Map<String, String> etatDe(String qui) {
         return lire(rcon("e2etel etat " + qui));
     }
 
@@ -343,7 +345,7 @@ final class E2eTelephone {
         return Minecraft.getInstance().gameDirectory.toPath().resolve(FICHIER);
     }
 
-    private static Map<String, String> lireFichier() {
+    static Map<String, String> lireFichier() {
         Map<String, String> lu = new LinkedHashMap<>();
         try {
             for (String l : Files.readAllLines(fichier(), StandardCharsets.UTF_8)) {
@@ -363,12 +365,12 @@ final class E2eTelephone {
         return new BlockPos(Integer.parseInt(t[0]), Integer.parseInt(t[1]), Integer.parseInt(t[2]));
     }
 
-    private static boolean pres(BlockPos bloc) {
+    static boolean pres(BlockPos bloc) {
         return Math.abs(mc.player.getX() - (bloc.getX() + 0.5)) < 1.0 && Math.abs(mc.player.getZ() - (bloc.getZ() + 0.5)) < 1.0
                 && Math.abs(mc.player.getY() - bloc.getY()) < 2.5;
     }
 
-    private static void placerJoueur(BlockPos bloc, float yaw, float pitch) {
+    static void placerJoueur(BlockPos bloc, float yaw, float pitch) {
         rcon("tp " + nom() + " " + (bloc.getX() + 0.5) + " " + bloc.getY() + " " + (bloc.getZ() + 0.5) + " " + yaw + " " + pitch);
     }
 
@@ -476,7 +478,7 @@ final class E2eTelephone {
                 mc.player.getOffhandItem(), res);
     }
 
-    private static void fermer() {
+    static void fermer() {
         if (mc.screen instanceof OperatorPanelScreen s) {
             s.onClose();
         }
@@ -512,7 +514,7 @@ final class E2eTelephone {
         return n;
     }
 
-    private static String capturer(String nom) {
+    static String capturer(String nom) {
         Path dossier = mc.gameDirectory.toPath().resolve(CAPTURES);
         Path fichier = dossier.resolve(nom + ".png");
         try (NativeImage image = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
@@ -696,7 +698,7 @@ final class E2eTelephone {
                 });
     }
 
-    private static final String DEV = "Dev";
+    static final String DEV = "Dev";
 
     private static void rentrer(String quand) {
         pas(quand + "Dev quitte l'aire : objets de l'étape retirés case par case, règles du monde, rôle et maire rendus ; il "
@@ -735,7 +737,7 @@ final class E2eTelephone {
     // ================================================================================================
 
     /** Vérifie des paires {@code clé, valeur attendue} dans une réponse de console ; sinon, la réponse (sans texte) dit pourquoi. */
-    private static void attendu(String reponseRcon, String... paires) {
+    static void attendu(String reponseRcon, String... paires) {
         Map<String, String> r = lire(reponseRcon);
         for (int i = 0; i < paires.length; i += 2) {
             if (!paires[i + 1].equals(r.get(paires[i]))) {
@@ -839,7 +841,7 @@ final class E2eTelephone {
     // Photos et FaceTime (lot T4, tâche 10) : Photographe (Mairie) et Fondatrice (Lagon), Voisin en tiers, Dev en vrai client
     // ================================================================================================
 
-    private static final String PHOTOGRAPHE = "Photographe";
+    static final String PHOTOGRAPHE = "Photographe";
 
     /** Empreinte courte d'une image (jamais l'image elle-même dans un journal ni un fichier d'état). */
     private static String empreinte(byte[] octets) {
@@ -850,7 +852,7 @@ final class E2eTelephone {
         }
     }
 
-    private static Map<String, String> sonde(String commande) {
+    static Map<String, String> sonde(String commande) {
         reponse = rcon(commande);
         return lire(reponse);
     }
@@ -1868,6 +1870,7 @@ final class E2eTelephone {
 
         messages();
         photosEtFaceTime();
+        E2eEcosysteme.premiere();
 
         // --- Le joueur sans droit.
         pas("Voisin (sans droit) tente d'ouvrir puis de casser l'antenne de Mairie : refusé", () ->
@@ -1910,7 +1913,7 @@ final class E2eTelephone {
             lignes.add("usagerSim=" + u.get("sim"));
             lignes.add("msgFil=" + VU.get("msgFil"));
             VU.forEach((cle, valeur) -> {
-                if (cle.startsWith("t4")) {
+                if (cle.startsWith("t4") || cle.startsWith("t5")) {
                     lignes.add(cle + "=" + valeur);
                 }
             });
@@ -2003,6 +2006,7 @@ final class E2eTelephone {
                     return "relu : " + sans(reponse) + " (avant l'arret : " + avant + ")";
                 });
         photosRelance();
+        E2eEcosysteme.relance();
         pas("Relance : un maire simulé tente « /operator remove Lagon » sans motif lisible : refusé", () ->
                 reponse = rcon("e2etel maire motifvide " + LAGON), () -> ecoule() >= 0.3, () -> "", () -> {
                     Map<String, String> r = lire(reponse);
