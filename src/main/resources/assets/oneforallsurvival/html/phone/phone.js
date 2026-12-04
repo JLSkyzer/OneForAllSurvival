@@ -3132,16 +3132,22 @@
     return out;
   }
 
-  /** Ce que le magasin montre : le catalogue, et les applis installées retirées de la vente (on peut les ôter). */
+  /**
+   * Ce que le magasin montre : le catalogue, et les applis installées qu'il ne liste pas (on peut les ôter). Sans
+   * catalogue frais (pas de réseau, silence du serveur, pas encore reçu), ce qui est installé vient de la vue, et rien
+   * n'est dit retiré de la vente.
+   */
   function storeItems() {
-    var items = sts.apps.slice();
-    if (sts.loaded && !sts.off && !sts.error) {
-      mi.installed.forEach(function (id) {
-        if (!items.some(function (a) { return a.app === id; })) {
-          items.push({ app: id, price: 0, priceText: '', installed: true, owned: true, retired: true });
-        }
-      });
-    }
+    var fresh = sts.loaded && !sts.off && !sts.error;
+    var items = sts.apps.map(function (a) {
+      return fresh ? a : { app: a.app, price: a.price, priceText: a.priceText, installed: mi.installed.indexOf(a.app) >= 0,
+        owned: a.owned || a.installed, retired: false };
+    });
+    mi.installed.forEach(function (id) {
+      if (!items.some(function (a) { return a.app === id; })) {
+        items.push({ app: id, price: 0, priceText: '', installed: true, owned: true, retired: fresh });
+      }
+    });
     return items;
   }
 
@@ -3173,7 +3179,7 @@
   }
 
   function storeRow(item) {
-    var row = el('div', 'store-row');
+    var row = el('div', item.installed ? 'store-row' : 'store-row away'); // sans réseau, seule une appli absente grise
     var ico = el('div', 'store-ico');
     ico.appendChild($('app-' + MI_APPS[item.app]).querySelector('.app-icon').cloneNode(true));
     row.appendChild(ico);

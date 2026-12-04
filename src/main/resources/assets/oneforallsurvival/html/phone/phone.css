@@ -3044,7 +3044,7 @@ body {
 .mi-app.is-wait .mi-note { display: none; }
 
 .store-list:not(:empty) { border-radius: 14px; background: #fff; overflow: hidden; }
-.mi-app.is-off .store-list { opacity: 0.5; filter: grayscale(1); }
+.mi-app.is-off .store-row.away { opacity: 0.5; filter: grayscale(1); }
 .store-row {
   position: relative;
   display: flex;

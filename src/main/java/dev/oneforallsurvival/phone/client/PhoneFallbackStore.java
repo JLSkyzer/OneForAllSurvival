@@ -94,17 +94,21 @@ public final class PhoneFallbackStore extends PhoneFallbackApp {
         });
     }
 
-    /** Ce que le magasin montre : le catalogue, puis les applis installées retirées de la vente (on peut les ôter). */
+    /**
+     * Ce que le magasin montre : le catalogue, puis les applis installées qu'il ne liste pas (on peut les ôter). Sans
+     * catalogue frais (pas de réseau, silence du serveur, pas encore reçu), ce qui est installé vient de l'état du
+     * téléphone, et rien n'est dit retiré de la vente.
+     */
     List<Item> items() {
+        boolean fresh = loaded && !off && error == null;
         List<Item> out = new ArrayList<>();
         for (PhoneStoreStatePacket.App a : catalogue) {
-            out.add(new Item(a.app(), a.price(), a.installed(), a.owned(), false));
+            boolean installed = fresh ? a.installed() : host.installed().contains(a.app().id());
+            out.add(new Item(a.app(), a.price(), installed, a.owned() || a.installed(), false));
         }
-        if (loaded && !off && error == null) {
-            for (StoreApp app : StoreApp.values()) {
-                if (host.installed().contains(app.id()) && out.stream().noneMatch(i -> i.app() == app)) {
-                    out.add(new Item(app, 0L, true, true, true));
-                }
+        for (StoreApp app : StoreApp.values()) {
+            if (host.installed().contains(app.id()) && out.stream().noneMatch(i -> i.app() == app)) {
+                out.add(new Item(app, 0L, true, true, fresh));
             }
         }
         return out;

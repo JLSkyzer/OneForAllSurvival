@@ -247,6 +247,51 @@ class PhoneFallbackStoreTest {
         assertFalse(button(store, "store-get-notes").active(), "la dernière liste reste, grisée");
     }
 
+    @Test
+    void ouvertSansReseauLesApplisInstalleesSeDesinstallent() {
+        Ecran ecran = new Ecran();
+        ecran.installed.add("carte");
+        ecran.installed.add("notes");
+        List<PhoneStoreActionPacket> sent = new ArrayList<>();
+        PhoneFallbackStore store = new PhoneFallbackStore(ecran, sent::add, p -> p + " c");
+        store.enter();
+        store.accept(PhoneStoreStatePacket.catalogue(Issue.NO_NETWORK, List.of()).body());
+        assertTrue(words(store).contains("issue.no_network"));
+        assertTrue(words(store).contains("store.installed"), words(store).toString());
+        assertFalse(words(store).contains("store.retired"), "hors réseau, on ne sait pas si elle est retirée");
+        assertNotNull(button(store, "store-open-notes"));
+        press(store, "store-del-notes");
+        press(store, "ask-1");
+        assertEquals(Action.UNINSTALL, sent.get(sent.size() - 1).action());
+        store.accept(outcome(Action.UNINSTALL, Issue.OK, "notes"));
+        ecran.installed.remove("notes");
+        store.tick();
+        store.accept(PhoneStoreStatePacket.catalogue(Issue.NO_NETWORK, List.of()).body());
+        assertNull(button(store, "store-del-notes"));
+        assertNotNull(button(store, "store-del-map"));
+    }
+
+    @Test
+    void reseauPerduLaLigneDesinstalleeNeRestePasInstallee() {
+        Ecran ecran = new Ecran();
+        ecran.installed.add("notes");
+        List<PhoneStoreActionPacket> sent = new ArrayList<>();
+        PhoneFallbackStore store = new PhoneFallbackStore(ecran, sent::add, p -> p + " c");
+        store.enter();
+        store.accept(catalogue(Issue.OK, true, 50));
+        store.accept(PhoneStoreStatePacket.catalogue(Issue.NO_NETWORK, List.of()).body());
+        press(store, "store-del-notes");
+        press(store, "ask-1");
+        store.accept(outcome(Action.UNINSTALL, Issue.OK, "notes"));
+        ecran.installed.clear(); // le serveur redit ce qui est installé
+        store.tick();
+        store.accept(PhoneStoreStatePacket.catalogue(Issue.NO_NETWORK, List.of()).body());
+        assertNull(button(store, "store-del-notes"), "la ligne reste installée");
+        assertNull(button(store, "store-open-notes"));
+        assertTrue(words(store).contains("store.owned"), words(store).toString());
+        assertFalse(button(store, "store-get-notes").active(), "réinstaller demande le réseau");
+    }
+
     // --- Notes -------------------------------------------------------------------------------------------------
 
     private static PhoneFallbackNotes notes(Ecran ecran, List<PhoneStoreActionPacket> sent, UUID id) {
