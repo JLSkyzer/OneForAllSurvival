@@ -108,6 +108,17 @@ class TelephoneBilanTest {
     }
 
     @Test
+    void lesDrapeauxDuMagasinSeRelisentParLaConsole() {
+        for (String phase : java.util.List.of("zero", "achat", "boutique", "annonce", "contact")) {
+            for (boolean vu : new boolean[] {false, true}) {
+                String drapeau = TelephoneBilan.drapeauDuo("a", "store", phase, vu);
+                assertTrue(drapeau.matches("[A-Za-z0-9_]+"), drapeau);
+            }
+            assertTrue(TelephoneBilan.attendues("duo-store", true, true).contains("duo-store-" + phase), phase);
+        }
+    }
+
+    @Test
     void uneReponseEntreAuJournalSansAucunUuid() {
         assertEquals("REMETTRE mise=true id=*** cartes=[***:Robin;***:Maelle;] id=1fb3d19ebf08",
                 TelephoneBilan.auJournal("REMETTRE mise=true id=0f8b1c2d-1111-4222-8333-944455556666 "

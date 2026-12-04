@@ -147,7 +147,8 @@ final class TelephoneBilan {
             case "duo-ombre" -> duoDuLot("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal", "duo-ombre-zero",
                     "duo-ombre-choix", "duo-ombre-message", "duo-ombre-reponse", "duo-ombre-pastille", "duo-ombre-lu",
                     "duo-ombre-horloge");
-            case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces");
+            case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces", "duo-store-zero", "duo-store-achat",
+                    "duo-store-boutique", "duo-store-annonce", "duo-store-contact");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
             case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");

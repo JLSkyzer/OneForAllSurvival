@@ -5041,10 +5041,11 @@ public final class TelephoneShots {
             "contactSave", "contactRemove", "phoneApp", "textFocus", "faceId", "shareScan", "shareSend", "msgList", "msgOpen",
             "msgSend", "msgResend", "msgDelete", "msgTyping", "photoList", "photoWant", "photoDelete", "cameraOpen",
             "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull", "shadowHome", "shadowPseudo",
-            "shadowJoin", "shadowLeave", "shadowOpen", "shadowSend");
+            "shadowJoin", "shadowLeave", "shadowOpen", "shadowSend", "storeCatalogue", "storeBuy", "storeRemove",
+            "adsList", "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
             "op", "value", "n", "number", "name", "to", "field", "text", "ids", "feed", "before", "photo", "official",
-            "post", "posts", "pseudo", "channel");
+            "post", "posts", "pseudo", "channel", "app", "price", "mine", "title", "ad", "note", "part", "parts");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut
@@ -5507,7 +5508,8 @@ public final class TelephoneShots {
 
     /**
      * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : la plomberie, puis les gestes dans la page de
-     * l'appli ({@link #composerEcho}, {@link #composerOmbre} ; le magasin à la tâche 12). Le socle commun, l'attente de l'autre, le protocole relu au serveur, les
+     * l'appli ({@link #composerEcho}, {@link #composerOmbre}, {@link #composerStore}). Le socle commun, l'attente de
+     * l'autre, le protocole relu au serveur, les
      * relevés du mode par la console ({@link E2eEcosystemeServeur}), puis la fin, chacun attendant celle de l'autre.
      */
     private static void composerDuoDuLot(Minecraft mc) {
@@ -5547,6 +5549,7 @@ public final class TelephoneShots {
                 releveDuo("duo-store-releve", "e2etel duo applis " + moi, Map.of("installees", "[]", "achetees", "[]",
                         "catalogue", "[notes:50]", "achats", "0", "puits", "0"));
                 releveDuo("duo-store-pieces", "e2etel duo pieces " + moi, Map.of("pieces", DUO_A ? "100" : "0"));
+                composerStore(mc, moi);
             }
         }
         pas("duo-releves", () -> poser(ROLE + "_releves"), () -> true, 5,
@@ -5555,6 +5558,236 @@ public final class TelephoneShots {
         bilanDuPont();
         pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- L'App Store et ses applis à deux vrais clients (lot T5, tâche 12) -------------------------------------------------
+
+    private static final String STORE_NOTE_1 = "Cacher la lampe sous la barque.";
+    private static final String STORE_NOTE_2 = "Revenir demain soir.";
+    private static final String STORE_TITRE = "Cordes à vendre";
+    private static final String STORE_PRIX = "3 cuivres";
+    private static final String STORE_TEXTE = "Cordes <b>solides</b> au quai.";
+    private static final String STORE_MESSAGE = "Je prends les cordes.";
+    private static int achatsAvant;
+
+    /**
+     * La preuve de l'App Store et de ses applis, par de vrais clics et de vraies touches : a touche « Obtenir » (Notes,
+     * 50 cuivres) deux fois de suite : un seul achat parti, une ligne au registre, Notes à l'accueil. b, sans pièces :
+     * « Pas assez de pièces », rien retiré ; la console passe le prix à 75 entre l'affichage et l'achat : « Le prix a
+     * changé » ; en mode avion : téléchargement refusé. a écrit une note, la relit après reconnexion. L'équipe publie
+     * Annonces et la Carte : b les obtient, a obtient Annonces et publie avec son numéro ; b « Contacter » ouvre Messages
+     * vers a, qui reçoit sa réponse ; b voit à la Carte l'antenne qu'il a captée, son état inconnu sans réseau. Aucun
+     * texte de note, d'annonce ou de message n'est écrit au journal.
+     */
+    private static void composerStore(Minecraft mc, String moi) {
+        acteurSansAttente("zero");
+        temoin("zero");
+        if (DUO_A) {
+            composerStoreA(mc, moi);
+        } else {
+            composerStoreB(mc, moi);
+        }
+    }
+
+    private static void composerStoreA(Minecraft mc, String moi) {
+        // 1. Deux touchers d'« Obtenir » à la suite : un seul achat.
+        ouvrirEtDeverrouiller(mc, "store-a", "app-store", "s01-a-accueil");
+        clic(mc, "store-a-ouvrir", "app-store", () -> stable(mc, "store-get-notes") && attendu(1.0), 15, "s02-a-magasin");
+        pas("store-a-avant", () -> achatsAvant = SORTES_DU_PONT.getOrDefault("storeBuy", 0), () -> true, 2, null);
+        clic(mc, "store-a-obtenir", "store-get-notes", () -> attendu(0.15), 5, null);
+        pas("store-a-obtenir-encore", () -> cliquer(mc, "store-get-notes"), () -> attendu(0.35), 5, "s03-a-barre");
+        voirOmbre(mc, "store-a-installee", installee("notes"), x -> x.get("o").getAsBoolean(), "s04-a-installee");
+        pas("store-a-un-seul", () -> {
+            int partis = SORTES_DU_PONT.getOrDefault("storeBuy", 0) - achatsAvant;
+            journal("deux touchers d'« Obtenir » : " + partis + " achat(s) parti(s) de la page");
+            if (partis != 1) {
+                echec("store-a-un-seul", partis + " achats partis pour deux touchers");
+            }
+        }, () -> true, 2, null);
+        releveDuo("store-a-releve-1", "e2etel duo applis " + moi,
+                Map.of("installees", "[notes]", "achetees", "[notes]", "achats", "1", "paye", "50", "puits", "50"));
+        releveDuo("store-a-pieces-1", "e2etel duo pieces " + moi, Map.of("pieces", "50"));
+        acteur("achat");
+
+        // 2. Notes à l'accueil ; une note de deux lignes (Entrée), enregistrée, relue après reconnexion.
+        clic(mc, "store-a-fermer", "store-close", () -> stable(mc, "app-notes") && attendu(1.0), 10,
+                "s05-a-notes-a-l-accueil");
+        clic(mc, "store-a-notes", "app-notes", () -> stable(mc, "nt-add") && attendu(1.0), 10, null);
+        clic(mc, "store-a-nouvelle", "nt-add", () -> stable(mc, "nt-input") && attendu(0.6), 10, null);
+        saisirOmbre(mc, "store-a-ligne-1", "nt-input", STORE_NOTE_1, null);
+        entreeOmbre(mc, "store-a-entree");
+        pas("store-a-ligne-2", () -> {
+            ecrire(mc, STORE_NOTE_2);
+            releveDemande = false;
+        }, () -> pageDit(mc, NOTE_SAISIE, x -> noteEntiere(x)) != null && attendu(0.8), 10, "s06-a-note-ecrite");
+        clic(mc, "store-a-enregistrer", "nt-save", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-enregistree", "{n:document.querySelectorAll('#nt-list .nt-row').length,e:document"
+                + ".getElementById('mi-notes').classList.contains('is-edit')}",
+                x -> x.get("n").getAsInt() == 1 && !x.get("e").getAsBoolean(), "s07-a-notes");
+        echap(mc, "store-a-echap");
+        pas("store-a-depart", () -> {
+            horsLigneVoulu = true;
+            mc.tell(() -> {
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                }
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.setScreen(new TitleScreen());
+            });
+        }, () -> mc.level == null && attendu(3.0), 20, null);
+        pas("store-a-reconnexion", () -> mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc,
+                ServerAddress.parseString(SERVEUR), new ServerData("Lost Island (essai du téléphone)", SERVEUR, false), false)),
+                () -> mc.player != null && mc.level != null && mc.screen == null && mc.levelRenderer.hasRenderedAllChunks()
+                        && attendu(4.0), 90, null);
+        pas("store-a-revenu", () -> horsLigneVoulu = false, () -> true, 1, null);
+        ouvrirEtDeverrouiller(mc, "store-a-retour", "app-notes", null);
+        clic(mc, "store-a-notes-retour", "app-notes", () -> stable(mc, "nt-row-1") && attendu(1.0), 15, null);
+        clic(mc, "store-a-relire", "nt-row-1", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-relue", NOTE_SAISIE, x -> noteEntiere(x), "s08-a-note-relue");
+        clic(mc, "store-a-retour-liste", "nt-back", () -> stable(mc, "nt-close") && attendu(1.0), 10, null);
+        clic(mc, "store-a-notes-fermer", "nt-close", () -> stable(mc, "app-store") && attendu(1.0), 10, null);
+
+        // 3. L'équipe a publié Annonces : a l'obtient, l'ouvre depuis le magasin et publie avec son numéro.
+        temoin("boutique");
+        pasDEchange("boutique");
+        clic(mc, "store-a-ouvrir-2", "app-store", () -> stable(mc, "store-get-annonces") && attendu(1.0), 15, null);
+        clic(mc, "store-a-annonces", "store-get-annonces", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-annonces-installee", installee("annonces"), x -> x.get("o").getAsBoolean(), null);
+        releveDuo("store-a-releve-2", "e2etel duo applis " + moi,
+                Map.of("installees", "[annonces;notes]", "achats", "2", "paye", "60"));
+        releveDuo("store-a-pieces-2", "e2etel duo pieces " + moi, Map.of("pieces", "40"));
+        clic(mc, "store-a-ouvrir-annonces", "store-open-annonces", () -> stable(mc, "ad-add") && attendu(1.2), 15, null);
+        clic(mc, "store-a-nouvelle-annonce", "ad-add", () -> stable(mc, "ad-title") && attendu(0.8), 10, null);
+        saisirOmbre(mc, "store-a-titre", "ad-title", STORE_TITRE, null);
+        saisirOmbre(mc, "store-a-prix", "ad-price", STORE_PRIX, null);
+        saisirOmbre(mc, "store-a-texte", "ad-text", STORE_TEXTE, null);
+        clic(mc, "store-a-numero", "ad-number", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-numero-joint",
+                "{o:document.getElementById('ad-number').classList.contains('on')}", x -> x.get("o").getAsBoolean(),
+                "s14-a-formulaire");
+        clic(mc, "store-a-publier", "ad-post", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-publiee", ANNONCE, x -> annonce(x, false), "s15-a-annonce-publiee");
+        acteur("annonce");
+
+        // 4. La réponse de b arrive dans les Messages de a.
+        temoin("contact");
+        pasDEchange("contact");
+        clic(mc, "store-a-annonces-fermer", "ad-close", () -> stable(mc, "app-messages") && attendu(1.0), 10, null);
+        voirOmbre(mc, "store-a-pastille", "{p:" + texteDe("msg-badge") + "}",
+                x -> "1".equals(x.get("p").getAsString()), "s19-a-message-recu");
+        clic(mc, "store-a-messages", "app-messages", () -> stable(mc, "msg-chat-0") && attendu(1.0), 10, null);
+        clic(mc, "store-a-fil", "msg-chat-0", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-a-lu", "{t:((document.querySelector('.bubble.in')||{}).textContent||'')}",
+                x -> x.get("t").getAsString().contains(STORE_MESSAGE), "s20-a-fil");
+    }
+
+    private static void composerStoreB(Minecraft mc, String moi) {
+        temoin("achat");
+        pasDEchange("achat");
+        // 1. Sans pièces : refus, rien retiré.
+        ouvrirEtDeverrouiller(mc, "store-b", "app-store", null);
+        clic(mc, "store-b-ouvrir", "app-store", () -> stable(mc, "store-get-notes") && attendu(1.0), 15, null);
+        clic(mc, "store-b-obtenir", "store-get-notes", () -> attendu(0.3), 10, null);
+        refusAchat(mc, "store-b-pauvre", "Pas assez de pièces.", "s09-b-pas-assez");
+        releveDuo("store-b-releve-1", "e2etel duo applis " + moi,
+                Map.of("installees", "[]", "achetees", "[]", "achats", "0"));
+
+        // 2. Le prix change entre l'affichage et l'achat.
+        releveDuo("store-b-prix", "e2etel duo store notes 75", Map.of("issue", "PRICE_CHANGED"));
+        releveDuo("store-b-catalogue", "e2etel duo applis " + moi, Map.of("catalogue", "[notes:75]"));
+        clic(mc, "store-b-obtenir-2", "store-get-notes", () -> attendu(0.3), 10, null);
+        refusAchat(mc, "store-b-perime", "Le prix a changé.", "s10-b-prix-change");
+        voirOmbre(mc, "store-b-nouveau-prix", "{t:((document.querySelector('.store-price')||{}).textContent||'')}",
+                x -> "7 argent 5 cuivres".equals(x.get("t").getAsString()), "s11-b-nouveau-prix");
+
+        // 3. Mode avion : le téléchargement est refusé.
+        pas("store-b-avion", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " true")),
+                () -> attendu(0.5), 5, null);
+        voirOmbre(mc, "store-b-sans-reseau", "{h:document.getElementById('mi-store').classList.contains('is-off')}",
+                x -> x.get("h").getAsBoolean(), null);
+        clic(mc, "store-b-obtenir-avion", "store-get-notes", () -> attendu(0.3), 10, null);
+        refusAchat(mc, "store-b-avion-refus", "Pas de réseau.", "s12-b-avion");
+        releveDuo("store-b-releve-2", "e2etel duo applis " + moi,
+                Map.of("installees", "[]", "achetees", "[]", "achats", "0"));
+        pas("store-b-avion-fin", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " false")),
+                () -> attendu(0.5), 5, null);
+        voirOmbre(mc, "store-b-reseau", "{h:document.getElementById('mi-store').classList.contains('is-off')}",
+                x -> !x.get("h").getAsBoolean(), null);
+        clic(mc, "store-b-fermer", "store-close", () -> stable(mc, "app-store") && attendu(1.0), 10, null);
+
+        // 4. L'équipe publie Annonces et la Carte et paie b : il les obtient.
+        releveDuo("store-b-publier-annonces", "e2etel duo store annonces 10", Map.of("issue", "PUBLISHED"));
+        releveDuo("store-b-publier-carte", "e2etel duo store carte 10", Map.of("issue", "PUBLISHED"));
+        releveDuo("store-b-donner", "e2etel duo pieces " + moi + " 500", Map.of("pieces", "500"));
+        acteurSansAttente("boutique");
+        clic(mc, "store-b-ouvrir-2", "app-store", () -> stable(mc, "store-get-carte") && attendu(1.0), 15, null);
+        clic(mc, "store-b-annonces", "store-get-annonces", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-b-annonces-installee", installee("annonces"), x -> x.get("o").getAsBoolean(), null);
+        clic(mc, "store-b-carte", "store-get-carte", () -> attendu(0.3), 10, null);
+        voirOmbre(mc, "store-b-carte-installee", installee("carte"), x -> x.get("o").getAsBoolean(),
+                "s13-b-magasin-installees");
+        releveDuo("store-b-releve-3", "e2etel duo applis " + moi,
+                Map.of("installees", "[annonces;carte]", "achats", "2", "paye", "20"));
+        releveDuo("store-b-pieces", "e2etel duo pieces " + moi, Map.of("pieces", "480"));
+        clic(mc, "store-b-fermer-2", "store-close", () -> stable(mc, "app-ads") && attendu(1.0), 10, null);
+
+        // 5. L'annonce de a : son texte comme du texte ; « Contacter » ouvre Messages vers lui, b répond.
+        attendreDrapeau("store-attente-annonce", drapeauPhase(autreRole(), "annonce", false), 150);
+        pasDEchange("annonce");
+        clic(mc, "store-b-ouvrir-annonces", "app-ads", () -> stable(mc, "ad-contact-1") && attendu(1.0), 15, null);
+        voirOmbre(mc, "store-b-annonce", ANNONCE, x -> annonce(x, true), "s16-b-annonce");
+        clic(mc, "store-b-contacter", "ad-contact-1", () -> stable(mc, "mt-input") && attendu(1.0), 15,
+                "s17-b-fil-vers-a");
+        entreeMessage(mc, "store-b-reponse", STORE_MESSAGE, 1, "s18-b-reponse-partie");
+        acteurSansAttente("contact");
+
+        // 6. La Carte : l'antenne du banc, captée par ce téléphone ; sans réseau, son état est inconnu.
+        clic(mc, "store-b-fil-retour", "mt-back", () -> stable(mc, "msg-close") && attendu(1.0), 10, null);
+        clic(mc, "store-b-messages-fermer", "msg-close", () -> stable(mc, "app-map") && attendu(1.0), 10, null);
+        clic(mc, "store-b-ouvrir-carte", "app-map", () -> stable(mc, "mp-refresh") && attendu(0.8), 15, null);
+        voirOmbre(mc, "store-b-carte-vue", CARTE, x -> x.get("n").getAsInt() == 1 && x.get("o").getAsString()
+                .equals(MAIRIE) && x.get("w").getAsString().startsWith("En service"), "s21-b-carte");
+        pas("store-b-carte-avion", () -> journal("mode avion : " + E2eReseau.rcon("e2etel duo avion " + moi + " true")),
+                () -> attendu(0.5), 5, null);
+        voirOmbre(mc, "store-b-carte-sans-reseau", CARTE, x -> x.get("n").getAsInt() == 1 && x.get("w").getAsString()
+                .startsWith("État inconnu"), "s22-b-carte-sans-reseau");
+        pas("store-b-carte-avion-fin", () -> journal("mode avion : "
+                + E2eReseau.rcon("e2etel duo avion " + moi + " false")), () -> attendu(0.5), 5, null);
+        clic(mc, "store-b-carte-fermer", "mp-close", () -> stable(mc, "app-store") && attendu(1.0), 10, null);
+    }
+
+    private static final String NOTE_SAISIE = "{t:document.getElementById('nt-input').value}";
+
+    private static boolean noteEntiere(JsonObject x) {
+        return x.get("t").getAsString().equals(STORE_NOTE_1 + "\n" + STORE_NOTE_2);
+    }
+
+    /** La première annonce montrée : t son titre, p son prix, c son texte, g aucune balise née du texte, k « Contacter ». */
+    private static final String ANNONCE = "{n:document.querySelectorAll('#ad-list .ad-card').length,t:((document"
+            + ".querySelector('.ad-name')||{}).textContent||''),p:((document.querySelector('.ad-cost')||{}).textContent"
+            + "||''),c:((document.querySelector('.ad-body')||{}).textContent||''),g:!document.querySelector('#ad-list b'),"
+            + "k:!!document.getElementById('ad-contact-1')}";
+
+    private static boolean annonce(JsonObject x, boolean contact) {
+        return x.get("n").getAsInt() == 1 && STORE_TITRE.equals(x.get("t").getAsString())
+                && STORE_PRIX.equals(x.get("p").getAsString()) && STORE_TEXTE.equals(x.get("c").getAsString())
+                && x.get("g").getAsBoolean() && x.get("k").getAsBoolean() == contact;
+    }
+
+    /** La légende de la Carte : n antennes, o l'opérateur de la première, w son état et où elle est. */
+    private static final String CARTE = "{n:document.querySelectorAll('#mp-legend .mp-row').length,o:((document"
+            + ".querySelector('.mp-operator')||{}).textContent||''),w:((document.querySelector('.mp-where')||{})"
+            + ".textContent||'')}";
+
+    private static String installee(String appli) {
+        return "{o:!!document.getElementById('store-open-" + appli + "')}";
+    }
+
+    /** L'alerte d'un achat refusé, sa phrase exacte, l'image, puis « OK ». */
+    private static void refusAchat(Minecraft mc, String nom, String phrase, String image) {
+        voirOmbre(mc, nom, "{t:" + texteDe("alert-msg") + ",o:document.getElementById('phone').classList.contains("
+                + "'alert-open')}", x -> x.get("o").getAsBoolean() && phrase.equals(x.get("t").getAsString()), image);
+        clic(mc, nom + "-ok", "alert-0", () -> attendu(0.6), 10, null);
     }
 
     // --- Ombre à deux vrais clients (lot T5, tâche 11) --------------------------------------------------------------------
