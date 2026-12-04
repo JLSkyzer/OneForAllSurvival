@@ -142,3 +142,5 @@ python wiki/tools/shoot_wiki.py --essai-interactif
 - Une légende d'animation qui décrit un autre geste que celui filmé : regarde la séquence, pas le script.
 - Un tuto prêt pour le soir même, écrit d'après le code seul : essaie les gestes en jeu.
 - (28/11) Des captures reprises sans `--args=--username=Robin` : le joueur y était « Dev », toutes relancées.
+- (04/12) Une légende « la photo est dans le fil » écrite d'après le code : juste après la publication, la page ne montre la
+  vignette qu'après « Actualiser ». Fais prendre l'écran qui suit le geste et attends l'image dans la scène.

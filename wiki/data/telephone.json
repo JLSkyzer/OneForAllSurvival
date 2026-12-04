@@ -59,7 +59,11 @@
       {"k": "Par appel", "v": "+9 FE/t", "item": "oneforallsurvival:phone"},
       {"k": "Par appel en FaceTime", "v": "24 FE/t, à la place des 9", "item": "oneforallsurvival:phone"},
       {"k": "Réserve", "v": "40 000 FE"},
-      {"k": "Réception", "v": "4 000 FE/t"}]},
+      {"k": "Réception", "v": "4 000 FE/t"},
+      {"k": "Message (SMS)", "v": "100 FE d'un coup (400 avec photo)"},
+      {"k": "Publication Écho", "v": "100 FE d'un coup (400 avec photo)"},
+      {"k": "Message Ombre, annonce", "v": "100 FE d'un coup"},
+      {"k": "Téléchargement App Store", "v": "1 000 FE d'un coup"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Le clic ouvre le panneau", "text": "Tiens le connecteur en main principale : il se pose, même debout. Si le panneau s'ouvre quand même (jeu d'avant la mise à jour du 28/11), accroupis-toi (Maj) avant le clic droit."},
       {"msg": "Sans courant", "text": "Courant insuffisant (cartes en plus, alternateur trop lent), source hors du chunk, fil absent, ou connecteur mal réglé : « Récéption » côté source, « Envoie » côté antenne (clé)."},
@@ -276,7 +280,8 @@
     "Une demande tombe après 60 s (jugées à la réponse aussi), au départ de l'un des deux, ou si l'envoyeur n'a plus sa carte (sans mot). Une seule en attente par sens entre deux joueurs ; le destinataire ne reçoit pas de nouvelle offre du même envoyeur avant la fin des 60 s de la précédente, quoi qu'elle soit devenue. 1 024 demandes au plus sur le serveur.",
     "Les liens du chat passent par `/phoneshare accept|decline <n°>`, ouverte à tous mais qui ne sert qu'au destinataire (« Cette demande n'est plus valable. » pour les autres).",
     "Sans MCEF (écran de repli) : pas de bouton d'envoi, on reçoit quand même. Serveur et client au même jar (mise à jour du 28/11).",
-    "Essai réel le 28/11 (`TelephoneShots`, mode `faceid`) avec un second joueur simulé : son, chat et clic du destinataire non vus en vrai client ; serveur dédié pas essayé. Pas d'image du message reçu."
+    "Essai réel le 28/11 (`TelephoneShots`, mode `faceid`) avec un second joueur simulé : son, chat et clic du destinataire non vus en vrai client ; serveur dédié pas essayé. Pas d'image du message reçu.",
+    "Correctif du lot T5 : depuis le lot T4, la feuille « Partager mon numéro » n'était plus dessinée dans la page. Réparé ; aucun geste ne change."
    ]},
 
   {"id": "messages", "title": "Envoyer un message", "group": "Les appels",
@@ -327,7 +332,7 @@
     "Conversations gardées par le serveur, par carte SIM (clé `oneforallsurvival_phone_messages`) : retirer la carte, ou changer de téléphone, les emporte avec elle. Une carte désactivée n'en reçoit plus ; au plafond de 2 048 cartes, celles des cartes mortes sont oubliées d'abord.",
     "Un message reçu qui trouve les 50 conversations pleines fait tomber la plus ancienne (une lue de préférence) ; un message envoyé vers une 51e est refusé (« Messagerie pleine »).",
     "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE ; `antennaPhotoMessageFe`, 400 FE, pour un message avec photo) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
-    "Protocole réseau « 15 » (messagerie au 14, photos et FaceTime au 15) : un client ou un serveur d'un autre protocole est refusé à la connexion ; client et serveur se mettent à jour ensemble.",
+    "Protocole réseau « 16 » (messagerie au 14, photos et FaceTime au 15, Écho, Ombre et App Store au 16) : un client ou un serveur d'un autre protocole est refusé à la connexion ; client et serveur se mettent à jour ensemble.",
     "Sans MCEF, l'écran de repli a les mêmes fonctions : liste, fil qui défile à la molette, saisie, envoi par Entrée, Renvoyer, Supprimer (deux touchers) et Nouveau (un numéro, ou un contact du carnet dans la liste dessous ; pas joué en vrai client).",
     "Essayé en vrai client avec un correspondant simulé (mode `messages` de `TelephoneShots`, page et repli). Pas vus en jeu : le son et la barre d'action « Message de » (relus au serveur seulement), le bandeau « Message de » de la page quand un autre écran du téléphone est ouvert, et l'essai à deux vrais joueurs."
    ]},
@@ -360,7 +365,7 @@
       {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Attends un peu", "text": "Déjà 6 photos dans la dernière minute : patiente, rien n'est parti."},
-      {"msg": "Mémoire pleine", "text": "60 photos gardées, serveur plein ou galerie pleine (200). Supprime des photos dans « Photos » : la galerie a de la place tout de suite, ton quota au minuit suivant (si aucun message ne les garde).", "link": "#telephone/galerie"},
+      {"msg": "Mémoire pleine", "text": "60 photos gardées, serveur plein ou galerie pleine (200). Supprimer dans « Photos » libère la galerie tout de suite, ton quota au minuit suivant (si ni message ni publication Écho ne garde la photo).", "link": "#telephone/galerie"},
       {"msg": "Photo refusée · Photo ratée", "text": "Le serveur a refusé l'image, ou la capture a échoué : reprends-la."},
       {"msg": "Le viseur est resté ouvert trop longtemps", "text": "Au bout de 5 minutes sans sortir du viseur, le téléphone se ferme : rouvre-le."},
       {"msg": "L'icône ne répond pas", "text": "Le téléphone est verrouillé, à plat, ou un autre écran est ouvert. Appareil photo : depuis l'accueil seulement."}]}
@@ -370,7 +375,7 @@
     "Commandes (niveau 2, jamais un faux joueur) : `/phone photos journal [n]` (10 lignes par défaut, 100 au plus : date, nature, identifiant, auteur, octets), `/phone photos de <joueur>` (50 plus récentes), `/phone photos voir <id>` (la fiche, et l'image s'ouvre chez toi avec un bouton « Fermer »), `/phone photos retirer <id>`.",
     "Journal : 2 000 entrées (envoi, retrait par l'équipe, balayage) avec auteur, téléphone, taille, instant ; plus une ligne par envoi au journal du serveur (identifiant, auteur, taille), jamais l'image.",
     "Retirer une photo : elle disparaît partout (galerie, fils, cache des clients connectés), l'auteur reçoit « Une de tes photos a été retirée par l'équipe. » sans ton nom et retrouve sa place au quota.",
-    "Une photo vit tant qu'une galerie ou un message la cite ; un balayage (au démarrage, puis chaque minuit de l'horloge de l'économie) supprime les autres, sauf celles de moins de 5 minutes. Un téléphone volé garde ses photos, qui restent dans le quota de leur auteur.",
+    "Une photo vit tant qu'une galerie, un message ou une publication Écho la cite ; un balayage (au démarrage, puis chaque minuit de l'horloge de l'économie) supprime les autres, sauf celles de moins de 5 minutes. Un téléphone volé garde ses photos, qui restent dans le quota de leur auteur.",
     "Le serveur juge tout : taille, JPEG, dimensions, quota, frein, téléphone en main, déverrouillé, chargé. Une photo que le joueur ne peut pas voir répond comme une photo inconnue. Aucune image n'est écrite sur le disque du client.",
     "Non prouvé en jeu : la capture avec Embeddium, Oculus et shaders (la capture lit l'image du monde avant la main, elle n'a été vue que sans ces mods) ; la souris pendant le viseur sous un bureau à distance ; la plus petite fenêtre du repli. Le visionneur de l'équipe (« voir ») est vu en jeu mais n'a pas d'image ici (c'est un outil d'équipe)."
    ]},
@@ -384,15 +389,14 @@
       {"type": "text", "text": "L'icône **Photos** montre une grille, la plus récente en premier ; « Selfie » marque les selfies. La galerie suit le téléphone, pas la carte SIM. Touche une photo pour la voir en grand, avec l'heure."},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-photos-grille.webp", "alt": "Appli Photos : une grille de trois photos, dont un selfie marqué « Selfie », « 3 photos » dessous", "caption": "La grille"},
-        {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand sur fond noir (le mur de blocs entre l'émeraude et le diamant), bouton Partager en bas, corbeille en haut à droite", "points": [{"at": "pv-delete"}], "caption": "En grand : Partager, corbeille"}]}]},
+        {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand sur fond noir, boutons Partager et Publier sur Écho en bas, corbeille en haut à droite", "points": [{"at": "pv-delete"}], "caption": "En grand : Partager, Publier sur Écho, corbeille"}]}]},
     {"type": "step", "title": "Supprimer", "actor": "toi", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-supprimer.webp", "alt": "Supprimer la photo ? Elle sera retirée de ce téléphone. Annuler ou Supprimer", "caption": "Demande de confirmation"}]},
-        {"type": "text", "text": "La corbeille, puis « Supprimer » : la photo quitte **ce téléphone**. Si un message la cite, elle reste visible dans la conversation ; le serveur ne l'efface qu'une fois qu'aucune galerie ni aucun fil ne la garde."}]}]},
+        {"type": "text", "text": "La corbeille, puis « Supprimer » : la photo quitte **ce téléphone**. Un message ou une publication Écho qui la porte la montre encore ; le serveur l'efface quand plus rien ne la garde."}]}]},
     {"type": "step", "title": "Partager dans Messages", "actor": "toi", "blocks": [
-      {"type": "text", "text": "Photo en grand, bouton bleu **Partager** : Messages s'ouvre sur « Envoyer la photo à… ». Touche une conversation, ou le crayon pour un numéro ou un contact. « Annuler » : rien ne part."},
+      {"type": "text", "text": "Photo en grand (image plus haut), bouton bleu **Partager** : Messages s'ouvre sur « Envoyer la photo à… ». Touche une conversation, ou le crayon pour un numéro ou un contact. « Annuler » : rien ne part."},
       {"type": "phones", "list": [
-        {"img": "shots/telephone/tel-photos-partager.webp", "alt": "Photo en grand avec le bouton Partager", "points": [{"at": "pv-share"}], "caption": "« Partager » (image d'essai)"},
         {"img": "shots/telephone/tel-photos-choisir.webp", "alt": "Envoyer la photo à… : la liste des conversations, Maëlle", "caption": "Choisir la conversation"},
         {"img": "shots/telephone/tel-photos-envoyee.webp", "alt": "Le fil avec Maëlle : la photo partie, en bleu à droite", "caption": "Envoyée (image d'essai)"}]},
       {"type": "text", "text": "La photo part seule, sans texte : pour la commenter, écris un message ensuite. Elle compte dans les 20 messages par minute et coûte 400 FE à chaque antenne du trajet (100 pour un texte)."}]},
@@ -402,10 +406,12 @@
         {"img": "shots/telephone/tel-photos-recue.webp", "alt": "Une photo reçue dans la bulle grise, la légende « Le phare, ce matin » et le bouton Enregistrer", "points": [{"at": "mt-save-2"}], "caption": "Reçue : « Enregistrer » (image d'essai)"},
         {"img": "shots/telephone/tel-photos-enregistree.webp", "alt": "Bandeau Photo enregistrée, puis la mention Enregistrée sous la photo", "caption": "Enregistrée"}]},
       {"type": "text", "text": "Enregistrer ne compte pas dans **son** quota de 60 : c'est toujours celui de l'auteur. Galerie pleine (200) : « Galerie pleine »."}]},
+    {"type": "step", "title": "Publier sur Écho", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Photo en grand, **Publier sur Écho** : la rédaction s'ouvre avec la photo. Supprimée ensuite de ta galerie, elle reste visible sur la publication.", "link": "#telephone/echo"}]},
     {"type": "step", "title": "Photo retirée par l'équipe", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-retiree.webp", "alt": "Dans le fil, la photo reçue est remplacée par un cadre gris « Photo retirée », la légende reste", "caption": "« Photo retirée »"}]},
-        {"type": "text", "text": "L'équipe peut retirer une photo. Chez les deux joueurs la bulle devient « Photo retirée », la photo quitte les galeries et « Enregistrer » disparaît. L'auteur est prévenu, sans nom."}]}]},
+        {"type": "text", "text": "L'équipe peut retirer une photo : chez les deux joueurs la bulle devient « Photo retirée », elle quitte les galeries, « Enregistrer » disparaît ; sur Écho, la publication reste sans elle. L'auteur est prévenu, sans nom."}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Galerie", "v": "200 photos", "item": "oneforallsurvival:phone"},
       {"k": "Message avec photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"},
@@ -414,14 +420,14 @@
       {"msg": "Cette photo n'est plus disponible", "text": "La photo n'est plus dans la galerie de ce téléphone, ou l'équipe l'a retirée : rien n'est parti."},
       {"msg": "Non distribué", "text": "Sans réseau (mode avion, carte, antenne), le message reste chez toi avec sa photo ; « Renvoyer » le livre une fois le réseau revenu, sans doublon.", "link": "#telephone/messages"},
       {"msg": "Galerie pleine", "text": "« Enregistrer » refusé : supprime une photo de ta galerie (200 au plus)."},
-      {"msg": "Photo introuvable", "text": "La photo n'existe plus ou tu n'y as pas droit : seule une photo de ta galerie ou de tes fils s'ouvre."}]}
+      {"msg": "Photo introuvable", "text": "Elle n'existe plus ou tu n'y as pas droit : s'ouvrent les photos de ta galerie, de tes fils et des publications Écho (avec du réseau)."}]}
    ],
    "staff": [
-    "Partage : la photo doit être dans la galerie du téléphone porté ; une photo envoyée est déjà au serveur, elle ne compte dans le quota de personne d'autre. Elle vit tant qu'un fil ou une galerie la cite. Le serveur accepte une légende (280 caractères), mais ni la page ni le repli n'en proposent : une photo partagée part sans texte.",
+    "Partage : la photo doit être dans la galerie du téléphone porté ; une photo envoyée est déjà au serveur, elle ne compte dans le quota de personne d'autre. Elle vit tant qu'un fil, une galerie ou une publication Écho la cite. Le serveur accepte une légende (280 caractères), mais ni la page ni le repli n'en proposent : une photo partagée part sans texte.",
     "Réglages : `antennaPhotoMessageFe` (400 FE, quatre fois un message), `messagesPerMinute`, `galleryMax`. Retrait, quota et commandes : voir « Prendre une photo ».",
-    "Lecture sous contrôle de droit : une photo ne se lit que si elle est dans la galerie de ce téléphone ou citée par un fil de la carte ; tout refus répond « introuvable », le même pour une photo inconnue (rien ne dit si un identifiant existe).",
-    "Écho (lot T5) pourra réutiliser l'identifiant de photo ; il n'existe pas encore. Les images des messages sont des dégradés d'essai, envoyés par un correspondant simulé : le bout en bout à deux vrais joueurs n'a pas été essayé.",
-    "Repli sans MCEF : « Appareil photo », « Photos » (une photo à la fois : Précédente, Suivante, Supprimer puis Confirmer, Retour, flèches du clavier), « Partager », « [Photo] » dans un fil. Vu en vrai client, pas aux plus petites fenêtres."
+    "Lecture sous contrôle de droit : une photo ne se lit que si elle est dans la galerie de ce téléphone, citée par un fil de la carte, ou portée par une publication Écho visible (lecteur avec du réseau) ; l'équipe voit toute photo gardée ; tout refus répond « introuvable », le même pour une photo inconnue (rien ne dit si un identifiant existe).",
+    "Écho réutilise l'identifiant de la photo : une photo citée par une publication est gardée par le serveur. Les images des messages sont des dégradés d'essai, envoyés par un correspondant simulé : le bout en bout à deux vrais joueurs n'a pas été essayé.",
+    "Repli sans MCEF : « Appareil photo », « Photos » (une photo à la fois : Précédente, Suivante, Supprimer puis Confirmer, Retour, flèches du clavier), « Partager », « Sur Écho », « [Photo] » dans un fil. Vu en vrai client, jusqu'à 320 × 240."
    ]},
 
   {"id": "facetime", "title": "FaceTime", "group": "Les appels",
@@ -459,7 +465,7 @@
     "Performance, mesurée le 02/12 sur le banc de développement (page MCEF, pack et Quick-Skin, sans Embeddium ni Oculus) : durée moyenne d'une image du jeu 1,0 ms sans caméra, 1,2 ms avec les deux caméras (+0,2 ms) sur deux passes, 1,4 ms sur la troisième (plus bruitée) ; tas du jeu stable sur trois passes.",
     "Prouvé : GameTests à deux joueurs simulés, essai réel d'un client (correspondant simulé qui tourne la tête et « parle » par un micro simulé), bout en bout sur serveur dédié. Non prouvé : deux vrais joueurs, la vraie voix, la skin d'un vrai joueur (le personnage des images est la skin par défaut du correspondant simulé), Embeddium, Oculus, shaders. Aucune image n'est fabriquée pour cela.",
     "Sans MCEF, l'écran de repli fait la même chose : le numéro tapé, puis « FaceTime » à côté d'« Appeler » ; le bouton « Caméra » et le cadre sont sous le nom (pas capturé pour ce chapitre).",
-    "Pas de FaceTime pour le 17 et le 15 ; si la sonnerie n'est pas décrochée, la caméra de l'appelant ne reste pas allumée. Protocole 15 : client et serveur se mettent à jour ensemble."
+    "Pas de FaceTime pour le 17 et le 15 ; si la sonnerie n'est pas décrochée, la caméra de l'appelant ne reste pas allumée. Protocole 16 : client et serveur se mettent à jour ensemble."
    ]},
 
   {"id": "telephone", "title": "Le téléphone", "group": "Le téléphone",
@@ -476,7 +482,7 @@
         {"img": "shots/telephone/tel-bonjour.webp", "alt": "Écran Bonjour", "points": [{"at": "wz-start"}]},
         {"img": "shots/telephone/tel-fond.webp", "alt": "Choix du fond d'écran : aube, lagon, jungle, nuit"},
         {"img": "shots/telephone/tel-code-choisir.webp", "alt": "Choisissez un code : clavier à chiffres"},
-        {"img": "shots/telephone/tel-accueil.webp", "alt": "L'accueil : horloge, batterie, Téléphone, Réglages"}]}]},
+        {"img": "shots/telephone/tel-accueil.webp", "alt": "L'accueil d'un téléphone neuf : horloge, batterie, Téléphone, Messages, Réglages, Photos, Appareil photo, Écho, Ombre, App Store"}]}]},
     {"type": "step", "title": "Le code", "blocks": [
       {"type": "text", "text": "À chaque ouverture, l'écran verrouillé demande le code. Cinq faux codes de suite : téléphone bloqué 60 secondes, avec un décompte."},
       {"type": "text", "text": "Le code se tape aussi au clavier : chiffres du haut (avec ou sans Maj) ou pavé numérique ; Retour arrière efface. Pour ne plus le taper : Face ID.", "link": "#telephone/faceid"},
@@ -484,7 +490,8 @@
         {"img": "shots/telephone/tel-verrouille.webp", "alt": "Écran verrouillé : Saisissez le code", "caption": "Verrouillé : tape tes 4 chiffres"},
         {"img": "shots/telephone/tel-essais.webp", "alt": "Écran verrouillé : Essais restants 1", "caption": "Faux code : il compte les essais restants"},
         {"img": "shots/telephone/tel-bloque.webp", "alt": "Téléphone bloqué, réessayez dans 59 s", "caption": "Bloqué 60 s, puis le double à chaque série ratée (120, 240… jusqu'à 1 h) ; un bon code ramène à 60 s"}]},
-      {"type": "text", "text": "Seul le propriétaire change le code ou efface le téléphone, en donnant le code actuel. Effacé, il redemande un code : qui le choisit devient le nouveau propriétaire."}]},
+      {"type": "text", "text": "Seul le propriétaire change le code ou efface le téléphone, en donnant le code actuel. Effacé, il redemande un code : qui le choisit devient le nouveau propriétaire."},
+      {"type": "text", "text": "L'effacer vide aussi la galerie, les notes, les antennes de l'appli Carte, le pseudo et les canaux d'Ombre. La carte SIM et les applis achetées **restent**."}]},
     {"type": "step", "title": "Les Réglages", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-reglages.webp", "alt": "Réglages : Carte SIM, Mode avion, Opérateur, Abonnement, Code, Face ID, Batterie, Fond d'écran",
@@ -495,7 +502,8 @@
           {"item": "oneforallsurvival:phone", "label": "Mode avion", "text": "Plus de réseau : aucune barre, aucune demande de carte, appli « Antenne » grisée. « Mode avion » s'affiche en haut."},
           {"item": "oneforallsurvival:phone", "label": "Code, fond, batterie", "text": "Changer le code (propriétaire), verrouiller tout de suite, choisir aube, lagon, jungle ou nuit, lire la batterie et le propriétaire, effacer."},
           {"item": "oneforallsurvival:phone", "label": "Face ID", "text": "Le propriétaire ouvre son téléphone sans code, tête nue. Voir « Face ID »."}]}]},
-      {"type": "text", "text": "L'accueil montre « Téléphone », « Messages », « Réglages », « Photos », « Appareil photo » et, chez un fondateur, « Antenne ». L'abonnement s'affichera au lot T6."}]},
+      {"type": "text", "text": "L'accueil montre « Téléphone », « Messages », « Réglages », « Photos », « Appareil photo », « Écho », « Ombre », « App Store », les applis installées et « Antenne » chez un fondateur. Abonnement : lot T6."},
+      {"type": "phones", "list": [{"img": "shots/telephone/tel-accueil-applis.webp", "alt": "L'accueil d'un fondateur : Téléphone, Messages, Réglages, Antenne, Photos, Appareil photo, Écho, Ombre, App Store, Annonces, Notes", "caption": "Avec Antenne (fondateur) et deux applis achetées"}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Code", "v": "4 chiffres", "item": "oneforallsurvival:phone"},
       {"k": "Essais avant blocage", "v": "5"}, {"k": "Blocage", "v": "60 s à 1 h"},
@@ -515,7 +523,8 @@
     "Réglables dans `oneforallsurvival-phone.toml` (serveur) : batterie, dépense, prise, nombre d'essais, durée du blocage (`lockoutSeconds`, `lockoutMaxSeconds`), relevé du signal (`signalRefreshTicks`, 20 tics écran ouvert).",
     "Seul le propriétaire, téléphone déverrouillé, change de carte ou en demande une ; un autre joueur qui connaît le code voit la ligne sans pouvoir la toucher.",
     "Écran verrouillé : opérateur et barres visibles, jamais le numéro ni le titulaire, ni la mention « Mode avion ». La ligne Abonnement affiche « Prélèvement à venir » jusqu'au lot T6.",
-    "Mode avion et fond d'écran sont gardés par le serveur avec le téléphone."
+    "Mode avion et fond d'écran sont gardés par le serveur avec le téléphone.",
+    "Depuis le lot T5 : l'effacement par le propriétaire et `/phone reset` vident tous deux galerie, Ombre, notes et appli Carte ; seul `/phone reset` efface en plus les applis installées et les achats."
    ]},
 
   {"id": "faceid", "title": "Face ID", "group": "Le téléphone",
@@ -653,7 +662,9 @@
       {"k": "Demandes en attente", "v": "32 par opérateur"}, {"k": "Cartes actives ou suspendues", "v": "256 par opérateur"},
       {"k": "Mise à jour", "v": "toutes les 20 tics"}, {"k": "Appel relayé", "v": "+9 FE/t par antenne"},
       {"k": "Message", "v": "100 FE par antenne (400 avec une photo)"},
-      {"k": "Appel en FaceTime", "v": "24 FE/t par antenne, au lieu de 9"}]},
+      {"k": "Appel en FaceTime", "v": "24 FE/t par antenne, au lieu de 9"},
+      {"k": "Publication Écho, message Ombre, annonce", "v": "100 FE (Écho avec photo : 400)"},
+      {"k": "Appli téléchargée", "v": "1 000 FE"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Pas de réseau.", "text": "L'icône « Antenne » est grisée : pas de carte active de ton opérateur dans ce téléphone, aucune barre, ou mode avion."},
       {"msg": "Injoignable · Antenne de Mairie hors tension", "text": "L'antenne de l'appelé est en panne ou sans courant.", "link": "#telephone/antenne"}]}
@@ -668,15 +679,288 @@
     "Sans MCEF, « Antenne » ouvre le panneau depuis le téléphone.",
     "Outil : il faut le rôle d'ingénieur et l'outil ; un autre joueur qui le tient n'a rien, un faux joueur (déployeur) jamais. Perdu ou volé : sans effet sans le rôle, mais rien ne le rend à l'ingénieur, qui en refait un. Le maire et l'équipe n'en ont pas besoin.",
     "Relais : une antenne qui relaie les deux bouts ne compte qu'une fois. Les urgences passent par n'importe quelle antenne en service, de tout opérateur."
+   ]},
+
+  {"id": "echo", "title": "Écho", "group": "Écho et Ombre",
+   "lead": "Le fil public de l'île : publie un texte ou une photo, sous ton nom de joueur. Il faut du réseau.",
+   "cover": "shots/telephone/tel-echo-texte.webp", "covers": ["echo"],
+   "chips": [{"k": "Signé", "v": "Ton nom de joueur"}, {"k": "Il faut", "v": "Téléphone déverrouillé, du réseau"}, {"k": "Longueur", "v": "280 caractères"}],
+   "blocks": [
+    {"type": "step", "title": "Lire le fil", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Sur l'accueil, touche **Écho**. L'onglet « Pour toi » montre tout, la plus récente en haut. Lire ne coûte rien à l'antenne, mais il faut du réseau."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-echo-texte.webp", "alt": "Écho, onglet Pour toi : une publication de Robin lue par un autre joueur", "caption": "La publication, vue par un autre joueur"},
+        {"img": "shots/telephone/tel-echo-vignette.webp", "alt": "Le fil avec une publication qui porte la vignette d'une photo", "caption": "Avec une photo : sa vignette"},
+        {"img": "shots/telephone/tel-echo-image.webp", "alt": "La photo d'une publication ouverte en grand sur fond noir", "caption": "Touche-la : l'image entière"}]},
+      {"type": "text", "text": "« Publications précédentes », en bas, remonte le fil par 20. Une publication reste 30 jours ; le serveur en garde 2 000, les plus anciennes tombent."}]},
+    {"type": "step", "title": "Publier", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Dans Écho, le crayon en haut ouvre la rédaction (« Quoi de neuf ? »). Écris, puis « Publier ». « Ajouter une photo » en prend une dans la galerie de ce téléphone."},
+      {"type": "text", "text": "Depuis « Photos », photo en grand : **Publier sur Écho** ouvre la rédaction avec la photo. Une photo peut partir sans texte."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand : boutons Partager et Publier sur Écho en bas, corbeille en haut à droite", "caption": "Depuis « Photos »"},
+        {"img": "shots/telephone/tel-echo-redaction.webp", "alt": "La rédaction : le texte, la photo jointe, Changer de photo, Retirer la photo, Publier comme Mairie éteint", "caption": "Texte et photo, puis « Publier » (interrupteur Mairie : maire ou équipe)"},
+        {"img": "shots/telephone/tel-echo-publie.webp", "alt": "Le fil : la nouvelle publication, bandeau Publié en haut, à la place de la photo la mention Toucher pour voir la photo", "caption": "« Publié » : pas encore de vignette"},
+        {"img": "shots/telephone/tel-echo-publie-vignette.webp", "alt": "Le même fil après Actualiser : la vignette de la photo est là", "caption": "Après « Actualiser » : la vignette"}]},
+      {"type": "text", "text": "Juste après la publication, ta photo dit « Toucher pour voir la photo » : touche-la pour l'image entière, ou le bouton « Actualiser » en haut pour sa vignette."},
+      {"type": "text", "text": "Refusée (réseau perdu, limite atteinte) : l'alerte « Publication refusée » dit pourquoi et ton brouillon reste là."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-echo-pas-de-reseau.webp", "alt": "Écho en mode avion : bandeau Pas de réseau, le fil déjà chargé est grisé", "caption": "Sans réseau : fil grisé"},
+        {"img": "shots/telephone/tel-echo-refusee.webp", "alt": "Alerte Publication refusée, Pas de réseau", "caption": "Envoi refusé, brouillon gardé"}]}]},
+    {"type": "step", "title": "Mentions et « j'aime »", "blocks": [
+      {"type": "text", "text": "Écris **@** suivi du pseudo exact d'un joueur pour le mentionner (5 au plus). En ligne : une pastille sur l'icône Écho et sur l'onglet « Mentions », sans son ni message."},
+      {"type": "text", "text": "Hors ligne, il est prévenu une fois à sa connexion. Ouvrir « Mentions » marque tout comme vu."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-echo-pastille.webp", "alt": "Écho : pastille rouge 1 sur l'onglet Mentions", "caption": "Une mention t'attend"},
+        {"img": "shots/telephone/tel-echo-mentions.webp", "alt": "Onglet Mentions : la publication qui te nomme", "caption": "L'onglet « Mentions »"},
+        {"img": "shots/telephone/tel-echo-jaime.webp", "alt": "Une publication avec son cœur touché et le compte de j'aime", "caption": "Le cœur : « j'aime »"},
+        {"img": "shots/telephone/tel-echo-moi.webp", "alt": "Onglet Moi : tes publications, avec le compte de j'aime et le lien Supprimer", "caption": "« Moi » : les tiennes"}]},
+      {"type": "text", "text": "Un « j'aime » par joueur, retirable en retouchant le cœur. On voit le nombre, jamais les noms."},
+      {"type": "text", "text": "**Supprimer la tienne** : « Supprimer » sous la publication, puis confirme « Supprimer la publication ? » : « Elle disparaîtra pour tout le monde. » Il faut du réseau."}]},
+    {"type": "step", "title": "Le compte « Mairie »", "actor": "autre", "actorLabel": "Le maire ou l'équipe", "blocks": [
+      {"type": "text", "text": "Eux seuls voient l'interrupteur **Publier comme Mairie**. La publication sort sous « Mairie », avec la marque de compte vérifié. 3 par jour pour toute la ville ; en supprimer une ne rend pas la place."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-echo-comme-mairie.webp", "alt": "La rédaction du maire : l'interrupteur Publier comme Mairie allumé", "caption": "L'interrupteur"},
+        {"img": "shots/telephone/tel-echo-mairie.webp", "alt": "Le fil : une publication signée Mairie avec la marque de compte vérifié", "caption": "Chez les autres"}]}]},
+    {"type": "step", "title": "Quand l'équipe intervient", "blocks": [
+      {"type": "row", "blocks": [
+        {"type": "phones", "list": [{"img": "shots/telephone/tel-echo-disparue.webp", "alt": "Le fil d'un autre joueur sans la publication retirée", "caption": "Elle quitte le fil de tous"}]},
+        {"type": "text", "text": "Un compte suspendu ne peut plus publier ni aimer ; il lit et supprime encore ses publications, et les anciennes restent. Connecté, il est prévenu avec la durée."}]},
+      {"type": "shot", "img": "shots/telephone/echo-avis-retrait.webp", "alt": "Le chat : Écho, une de tes publications a été retirée par l'équipe", "note": "L'auteur est prévenu, sans nom (à sa connexion s'il est absent)."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Une publication", "v": "280 caractères, une photo au plus"}, {"k": "Publier", "v": "10 par heure"},
+      {"k": "J'aime", "v": "120 par heure"}, {"k": "Mentions", "v": "5 par publication"},
+      {"k": "Gardées", "v": "30 jours, 2 000 au plus"}, {"k": "Compte Mairie", "v": "3 par jour"},
+      {"k": "Antenne, par publication", "v": "100 FE (400 avec photo)", "item": "oneforallsurvival:antenna"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Pas de réseau.", "text": "Pas d'antenne à portée, mode avion ou carte inactive : ni lire, ni publier, ni aimer.", "link": "#telephone/antenne"},
+      {"msg": "Écris un texte ou ajoute une photo.", "text": "La publication est vide."},
+      {"msg": "Le texte est trop long.", "text": "280 caractères au plus."},
+      {"msg": "Trop de gestes à la suite : attends un peu.", "text": "Limite de publications ou de « j'aime » atteinte pour l'heure."},
+      {"msg": "Ton compte Écho est suspendu.", "text": "L'équipe t'a suspendu : tu peux encore lire."},
+      {"msg": "Cette photo n’est plus dans la galerie.", "text": "La photo choisie a quitté la galerie de ce téléphone : prends-en une autre."},
+      {"msg": "La Mairie a déjà publié tous ses messages du jour.", "text": "Les 3 du jour sont partis : attends demain."},
+      {"msg": "Cette publication n’existe plus.", "text": "Supprimée ou retirée entre-temps : actualise le fil."},
+      {"msg": "Pas de réponse : réessaie.", "text": "Le serveur n'a pas répondu en 4 secondes, par exemple après des gestes trop rapprochés."}]}
+   ],
+   "staff": [
+    "Commandes (niveau 2, jamais un faux joueur) : `/phone echo journal [n]` (10 lignes, 100 au plus), `/phone echo de <joueur>` (ses 20 plus récentes, leur état, sa suspension), `/phone echo retirer <id>`, `/phone echo suspendre <joueur> <heures 1 à 8784|toujours>`, `/phone echo lever <joueur>`.",
+    "L'équipe peut retirer une publication et suspendre un compte. Le journal (2 000 lignes) garde les publications au nom de la Mairie, les suppressions, les retraits, les suspensions et les levées ; une publication ordinaire n'y a pas de ligne.",
+    "La page du téléphone ne reçoit aucun identifiant de publication ni d'auteur ; le texte n'est pas recopié au journal du serveur (identifiant abrégé et tailles).",
+    "Le serveur juge tout : réseau, longueur, freins, photo dans la galerie du téléphone, droit de publier pour la Mairie (maire ou niveau 2).",
+    "Réglages : section `social` de `oneforallsurvival-phone.toml` (`echoMaxText`, `echoPostsPerHour`, `echoOfficialPerDay`, `echoMentionsMax`, `echoThumbWidth` et les autres). Une publication officielle automatique est prête pour un lot futur, rien ne l'appelle encore.",
+    "Photo d'une publication : vignette de 480 px de large (48 Kio au plus), image entière au toucher. Photo retirée par l'équipe : la publication reste, sans elle. Voir « Prendre une photo » pour le retrait.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-echo`). Pas joués en jeu : supprimer sa publication, les pages précédentes, la suspension d'un compte, l'avis de mention à la connexion.",
+    "Page MCEF : la vignette de sa propre publication n'arrive qu'après « Actualiser » (le serveur la fait après avoir répondu, vu avec deux vrais clients) ; au repli elle arrive seule.",
+    "Sans MCEF (écran de repli) : onglets, « j'aime », « Supprimer », « Écrire », choix de photo, « Publier comme Mairie » oui ou non, vignette puis photo entière ; après une publication, la vignette arrive seule au bout d'un instant.",
+    "Protocole réseau 16 : client et serveur se mettent à jour ensemble."
+   ]},
+
+  {"id": "ombre", "title": "Ombre", "group": "Écho et Ombre",
+   "lead": "Un chat caché : un pseudo, des canaux au nom secret, des messages qui s'effacent au bout de 24 heures.",
+   "cover": "shots/telephone/tel-ombre-reponse.webp", "covers": ["ombre"],
+   "chips": [{"k": "Signé", "v": "Un pseudo"}, {"k": "Il faut", "v": "Du réseau pour rejoindre, lire, écrire"}, {"k": "Messages", "v": "24 heures"}],
+   "blocks": [
+    {"type": "step", "title": "Choisir son pseudo", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Icône **Ombre** de l'accueil. 3 à 16 caractères : lettres sans accent, chiffres, point, tiret, souligné. Le pseudo est lié au téléphone et **ne change plus**."},
+      {"type": "text", "text": "Refusé s'il est déjà pris, ou si c'est le nom entier d'un joueur déjà venu sur le serveur. Majuscules ignorées ; le jeu répond pareil dans les deux cas."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-ombre-pseudo.webp", "alt": "Choisis ton pseudo : le champ et le bouton Valider", "caption": "« Choisis ton pseudo »"},
+        {"img": "shots/telephone/tel-ombre-pris.webp", "alt": "Le pseudo Corbeau refusé : Ce pseudo n'est pas disponible", "caption": "Déjà pris"},
+        {"img": "shots/telephone/tel-ombre-nom-de-joueur.webp", "alt": "Le pseudo Robin, nom d'un joueur, refusé avec le même message", "caption": "Le nom d'un joueur : refusé"}]}]},
+    {"type": "step", "title": "Rejoindre un canal", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Tape le nom (4 à 32 caractères) puis **Rejoindre** : le canal est créé s'il n'existe pas. Majuscules ignorées, accents comptés. Aucune liste, aucun nombre de membres."},
+      {"type": "text", "text": "**Qui connaît le nom d'un canal peut le rejoindre** : à toi de choisir à qui le dire."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-ombre-accueil.webp", "alt": "Ombre : Tu es Corbeau, le champ Nom d'un canal, le bouton Rejoindre", "caption": "Nom du canal, « Rejoindre »"},
+        {"img": "shots/telephone/tel-ombre-canal-neuf.webp", "alt": "Un canal neuf : Aucun message depuis 24 heures", "caption": "Un canal vide"}]}]},
+    {"type": "step", "title": "Écrire et lire", "blocks": [
+      {"type": "text", "text": "Écris en bas, envoie. Les tiens sont à droite, les autres à gauche sous leur pseudo. « Messages précédents » remonte le canal."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-ombre-ecrit.webp", "alt": "Un message de Corbeau parti, à droite", "points": [{"at": "om-send"}], "caption": "Chez celui qui écrit"},
+        {"img": "shots/telephone/tel-ombre-lu.webp", "alt": "Chez l'autre : le message de Corbeau, à gauche", "caption": "Chez l'autre"},
+        {"img": "shots/telephone/tel-ombre-reponse.webp", "alt": "La réponse de Hibou, J'y serai, sous le message de Corbeau", "caption": "La réponse"}]},
+      {"type": "text", "text": "Un nouveau message pose une pastille sur l'icône Ombre et un point sur le canal : ni son, ni bandeau."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/ombre-pastille.webp", "alt": "Le haut de l'accueil du téléphone : un point violet sur l'icône Ombre", "caption": "La pastille de l'accueil"},
+        {"img": "shots/telephone/tel-ombre-non-lu.webp", "alt": "La liste des canaux : un point sur le canal qui a du neuf", "caption": "Le canal qui a du neuf"}]}]},
+    {"type": "step", "title": "Quitter, et les 24 heures", "blocks": [
+      {"type": "text", "text": "Quitter un canal demande une confirmation et marche sans réseau ; pour revenir, retape son nom. Chaque message disparaît 24 heures réelles après son envoi."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-ombre-quitter.webp", "alt": "Dans le canal quai-nor : Quitter ce canal ? Pour y revenir, il faudra réécrire son nom", "caption": "Quitter (« quai-nor » : à une lettre près, un autre canal)"}]}]},
+    {"type": "text", "text": "**Ce qui reste caché** : en jeu, personne ne lève l'anonymat, ni le maire ni la police. L'équipe, elle, peut voir l'auteur réel, pour la modération hors RP."},
+    {"type": "text", "text": "**Ce qui ne l'est pas** : un téléphone volé et déverrouillé livre pseudo et canaux, et écrit à ta place. L'effacer libère le pseudo : un autre peut le prendre pendant que tes messages s'affichent encore."},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Pseudo", "v": "3 à 16 caractères, définitif"}, {"k": "Canaux", "v": "20 par téléphone"},
+      {"k": "Un message", "v": "280 caractères, 6 par minute"}, {"k": "Durée", "v": "24 heures réelles"},
+      {"k": "Par canal", "v": "500 messages au plus"}, {"k": "Essais", "v": "5 par minute (pseudo, Rejoindre)"},
+      {"k": "Antenne, par message", "v": "100 FE", "item": "oneforallsurvival:antenna"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Ce pseudo n’est pas disponible.", "text": "Déjà pris, ou c'est le nom d'un joueur."},
+      {"msg": "Pseudo non permis : 3 à 16 caractères, sans accent ni espace.", "text": "Change les caractères ou la longueur."},
+      {"msg": "Un nom de canal fait 4 à 32 caractères.", "text": "Sur une seule ligne."},
+      {"msg": "Pas de réseau.", "text": "Rejoindre, lire et écrire demandent du réseau. Un message refusé reste dans le champ.", "link": "#telephone/antenne"},
+      {"msg": "Trop de gestes à la suite : attends un peu.", "text": "Plus de 5 essais ou de 6 messages dans la minute."},
+      {"msg": "Tu as trop de canaux : quittes-en un.", "text": "20 canaux par téléphone."},
+      {"msg": "L’équipe a fermé ce canal.", "text": "Le canal et ses messages ont été retirés."},
+      {"msg": "Ce téléphone est banni d’Ombre.", "text": "Ni pseudo, ni Rejoindre, ni envoi ; lire reste possible. Le bannissement te suit aussi sur un autre téléphone."},
+      {"msg": "Ombre est plein.", "text": "Le serveur a atteint sa limite de pseudos ou de canaux."},
+      {"msg": "Pas de réponse : réessaie.", "text": "Rien reçu en 4 secondes après Valider, Rejoindre, un envoi ou Quitter, par exemple après des gestes trop rapprochés."}]}
+   ],
+   "staff": [
+    "Commandes (niveau 2 ; ni le maire ni la police) : `/phone ombre qui <pseudo>`, `/phone ombre canal \"<nom>\" [n]` (20 messages par défaut, 100 au plus ; guillemets dès que le nom a autre chose que lettres sans accent, chiffres et `_ - . +`), `/phone ombre retirer <message>`, `/phone ombre bannir <pseudo|joueur> <heures|toujours>`, `/phone ombre lever <pseudo|joueur>`, `/phone ombre journal [n]`.",
+    "`/phone ombre fermer <canal>` : le nom est le reste de la ligne, sans guillemets ; les membres et les messages partent.",
+    "Personne ne lève l'anonymat en jeu, pas même la police. L'équipe voit l'auteur réel, pour la modération hors RP : `qui` répond avec le joueur et son téléphone.",
+    "`qui` et `canal` sont notés au journal (qui a regardé quoi), comme les retraits, bannissements, levées et fermetures ; consulter le journal n'est pas noté. Les réponses ne sont pas diffusées aux autres opérateurs.",
+    "Le bannissement vise le joueur et son téléphone. Un téléphone volé et déverrouillé livre le pseudo du propriétaire. Effacement par le propriétaire ou `/phone reset` : pseudo libéré, canaux quittés, messages gardés jusqu'à péremption ; les freins ne repartent pas de zéro.",
+    "Refus du seul nom entier d'un joueur connu du serveur, majuscules ignorées (décision du 04/12) : « Robineau » passe. Le contrôle lit le cache des noms (1 000 profils) ; une commande de Minecraft visant un nom inconnu et hors ligne peut le rendre indisponible un moment.",
+    "Plafonds : 5 000 pseudos et 2 000 canaux sur le serveur, 500 messages par canal ; les messages périmés sont balayés chaque minute. Pastilles en mémoire seulement, perdues au redémarrage. Réglages : section `social`.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-ombre`). Pas joués dans la page : retrait d'un message, fermeture d'un canal et bannissement.",
+    "Sans MCEF (écran de repli) : pseudo, canaux, fil, « Envoyer », « Canaux », « Quitter » ; après « Messages précédents », le défilement reste en haut."
+   ]},
+
+  {"id": "app-store", "title": "App Store", "group": "Les applis",
+   "lead": "Des applis en plus, payées avec les pièces que tu as sur toi : Annonces, Carte, Notes.",
+   "cover": "shots/telephone/tel-store-magasin.webp", "covers": ["app-store"],
+   "chips": [{"k": "Paie", "v": "Tes pièces, sur toi"}, {"k": "Achat", "v": "Lié au téléphone"}, {"k": "Il faut", "v": "Du réseau"}],
+   "blocks": [
+    {"type": "step", "title": "Ouvrir le magasin", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Touche **App Store** sur l'accueil. L'équipe choisit les applis en vente et leur prix : au départ la liste est vide, « Aucune appli publiée pour l'instant »."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-store-accueil.webp", "alt": "L'accueil du téléphone avec l'icône App Store", "points": [{"at": "app-store"}], "caption": "L'icône « App Store »"},
+        {"img": "shots/telephone/tel-store-magasin.webp", "alt": "L'App Store : l'appli Notes à 5 argent, bouton Obtenir", "caption": "Le prix, « Obtenir »"}]}]},
+    {"type": "step", "title": "Acheter", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Obtenir** : les pièces sont prises sur toi, des bourses d'abord, et la monnaie t'est rendue. Une barre, puis l'appli arrive à l'accueil. Les pièces payées sont détruites ; pas de remboursement."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-store-barre.webp", "alt": "La barre de téléchargement sur la ligne de l'appli", "caption": "Le téléchargement"},
+        {"img": "shots/telephone/tel-store-installee.webp", "alt": "L'appli installée, bouton Ouvrir", "caption": "« Installée »"},
+        {"img": "shots/telephone/tel-store-notes-accueil.webp", "alt": "L'accueil avec la nouvelle icône Notes", "points": [{"at": "app-notes"}], "caption": "À l'accueil"}]}]},
+    {"type": "step", "title": "Désinstaller, réinstaller", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Désinstaller**, puis confirme. Les données restent avec le téléphone. Ensuite « Déjà achetée : gratuite » : **Installer** la remet, avec du réseau."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-store-installees.webp", "alt": "Le magasin : Annonces et Carte installées avec Ouvrir et Désinstaller, Notes à obtenir", "caption": "« Ouvrir » et « Désinstaller »"},
+        {"img": "shots/telephone/tel-store-desinstaller.webp", "alt": "Alerte Désinstaller Carte ? Ses données restent avec ce téléphone, et la réinstaller est gratuit. Annuler ou Désinstaller", "caption": "La confirmation"},
+        {"img": "shots/telephone/tel-store-deja-achetee.webp", "alt": "Le magasin : la Carte marquée Déjà achetée : gratuite, bouton Installer", "caption": "« Installer », gratuit"}]},
+      {"type": "text", "text": "Ouvert sans réseau, le magasin montre quand même tes applis installées, avec « Ouvrir » et « Désinstaller ». Retirée de la vente, une appli reste tant que tu ne la désinstalles pas."},
+      {"type": "text", "text": "Réseau perdu magasin ouvert : les autres applis se grisent. « Désinstaller » marche et la ligne passe aussitôt à « Installer », qui attend le réseau."},
+      {"type": "phones", "list": [{"img": "shots/telephone/tel-store-sans-reseau.webp", "alt": "App Store sans réseau : bandeau Pas de réseau, Annonces et Carte gardent Ouvrir et Désinstaller, la ligne Notes est grisée", "caption": "Réseau perdu : le reste se grise"}]}]},
+    {"type": "step", "title": "Quand l'achat échoue", "blocks": [
+      {"type": "text", "text": "Une alerte « Achat impossible » dit pourquoi. Dans tous ces cas, aucune pièce n'est prise."},
+      {"type": "shot", "title": "Pas assez de pièces", "img": "shots/telephone/tel-store-pas-assez.webp", "alt": "Alerte Achat impossible : Pas assez de pièces"},
+      {"type": "shot", "title": "Sans réseau", "img": "shots/telephone/tel-store-avion.webp", "alt": "Alerte Achat impossible : Pas de réseau"},
+      {"type": "shot", "title": "Le prix a changé", "img": "shots/telephone/tel-store-prix-change.webp", "alt": "Alerte Achat impossible : Le prix a changé"},
+      {"type": "phones", "list": [{"img": "shots/telephone/tel-store-nouveau-prix.webp", "alt": "Le magasin affiche le nouveau prix", "caption": "Relis le nouveau prix"}]}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Applis", "v": "Annonces, Carte, Notes"}, {"k": "Essais d'achat ou de réinstallation", "v": "6 par minute"},
+      {"k": "Réinstaller", "v": "gratuit"},
+      {"k": "Antenne, par téléchargement", "v": "1 000 FE", "item": "oneforallsurvival:antenna"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Pas assez de pièces.", "text": "Il faut le prix sur toi : inventaire et bourses.", "link": "#economie"},
+      {"msg": "Pas de place pour la monnaie : libère une case.", "text": "La monnaie à rendre ne tient pas dans ton inventaire."},
+      {"msg": "Le prix a changé.", "text": "L'équipe a changé le prix pendant que tu regardais : relis, puis recommence."},
+      {"msg": "Cette appli n’est plus en vente.", "text": "Retirée de la vente : ni achat, ni réinstallation."},
+      {"msg": "Pas de réseau.", "text": "Voir et acheter demandent du réseau.", "link": "#telephone/antenne"},
+      {"msg": "Trop de gestes à la suite : attends un peu.", "text": "Plus de 6 essais d'achat ou de réinstallation dans la minute, refus pour pièces ou pour place compris."}]}
+   ],
+   "staff": [
+    "L'équipe choisit les applis et leur prix : `/phone store liste`, `/phone store publier <annonces|carte|notes> <prix de 1 à 1 000 000 cuivres>` (publie ou change le prix), `/phone store retirer <appli>`, `/phone store journal [n]` (niveau 2). Rien n'est en vente tant que personne n'a publié.",
+    "Journal : publication, changement de prix, retrait et achats (avec l'acheteur réel). Les pièces dépensées apparaissent comme puits « Applis du téléphone achetées » dans `/eco stats`.",
+    "L'achat est lié au téléphone : un voleur le garde. `/phone reset` efface applis et achats. Une appli retirée de la vente reste installée, mais désinstallée elle ne se réinstalle plus.",
+    "Le prix affiché part avec l'achat : s'il a changé, le serveur refuse sans rien prendre. Réglage `antennaDownloadFe` (1 000 FE) ; la barre d'une seconde n'est qu'une animation.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-store`) : achat, refus, désinstaller et réinstaller, réseau perdu magasin ouvert. Désinstaller sans réseau et magasin ouvert sans réseau : joués au repli seulement. Pas joué en jeu : appli retirée de la vente.",
+    "Sans MCEF (écran de repli) : « App Store » avec « Obtenir », « Installer », « Ouvrir », « Désinstaller », et les applis installées en tuiles sur l'accueil."
+   ]},
+
+  {"id": "annonces", "title": "Annonces", "group": "Les applis",
+   "lead": "Les petites annonces de l'île : propose, cherche, et fais-toi contacter par message.",
+   "cover": "shots/telephone/tel-annonces-recue.webp", "covers": [],
+   "chips": [{"k": "Appli", "v": "Achetée à l'App Store"}, {"k": "Signée", "v": "Ton nom de joueur"}, {"k": "Durée", "v": "7 jours"}],
+   "blocks": [
+    {"type": "step", "title": "Publier une annonce", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Nouvelle**, puis « Titre » (obligatoire), « Prix (facultatif) » écrit comme tu veux, et la description. **Joindre mon numéro** (éteint au départ) permet qu'on t'écrive. Puis « Publier »."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-annonces-formulaire.webp", "alt": "Nouvelle annonce : titre, prix, description, Joindre mon numéro allumé", "caption": "Le formulaire"},
+        {"img": "shots/telephone/tel-annonces-publiee.webp", "alt": "Annonces : ton annonce signée Toi, bouton Retirer, bandeau Annonce publiée", "caption": "La tienne : « Retirer »"}]},
+      {"type": "text", "text": "L'onglet « Les miennes » ne montre que les tiennes. « Retirer », puis confirme : « Elle ne sera plus visible. » « Annonces plus anciennes », en bas, continue la liste."}]},
+    {"type": "step", "title": "Répondre à une annonce", "actor": "autre", "actorLabel": "Un autre joueur", "blocks": [
+      {"type": "text", "text": "Si un numéro est joint, **Contacter** ouvre le fil dans Messages. Rien ne part tant qu'il n'a pas envoyé son message ; il lui faut une carte SIM active et du réseau."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-annonces-recue.webp", "alt": "La même annonce chez un autre joueur : signée Robin, bouton Contacter", "caption": "« Contacter »"},
+        {"img": "shots/telephone/tel-annonces-fil.webp", "alt": "Le fil Messages ouvert sur le numéro de l'annonce, encore vide", "caption": "Le fil s'ouvre"},
+        {"img": "shots/telephone/tel-annonces-message-recu.webp", "alt": "Chez l'auteur de l'annonce : le message Je prends les cordes", "caption": "Chez l'auteur"}]}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Titre", "v": "40 caractères"}, {"k": "Prix", "v": "24 caractères, texte libre"},
+      {"k": "Description", "v": "280 caractères"}, {"k": "En cours", "v": "3 par joueur"},
+      {"k": "Publier", "v": "10 par heure"}, {"k": "Durée", "v": "7 jours"},
+      {"k": "Antenne, par annonce", "v": "100 FE", "item": "oneforallsurvival:antenna"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Écris un titre.", "text": "Le titre est obligatoire."},
+      {"msg": "Tu as déjà 3 annonces en cours : retires-en une.", "text": "Retire une annonce, ou attends la fin de ses 7 jours."},
+      {"msg": "Trop d’annonces à la suite : attends un peu.", "text": "10 par heure au plus."},
+      {"msg": "Le tableau des annonces est plein.", "text": "500 annonces sur le serveur : réessaie plus tard."},
+      {"msg": "Pas de réseau.", "text": "Lire et publier demandent du réseau.", "link": "#telephone/antenne"}]}
+   ],
+   "staff": [
+    "`/phone annonces journal [n]` et `/phone annonces retirer <id>` (niveau 2). Le journal garde les publications, suppressions et retraits ; il montre le titre d'une annonce encore en ligne.",
+    "Le nom du joueur est toujours affiché ; le numéro seulement si l'auteur le joint, et seulement s'il a une carte SIM. L'annonce ne dit pas le prix en pièces du jeu : c'est un texte libre, le paiement se règle en RP.",
+    "Plafonds : 500 annonces sur le serveur, 3 par joueur, `adsPostsPerHour` 10, 7 jours ; section `social` de `oneforallsurvival-phone.toml`.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-store`). Pas joués en jeu : retirer une annonce, « Les miennes ».",
+    "Sans MCEF (écran de repli) : les deux onglets l'un sous l'autre, formulaire, « Joindre mon numéro », « Contacter »."
+   ]},
+
+  {"id": "carte", "title": "Carte des antennes", "group": "Les applis",
+   "lead": "Les antennes que ce téléphone a captées, placées autour de toi, avec leur état.",
+   "cover": "shots/telephone/tel-carte.webp", "covers": [],
+   "chips": [{"k": "Appli", "v": "Achetée à l'App Store"}, {"k": "Sans réseau", "v": "Lisible, sans les états"}],
+   "blocks": [
+    {"type": "step", "title": "Lire la carte", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Nord en haut ; le gros point bleu, c'est toi. Chaque antenne : un petit point (vert en service, rouge hors service, gris état inconnu), son cercle montre sa portée."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-carte.webp", "alt": "Carte : le point bleu du joueur, à l'écart du petit point vert d'une antenne de Mairie et dans son cercle de portée ; En service, distance et direction dessous", "caption": "Avec réseau"},
+        {"img": "shots/telephone/tel-carte-sans-reseau.webp", "alt": "Carte sans réseau : l'antenne en gris, cercle en pointillés, Pas de réseau, état inconnu", "caption": "Sans réseau : état inconnu"}]},
+      {"type": "text", "text": "Sous le dessin : l'opérateur, l'état, la distance et la direction de chaque antenne. « Actualiser » en haut."},
+      {"type": "shot", "img": "shots/telephone/tel-carte-legende.webp", "alt": "Sous la carte : le côté du carré en blocs, puis Mairie, En service, la distance et la direction"},
+      {"type": "text", "text": "La carte se remplit toute seule : à chaque relevé du signal, écran ouvert, le téléphone retient l'antenne qui lui donne ses barres, même avant l'achat de l'appli."},
+      {"type": "text", "text": "Elle mêle les antennes de tous les opérateurs que ce téléphone a captés avec leur carte SIM. Avec du réseau, les antennes démontées sont oubliées."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Mémoire", "v": "256 antennes, la plus ancienne tombe"},
+      {"k": "Portée dessinée", "v": "270 blocs", "item": "oneforallsurvival:antenna"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Aucune antenne captée pour l’instant : elles s’ajoutent quand ce téléphone capte leur réseau.", "text": "Il faut une carte SIM active, pas de mode avion et une antenne en service de ton opérateur à portée : ouvre le téléphone là.", "link": "#telephone/ligne"},
+      {"msg": "Pas de réseau : état des antennes inconnu", "text": "Les emplacements restent ; les états reviennent avec le réseau."}]}
+   ],
+   "staff": [
+    "La liste est gardée par le serveur avec le téléphone (`mapAntennasPerPhone`, 256) ; effacer le téléphone ou `/phone reset` la vide. Le serveur n'ajoute que l'antenne qui sert vraiment ce téléphone.",
+    "Les antennes d'une autre dimension ne sont pas dessinées, seulement comptées. La page en dessine 256 au plus ; si le réglage serveur en garde davantage, « Les 256 plus proches sont montrées. ».",
+    "Essayé avec deux vrais clients sur serveur dédié, une seule antenne. Pas joués en jeu : antenne hors service, plusieurs antennes, autre dimension.",
+    "Sans MCEF (écran de repli) : le dessin, le nord, la légende et « Actualiser »."
+   ]},
+
+  {"id": "notes", "title": "Notes", "group": "Les applis",
+   "lead": "Tes notes, gardées avec ce téléphone, même sans réseau.",
+   "cover": "shots/telephone/tel-notes-liste.webp", "covers": [],
+   "chips": [{"k": "Appli", "v": "Achetée à l'App Store"}, {"k": "Réseau", "v": "Pas besoin"}],
+   "blocks": [
+    {"type": "step", "title": "Écrire une note", "actor": "toi", "blocks": [
+      {"type": "text", "text": "**Nouvelle**, écris (Entrée passe à la ligne), puis **OK**. La liste montre la première ligne, l'heure et la longueur ; touche une note pour la relire ou la changer."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-notes-saisie.webp", "alt": "Une note en cours d'écriture, bouton OK en haut à droite", "caption": "Écrire, puis « OK »"},
+        {"img": "shots/telephone/tel-notes-liste.webp", "alt": "La liste des notes avec la nouvelle note", "caption": "La liste, « Nouvelle » en haut"},
+        {"img": "shots/telephone/tel-notes-relue.webp", "alt": "La note rouverte, avec Supprimer en bas", "caption": "Relue, « Supprimer » en bas"}]},
+      {"type": "text", "text": "« Supprimer » demande confirmation. Revenir avec des changements demande « Abandonner ? ». Le brouillon reste, même téléphone rangé, tant que ton jeu tourne : rouvre « Notes » sur ce téléphone."},
+      {"type": "text", "text": "Qui déverrouille ce téléphone lit tes notes. L'effacer les supprime."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Notes", "v": "50 par téléphone"}, {"k": "Une note", "v": "2 000 caractères"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Écris quelque chose.", "text": "Une note vide ne s'enregistre pas."},
+      {"msg": "Trop de notes sur ce téléphone : supprimes-en une.", "text": "50 notes au plus."}]}
+   ],
+   "staff": [
+    "Notes gardées par le serveur avec le téléphone : un voleur qui le déverrouille les lit. Aucune commande de l'équipe ne les lit. Effacement par le propriétaire ou `/phone reset` : elles partent.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-store`). Pas joué en jeu : supprimer une note.",
+    "Sans MCEF (écran de repli) : la liste, l'écriture, la suppression et le brouillon des notes. Le brouillon reste chez le joueur (par téléphone, jamais envoyé au serveur) : effacé avec le téléphone, perdu quand le jeu se ferme."
    ]}
  ],
  "planned": [
   {"id": "abonnement", "num": 92, "name": "Abonnement", "lot": "Lot T6", "what": "Tarif par jour fixé par le fondateur, prélevé en pièces à minuit (inventaire, puis coffre-fort) et versé à la caisse de l'antenne principale, pour le fondateur. Refus : abonné et fondateur prévenus ; carte suspendue, rien sauf les urgences.",
-   "staff": ["Vient après le lot E6 de l'économie.", "Jours manqués rattrapés au démarrage."]},
-  {"id": "echo", "num": 98, "name": "Écho", "lot": "Lot T5", "what": "Fil d'actualité public de l'île, façon Twitter, signé du joueur : publier demande du réseau ; photos, mentions et « j'aime ». Le compte vérifié « Mairie » publie les annonces du maire.",
-   "staff": ["L'équipe peut retirer une publication.", "Elle peut suspendre un compte."]},
-  {"id": "ombre", "num": 99, "name": "Ombre", "lot": "Lot T5", "what": "Chat anonyme et caché : un pseudo unique lié au téléphone, des canaux créés, ou rejoints en connaissant leur nom exact (aucune liste, les noms circulent en RP). Messages gardés 24 h réelles.",
-   "staff": ["Personne ne lève l'anonymat en jeu, pas même la police.", "Téléphone volé et déverrouillé : pseudo du propriétaire livré.", "L'équipe voit l'auteur réel, pour la modération hors RP."]},
-  {"id": "app-store", "num": 100, "name": "App Store", "lot": "Lot T5", "what": "Applis supplémentaires choisies par l'équipe, payées avec les pièces de l'inventaire ; télécharger demande du réseau. Au départ : Annonces, Carte, Notes.",
-   "staff": ["L'équipe choisit les applis et leur prix."]}
+   "staff": ["Vient après le lot E6 de l'économie.", "Jours manqués rattrapés au démarrage."]}
  ]}

@@ -777,18 +777,242 @@
    5.52
   ]
  },
- "shots/telephone/tel-accueil.webp": {
+ "shots/telephone/tel-accueil-applis.webp": {
+  "app-ads": [
+   38.86,
+   59.06
+  ],
+  "app-antenna": [
+   80.18,
+   35.88
+  ],
+  "app-camera": [
+   38.86,
+   47.53
+  ],
+  "app-echo": [
+   59.54,
+   47.53
+  ],
+  "app-messages": [
+   38.86,
+   35.88
+  ],
+  "app-notes": [
+   59.54,
+   59.06
+  ],
   "app-phone": [
    18.18,
-   35.94
+   35.88
+  ],
+  "app-photos": [
+   18.18,
+   47.53
   ],
   "app-settings": [
-   38.86,
-   35.94
+   59.54,
+   35.88
+  ],
+  "app-shadow": [
+   80.18,
+   47.53
+  ],
+  "app-store": [
+   18.18,
+   59.06
   ],
   "home-bar": [
    49.99,
    95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-accueil.webp": {
+  "app-camera": [
+   18.18,
+   47.53
+  ],
+  "app-echo": [
+   38.86,
+   47.53
+  ],
+  "app-messages": [
+   38.86,
+   35.88
+  ],
+  "app-phone": [
+   18.18,
+   35.88
+  ],
+  "app-photos": [
+   80.18,
+   35.88
+  ],
+  "app-settings": [
+   59.54,
+   35.88
+  ],
+  "app-shadow": [
+   59.54,
+   47.53
+  ],
+  "app-store": [
+   80.18,
+   47.53
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ]
+ },
+ "shots/telephone/tel-annonces-fil.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "mt-back": [
+   18.79,
+   9.88
+  ],
+  "mt-delete": [
+   88.54,
+   10.11
+  ],
+  "mt-input": [
+   44.88,
+   90.72
+  ],
+  "mt-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-annonces-formulaire.webp": {
+  "ad-cancel": [
+   16.21,
+   9.88
+  ],
+  "ad-number": [
+   82.37,
+   57.42
+  ],
+  "ad-post": [
+   84.0,
+   9.88
+  ],
+  "ad-price": [
+   49.99,
+   28.53
+  ],
+  "ad-text": [
+   49.99,
+   42.89
+  ],
+  "ad-title": [
+   49.99,
+   22.43
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-annonces-message-recu.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "mt-back": [
+   18.79,
+   9.88
+  ],
+  "mt-delete": [
+   88.54,
+   10.11
+  ],
+  "mt-input": [
+   44.88,
+   90.72
+  ],
+  "mt-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-annonces-publiee.webp": {
+  "ad-add": [
+   82.98,
+   9.88
+  ],
+  "ad-close": [
+   16.44,
+   9.88
+  ],
+  "ad-del-1": [
+   80.06,
+   36.79
+  ],
+  "ad-tab-all": [
+   29.35,
+   21.86
+  ],
+  "ad-tab-mine": [
+   70.67,
+   21.86
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-annonces-recue.webp": {
+  "ad-add": [
+   82.98,
+   9.88
+  ],
+  "ad-close": [
+   16.44,
+   9.88
+  ],
+  "ad-contact-1": [
+   77.87,
+   36.79
+  ],
+  "ad-tab-all": [
+   29.35,
+   21.86
+  ],
+  "ad-tab-mine": [
+   70.67,
+   21.86
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
   ]
  },
  "shots/telephone/tel-antenne-cartes.webp": {
@@ -1309,6 +1533,46 @@
    87.56
   ]
  },
+ "shots/telephone/tel-carte-sans-reseau.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "mp-close": [
+   16.44,
+   9.88
+  ],
+  "mp-plot": [
+   49.99,
+   45.38
+  ],
+  "mp-refresh": [
+   82.14,
+   9.88
+  ]
+ },
+ "shots/telephone/tel-carte.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "mp-close": [
+   16.44,
+   9.88
+  ],
+  "mp-plot": [
+   49.99,
+   40.18
+  ],
+  "mp-refresh": [
+   82.14,
+   9.88
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
  "shots/telephone/tel-clavier.webp": {
   "dial-0": [
    49.99,
@@ -1625,6 +1889,632 @@
   "wp-nuit": [
    80.18,
    85.57
+  ]
+ },
+ "shots/telephone/tel-echo-comme-mairie.webp": {
+  "ec-cancel": [
+   15.76,
+   10.78
+  ],
+  "ec-input": [
+   49.99,
+   22.77
+  ],
+  "ec-official": [
+   49.99,
+   43.91
+  ],
+  "ec-pick": [
+   49.99,
+   37.24
+  ],
+  "ec-send": [
+   85.29,
+   10.78
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-disparue.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-3": [
+   83.2,
+   30.8
+  ],
+  "ec-like-1": [
+   15.64,
+   42.1
+  ],
+  "ec-like-3": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-image.webp": {
+  "ec-vback": [
+   14.47,
+   9.88
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-jaime.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-3": [
+   83.2,
+   30.8
+  ],
+  "ec-like-1": [
+   15.64,
+   75.9
+  ],
+  "ec-like-2": [
+   15.64,
+   64.48
+  ],
+  "ec-like-3": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   51.48
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-mairie.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-3": [
+   83.2,
+   42.1
+  ],
+  "ec-like-1": [
+   15.64,
+   53.52
+  ],
+  "ec-like-3": [
+   15.64,
+   42.1
+  ],
+  "ec-like-4": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-mentions.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-like-3": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-moi.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-1": [
+   83.2,
+   64.48
+  ],
+  "ec-del-2": [
+   83.2,
+   53.07
+  ],
+  "ec-like-1": [
+   15.64,
+   64.48
+  ],
+  "ec-like-2": [
+   15.64,
+   53.07
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   40.07
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-pas-de-reseau.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-1": [
+   83.2,
+   69.58
+  ],
+  "ec-del-2": [
+   83.2,
+   58.27
+  ],
+  "ec-like-1": [
+   15.64,
+   69.58
+  ],
+  "ec-like-2": [
+   15.64,
+   58.15
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   45.15
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ]
+ },
+ "shots/telephone/tel-echo-pastille.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-1": [
+   83.2,
+   75.9
+  ],
+  "ec-del-2": [
+   83.2,
+   64.48
+  ],
+  "ec-like-1": [
+   15.64,
+   75.9
+  ],
+  "ec-like-2": [
+   15.64,
+   64.48
+  ],
+  "ec-like-3": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   51.48
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-publie-vignette.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-1": [
+   83.2,
+   64.48
+  ],
+  "ec-del-2": [
+   83.2,
+   53.07
+  ],
+  "ec-like-1": [
+   15.64,
+   64.48
+  ],
+  "ec-like-2": [
+   15.64,
+   53.07
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   40.07
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-publie.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-del-1": [
+   83.2,
+   64.48
+  ],
+  "ec-del-2": [
+   83.2,
+   53.07
+  ],
+  "ec-like-1": [
+   15.64,
+   64.48
+  ],
+  "ec-like-2": [
+   15.64,
+   53.07
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   40.07
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-redaction.webp": {
+  "ec-cancel": [
+   15.76,
+   10.78
+  ],
+  "ec-input": [
+   49.99,
+   22.77
+  ],
+  "ec-official": [
+   49.99,
+   70.36
+  ],
+  "ec-pick": [
+   49.99,
+   57.36
+  ],
+  "ec-send": [
+   85.29,
+   10.78
+  ],
+  "ec-unpick": [
+   49.99,
+   63.69
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-refusee.webp": {
+  "alert-0": [
+   49.99,
+   54.65
+  ]
+ },
+ "shots/telephone/tel-echo-texte.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-like-1": [
+   15.64,
+   30.68
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-echo-vignette.webp": {
+  "ec-close": [
+   16.44,
+   9.88
+  ],
+  "ec-like-1": [
+   15.64,
+   64.48
+  ],
+  "ec-like-2": [
+   15.64,
+   53.07
+  ],
+  "ec-new": [
+   88.05,
+   9.65
+  ],
+  "ec-photo-2": [
+   49.99,
+   40.07
+  ],
+  "ec-refresh": [
+   77.87,
+   9.65
+  ],
+  "ec-tab-all": [
+   22.61,
+   19.49
+  ],
+  "ec-tab-mentions": [
+   49.99,
+   19.49
+  ],
+  "ec-tab-mine": [
+   77.41,
+   19.49
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
   ]
  },
  "shots/telephone/tel-entrant.webp": {
@@ -2140,19 +3030,39 @@
  "shots/telephone/tel-messages-accueil.webp": {
   "app-antenna": [
    80.18,
-   35.94
+   35.88
+  ],
+  "app-camera": [
+   38.86,
+   47.53
+  ],
+  "app-echo": [
+   59.54,
+   47.53
   ],
   "app-messages": [
    38.86,
-   35.94
+   35.88
   ],
   "app-phone": [
    18.18,
-   35.94
+   35.88
+  ],
+  "app-photos": [
+   18.18,
+   47.53
   ],
   "app-settings": [
    59.54,
-   35.94
+   35.88
+  ],
+  "app-shadow": [
+   80.18,
+   47.53
+  ],
+  "app-store": [
+   18.18,
+   59.06
   ],
   "home-bar": [
    49.99,
@@ -2399,6 +3309,304 @@
    55.56
   ]
  },
+ "shots/telephone/tel-notes-liste.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "nt-add": [
+   82.98,
+   9.88
+  ],
+  "nt-close": [
+   16.44,
+   9.88
+  ],
+  "nt-row-1": [
+   49.99,
+   23.5
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-notes-relue.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "nt-back": [
+   15.53,
+   9.88
+  ],
+  "nt-delete": [
+   80.74,
+   81.44
+  ],
+  "nt-input": [
+   49.99,
+   49.33
+  ],
+  "nt-save": [
+   87.82,
+   9.88
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-notes-saisie.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "nt-back": [
+   15.53,
+   9.88
+  ],
+  "nt-input": [
+   49.99,
+   49.33
+  ],
+  "nt-save": [
+   87.82,
+   9.88
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-accueil.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-channel": [
+   37.34,
+   24.24
+  ],
+  "om-close": [
+   16.44,
+   9.88
+  ],
+  "om-join": [
+   79.83,
+   24.24
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-canal-neuf.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-back": [
+   16.71,
+   9.88
+  ],
+  "om-input": [
+   44.88,
+   90.72
+  ],
+  "om-leave": [
+   84.45,
+   9.88
+  ],
+  "om-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-ecrit.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-back": [
+   16.71,
+   9.88
+  ],
+  "om-input": [
+   44.88,
+   90.72
+  ],
+  "om-leave": [
+   84.45,
+   9.88
+  ],
+  "om-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-lu.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-back": [
+   16.71,
+   9.88
+  ],
+  "om-input": [
+   44.88,
+   90.72
+  ],
+  "om-leave": [
+   84.45,
+   9.88
+  ],
+  "om-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-nom-de-joueur.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-close": [
+   16.44,
+   9.88
+  ],
+  "om-pseudo": [
+   49.99,
+   39.96
+  ],
+  "om-pseudo-ok": [
+   49.99,
+   47.98
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-non-lu.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-channel": [
+   37.34,
+   24.24
+  ],
+  "om-close": [
+   16.44,
+   9.88
+  ],
+  "om-join": [
+   79.83,
+   24.24
+  ],
+  "om-row-0": [
+   49.99,
+   38.2
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-pris.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-close": [
+   16.44,
+   9.88
+  ],
+  "om-pseudo": [
+   49.99,
+   39.96
+  ],
+  "om-pseudo-ok": [
+   49.99,
+   47.98
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-pseudo.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-close": [
+   16.44,
+   9.88
+  ],
+  "om-pseudo": [
+   49.99,
+   39.96
+  ],
+  "om-pseudo-ok": [
+   49.99,
+   47.98
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-ombre-quitter.webp": {
+  "alert-0": [
+   34.2,
+   54.65
+  ],
+  "alert-1": [
+   65.56,
+   54.65
+  ]
+ },
+ "shots/telephone/tel-ombre-reponse.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "om-back": [
+   16.71,
+   9.88
+  ],
+  "om-input": [
+   44.88,
+   90.72
+  ],
+  "om-leave": [
+   84.45,
+   9.88
+  ],
+  "om-send": [
+   88.32,
+   90.72
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
  "shots/telephone/tel-partager-contacts.webp": {
   "contact-add": [
    88.05,
@@ -2589,28 +3797,6 @@
    9.88
   ]
  },
- "shots/telephone/tel-photos-partager.webp": {
-  "home-bar": [
-   49.99,
-   95.97
-  ],
-  "pv-back": [
-   16.33,
-   9.88
-  ],
-  "pv-delete": [
-   88.54,
-   10.11
-  ],
-  "pv-share": [
-   49.99,
-   88.79
-  ],
-  "status-bars": [
-   82.26,
-   5.52
-  ]
- },
  "shots/telephone/tel-photos-recue.webp": {
   "home-bar": [
    49.99,
@@ -2690,9 +3876,17 @@
    88.54,
    10.11
   ],
-  "pv-share": [
-   49.99,
+  "pv-echo": [
+   64.16,
    88.79
+  ],
+  "pv-share": [
+   29.13,
+   88.79
+  ],
+  "status-bars": [
+   82.26,
+   5.52
   ]
  },
  "shots/telephone/tel-pret.webp": {
@@ -2901,6 +4095,300 @@
   "home-bar": [
    49.99,
    95.97
+  ]
+ },
+ "shots/telephone/tel-store-accueil.webp": {
+  "app-antenna": [
+   80.18,
+   35.88
+  ],
+  "app-camera": [
+   38.86,
+   47.53
+  ],
+  "app-echo": [
+   59.54,
+   47.53
+  ],
+  "app-messages": [
+   38.86,
+   35.88
+  ],
+  "app-phone": [
+   18.18,
+   35.88
+  ],
+  "app-photos": [
+   18.18,
+   47.53
+  ],
+  "app-settings": [
+   59.54,
+   35.88
+  ],
+  "app-shadow": [
+   80.18,
+   47.53
+  ],
+  "app-store": [
+   18.18,
+   59.06
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-store-avion.webp": {
+  "alert-0": [
+   49.99,
+   54.65
+  ]
+ },
+ "shots/telephone/tel-store-barre.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-get-notes": [
+   79.27,
+   25.48
+  ]
+ },
+ "shots/telephone/tel-store-deja-achetee.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-del-annonces": [
+   79.38,
+   27.24
+  ],
+  "store-get-carte": [
+   79.27,
+   36.11
+  ],
+  "store-get-notes": [
+   79.27,
+   47.42
+  ],
+  "store-open-annonces": [
+   79.27,
+   23.56
+  ]
+ },
+ "shots/telephone/tel-store-desinstaller.webp": {
+  "alert-0": [
+   34.2,
+   55.56
+  ],
+  "alert-1": [
+   65.56,
+   55.56
+  ]
+ },
+ "shots/telephone/tel-store-installee.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-del-notes": [
+   79.38,
+   27.68
+  ],
+  "store-open-notes": [
+   79.27,
+   24.01
+  ]
+ },
+ "shots/telephone/tel-store-installees.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-del-annonces": [
+   79.38,
+   27.24
+  ],
+  "store-del-carte": [
+   79.38,
+   38.2
+  ],
+  "store-get-notes": [
+   79.27,
+   47.42
+  ],
+  "store-open-annonces": [
+   79.27,
+   23.56
+  ],
+  "store-open-carte": [
+   79.27,
+   34.53
+  ]
+ },
+ "shots/telephone/tel-store-magasin.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-get-notes": [
+   79.27,
+   25.48
+  ]
+ },
+ "shots/telephone/tel-store-notes-accueil.webp": {
+  "app-antenna": [
+   80.18,
+   35.88
+  ],
+  "app-camera": [
+   38.86,
+   47.53
+  ],
+  "app-echo": [
+   59.54,
+   47.53
+  ],
+  "app-messages": [
+   38.86,
+   35.88
+  ],
+  "app-notes": [
+   38.86,
+   59.06
+  ],
+  "app-phone": [
+   18.18,
+   35.88
+  ],
+  "app-photos": [
+   18.18,
+   47.53
+  ],
+  "app-settings": [
+   59.54,
+   35.88
+  ],
+  "app-shadow": [
+   80.18,
+   47.53
+  ],
+  "app-store": [
+   18.18,
+   59.06
+  ],
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-store-nouveau-prix.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-get-notes": [
+   79.27,
+   25.48
+  ]
+ },
+ "shots/telephone/tel-store-pas-assez.webp": {
+  "alert-0": [
+   49.99,
+   54.65
+  ]
+ },
+ "shots/telephone/tel-store-prix-change.webp": {
+  "alert-0": [
+   49.99,
+   54.65
+  ]
+ },
+ "shots/telephone/tel-store-sans-reseau.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "store-close": [
+   16.44,
+   9.88
+  ],
+  "store-del-annonces": [
+   79.38,
+   32.43
+  ],
+  "store-del-carte": [
+   79.38,
+   43.4
+  ],
+  "store-get-notes": [
+   79.27,
+   52.61
+  ],
+  "store-open-annonces": [
+   79.27,
+   28.76
+  ],
+  "store-open-carte": [
+   79.27,
+   39.73
   ]
  },
  "shots/telephone/tel-urgence-appel.webp": {

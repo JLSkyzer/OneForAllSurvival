@@ -255,3 +255,31 @@ Notes par la page du vrai client dans ce banc (vus au banc à deux clients) ; de
   320 x 240 vue grisée seulement.
 - Reste connu : « OK » puis téléphone rangé avant la réponse du serveur : le brouillon revient alors que la note est
   enregistrée.
+
+## Captures du wiki et banc à deux clients rejoué (tâche 15, 04/12/2026)
+
+Après les corrections de défauts, serveur dédié et deux vrais clients (MCEF, sans le pack, fr_fr), 0 alerte du guet,
+images regardées.
+
+| Passage | Mode | Bilan |
+|---|---|---|
+| `04-201521-deux-clients` | `duo-store` | a : tout passe, 107 pas, 13 images ; b : tout passe, 109 pas, 14 images |
+| `04-202113-deux-clients` | `duo-echo` | a : 1 échec (`echo-a-photo-publiee`, vignette attendue sans actualiser), 122 pas ; b : tout passe, 78 pas |
+| `04-202908-deux-clients` | `duo-echo` | a : tout passe, 125 pas, 15 images ; b : tout passe, 78 pas, 7 images |
+
+- Joués pour la première fois en vrai client avec la page : désinstaller (alerte), « Déjà achetée : gratuite »,
+  réinstaller sans payer, magasin ouvert au passage en mode avion (les applis installées gardent « Ouvrir » et
+  « Désinstaller »), Carte vue à 111 blocs de l'antenne.
+- **Défaut du mod vu, non corrigé** : dans la page (MCEF), la vignette de sa propre publication avec photo n'arrive
+  pas seule. Le serveur répond avant de l'avoir faite (`EchoService.makeThumb`) et ne prévient personne ensuite ; la
+  page montre « Toucher pour voir la photo » jusqu'à « Actualiser » (30 s attendues au passage `04-202113`). La
+  correction `b22b51c` ne vaut que pour le repli. Le wiki dit le comportement actuel.
+- Accueil : mode `assistant` (`04-203757`, un client solo), images `00` à `14` prises avant tout échec. Le pas
+  `effacer` a échoué : la molette s'arrête dès que « Effacer le téléphone » paraît, à moitié sous la barre d'accueil,
+  et le toucher revient à l'accueil (image `21b-reglages-bas`). Faiblesse de la scène, non corrigée ; les pas suivants
+  échouaient en cascade, client arrêté à la main. Ce passage ne prouve donc ni l'effacement ni la suite.
+- Messages et photos dans Messages reprises après la correction de l'en-tête : `04-231846` (`messages`, 12 images,
+  0 échec) et `04-233318` (`messages-photo`, 9 images, 0 échec), un client solo, MCEF.
+- Publication : `check_wiki.py` et `--versions` à 0 erreur ; `shoot_wiki.py` 159 pages, 0 défaut ;
+  `--essai-interactif` 5 pages, 0 défaut. Deux images construites d'une source plus ancienne (`tel-carte-legende`,
+  `tel-store-avion`) remplacées par la reconstruction.
