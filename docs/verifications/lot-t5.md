@@ -59,3 +59,22 @@ Consignées dans le plan (section « Verdicts de la tâche 0 »).
 - **Non essayé** : l'appli sur le repli sans MCEF (tâche 13), le pack complet, deux vrais joueurs, « Messages
   précédents » en jeu (plus de 100 messages ; vu hors jeu), retrait, fermeture et bannissement par l'équipe vus dans la
   page en jeu (vus hors jeu), « Pas de réseau » en jeu (vu hors jeu).
+
+## App Store, Annonces, Carte, Notes dans la page (tâche 12, 04/12/2026)
+
+- JUnit : `./gradlew.bat --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` :
+  2076 tests, 0 échec, 0 sauté (dont `StoreBridgeMessagesTest`, `StorePageTest`, `PhoneScriptTest`). Mutation vue rouge
+  puis retirée : la garde du brouillon de note et celle du second toucher sur « Obtenir » enlevées (2 tests de `Store*`
+  sur 18 en échec ; banc Edge : « storeBuy envoyé 2 fois au lieu de 1 »). Pas de GameTests : aucun état serveur ajouté.
+- Hors jeu (Edge sans fenêtre, page sans CSP) : 44 états, 0 échec, images regardées ; un texte `<img onerror>`
+  s'affiche tel quel.
+- En jeu à deux clients, mode `duo-store`, passage `04-032144` : tout passe ; détail dans
+  [deux-clients.md](deux-clients.md). Trois images copiées dans `art/films/t5-store/` (non suivi).
+- Aucun UUID dans la page : les applis sont désignées par leur nom (`notes`, `annonces`, `carte`), les notes et les
+  annonces par des numéros d'écran.
+- **Relevé, non corrigé** : dans l'en-tête d'un fil de Messages (page d'avant ce lot), le rond du correspondant passe
+  sous l'îlot en haut de l'écran.
+- **Non essayé** : les applis sur le repli sans MCEF (tâche 13), le pack complet, deux vrais joueurs ; en jeu : la
+  désinstallation et la réinstallation gratuite, une appli retirée de la vente, « Les miennes » et le retrait d'une
+  annonce, « Annonces précédentes » (plus de 20), la suppression d'une note, plusieurs antennes sur la carte (vus hors
+  jeu ou couverts par les GameTests serveur).

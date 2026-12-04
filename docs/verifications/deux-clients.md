@@ -59,7 +59,7 @@ comparée est masquée `***` dans le journal du client). L'horloge se décale pa
 ### Modes du lot T5
 
 `-Mode duo-echo`, `duo-ombre`, `duo-store` : `duo-echo` joue l'appli Écho dans la page (tâche 10), `duo-ombre` l'appli
-Ombre (tâche 11) ; `duo-store` est encore la **plomberie seule** (tâche 12). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
+Ombre (tâche 11), `duo-store` l'App Store et ses applis (tâche 12). Socle commun avec `duo` (opérateur, décor, antenne, carte, téléphone configuré par de vrais
 clics), drapeaux de rendez-vous, protocole relu au serveur, relevés du mode par la console, bilan du pont, une image
 `d00-<rôle>-<echo|ombre|store>-plomberie`.
 
@@ -208,6 +208,29 @@ Deux passages avant celui-là ont échoué et **ont été lus en entier** :
   arrière n'ont effacé que la gauche, et le pseudo accepté de b a été « Robineau » (lu sur son écran et chez a). Les
   comptes se refont paquet par paquet avec ce seul pseudo : 18 lus, 8 le portent (les `HOME` et les `CHANNEL` où b a
   écrit), témoin 4 ; puis 20 et 9. Le contrôle n'a pas été assoupli ; la saisie efface des deux côtés.
+
+### App Store et ses applis (tâche 12, 04/12)
+
+Passage qui fait foi : `04-032144` (03:21 à 03:25), **TOUT PASSE** des deux côtés (a 107 pas et 13 images, b 95 pas et
+11 images), garde sans alerte, 0
+message étranger au pont. Gestes par de vrais clics et de vraies touches ; les relevés viennent du serveur par la
+console :
+
+| Fait | Vu |
+|---|---|
+| Notes publiée à 50 cuivres ; 100 cuivres à a, aucun à b | « 5 argent » dans le magasin des deux |
+| b touche « Obtenir » sans pièces | « Pas assez de pièces. » ; rien d'installé, rien au registre |
+| le prix passe à 75 cuivres entre l'affichage et l'achat | « Le prix a changé. », puis « 7 argent 5 cuivres » |
+| b en mode avion | bandeau « Pas de réseau », « Obtenir » grisé, « Pas de réseau. » au toucher ; rien d'acheté |
+| a touche deux fois « Obtenir » | un seul `storeBuy` parti ; serveur : 1 ligne au registre, 50 cuivres retirés et au puits ; Notes à l'accueil |
+| a écrit une note de deux lignes (touche Entrée), quitte le serveur, revient | la note est relue entière |
+| a installe Annonces et publie avec son numéro, un texte contenant `<b>` | affiché tel quel chez a et chez b ; « Toi » chez a, le nom de a chez b |
+| b touche « Contacter » puis écrit | le fil Messages vers le numéro de a ; pastille « 1 » chez a, message dans son fil |
+| b ouvre Carte, puis passe en mode avion | l'antenne « Mairie » « En service », puis « État inconnu » et le bandeau « Pas de réseau » |
+
+Un passage avant celui-là, `04-024811` : a **tout passe** (107 pas) ; b 94 pas et **1 échec du banc** : le nouveau prix
+était attendu sous la forme « 75 » alors que la page l'écrit en pièces, « 7 argent 5 cuivres » (image relue, attente
+corrigée).
 
 ## Hors de portée du banc (reste à l'œil humain)
 
