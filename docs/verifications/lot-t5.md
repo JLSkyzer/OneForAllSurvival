@@ -297,3 +297,21 @@ images regardées.
 | Wiki | publié (`cf0afb3`), workflow « Wiki » réussi |
 
 Images des passages `04-235945` et `05-000510` non relues une à une : seul le bilan des pas l'est.
+
+## Vignette de sa propre publication dans la page (05/12/2026)
+
+- Défaut du passage `04-202113` corrigé (`d7742d7`) comme au repli (`b22b51c`) : après une publication avec photo, la
+  page redemande le fil toutes les 1,5 s tant que la vignette manque, trois fois au plus ; quitter Écho ou toucher
+  « Publications précédentes » y met fin. Aucun paquet neuf, protocole 16. Lire une page ne consomme pas
+  `SocialThrottle` ni le frein de l'écran.
+- Banc hors jeu (Edge sans fenêtre, faux serveur) : rouge avant (vignette à la 3e demande : 1 demande au lieu de 3,
+  « Toucher pour voir la photo » ; jamais faite : 1 au lieu de 4), vert après sur six états (arrive, tout de suite,
+  jamais faite = 4 demandes puis rien, sans photo, appli quittée, quittée puis rouverte). Images « arrive » et
+  « jamais » regardées. « Publications précédentes » pendant l'attente : non joué.
+- JUnit : `gradlew --offline -PsansPack compileJava compileDevcontentJava compileTestJava test --rerun` : 2152 tests,
+  0 échec. Pas de GameTests : rien de changé côté serveur.
+- Vrai client, `duo-echo` (`05-005508-deux-clients`), scène sans clic sur « Actualiser » : a tout passe, 124 pas,
+  15 images ; b tout passe, 78 pas, 7 images ; 0 alerte du guet. `e04b` montre « Publié » et « Chargement… », `e04c`
+  la vignette.
+- Wiki : « Publier » repris (`tel-echo-publie` depuis ce passage, `tel-echo-publie-vignette` retirée, mention
+  « Actualiser » retirée).

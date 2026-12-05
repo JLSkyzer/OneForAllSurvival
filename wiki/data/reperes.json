@@ -2285,60 +2285,6 @@
    5.52
   ]
  },
- "shots/telephone/tel-echo-publie-vignette.webp": {
-  "ec-close": [
-   16.44,
-   9.88
-  ],
-  "ec-del-1": [
-   83.2,
-   64.48
-  ],
-  "ec-del-2": [
-   83.2,
-   53.07
-  ],
-  "ec-like-1": [
-   15.64,
-   64.48
-  ],
-  "ec-like-2": [
-   15.64,
-   53.07
-  ],
-  "ec-new": [
-   88.05,
-   9.65
-  ],
-  "ec-photo-2": [
-   49.99,
-   40.07
-  ],
-  "ec-refresh": [
-   77.87,
-   9.65
-  ],
-  "ec-tab-all": [
-   22.61,
-   19.49
-  ],
-  "ec-tab-mentions": [
-   49.99,
-   19.49
-  ],
-  "ec-tab-mine": [
-   77.41,
-   19.49
-  ],
-  "home-bar": [
-   49.99,
-   95.97
-  ],
-  "status-bars": [
-   82.26,
-   5.52
-  ]
- },
  "shots/telephone/tel-echo-publie.webp": {
   "ec-close": [
    16.44,
@@ -4143,12 +4089,6 @@
    5.52
   ]
  },
- "shots/telephone/tel-store-avion.webp": {
-  "alert-0": [
-   49.99,
-   54.65
-  ]
- },
  "shots/telephone/tel-store-barre.webp": {
   "home-bar": [
    49.99,
@@ -4347,18 +4287,6 @@
   "store-get-notes": [
    79.27,
    25.48
-  ]
- },
- "shots/telephone/tel-store-pas-assez.webp": {
-  "alert-0": [
-   49.99,
-   54.65
-  ]
- },
- "shots/telephone/tel-store-prix-change.webp": {
-  "alert-0": [
-   49.99,
-   54.65
   ]
  },
  "shots/telephone/tel-store-sans-reseau.webp": {

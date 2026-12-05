@@ -699,9 +699,7 @@
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand : boutons Partager et Publier sur Écho en bas, corbeille en haut à droite", "caption": "Depuis « Photos »"},
         {"img": "shots/telephone/tel-echo-redaction.webp", "alt": "La rédaction : le texte, la photo jointe, Changer de photo, Retirer la photo, Publier comme Mairie éteint", "caption": "Texte et photo, puis « Publier » (interrupteur Mairie : maire ou équipe)"},
-        {"img": "shots/telephone/tel-echo-publie.webp", "alt": "Le fil : la nouvelle publication, bandeau Publié en haut, à la place de la photo la mention Toucher pour voir la photo", "caption": "« Publié » : pas encore de vignette"},
-        {"img": "shots/telephone/tel-echo-publie-vignette.webp", "alt": "Le même fil après Actualiser : la vignette de la photo est là", "caption": "Après « Actualiser » : la vignette"}]},
-      {"type": "text", "text": "Juste après la publication, ta photo dit « Toucher pour voir la photo » : touche-la pour l'image entière, ou le bouton « Actualiser » en haut pour sa vignette."},
+        {"img": "shots/telephone/tel-echo-publie.webp", "alt": "Le fil : la nouvelle publication de Robin avec la vignette de sa photo", "caption": "Publiée : sa vignette arrive seule"}]},
       {"type": "text", "text": "Refusée (réseau perdu, limite atteinte) : l'alerte « Publication refusée » dit pourquoi et ton brouillon reste là."},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-echo-pas-de-reseau.webp", "alt": "Écho en mode avion : bandeau Pas de réseau, le fil déjà chargé est grisé", "caption": "Sans réseau : fil grisé"},
@@ -750,8 +748,8 @@
     "Réglages : section `social` de `oneforallsurvival-phone.toml` (`echoMaxText`, `echoPostsPerHour`, `echoOfficialPerDay`, `echoMentionsMax`, `echoThumbWidth` et les autres). Une publication officielle automatique est prête pour un lot futur, rien ne l'appelle encore.",
     "Photo d'une publication : vignette de 480 px de large (48 Kio au plus), image entière au toucher. Photo retirée par l'équipe : la publication reste, sans elle. Voir « Prendre une photo » pour le retrait.",
     "Essayé avec deux vrais clients sur serveur dédié (mode `duo-echo`). Pas joués en jeu : supprimer sa publication, les pages précédentes, la suspension d'un compte, l'avis de mention à la connexion.",
-    "Page MCEF : la vignette de sa propre publication n'arrive qu'après « Actualiser » (le serveur la fait après avoir répondu, vu avec deux vrais clients) ; au repli elle arrive seule.",
-    "Sans MCEF (écran de repli) : onglets, « j'aime », « Supprimer », « Écrire », choix de photo, « Publier comme Mairie » oui ou non, vignette puis photo entière ; après une publication, la vignette arrive seule au bout d'un instant.",
+    "Page MCEF et repli : après une publication avec photo, la vignette arrive seule au bout d'un instant (le serveur la fait après avoir répondu, le fil se redemande trois fois au plus) ; si elle ne vient pas, « Actualiser » la redemande.",
+    "Sans MCEF (écran de repli) : onglets, « j'aime », « Supprimer », « Écrire », choix de photo, « Publier comme Mairie » oui ou non, vignette puis photo entière.",
     "Protocole réseau 16 : client et serveur se mettent à jour ensemble."
    ]},
 

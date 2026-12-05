@@ -173,7 +173,6 @@ Deux vrais clients, serveur dédié **sans le pack**, page MCEF, vrais clics et 
 
 ### C. Défauts connus, laissés
 
-- Page, Écho : la vignette de ta propre publication avec photo n'arrive qu'après « Actualiser » (au repli elle arrive seule).
 - Notes : « OK » puis le téléphone rangé dans la fraction de seconde qui précède la réponse du serveur : la note est enregistrée, mais son brouillon revient à la
   réouverture (« Abandonner » le jette ; « OK » sur une nouvelle note en ferait une seconde).
 - Page, Écho et Ombre : un geste freiné par le serveur n'a pas de refus expliqué, seulement « Pas de réponse : réessaie. » après 4 s.
@@ -182,6 +181,9 @@ Corrigés le 04/12 après les relectures : magasin ouvert sans réseau (les appl
 aussitôt) ; brouillon d'une note gardé quand on range le téléphone (en mémoire du jeu, effacé avec le téléphone) ; rond du fil de Messages sous l'îlot ; à
 320 x 240, « Appareil photo », « Précédente » et « Enregistrer » entiers ; repli Écho, la vignette arrive seule ; repli Ombre, « Messages précédents » garde la
 lecture. Au passage, un changement d'aspect : réseau perdu, seules les applis non installées se grisent (avant, toute la liste).
+
+Corrigé le 05/12 : dans la page, la vignette de ta propre publication Écho avec photo arrive seule, sans « Actualiser »
+(joué à deux clients). Une seconde ou deux de « Toucher pour voir la photo » ou « Chargement… » avant elle sont attendues.
 
 Décidé le 04/12 (ce n'est pas un défaut) : Ombre refuse seulement le nom **exact** d'un joueur comme pseudo ; « Robineau » passe quand un joueur s'appelle
 Robin, et le reste se règle en RP.
