@@ -173,3 +173,22 @@ facture d'abonnement par l'objet facture.
 
 Limites : veille et part par carte d'une antenne réglées à 0, rien n'est facturé (F2) ; le groupement de l'avis « caisse
 pleine » est en mémoire (un redémarrage peut le redire le même jour).
+
+## Tâche 3 : impayés, suppression, rappels et `/eco stats` (05/12/2026)
+
+`PhoneBilling` lit les impayés au registre des factures (`unpaidByCard`, `unpaid`), rappelle au fondateur qui se
+connecte le nombre et le total (`announceFounder`) et annule les factures dues à la suppression (`cancelDue`, appelé par
+`OperatorCommands.remove` après le seul point de refus ; débiteurs prévenus du nombre). Un fondateur absent ne garde
+qu'un avis de refus par opérateur (revue T1+T2, constat 2). `/eco stats` gagne la ligne des abonnements du téléphone.
+
+| Preuve | Résultat |
+|---|---|
+| GameTests sans pack, bouchons (`05-035425`) | rouge : 5 des 6 essais neufs ; `changerDeFondateurBasculeLesCartesGratuites` (rien à bâtir pour lui) vert, prouvé par mutation |
+| GameTests sans pack, code (`05-040134`) | 1 463 réussis |
+| Trois mutations posées ensemble (`05-040711`), puis rendues (empreintes des deux fichiers identiques à celles du passage vert) | 3 rouges attendus : `unpaidByCard` qui compte l'autre carte du même titulaire (`lesImpayesSontParCarte`) ; `/operator owner` qui annule les factures dues (`changerDeFondateurBascule…`, témoin au registre du serveur) ; un avis de refus par facture pour un absent (`leFondateurRetrouveSesImpayesALaConnexion`) |
+| JUnit, suite complète, code rendu | 2 161, aucun échec |
+
+Pas joués : passe avec le pack, client, serveur dédié, deux clients, E2E.
+
+Limites : le fondateur absent apprend le détail du premier refus seulement, puis le nombre et le total ; si tout est payé
+avant son retour, il ne lui reste que cet avis. Le fondateur en ligne reçoit toujours un avis par facture.

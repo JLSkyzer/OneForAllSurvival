@@ -27,6 +27,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -796,6 +797,22 @@ public final class PhoneOperators extends SavedData {
             list.remove(0);
         }
         setDirty();
+    }
+
+    /** Ce joueur a-t-il déjà, en attente, un avis de cette clé dont le premier argument est ce texte ? */
+    public boolean hasNotice(UUID player, String key, String firstArg) {
+        for (String json : notices.getOrDefault(player, List.of())) {
+            try {
+                Component c = Component.Serializer.fromJson(json);
+                if (c != null && c.getContents() instanceof TranslatableContents t && t.getKey().equals(key)
+                        && t.getArgs().length > 0 && firstArg.equals(String.valueOf(t.getArgs()[0]))) {
+                    return true;
+                }
+            } catch (RuntimeException e) {
+                // avis abîmé : ignoré
+            }
+        }
+        return false;
     }
 
     /** Les avis gardés pour ce joueur, retirés (un avis illisible est ignoré). */

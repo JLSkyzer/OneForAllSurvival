@@ -18,6 +18,8 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -27,6 +29,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
 /**
@@ -42,8 +46,10 @@ import org.slf4j.Logger;
  * <p><b>Paiement</b> ({@link #receive}) : la taxe (arrondie en dessous) au trésor, le reste à la caisse de l'opérateur.
  * Si la caisse ou le trésor n'a pas la place, rien n'est versé et une exception remonte : le prélèvement rend le montant
  * au débiteur et la facture redevient due ; le fondateur en est prévenu, une fois par opérateur et par jour de clôture.
- * <b>Refus</b> ({@link #refused}, au premier refus de chaque facture) : fondateur prévenu, à sa connexion s'il est
- * absent. Les impayés se lisent dans le registre des factures, jamais en double.
+ * <b>Refus</b> ({@link #refused}, au premier refus de chaque facture) : fondateur prévenu ; absent, il ne garde qu'un de
+ * ces avis par opérateur et reçoit à sa connexion le rappel des impayés ({@link #announceFounder}). Les impayés se
+ * lisent dans le registre des factures ({@link #unpaidByCard}), jamais en double ; la suppression de l'opérateur les
+ * annule ({@link #cancelDue}).
  *
  * <p>Les registres sont ceux du serveur pour {@link #SERVER}, ou ceux donnés au constructeur (essais). Fil du serveur.
  */
@@ -54,6 +60,9 @@ public final class PhoneBilling implements DebitPayee {
 
     /** La facturation du serveur, sur ses registres ; inscrite au démarrage du mod. */
     public static final PhoneBilling SERVER = new PhoneBilling(null, null);
+
+    /** La facturation inscrite : celle que lit la connexion d'un joueur. */
+    private static volatile PhoneBilling installed = SERVER;
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String MESSAGE = "message.oneforallsurvival.operator.";
@@ -121,6 +130,7 @@ public final class PhoneBilling implements DebitPayee {
 
     /** Inscrit cette facturation comme créancier du genre {@value #KIND} (remplace la précédente). */
     public static void install(PhoneBilling billing) {
+        installed = billing;
         DebitPayees.register(KIND, billing);
     }
 
@@ -176,6 +186,90 @@ public final class PhoneBilling implements DebitPayee {
             }
         }
         return out;
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Impayés, rappel au fondateur, annulation
+    // ---------------------------------------------------------------------------------------------
+
+    /** Les factures d'abonnement dues à cet opérateur. */
+    private static List<Invoice> due(InvoiceRegistry invoices, String operatorId) {
+        List<Invoice> out = new ArrayList<>();
+        for (Invoice invoice : invoices.duePublic()) {
+            if (ref(invoice).map(r -> r.operatorId().equals(operatorId)).orElse(false)) {
+                out.add(invoice);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Les impayés de cet opérateur carte par carte : la somme des factures dues de chaque carte dont le débiteur est son
+     * titulaire (qui ne change jamais ; « Remplacer la carte » garde la ligne, donc ses impayés). Une carte sans impayé
+     * n'y figure pas.
+     *
+     * @return identifiant de carte → total dû, en cuivres
+     */
+    public Map<UUID, Long> unpaidByCard(MinecraftServer server, String operatorId) {
+        PhoneOperators registry = operators(server);
+        Map<UUID, Long> out = new HashMap<>();
+        for (Invoice invoice : due(invoices(server), operatorId)) {
+            UUID simId = ref(invoice).orElseThrow().simId();
+            if (registry.card(simId).map(card -> invoice.debtor().equals(card.holder())).orElse(false)) {
+                out.merge(simId, invoice.amount(), PhoneBilling::saturatedAdd);
+            }
+        }
+        return out;
+    }
+
+    /** Les impayés de cette carte, en cuivres (voir {@link #unpaidByCard}). */
+    public long unpaid(MinecraftServer server, SimCard card) {
+        return unpaidByCard(server, card.operatorId()).getOrDefault(card.simId(), 0L);
+    }
+
+    /** Rappelle au fondateur qui se connecte les impayés de ses abonnés (nombre et total), s'il y en a. */
+    public void announceFounder(ServerPlayer player) {
+        Optional<PhoneOperator> op = operators(player.server).byFounder(player.getUUID());
+        if (op.isEmpty()) {
+            return;
+        }
+        List<Invoice> dues = due(invoices(player.server), op.get().id());
+        if (dues.isEmpty()) {
+            return;
+        }
+        long total = 0L;
+        for (Invoice invoice : dues) {
+            total = saturatedAdd(total, invoice.amount());
+        }
+        player.sendSystemMessage(Component.translatable(MESSAGE + "founder_unpaid_summary", op.get().name(),
+                dues.size(), CoinMath.format(total)));
+    }
+
+    /** Branché sur la connexion : les impayés des abonnés du fondateur qui se connecte. */
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            installed.announceFounder(player);
+        }
+    }
+
+    /**
+     * Annule les factures d'abonnement dues à cet opérateur (suppression) : aucune pièce ne bouge.
+     *
+     * @return débiteur → nombre de ses factures annulées
+     */
+    public static Map<UUID, Integer> cancelDue(InvoiceRegistry invoices, String operatorId, long now) {
+        Map<UUID, Integer> out = new LinkedHashMap<>();
+        for (Invoice invoice : due(invoices, operatorId)) {
+            if (invoices.cancel(invoice.id(), now)) {
+                out.merge(invoice.debtor(), 1, Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    private static long saturatedAdd(long a, long b) {
+        long sum = a + b;
+        return sum < a ? Long.MAX_VALUE : sum;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -242,9 +336,17 @@ public final class PhoneBilling implements DebitPayee {
             return;
         }
         PhoneOperators registry = operators(server);
-        registry.byId(ref.get().operatorId()).ifPresent(op -> OperatorActions.notify(server, registry, op.founder(),
-                Component.translatable(MESSAGE + "founder_unpaid", op.name(), SimNumbers.format(ref.get().number()),
-                        invoice.debtorName(), invoice.shortId(), CoinMath.format(invoice.amount()))));
+        registry.byId(ref.get().operatorId()).ifPresent(op -> {
+            // Un fondateur absent n'en garde qu'un par opérateur : un avis par facture chasserait ses autres avis de la
+            // file ({@link PhoneOperators#MAX_NOTICES}) ; à sa connexion, le rappel des impayés dit le reste.
+            if (server.getPlayerList().getPlayer(op.founder()) == null
+                    && registry.hasNotice(op.founder(), MESSAGE + "founder_unpaid", op.name())) {
+                return;
+            }
+            OperatorActions.notify(server, registry, op.founder(), Component.translatable(MESSAGE + "founder_unpaid",
+                    op.name(), SimNumbers.format(ref.get().number()), invoice.debtorName(), invoice.shortId(),
+                    CoinMath.format(invoice.amount())));
+        });
     }
 
     @Override

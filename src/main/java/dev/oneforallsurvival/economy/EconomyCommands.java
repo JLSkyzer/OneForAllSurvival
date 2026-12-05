@@ -18,6 +18,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
+import dev.oneforallsurvival.phone.net.PhoneOperator;
+import dev.oneforallsurvival.phone.net.PhoneOperators;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -141,10 +143,28 @@ public final class EconomyCommands {
     /**
      * Le texte de {@code /eco stats}, lu dans ces registres des factures et des fournisseurs (ceux du serveur pour la
      * commande) : créé, détruit, coffres-forts, salaires dus, factures publiques dues, refus, caisses des postes,
-     * électricité (factures payées, taxe), circulation, échanges, trésor, attente.
+     * électricité (factures payées, taxe), abonnements du téléphone (payés, taxe, caisses), circulation, échanges, trésor, attente.
      */
     public static MutableComponent statsReport(MinecraftServer server, InvoiceRegistry invoices,
             PowerSuppliers suppliers) {
+        return statsReport(server, invoices, suppliers, PhoneOperators.get(server));
+    }
+
+    /** La ligne des abonnements du téléphone de {@code /eco stats}. */
+    public static MutableComponent phoneStatsLine(EconomyLedger ledger, PhoneOperators operators) {
+        long tills = 0L;
+        for (PhoneOperator operator : operators.all()) {
+            long next = tills + CoinMath.valueOf(operator.till());
+            tills = next < tills ? Long.MAX_VALUE : next;
+        }
+        return Component.translatable("command.oneforallsurvival.eco.stats.phone", ledger.phoneBillsPaid(),
+                CoinMath.format(ledger.phonePaidTotal()),
+                CoinMath.format(ledger.totalTransferred(MoneyTransfer.PHONE_TAX)), CoinMath.format(tills));
+    }
+
+    /** Comme {@link #statsReport(MinecraftServer, InvoiceRegistry, PowerSuppliers)}, avec ces opérateurs (essais). */
+    public static MutableComponent statsReport(MinecraftServer server, InvoiceRegistry invoices,
+            PowerSuppliers suppliers, PhoneOperators operators) {
         EconomyLedger ledger = EconomyLedger.get(server);
         MutableComponent out = Component.translatable("command.oneforallsurvival.eco.stats.title");
         out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.created"));
@@ -185,6 +205,8 @@ public final class EconomyCommands {
         out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.electricity",
                 ledger.electricityBillsPaid(), CoinMath.format(ledger.electricityPaidTotal()),
                 CoinMath.format(ledger.totalTransferred(MoneyTransfer.POWER_TAX))));
+        // Téléphone : les abonnements payés, la taxe versée au trésor et ce que gardent les caisses des opérateurs.
+        out.append("\n").append(phoneStatsLine(ledger, operators));
         out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.circulation",
                 signed(ledger.inCirculation())));
         // Les transferts ne créent ni ne détruisent : ils suivent la ligne « en circulation », qui reste créé moins détruit.

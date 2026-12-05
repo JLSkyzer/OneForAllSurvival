@@ -331,7 +331,7 @@ tâche 8.
   et `static onLoggedIn(PlayerLoggedInEvent)` ; `static Map<UUID, Integer> cancelDue(InvoiceRegistry, String
   operatorId, long now)` (débiteur → nombre annulé).
 
-- [ ] **Step 1 : GameTests rouges.**
+- [x] **Step 1 : GameTests rouges.**
   - `changerDeFondateurBasculeLesCartesGratuites` : A fondateur, B abonné avec une facture due ; `/operator owner`
     passe l'opérateur à B → à la clôture suivante, aucune facture nouvelle pour la carte de B, une facture pour la
     carte de A ; la facture due de B reste `DUE`, présentée, et payée vers la caisse moins la taxe ; aucune facture
@@ -343,11 +343,17 @@ tâche 8.
   - `leFondateurRetrouveSesImpayesALaConnexion` : une ligne « Opérateur %s : %s facture(s) impayée(s), %s en tout ».
   - `ecoStatsCompteLesAbonnements` (lot à lui) : relit `/eco stats` avant et après un prélèvement de 10 à 20 %, texte
     attendu calculé par la même fonction que la commande (leçon du 2026-11-27).
-- [ ] **Step 2 :** implémenter ; `/eco stats` : « Abonnements du téléphone : %s payé(s), %s, dont taxe %s ; caisses des
+- [x] **Step 2 :** implémenter ; `/eco stats` : « Abonnements du téléphone : %s payé(s), %s, dont taxe %s ; caisses des
   opérateurs : %s ».
-- [ ] **Step 3 :** verts ; mutations vues rouges : `unpaidByCard` qui compte une autre carte du même titulaire ;
+- [x] **Step 3 :** verts ; mutations vues rouges : `unpaidByCard` qui compte une autre carte du même titulaire ;
   `/operator owner` qui annule les factures dues.
-- [ ] **Step 4 :** commit « feat(t6): impayés par carte, annulation à la suppression, abonnements dans /eco stats ».
+- [x] **Step 4 :** commit « feat(t6): impayés par carte, annulation à la suppression, abonnements dans /eco stats ».
+
+**Écarts à l'exécution (05/12)** : un fondateur absent ne garde qu'un avis de refus par opérateur
+(`PhoneOperators.hasNotice` ; revue T1+T2, constat 2) ; `OperatorCommands.remove` prend le registre des factures et
+annule après le versement de la caisse, seul point de refus ; avis neufs `removed_holder_bills` et `removed_bills` ;
+`statsReport` a une variante qui reçoit les opérateurs, et la ligne vient de `EconomyCommands.phoneStatsLine` ; pas de
+passe avec le pack ; mutations passées ensemble.
 
 **Estimation :** 3 à 4 h.
 

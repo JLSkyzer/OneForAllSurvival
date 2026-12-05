@@ -154,6 +154,8 @@ public final class OneForAllSurvival {
         // Lot T6 : l'abonnement, créancier du genre « phone » ; ses factures sont émises par la clôture du téléphone.
         dev.oneforallsurvival.phone.net.PhoneBilling.install(dev.oneforallsurvival.phone.net.PhoneBilling.SERVER);
         dev.oneforallsurvival.phone.net.OperatorDay.install(dev.oneforallsurvival.phone.net.OperatorDay.SERVER);
+        // Après les avis gardés (OperatorDay::onLoggedIn) : les impayés des abonnés rappelés au fondateur.
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.net.PhoneBilling::onLoggedIn);
         // Lot T4, tâche 1 et 2 : les photos du téléphone (résultats des entrées-sorties publiés au tic suivant, balayage au
         // démarrage et à chaque minuit, écritures finies avant la sauvegarde) et l'avis de retrait donné à la connexion.
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.photo.PhotoStore::onServerTick);

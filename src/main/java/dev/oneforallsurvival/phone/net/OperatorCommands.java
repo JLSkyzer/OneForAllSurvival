@@ -13,6 +13,7 @@ import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.CommerceDelivery;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyLedger;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.phone.PhoneConfig;
@@ -62,10 +63,9 @@ import org.slf4j.Logger;
  *       cartes, caisse et antennes suivent l'opérateur ; les panneaux ouverts de l'ancien fondateur se ferment ;</li>
  *   <li>{@code /operator remove <opérateur> <motif>} puis {@code /operator remove <opérateur> confirm} dans les
  *       {@value #CONFIRM_MILLIS} ms : la suppression complète ({@link #remove(MinecraftServer, PhoneOperators,
- *       PhoneOperator, String, UUID, String, Payer)}).</li>
+ *       InvoiceRegistry, PhoneOperator, String, UUID, String, Payer)}).</li>
  * </ul>
- * Un nom d'opérateur se reconnaît sans casse ; s'il contient des espaces, il s'écrit entre guillemets. Restent à faire
- * au lot T6 : {@code /eco stats} des abonnements et l'annulation des factures dues à la suppression. Les méthodes
+ * Un nom d'opérateur se reconnaît sans casse ; s'il contient des espaces, il s'écrit entre guillemets. Les méthodes
  * publiques prennent leur registre en paramètre (essais) ; les commandes passent celui du serveur. Fil du serveur.
  */
 public final class OperatorCommands {
@@ -531,7 +531,8 @@ public final class OperatorCommands {
             PENDING.remove(key);
             return fail(source, Result.EXPIRED, Component.translatable(KEY + "remove_expired"));
         }
-        Optional<Removal> done = remove(source.getServer(), registry, op.get(), pending.reason(), author(source),
+        Optional<Removal> done = remove(source.getServer(), registry, InvoiceRegistry.get(source.getServer()), op.get(),
+                pending.reason(), author(source),
                 author(source) == null ? source.getTextName() : null, payer);
         if (done.isEmpty()) {
             return fail(source, Result.TILL_REFUSED, Component.translatable(KEY + "remove_till_refused",
@@ -562,6 +563,8 @@ public final class OperatorCommands {
      *       {@link CommerceDelivery#payToSafeFirst} : coffre-fort, inventaire, sinon en attente) <b>avant tout le
      *       reste</b>. Si un retrait ou le versement échoue, les pièces retirées sont remises dans la caisse et la
      *       suppression est refusée : aucune pièce perdue, rien d'autre de modifié. C'est le seul point de refus ;</li>
+     *   <li>ses factures d'abonnement dues sont annulées ({@link PhoneBilling#cancelDue}, aucune pièce ne bouge),
+     *       comptées par débiteur pour l'avis ;</li>
      *   <li>toutes ses cartes sont désactivées ({@code DEACTIVATED}, pour toujours ; numéros réservés) ;</li>
      *   <li>ses antennes sont retirées du registre (leur bloc reste posé et s'arrête, {@code STOPPED}, sans plus rien
      *       consommer ; le ticket de leur chunk est rendu, {@link AntennaChunks#release}) ;</li>
@@ -571,14 +574,14 @@ public final class OperatorCommands {
      *   <li>il est retiré du registre ; son fondateur devient l'ancien fondateur de ses antennes restées posées et de ses
      *       objets d'antenne ({@link PhoneOperators#formerFounder}).</li>
      * </ol>
-     * Les étapes b à g ne peuvent pas échouer (un seul fil, la caisse est vide après a) : vu du joueur, la suppression
+     * Les étapes b à h ne peuvent pas échouer (un seul fil, la caisse est vide après a) : vu du joueur, la suppression
      * est entière ou n'a pas eu lieu. Un absent est prévenu à sa connexion. Une ligne au journal.
      *
      * @param sourceName le nom de la source (console, RCON, bloc de commande), noté au journal sans joueur auteur
      * @return ce qui a été fait, ou vide si la suppression est refusée (opérateur absent, caisse non versée)
      */
-    public static Optional<Removal> remove(MinecraftServer server, PhoneOperators registry, PhoneOperator operator,
-            String reason, @Nullable UUID author, @Nullable String sourceName, Payer payer) {
+    public static Optional<Removal> remove(MinecraftServer server, PhoneOperators registry, InvoiceRegistry invoices,
+            PhoneOperator operator, String reason, @Nullable UUID author, @Nullable String sourceName, Payer payer) {
         String id = operator.id();
         Optional<PhoneOperator> found = registry.byId(id);
         if (found.isEmpty()) {
@@ -610,9 +613,12 @@ public final class OperatorCommands {
             LOGGER.error("Telephone : caisse de {} : versement sans destination, suppression refusee", current.name());
             return Optional.empty();
         }
-        // b. Les cartes : désactivées pour toujours.
+        // b. Les factures dues : annulées (aucune pièce ne bouge), après le seul point de refus.
+        Map<UUID, Integer> cancelled = PhoneBilling.cancelDue(invoices, id, EconomyClock.now());
+        int bills = cancelled.values().stream().mapToInt(Integer::intValue).sum();
+        // c. Les cartes : désactivées pour toujours.
         List<SimCard> cards = registry.deactivateCards(id);
-        // c. Les antennes : retirées du registre, ticket du chunk rendu ; le bloc reste et s'arrête.
+        // d. Les antennes : retirées du registre, ticket du chunk rendu ; le bloc reste et s'arrête.
         List<AntennaRecord> antennas = registry.antennasOf(id);
         for (AntennaRecord antenna : antennas) {
             registry.removeAntenna(antenna.id());
@@ -621,16 +627,16 @@ public final class OperatorCommands {
                 AntennaChunks.release(level, antenna.pos());
             }
         }
-        // d. Les demandes : retirées, demandeurs prévenus.
+        // e. Les demandes : retirées, demandeurs prévenus.
         List<SimRequest> requests = registry.requestsOf(id);
         for (SimRequest request : requests) {
             registry.takeRequest(request.id());
             OperatorActions.notify(server, registry, request.player(), Component.translatable(
                     MESSAGE + "removed_request", current.name()));
         }
-        // e. Les panneaux ouverts sur lui : fermés.
+        // f. Les panneaux ouverts sur lui : fermés.
         OperatorPanels.closeOperator(server, id, null);
-        // f. Le fondateur et les titulaires : prévenus.
+        // g. Le fondateur, les titulaires et les débiteurs : prévenus, avec le nombre de leurs factures annulées.
         OperatorActions.notify(server, registry, current.founder(), Component.translatable(MESSAGE + "removed_founder",
                 current.name(), reason, cards.size(), CoinMath.format(value),
                 Component.translatable(MESSAGE + "dest." + destination.name().toLowerCase(Locale.ROOT))));
@@ -641,17 +647,26 @@ public final class OperatorCommands {
             }
         }
         for (UUID holder : holders) {
-            OperatorActions.notify(server, registry, holder, Component.translatable(MESSAGE + "removed_holder",
-                    current.name(), reason));
+            Integer own = cancelled.get(holder);
+            OperatorActions.notify(server, registry, holder, own == null
+                    ? Component.translatable(MESSAGE + "removed_holder", current.name(), reason)
+                    : Component.translatable(MESSAGE + "removed_holder_bills", current.name(), reason, own));
         }
-        // g. L'opérateur : retiré (sa caisse est vide, il existe : rien ne peut refuser ici).
+        // Les débiteurs sans carte active à ce nom (le fondateur, une carte désactivée avant) : leurs factures seulement.
+        cancelled.forEach((debtor, count) -> {
+            if (!holders.contains(debtor)) {
+                OperatorActions.notify(server, registry, debtor, Component.translatable(MESSAGE + "removed_bills",
+                        current.name(), reason, count));
+            }
+        });
+        // h. L'opérateur : retiré (sa caisse est vide, il existe : rien ne peut refuser ici).
         if (!registry.remove(id)) {
             LOGGER.error("Telephone : {} n'a pas pu etre retire du registre apres la suppression", current.name());
         }
         EconomyLedger.get(server).noted(EconomyLedger.KIND_PHONE_REMOVE, author, value,
                 (author == null && sourceName != null ? "[" + sourceName + "] " : "") + current.name() + " : "
                 + reason + " (" + cards.size() + " carte(s), " + antennas.size() + " antenne(s), " + requests.size()
-                + " demande(s), caisse à " + current.founderName() + ")");
+                + " demande(s), " + bills + " facture(s) annulée(s), caisse à " + current.founderName() + ")");
         LOGGER.warn("Telephone : operateur {} supprime ({}) : {} carte(s) desactivee(s), {} antenne(s), {} demande(s), "
                 + "caisse de {} cuivres a {} ({})", current.name(), reason, cards.size(), antennas.size(),
                 requests.size(), value, current.founderName(), destination);

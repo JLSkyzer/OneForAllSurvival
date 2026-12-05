@@ -26,6 +26,7 @@ import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.net.AntennaLoad;
 import dev.oneforallsurvival.phone.net.AntennaRecord;
+import dev.oneforallsurvival.phone.net.OperatorCommands;
 import dev.oneforallsurvival.phone.net.OperatorDay;
 import dev.oneforallsurvival.phone.net.PhoneBilling;
 import dev.oneforallsurvival.phone.net.PhoneOperator;
@@ -46,11 +47,13 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -80,6 +83,7 @@ public final class AbonnementGameTests {
 
     private static final String LOT_MINUIT = "telephone_t6_minuit";
     private static final String LOT_REGIME = "telephone_t6_regime";
+    private static final String LOT_IMPAYES = "telephone_t6_impayes";
 
     private static final Vec3 POS_A = new Vec3(2.5, 0, 4.5);
     private static final Vec3 POS_B = new Vec3(5.5, 0, 4.5);
@@ -106,8 +110,13 @@ public final class AbonnementGameTests {
         apres();
     }
 
+    @AfterBatch(batch = LOT_IMPAYES)
+    public static void apresImpayes(ServerLevel level) {
+        apres();
+    }
+
     /** Un essai rouge laisse tout ouvert : rangé ici, clôtures et créanciers du serveur remis dans tous les cas. */
-    private static void apres() {
+    static void apres() {
         for (Essai e : new ArrayList<>(OUVERTS)) {
             e.close();
         }
@@ -124,12 +133,12 @@ public final class AbonnementGameTests {
     // Aides
     // ---------------------------------------------------------------------------------------------
 
-    private static long minuit(LocalDate jour) {
+    static long minuit(LocalDate jour) {
         return EconomyCalendar.boundaryAfter(jour, EconomyCalendar.configuredZone(), EconomyConfig.payHour());
     }
 
     /** Ce qu'un essai a ouvert : tout est rendu à la fermeture, même si l'essai a échoué. */
-    private static final class Essai implements AutoCloseable {
+    static final class Essai implements AutoCloseable {
         final GameTestHelper helper;
         final MinecraftServer serveur;
         final PhoneOperators operateurs;
@@ -349,7 +358,7 @@ public final class AbonnementGameTests {
         }
     }
 
-    private interface Corps {
+    interface Corps {
         void run(Essai essai);
     }
 
@@ -360,7 +369,7 @@ public final class AbonnementGameTests {
         helper.succeed();
     }
 
-    private static void essai(GameTestHelper helper, Corps corps) {
+    static void essai(GameTestHelper helper, Corps corps) {
         essai(helper, false, false, corps);
     }
 
@@ -739,5 +748,211 @@ public final class AbonnementGameTests {
             helper.assertTrue(combien(revenu.messagesALaConnexion(), MSG + "founder_unpaid") == 1,
                     "le fondateur l'apprend à sa connexion : " + revenu.messagesALaConnexion());
         });
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // Lot telephone_t6_impayes
+    // ---------------------------------------------------------------------------------------------
+
+    @GameTest(template = "test/plancher", batch = LOT_IMPAYES)
+    public static void changerDeFondateurBasculeLesCartesGratuites(GameTestHelper helper) {
+        essai(helper, e -> {
+            JoueurDeTest a = e.joueur("ab_own_a", POS_A);
+            JoueurDeTest b = e.joueur("ab_own_b", POS_B);
+            PhoneOperator op = e.operateur(a, 10L);
+            e.operateurs.setNextTaxPercent(20);
+            e.operateurs.applyNextTax();
+            e.carte(op, a);
+            SimCard deB = e.carte(op, b);
+            e.tourner();
+            helper.assertTrue(e.clore(J) == 1, "J clos");
+            helper.assertTrue(e.factures(a).isEmpty() && e.factures(b).size() == 1, "seul l'abonné est facturé");
+            Invoice due = e.factures(b).get(0);
+            helper.assertTrue(e.statut(due) == Status.DUE, "sans pièces : due");
+            // Un témoin au registre du serveur : un geste qui annulerait là serait vu aussi.
+            InvoiceRegistry serveur = InvoiceRegistry.get(e.serveur);
+            Invoice temoin = serveur.issuePublic(PhoneBilling.KIND, due.payeeRef(), a.uuid(), Essai.nom(a), b.uuid(),
+                    Essai.nom(b), 10L, "témoin", EconomyClock.now());
+            try {
+                helper.assertTrue(OperatorCommands.setOwner(e.serveur.createCommandSourceStack(), e.operateurs,
+                        op.name(), Essai.nom(b)) == OperatorCommands.Result.DONE, "la mairie confie l'opérateur à B");
+                helper.assertTrue(e.statut(due) == Status.DUE && e.factures(b).size() == 1 && e.factures(a).isEmpty(),
+                        "au changement : ni émission, ni annulation : " + e.factures(a) + e.factures(b));
+                helper.assertTrue(serveur.get(temoin.id()).orElseThrow().status() == Status.DUE,
+                        "au changement : rien d'annulé au registre du serveur non plus");
+            } finally {
+                serveur.cancel(temoin.id(), EconomyClock.now());
+            }
+            e.donner(a, 10);
+            e.donner(b, 10);
+            e.tourner();
+            helper.assertTrue(e.clore(J.plusDays(1)) == 1, "J + 1 clos");
+            helper.assertTrue(e.factures(b).size() == 1 && e.statut(due) == Status.PAID,
+                    "plus de facture pour B ; l'ancienne, présentée, est payée : " + e.factures(b));
+            helper.assertTrue(e.factures(a).size() == 1 && e.factures(a).get(0).status() == Status.PAID,
+                    "la carte de l'ancien fondateur est facturée : " + e.factures(a));
+            helper.assertTrue(Essai.porte(a) == 0L && Essai.porte(b) == 0L && e.caisse(op) == 16L && e.tresor() == 4L,
+                    "vers la caisse moins la taxe : caisse " + e.caisse(op) + ", trésor " + e.tresor());
+            helper.assertTrue(e.facturation.unpaid(e.serveur, deB) == 0L, "plus d'impayé");
+        });
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_IMPAYES)
+    public static void lesImpayesSontParCarte(GameTestHelper helper) {
+        essai(helper, e -> {
+            JoueurDeTest f = e.joueur("ab_car_f", POS_F);
+            JoueurDeTest g = e.joueur("ab_car_g", POS_F);
+            JoueurDeTest a = e.joueur("ab_car_a", POS_A);
+            PhoneOperator op = e.operateur(f, 10L);
+            PhoneOperator autre = e.operateur(g, 7L);
+            SimCard une = e.carte(op, a);
+            SimCard deux = e.carte(op, a);
+            SimCard ailleurs = e.carte(autre, a);
+            // 17 cuivres : une carte de l'opérateur et celle de l'autre, ou les deux cartes à 10 moins une.
+            e.donner(a, 10);
+            e.tourner();
+            helper.assertTrue(e.clore(J) == 1, "J clos");
+            List<Invoice> payees = e.factures(a).stream().filter(x -> x.status() == Status.PAID).toList();
+            helper.assertTrue(e.factures(a).size() == 3 && payees.size() == 1, "une seule payée : " + e.factures(a));
+            PhoneBilling.Ref payee = PhoneBilling.ref(payees.get(0)).orElseThrow();
+            java.util.Map<UUID, Long> attendu = new java.util.HashMap<>();
+            java.util.Map<UUID, Long> ailleursAttendu = new java.util.HashMap<>();
+            for (Invoice due : e.factures(a)) {
+                PhoneBilling.Ref r = PhoneBilling.ref(due).orElseThrow();
+                if (due.status() == Status.DUE) {
+                    (r.operatorId().equals(op.id()) ? attendu : ailleursAttendu).put(r.simId(), due.amount());
+                }
+            }
+            helper.assertTrue(!attendu.containsKey(payee.simId()) && !attendu.isEmpty(), "attendu : " + attendu);
+            helper.assertTrue(e.facturation.unpaidByCard(e.serveur, op.id()).equals(attendu),
+                    "par carte : " + e.facturation.unpaidByCard(e.serveur, op.id()) + " / " + attendu);
+            helper.assertTrue(e.facturation.unpaidByCard(e.serveur, autre.id()).equals(ailleursAttendu),
+                    "l'autre opérateur à part : " + ailleursAttendu);
+            for (SimCard carte : List.of(une, deux)) {
+                helper.assertTrue(e.facturation.unpaid(e.serveur, carte) == attendu.getOrDefault(carte.simId(), 0L),
+                        "montant de la carte " + carte.number());
+            }
+            e.tourner();
+            helper.assertTrue(e.clore(J.plusDays(1)) == 1, "J + 1 clos, sans pièces");
+            for (SimCard carte : List.of(une, deux)) {
+                helper.assertTrue(e.facturation.unpaid(e.serveur, carte) == attendu.getOrDefault(carte.simId(), 0L) + 10L,
+                        "une nuit de plus sur la carte " + carte.number() + " : "
+                                + e.facturation.unpaid(e.serveur, carte));
+            }
+            helper.assertTrue(e.facturation.unpaid(e.serveur, ailleurs)
+                    == ailleursAttendu.getOrDefault(ailleurs.simId(), 0L) + 7L, "celle de l'autre opérateur");
+        });
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_IMPAYES)
+    public static void remplacerLaCarteGardeSesImpayes(GameTestHelper helper) {
+        essai(helper, true, false, e -> {
+            JoueurDeTest f = e.joueur("ab_rem_f", POS_F);
+            JoueurDeTest a = e.joueur("ab_rem_a", POS_A);
+            PhoneOperator op = e.operateur(f, 10L);
+            SimCard carte = e.carte(op, a);
+            e.tourner();
+            helper.assertTrue(e.clore(J) == 1, "J clos");
+            helper.assertTrue(e.facturation.unpaid(e.serveur, carte) == 10L, "impayé de la carte");
+            helper.assertTrue(PhoneSims.replaceCard(f.joueur(), carte.simId()).isPresent(), "carte remplacée");
+            SimCard neuve = e.operateurs.card(carte.simId()).orElseThrow();
+            helper.assertTrue(e.facturation.unpaid(e.serveur, neuve) == 10L
+                    && e.facturation.unpaidByCard(e.serveur, op.id()).equals(java.util.Map.of(carte.simId(), 10L)),
+                    "l'impayé suit la ligne : " + e.facturation.unpaidByCard(e.serveur, op.id()));
+        });
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_IMPAYES)
+    public static void supprimerLOperateurAnnuleSesFacturesDues(GameTestHelper helper) {
+        // Registre de factures du serveur : c'est celui de la commande. Émission directe, sans présentation.
+        essai(helper, false, true, e -> {
+            JoueurDeTest f = e.joueur("ab_sup_f", POS_F);
+            JoueurDeTest g = e.joueur("ab_sup_g", POS_F);
+            JoueurDeTest a = e.joueur("ab_sup_a", POS_A);
+            PhoneOperator op = e.fonder(f);
+            PhoneOperator autre = e.fonder(g);
+            for (PhoneOperator o : List.of(op, autre)) {
+                e.antenne(o);
+                helper.assertTrue(e.operateurs.setNextTariff(o.id(), 10L), "tarif 10");
+            }
+            e.operateurs.applyNextTariffs();
+            SimCard carte = e.carte(op, a);
+            e.carte(autre, a);
+            e.tourner();
+            e.facturation.issueDay(e.serveur, J, EconomyClock.now());
+            e.facturation.issueDay(e.serveur, J.plusDays(1), EconomyClock.now());
+            List<Invoice> siennes = e.factures(a).stream().filter(x -> x.status() == Status.DUE
+                    && PhoneBilling.ref(x).orElseThrow().operatorId().equals(op.id())).toList();
+            helper.assertTrue(siennes.size() == 2, "deux factures dues : " + e.factures(a));
+            e.donner(a, 25);
+            e.operateurs.deposit(op.id(), Coin.COPPER, 5L);
+            long tresor = e.tresor();
+            a.messagesRecus();
+            CommandSourceStack console = e.serveur.createCommandSourceStack();
+            helper.assertTrue(OperatorCommands.requestRemove(console, e.operateurs, op.name(), "faillite",
+                    EconomyClock.now()) == OperatorCommands.Result.REQUESTED, "demande");
+            helper.assertTrue(OperatorCommands.confirmRemove(console, e.operateurs, op.name(), EconomyClock.now())
+                    == OperatorCommands.Result.DONE, "supprimé");
+            helper.assertTrue(siennes.stream().allMatch(x -> e.statut(x) == Status.CANCELLED),
+                    "annulées : " + e.factures(a));
+            helper.assertTrue(e.factures(a).stream().filter(x -> x.status() == Status.DUE).count() == 2
+                    && e.facturation.unpaidByCard(e.serveur, autre.id()).size() == 1,
+                    "celles de l'autre opérateur restent dues : " + e.factures(a));
+            List<Component> avis = a.composantsRecus().stream()
+                    .filter(c -> cle(c, MSG + "removed_holder_bills")).toList();
+            helper.assertTrue(avis.size() == 1 && String.valueOf(((TranslatableContents) avis.get(0).getContents())
+                    .getArgs()[2]).equals("2"), "le débiteur apprend le nombre : " + avis);
+            helper.assertTrue(Essai.porte(a) == 25L && e.avoir(f) == 5L && e.tresor() == tresor
+                    && e.operateurs.card(carte.simId()).orElseThrow().state() == SimCard.State.DEACTIVATED,
+                    "aucune pièce bougée hors la caisse, rendue au fondateur : " + Essai.porte(a) + " / " + e.avoir(f));
+        });
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_IMPAYES)
+    public static void leFondateurRetrouveSesImpayesALaConnexion(GameTestHelper helper) {
+        essai(helper, true, false, e -> {
+            JoueurDeTest f = e.joueur("ab_rap_f", POS_F);
+            JoueurDeTest a = e.joueur("ab_rap_a", POS_A);
+            JoueurDeTest b = e.joueur("ab_rap_b", POS_B);
+            String nomF = Essai.nom(f);
+            PhoneOperator op = e.operateur(f, 10L);
+            // Plus de factures par nuit que la file des avis d'un absent n'en garde : un avis par facture chasserait les
+            // autres.
+            for (int i = 0; i < PhoneOperators.MAX_NOTICES; i++) {
+                e.carte(op, a);
+            }
+            e.carte(op, b);
+            f.quitter();
+            e.operateurs.addNotice(f.uuid(), Component.translatable(MSG + "owner_new", op.name(), "témoin"));
+            e.tourner();
+            helper.assertTrue(e.clore(J) == 1, "J clos");
+            e.tourner();
+            helper.assertTrue(e.clore(J.plusDays(1)) == 1, "J + 1 clos");
+            int dues = 2 * (PhoneOperators.MAX_NOTICES + 1);
+            helper.assertTrue(e.factures.duePublic().size() == dues, "refus : " + e.factures.duePublic().size());
+            JoueurDeTest revenu = e.connecter(nomF, POS_F, true);
+            List<Component> recus = revenu.composantsALaConnexion();
+            helper.assertTrue(recus.stream().filter(c -> cle(c, MSG + "founder_unpaid")).count() == 1,
+                    "un seul avis de refus gardé pour l'absent : " + recus);
+            helper.assertTrue(recus.stream().filter(c -> cle(c, MSG + "owner_new")).count() == 1,
+                    "l'avis plus ancien n'est pas chassé de la file : " + recus);
+            List<Component> rappel = recus.stream().filter(c -> cle(c, MSG + "founder_unpaid_summary")).toList();
+            helper.assertTrue(rappel.size() == 1, "une ligne de rappel : " + recus);
+            Object[] args = ((TranslatableContents) rappel.get(0).getContents()).getArgs();
+            helper.assertTrue(String.valueOf(args[0]).equals(op.name()) && String.valueOf(args[1]).equals(String.valueOf(dues))
+                    && args[2] instanceof Component total && total.getString().equals(CoinMath.format(10L * dues).getString()),
+                    "opérateur, nombre, total : " + rappel.get(0));
+            revenu.quitter();
+            for (Invoice due : e.factures.duePublic()) {
+                e.factures.cancel(due.id(), EconomyClock.now());
+            }
+            JoueurDeTest encore = e.connecter(nomF, POS_F, true);
+            helper.assertTrue(combien(encore.messagesALaConnexion(), MSG + "founder_unpaid_summary") == 0,
+                    "plus d'impayé : plus de rappel");
+        });
+    }
+
+    private static boolean cle(Component c, String cle) {
+        return c.getContents() instanceof TranslatableContents t && t.getKey().equals(cle);
     }
 }
