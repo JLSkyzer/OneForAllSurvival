@@ -4,7 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.phone.PhoneConfig;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -75,5 +83,30 @@ class OperatorCommandsTest {
         }
         assertTrue(OperatorCommands.validReason("fraude"));
         assertTrue(OperatorCommands.validReason(" " + section + "4x"), "« 4x » reste : recevable");
+    }
+
+    /** Chaque ligne du téléphone au journal de l'économie a son libellé : sinon {@code /eco ledger} montre la clé brute. */
+    @Test
+    void chaqueGenreDuTelephoneAuJournalASonLibelle() throws Exception {
+        List<String> kinds = new ArrayList<>();
+        for (Field field : EconomyLedger.class.getFields()) {
+            if (field.getName().startsWith("KIND_PHONE_")) {
+                kinds.add((String) field.get(null));
+            }
+        }
+        assertTrue(kinds.size() >= 5, "genres du téléphone : " + kinds);
+        List<String> missing = new ArrayList<>();
+        for (String lang : List.of("fr_fr", "en_us")) {
+            try (Reader in = new InputStreamReader(OperatorCommandsTest.class.getResourceAsStream(
+                    "/assets/oneforallsurvival/lang/" + lang + ".json"), StandardCharsets.UTF_8)) {
+                JsonObject keys = JsonParser.parseReader(in).getAsJsonObject();
+                for (String kind : kinds) {
+                    if (!keys.has("economy.oneforallsurvival.kind." + kind)) {
+                        missing.add(lang + " : " + kind);
+                    }
+                }
+            }
+        }
+        assertEquals(List.of(), missing);
     }
 }
