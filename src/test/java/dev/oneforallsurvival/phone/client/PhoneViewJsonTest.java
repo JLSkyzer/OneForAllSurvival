@@ -14,6 +14,7 @@ import dev.oneforallsurvival.phone.PhoneStatePacket.CloseReason;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Kind;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Lock;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Result;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -94,7 +95,7 @@ class PhoneViewJsonTest {
         JsonObject net = PhoneViewJson.toJson(etat(Lock.UNLOCKED, "Alex", Result.NONE, pleine("Mairie")))
                 .getAsJsonObject("net");
         assertEquals(Set.of("sim", "operator", "bars", "number", "holder", "founderApp", "founderAppAvailable",
-                "choices", "requestable"), net.keySet());
+                "choices", "requestable", "plan"), net.keySet());
         assertEquals("SUSPENDED", net.get("sim").getAsString());
         assertEquals("Mairie", net.get("operator").getAsString());
         assertEquals(3, net.get("bars").getAsInt());
@@ -118,6 +119,29 @@ class PhoneViewJsonTest {
         assertEquals("3f2a9c1b0d4e", o.get("id").getAsString());
         assertEquals("Lagon", o.get("name").getAsString());
         assertEquals(2, o.get("bars").getAsInt());
+    }
+
+    /** Lot T6 : {@code net.plan} écrit en clair ; nul sans ligne et hors déverrouillé. */
+    @Test
+    void lAbonnementEstEcritEnClair() {
+        PhoneNetView base = pleine("Mairie");
+        for (Long demain : new Long[] {10L, null}) {
+            PhoneNetView vue = new PhoneNetView(base.sim(), base.operator(), base.bars(), base.number(), base.holder(),
+                    true, true, base.choices(), base.requestable(),
+                    new PhoneNetView.Plan(PhoneBillingRules.Regime.BILLED, 7L, demain, 14L, true));
+            JsonObject net = PhoneViewJson.toJson(etat(Lock.UNLOCKED, "Alex", Result.NONE, vue), n -> "<" + n + ">")
+                    .getAsJsonObject("net");
+            assertEquals(JsonParser.parseString("{'regime':'BILLED','tariff':7,'tariffText':'<7>',"
+                    + (demain == null ? "'nextTariff':null,'nextTariffText':null,"
+                            : "'nextTariff':10,'nextTariffText':'<10>',")
+                    + "'unpaid':14,'unpaidText':'<14>','suspended':true}"), net.get("plan"));
+            for (Lock lock : new Lock[] {Lock.LOCKED, Lock.SETUP}) {
+                assertTrue(PhoneViewJson.toJson(etat(lock, "Alex", Result.NONE, vue), n -> "<" + n + ">")
+                        .getAsJsonObject("net").get("plan").isJsonNull(), lock.name());
+            }
+        }
+        assertTrue(PhoneViewJson.toJson(etat(Lock.UNLOCKED, "Alex", Result.NONE))
+                .getAsJsonObject("net").get("plan").isJsonNull(), "sans ligne");
     }
 
     @Test

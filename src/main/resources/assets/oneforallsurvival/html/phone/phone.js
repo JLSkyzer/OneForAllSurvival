@@ -239,7 +239,8 @@
       founderApp: unlocked && n.founderApp === true,
       founderAppAvailable: unlocked && n.founderAppAvailable === true,
       choices: [],
-      requestable: []
+      requestable: [],
+      plan: unlocked ? cleanPlan(n.plan) : null
     };
     var i;
     if (unlocked && Array.isArray(n.choices)) {
@@ -260,6 +261,18 @@
       }
     }
     return out;
+  }
+
+  /** L'abonnement de la ligne (lot T6) tel que le serveur l'envoie, borné ; nul sans ligne. */
+  function cleanPlan(p) {
+    if (!p || typeof p !== 'object' || ['BILLED', 'PREPAID', 'FOUNDER'].indexOf(p.regime) < 0) {
+      return null;
+    }
+    return { regime: p.regime, tariff: num(p.tariff, 0, Number.MAX_SAFE_INTEGER, 0), tariffText: text(p.tariffText, 96),
+      nextTariff: typeof p.nextTariff === 'number' ? num(p.nextTariff, 0, Number.MAX_SAFE_INTEGER, 0) : null,
+      nextTariffText: typeof p.nextTariffText === 'string' ? p.nextTariffText.slice(0, 96) : null,
+      unpaid: num(p.unpaid, 0, Number.MAX_SAFE_INTEGER, 0), unpaidText: text(p.unpaidText, 96),
+      suspended: p.suspended === true };
   }
 
   function clean(v) {

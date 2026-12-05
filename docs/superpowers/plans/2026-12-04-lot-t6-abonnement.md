@@ -378,15 +378,15 @@ passe avec le pack ; mutations passées ensemble.
   `null` ; JSON du panneau : `cards.items[].regime`, `unpaid`, `unpaidText`, `unpaidTotal`, `unpaidTotalText`,
   `taxPercent`. La page et le repli lisent le régime dans `regime`, jamais dans un titulaire vide (leçon du 2026-11-24).
 
-- [ ] **Step 1 : tests rouges.** JUnit : aller-retour des vues avec et sans plan ; `PhoneNetView.locked()` sans plan ;
+- [x] **Step 1 : tests rouges.** JUnit : aller-retour des vues avec et sans plan ; `PhoneNetView.locked()` sans plan ;
   montant négatif refusé à la construction ; JSON attendu en clair. GameTests :
   `lePanneauMontreLesImpayesParCarte` (fondateur : la ligne de la carte impayée porte le montant ; total juste),
   `reglagesSansPlanVerrouilleOuTelephoneDUnAutre` (verrouillé → `plan == null` ; autre téléphone du même type en
   main, leçon du 2026-11-25 → rien de la carte de la session ; propriétaire déverrouillé → tarif, lendemain, impayé ;
   SIM sans nom → `PREPAID` ; carte du fondateur → `FOUNDER`, puis `BILLED` dès que `/operator owner` l'a changé),
   `unClientEn16EstRefuse`.
-- [ ] **Step 2 :** implémenter ; bornes écrites à la construction ; `toString` du plan sans identifiant.
-- [ ] **Step 3 :** verts ; commit « feat(t6): tarif et impayés dans les vues du téléphone et du panneau (protocole 17) ».
+- [x] **Step 2 :** implémenter ; bornes écrites à la construction ; `toString` du plan sans identifiant.
+- [x] **Step 3 :** verts ; commit « feat(t6): tarif et impayés dans les vues du téléphone et du panneau (protocole 17) ».
 
 **Estimation :** 2 à 3 h.
 

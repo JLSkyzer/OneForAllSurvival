@@ -12,11 +12,14 @@ import dev.oneforallsurvival.phone.echo.EchoService;
 import dev.oneforallsurvival.phone.net.NetworkStatus;
 import dev.oneforallsurvival.phone.net.OperatorPanels;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneOperator;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import dev.oneforallsurvival.phone.net.RelayPlanner;
 import dev.oneforallsurvival.phone.net.SignalMath;
+import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimNumbers;
 import dev.oneforallsurvival.phone.shadow.ShadowUpdates;
 import dev.oneforallsurvival.phone.store.PhoneApps;
@@ -636,7 +639,27 @@ public final class PhoneService {
         List<PhoneNetView.OperatorChoice> requestable = airplane || status.sim() == PhoneSims.Validity.ACTIVE
                 ? List.of() : requestable(viewer);
         return new PhoneNetView(full.sim(), full.operator(), full.bars(), full.number(), full.holder(),
-                founder, OperatorPanels.canOpenFromPhone(viewer, session), PhoneSims.choices(viewer), requestable);
+                founder, OperatorPanels.canOpenFromPhone(viewer, session), PhoneSims.choices(viewer), requestable,
+                plan(viewer, stack));
+    }
+
+    /**
+     * L'abonnement de la ligne de ce téléphone (lot T6) : nul sans ligne (aucune carte, carte non reconnue ou
+     * désactivée). Le régime se lit avec le fondateur en vigueur, comme à la clôture ; les impayés dans le registre des
+     * factures. N'est demandé que pour le propriétaire déverrouillé.
+     */
+    @Nullable
+    private static PhoneNetView.Plan plan(ServerPlayer viewer, ItemStack stack) {
+        SimCard card = PhoneSims.line(viewer.server, stack).orElse(null);
+        if (card == null) {
+            return null;
+        }
+        PhoneOperator op = PhoneOperators.get(viewer.server).byId(card.operatorId()).orElse(null);
+        if (op == null) {
+            return null;
+        }
+        return new PhoneNetView.Plan(PhoneBillingRules.regime(card, op.founder()), op.tariff(), op.nextTariff(),
+                PhoneBilling.installed().unpaid(viewer.server, card), card.state() == SimCard.State.SUSPENDED);
     }
 
     /**

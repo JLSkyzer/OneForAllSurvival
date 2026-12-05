@@ -61,7 +61,7 @@ public final class PhoneBilling implements DebitPayee {
     /** La facturation du serveur, sur ses registres ; inscrite au démarrage du mod. */
     public static final PhoneBilling SERVER = new PhoneBilling(null, null);
 
-    /** La facturation inscrite : celle que lit la connexion d'un joueur. */
+    /** La facturation inscrite : celle que lisent la connexion d'un joueur et les vues. */
     private static volatile PhoneBilling installed = SERVER;
 
     private static final Logger LOGGER = LogUtils.getLogger();
@@ -132,6 +132,11 @@ public final class PhoneBilling implements DebitPayee {
     public static void install(PhoneBilling billing) {
         installed = billing;
         DebitPayees.register(KIND, billing);
+    }
+
+    /** La facturation inscrite ({@link #install}) : celle dont les vues lisent les impayés. */
+    public static PhoneBilling installed() {
+        return installed;
     }
 
     private PhoneOperators operators(MinecraftServer server) {
@@ -267,7 +272,7 @@ public final class PhoneBilling implements DebitPayee {
         return out;
     }
 
-    private static long saturatedAdd(long a, long b) {
+    static long saturatedAdd(long a, long b) {
         long sum = a + b;
         return sum < a ? Long.MAX_VALUE : sum;
     }

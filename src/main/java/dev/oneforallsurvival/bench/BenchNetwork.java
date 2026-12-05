@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 16 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 17 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,6 +48,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
+     * la vue de l'opérateur, abonnement de l'état du téléphone) ;
      * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
      * l'état du téléphone, vignette au chemin de lecture des photos) ;
      * « 15 » depuis les photos (lot T4, tâche 3 : envoi par morceaux et état des photos, une seule montée pour tout le lot,
@@ -58,7 +60,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "16";
+    private static final String PROTOCOL = "17";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);

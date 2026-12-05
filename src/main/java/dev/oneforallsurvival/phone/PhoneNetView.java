@@ -1,9 +1,12 @@
 package dev.oneforallsurvival.phone;
 
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import javax.annotation.Nullable;
 import net.minecraft.network.FriendlyByteBuf;
 
 /**
@@ -14,6 +17,8 @@ import net.minecraft.network.FriendlyByteBuf;
  * <p>Hors {@link PhoneStatePacket.Lock#UNLOCKED}, seuls {@link #sim} (grossier : aucune, non reconnue ou présente),
  * {@link #operator} et {@link #bars} restent ({@link #locked()}) : ni numéro, ni titulaire, ni cartes de
  * l'inventaire, ni opérateurs demandables, ni appli « Antenne » (ni montrée, ni ouvrable).
+ *
+ * <p>Lot T6 : {@link #plan}, l'abonnement de la ligne, n'est envoyé qu'au propriétaire déverrouillé.
  *
  * <p>Le serveur n'envoie jamais ce que {@link #decode} refuserait : le constructeur coupe les textes à
  * {@value #MAX_TEXT}, écarte les cartes d'une case hors de {@code 0..40}, coupe les listes à leurs bornes et ramène
@@ -30,10 +35,39 @@ import net.minecraft.network.FriendlyByteBuf;
  *     Faux avec {@code founderApp} vrai : l'icône est grisée ; un toucher part quand même et reçoit {@code NO_NETWORK}
  * @param choices les cartes de l'inventaire de celui qui regarde, case par case ({@value #MAX_CHOICES} au plus)
  * @param requestable les opérateurs à qui demander une carte, avec leurs barres ({@value #MAX_REQUESTABLE} au plus)
+ * @param plan l'abonnement de la ligne ; nul sans ligne, verrouillé ou pour un autre que le propriétaire
  */
 public record PhoneNetView(PhoneSims.Validity sim, String operator, int bars, String number, String holder,
         boolean founderApp, boolean founderAppAvailable, List<PhoneSims.SimChoice> choices,
-        List<OperatorChoice> requestable) {
+        List<OperatorChoice> requestable, @Nullable Plan plan) {
+
+    /** Une vue sans abonnement. */
+    public PhoneNetView(PhoneSims.Validity sim, String operator, int bars, String number, String holder,
+            boolean founderApp, boolean founderAppAvailable, List<PhoneSims.SimChoice> choices,
+            List<OperatorChoice> requestable) {
+        this(sim, operator, bars, number, holder, founderApp, founderAppAvailable, choices, requestable, null);
+    }
+
+    /**
+     * L'abonnement de la ligne (lot T6). Aucun identifiant n'y entre.
+     *
+     * @param regime facturée, prépayée ou gratuite, avec le fondateur en vigueur, comme à la clôture : c'est lui qu'un
+     *        écran lit, jamais un titulaire vide
+     * @param tariff le tarif du jour, en cuivres
+     * @param nextTariff le tarif demandé pour demain, nul s'il ne change pas
+     * @param unpaid les impayés de la carte, en cuivres
+     * @param suspended la ligne est-elle suspendue ?
+     */
+    public record Plan(PhoneBillingRules.Regime regime, long tariff, @Nullable Long nextTariff, long unpaid,
+            boolean suspended) {
+
+        public Plan {
+            Objects.requireNonNull(regime, "regime");
+            if (tariff < 0L || unpaid < 0L || nextTariff != null && nextTariff < 0L) {
+                throw new IllegalArgumentException("montant d'abonnement négatif");
+            }
+        }
+    }
 
     /** Un opérateur à qui demander une carte : son identifiant (12 caractères hexadécimaux), son nom, ses barres ici. */
     public record OperatorChoice(String id, String name, int bars) {
@@ -125,6 +159,17 @@ public record PhoneNetView(PhoneSims.Validity sim, String operator, int bars, St
             buf.writeUtf(o.name(), MAX_TEXT);
             buf.writeVarInt(o.bars());
         }
+        buf.writeBoolean(plan != null);
+        if (plan != null) {
+            buf.writeByte(plan.regime().ordinal());
+            buf.writeVarLong(plan.tariff());
+            buf.writeBoolean(plan.nextTariff() != null);
+            if (plan.nextTariff() != null) {
+                buf.writeVarLong(plan.nextTariff());
+            }
+            buf.writeVarLong(plan.unpaid());
+            buf.writeBoolean(plan.suspended());
+        }
     }
 
     /** Relit une vue ; lève si une liste dépasse sa borne, si un texte est trop long ou si une valeur est hors plage. */
@@ -155,8 +200,23 @@ public record PhoneNetView(PhoneSims.Validity sim, String operator, int bars, St
             String name = buf.readUtf(MAX_TEXT);
             requestable.add(new OperatorChoice(id, name, bars(buf.readVarInt())));
         }
+        Plan plan = null;
+        if (buf.readBoolean()) {
+            PhoneBillingRules.Regime regime = PhoneStatePacket.pick(PhoneBillingRules.Regime.values(),
+                    buf.readUnsignedByte(), "régime");
+            long tariff = amount(buf.readVarLong());
+            Long nextTariff = buf.readBoolean() ? amount(buf.readVarLong()) : null;
+            plan = new Plan(regime, tariff, nextTariff, amount(buf.readVarLong()), buf.readBoolean());
+        }
         return new PhoneNetView(sim, operator, bars, number, holder, founderApp, founderAppAvailable, choices,
-                requestable);
+                requestable, plan);
+    }
+
+    private static long amount(long value) {
+        if (value < 0L) {
+            throw new DecoderException("montant négatif : " + value);
+        }
+        return value;
     }
 
     private static int bars(int value) {

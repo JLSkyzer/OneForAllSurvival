@@ -60,7 +60,9 @@ class OperatorViewTest {
         for (int i = 0; i < cartes; i++) {
             SimCard.State etat = SimCard.State.values()[i % SimCard.State.values().length];
             lignes.add(new OperatorView.CardLine(new UUID(2, i), "06" + String.format("%08d", i),
-                    i % 4 == 0 ? "" : TEXTE_32.substring(0, 16), etat));
+                    i % 4 == 0 ? "" : TEXTE_32.substring(0, 16), etat,
+                    PhoneBillingRules.Regime.values()[i % PhoneBillingRules.Regime.values().length],
+                    i == 1 ? Long.MAX_VALUE : 14L * i));
         }
         List<OperatorView.RequestLine> demandes = new ArrayList<>();
         for (int i = 0; i < OperatorView.MAX_LIST; i++) {
@@ -72,7 +74,7 @@ class OperatorViewTest {
         }
         return new OperatorView(OperatorView.Source.BLOCK, new BlockPos(12, 70, -40), 7, "0123456789ab", nom,
                 new OperatorView.Rights(true, true, true, false), 25L, 1_000L, 20L, 123_456_789L, antennes, 3, 4,
-                3 * OperatorView.MAX_LIST + cartes, lignes, demandes, relais);
+                3 * OperatorView.MAX_LIST + cartes, lignes, demandes, relais, 42L, 20);
     }
 
     @Test
@@ -85,11 +87,24 @@ class OperatorViewTest {
                 OperatorView v = new OperatorView(source, BlockPos.ZERO, droits, "", "",
                         new OperatorView.Rights((droits & 1) != 0, (droits & 2) != 0, (droits & 4) != 0,
                                 (droits & 8) != 0), 0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(), List.of(),
-                        List.of());
+                        List.of(), 0L, 0);
                 OperatorView relue = relire(octets(v));
                 assertEquals(v, relue);
                 assertNull(relue.nextTariff(), "le tarif du lendemain absent reste absent");
             }
+        }
+    }
+
+    /** Lot T6 : un impayé ou une taxe hors bornes ne se construit pas. */
+    @Test
+    void unMontantNegatifEstRefuse() {
+        assertThrows(IllegalArgumentException.class, () -> new OperatorView.CardLine(new UUID(2, 0), "0612345678", "",
+                SimCard.State.ACTIVE, PhoneBillingRules.Regime.BILLED, -1L));
+        OperatorView v = pleine(1, "Lagon");
+        for (long[] mauvais : new long[][] {{-1L, 0}, {0L, -1}, {0L, 101}}) {
+            assertThrows(IllegalArgumentException.class, () -> new OperatorView(v.source(), v.pos(), 7,
+                    v.operatorId(), v.name(), v.rights(), 1L, null, 1L, 1L, List.of(), 0, 1, 0, List.of(), List.of(),
+                    List.of(), mauvais[0], (int) mauvais[1]));
         }
     }
 
@@ -139,11 +154,11 @@ class OperatorViewTest {
                     a.feYesterday(), a.main(), a.overReceive()));
         }
         List<OperatorView.CardLine> cartes = List.of(new OperatorView.CardLine(new UUID(2, 0), "0612345678", long40,
-                SimCard.State.ACTIVE));
+                SimCard.State.ACTIVE, PhoneBillingRules.Regime.BILLED, 0L));
         List<OperatorView.RequestLine> demandes = List.of(new OperatorView.RequestLine(new UUID(3, 0), long40, 1L));
         List<PhoneNetwork.RelayState> relais = List.of(new PhoneNetwork.RelayState(long40, long40, 1, 1));
         OperatorView trop = new OperatorView(pleine.source(), pleine.pos(), 7, long40, long40, pleine.rights(), 1L,
-                null, 1L, 1L, antennes, 0, 1, 1, cartes, demandes, relais);
+                null, 1L, 1L, antennes, 0, 1, 1, cartes, demandes, relais, 0L, 0);
         OperatorView relue = relire(octets(trop));
         assertEquals(TEXTE_32, relue.name());
         assertEquals(TEXTE_32, relue.operatorId());
@@ -155,7 +170,7 @@ class OperatorViewTest {
         // Un caractère double à la frontière n'est jamais coupé en deux.
         String double33 = TEXTE_32.substring(0, 31) + "\uD83D\uDCF1";
         OperatorView avecDouble = new OperatorView(pleine.source(), pleine.pos(), 7, "", double33, pleine.rights(),
-                1L, null, 1L, 1L, List.of(), 0, 1, 0, List.of(), List.of(), List.of());
+                1L, null, 1L, 1L, List.of(), 0, 1, 0, List.of(), List.of(), List.of(), 0L, 0);
         assertEquals(TEXTE_32.substring(0, 31), relire(octets(avecDouble)).name());
     }
 

@@ -1,11 +1,14 @@
 package dev.oneforallsurvival.phone.client;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.phone.PhoneNetView;
 import dev.oneforallsurvival.phone.PhoneStatePacket;
 import dev.oneforallsurvival.phone.PhoneStatePacket.Lock;
 import dev.oneforallsurvival.phone.net.PhoneSims;
+import java.util.function.LongFunction;
 
 /**
  * La vue passée à {@code window.phone.render} (contrat de {@code html/phone/phone.js}) : {@code session}, {@code lock}
@@ -19,7 +22,10 @@ import dev.oneforallsurvival.phone.net.PhoneSims;
  * T2, {@code net} : {@code {sim, operator, bars, number, holder, founderApp, founderAppAvailable, choices: [{slot,
  * number, operator, validity}], requestable: [{id, name, bars}]}} ({@code sim} et {@code validity} : noms de
  * {@link PhoneSims.Validity} ; {@code founderApp} : l'icône « Antenne » se montre ; {@code founderAppAvailable} : le
- * serveur l'ouvrirait, sinon la page la grise).
+ * serveur l'ouvrirait, sinon la page la grise). Lot T6 : {@code net.plan} = {@code {regime, tariff, tariffText,
+ * nextTariff, nextTariffText, unpaid, unpaidText, suspended}} (les deux {@code next*} nuls si le tarif ne change pas) ou
+ * {@code null} sans ligne et hors déverrouillé ; {@code regime} au nom de
+ * {@code PhoneBillingRules.Regime}, jamais déduit d'un titulaire vide.
  *
  * <p>Hors {@link Lock#UNLOCKED}, rien du propriétaire ni des réglages, même si le paquet en portait ; la vue réseau y
  * est réduite une seconde fois ({@link PhoneNetView#locked()} : la page ne croit pas le paquet sur parole) et n'a ni
@@ -30,7 +36,13 @@ public final class PhoneViewJson {
 
     private PhoneViewJson() {}
 
+    /** La vue, montants formatés par le jeu (la langue du joueur, les coupures réglées par le serveur). */
     public static JsonObject toJson(PhoneStatePacket state) {
+        return toJson(state, amount -> CoinMath.format(amount).getString());
+    }
+
+    /** La vue, montants formatés par {@code coins} (essais). */
+    public static JsonObject toJson(PhoneStatePacket state, LongFunction<String> coins) {
         boolean unlocked = state.lock() == Lock.UNLOCKED;
         JsonObject v = new JsonObject();
         v.addProperty("session", state.session());
@@ -46,7 +58,7 @@ public final class PhoneViewJson {
         v.addProperty("attemptsLeft", state.attemptsLeft());
         v.addProperty("lockoutSeconds", state.lockoutSeconds());
         v.addProperty("last", state.last().name());
-        v.add("net", net(unlocked ? state.net() : state.net().locked(), unlocked));
+        v.add("net", net(unlocked ? state.net() : state.net().locked(), unlocked, coins));
         // Lot T5 : la pastille d'Écho (mentions non vues), vue déverrouillée seulement.
         v.addProperty("echoUnread", unlocked ? state.home().echoUnread() : 0);
         v.addProperty("shadowNew", unlocked && state.home().shadowNew());
@@ -59,7 +71,7 @@ public final class PhoneViewJson {
         return v;
     }
 
-    private static JsonObject net(PhoneNetView n, boolean unlocked) {
+    private static JsonObject net(PhoneNetView n, boolean unlocked, LongFunction<String> coins) {
         JsonObject o = new JsonObject();
         o.addProperty("sim", n.sim().name());
         o.addProperty("operator", n.operator());
@@ -91,6 +103,26 @@ public final class PhoneViewJson {
         }
         o.add("choices", choices);
         o.add("requestable", requestable);
+        o.add("plan", unlocked && n.plan() != null ? plan(n.plan(), coins) : JsonNull.INSTANCE);
+        return o;
+    }
+
+    /** L'abonnement de la ligne (lot T6) ; {@code nextTariff} et son texte nuls si le tarif ne change pas. */
+    private static JsonObject plan(PhoneNetView.Plan plan, LongFunction<String> coins) {
+        JsonObject o = new JsonObject();
+        o.addProperty("regime", plan.regime().name());
+        o.addProperty("tariff", plan.tariff());
+        o.addProperty("tariffText", coins.apply(plan.tariff()));
+        if (plan.nextTariff() == null) {
+            o.add("nextTariff", JsonNull.INSTANCE);
+            o.add("nextTariffText", JsonNull.INSTANCE);
+        } else {
+            o.addProperty("nextTariff", plan.nextTariff());
+            o.addProperty("nextTariffText", coins.apply(plan.nextTariff()));
+        }
+        o.addProperty("unpaid", plan.unpaid());
+        o.addProperty("unpaidText", coins.apply(plan.unpaid()));
+        o.addProperty("suspended", plan.suspended());
         return o;
     }
 }

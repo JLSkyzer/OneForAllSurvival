@@ -3362,7 +3362,10 @@ public final class DemoVisuels {
         List<dev.oneforallsurvival.phone.net.OperatorView.CardLine> cartes = new ArrayList<>();
         for (int i = 0; i < max; i++) {
             cartes.add(new dev.oneforallsurvival.phone.net.OperatorView.CardLine(new java.util.UUID(0x7B, i),
-                    "0612345678", i % 5 == 0 ? "" : NOM_16, dev.oneforallsurvival.phone.net.SimCard.State.values()[i % 3]));
+                    "0612345678", i % 5 == 0 ? "" : NOM_16, dev.oneforallsurvival.phone.net.SimCard.State.values()[i % 3],
+                    i % 5 == 0 ? dev.oneforallsurvival.phone.net.PhoneBillingRules.Regime.PREPAID
+                            : dev.oneforallsurvival.phone.net.PhoneBillingRules.Regime.BILLED,
+                    i % 5 == 0 ? 0L : CINQ_COUPURES));
         }
         List<dev.oneforallsurvival.phone.net.OperatorView.RequestLine> demandes = new ArrayList<>();
         for (int i = 0; i < max; i++) {
@@ -3376,7 +3379,8 @@ public final class DemoVisuels {
         }
         return new dev.oneforallsurvival.phone.net.OperatorView(source, pos, 4343, "0123456789ab", NOM_24,
                 new dev.oneforallsurvival.phone.net.OperatorView.Rights(true, true, true, false), CINQ_COUPURES,
-                CINQ_COUPURES - 1, CINQ_COUPURES, 99_999_999_999L, antennes, 99, 100, 3_200, cartes, demandes, relais);
+                CINQ_COUPURES - 1, CINQ_COUPURES, 99_999_999_999L, antennes, 99, 100, 3_200, cartes, demandes, relais,
+                99_999_999_999L, 20);
     }
 
     /** Le contenu le plus court : nom de deux lettres, une antenne, aucune carte ni demande, un opérateur au relais. */
@@ -3388,7 +3392,7 @@ public final class DemoVisuels {
         return new dev.oneforallsurvival.phone.net.OperatorView(source, pos, 4343, "0123456789ac", "Ab",
                 new dev.oneforallsurvival.phone.net.OperatorView.Rights(true, true, false, false), 0L, null, 1L, 0L,
                 List.of(antenne), 0, 1, 0, List.of(), List.of(), List.of(
-                        new dev.oneforallsurvival.phone.net.PhoneNetwork.RelayState("0123456789ac", "Ab", 1, 1)));
+                        new dev.oneforallsurvival.phone.net.PhoneNetwork.RelayState("0123456789ac", "Ab", 1, 1)), 0L, 0);
     }
 
     /** Le téléphone ouvert, avec une ligne de l'opérateur de démonstration et des cartes dans l'inventaire. */

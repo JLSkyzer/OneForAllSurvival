@@ -4,6 +4,7 @@ import dev.oneforallsurvival.machine.MachineState;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -29,11 +30,13 @@ import net.minecraft.network.FriendlyByteBuf;
  * @param till la valeur de la caisse, en cuivres (formatée par l'écran dans la langue du joueur)
  * @param cardPage la page des cartes montrée (0 pour la première) ; @param cardPages leur nombre ; @param cardTotal
  *        le nombre de cartes de l'opérateur
+ * @param unpaidTotal les impayés d'abonnement de toutes les cartes de l'opérateur (toutes pages), en cuivres
+ * @param taxPercent la taxe sur le téléphone en vigueur, en pour cent ({@code 0..100})
  */
 public record OperatorView(Source source, BlockPos pos, int session, String operatorId, String name, Rights rights,
         long tariff, @Nullable Long nextTariff, long cap, long till, List<AntennaLine> antennas, int cardPage,
         int cardPages, int cardTotal, List<CardLine> cards, List<RequestLine> requests,
-        List<PhoneNetwork.RelayState> relay) {
+        List<PhoneNetwork.RelayState> relay, long unpaidTotal, int taxPercent) {
 
     public static final int MAX_LIST = 32;
     public static final int MAX_TEXT = 32;
@@ -62,8 +65,23 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
     public record AntennaLine(UUID id, String dimension, BlockPos pos, MachineState state, AntennaLoad.Breakdown load,
             long feToday, long feYesterday, boolean main, boolean overReceive) {}
 
-    /** Une carte de l'opérateur : son identifiant, son numéro (« 06 » et huit chiffres), son titulaire, son état. */
-    public record CardLine(UUID simId, String number, String holderName, SimCard.State state) {}
+    /**
+     * Une carte de l'opérateur : son identifiant, son numéro (« 06 » et huit chiffres), son titulaire, son état.
+     *
+     * @param regime son régime d'abonnement avec le fondateur en vigueur (lot T6) : c'est lui qu'un écran lit, jamais
+     *        un titulaire vide
+     * @param unpaid ses impayés d'abonnement, en cuivres (jamais négatif)
+     */
+    public record CardLine(UUID simId, String number, String holderName, SimCard.State state,
+            PhoneBillingRules.Regime regime, long unpaid) {
+
+        public CardLine {
+            Objects.requireNonNull(regime, "regime");
+            if (unpaid < 0L) {
+                throw new IllegalArgumentException("impayé négatif : " + unpaid);
+            }
+        }
+    }
 
     /** Une demande de carte en attente. */
     public record RequestLine(UUID id, String playerName, long at) {}
@@ -77,6 +95,9 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
         cards = List.copyOf(cards);
         requests = List.copyOf(requests);
         relay = List.copyOf(relay);
+        if (unpaidTotal < 0L || taxPercent < 0 || taxPercent > 100) {
+            throw new IllegalArgumentException("impayés ou taxe hors bornes : " + unpaidTotal + ", " + taxPercent);
+        }
     }
 
     /** Coupe un texte à {@value #MAX_TEXT} caractères (jamais au milieu d'un caractère double). */
@@ -163,6 +184,8 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
             text(buf, c.number(), bounded);
             text(buf, c.holderName(), bounded);
             buf.writeByte(c.state().ordinal());
+            buf.writeByte(c.regime().ordinal());
+            buf.writeVarLong(c.unpaid());
         }
         buf.writeVarInt(requests.size());
         for (RequestLine r : requests) {
@@ -177,6 +200,8 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
             buf.writeVarInt(s.antennas());
             buf.writeVarInt(s.inService());
         }
+        buf.writeVarLong(unpaidTotal);
+        buf.writeByte(taxPercent);
     }
 
     public static OperatorView decode(FriendlyByteBuf buf) {
@@ -214,7 +239,9 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
             UUID id = buf.readUUID();
             String number = buf.readUtf(MAX_TEXT);
             String holder = buf.readUtf(MAX_TEXT);
-            cards.add(new CardLine(id, number, holder, of(SimCard.State.values(), buf.readByte(), "état de carte")));
+            SimCard.State state = of(SimCard.State.values(), buf.readByte(), "état de carte");
+            PhoneBillingRules.Regime regime = of(PhoneBillingRules.Regime.values(), buf.readByte(), "régime");
+            cards.add(new CardLine(id, number, holder, state, regime, amount(buf, "impayé")));
         }
         n = count(buf, "demandes");
         List<RequestLine> requests = new ArrayList<>(n);
@@ -227,8 +254,21 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
             relay.add(new PhoneNetwork.RelayState(buf.readUtf(MAX_TEXT), buf.readUtf(MAX_TEXT), buf.readVarInt(),
                     buf.readVarInt()));
         }
+        long unpaidTotal = amount(buf, "total des impayés");
+        int taxPercent = buf.readByte();
+        if (taxPercent < 0 || taxPercent > 100) {
+            throw new DecoderException("taxe hors bornes : " + taxPercent);
+        }
         return new OperatorView(source, pos, session, operatorId, name, rights, tariff, nextTariff, cap, till,
-                antennas, cardPage, cardPages, cardTotal, cards, requests, relay);
+                antennas, cardPage, cardPages, cardTotal, cards, requests, relay, unpaidTotal, taxPercent);
+    }
+
+    private static long amount(FriendlyByteBuf buf, String what) {
+        long value = buf.readVarLong();
+        if (value < 0L) {
+            throw new DecoderException(what + " négatif : " + value);
+        }
+        return value;
     }
 
     private static int count(FriendlyByteBuf buf, String what) {

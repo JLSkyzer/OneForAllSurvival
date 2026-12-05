@@ -15,8 +15,9 @@ import java.util.function.LongFunction;
  * La vue passée à {@code window.phone.antenna} (appli « Antenne », lot T2, tâche 10 ; contrat de
  * {@code html/phone/phone.js}) : {@code {session, name, rights: {cards, tariff}, tariff, tariffText, nextTariff (nombre ou
  * null), nextTariffText (texte ou null), cap, capText, antennas: [{id, dimension, x, y, z, state, standby, clients, traffic, total, feToday, feYesterday, main,
- * overReceive}], cards: {page, pages, total, items: [{id, number, holder, state}]}, requests: [{id, name, at}], relay:
- * [{name, antennas, inService, status}]}}.
+ * overReceive}], cards: {page, pages, total, items: [{id, number, holder, state, regime, unpaid, unpaidText}]},
+ * requests: [{id, name, at}], relay: [{name, antennas, inService, status}], unpaidTotal, unpaidTotalText, taxPercent}}
+ * (lot T6 : {@code regime} au nom de l'énumération ; la page le lit, jamais un titulaire vide).
  *
  * <p>Absents par choix (liste gardée par {@code OperatorViewJsonTest}) : {@code source}, {@code pos} (l'antenne
  * cliquée), {@code operatorId}, {@code till} (la caisse ne se voit ni ne se vide à distance), les droits {@code till} et
@@ -90,6 +91,9 @@ public final class OperatorViewJson {
             o.addProperty("number", SimNumbers.format(c.number()));
             o.addProperty("holder", c.holderName());
             o.addProperty("state", c.state().name());
+            o.addProperty("regime", c.regime().name());
+            o.addProperty("unpaid", c.unpaid());
+            o.addProperty("unpaidText", coins.apply(c.unpaid()));
             items.add(o);
         }
         cards.add("items", items);
@@ -113,6 +117,9 @@ public final class OperatorViewJson {
             relay.add(o);
         }
         v.add("relay", relay);
+        v.addProperty("unpaidTotal", view.unpaidTotal());
+        v.addProperty("unpaidTotalText", coins.apply(view.unpaidTotal()));
+        v.addProperty("taxPercent", view.taxPercent());
         return v;
     }
 

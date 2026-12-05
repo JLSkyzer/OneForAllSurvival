@@ -7,7 +7,9 @@ import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -25,7 +27,8 @@ import net.minecraft.world.level.chunk.LevelChunk;
  * au fondateur et à l'équipe, sur le bloc de l'antenne principale seulement (jamais depuis le téléphone) ; le nom
  * seulement pour une antenne à fonder, sur le bloc, par qui peut la fonder ({@link AntennaRules#mayFoundFor}).
  *
- * <p>Rien n'y entre d'une carte que son {@code sim_id}, son numéro, son titulaire et son état, et seulement pour les
+ * <p>Rien n'y entre d'une carte que son {@code sim_id}, son numéro, son titulaire, son état, son régime d'abonnement
+ * et ses impayés (lot T6), et seulement pour les
  * cartes de cet opérateur : ni jeton, ni téléphone. Les listes sont coupées à leur borne. Rien ne charge un chunk : l'état
  * d'une antenne se lit sur son bloc si son chunk est chargé, sinon d'après le registre.
  */
@@ -50,7 +53,7 @@ public final class OperatorViews {
         if (operator == null) {
             boolean name = block && mayName(viewer, pos);
             return new OperatorView(source, shown, session, "", "", new OperatorView.Rights(false, false, false, name),
-                    0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(), List.of(), List.of());
+                    0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(), List.of(), List.of(), 0L, 0);
         }
         PhoneOperator op = registry.byId(operator.id()).orElse(operator);
         OperatorView.Rights rights = new OperatorView.Rights(AntennaRules.mayManageCards(viewer, op),
@@ -70,10 +73,17 @@ public final class OperatorViews {
         List<SimCard> all = registry.cardsOf(op.id());
         int pages = Math.max(1, (all.size() + CARDS_PER_PAGE - 1) / CARDS_PER_PAGE);
         int shownPage = Math.max(0, Math.min(pages - 1, page));
+        // Lot T6 : les impayés, lus une fois par vue dans le registre des factures ; le total couvre toutes les pages.
+        Map<UUID, Long> unpaid = PhoneBilling.installed().unpaidByCard(server, op.id());
+        long unpaidTotal = 0L;
+        for (long amount : unpaid.values()) {
+            unpaidTotal = PhoneBilling.saturatedAdd(unpaidTotal, amount);
+        }
         List<OperatorView.CardLine> cards = new ArrayList<>();
         for (SimCard c : all.subList(Math.min(all.size(), shownPage * CARDS_PER_PAGE),
                 Math.min(all.size(), (shownPage + 1) * CARDS_PER_PAGE))) {
-            cards.add(new OperatorView.CardLine(c.simId(), c.number(), OperatorView.clip(c.holderName()), c.state()));
+            cards.add(new OperatorView.CardLine(c.simId(), c.number(), OperatorView.clip(c.holderName()), c.state(),
+                    PhoneBillingRules.regime(c, op.founder()), unpaid.getOrDefault(c.simId(), 0L)));
         }
         List<OperatorView.RequestLine> requests = new ArrayList<>();
         for (SimRequest r : registry.requestsOf(op.id())) {
@@ -93,7 +103,7 @@ public final class OperatorViews {
         long cap = registry.nextTariffCap().orElse(registry.tariffCap());
         return new OperatorView(source, shown, session, op.id(), OperatorView.clip(op.name()), rights, op.tariff(),
                 op.nextTariff(), cap, CoinMath.valueOf(registry.till(op.id())), antennas, shownPage, pages, all.size(),
-                cards, requests, relay);
+                cards, requests, relay, unpaidTotal, registry.taxPercent());
     }
 
     /** L'antenne de ce bloc est-elle l'antenne principale de cet opérateur (chunk chargé, bloc d'antenne) ? */

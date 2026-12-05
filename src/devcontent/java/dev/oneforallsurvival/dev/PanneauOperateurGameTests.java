@@ -1125,7 +1125,7 @@ public final class PanneauOperateurGameTests {
         return new OperatorView(OperatorView.Source.BLOCK, BlockPos.ZERO, 0, v.operatorId(), v.name(),
                 new OperatorView.Rights(v.rights().cards(), v.rights().tariff(), false, v.rights().name()), v.tariff(),
                 v.nextTariff(), v.cap(), v.till(), v.antennas(), v.cardPage(), v.cardPages(), v.cardTotal(), v.cards(),
-                v.requests(), v.relay());
+                v.requests(), v.relay(), v.unpaidTotal(), v.taxPercent());
     }
 
     @GameTest(template = "test/plancher", batch = LOT_VUE, timeoutTicks = 300)

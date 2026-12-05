@@ -192,3 +192,19 @@ Pas joués : passe avec le pack, client, serveur dédié, deux clients, E2E.
 
 Limites : le fondateur absent apprend le détail du premier refus seulement, puis le nombre et le total ; si tout est payé
 avant son retour, il ne lui reste que cet avis. Le fondateur en ligne reçoit toujours un avis par facture.
+
+## Tâche 4 : vues et protocole 17 (05/12/2026)
+
+La vue du panneau porte par carte son régime (`BILLED`, `PREPAID`, `FOUNDER`) et ses impayés, puis le total (toutes
+pages) et la taxe téléphone. L'état du téléphone porte `net.plan` (régime, tarif, tarif du lendemain, impayé,
+suspension), pour le seul propriétaire déverrouillé. `phone.js` le borne (`cleanPlan`) sans encore l'afficher
+(tâche 5). Protocole du mod : « 17 ».
+
+| Preuve | Résultat |
+|---|---|
+| JUnit et GameTests sans pack, code (`05-044442`) | 2 166 JUnit, 1 466 GameTests, aucun échec |
+| Mutations sur sept fichiers, posées ensemble (`05-050011`) : protocole resté « 16 », vue du panneau sans régime, impayés ni taxe, bornes négatives retirées, plan jamais envoyé, JSON sans les champs | 7 JUnit et 4 GameTests rouges, tous attendus (`lePanneauMontreLesImpayesParCarte`, `reglagesSansPlanVerrouilleOuTelephoneDUnAutre`, `unClientEn16EstRefuse`, `unClientDUnAncienProtocoleEstRefuse`) |
+| Code rendu | fichiers identiques aux sauvegardes à l'octet près ; `compileJava`, `compileTestJava`, `compileDevcontentJava` réussis |
+
+Pas joués : passe avec le pack, client, serveur dédié, deux clients (dont le relevé `duo-protocole`, mis à jour mais
+rejoué en tâche 7), E2E.

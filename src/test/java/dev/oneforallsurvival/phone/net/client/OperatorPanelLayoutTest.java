@@ -12,6 +12,7 @@ import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.phone.net.AntennaLoad;
 import dev.oneforallsurvival.phone.net.OperatorActionPacket.Action;
 import dev.oneforallsurvival.phone.net.OperatorView;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.client.OperatorPanelLayout.Button;
@@ -93,7 +94,7 @@ class OperatorPanelLayoutTest {
         List<OperatorView.CardLine> cartes = new ArrayList<>();
         for (int i = 0; i < OperatorView.MAX_LIST; i++) {
             cartes.add(new OperatorView.CardLine(new UUID(2, i), "0612345678", i % 5 == 0 ? "" : TITULAIRE_16,
-                    SimCard.State.values()[i % 3]));
+                    SimCard.State.values()[i % 3], PhoneBillingRules.Regime.BILLED, 5_000_000L));
         }
         List<OperatorView.RequestLine> demandes = new ArrayList<>();
         for (int i = 0; i < OperatorView.MAX_LIST; i++) {
@@ -104,7 +105,7 @@ class OperatorPanelLayoutTest {
             relais.add(new PhoneNetwork.RelayState(String.format("%012x", i), NOM_24, 32, i % 2 == 0 ? 0 : 16));
         }
         return new OperatorView(OperatorView.Source.BLOCK, new BlockPos(1, 64, 1), 3, "0123456789ab", NOM_24, droits,
-                1_000L, 999L, 1_000L, 5_000_000L, antennes, 99, 100, 3_200, cartes, demandes, relais);
+                1_000L, 999L, 1_000L, 5_000_000L, antennes, 99, 100, 3_200, cartes, demandes, relais, 160_000_000L, 20);
     }
 
     private static final OperatorView.Rights FONDATEUR = new OperatorView.Rights(true, true, true, false);
@@ -188,7 +189,7 @@ class OperatorPanelLayoutTest {
     void uneAntenneAFonderMontreLeChampDuNom() {
         OperatorView aFonder = new OperatorView(OperatorView.Source.BLOCK, new BlockPos(1, 64, 1), 1, "", "",
                 new OperatorView.Rights(false, false, false, true), 0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(),
-                List.of(), List.of());
+                List.of(), List.of(), 0L, 0);
         for (int[] taille : TAILLES) {
             Layout l = OperatorPanelLayout.of(taille[0], taille[1], SIX, aFonder, francais());
             assertNotNull(l.name(), "le champ du nom");
@@ -201,7 +202,7 @@ class OperatorPanelLayoutTest {
         // Sans le droit de nommer (ingénieur outillé devant l'antenne d'un autre) : aucun champ.
         OperatorView sansDroit = new OperatorView(OperatorView.Source.BLOCK, new BlockPos(1, 64, 1), 1, "", "",
                 new OperatorView.Rights(false, false, false, false), 0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(),
-                List.of(), List.of());
+                List.of(), List.of(), 0L, 0);
         assertNull(OperatorPanelLayout.of(320, 240, SIX, sansDroit, francais()).name(), "aucun champ sans le droit");
     }
 
@@ -367,7 +368,7 @@ class OperatorPanelLayoutTest {
     void lePanneauDuTelephoneNeSeFermePasAuLoin() {
         OperatorView bloc = leContenuLePlusLong(FONDATEUR);
         OperatorView telephone = new OperatorView(OperatorView.Source.PHONE, BlockPos.ZERO, 3, bloc.operatorId(),
-                bloc.name(), bloc.rights(), 0L, null, 0L, 0L, List.of(), 0, 1, 0, List.of(), List.of(), List.of());
+                bloc.name(), bloc.rights(), 0L, null, 0L, 0L, List.of(), 0, 1, 0, List.of(), List.of(), List.of(), 0L, 0);
         assertTrue(OperatorPanelLayout.closesAtDistance(bloc, 65.0), "bloc : au-delà de 8 blocs, fermé");
         assertFalse(OperatorPanelLayout.closesAtDistance(bloc, 64.0), "bloc : à 8 blocs, ouvert");
         assertFalse(OperatorPanelLayout.closesAtDistance(telephone, 1.0e12), "téléphone : jamais fermé par la distance");
@@ -380,7 +381,7 @@ class OperatorPanelLayoutTest {
         OperatorView v = new OperatorView(base.source(), base.pos(), base.session(), base.operatorId(), base.name(),
                 base.rights(), 0L, null, 0L, 0L, List.of(), 0, 1, 0, List.of(), List.of(),
                 List.of(new PhoneNetwork.RelayState("a", "Zero", 0, 0), new PhoneNetwork.RelayState("b", "Une", 1, 1),
-                        new PhoneNetwork.RelayState("c", "Deux", 2, 1)));
+                        new PhoneNetwork.RelayState("c", "Deux", 2, 1)), 0L, 0);
         Layout l = OperatorPanelLayout.of(640, 360, SIX, v, francais());
         List<String> lignes = new ArrayList<>();
         for (Row r : l.panes().get(OperatorPanelLayout.Tab.NETWORK.ordinal()).rows()) {

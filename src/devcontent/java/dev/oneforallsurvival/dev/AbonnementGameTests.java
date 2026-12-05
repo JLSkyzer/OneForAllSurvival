@@ -133,6 +133,11 @@ public final class AbonnementGameTests {
     // Aides
     // ---------------------------------------------------------------------------------------------
 
+    /** Le jour de départ des essais, plus {@code n} jours. */
+    static LocalDate jour(int n) {
+        return J.plusDays(n);
+    }
+
     static long minuit(LocalDate jour) {
         return EconomyCalendar.boundaryAfter(jour, EconomyCalendar.configuredZone(), EconomyConfig.payHour());
     }

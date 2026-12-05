@@ -12,6 +12,7 @@ import dev.oneforallsurvival.client.web.WebScript;
 import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.phone.net.AntennaLoad;
 import dev.oneforallsurvival.phone.net.OperatorView;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.net.SimCard;
 import java.lang.reflect.RecordComponent;
@@ -45,7 +46,7 @@ class OperatorViewJsonTest {
     private static final Set<String> ANTENNE_ABSENTS = Set.of();
 
     private static final Map<String, String> CARTE = Map.of("simId", "id", "number", "number", "holderName", "holder",
-            "state", "state");
+            "state", "state", "regime", "regime", "unpaid", "unpaid,unpaidText");
     private static final Map<String, String> DEMANDE = Map.of("id", "id", "playerName", "name", "at", "at");
     private static final Map<String, String> RELAIS = Map.of("name", "name", "antennas", "antennas", "inService",
             "inService");
@@ -65,6 +66,8 @@ class OperatorViewJsonTest {
         VUE.put("cards", "cards.items");
         VUE.put("requests", "requests");
         VUE.put("relay", "relay");
+        VUE.put("unpaidTotal", "unpaidTotal,unpaidTotalText");
+        VUE.put("taxPercent", "taxPercent");
         ANTENNE.put("id", "id");
         ANTENNE.put("dimension", "dimension");
         ANTENNE.put("pos", "x,y,z");
@@ -86,11 +89,12 @@ class OperatorViewJsonTest {
                 List.of(new OperatorView.AntennaLine(ANTENNE_ID, "minecraft:overworld", new BlockPos(10, 64, -20),
                         MachineState.NO_POWER, new AntennaLoad.Breakdown(40, 6, 3), 1_234L, 5_678L, true, true)),
                 1, 3, 70,
-                List.of(new OperatorView.CardLine(CARTE_ID, "0612345678", titulaire, SimCard.State.SUSPENDED)),
+                List.of(new OperatorView.CardLine(CARTE_ID, "0612345678", titulaire, SimCard.State.SUSPENDED,
+                        PhoneBillingRules.Regime.FOUNDER, 14L)),
                 List.of(new OperatorView.RequestLine(DEMANDE_ID, "Alex", 1_789_000_000_000L)),
                 List.of(new PhoneNetwork.RelayState("0123456789ab", "Mairie", 3, 2),
                         new PhoneNetwork.RelayState("3f2a9c1b0d4e", "Lagon", 2, 0),
-                        new PhoneNetwork.RelayState("aaaaaaaaaaaa", "Vide", 0, 0)));
+                        new PhoneNetwork.RelayState("aaaaaaaaaaaa", "Vide", 0, 0)), 42L, 20);
     }
 
     /** Un formateur de montants factice (le jeu passe {@code CoinMath.format}) : « <n> ». */
@@ -133,7 +137,8 @@ class OperatorViewJsonTest {
     void chaqueChampDeLaVueEstTraite() {
         JsonObject v = json(vue("Alex", 15L));
         traite(OperatorView.class, VUE, VUE_ABSENTS, v, Set.of("session", "name", "rights", "tariff", "tariffText",
-                "nextTariff", "nextTariffText", "cap", "capText", "antennas", "cards", "requests", "relay"));
+                "nextTariff", "nextTariffText", "cap", "capText", "antennas", "cards", "requests", "relay",
+                "unpaidTotal", "unpaidTotalText", "taxPercent"));
         assertEquals(Set.of("page", "pages", "total", "items"), v.getAsJsonObject("cards").keySet(), "cartes");
         traite(OperatorView.Rights.class, DROITS, DROITS_ABSENTS, v.getAsJsonObject("rights"),
                 Set.of("cards", "tariff"));
@@ -142,7 +147,7 @@ class OperatorViewJsonTest {
                         "standby", "clients", "traffic", "total", "feToday", "feYesterday", "main", "overReceive"));
         traite(OperatorView.CardLine.class, CARTE, Set.of(),
                 v.getAsJsonObject("cards").getAsJsonArray("items").get(0).getAsJsonObject(),
-                Set.of("id", "number", "holder", "state"));
+                Set.of("id", "number", "holder", "state", "regime", "unpaid", "unpaidText"));
         traite(OperatorView.RequestLine.class, DEMANDE, Set.of(), v.getAsJsonArray("requests").get(0).getAsJsonObject(),
                 Set.of("id", "name", "at"));
         // RelayState : status est calculé (joignable, hors tension, sans antenne), pas un composant.
@@ -266,8 +271,9 @@ class OperatorViewJsonTest {
     private static void verifierHostile(String hostile) {
         OperatorView v = new OperatorView(OperatorView.Source.PHONE, BlockPos.ZERO, 2, "0123456789ab", hostile,
                 new OperatorView.Rights(true, true, false, false), 1L, null, 1L, 0L, List.of(), 0, 1, 1,
-                List.of(new OperatorView.CardLine(CARTE_ID, "0612345678", hostile, SimCard.State.ACTIVE)),
-                List.of(new OperatorView.RequestLine(DEMANDE_ID, hostile, 1L)), List.of());
+                List.of(new OperatorView.CardLine(CARTE_ID, "0612345678", hostile, SimCard.State.ACTIVE,
+                        PhoneBillingRules.Regime.BILLED, 0L)),
+                List.of(new OperatorView.RequestLine(DEMANDE_ID, hostile, 1L)), List.of(), 0L, 0);
         String appel = WebScript.call("phone.antenna", json(v));
         assertFalse(appel.contains("</script>") || appel.contains("<img") || appel.contains(" "),
                 "texte brut dangereux dans l'appel");
@@ -277,6 +283,18 @@ class OperatorViewJsonTest {
         assertEquals(hostile, relu.getAsJsonObject("cards").getAsJsonArray("items").get(0).getAsJsonObject()
                 .get("holder").getAsString());
         assertEquals(hostile, relu.getAsJsonArray("requests").get(0).getAsJsonObject().get("name").getAsString());
+    }
+
+    /** Lot T6 : régime et impayé par carte, total et taxe, écrits en clair. */
+    @Test
+    void lAbonnementEstEcritEnClair() {
+        JsonObject v = json(vue("Alex", 15L));
+        assertEquals(JsonParser.parseString("{'id':'1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f','number':'06 12 34 56 78',"
+                + "'holder':'Alex','state':'SUSPENDED','regime':'FOUNDER','unpaid':14,'unpaidText':'<14>'}"),
+                v.getAsJsonObject("cards").getAsJsonArray("items").get(0));
+        assertEquals(42L, v.get("unpaidTotal").getAsLong());
+        assertEquals("<42>", v.get("unpaidTotalText").getAsString());
+        assertEquals(20, v.get("taxPercent").getAsInt());
     }
 
     @Test
@@ -290,10 +308,12 @@ class OperatorViewJsonTest {
     @Test
     void uneVueVideALesMemesCles() {
         OperatorView vide = new OperatorView(OperatorView.Source.PHONE, BlockPos.ZERO, 1, "0123456789ab", "Seul",
-                OperatorView.Rights.NONE, 0L, null, 0L, 0L, List.of(), 0, 1, 0, List.of(), List.of(), new ArrayList<>());
+                OperatorView.Rights.NONE, 0L, null, 0L, 0L, List.of(), 0, 1, 0, List.of(), List.of(), new ArrayList<>(),
+                0L, 0);
         JsonObject v = json(vide);
         assertEquals(Set.of("session", "name", "rights", "tariff", "tariffText", "nextTariff", "nextTariffText", "cap",
-                "capText", "antennas", "cards", "requests", "relay"), v.keySet());
+                "capText", "antennas", "cards", "requests", "relay", "unpaidTotal", "unpaidTotalText", "taxPercent"),
+                v.keySet());
         assertEquals(0, v.getAsJsonArray("antennas").size());
         assertEquals(0, v.getAsJsonObject("cards").getAsJsonArray("items").size());
     }

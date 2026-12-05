@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.PhoneSims;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -146,6 +147,7 @@ class PhoneStatePacketTest {
             buf.writeUtf("Op " + i);
             buf.writeVarInt(barresOp);
         }
+        buf.writeBoolean(false); // plan
         return buf;
     }
 
@@ -320,6 +322,47 @@ class PhoneStatePacketTest {
             }
         }
         assertFalse(PhoneNetView.NONE.founderApp() || PhoneNetView.NONE.founderAppAvailable());
+    }
+
+    /** Lot T6 : l'abonnement fait l'aller-retour, avec et sans tarif de demain ; verrouillé, il n'y en a pas. */
+    @Test
+    void lAbonnementFaitLAllerRetour() {
+        PhoneNetView sans = pleine();
+        for (PhoneNetView.Plan plan : new PhoneNetView.Plan[] {null,
+                new PhoneNetView.Plan(PhoneBillingRules.Regime.BILLED, 7L, 10L, 14L, true),
+                new PhoneNetView.Plan(PhoneBillingRules.Regime.PREPAID, 0L, null, 0L, false),
+                new PhoneNetView.Plan(PhoneBillingRules.Regime.FOUNDER, Long.MAX_VALUE, 0L, Long.MAX_VALUE, false)}) {
+            PhoneNetView vue = new PhoneNetView(sans.sim(), sans.operator(), sans.bars(), sans.number(), sans.holder(),
+                    true, true, sans.choices(), sans.requestable(), plan);
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                vue.encode(buf);
+                PhoneNetView lue = PhoneNetView.decode(buf);
+                assertEquals(0, buf.readableBytes(), "octets laissés après la lecture");
+                assertEquals(plan, lue.plan());
+                assertEquals(vue, lue);
+            } finally {
+                buf.release();
+            }
+            assertEquals(null, vue.locked().plan(), "verrouillé, aucun abonnement");
+        }
+    }
+
+    @Test
+    void unMontantDAbonnementNegatifEstRefuse() {
+        PhoneBillingRules.Regime r = PhoneBillingRules.Regime.BILLED;
+        assertThrows(IllegalArgumentException.class, () -> new PhoneNetView.Plan(r, -1L, null, 0L, false));
+        assertThrows(IllegalArgumentException.class, () -> new PhoneNetView.Plan(r, 0L, -1L, 0L, false));
+        assertThrows(IllegalArgumentException.class, () -> new PhoneNetView.Plan(r, 0L, null, -1L, false));
+        FriendlyByteBuf buf = brut(0, 0, new int[0], 0, 0, 0);
+        buf.writerIndex(buf.writerIndex() - 1);
+        buf.writeBoolean(true);
+        buf.writeByte(0);
+        buf.writeVarLong(-1L);
+        buf.writeBoolean(false);
+        buf.writeVarLong(0L);
+        buf.writeBoolean(false);
+        refusee(buf, "tarif négatif");
     }
 
     @Test
