@@ -97,6 +97,8 @@ Consignées dans le plan (section « Verdicts de la tâche 0 »).
   320 x 240.
 - **Limites vues** : juste après une publication, la vignette n'est pas encore faite (« Toucher pour voir la photo »
   jusqu'à « Actualiser ») ; dans Ombre, après « Messages précédents », le défilement reste en haut.
+  (Corrigées ensuite : la vignette au repli par `b22b51c`, la lecture d'Ombre par `a075a5e` ; voir « Défauts du
+  téléphone corrigés ».)
 - **Non essayé en jeu** (JUnit seul) : pages précédentes d'Écho et d'Ombre, publication au nom de la Mairie
   (interrupteur seulement montré), photo retirée par l'équipe, pastille de message nouveau d'Ombre, canal fermé par
   l'équipe ; aucun essai à deux clients au repli.

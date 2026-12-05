@@ -692,7 +692,7 @@
         {"img": "shots/telephone/tel-echo-texte.webp", "alt": "Écho, onglet Pour toi : une publication de Robin lue par un autre joueur", "caption": "La publication, vue par un autre joueur"},
         {"img": "shots/telephone/tel-echo-vignette.webp", "alt": "Le fil avec une publication qui porte la vignette d'une photo", "caption": "Avec une photo : sa vignette"},
         {"img": "shots/telephone/tel-echo-image.webp", "alt": "La photo d'une publication ouverte en grand sur fond noir", "caption": "Touche-la : l'image entière"}]},
-      {"type": "text", "text": "« Publications précédentes », en bas, remonte le fil par 20. Une publication reste 30 jours ; le serveur en garde 2 000, les plus anciennes tombent."}]},
+      {"type": "text", "text": "« Publications précédentes », en bas, remonte le fil par 20, jusqu'à 200 publications à l'écran. Une publication reste 30 jours ; le serveur en garde 2 000, les plus anciennes tombent."}]},
     {"type": "step", "title": "Publier", "actor": "toi", "blocks": [
       {"type": "text", "text": "Dans Écho, le crayon en haut ouvre la rédaction (« Quoi de neuf ? »). Écris, puis « Publier ». « Ajouter une photo » en prend une dans la galerie de ce téléphone."},
       {"type": "text", "text": "Depuis « Photos », photo en grand : **Publier sur Écho** ouvre la rédaction avec la photo. Une photo peut partir sans texte."},
@@ -747,7 +747,7 @@
     "Le serveur juge tout : réseau, longueur, freins, photo dans la galerie du téléphone, droit de publier pour la Mairie (maire ou niveau 2).",
     "Réglages : section `social` de `oneforallsurvival-phone.toml` (`echoMaxText`, `echoPostsPerHour`, `echoOfficialPerDay`, `echoMentionsMax`, `echoThumbWidth` et les autres). Une publication officielle automatique est prête pour un lot futur, rien ne l'appelle encore.",
     "Photo d'une publication : vignette de 480 px de large (48 Kio au plus), image entière au toucher. Photo retirée par l'équipe : la publication reste, sans elle. Voir « Prendre une photo » pour le retrait.",
-    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-echo`). Pas joués en jeu : supprimer sa publication, les pages précédentes, la suspension d'un compte, l'avis de mention à la connexion.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-echo`). Pas joués en jeu : les pages précédentes, la suspension d'un compte, l'avis de mention à la connexion. Pas joué dans la page : supprimer sa publication (joué au repli).",
     "Page MCEF et repli : après une publication avec photo, la vignette arrive seule au bout d'un instant (le serveur la fait après avoir répondu, le fil se redemande trois fois au plus) ; si elle ne vient pas, « Actualiser » la redemande.",
     "Sans MCEF (écran de repli) : onglets, « j'aime », « Supprimer », « Écrire », choix de photo, « Publier comme Mairie » oui ou non, vignette puis photo entière.",
     "Protocole réseau 16 : client et serveur se mettent à jour ensemble."
@@ -809,11 +809,11 @@
     "`/phone ombre fermer <canal>` : le nom est le reste de la ligne, sans guillemets ; les membres et les messages partent.",
     "Personne ne lève l'anonymat en jeu, pas même la police. L'équipe voit l'auteur réel, pour la modération hors RP : `qui` répond avec le joueur et son téléphone.",
     "`qui` et `canal` sont notés au journal (qui a regardé quoi), comme les retraits, bannissements, levées et fermetures ; consulter le journal n'est pas noté. Les réponses ne sont pas diffusées aux autres opérateurs.",
-    "Le bannissement vise le joueur et son téléphone. Un téléphone volé et déverrouillé livre le pseudo du propriétaire. Effacement par le propriétaire ou `/phone reset` : pseudo libéré, canaux quittés, messages gardés jusqu'à péremption ; les freins ne repartent pas de zéro.",
+    "Banni par son pseudo : le joueur et ce téléphone ; par son nom : le joueur seul. Un téléphone volé et déverrouillé livre le pseudo du propriétaire. Effacement par le propriétaire ou `/phone reset` : pseudo libéré, canaux quittés, messages gardés jusqu'à péremption ; les freins ne repartent pas de zéro.",
     "Refus du seul nom entier d'un joueur connu du serveur, majuscules ignorées (décision du 04/12) : « Robineau » passe. Le contrôle lit le cache des noms (1 000 profils) ; une commande de Minecraft visant un nom inconnu et hors ligne peut le rendre indisponible un moment.",
     "Plafonds : 5 000 pseudos et 2 000 canaux sur le serveur, 500 messages par canal ; les messages périmés sont balayés chaque minute. Pastilles en mémoire seulement, perdues au redémarrage. Réglages : section `social`.",
     "Essayé avec deux vrais clients sur serveur dédié (mode `duo-ombre`). Pas joués dans la page : retrait d'un message, fermeture d'un canal et bannissement.",
-    "Sans MCEF (écran de repli) : pseudo, canaux, fil, « Envoyer », « Canaux », « Quitter » ; après « Messages précédents », le défilement reste en haut."
+    "Sans MCEF (écran de repli) : pseudo, canaux, fil, « Envoyer », « Canaux », « Quitter » ; après « Messages précédents », la lecture reste en place."
    ]},
 
   {"id": "app-store", "title": "App Store", "group": "Les applis",
@@ -856,8 +856,9 @@
       {"msg": "Pas de place pour la monnaie : libère une case.", "text": "La monnaie à rendre ne tient pas dans ton inventaire."},
       {"msg": "Le prix a changé.", "text": "L'équipe a changé le prix pendant que tu regardais : relis, puis recommence."},
       {"msg": "Cette appli n’est plus en vente.", "text": "Retirée de la vente : ni achat, ni réinstallation."},
-      {"msg": "Pas de réseau.", "text": "Voir et acheter demandent du réseau.", "link": "#telephone/antenne"},
-      {"msg": "Trop de gestes à la suite : attends un peu.", "text": "Plus de 6 essais d'achat ou de réinstallation dans la minute, refus pour pièces ou pour place compris."}]}
+      {"msg": "Pas de réseau.", "text": "Voir ce qui est en vente et acheter demandent du réseau.", "link": "#telephone/antenne"},
+      {"msg": "Trop de gestes à la suite : attends un peu.", "text": "Plus de 6 essais d'achat ou de réinstallation dans la minute, refus pour pièces ou pour place compris."},
+      {"msg": "Pas de réponse : réessaie.", "text": "Rien reçu en 4 secondes à l'ouverture du magasin ou après « Obtenir », « Installer » ou « Désinstaller », par exemple après des gestes trop rapprochés."}]}
    ],
    "staff": [
     "L'équipe choisit les applis et leur prix : `/phone store liste`, `/phone store publier <annonces|carte|notes> <prix de 1 à 1 000 000 cuivres>` (publie ou change le prix), `/phone store retirer <appli>`, `/phone store journal [n]` (niveau 2). Rien n'est en vente tant que personne n'a publié.",
@@ -895,7 +896,9 @@
       {"msg": "Tu as déjà 3 annonces en cours : retires-en une.", "text": "Retire une annonce, ou attends la fin de ses 7 jours."},
       {"msg": "Trop d’annonces à la suite : attends un peu.", "text": "10 par heure au plus."},
       {"msg": "Le tableau des annonces est plein.", "text": "500 annonces sur le serveur : réessaie plus tard."},
-      {"msg": "Pas de réseau.", "text": "Lire et publier demandent du réseau.", "link": "#telephone/antenne"}]}
+      {"msg": "Pas de réseau.", "text": "Lire et publier demandent du réseau.", "link": "#telephone/antenne"},
+      {"msg": "Cette annonce n’existe plus.", "text": "Expirée, retirée par son auteur ou par l'équipe, après « Contacter » ou « Retirer »."},
+      {"msg": "Pas de réponse : réessaie.", "text": "Rien reçu en 4 secondes pour la liste, « Publier », « Retirer » ou « Contacter », par exemple après des gestes trop rapprochés."}]}
    ],
    "staff": [
     "`/phone annonces journal [n]` et `/phone annonces retirer <id>` (niveau 2). Le journal garde les publications, suppressions et retraits ; il montre le titre d'une annonce encore en ligne.",
@@ -924,7 +927,8 @@
       {"k": "Portée dessinée", "v": "270 blocs", "item": "oneforallsurvival:antenna"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Aucune antenne captée pour l’instant : elles s’ajoutent quand ce téléphone capte leur réseau.", "text": "Il faut une carte SIM active, pas de mode avion et une antenne en service de ton opérateur à portée : ouvre le téléphone là.", "link": "#telephone/ligne"},
-      {"msg": "Pas de réseau : état des antennes inconnu", "text": "Les emplacements restent ; les états reviennent avec le réseau."}]}
+      {"msg": "Pas de réseau : état des antennes inconnu", "text": "Les emplacements restent ; les états reviennent avec le réseau."},
+      {"msg": "Pas de réponse : réessaie.", "text": "La carte n'a rien reçu du serveur en 4 secondes : « Actualiser »."}]}
    ],
    "staff": [
     "La liste est gardée par le serveur avec le téléphone (`mapAntennasPerPhone`, 256) ; effacer le téléphone ou `/phone reset` la vide. Le serveur n'ajoute que l'antenne qui sert vraiment ce téléphone.",
@@ -950,11 +954,12 @@
       {"k": "Notes", "v": "50 par téléphone"}, {"k": "Une note", "v": "2 000 caractères"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Écris quelque chose.", "text": "Une note vide ne s'enregistre pas."},
-      {"msg": "Trop de notes sur ce téléphone : supprimes-en une.", "text": "50 notes au plus."}]}
+      {"msg": "Trop de notes sur ce téléphone : supprimes-en une.", "text": "50 notes au plus."},
+      {"msg": "Pas de réponse : réessaie.", "text": "Rien reçu en 4 secondes pour la liste, une note ouverte, « OK » ou « Supprimer », par exemple après des gestes trop rapprochés."}]}
    ],
    "staff": [
     "Notes gardées par le serveur avec le téléphone : un voleur qui le déverrouille les lit. Aucune commande de l'équipe ne les lit. Effacement par le propriétaire ou `/phone reset` : elles partent.",
-    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-store`). Pas joué en jeu : supprimer une note.",
+    "Essayé avec deux vrais clients sur serveur dédié (mode `duo-store`). Pas joué dans la page : supprimer une note (joué au repli).",
     "Sans MCEF (écran de repli) : la liste, l'écriture, la suppression et le brouillon des notes. Le brouillon reste chez le joueur (par téléphone, jamais envoyé au serveur) : effacé avec le téléphone, perdu quand le jeu se ferme."
    ]}
  ],
