@@ -89,6 +89,9 @@ public final class EconomyLedger extends SavedData {
     /** Factures d'électricité payées (prélevées ou réglées par l'objet), et leur total en cuivres. */
     private long electricityBills;
     private long electricityTotal;
+    /** Abonnements du téléphone payés, et leur total en cuivres. */
+    private long phoneBills;
+    private long phoneTotal;
 
     EconomyLedger() {}
 
@@ -231,6 +234,27 @@ public final class EconomyLedger extends SavedData {
     /** Total des factures d'électricité payées, en cuivres (taxe comprise). */
     public long electricityPaidTotal() {
         return electricityTotal;
+    }
+
+    /** Compte un abonnement du téléphone payé (son montant entier, taxe comprise). */
+    public void phonePaid(long amount) {
+        if (amount <= 0L) {
+            return;
+        }
+        phoneBills++;
+        long sum = phoneTotal + amount;
+        phoneTotal = sum < phoneTotal ? Long.MAX_VALUE : sum;
+        setDirty();
+    }
+
+    /** Abonnements du téléphone payés depuis le début. */
+    public long phoneBillsPaid() {
+        return phoneBills;
+    }
+
+    /** Total des abonnements du téléphone payés, en cuivres (taxe comprise). */
+    public long phonePaidTotal() {
+        return phoneTotal;
     }
 
     /** Factures refusées au moins une fois au prélèvement, depuis le début (une facture refusée chaque nuit compte une fois). */
@@ -431,6 +455,10 @@ public final class EconomyLedger extends SavedData {
         power.putLong("bills", electricityBills);
         power.putLong("total", electricityTotal);
         tag.put("power", power);
+        CompoundTag phone = new CompoundTag();
+        phone.putLong("bills", phoneBills);
+        phone.putLong("total", phoneTotal);
+        tag.put("phone", phone);
         return tag;
     }
 
@@ -487,6 +515,9 @@ public final class EconomyLedger extends SavedData {
         // Un registre d'avant la tâche 6 d'E6 n'a pas de « power » : zéro facture d'électricité payée.
         ledger.electricityBills = Math.max(0L, tag.getCompound("power").getLong("bills"));
         ledger.electricityTotal = Math.max(0L, tag.getCompound("power").getLong("total"));
+        // Un registre d'avant le lot T6 n'a pas de « phone » : zéro abonnement payé.
+        ledger.phoneBills = Math.max(0L, tag.getCompound("phone").getLong("bills"));
+        ledger.phoneTotal = Math.max(0L, tag.getCompound("phone").getLong("total"));
         return ledger;
     }
 }

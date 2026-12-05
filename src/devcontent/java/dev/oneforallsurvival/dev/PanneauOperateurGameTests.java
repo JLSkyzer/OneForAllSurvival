@@ -38,6 +38,7 @@ import dev.oneforallsurvival.phone.net.OperatorDay;
 import dev.oneforallsurvival.phone.net.OperatorPanels;
 import dev.oneforallsurvival.phone.net.OperatorTillMenu;
 import dev.oneforallsurvival.phone.net.OperatorView;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
 import dev.oneforallsurvival.phone.net.NetworkStatus;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.net.PhoneOperator;
@@ -92,7 +93,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 /**
  * Le panneau de l'opérateur (lot T2, tâche 9) : une seule vue ({@code OperatorViews.build}), un seul jeu de règles
  * ({@code OperatorActions.apply}), sur le bloc de l'antenne comme depuis le téléphone ; la caisse, en personne sur
- * l'antenne principale ; le tarif au lendemain (clôture de minuit {@link OperatorDay}, qui ne facture rien).
+ * l'antenne principale ; le tarif au lendemain (clôture de minuit {@link OperatorDay} ; l'abonnement :
+ * {@link AbonnementGameTests}).
  *
  * <ul>
  *   <li>Lot {@code panneau_a} : nommer, la consommation en direct, la caisse (fondateur, équipe ; ni maire ni ingénieur ;
@@ -1223,7 +1225,9 @@ public final class PanneauOperateurGameTests {
         present.messagesRecus();
         LocalDate aujourdhui = EconomyCalendar.payDay(EconomyClock.now(), EconomyCalendar.configuredZone(),
                 EconomyConfig.payHour());
-        OperatorDay.SERVER.issue(e.serveur(), aujourdhui, minuit(aujourdhui) + MINUTE);
+        // L'opérateur et ses cartes sont ceux du serveur ; les factures, sur un registre à part.
+        new OperatorDay(null, new PhoneBilling(null, InvoiceRegistry.load(new CompoundTag())))
+                .issue(e.serveur(), aujourdhui, minuit(aujourdhui) + MINUTE);
         helper.assertTrue(e.op(op).tariff() == tarif && e.op(op).nextTariff() == null,
                 "à la clôture de minuit, le tarif entre en vigueur : " + e.op(op));
         helper.assertTrue(present.messagesRecus().contains(MSG + "tariff_changed"), "le titulaire présent est prévenu");
@@ -1270,7 +1274,8 @@ public final class PanneauOperateurGameTests {
         f.messagesRecus();
         LocalDate jour = EconomyCalendar.payDay(EconomyClock.now(), EconomyCalendar.configuredZone(),
                 EconomyConfig.payHour());
-        new OperatorDay(registre).issue(e.serveur(), jour, minuit(jour) + MINUTE);
+        new OperatorDay(registre, new PhoneBilling(registre, InvoiceRegistry.load(new CompoundTag())))
+                .issue(e.serveur(), jour, minuit(jour) + MINUTE);
         Optional<PhoneOperator> apres = registre.byId(id);
         helper.assertTrue(apres.isPresent() && apres.get().tariff() == 10L && registre.tariffCap() == 10L,
                 "ramené au nouveau plafond à minuit : " + apres);
@@ -1290,7 +1295,7 @@ public final class PanneauOperateurGameTests {
         LocalDate j = LocalDate.of(2026, 6, 14);
         factures.setLastDebitDay(j.minusDays(1));
         // Le temps de l'essai, la clôture du téléphone et celle de l'électricité sur des registres à part.
-        OperatorDay.install(new OperatorDay(registre));
+        OperatorDay.install(new OperatorDay(registre, new PhoneBilling(registre, factures)));
         PowerBilling.install(new PowerBilling(new PowerSuppliers(), factures));
         try {
             int clos = DailyDebit.closeDueDays(e.serveur(), factures, new Payroll(), minuit(j) - 180L * MINUTE);
@@ -1331,7 +1336,8 @@ public final class PanneauOperateurGameTests {
         helper.assertTrue(registre.antenna(antenne).get().feToday() == 138L, "trois tics comptés");
         LocalDate jour = EconomyCalendar.payDay(EconomyClock.now(), EconomyCalendar.configuredZone(),
                 EconomyConfig.payHour());
-        new OperatorDay(registre).issue(e.serveur(), jour, minuit(jour) + MINUTE);
+        new OperatorDay(registre, new PhoneBilling(registre, InvoiceRegistry.load(new CompoundTag())))
+                .issue(e.serveur(), jour, minuit(jour) + MINUTE);
         AntennaRecord apres = registre.antenna(antenne).get();
         helper.assertTrue(apres.feToday() == 0L && apres.feYesterday() == 138L,
                 "à minuit, le jour passe à hier et repart de zéro : " + apres);

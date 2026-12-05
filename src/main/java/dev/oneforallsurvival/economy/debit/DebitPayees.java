@@ -9,12 +9,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * 86). Un genre inscrit ici peut émettre des factures publiques ({@code InvoiceRegistry.issuePublic}), que
  * {@link DirectDebit} présente à minuit et dont il verse les pièces au créancier par {@link DebitPayee#receive}.
  *
- * <p>À ce lot (E6), seule l'électricité ({@code electricity}, caisse du poste du fournisseur) s'inscrit. Viendront par
- * ce même point, avec leurs lots, sans rien coder ici :
+ * <p>Inscrits : l'électricité ({@code electricity}, caisse du poste du fournisseur, lot E6) et l'abonnement du
+ * téléphone ({@code phone}, caisse de l'opérateur, lot T6). Viendront par ce même point, avec leurs lots, sans rien
+ * coder ici :
  * <ul>
  *   <li>les <b>amendes et cautions</b> (lot du policier) : créancier le trésor, le paiement noté au casier ;</li>
- *   <li>l'<b>impôt</b> (lot du maire) : créancier le trésor ;</li>
- *   <li>l'<b>abonnement du téléphone</b> (lot du téléphone) : créancier la caisse de l'antenne.</li>
+ *   <li>l'<b>impôt</b> (lot du maire) : créancier le trésor.</li>
  * </ul>
  * Chacun s'inscrit ici et, s'il émet des factures chaque jour, par {@link DailyDebit#registerIssuer}.
  */

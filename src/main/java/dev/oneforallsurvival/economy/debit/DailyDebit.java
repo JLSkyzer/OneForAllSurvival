@@ -33,9 +33,9 @@ import org.slf4j.Logger;
  * seconde clôture du même jour (minuit et démarrage dans le même tic, horloge qui recule puis revient) ne fait rien.
  *
  * <p><b>Point d'extension</b> (le même que {@link DebitPayees}) : un genre qui émet des factures chaque jour s'inscrit
- * par {@link #registerIssuer}. À ce lot, l'électricité ; viendront avec leurs lots les amendes et cautions (lot du
- * policier, créancier le trésor et le casier), l'impôt (lot du maire, le trésor) et l'abonnement du téléphone (lot du
- * téléphone, la caisse de l'antenne) — rien de tout cela n'est codé ici. Fil du serveur.
+ * par {@link #registerIssuer}. Inscrits : l'électricité et l'abonnement du téléphone ; viendront avec leurs lots les
+ * amendes et cautions (lot du policier, créancier le trésor et le casier) et l'impôt (lot du maire, le trésor), rien de
+ * tout cela n'étant codé ici. Fil du serveur.
  */
 public final class DailyDebit {
 

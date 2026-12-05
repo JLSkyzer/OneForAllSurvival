@@ -144,3 +144,32 @@ par aucune clôture : `OperatorDay` le fera à la tâche 2.
 
 Entre les deux, une passe rouge a montré un défaut de l'essai lui-même (compte de lignes d'un journal plein), corrigé.
 Pas joués : passe avec le pack, client, serveur dédié, E2E.
+
+## Tâche 2 : facturation de minuit et créancier `phone` (05/12/2026)
+
+À chaque clôture, `OperatorDay` émet les factures du jour (`PhoneBilling.issueDay` : une par carte active à titulaire
+nommé, hors fondateur du moment, tarif non nul, réseau qui a consommé), puis fait entrer en vigueur la taxe puis les
+tarifs du lendemain, puis clôt la consommation des antennes. Le créancier `phone` verse à la caisse de l'opérateur moins
+la taxe (figée dans la référence) au trésor ; `EconomyLedger.phonePaid` compte les abonnements payés. Les appels directs
+des essais relevés en F1 passent un registre de factures détaché.
+
+À part (commit `c9bb35d`) : les clés `economy.oneforallsurvival.kind.phone.cap`, `.tariff`, `.owner`, `.remove`
+manquaient depuis T2 ; essai JUnit rouge puis vert, qui couvre tout genre `KIND_PHONE_*`.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit rouge (bouchons) | 5 échecs sur 5 (`PhoneBillingRefTest`, `PhoneBillingRulesTest`) |
+| JUnit, suite complète | 2 161, aucun échec |
+| GameTests sans pack, bouchons (`05-023857`) | rouge : 12 des 13 essais neufs ; `uneSimSansNomNEstJamaisFacturee` (essai « rien ne se passe ») vert, prouvé par mutation |
+| GameTests sans pack, code (`05-024351`) | 1 rouge : défaut de l'essai de l'absent (le coffre-fort suffisait seul) |
+| GameTests sans pack, code final (`05-030726`) | 1 457 réussis |
+| GameTests avec le pack, 59 fichiers de mods contre 16 (`05-032248`) | 1 457 réussis |
+| Six mutations posées ensemble (`05-033854`), puis rendues (empreintes des trois fichiers identiques) | 7 rouges : émission après `applyNextTariffs` (`leTarifFactureEstCeluiDuJourClos`) ; carte `SUSPENDED` facturée (`uneCarteSuspendueAMinuitNePaiePas`, et JUnit) ; SIM sans nom facturée au fondateur (`uneSimSansNomNEstJamaisFacturee`, et JUnit) ; fondateur lu à la première vue de la carte (`lesCartesDuFondateurSontGratuites`) ; taxe lue au paiement (`laTaxeEstFigeeALEmission`, caisse 8 au lieu de 10) ; `receive` qui verse avant de vérifier (`caissePleineRendLeMontantEtLaFactureResteDue`, et `minuitPreleve…` par le double versement de cette mutation) |
+| GameTests sans pack, après remise en place et rangement (`05-034403`, 03:44-03:47) | 1 457 réussis |
+
+Pas joués : client, serveur dédié, deux clients, E2E (contrôles à recalculer en tâche 8 : le passage complet échouera
+d'ici là, voir F1). Non couverts par un essai : la carte en erreur à l'émission (sa facture annulée) ; le paiement d'une
+facture d'abonnement par l'objet facture.
+
+Limites : veille et part par carte d'une antenne réglées à 0, rien n'est facturé (F2) ; le groupement de l'avis « caisse
+pleine » est en mémoire (un redémarrage peut le redire le même jour).

@@ -255,12 +255,12 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   - `OperatorDay(@Nullable PhoneOperators, PhoneBilling)` ; l'ancien `OperatorDay(@Nullable PhoneOperators)` garde
     `new PhoneBilling(operators, null)`.
 
-- [ ] **Step 1 : JUnit rouges.** `PhoneBillingRefTest` : aller-retour, nom avec « / », référence abîmée → vide,
+- [x] **Step 1 : JUnit rouges.** `PhoneBillingRefTest` : aller-retour, nom avec « / », référence abîmée → vide,
   version inconnue → vide. `PhoneBillingRulesTest` : `regime` rend `BILLED` pour un titulaire autre que le fondateur,
   `PREPAID` pour `holder` nul (quel que soit le fondateur), `FOUNDER` pour le fondateur donné, et `BILLED` pour la même
   carte quand on passe un autre fondateur ; `bills` faux pour `PREPAID`, `FOUNDER`, `SUSPENDED`, `DEACTIVATED`, tarif 0,
   réseau arrêté ; vrai seulement pour `BILLED` + `ACTIVE` + tarif > 0 + réseau.
-- [ ] **Step 2 : GameTests rouges** (`telephone_t6_minuit`, registre de factures détaché, horloge par minuits
+- [x] **Step 2 : GameTests rouges** (`telephone_t6_minuit`, registre de factures détaché, horloge par minuits
   calculés comme `PanneauOperateurGameTests.minuit`) :
   - `minuitPreleveEtVerseALaCaisseMoinsLaTaxe` : tarif 10, taxe 20 %, abonné à 15 cuivres → abonné 5, caisse 8,
     trésor +2 (ligne `PHONE_TAX`), `phoneBillsPaid` +1 et `phonePaidTotal` +10, facture `PAID`, avis « prélevée »
@@ -279,7 +279,7 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
     `closeDueDays` relancé au même instant → rien de plus ; horloge qui recule → rien.
   - `caissePleineRendLeMontantEtLaFactureResteDue` : caisse à `CoinStore.MAX_PER_COIN` sur la coupure versée →
     abonné rendu, facture `DUE`, fondateur prévenu ; total conservé.
-- [ ] **Step 3 : GameTests rouges** (`telephone_t6_regime`) :
+- [x] **Step 3 : GameTests rouges** (`telephone_t6_regime`) :
   - `uneSimSansNomNEstJamaisFacturee` : SIM sans nom active, glissée et utilisée par B, tarif 10, réseau en marche →
     aucune facture après trois minuits ; B garde ses pièces ; caisse inchangée.
   - `lesCartesDuFondateurSontGratuites` : carte nommée au fondateur, active, glissée → aucune facture ; une carte d'un
@@ -288,7 +288,7 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   - `unAbonneAbsentPaieSurSonAttenteEtSonCoffre` : joueur parti ; payé depuis l'attente puis le coffre-fort ; à son
     retour (`messagesALaConnexion()`), l'avis « prélevée » arrive une fois.
   - `leFondateurAbsentApprendLeRefusASaConnexion` (leçon du 2026-11-24).
-- [ ] **Step 4 :** implémenter. `issueDay` : pour chaque opérateur, réseau en marche = somme des `feToday` de
+- [x] **Step 4 :** implémenter. `issueDay` : pour chaque opérateur, réseau en marche = somme des `feToday` de
   `antennasOf(op)` > 0 ; pour chaque carte, `bills(card, op.founder(), op.tariff(), réseau)` puis
   `issuePublic(KIND, ref, op.founder(), op.founderName(), card.holder(), card.holderName(), tarif, motif neutre
   « <opérateur> <jj/MM/aaaa> », now)` ; une carte sous `try`, journal au
@@ -298,16 +298,21 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   vous de décider de suspendre ou non. », le troisième argument étant le titulaire) ; `describe` :
   clé `message.oneforallsurvival.operator.bill` (« d'abonnement %s, ligne %s, du %s (%s par jour) »). `OperatorDay.issue` :
   `billing.issueDay` → `applyNextTax` → `applyNextTariffs` (avis inchangés) → `closeAntennaDay`.
-- [ ] **Step 5 :** corriger les appels de F1 (verdict de la tâche 0) : `PanneauOperateurGameTests` (`SERVER.issue` de
+- [x] **Step 5 :** corriger les appels de F1 (verdict de la tâche 0) : `PanneauOperateurGameTests` (`SERVER.issue` de
   `unNouveauTarifNeVautQuAuLendemain` remplacé par `new OperatorDay(null, new PhoneBilling(null, détaché))` ; les trois
   `new OperatorDay(registre)` reçoivent un registre de factures détaché), `MaireTelephoneGameTests`
   (`lePlafondVautAuLendemain`) de même ; les `closeDueDays` de l'électricité et du prélèvement ne changent pas, d'où un
   `@AfterBatch` strict dans `AbonnementGameTests` ; avis « caisse pleine » groupé (F3) ; GameTests du lot verts, puis
   passe complète sans puis avec le pack (`PanneauOperateurGameTests`, `MaireTelephoneGameTests` compris).
-- [ ] **Step 6 :** mutations vues rouges : émission après `applyNextTariffs` ; carte `SUSPENDED` facturée ; SIM sans
+- [x] **Step 6 :** mutations vues rouges : émission après `applyNextTariffs` ; carte `SUSPENDED` facturée ; SIM sans
   nom facturée au fondateur ; fondateur lu à l'émission de la carte au lieu de la clôture ; taxe lue au paiement au
   lieu de la référence ; `receive` qui verse avant de vérifier la place.
-- [ ] **Step 7 :** commit « feat(t6): l'abonnement est facturé à minuit et prélevé vers la caisse de l'opérateur ».
+- [x] **Step 7 :** commit « feat(t6): l'abonnement est facturé à minuit et prélevé vers la caisse de l'opérateur ».
+
+**Écarts à l'exécution (05/12)** : `PhoneBilling::onLoggedIn` n'est pas branché ici (rien à y faire avant le rappel
+des impayés : tâche 3) ; l'avis « caisse pleine » est groupé par opérateur et par jour de clôture ; la preuve du
+changement de fondateur « lu à la clôture » est ajoutée à `lesCartesDuFondateurSontGratuites` ; l'E2E complet reste en
+tâche 8.
 
 **Estimation :** 5 à 7 h.
 

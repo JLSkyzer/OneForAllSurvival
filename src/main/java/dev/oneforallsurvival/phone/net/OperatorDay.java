@@ -17,14 +17,13 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
 /**
- * La clôture de minuit du téléphone (lot T2, tâche 9), émetteur du jour {@value #KIND} du prélèvement
- * ({@link DailyDebit}) : <b>elle ne facture rien</b> à ce lot. Elle fait entrer en vigueur les tarifs du lendemain
- * ({@link PhoneOperators#applyNextTariffs}, plafond du maire appliqué), prévient le fondateur d'un tarif ramené au plafond
- * et les titulaires d'un changement (tout de suite s'ils sont en ligne, sinon à leur connexion), puis clôt la
- * consommation du jour des antennes ({@link PhoneOperators#closeAntennaDay}).
- *
- * <p><b>Pour le lot T6</b> : les factures du jour de l'abonnement s'émettent ici, au tarif du jour qui se clôt,
- * <b>avant</b> {@code applyNextTariffs} ; sinon le jour clos serait facturé au tarif du lendemain.
+ * La clôture de minuit du téléphone (lot T2, tâche 9 ; abonnement : lot T6), émetteur du jour {@value #KIND} du
+ * prélèvement ({@link DailyDebit}). Dans cet ordre : les factures d'abonnement du jour qui se clôt
+ * ({@link PhoneBilling#issueDay}, à son tarif et à sa taxe), puis la taxe du lendemain
+ * ({@link PhoneOperators#applyNextTax}), puis les tarifs du lendemain ({@link PhoneOperators#applyNextTariffs}, plafond
+ * du maire appliqué ; le fondateur est prévenu d'un tarif ramené au plafond et les titulaires d'un changement, tout de
+ * suite s'ils sont en ligne, sinon à leur connexion), enfin la consommation du jour des antennes
+ * ({@link PhoneOperators#closeAntennaDay}), que l'émission a lue pour savoir si le réseau a tourné.
  *
  * <p>L'horloge est celle de {@link DailyDebit} : un jour n'est clos qu'une fois, une horloge qui recule ne clôt rien, et
  * le rattrapage après un arrêt du serveur est borné ({@code payMaxMissedDays}). Le registre est celui du serveur pour
@@ -33,16 +32,26 @@ import org.slf4j.Logger;
 public final class OperatorDay implements DailyDebit.DayIssuer {
 
     public static final String KIND = "phone";
-    public static final OperatorDay SERVER = new OperatorDay(null);
+    public static final OperatorDay SERVER = new OperatorDay(null, PhoneBilling.SERVER);
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
     @Nullable
     private final PhoneOperators operators;
+    private final PhoneBilling billing;
 
-    /** @param operators le registre des opérateurs, ou nul pour celui du serveur */
+    /** @param operators le registre des opérateurs, ou nul pour celui du serveur ; factures au registre du serveur */
     public OperatorDay(@Nullable PhoneOperators operators) {
+        this(operators, new PhoneBilling(operators, null));
+    }
+
+    /**
+     * @param operators le registre des opérateurs, ou nul pour celui du serveur
+     * @param billing la facturation de l'abonnement, sur ce même registre
+     */
+    public OperatorDay(@Nullable PhoneOperators operators, PhoneBilling billing) {
         this.operators = operators;
+        this.billing = billing;
     }
 
     /** Inscrit cette clôture comme émetteur du jour du genre {@value #KIND} (remplace la précédente). */
@@ -57,7 +66,9 @@ public final class OperatorDay implements DailyDebit.DayIssuer {
     @Override
     public void issue(MinecraftServer server, LocalDate day, long now) {
         PhoneOperators registry = registry(server);
-        // Lot T6 : les factures du jour, au tarif du jour, s'émettent ici, avant les tarifs du lendemain.
+        // L'ordre est fixe : le jour clos se facture avant que la taxe et les tarifs du lendemain entrent en vigueur.
+        int bills = billing.issueDay(server, day, now).size();
+        registry.applyNextTax();
         List<PhoneOperators.DayChange> changes = registry.applyNextTariffs();
         for (PhoneOperators.DayChange change : changes) {
             Optional<PhoneOperator> op = registry.byId(change.operatorId());
@@ -71,8 +82,8 @@ public final class OperatorDay implements DailyDebit.DayIssuer {
             }
         }
         registry.closeAntennaDay();
-        LOGGER.info("Telephone : cloture du {} : {} tarif(s) change(s), consommation des antennes remise a zero", day,
-                changes.size());
+        LOGGER.info("Telephone : cloture du {} : {} facture(s) d'abonnement, {} tarif(s) change(s), consommation des "
+                + "antennes remise a zero", day, bills, changes.size());
     }
 
     private static void announce(MinecraftServer server, PhoneOperators registry, PhoneOperator op,

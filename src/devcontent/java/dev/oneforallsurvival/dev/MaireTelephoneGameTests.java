@@ -11,6 +11,7 @@ import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.HeldGoods;
 import dev.oneforallsurvival.economy.PlayerCoins;
 import dev.oneforallsurvival.economy.SafeAccounts;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.phone.PhoneConfig;
@@ -25,6 +26,7 @@ import dev.oneforallsurvival.phone.net.OperatorCommands;
 import dev.oneforallsurvival.phone.net.OperatorDay;
 import dev.oneforallsurvival.phone.net.OperatorNoticePacket;
 import dev.oneforallsurvival.phone.net.OperatorPanels;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
 import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.net.PhoneOperator;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
@@ -52,6 +54,7 @@ import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -792,7 +795,8 @@ public final class MaireTelephoneGameTests {
             LocalDate jour = EconomyCalendar.payDay(EconomyClock.now(), EconomyCalendar.configuredZone(),
                     EconomyConfig.payHour());
             long minuit = EconomyCalendar.boundaryAfter(jour, EconomyCalendar.configuredZone(), EconomyConfig.payHour());
-            new OperatorDay(registre).issue(e.serveur(), jour, minuit + MINUTE);
+            new OperatorDay(registre, new PhoneBilling(registre, InvoiceRegistry.load(new CompoundTag())))
+                    .issue(e.serveur(), jour, minuit + MINUTE);
             helper.assertTrue(registre.tariffCap() == 10L && registre.byId(local.id()).get().tariff() == 10L,
                     "à minuit : plafond en vigueur, tarif ramené : " + registre.byId(local.id()));
             helper.succeed();
