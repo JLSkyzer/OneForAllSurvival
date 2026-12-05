@@ -21,7 +21,9 @@ public final class TreasuryLedger {
     public enum Kind {
         TAX, DEPOSIT, SPEND, INJECTION, STAFF_TAKE, SALARY_PAID, SALARY_OWED, DAY_CLOSED, PLACED, REMOVED,
         /** Taxe sur l'électricité, retenue sur une facture d'électricité payée (lot E6). */
-        POWER_TAX
+        POWER_TAX,
+        /** Taxe sur le téléphone, retenue sur une facture d'abonnement payée (lot T6). */
+        PHONE_TAX
     }
 
     /** Lignes par page de {@link #page}. */

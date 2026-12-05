@@ -37,7 +37,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 /**
  * Le registre du réseau téléphonique, gardé par le serveur (données du monde principal, écrites par le jeu avec le
  * reste du monde) : les opérateurs et leur caisse, les cartes SIM, les demandes de carte, les antennes, le plafond des
- * tarifs et les avis aux absents. Rien de tout cela ne vit dans un bloc ni dans un téléphone. Ne se touche que depuis
+ * tarifs, la taxe sur le téléphone et les avis aux absents. Rien de tout cela ne vit dans un bloc ni dans un téléphone. Ne se touche que depuis
  * le fil du serveur ; chaque changement marque le fichier sale, sauf {@link #noteTick} (voir sa documentation).
  *
  * <p>Un opérateur par joueur (son fondateur), un nom unique sans casse. Un numéro de carte n'est jamais réattribué :
@@ -100,6 +100,10 @@ public final class PhoneOperators extends SavedData {
     private Long tariffCap;
     @Nullable
     private Long nextTariffCap;
+    /** Taxe sur le téléphone en vigueur, en pour cent (voir {@link #taxPercent()}). */
+    private int taxPercent;
+    @Nullable
+    private Integer nextTaxPercent;
     /** Dernier temps de jeu où {@link #noteTick} a marqué le registre sale (non sauvegardé). */
     private long lastFlushTick = NEVER;
     /** Monte à chaque changement de l'état d'une carte (non sauvegardé) : voir {@link #cardRevision()}. */
@@ -683,6 +687,55 @@ public final class PhoneOperators extends SavedData {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Taxe sur le téléphone (au jour suivant)
+    // ---------------------------------------------------------------------------------------------
+
+    private static int boundedTax(int percent) {
+        return Math.max(0, Math.min(percent, PhoneConfig.phoneTaxMaxPercent()));
+    }
+
+    /**
+     * Taxe sur le téléphone en vigueur, en pour cent : 0 tant que le maire n'a rien fixé, et jamais au-dessus de
+     * {@code phoneTaxMaxPercent}, même si le réglage a été abaissé depuis.
+     */
+    public int taxPercent() {
+        return boundedTax(taxPercent);
+    }
+
+    /** Taxe du lendemain, si elle a été changée aujourd'hui. */
+    public Optional<Integer> nextTaxPercent() {
+        return Optional.ofNullable(nextTaxPercent);
+    }
+
+    /** Fixe la taxe du lendemain, ramenée entre 0 et {@code phoneTaxMaxPercent} ({@link #applyNextTax}). */
+    public void setNextTaxPercent(int percent) {
+        nextTaxPercent = boundedTax(percent);
+        setDirty();
+    }
+
+    /** Remet la taxe du lendemain telle qu'elle était (nul : aucun changement prévu). Pour les essais. */
+    public void resetNextTax(@Nullable Integer percent) {
+        nextTaxPercent = percent == null ? null : boundedTax(percent);
+        setDirty();
+    }
+
+    /**
+     * Clôture de minuit : la taxe du lendemain, s'il y en a une, entre en vigueur.
+     *
+     * @return vrai si la taxe en vigueur a changé
+     */
+    public boolean applyNextTax() {
+        if (nextTaxPercent == null) {
+            return false;
+        }
+        int before = taxPercent();
+        taxPercent = nextTaxPercent;
+        nextTaxPercent = null;
+        setDirty();
+        return taxPercent() != before;
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Caisse
     // ---------------------------------------------------------------------------------------------
 
@@ -812,6 +865,12 @@ public final class PhoneOperators extends SavedData {
         if (nextTariffCap != null) {
             tag.putLong("nextTariffCap", nextTariffCap);
         }
+        if (taxPercent != 0) {
+            tag.putInt("tax", taxPercent);
+        }
+        if (nextTaxPercent != null) {
+            tag.putInt("nextTax", nextTaxPercent);
+        }
         return tag;
     }
 
@@ -890,6 +949,9 @@ public final class PhoneOperators extends SavedData {
                 ? Math.max(0L, tag.getLong("tariffCap")) : null;
         registry.nextTariffCap = tag.contains("nextTariffCap", Tag.TAG_ANY_NUMERIC)
                 ? Math.max(0L, tag.getLong("nextTariffCap")) : null;
+        registry.taxPercent = boundedTax(tag.getInt("tax"));
+        registry.nextTaxPercent = tag.contains("nextTax", Tag.TAG_ANY_NUMERIC)
+                ? boundedTax(tag.getInt("nextTax")) : null;
         // Une principale perdue (ou jamais notée) est réélue à la plus ancienne antenne de l'opérateur.
         for (String id : List.copyOf(registry.operators.keySet())) {
             registry.electMain(id);

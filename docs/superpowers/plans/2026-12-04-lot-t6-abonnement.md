@@ -209,17 +209,17 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   `PhoneConfig.phoneTaxMaxPercent() : int` ; `OperatorCommands.setTax(CommandSourceStack, PhoneOperators, int) : Result`
   (`DONE`, `NOT_ALLOWED`, `OUT_OF_RANGE`) ; `MoneyTransfer.PHONE_TAX` ; `TreasuryLedger.Kind.PHONE_TAX`.
 
-- [ ] **Step 1 : tests rouges.** JUnit `PhoneOperatorsTest.laTaxeDuLendemainEntreEnVigueurALaCloture` (défaut 0 ;
+- [x] **Step 1 : tests rouges.** JUnit `PhoneOperatorsTest.laTaxeDuLendemainEntreEnVigueurALaCloture` (défaut 0 ;
   `setNextTaxPercent(15)` → `taxPercent() == 0`, `nextTaxPercent() == Optional.of(15)` ; `applyNextTax()` vrai →
   `taxPercent() == 15`, `nextTaxPercent().isEmpty()`), `laTaxeSeRelitDuDisque` (save puis load : 15 et 7 relus ; NBT
   avec `tax = 500` → borné à `phoneTaxMaxPercent`), `OperatorCommandsTest` (21 refusé `OUT_OF_RANGE` avec le maximum
   20, -1 refusé). GameTests : `seulsLeMaireEtLEquipeFixentLaTaxe` (citoyen, fondateur, ingénieur outillé, `FakePlayer`
   au nom du maire : `NOT_ALLOWED`, rien de changé ; maire et équipe : `DONE`, une ligne `phone.tax` au registre de
   l'économie avec l'auteur).
-- [ ] **Step 2 :** implémenter ; `/operator tax` sous `/operator` (jamais une commande racine) ; message
+- [x] **Step 2 :** implémenter ; `/operator tax` sous `/operator` (jamais une commande racine) ; message
   « Taxe téléphone : %s %% à partir de demain (minuit). » ; `/operator list` ajoute « Taxe : %s %% (demain : %s %%) ».
-- [ ] **Step 3 :** tests verts ; mutation vue rouge : `applyNextTax` qui ne vide pas la taxe du lendemain.
-- [ ] **Step 4 :** commit « feat(t6): taxe téléphone fixée par le maire, au lendemain ».
+- [x] **Step 3 :** tests verts ; mutation vue rouge : `applyNextTax` qui ne vide pas la taxe du lendemain.
+- [x] **Step 4 :** commit « feat(t6): taxe téléphone fixée par le maire, au lendemain ».
 
 **Estimation :** 2 à 3 h.
 

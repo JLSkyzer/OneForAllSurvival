@@ -176,6 +176,65 @@ class PhoneOperatorsTest {
     }
 
     @Test
+    void laTaxeDuLendemainEntreEnVigueurALaCloture() {
+        PhoneOperators registry = new PhoneOperators();
+        assertEquals(0, registry.taxPercent(), "aucune taxe tant que rien n'est fixé");
+        assertTrue(registry.nextTaxPercent().isEmpty());
+        assertFalse(registry.applyNextTax(), "rien de prévu : rien ne change");
+
+        registry.setNextTaxPercent(15);
+        assertTrue(registry.isDirty());
+        assertEquals(0, registry.taxPercent(), "rien le jour même");
+        assertEquals(Optional.of(15), registry.nextTaxPercent());
+
+        assertTrue(registry.applyNextTax());
+        assertEquals(15, registry.taxPercent());
+        assertTrue(registry.nextTaxPercent().isEmpty(), "la taxe du lendemain est consommée");
+        assertFalse(registry.applyNextTax());
+
+        // La même taxe redemandée : rien ne change, et elle ne reste pas en attente.
+        registry.setNextTaxPercent(15);
+        assertFalse(registry.applyNextTax());
+        assertTrue(registry.nextTaxPercent().isEmpty());
+
+        registry.setNextTaxPercent(PhoneConfig.phoneTaxMaxPercent() + 80);
+        assertEquals(Optional.of(PhoneConfig.phoneTaxMaxPercent()), registry.nextTaxPercent());
+        registry.setNextTaxPercent(-3);
+        assertEquals(Optional.of(0), registry.nextTaxPercent());
+        registry.resetNextTax(null);
+        assertTrue(registry.nextTaxPercent().isEmpty());
+        registry.resetNextTax(4);
+        assertEquals(Optional.of(4), registry.nextTaxPercent());
+    }
+
+    @Test
+    void laTaxeSeRelitDuDisque() {
+        PhoneOperators registry = new PhoneOperators();
+        registry.setNextTaxPercent(15);
+        registry.applyNextTax();
+        registry.setNextTaxPercent(7);
+
+        CompoundTag saved = registry.save(new CompoundTag());
+        assertEquals(15, saved.getInt("tax"));
+        assertEquals(7, saved.getInt("nextTax"));
+        PhoneOperators back = PhoneOperators.load(saved, DIMENSIONS);
+        assertEquals(15, back.taxPercent());
+        assertEquals(Optional.of(7), back.nextTaxPercent());
+        assertEquals(saved, back.save(new CompoundTag()));
+
+        CompoundTag spoiled = new CompoundTag();
+        spoiled.putInt("tax", 500);
+        spoiled.putInt("nextTax", -4);
+        PhoneOperators bounded = PhoneOperators.load(spoiled, DIMENSIONS);
+        assertEquals(PhoneConfig.phoneTaxMaxPercent(), bounded.taxPercent());
+        assertEquals(Optional.of(0), bounded.nextTaxPercent());
+
+        PhoneOperators old = PhoneOperators.load(new CompoundTag(), DIMENSIONS);
+        assertEquals(0, old.taxPercent());
+        assertTrue(old.nextTaxPercent().isEmpty());
+    }
+
+    @Test
     void uneAncienneSauvegardeSansOperateurSeCharge() {
         PhoneOperators registry = PhoneOperators.load(new CompoundTag());
         assertTrue(registry.all().isEmpty());

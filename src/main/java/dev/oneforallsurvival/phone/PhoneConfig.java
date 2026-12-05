@@ -36,6 +36,7 @@ public final class PhoneConfig {
     private static final int DEFAULT_SIM_CARDS_MAX = 256;
     private static final int DEFAULT_TARIFF_MAX = 1_000;
     private static final int DEFAULT_TARIFF_CAP = 20;
+    private static final int DEFAULT_TAX_MAX_PERCENT = 20;
     private static final int DEFAULT_SIGNAL_REFRESH_TICKS = 20;
     private static final int DEFAULT_CALL_RING_SECONDS = 30;
     private static final int DEFAULT_CALL_DIALS_PER_MINUTE = 10;
@@ -77,6 +78,7 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue SIM_CARDS_MAX;
     private static final ForgeConfigSpec.IntValue TARIFF_MAX;
     private static final ForgeConfigSpec.IntValue TARIFF_CAP;
+    private static final ForgeConfigSpec.IntValue TAX_MAX_PERCENT;
     private static final ForgeConfigSpec.IntValue SIGNAL_REFRESH_TICKS;
     private static final ForgeConfigSpec.IntValue CALL_RING_SECONDS;
     private static final ForgeConfigSpec.IntValue CALL_DIALS_PER_MINUTE;
@@ -167,6 +169,9 @@ public final class PhoneConfig {
         TARIFF_CAP = builder
                 .comment("Plafond des tarifs tant que le maire n'en a pas fixé un (cuivres).")
                 .defineInRange("phoneDefaultTariffCap", DEFAULT_TARIFF_CAP, 0, 1_000_000);
+        TAX_MAX_PERCENT = builder
+                .comment("Taxe sur le téléphone la plus haute que le maire puisse fixer (pour cent des abonnements).")
+                .defineInRange("phoneTaxMaxPercent", DEFAULT_TAX_MAX_PERCENT, 0, 100);
         SIGNAL_REFRESH_TICKS = builder
                 .comment("Ticks entre deux relevés du signal d'un téléphone.")
                 .defineInRange("signalRefreshTicks", DEFAULT_SIGNAL_REFRESH_TICKS, 1, 1_200);
@@ -440,6 +445,15 @@ public final class PhoneConfig {
             return TARIFF_MAX.get();
         } catch (IllegalStateException e) {
             return DEFAULT_TARIFF_MAX;
+        }
+    }
+
+    /** Taxe sur le téléphone la plus haute que le maire puisse fixer, en pour cent. */
+    public static int phoneTaxMaxPercent() {
+        try {
+            return TAX_MAX_PERCENT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_TAX_MAX_PERCENT;
         }
     }
 

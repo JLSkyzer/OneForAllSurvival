@@ -33,7 +33,12 @@ public enum MoneyTransfer {
      * Taxe sur l'électricité : la part d'une facture d'électricité prélevée qui va au trésor au lieu de la caisse du
      * poste. Elle est comprise dans le {@link #PUBLIC_BILL} de la même facture (ce n'est pas un second paiement).
      */
-    POWER_TAX;
+    POWER_TAX,
+    /**
+     * Taxe sur le téléphone : la part d'une facture d'abonnement prélevée qui va au trésor au lieu de la caisse de
+     * l'opérateur. Comprise, comme {@link #POWER_TAX}, dans le {@link #PUBLIC_BILL} de la même facture.
+     */
+    PHONE_TAX;
 
     /** Genre de la ligne du registre pour un transfert : {@code transfer.trade}. */
     public String kind() {

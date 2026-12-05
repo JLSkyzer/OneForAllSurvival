@@ -51,9 +51,11 @@ import org.slf4j.Logger;
  * message clair. Chaque geste accepté laisse une ligne au journal du registre de l'économie, avec son auteur (ou le nom
  * de sa source sans joueur) ; ni jeton de carte ni position de joueur n'y entre, ni dans aucun message.
  * <ul>
- *   <li>{@code /operator list [page]} : chaque opérateur, son fondateur, ses antennes en service et posées, ses cartes
+ *   <li>{@code /operator list [page]} : le plafond et la taxe, puis chaque opérateur, son fondateur, ses antennes en service et posées, ses cartes
  *       actives, son tarif du jour et du lendemain ;</li>
  *   <li>{@code /operator cap <cuivres>} : plafond des tarifs, de 0 à {@code phoneTariffMax}, <b>au lendemain</b> ;</li>
+ *   <li>{@code /operator tax <pourcent>} : taxe sur le téléphone, de 0 à {@code phoneTaxMaxPercent}, <b>au
+ *       lendemain</b> ;</li>
  *   <li>{@code /operator set <opérateur> tariff <cuivres>} : tarif d'un opérateur, au lendemain, sous le plafond du
  *       lendemain (jamais le jour même) ;</li>
  *   <li>{@code /operator owner <opérateur> <joueur>} : nouveau fondateur, un joueur connu qui n'a pas d'opérateur ;
@@ -62,9 +64,9 @@ import org.slf4j.Logger;
  *       {@value #CONFIRM_MILLIS} ms : la suppression complète ({@link #remove(MinecraftServer, PhoneOperators,
  *       PhoneOperator, String, UUID, String, Payer)}).</li>
  * </ul>
- * Un nom d'opérateur se reconnaît sans casse ; s'il contient des espaces, il s'écrit entre guillemets. Renvoyés au lot
- * T6 : la taxe du téléphone, {@code /eco stats} des abonnements et l'annulation des factures dues. Les méthodes publiques
- * prennent leur registre en paramètre (essais) ; les commandes passent celui du serveur. Fil du serveur.
+ * Un nom d'opérateur se reconnaît sans casse ; s'il contient des espaces, il s'écrit entre guillemets. Restent à faire
+ * au lot T6 : {@code /eco stats} des abonnements et l'annulation des factures dues à la suppression. Les méthodes
+ * publiques prennent leur registre en paramètre (essais) ; les commandes passent celui du serveur. Fil du serveur.
  */
 public final class OperatorCommands {
 
@@ -182,6 +184,11 @@ public final class OperatorCommands {
         return Math.min(PhoneConfig.phoneTariffMax(), registry.nextTariffCap().orElse(registry.tariffCap()));
     }
 
+    /** Une taxe est-elle recevable ? De 0 à {@code phoneTaxMaxPercent} : {@code DONE}, sinon {@code OUT_OF_RANGE}. */
+    public static Result checkTax(int percent) {
+        return percent < 0 || percent > PhoneConfig.phoneTaxMaxPercent() ? Result.OUT_OF_RANGE : Result.DONE;
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Enregistrement
     // ---------------------------------------------------------------------------------------------
@@ -205,6 +212,9 @@ public final class OperatorCommands {
                 .then(Commands.literal("cap").then(Commands.argument("copper", LongArgumentType.longArg())
                         .executes(ctx -> code(setCap(ctx.getSource(), registry(ctx),
                                 LongArgumentType.getLong(ctx, "copper"))))))
+                .then(Commands.literal("tax").then(Commands.argument("percent", IntegerArgumentType.integer())
+                        .executes(ctx -> code(setTax(ctx.getSource(), registry(ctx),
+                                IntegerArgumentType.getInteger(ctx, "percent"))))))
                 .then(Commands.literal("set").then(Commands.argument("operator", StringArgumentType.string())
                         .suggests(OPERATORS)
                         .then(Commands.literal("tariff").then(Commands.argument("copper", LongArgumentType.longArg())
@@ -281,7 +291,8 @@ public final class OperatorCommands {
     // ---------------------------------------------------------------------------------------------
 
     /**
-     * {@code /operator list [page]} : le plafond du jour et de demain, puis chaque opérateur (ordre de fondation),
+     * {@code /operator list [page]} : le plafond et la taxe du jour et de demain, puis chaque opérateur (ordre de
+     * fondation),
      * {@value PowerCommands#PAGE_SIZE} par page.
      *
      * @return le nombre de lignes d'opérateur montrées (au moins 1), 0 si refusé
@@ -302,6 +313,9 @@ public final class OperatorCommands {
         long next = registry.nextTariffCap().orElse(cap);
         source.sendSuccess(() -> Component.translatable(KEY + "list_cap", CoinMath.format(cap), CoinMath.format(next)),
                 false);
+        int tax = registry.taxPercent();
+        int nextTax = registry.nextTaxPercent().orElse(tax);
+        source.sendSuccess(() -> Component.translatable(KEY + "list_tax", tax, nextTax), false);
         if (all.isEmpty()) {
             source.sendSuccess(() -> Component.translatable(KEY + "list_none"), false);
         }
@@ -354,6 +368,24 @@ public final class OperatorCommands {
                         CoinMath.format(cap), op.name()));
             }
         }
+        return Result.DONE;
+    }
+
+    /**
+     * {@code /operator tax} : la taxe sur le téléphone, de 0 à {@code phoneTaxMaxPercent}, au lendemain (maire ou équipe,
+     * jamais un fondateur) ; celle du jour ne bouge pas.
+     */
+    public static Result setTax(CommandSourceStack source, PhoneOperators registry, int percent) {
+        if (!PowerCommands.mayGovern(source)) {
+            return denied(source);
+        }
+        if (checkTax(percent) != Result.DONE) {
+            return fail(source, Result.OUT_OF_RANGE, Component.translatable(KEY + "tax_out_of_range",
+                    PhoneConfig.phoneTaxMaxPercent()));
+        }
+        registry.setNextTaxPercent(percent);
+        note(source, EconomyLedger.KIND_PHONE_TAX, 0L, "taxe sur le téléphone : " + percent + " % dès demain");
+        source.sendSuccess(() -> Component.translatable(KEY + "tax_set", percent), true);
         return Result.DONE;
     }
 

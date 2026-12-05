@@ -126,3 +126,21 @@ reste active, donc facturée à ce minuit. « Aucune facture » ne vaut que pour
 ### Conséquences pour les tâches suivantes
 
 Consignées dans le plan (section « Verdicts de la tâche 0 »).
+
+## Tâche 1 : taxe téléphone (05/12/2026)
+
+`/operator tax <pourcent>` (maire ou équipe, au lendemain, 0 à `phoneTaxMaxPercent`, défaut 20), ligne `phone.tax` au
+journal de l'économie, taxe du jour et du lendemain dans `/operator list` et sauvegardées (`tax`, `nextTax`) ;
+`MoneyTransfer.PHONE_TAX` et `TreasuryLedger.Kind.PHONE_TAX` prêts pour la tâche 2. `applyNextTax()` n'est encore appelé
+par aucune clôture : `OperatorDay` le fera à la tâche 2.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit rouge (méthodes en bouchon) | 3 échecs sur 48 : les trois essais neufs |
+| JUnit, suite complète | 2 155, aucun échec |
+| Mutation `applyNextTax` qui ne vide pas la taxe du lendemain | `laTaxeDuLendemainEntreEnVigueurALaCloture` rouge, puis rendue |
+| GameTests sans pack, mutation « droits de `setTax` retirés » | rouge : 1 sur 1 444, `seulsLeMaireEtLEquipeFixentLaTaxe` (« refusé : tx_c… ») |
+| GameTests sans pack, code final | 1 444 réussis |
+
+Entre les deux, une passe rouge a montré un défaut de l'essai lui-même (compte de lignes d'un journal plein), corrigé.
+Pas joués : passe avec le pack, client, serveur dédié, E2E.

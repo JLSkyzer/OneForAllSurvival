@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.oneforallsurvival.phone.PhoneConfig;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,15 @@ class OperatorCommandsTest {
         assertEquals(List.of("Op0", "Op1"), OperatorCommands.suggestions(names, "Op", 2), "dans l'ordre reçu");
         assertTrue(OperatorCommands.suggestions(names, "op", 0).isEmpty());
         assertTrue(OperatorCommands.suggestions(names, "op", -3).isEmpty());
+    }
+
+    @Test
+    void laTaxeVaDeZeroAuMaximumRegle() {
+        assertEquals(20, PhoneConfig.phoneTaxMaxPercent(), "le maximum par défaut");
+        assertEquals(OperatorCommands.Result.OUT_OF_RANGE, OperatorCommands.checkTax(21));
+        assertEquals(OperatorCommands.Result.OUT_OF_RANGE, OperatorCommands.checkTax(-1));
+        assertEquals(OperatorCommands.Result.DONE, OperatorCommands.checkTax(0));
+        assertEquals(OperatorCommands.Result.DONE, OperatorCommands.checkTax(20));
     }
 
     @Test
