@@ -876,6 +876,13 @@ body {
 .foot { margin: 0; text-align: center; font-size: 13px; color: #8a8a8e; }
 .sub.gone { display: none; }
 #row-sim .value { max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+/* Abonnement (lot T6) : un montant ne se coupe jamais, la valeur passe sous le titre s'il le faut. */
+#row-plan .stack { min-width: 0; }
+#row-plan .line { flex-wrap: wrap; column-gap: 10px; }
+#row-plan .value {
+  margin-left: auto; max-width: 100%; white-space: normal; text-align: right;
+}
+.sub.plan-warn { color: #ff3b30; }
 #row-sim .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .value { max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
 
@@ -1223,6 +1230,14 @@ body {
 }
 .ant-pill.SUSPENDED, .ant-pill.down { background: #fff1de; color: #c76a00; }
 .ant-pill.DEACTIVATED, .ant-pill.none { background: #ececef; color: #8a8a8e; }
+
+/* Abonnement (lot T6) : l'impayé sous une carte, et le total en tête des cartes. */
+.ant-line.ant-unpaid {
+  white-space: normal; font-size: 13px; font-weight: 600; color: #ff3b30;
+}
+#ant-unpaid {
+  margin: 0 16px 8px; white-space: normal; font-size: 13px; font-weight: 600; color: #ff3b30;
+}
 
 .ant-pages { display: flex; align-items: center; justify-content: space-between; margin: -12px 4px 26px; }
 .ant-page-btn { padding: 6px 12px; border-radius: 15px; background: #e5e5ea; color: #007aff; font-size: 14px; font-weight: 600; }

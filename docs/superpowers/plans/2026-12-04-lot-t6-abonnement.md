@@ -399,19 +399,24 @@ passe avec le pack ; mutations passées ensemble.
 - Test : `AbonnementPageTest` (nouveau, sur le modèle de `StorePageTest`), `WebResourcesTest` ; banc Edge sans
   fenêtre
 
-- [ ] **Step 1 : test rouge** `AbonnementPageTest` : la section lit `net.plan` et n'écrit plus « Prélèvement à venir » ;
+- [x] **Step 1 : test rouge** `AbonnementPageTest` : la section lit `net.plan` et n'écrit plus « Prélèvement à venir » ;
   fonctions préfixées (`paintPlan…`, aucun nom déjà déclaré dans `phone.js`, leçon du 2026-12-04) ; aucun
   `innerHTML`.
-- [ ] **Step 2 :** implémenter. Réglages : valeur « 7 c par jour » ; ligne fine « Demain : 10 c » si le tarif change,
+- [x] **Step 2 :** implémenter. Réglages : valeur « 7 c par jour » ; ligne fine « Demain : 10 c » si le tarif change,
   « Impayé : 14 c » en avertissement, « Carte suspendue : seules les urgences passent » ; SIM sans nom : « Prépayée » ;
   carte du fondateur : « Gratuite (fondateur) » ; sans ligne : « — ». Antenne : sous chaque carte impayée « Impayé
   14 c », sous une SIM sans nom « Prépayée », sous une carte du fondateur « Gratuite » ; en tête des cartes
   « Impayés : 42 c » ; onglet du tarif « Taxe téléphone : 20 % ».
-- [ ] **Step 3 :** banc Edge (copie sans CSP, `iframe` 390 x 844, touches par coordonnées) : chaque état capturé et
+- [x] **Step 3 :** banc Edge (copie sans CSP, `iframe` 390 x 844, touches par coordonnées) : chaque état capturé et
   regardé (sans ligne, tarif sans changement, tarif qui change, impayé, suspendue, prépayée, gratuite ; Antenne avec
   et sans impayé, avec une SIM sans nom et une carte du fondateur), en
   français jusqu'à la barre d'état.
-- [ ] **Step 4 :** commit « feat(t6): abonnement dans les Réglages et impayés dans l'appli Antenne ».
+- [x] **Step 4 :** commit « feat(t6): abonnement dans les Réglages et impayés dans l'appli Antenne ».
+
+**Écarts à l'exécution (05/12)** : les montants sont ceux que le jeu écrit (« 7 cuivres par jour », « Demain :
+1 argent »), pas l'abréviation « c » des exemples ; la ligne « Impayé » se montre quel que soit le régime (une carte
+devenue gratuite garde ses dettes) ; sous une carte désactivée, ni « Prépayée » ni « Gratuite » (son impayé reste) ;
+`WebResourcesTest` inchangé ; mode `#mock` : deux cartes de plus à l'inventaire et `phoneMock.antennaCards(impayés)`.
 
 **Estimation :** 3 à 4 h.
 

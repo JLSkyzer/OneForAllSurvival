@@ -12,7 +12,7 @@
 //   Java -> page : view = {session, lock: "SETUP"|"LOCKED"|"UNLOCKED", battery, serverMillis, zoneOffsetSeconds,
 //   wallpaper, airplane, owner, ownerName, attemptsLeft, lockoutSeconds, last, net}, avec net = {sim, operator, bars,
 //   number, holder, founderApp, founderAppAvailable, choices: [{slot, number, operator, validity}],
-//   requestable: [{id, name, bars}]}. founderApp : l'icône « Antenne » se montre ; founderAppAvailable : le serveur
+//   requestable: [{id, name, bars}], plan}. founderApp : l'icône « Antenne » se montre ; founderAppAvailable : le serveur
 //   l'ouvrirait, sinon elle est grisée (classe off) et un toucher part quand même.
 //   Verrouillé, net n'a ni number ni holder, ses listes sont vides et sim est grossier (ACTIVE s'y lit « présente ») :
 //   la page montre ce qu'elle reçoit, sans rien deviner. Boîtes de layout du lot T2 : row-sim, sim-choice-<case>,
@@ -23,6 +23,10 @@
 //   op-page-prev, op-page-next. Java -> page, appli : phone.antenna(vue | null), phone.antennaStatus(texte) (voir
 //   plus bas) ; la vue porte aussi tariffText, nextTariffText (ou null) et capText, les montants écrits par le jeu
 //   (revue de la tâche 10).
+//   Lot T6 (abonnement) : net.plan = {regime: "BILLED"|"PREPAID"|"FOUNDER", tariff, tariffText, nextTariff (ou null),
+//   nextTariffText (ou null), unpaid, unpaidText, suspended}, ou null (sans ligne, ou pour un autre que le
+//   propriétaire) ; la vue de l'appli « Antenne » porte regime, unpaid et unpaidText par carte, puis unpaidTotal,
+//   unpaidTotalText et taxPercent.
 //   Lot T3, tâche 4b (appels) : page -> Java : {"a":"callDial","number":"<chiffres>"} ; {"a":"callAnswer"} ;
 //   {"a":"callDecline"} ; {"a":"callHangup"} (sans numéro d'appel : Java prend celui du dernier état reçu) ;
 //   {"a":"callMute"|"callSpeaker","on":true|false} ; {"a":"contactSave","number":"<chiffres>","name":"…"} ;
@@ -163,6 +167,7 @@
     'novembre', 'décembre'];
   var PENDING_MS = 2500; // le serveur ne répond pas à un geste trop rapproché : la page n'attend pas sans fin
   var LAYOUT_DELAY_MS = 720; // après la fin des animations d'écran (0,63 s au plus)
+  var PLAN_REGIMES = ['BILLED', 'PREPAID', 'FOUNDER']; // PhoneBillingRules.Regime
   // Les étapes de l'assistant, dans l'ordre ; 'code' est l'écran #lock, 'ready' l'écran « Tout est prêt ».
   // Point d'extension : le lot T2 (réseau, carte SIM) ajoutera une étape 'sim' entre 'code' et 'ready'. L'ajouter
   // à cette liste ne suffit pas : render() envoie à l'écran 'ready' dès que la vue passe de SETUP à UNLOCKED (il
@@ -265,7 +270,7 @@
 
   /** L'abonnement de la ligne (lot T6) tel que le serveur l'envoie, borné ; nul sans ligne. */
   function cleanPlan(p) {
-    if (!p || typeof p !== 'object' || ['BILLED', 'PREPAID', 'FOUNDER'].indexOf(p.regime) < 0) {
+    if (!p || typeof p !== 'object' || PLAN_REGIMES.indexOf(p.regime) < 0) {
       return null;
     }
     return { regime: p.regime, tariff: num(p.tariff, 0, Number.MAX_SAFE_INTEGER, 0), tariffText: text(p.tariffText, 96),
@@ -463,7 +468,7 @@
     // Grisée quand le serveur le dit, et seulement alors : la page ne relit ni barres, ni carte, ni mode avion pour elle.
     $('app-antenna').classList.toggle('off', !n.founderAppAvailable);
 
-    // Réglages : la carte, l'opérateur, l'abonnement (le prélèvement arrive au lot T6 ; la vue ne porte pas le tarif).
+    // Réglages : la carte, l'opérateur, l'abonnement.
     var line = cardKey(n.sim) === 'NUMBER';
     $('set-sim').textContent = cardText(n);
     var sub = $('set-sim-sub');
@@ -471,7 +476,7 @@
       : '';
     sub.classList.toggle('gone', !line);
     $('set-carrier').textContent = n.operator || '—';
-    $('set-plan').textContent = line ? 'Prélèvement à venir' : '—';
+    paintPlan(n.plan);
 
     // La feuille « Carte SIM ».
     $('sim-number').textContent = cardText(n);
@@ -618,6 +623,73 @@
       && !phoneEl.classList.contains('call-open');
     $('status').classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
     phoneEl.classList.toggle('ink-dark', light && state.screen !== 'lock' && state.screen !== 'setup');
+  }
+
+  // ------------------------------------------------------------------------------------------- Abonnement (lot T6, tâche 5)
+
+  // La page ne calcule rien : le régime vient du champ regime, les montants sont ceux que le jeu a écrits (les cuivres
+  // bruts seulement si le texte manque). Réglages : la ligne « Abonnement » ; appli « Antenne » : sous chaque carte son
+  // régime et son impayé, le total en tête des cartes, la taxe dans l'onglet du tarif.
+
+  function planAmount(written, amount) {
+    return written || coppers(amount);
+  }
+
+  /** Une ligne fine sous « Abonnement » : cachée quand elle n'a rien à dire. */
+  function paintPlanSub(line, content) {
+    line.textContent = content;
+    line.classList.toggle('gone', content === '');
+  }
+
+  /** Réglages : la valeur et ses lignes fines ; sans plan (aucune ligne, ou pas le propriétaire), un tiret. */
+  function paintPlan(p) {
+    var value = '—';
+    var next = '';
+    var due = '';
+    var cut = '';
+    if (p) {
+      if (p.regime === 'PREPAID') {
+        value = 'Prépayée';
+      } else if (p.regime === 'FOUNDER') {
+        value = 'Gratuite (fondateur)';
+      } else {
+        value = planAmount(p.tariffText, p.tariff) + ' par jour';
+        if (p.nextTariff !== null && p.nextTariff !== p.tariff) {
+          next = 'Demain : ' + planAmount(p.nextTariffText, p.nextTariff);
+        }
+      }
+      // Quel que soit le régime : les dettes d'avant restent dues à une carte devenue gratuite (/operator owner).
+      if (p.unpaid > 0) {
+        due = 'Impayé : ' + planAmount(p.unpaidText, p.unpaid);
+      }
+      if (p.suspended) {
+        cut = 'Carte suspendue : seules les urgences passent';
+      }
+    }
+    $('set-plan').textContent = value;
+    paintPlanSub($('set-plan-next'), next);
+    paintPlanSub($('set-plan-due'), due);
+    paintPlanSub($('set-plan-cut'), cut);
+    $('row-plan').classList.toggle('tall', next !== '' || due !== '' || cut !== '');
+  }
+
+  /** Sous une carte de l'appli « Antenne » : prépayée ou gratuite (sauf désactivée), puis son impayé. */
+  function paintPlanCard(card, c) {
+    if (c.state !== 'DEACTIVATED' && (c.regime === 'PREPAID' || c.regime === 'FOUNDER')) {
+      card.appendChild(el('div', 'ant-line soft ant-regime', c.regime === 'PREPAID' ? 'Prépayée' : 'Gratuite'));
+    }
+    if (c.unpaid > 0) {
+      card.appendChild(el('div', 'ant-line ant-unpaid', 'Impayé ' + planAmount(c.unpaidText, c.unpaid)));
+    }
+  }
+
+  /** En tête des cartes : les impayés de toutes les pages. */
+  function paintPlanTotal(v) {
+    paintPlanSub($('ant-unpaid'), v.unpaidTotal > 0 ? 'Impayés : ' + planAmount(v.unpaidTotalText, v.unpaidTotal) : '');
+  }
+
+  function paintPlanTax(v) {
+    $('ant-tax').textContent = v.taxPercent + '\u00a0%';
   }
 
   // ------------------------------------------------------------------------------------------- Écrans
@@ -1396,7 +1468,10 @@
       antennas: [],
       cards: { page: 0, pages: 1, total: 0, items: [] },
       requests: [],
-      relay: []
+      relay: [],
+      unpaidTotal: count(v.unpaidTotal),
+      unpaidTotalText: text(v.unpaidTotalText, 96),
+      taxPercent: num(v.taxPercent, 0, 100, 0)
     };
     var i;
     var list = Array.isArray(v.antennas) ? v.antennas : [];
@@ -1419,7 +1494,9 @@
       var k = list[i];
       if (k && typeof k === 'object' && typeof k.id === 'string' && UUID_RE.test(k.id)) {
         out.cards.items.push({ id: k.id, number: text(k.number, 32), holder: text(k.holder, 32),
-          state: CARD_STATES.indexOf(k.state) >= 0 ? k.state : 'DEACTIVATED' });
+          state: CARD_STATES.indexOf(k.state) >= 0 ? k.state : 'DEACTIVATED',
+          regime: PLAN_REGIMES.indexOf(k.regime) >= 0 ? k.regime : '', unpaid: count(k.unpaid),
+          unpaidText: text(k.unpaidText, 96) });
       }
     }
     list = Array.isArray(v.requests) ? v.requests : [];
@@ -1583,6 +1660,7 @@
     }
     $('ant-anonymous-group').classList.toggle('gone', !v.rights.cards);
     $('ant-cards-head').textContent = 'Cartes émises (' + v.cards.total + ')';
+    paintPlanTotal(v);
     var list = $('ant-card-list');
     clearBox(list);
     if (v.cards.items.length === 0) {
@@ -1596,6 +1674,7 @@
       top.appendChild(el('span', 'ant-pill ' + c.state, CARD_TEXT[c.state]));
       card.appendChild(top);
       card.appendChild(el('div', 'ant-line soft', c.holder || 'SIM sans nom'));
+      paintPlanCard(card, c);
       if (v.rights.cards && c.state !== 'DEACTIVATED') {
         var row = el('div', 'ant-btns');
         row.appendChild(button('op-card-' + c.id, c.state === 'ACTIVE' ? 'Suspendre' : 'Réactiver',
@@ -1620,6 +1699,7 @@
     $('ant-tariff-today').textContent = v.tariffText || coppers(v.tariff);
     $('ant-tariff-next').textContent = v.nextTariff === null ? 'Inchangé' : (v.nextTariffText || coppers(v.nextTariff));
     $('ant-cap').textContent = v.capText || coppers(v.cap);
+    paintPlanTax(v);
     $('ant-tariff-edit').classList.toggle('gone', !v.rights.tariff);
     $('ant-tariff-readonly').classList.toggle('gone', v.rights.tariff);
     if (!v.rights.tariff) {
@@ -7496,11 +7576,14 @@
       lodged: { number: '06 12 34 56 78', holder: 'Alex', op: 'a1b2c3d4e5f6', validity: 'ACTIVE' },
       inventory: [
         { slot: 3, number: '07 41 85 29 63', holder: '', op: '3f2a9c1b0d4e', validity: 'ACTIVE' },
-        { slot: 12, number: '06 55 44 33 22', holder: 'Alex', op: 'a1b2c3d4e5f6', validity: 'UNKNOWN' }
+        { slot: 12, number: '06 55 44 33 22', holder: 'Alex', op: 'a1b2c3d4e5f6', validity: 'UNKNOWN' },
+        // Lot T6 : une carte impayée et une suspendue, chez la Coopérative (tarif qui change demain).
+        { slot: 17, number: '07 20 30 40 50', holder: 'Alex', op: '3f2a9c1b0d4e', validity: 'ACTIVE', unpaid: 14 },
+        { slot: 18, number: '07 60 70 80 90', holder: 'Alex', op: '3f2a9c1b0d4e', validity: 'SUSPENDED', unpaid: 7 }
       ],
       operators: [
-        { id: 'a1b2c3d4e5f6', name: 'Mairie', bars: 4 },
-        { id: '3f2a9c1b0d4e', name: 'Coopérative du Lagon Sud', bars: 2 }
+        { id: 'a1b2c3d4e5f6', name: 'Mairie', bars: 4, tariff: 7, nextTariff: null },
+        { id: '3f2a9c1b0d4e', name: 'Coopérative du Lagon Sud', bars: 2, tariff: 7, nextTariff: 10 }
       ],
       requested: {},
       requestsFull: false,
@@ -7532,6 +7615,21 @@
       return mock.lock === 'UNLOCKED' && mock.owner && mock.founder && !mock.airplane && !!own && own.bars > 0;
     }
 
+    /** PhoneService.plan : le régime avec le fondateur du moment ; nul sans ligne ou pour un autre que le propriétaire. */
+    function mockPlan(card, op) {
+      if (!card || !op || !mock.owner) {
+        return null;
+      }
+      var regime = !card.holder ? 'PREPAID'
+        : mock.founder && card.op === mock.founderOp && card.holder === mock.ownerName ? 'FOUNDER' : 'BILLED';
+      var tariff = op.tariff || 0;
+      var next = typeof op.nextTariff === 'number' ? op.nextTariff : null;
+      var unpaid = card.unpaid || 0;
+      return { regime: regime, tariff: tariff, tariffText: mockCoins(tariff), nextTariff: next,
+        nextTariffText: next === null ? null : mockCoins(next), unpaid: unpaid, unpaidText: mockCoins(unpaid),
+        suspended: card.validity === 'SUSPENDED' };
+    }
+
     /** Ce que le serveur calcule (PhoneService.netView) : le faux serveur en suit les règles, la page n'en a aucune. */
     function netView(unlocked) {
       var c = mock.lodged;
@@ -7559,7 +7657,8 @@
       return {
         sim: sim, operator: op ? op.name : '', bars: bars, number: line ? line.number : '',
         holder: line ? line.holder : '', founderApp: mock.owner && mock.founder,
-        founderAppAvailable: appOpens(), choices: mock.owner ? choices : [], requestable: requestable
+        founderAppAvailable: appOpens(), choices: mock.owner ? choices : [], requestable: requestable,
+        plan: mockPlan(line, op)
       };
     }
 
@@ -7654,6 +7753,7 @@
       cards: [],
       requests: [],
       relay: [],
+      tax: 20,
       timer: null
     };
 
@@ -7686,7 +7786,8 @@
         for (i = 0; i < 70; i++) {
           op.cards.push({ id: uuid(2, i), number: '06 ' + two(10 + i % 90) + ' ' + two((i * 7) % 100) + ' '
             + two((i * 13) % 100) + ' ' + two((i * 29) % 100), holder: holders[i % holders.length],
-            state: i % 9 === 4 ? 'SUSPENDED' : i % 11 === 7 ? 'DEACTIVATED' : 'ACTIVE' });
+            state: i % 9 === 4 ? 'SUSPENDED' : i % 11 === 7 ? 'DEACTIVATED' : 'ACTIVE',
+            unpaid: holders[i % holders.length] && (i % 9 === 4 || i % 6 === 2) ? 14 : 0 });
         }
         var names = ['Maëlys', 'Quentin_Bricoleur', 'Sam', 'Abcdefghijklmnop'];
         for (i = 0; i < names.length; i++) {
@@ -7700,6 +7801,14 @@
       }
     }
     fillOperator(false);
+
+    /** Une ligne de carte comme OperatorViews la remplit (lot T6 : régime et impayé). */
+    function mockCardLine(c) {
+      var unpaid = c.unpaid || 0;
+      return { id: c.id, number: c.number, holder: c.holder, state: c.state,
+        regime: !c.holder ? 'PREPAID' : c.holder === mock.ownerName ? 'FOUNDER' : 'BILLED',
+        unpaid: unpaid, unpaidText: mockCoins(unpaid) };
+    }
 
     function opView() {
       var pages = Math.max(1, Math.ceil(op.cards.length / 32));
@@ -7718,12 +7827,17 @@
         relay.push({ name: s.name, antennas: s.antennas, inService: s.inService,
           status: s.inService > 0 ? 'joignable' : s.antennas > 0 ? 'hors tension' : 'sans antenne' });
       }
+      var due = 0;
+      for (var u = 0; u < op.cards.length; u++) {
+        due += op.cards[u].unpaid || 0;
+      }
       return { session: op.session, name: op.name, rights: { cards: op.rights.cards, tariff: op.rights.tariff },
         tariff: op.tariff, tariffText: mockCoins(op.tariff), nextTariff: op.nextTariff,
         nextTariffText: op.nextTariff === null ? null : mockCoins(op.nextTariff), cap: op.cap, capText: mockCoins(op.cap),
         antennas: antennas,
         cards: { page: op.page, pages: pages, total: op.cards.length,
-          items: op.cards.slice(op.page * 32, op.page * 32 + 32) }, requests: op.requests.slice(), relay: relay };
+          items: op.cards.slice(op.page * 32, op.page * 32 + 32).map(mockCardLine) }, requests: op.requests.slice(),
+        relay: relay, unpaidTotal: due, unpaidTotalText: mockCoins(due), taxPercent: op.tax };
     }
 
     /** Comme CoinMath.format, avec les valeurs par défaut (10 pièces font la coupure suivante) : faux serveur seulement. */
@@ -8230,7 +8344,8 @@
     // phoneMock.sim('UNKNOWN' | 'SUSPENDED' | 'DEACTIVATED' | 'ACTIVE' | 'NONE'), phoneMock.full(true) (file de demandes
     // pleine), phoneMock.founder(false), phoneMock.airplane(true), phoneMock.many() (41 cartes, 16 opérateurs) ;
     // tâche 10 : phoneMock.antennaShort(), antennaLong(), antennaRights(cartes, tarif), antennaPower(false),
-    // antennaClosedByServer(). L'icône « Antenne » est vive au départ ; airplane(true), bars(0),
+    // antennaClosedByServer() ; lot T6 : antennaCards(impayés) (cinq cartes, un cas de chaque régime et état).
+    // L'icône « Antenne » est vive au départ ; airplane(true), bars(0),
     // sim('SUSPENDED' | 'NONE') la grisent ; founder(false) la retire.
     window.phoneMock = {
       state: mock,
@@ -8275,6 +8390,20 @@
       // le tarif seul), la panne de la source (antennes hors tension, puis le serveur ferme le panneau).
       antennaShort: function () { fillOperator(true); op.page = 0; pushOp(null); },
       antennaLong: function () { fillOperator(false); pushOp(null); },
+      antennaCards: function (due) {
+        var owed = due !== false;
+        op.page = 0;
+        op.requests = [];
+        op.cards = [
+          { id: uuid(6, 0), number: '06 10 20 30 40', holder: 'Maëlys', state: 'ACTIVE', unpaid: owed ? 14 : 0 },
+          { id: uuid(6, 1), number: '06 11 21 31 41', holder: '', state: 'ACTIVE', unpaid: 0 },
+          { id: uuid(6, 2), number: '06 12 22 32 42', holder: mock.ownerName, state: 'ACTIVE', unpaid: 0 },
+          { id: uuid(6, 3), number: '06 13 23 33 43', holder: 'Capitaine_Barbe_', state: 'SUSPENDED',
+            unpaid: owed ? 28 : 0 },
+          { id: uuid(6, 4), number: '06 14 24 34 44', holder: '', state: 'DEACTIVATED', unpaid: 0 }
+        ];
+        pushOp(null);
+      },
       antennaRights: function (cards, tariff) { op.rights = { cards: cards !== false, tariff: tariff !== false };
         pushOp(null); },
       antennaPower: function (on) {

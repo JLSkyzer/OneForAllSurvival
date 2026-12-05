@@ -212,8 +212,12 @@
         </div>
         <div class="row" id="row-plan">
           <span class="ico ico-green"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="11" width="2.6" height="5.5" rx=".8" fill="#fff"/><rect x="8.7" y="8" width="2.6" height="8.5" rx=".8" fill="#fff"/><rect x="13.9" y="4.5" width="2.6" height="12" rx=".8" fill="#fff"/></svg></span>
-          <span class="label">Abonnement</span>
-          <span class="value" id="set-plan">—</span>
+          <div class="stack">
+            <div class="line"><span class="label">Abonnement</span><span class="value" id="set-plan">—</span></div>
+            <div class="sub gone" id="set-plan-next"></div>
+            <div class="sub plan-warn gone" id="set-plan-due"></div>
+            <div class="sub plan-warn gone" id="set-plan-cut"></div>
+          </div>
         </div>
       </div>
 
@@ -423,6 +427,7 @@
           <div class="row tap center blue" id="op-anonymous">Émettre une SIM sans nom</div>
         </div>
         <div class="grp-head" id="ant-cards-head">Cartes émises</div>
+        <div class="gone" id="ant-unpaid"></div>
         <div class="group" id="ant-card-list"></div>
         <div class="ant-pages gone" id="ant-pages">
           <span class="ant-page-btn" id="op-page-prev">Précédente</span>
@@ -435,6 +440,7 @@
           <div class="row"><span class="label">Tarif du jour</span><span class="value" id="ant-tariff-today">—</span></div>
           <div class="row"><span class="label">À partir de demain</span><span class="value" id="ant-tariff-next">—</span></div>
           <div class="row"><span class="label">Plafond du maire</span><span class="value" id="ant-cap">—</span></div>
+          <div class="row"><span class="label">Taxe téléphone</span><span class="value" id="ant-tax">—</span></div>
         </div>
         <div id="ant-tariff-edit" class="gone">
           <div class="grp-head">Tarif de demain, à saisir en cuivres</div>

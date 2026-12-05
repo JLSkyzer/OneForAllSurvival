@@ -208,3 +208,23 @@ suspension), pour le seul propriétaire déverrouillé. `phone.js` le borne (`cl
 
 Pas joués : passe avec le pack, client, serveur dédié, deux clients (dont le relevé `duo-protocole`, mis à jour mais
 rejoué en tâche 7), E2E.
+
+## Tâche 5 : pages, Réglages et appli « Antenne » (05/12/2026)
+
+Réglages, ligne « Abonnement » : « 7 cuivres par jour » (montants écrits par le jeu), « Prépayée » ou « Gratuite
+(fondateur) », puis au besoin « Demain : … », « Impayé : … » et « Carte suspendue : seules les urgences passent » ; un
+tiret sans ligne ou pour un autre que le propriétaire. Un montant long passe à la ligne, jamais coupé. Appli
+« Antenne » : sous chaque carte « Prépayée » ou « Gratuite » (pas sous une carte désactivée) et « Impayé … », en tête
+des cartes « Impayés : … » (toutes pages), dans l'onglet du tarif « Taxe téléphone : 20 % ». Le régime se lit dans
+`regime`.
+
+| Preuve | Résultat |
+|---|---|
+| `AbonnementPageTest` avant le code | 7 essais, 7 rouges |
+| JUnit, suite complète (`gradlew test --rerun`) | 2 173, aucun échec |
+| Banc Edge sans fenêtre (copie sans CSP, cadre 390 x 844, faux serveur `#mock`, touches par coordonnées) | 17 états, aucun échec : textes attendus, aucun texte d'abonnement débordant, boîtes envoyées au jeu à jour sous les lignes ajoutées, aucune erreur de page |
+| Images regardées (17) | Réglages : sans ligne, tarif, tarif qui change, impayé, suspendue, prépayée, gratuite, gratuite avec dette, montants très longs, pas le propriétaire ; Antenne : avec et sans impayé, liste de 70 cartes, demandes et total, tarif avec et sans droit, montants très longs |
+
+Pas joués : GameTests (aucun code Java de production changé), client avec MCEF, serveur dédié, deux clients (tâche 7),
+E2E. Le faux serveur ne prouve pas la vue réelle : celle-ci est gardée par les essais de la tâche 4 et le sera à l'écran
+par le banc de la tâche 7.
