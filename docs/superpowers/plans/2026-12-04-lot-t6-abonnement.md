@@ -133,6 +133,9 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   de refus donne la facture papier, payable tout de suite (`DirectDebit.payNow`).
 - **Q4, cartes du fondateur gratuites** : jamais facturées.
 
+- **05/12** : une antenne cassée avant minuit laisse la journée gratuite : accepté tel quel (constat 3 de la revue des
+  tâches 1 et 2).
+
 ## Choix de l'auteur (cas limites tirés de ces réponses, l'option la plus simple)
 
 - « Carte du fondateur » = carte dont le **titulaire est le fondateur en vigueur de l'opérateur de la carte, à

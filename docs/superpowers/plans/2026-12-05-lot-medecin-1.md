@@ -126,8 +126,8 @@ sans objet, aucun saignement n'existe.
    plein : la pile ne baisse que d'un, à la fin, et la partie ne monte qu'une fois. Test : `SoinsGameTests` (tâche 3).
 5. **Plafond des premiers secours** : bandage de fortune ou pansement sur une partie à 49 %, 50 %, 100 % ; pansement de
    First Aid sur soi par son propre écran : jamais au-delà du plafond. Tests : `CareRulesTest`, `PlafondFirstAidGameTests`.
-6. **Blessé coincé sans issue** : joueur au plancher dans la lave, sous l'eau, dans un mur (réponse Q4). Test :
-   `unBlesseCoinceFinitParMourir` ou son contraire selon la réponse.
+6. **Blessé coincé sans issue** : joueur au plancher dans la lave, sous l'eau, dans un mur (Q4 : il ne meurt pas). Test :
+   `unBlesseCoinceNeMeurtPas`.
 
 ---
 
@@ -142,6 +142,15 @@ sans objet, aucun saignement n'existe.
 - **2026-12-03** : la protection de 5 minutes contre les mobs après un relevage est **supprimée** (38). Elle reste
   écrite au §9 sous les décisions du 2026-11-11 : la décision la plus récente l'emporte.
 - **2026-11-11** : pas de groupe sanguin (sans objet dans ce lot : aucune transfusion avant M3).
+
+## Réponses de Killian aux questions du lot (05/12/2026)
+
+- **Q1** : A, premiers gestes et blessé d'abord. **Q2** : A, le plancher porte sur la barre de vie, tête et torse
+  gardent un demi-cœur. **Q3** : A, un joueur tue encore jusqu'au lot M2.
+- **Q4** : B, **rien de plus** (pas la recommandation) : un blessé coincé n'est jamais tué par le monde ; il nage,
+  creuse, attend un joueur ou l'équipe le dépanne. Aucun réglage `stuckSeconds`.
+- **Q5** : A, soins médicaux réservés au médecin, même sur soi. **Q6** : A, classement proposé (collyre et boîte de
+  sparadraps pour tous ; trousse, sac et tonique au médecin ; pilules avalables par tous).
 
 ## Choix de l'auteur (cas limites, l'option la plus simple ; contestables)
 
@@ -383,7 +392,7 @@ sans objet, aucun saignement n'existe.
   `medical/client/WoundedClient.java` (sprint coupé), `data/oneforallsurvival/tags/damage_type/always_lethal.json`,
   `assets/oneforallsurvival/textures/mob_effect/wounded.png`
 - Modify : `medical/MedicalConfig.java` (`floorHearts` 2,0, `criticalLimbFloor` 1,0 point, `woundedSpeed` −0,20,
-  `woundedMining` −0,30, `stuckSeconds` selon Q4), `fence/FenceConfig.java` (commentaire de `lethalForPlayers`),
+  `woundedMining` −0,30 ; aucun `stuckSeconds`, Q4), `fence/FenceConfig.java` (commentaire de `lethalForPlayers`),
   `lang/*.json` ; essais relevés en F9
 - Test : `WoundFloorTest` ; GameTests `BlesseGameTests` (lots `medecin_plancher_monde`, `medecin_plancher_exceptions`,
   `medecin_blesse_effets`, `medecin_plancher_reglages`)
@@ -410,8 +419,8 @@ sans objet, aucun saignement n'existe.
 - [ ] **Step 3 : GameTests rouges** (`medecin_blesse_effets`) : effets posés au plancher, absents au-dessus, retirés
   après un soin au tic de recalcul suivant, présents après déconnexion et retour au plancher (leçon du 2026-11-24 :
   partir et revenir), minage plus lent mesuré par `BreakSpeed`, vitesse de marche par l'attribut.
-- [ ] **Step 4 :** implémenter (écouteur en priorité `LOWEST`, pour voir le dégât après les autres mods) ; règle de
-  **Q4** (blessé coincé) ; les essais de F9 corrigés.
+- [ ] **Step 4 :** implémenter (écouteur en priorité `LOWEST`, pour voir le dégât après les autres mods) ; essai
+  `unBlesseCoinceNeMeurtPas` (Q4 : aucune règle de mort) ; les essais de F9 corrigés.
 - [ ] **Step 5 :** passe complète sans puis avec le pack ; mutations vues rouges : plancher appliqué aux dégâts d'un
   joueur ; `generic_kill` retiré du tag ; plancher lu sur la tête seule ; effet non retiré au-dessus du plancher.
 - [ ] **Step 6 :** icône de l'effet finale, capture de l'inventaire avec l'effet, regardée. Commit « feat(m1): le monde

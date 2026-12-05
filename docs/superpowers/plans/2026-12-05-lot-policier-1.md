@@ -127,6 +127,12 @@ police jouable sans attendre le médecin, le cahier est recoupé ainsi (question
 
 ---
 
+## Réponses de Killian aux questions du lot (05/12/2026)
+
+Les huit recommandations sont retenues : police sans l'état « à terre » ; matériel fabriqué sur la table par tous ;
+matraque dans P1 ; rien au casier tant que le joueur est masqué ; argent refusé dans le sac ; gestes réservés au rôle
+Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté ; la mort libère.
+
 ## Choix de l'auteur (non validés, l'option la plus simple ; contestables)
 
 - **Reddition** : le policier tient les menottes et vise un joueur debout non étourdi : la cible reçoit au chat
