@@ -164,6 +164,15 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
 | F3 | `DirectDebit.present` prévient le débiteur absent à sa connexion (`noteRefusedUnseen`, `announce`) et `DebitPayee.refused` n'est appelé qu'au premier refus ; `DirectDebit.describe` passe par `DebitPayee.describe` (le motif affiché est celui de `PhoneBilling`) | 2, 3 | avis à compléter dans `PhoneBilling` |
 | F4 | `e2etresor horloge frontiere <s>` fait passer minuit sur le serveur du banc à deux clients et `DailyDebit.onServerTick` clôt le jour dans les `RoleTimeTracker.PERIOD_TICKS` suivants (établi au T5, F2 : à relire seulement) | 7 | commande `e2etel duo minuit` |
 
+### Verdicts de la tâche 0 (05/12/2026, détail et sources : [lot-t6.md](../../verifications/lot-t6.md))
+
+| # | Verdict | Conséquence pour le plan |
+|---|---|---|
+| F1 | **Faux** : liste incomplète | `DailyDebit.closeDueDays` appelle `OperatorDay.SERVER` même quand l'essai passe un registre détaché, et `new OperatorDay(registre)` écrirait au registre du serveur : aucun GameTest actuel n'a de tarif du jour non nul, mais les appels directs reçoivent un registre détaché (tâche 2, step 5). L'**E2E complet casserait** : `Usager` et `Photographe` (Mairie, tarif 7) sont facturés au second minuit du trésor et au démarrage de la relance, et les contrôles exacts de l'électricité comptent ces factures (tâche 8, step 1). `E2eEcosysteme` ne déplace aucune horloge (l'Ombre qui avance l'horloge est le banc `duo-ombre`, sans tarif) |
+| F2 | **Établi** | Q2 se lit sur `feToday`. Limite à écrire au wiki ou aux « limites » : veille et part par carte réglées toutes deux à 0, rien n'est facturé |
+| F3 | **Établi**, avec une réserve | Rien à ajouter pour le débiteur. Versement en échec (`FAILED`) : ni refus compté ni `refused` ; l'avis « caisse pleine » vient de `receive`, à chaque nuit et par facture : **tâche 2**, le grouper (un avis par opérateur et par clôture) pour ne pas remplir la file de 16 avis |
+| F4 | **Établi** (code, journaux du banc et de l'E2E) | Pas de commande `e2etel duo minuit`. **Tâche 7, step 7** : la carte nominative de B, sortie du téléphone, reste facturée |
+
 ### Task 0: Preuves préalables (aucun code de production)
 
 **Files :**
@@ -289,7 +298,11 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
   vous de décider de suspendre ou non. », le troisième argument étant le titulaire) ; `describe` :
   clé `message.oneforallsurvival.operator.bill` (« d'abonnement %s, ligne %s, du %s (%s par jour) »). `OperatorDay.issue` :
   `billing.issueDay` → `applyNextTax` → `applyNextTariffs` (avis inchangés) → `closeAntennaDay`.
-- [ ] **Step 5 :** corriger les appels de F1 (registre détaché ou contrôle recalculé) ; GameTests du lot verts, puis
+- [ ] **Step 5 :** corriger les appels de F1 (verdict de la tâche 0) : `PanneauOperateurGameTests` (`SERVER.issue` de
+  `unNouveauTarifNeVautQuAuLendemain` remplacé par `new OperatorDay(null, new PhoneBilling(null, détaché))` ; les trois
+  `new OperatorDay(registre)` reçoivent un registre de factures détaché), `MaireTelephoneGameTests`
+  (`lePlafondVautAuLendemain`) de même ; les `closeDueDays` de l'électricité et du prélèvement ne changent pas, d'où un
+  `@AfterBatch` strict dans `AbonnementGameTests` ; avis « caisse pleine » groupé (F3) ; GameTests du lot verts, puis
   passe complète sans puis avec le pack (`PanneauOperateurGameTests`, `MaireTelephoneGameTests` compris).
 - [ ] **Step 6 :** mutations vues rouges : émission après `applyNextTariffs` ; carte `SUSPENDED` facturée ; SIM sans
   nom facturée au fondateur ; fondateur lu à l'émission de la carte au lieu de la clôture ; taxe lue au paiement au
@@ -428,7 +441,8 @@ SIM sans nom) :
 5. A suspend la carte (vrai clic) ; minuit → aucune facture nouvelle ; B lit « Carte suspendue ».
 6. A réactive ; B reçoit 20 cuivres ; minuit → deux factures payées : l'ancienne à 0 % de taxe, la nouvelle à 20 %
    (attendu calculé sur l'état relevé juste avant le minuit, leçon du 2026-11-18).
-7. B glisse la SIM sans nom dans son téléphone (vrai geste) ; minuit → Réglages de B : « Prépayée », aucune facture.
+7. B glisse la SIM sans nom dans son téléphone (vrai geste) ; minuit → Réglages de B : « Prépayée », aucune facture
+   pour la SIM sans nom ; la carte nominative de B, revenue dans son inventaire et toujours active, est facturée (relevé).
 
 - [ ] **Step 1 :** écrire le mode et les relevés ; compiler les trois jeux de sources.
 - [ ] **Step 2 :** lancer sous le verrou (`deux-clients.ps1 -Mode duo-abonnement -MaxMinutes` au plus près de la durée
@@ -445,17 +459,22 @@ SIM sans nom) :
 - Modify : `src/devcontent/.../E2eTelephone.java` (étape `abonnement()`), `E2eTelephoneServeur.java`, et les étapes
   relevées en F1
 
-- [ ] **Step 1 :** avant d'écrire, lister ce que chaque étape relit à la relance et chaque déplacement de
-  `EconomyClock` (trésor au premier passage, quêtes à la relance, Ombre) ; l'opérateur de l'étape du téléphone (T2) a
-  un tarif : ses cartes seront prélevées par les minuits des autres étapes. Choisir et écrire : tarif remis à 0 avant
-  ces minuits, ou contrôles recalculés d'après les chiffres du serveur (leçon du 2026-11-19).
-- [ ] **Step 2 :** étape (à l'étape du T2, `Dev` fonde « Mairie » et émet une SIM sans nom et la carte d'`Abonne` :
-  sa propre carte et la SIM sans nom ne sont jamais facturées) : `Abonne`, joueur simulé absent (zone non chargée,
+- [ ] **Step 1 :** partir du tableau F1 de `lot-t6.md`. Avant tout passage complet, **recalculer d'après les chiffres du
+  serveur** (leçon du 2026-11-19 ; ne pas remettre le tarif à 0, la relance du T2 le relit) : `e2eelec factures` ne
+  rend que les factures d'électricité (`PowerBilling.ref`) ; `e2eelec registre` compte à part les dues de chaque genre ;
+  la relance de l'électricité attend ses 2 refus **plus** ceux du téléphone (2 attendus : `Usager`, `Photographe`),
+  dans `refus`, `/eco stats` et le journal ; la relance du téléphone contrôle ces factures. Un abonnement **payé** au
+  second minuit du trésor change aussi ses comptes (`coffres` ou `attente`) ; payé au démarrage de la relance, il doit
+  entrer dans la preuve de `E2eElectricite.statsCorrigees`.
+- [ ] **Step 2 :** étape (à l'étape du T2, `Dev` fonde « Mairie » et émet une SIM sans nom et la carte d'un abonné
+  neuf, **jamais `Abonne`**, dont l'étape de l'électricité attend la première entrée : sa propre carte et la SIM sans nom
+  ne sont jamais facturées) : cet abonné, joueur simulé absent (zone non chargée,
   alignement de chunk en x et en z, leçon du 2026-11-25), prélevé sur son coffre-fort ; un second abonné sans pièce
   refusé, avis à sa connexion ; carte suspendue non facturée ; `Dev` lit l'impayé dans l'appli Antenne par la page ;
   relevé : zéro facture pour la carte de `Dev` et pour la SIM sans nom. Relance : les jours manqués serveur éteint rattrapés (une
   facture au plus par jour, rien pour un jour sans réseau), impayé relu par `Dev` dans l'appli Antenne.
-- [ ] **Step 3 :** passages : étape seule (monde neuf) + relance, puis passage complet + relance
+- [ ] **Step 3 :** passages : étape seule (monde neuf ; elle ne passe aucun minuit à tarif non nul aujourd'hui : lui
+  donner le sien, dans la seule branche `telephoneSeul()`) + relance, puis passage complet + relance
   (`-Pe2eHorloge` lu dans `run-e2e/e2e-tresor.txt`) ; résultats copiés tels quels dans `lot-t6.md` ; commit.
 
 **Estimation :** 3 à 5 h.

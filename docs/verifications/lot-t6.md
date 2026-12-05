@@ -1,0 +1,128 @@
+# Lot T6 (abonnement du téléphone) : vérification
+
+Plan : [lot T6](../superpowers/plans/2026-12-04-lot-t6-abonnement.md). Ce document se complète à chaque tâche.
+
+## Preuves préalables (tâche 0, 05/12/2026)
+
+Lecture du code à `292cc91` et de journaux de serveur déjà présents sur le poste (`run-server/logs`, `run-e2e/logs`, non
+versionnés). **Rien n'a été lancé ni compilé pour cette tâche** (aucun GameTest, serveur ni client) ; aucun code de
+production ni d'essai n'a changé. Chemins relatifs à `src/main/java/dev/oneforallsurvival/` et
+`src/devcontent/java/dev/oneforallsurvival/dev/`.
+
+| # | Verdict | Résumé |
+|---|---------|--------|
+| F1 | **Faux** : la liste supposée est incomplète, et un passage complet de l'E2E casserait | Voir ci-dessous |
+| F2 | **Établi** (lecture du code ; test JUnit existant non rejoué) | `feToday` monte à chaque tic en marche, est sauvegardé et relu |
+| F3 | **Établi** (lecture du code), avec une réserve sur le versement en échec | Avis au débiteur absent, `refused` au premier refus seulement, motif par `describe` |
+| F4 | **Établi** (code et journaux) ; la source citée par le plan (F2 du T5) ne le prouvait pas | `frontiere` puis clôture au tic suivant la période |
+
+## F1 : ce qui facturera après T6
+
+### Un fait de fond
+
+`DailyDebit.closeDueDays` appelle **tous** les émetteurs inscrits, quel que soit le registre de factures qu'on lui
+passe. `OperatorDay.SERVER` lit les opérateurs du serveur et, après T6, `PhoneBilling.SERVER` écrira dans le registre de
+factures **du serveur**. Passer un registre détaché à `closeDueDays` ne protège donc de rien pour le téléphone. De même,
+`new OperatorDay(registre)` (constructeur gardé par le plan : `new PhoneBilling(registre, null)`) écrit dans le registre
+du serveur.
+
+### GameTests
+
+| Appel | Registre de factures aujourd'hui | Opérateur à tarif non nul avec cartes actives à ce moment | À faire (tâche 2) |
+|---|---|---|---|
+| `PanneauOperateurGameTests:1226` `OperatorDay.SERVER.issue` (`unNouveauTarifNeVautQuAuLendemain`) | serveur | non : « Tarif Lendemain » a 2 cartes, tarif du jour clos 0 (le tarif n'est que celui de demain) ; les autres essais du lot sont synchrones et se rangent | `new OperatorDay(null, new PhoneBilling(null, détaché))` |
+| `PanneauOperateurGameTests:1273` et `:1334` `new OperatorDay(registre).issue` | serveur (par le constructeur court) | non : registre d'opérateurs à part, sans carte | donner un registre détaché |
+| `PanneauOperateurGameTests:1293` à `:1310` `install(new OperatorDay(registre))` puis `closeDueDays(détaché)` | factures détachées, mais le téléphone écrirait au serveur | non : sans carte | `new OperatorDay(registre, new PhoneBilling(registre, factures))` |
+| `MaireTelephoneGameTests:795` `new OperatorDay(registre).issue` (`lePlafondVautAuLendemain`) | serveur (constructeur court) | non : opérateur local sans carte, tarif du jour clos 0 | donner un registre détaché |
+| `PrelevementGameTests:471, 477, 526-539, 731, 800-813` ; `FactureElectriciteGameTests:191, 764-768` ; `MaireElectriciteGameTests:830, 1062` : `DailyDebit.closeDueDays` | détaché, mais `OperatorDay.SERVER` passe aussi | non, **tant que** les essais du téléphone se rangent (aucun opérateur à ces lots) ; un essai du téléphone raté qui laisse un opérateur à tarif non nul ferait écrire des factures au registre du serveur | rien à changer ; `@AfterBatch` strict dans `AbonnementGameTests` |
+
+- Les seuls essais qui fixent un tarif sur le registre du serveur ne fixent que celui de **demain**
+  (`PanneauOperateurGameTests:1114, 1218, 1253` ; `MaireTelephoneGameTests:450, 478`) et rangent leur opérateur.
+- Des GameTests avancent `EconomyClock` sur plusieurs tics (Écho et sa modération jusqu'à 400 jours, entre autres) : le
+  tic du serveur peut alors clore des jours, ou la paie se mettre en pause (saut de plus de 26 h). Aucun de ces essais ne
+  fixe de tarif : rien à facturer.
+- `SalaireGameTests` appelle `PayrollService.closeDueDays`, qui ne touche pas au prélèvement.
+
+### E2E sur serveur dédié (le point qui casse)
+
+`E2eTelephone` : `Dev` fonde « Mairie » et fixe le tarif de demain à **7**. Cartes nominatives actives de Mairie d'un
+autre que le fondateur : **`Usager`** (émise au panneau) et **`Photographe`** (`e2etel remettre`, lot T4). La carte de
+`Dev` (lot T5) est gratuite, la SIM sans nom prépayée, la demande de `Voisin` refusée. Tout cela se passe juste avant
+l'étape du trésor, et les deux joueurs sont alors déconnectés (`Photographe` garde sur elle le reste de ses 100 cuivres,
+52 attendus).
+
+| Moment | Ce qui se passera après T6 (déduit du code, **non joué**) |
+|---|---|
+| Trésor, premier minuit (`E2eTresor:864`, `frontiere 100`) | jour clos au tarif 0 : aucune facture ; le tarif 7 entre en vigueur |
+| Trésor, second minuit (`E2eTresor:985`, `frontiere 30`) | 2 factures de 7 (`Usager`, `Photographe`), débiteurs partis, pièces seulement sur eux : 2 refus attendus (sauf pièces en attente ou au coffre-fort, non relevées) |
+| Électricité, « Avant l'arrêt » (`E2eElectricite:1135`) | **échec** : `e2eelec factures Dev` rend toutes les factures publiques émises par `Dev`, donc aussi celles de Mairie ; le contrôle exige `n = 0` |
+| Relance, démarrage (`-Pe2eHorloge` = trésor + 2 jours) | premier jour clos : réseau en marche, 2 factures de plus, 2 refus de plus ; second jour : `feToday` nul, rien (Q2) |
+| Relance de l'électricité (`E2eElectricite:1183-1243`, `:1264`) | **échec** : liste exacte des factures, `refus = avant + 2`, `dues = 2`, `duesTotal`, ligne « Factures publiques dues : 2 » et journal `debit.refused:2` comptent les factures du téléphone |
+| Relances de la monnaie et du commerce (`E2eElectricite.statsCorrigees`, `journalCorrige`) | passent tant que le téléphone ne fait que **refuser**. Un prélèvement **payé** au démarrage ferait échouer la preuve de `statsCorrigees` (montant public = coffre d'`Abonne`) |
+| Étape du trésor, comptes (`E2eTresor:1121`) | un abonnement **payé** au second minuit depuis un coffre-fort ou une attente décalerait `coffres` ou `attente` ; à taxe 0, `receive` ne doit écrire aucune ligne au trésor (le second minuit exige 4 lignes exactement) |
+| Quêtes à la relance (`E2eQuetes:1156`) | saut de plus de 26 h vers lundi : paie en pause, donc pas de prélèvement (journal `2026-12-04-5`, « saute de 149 h ») ; un saut plus court (relance un dimanche) clorait des jours, après tous les contrôles exacts |
+| Étape du téléphone seule (`E2E_TELEPHONE_SEUL`) | aucun minuit au premier passage ; à la relance, le jour clos est à tarif 0 : **aucune facture**. Une preuve de l'abonnement « étape seule » demande son propre minuit |
+| `E2eElectricite`, `Abonne` | sa **première** entrée appartient à l'étape de l'électricité (après le trésor) : le plan ne peut pas le prendre comme abonné de l'étape du téléphone |
+
+`E2eCommerceServeur:466` écarte déjà les factures publiques. `E2eEcosysteme` ne déplace aucune horloge.
+
+### Banc à deux clients et wiki
+
+`duo-ombre` avance l'horloge de 24 h (`TelephoneShots:6362`) sur un monde neuf sans tarif : rien à facturer. Le monde du
+banc est effacé à chaque lancement (sauf `-GarderMonde`). Dans le wiki, `ScenesEconomie` avance l'horloge, aucune scène
+ne fixe de tarif de téléphone.
+
+## F2 : `feToday` dit que le réseau a tourné
+
+- `ElectricMachineBlockEntity.serverTick` (ligne 275) : l'antenne n'est `RUNNING` que si elle a payé son coût du tic ;
+  `AntennaBlockEntity.afterTick` (lignes 179-188) note alors `breakdown.total()` par `PhoneOperators.noteTick`, 0 sinon.
+- `energyPerTick` (ligne 151) = `AntennaLoad.of(antennaStandbyFe, antennaPerSimFe, cartes actives, trafic)` : la veille
+  (40 FE par défaut) compte même sans carte ni trafic.
+- `noteTick` (`PhoneOperators:584`) ajoute à `feToday` et marque le registre sale au changement de marche, sinon tous les
+  20 tics ; `AntennaRecord.save` / `load` écrivent et relisent `feToday` ; `PhoneOperatorsTest:168` relit 7 FE.
+- `DailyDebit.onServerStarted` clôt les jours avant tout tic : le premier jour rattrapé voit la consommation d'avant
+  l'arrêt, `closeAntennaDay` la remet à zéro, les jours suivants lisent 0.
+
+Limites, sans conséquence sur la règle : avec `antennaStandbyFe = 0` **et** `antennaPerSimFe = 0` (réglages permis), une
+antenne en marche consomme 0 et rien ne serait facturé ; une antenne retirée emporte sa consommation du jour
+(`removeAntenna`) ; au pire les 19 derniers tics avant un arrêt peuvent manquer.
+
+## F3 : les avis du prélèvement
+
+- `DirectDebit.present` (ligne 120) : au refus, `noteRefusal` puis, seulement si `refusals <= 1` (lignes 155-161),
+  `payee.refused`, une ligne `debit.refused`, et l'avis au débiteur : tout de suite s'il est connecté, sinon
+  `noteRefusedUnseen`. Un paiement d'absent passe par `noteDebitedUnseen`.
+- `announce` (ligne 382), branché à la connexion (`onLoggedIn`, ligne 374), lit les deux listes ; un refus n'est rappelé
+  que si la facture est encore due.
+- `describe` (ligne 348) et les avis passent par `DebitPayee.describe` du genre inscrit : le motif affiché sera celui de
+  `PhoneBilling`. Rien à compléter pour le débiteur.
+
+Réserve : quand `receive` lève (caisse ou trésor plein), l'issue est `FAILED` : aucun refus n'est compté, `refused`
+n'est pas appelé, aucun avis au débiteur. Le fondateur n'est prévenu que par `receive` lui-même, comme
+`PowerBilling.receive` (lignes 416-421), donc **à chaque nuit et pour chaque facture** : avec une caisse pleine et
+beaucoup de cartes, la file d'avis (`MAX_NOTICES` = 16) se remplirait de ce seul message.
+
+Autre constat : une facture annulée à la présentation (créancier disparu) n'est dite qu'à un débiteur connecté.
+
+## F4 : minuit sur le serveur du banc
+
+- Code : `E2eTresorServeur.horlogeFrontiere` (ligne 312) règle l'horloge à `secondes` avant la frontière du jour en
+  cours ; `DailyDebit.onServerTick` clôt tous les `RoleTimeTracker.PERIOD_TICKS` (20) tics. La commande est enregistrée
+  sur tout serveur de développement (niveau 4).
+- Observé, banc à deux clients (`2026-12-05-2.log.gz`, `Robin` et `Maelle`, horloge avancée par `horloge 1440`) :
+  « Prelevement du 2026-12-05 » à 00:03:36, puis « l'horloge a recule » au retour à 0.
+- Observé, serveur dédié de l'E2E (`2026-12-02-28.log.gz`) : deux clôtures à 00:35:21 et 00:35:58, au moment de l'étape
+  du trésor, qui joue `frontiere` (les commandes RCON ne sont pas écrites au journal).
+- Le F2 du lot T5 n'avait mesuré que `horloge <minutes>`, pas la clôture : la source du plan était trop faible, le fait
+  tient.
+- Pour la tâche 7 : deux `frontiere` successifs avancent de moins de 26 h (pas de pause) ; ne pas revenir en arrière
+  entre deux minuits du scénario (un jour clos ne se rouvre pas). `e2etel duo minuit` n'est pas nécessaire.
+
+## Écart relevé dans le scénario du banc (tâche 7)
+
+À l'étape 7, glisser la SIM sans nom rend la carte nominative de `Maelle` à son inventaire (`PhoneSims.insert`) : elle
+reste active, donc facturée à ce minuit. « Aucune facture » ne vaut que pour la SIM sans nom.
+
+### Conséquences pour les tâches suivantes
+
+Consignées dans le plan (section « Verdicts de la tâche 0 »).
