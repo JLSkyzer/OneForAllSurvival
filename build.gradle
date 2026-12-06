@@ -233,6 +233,10 @@ minecraft {
             if (project.hasProperty('telephoneShotsAutre')) {
                 property 'oneforallsurvival.telephoneShots.autre', project.telephoneShotsAutre
             }
+            // `-PtelephoneShotsFilm` : la passe est aussi filmee (images a 30 par seconde dans <dossier>/film, plans.csv des pas).
+            if (project.hasProperty('telephoneShotsFilm')) {
+                property 'oneforallsurvival.telephoneShots.film', 'true'
+            }
             if (project.hasProperty('telephoneShotsSansPlafond')) {
                 property 'oneforallsurvival.telephoneShots.sansPlafond', 'true'
             }

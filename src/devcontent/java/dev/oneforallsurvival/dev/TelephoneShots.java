@@ -167,6 +167,8 @@ public final class TelephoneShots {
     private static final boolean ACTIF = DOSSIER != null && !DOSSIER.isBlank();
     private static final String MODE = System.getProperty("oneforallsurvival.telephoneShots.mode", "parcours").trim();
     @Nullable private static final String SERVEUR = System.getProperty("oneforallsurvival.telephoneShots.server");
+    /** Film de la passe ({@code -PtelephoneShotsFilm}) : toute la passe en images à 30 par seconde dans {@code <dossier>/film}. */
+    private static final boolean FILM = Boolean.getBoolean("oneforallsurvival.telephoneShots.film");
     private static final boolean SANS_PLAFOND = Boolean.getBoolean("oneforallsurvival.telephoneShots.sansPlafond");
     /** Langue du client pour la passe ({@code -PtelephoneShotsLangue=fr_fr}) : en mémoire seulement, jamais écrite. */
     @Nullable private static final String LANGUE = System.getProperty("oneforallsurvival.telephoneShots.langue");
@@ -376,6 +378,13 @@ public final class TelephoneShots {
                         case "cagoule-chat" -> composerCagouleChat(mc);
                         case "surnom", "surnom-relance" -> composerSurnom(mc, "surnom-relance".equals(MODE));
                         default -> composer(mc);
+                    }
+                    if (FILM && filmCagoule == null) {
+                        try {
+                            filmCagoule = new FilmPrise(mc.gameDirectory.toPath().resolve(DOSSIER).resolve("film"), false);
+                        } catch (IOException e) {
+                            throw new IllegalStateException(e);
+                        }
                     }
                     passer(Phase.ETAPES);
                 } else if (s > 180) {
@@ -5570,6 +5579,8 @@ public final class TelephoneShots {
     /** Clic au centre de la commande nommée, par les méthodes de l'écran (comme la souris). */
     private static void cliquer(Minecraft mc, String nom) {
         double[] c = centre(mc, nom);
+        curseurFilm = c;
+        curseurFilmFinNs = System.nanoTime() + 1_200_000_000L;
         Screen s = mc.screen;
         s.mouseMoved(c[0], c[1]);
         s.mouseClicked(c[0], c[1], GLFW.GLFW_MOUSE_BUTTON_LEFT);
@@ -8372,6 +8383,9 @@ public final class TelephoneShots {
             }
             joue = true;
             debutPasNs = System.nanoTime();
+            if (FILM && filmCagoule != null) {
+                filmCagoule.plan(p.nom(), "");
+            }
             try {
                 p.action().run();
             } catch (IllegalStateException e) {
@@ -8410,13 +8424,17 @@ public final class TelephoneShots {
     private static final String CG_SURNOM = "Capitaine Éclair";
     /** Le film du mode {@code film-cagoule} : une suite d'images par client, à 30 par seconde. */
     @Nullable private static FilmPrise filmCagoule;
+    /** Le dernier clic du film (coordonnées d'interface) : le curseur y reste dessiné 1,2 s. */
+    @Nullable private static volatile double[] curseurFilm;
+    private static volatile long curseurFilmFinNs;
     private static volatile String filmTitre = "";
     private static volatile String filmLegende = "";
 
     /** Appelé à chaque image : le film du mode {@code film-cagoule}, s'il tourne. */
     private static void filmerCagoule(Minecraft mc) {
         if (filmCagoule != null && phase != Phase.FIN) {
-            filmCagoule.capturer(mc, filmTitre, filmLegende, null, false);
+            double[] curseur = FILM && System.nanoTime() < curseurFilmFinNs ? curseurFilm : null;
+            filmCagoule.capturer(mc, filmTitre, filmLegende, curseur, false);
         }
     }
 
@@ -8963,6 +8981,11 @@ public final class TelephoneShots {
         }
         if (images != null) {
             images.attendre();
+        }
+        if (filmCagoule != null) {
+            journal("film : " + filmCagoule.images() + " images");
+            filmCagoule.terminer("");
+            filmCagoule = null;
         }
         List<String> manquantes = TelephoneBilan.manquantes(
                 TelephoneBilan.attendues(MODE, SERVEUR != null, web), REUSSIES);
