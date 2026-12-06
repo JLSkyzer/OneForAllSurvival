@@ -1,12 +1,16 @@
 package dev.oneforallsurvival.phone.client;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.oneforallsurvival.client.web.WebScreen.Rect;
+import dev.oneforallsurvival.phone.PhoneNetView;
 import dev.oneforallsurvival.phone.echo.EchoService;
 import dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules.Regime;
 import dev.oneforallsurvival.phone.photo.PhotoRef;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -45,7 +49,8 @@ class PhoneFallbackLabelsTest {
 
     private static String say(Component c, JsonObject lang) {
         if (c.getContents() instanceof TranslatableContents t) {
-            Object[] args = t.getArgs();
+            Object[] args = java.util.Arrays.stream(t.getArgs())
+                    .map(a -> a instanceof Component inner ? say(inner, lang) : a).toArray();
             return String.format(lang.get(t.getKey()).getAsString(), args);
         }
         return c.getString();
@@ -154,6 +159,84 @@ class PhoneFallbackLabelsTest {
         PhoneFallbackAds ads = new PhoneFallbackAds(new PhoneFallbackStoreTest.Ecran(), p -> {}, () -> 3, () -> 7);
         ads.enter();
         whole(ads);
+    }
+
+    // Lot T6, tâche 6 : l'abonnement au repli, les mêmes lignes que la page.
+
+    private static PhoneNetView.Plan plan(Regime regime, long tariff, Long next, long unpaid, boolean suspended) {
+        return new PhoneNetView.Plan(regime, tariff, next, unpaid, suspended);
+    }
+
+    /** Les lignes en français ; un « ! » devant celles d'avertissement. */
+    private static List<String> abonnement(PhoneNetView.Plan plan, java.util.function.LongFunction<String> coins)
+            throws IOException {
+        JsonObject lang = french();
+        return PhonePlanText.lines(plan, n -> Component.literal(coins.apply(n))).stream()
+                .map(l -> (l.warn() ? "!" : "") + say(l.text(), lang)).toList();
+    }
+
+    @Test
+    void lAbonnementDitLesLignesDeLaPage() throws IOException {
+        java.util.function.LongFunction<String> c = n -> n + " cuivres";
+        assertEquals(List.of("Abonnement : —"), abonnement(null, c));
+        assertEquals(List.of("Abonnement : 7 cuivres par jour"), abonnement(plan(Regime.BILLED, 7, null, 0, false), c));
+        assertEquals(List.of("Abonnement : 7 cuivres par jour"), abonnement(plan(Regime.BILLED, 7, 7L, 0, false), c),
+                "un tarif de demain égal à celui du jour ne s'écrit pas");
+        assertEquals(List.of("Abonnement : 7 cuivres par jour", "Demain : 100 cuivres", "!Impayé : 14 cuivres",
+                "!Carte suspendue : seules les urgences passent"),
+                abonnement(plan(Regime.BILLED, 7, 100L, 14, true), c));
+        assertEquals(List.of("Abonnement : Prépayée"), abonnement(plan(Regime.PREPAID, 7, 10L, 0, false), c));
+        assertEquals(List.of("Abonnement : Gratuite (fondateur)", "!Impayé : 14 cuivres"),
+                abonnement(plan(Regime.FOUNDER, 7, 10L, 14, false), c), "les dettes d'avant restent dues");
+    }
+
+    /**
+     * À 320 x 240 en français, chaque ligne de l'abonnement s'écrit en entier (montants à cinq coupures compris), et la
+     * feuille « Carte SIM » garde sous elles « Retirer », au moins une ligne de la liste et « Retour ».
+     */
+    @Test
+    void lAbonnementTientEnEntierA320x240() throws IOException {
+        Rect zone = PhoneFallbackLayout.inner(PhoneFrameLayout.fit(320, 240), 9);
+        String cinq = "1 rubis 3 émeraudes 9 or 5 argent 7 cuivres";
+        for (PhoneNetView.Plan p : java.util.Arrays.asList(null, plan(Regime.BILLED, 7, null, 0, false),
+                plan(Regime.BILLED, 5_000_000, 4_999_999L, 5_000_000, true), plan(Regime.PREPAID, 0, null, 0, true),
+                plan(Regime.FOUNDER, 7, null, 5_000_000, true))) {
+            List<String> lines = abonnement(p, n -> cinq).stream().map(s -> s.startsWith("!") ? s.substring(1) : s)
+                    .toList();
+            assertFalse(lines.isEmpty(), "aucune ligne d'abonnement pour " + p);
+            List<PhoneFallbackLayout.Wrapped> wrapped = lines.stream()
+                    .map(s -> PhoneFallbackLayout.whole(s, zone.width(), FONT)).toList();
+            for (int i = 0; i < wrapped.size(); i++) {
+                PhoneFallbackLayout.Wrapped w = wrapped.get(i);
+                assertFalse(w.cut(), "« " + lines.get(i) + " » coupé : " + w);
+                assertEquals(lines.get(i), String.join(" ", w.lines()));
+                assertTrue(w.scale() >= PhoneFallbackLayout.MIN_TEXT_SCALE, lines.get(i));
+                for (String l : w.lines()) {
+                    assertTrue(FONT.applyAsInt(l) * w.scale() <= zone.width() + 0.01, "« " + l + " » dépasse");
+                }
+            }
+            int block = PhoneFallbackLayout.height(wrapped, 9);
+            PhoneFallbackLayout.SimSheet s = PhoneFallbackLayout.simSheet(zone, 9, List.of("a", "b", "c"), 0, block);
+            assertTrue(s.remove().y() >= s.textTop() + 2 * 10 + block, "« Retirer » sur l'abonnement : " + s.remove());
+            assertTrue(s.remove().y() >= s.textTop() + PhoneFallbackLayout.SIM_TEXT_LINES * 10, "jamais plus haut");
+            assertFalse(s.rows().isEmpty(), "la liste n'a plus de place : " + s.list());
+            assertTrue(s.back().y() + s.back().height() <= zone.y() + zone.height(), "« Retour » hors du cadre");
+        }
+    }
+
+    /** Le premier passage à la ligne qui ne coupe rien : deux lignes si elles suffisent, davantage sinon. */
+    @Test
+    void unTexteEntierPrendLesLignesQuIlFaut() {
+        assertEquals(new PhoneFallbackLayout.Wrapped(List.of("aaaa"), 1f, false),
+                PhoneFallbackLayout.whole("aaaa", 90, FONT));
+        PhoneFallbackLayout.Wrapped long_ = PhoneFallbackLayout.whole(
+                "aaaaaaaaaa bbbbbbbbbb cccccccccc dddddddddd eeeeeeeeee", 90, FONT);
+        assertEquals(5, long_.lines().size(), long_.toString());
+        assertFalse(long_.cut(), long_.toString());
+        assertEquals(0, PhoneFallbackLayout.height(List.of(), 9));
+        assertEquals(20 + 8, PhoneFallbackLayout.height(List.of(
+                new PhoneFallbackLayout.Wrapped(List.of("a", "b"), 1f, false),
+                new PhoneFallbackLayout.Wrapped(List.of("c"), 0.75f, false)), 9));
     }
 
     @Test

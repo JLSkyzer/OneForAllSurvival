@@ -116,6 +116,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     private boolean requestsOpen;
     private int simScroll;
     @Nullable private PhoneFallbackLayout.SimSheet simLayout;
+    /** La hauteur d'abonnement pour laquelle la feuille « Carte SIM » est construite. */
+    private int simBlock;
     // --- Messages (lot T3, tâche 10) ---------------------------------------------------------------------------------
     /** Les conversations reçues du serveur (la plus récente d'abord) ; le total des non lus fait la pastille de l'accueil. */
     private List<PhoneMessageStatePacket.Chat> chats = PhoneClient.lastMessages()
@@ -1819,7 +1821,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 enabled.put("request-none", false);
             }
         }
-        PhoneFallbackLayout.SimSheet layout = PhoneFallbackLayout.simSheet(inner, font.lineHeight, ids, simScroll);
+        simBlock = planBlock();
+        PhoneFallbackLayout.SimSheet layout = PhoneFallbackLayout.simSheet(inner, font.lineHeight, ids, simScroll,
+                simBlock);
         simLayout = layout;
         simScroll = layout.scroll();
         FitButton remove = new FitButton(layout.remove(), Component.translatable(KEY + "sim_remove"),
@@ -1850,6 +1854,19 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             message = Component.empty();
             rebuild();
         }, null));
+    }
+
+    /** Les lignes de l'abonnement (lot T6, tâche 6), chacune passée à la ligne sans couper un montant. */
+    private List<PhoneFallbackLayout.Wrapped> planLines(List<PhonePlanText.Line> lines) {
+        return lines.stream()
+                .map(l -> PhoneFallbackLayout.whole(l.text().getString(), inner.width(), font::width))
+                .toList();
+    }
+
+    /** La hauteur de l'abonnement sur la feuille « Carte SIM » ; nulle tant qu'un message tient sa place. */
+    private int planBlock() {
+        return message.getString().isEmpty() ? PhoneFallbackLayout.height(
+                planLines(PhonePlanText.lines(net().plan(), CoinMath::format)), font.lineHeight) : 0;
     }
 
     /** Un libellé coupé par « … » s'il ne tient pas dans un bouton de cette largeur (jamais rétréci illisible). */
@@ -2075,6 +2092,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         if (page == Page.CODE && lockedOutShown && !lockedOut()) {
             message = Component.empty();
             rebuild(); // fin du blocage : le clavier revient
+        }
+        if (page == Page.SIM && simLayout != null && simBlock != planBlock()) {
+            rebuild(); // un message effacé ou venu sans reconstruction : « Retirer » suit l'abonnement
         }
     }
 
@@ -2563,9 +2583,9 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
     }
 
     /**
-     * La feuille « Carte SIM » : quatre lignes au-dessus de « Retirer » : le numéro (ou l'état de la carte), le
-     * titulaire (ou « SIM sans nom ») et l'opérateur ou l'état de la ligne, puis le message du dernier geste ou
-     * l'abonnement, sur deux lignes au plus.
+     * La feuille « Carte SIM » : au-dessus de « Retirer », le numéro (ou l'état de la carte), le titulaire (ou « SIM
+     * sans nom ») et l'opérateur ou l'état de la ligne, puis le message du dernier geste, sur deux lignes au plus, ou
+     * l'abonnement ({@link PhonePlanText}, avertissements en rouge), en entier.
      */
     private void drawSim(GuiGraphics g) {
         PhoneNetView n = net();
@@ -2588,11 +2608,16 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             drawScaled(g, second, cx - w / 2, y, SOFT);
         }
         y += font.lineHeight + 1;
-        // Le message du dernier geste, ou l'abonnement : à la ligne sur deux lignes au plus, jamais rétréci sous le plancher.
+        // Le message du dernier geste, à la ligne sur deux lignes au plus ; sans message, l'abonnement en entier.
         if (!message.getString().isEmpty()) {
             drawWrapped(g, message, cx, y, messageAlert ? RED : WHITE);
-        } else if (line) {
-            drawWrapped(g, Component.translatable(KEY + "plan"), cx, y, SOFT);
+        } else {
+            List<PhonePlanText.Line> plan = PhonePlanText.lines(n.plan(), CoinMath::format);
+            List<PhoneFallbackLayout.Wrapped> wrapped = planLines(plan);
+            for (int i = 0; i < plan.size(); i++) {
+                drawLines(g, wrapped.get(i), cx, y, plan.get(i).warn() ? RED : SOFT);
+                y += PhoneFallbackLayout.height(List.of(wrapped.get(i)), font.lineHeight);
+            }
         }
         // La liste défile : une barre fine et son curseur, comme dans le panneau de l'opérateur (revue de la tâche 12, I2).
         if (simLayout != null && simLayout.track() != null && simLayout.thumb() != null) {

@@ -93,8 +93,10 @@ class OperatorPanelLayoutTest {
         }
         List<OperatorView.CardLine> cartes = new ArrayList<>();
         for (int i = 0; i < OperatorView.MAX_LIST; i++) {
+            // Chaque régime avec chaque état, avec et sans impayé (lot T6, tâche 6).
             cartes.add(new OperatorView.CardLine(new UUID(2, i), "0612345678", i % 5 == 0 ? "" : TITULAIRE_16,
-                    SimCard.State.values()[i % 3], PhoneBillingRules.Regime.BILLED, 5_000_000L));
+                    SimCard.State.values()[i % 3], PhoneBillingRules.Regime.values()[i / 3 % 3],
+                    i / 9 % 2 == 0 ? 5_000_000L : 0L));
         }
         List<OperatorView.RequestLine> demandes = new ArrayList<>();
         for (int i = 0; i < OperatorView.MAX_LIST; i++) {
@@ -433,6 +435,85 @@ class OperatorPanelLayoutTest {
             assertTrue(b.box().x() >= cartes.list().x()
                     && b.box().x() + b.box().w() <= cartes.list().x() + cartes.list().w(), ou + "bouton hors de la liste");
         }
+    }
+
+    private static OperatorView.CardLine carte(int i, SimCard.State etat, PhoneBillingRules.Regime regime, long du) {
+        return new OperatorView.CardLine(new UUID(4, i), "0612345678", "", etat, regime, du);
+    }
+
+    private static OperatorView abonnements(OperatorView.Rights droits, long total, int taxe,
+            List<OperatorView.CardLine> cartes) {
+        return new OperatorView(OperatorView.Source.PHONE, BlockPos.ZERO, 3, "0123456789ab", NOM_24, droits, 7L, null,
+                20L, 0L, List.of(), 0, 1, cartes.size(), cartes, List.of(), List.of(), total, taxe);
+    }
+
+    private static List<String> lus(Row r) {
+        return r.texts().stream().map(Text::full).toList();
+    }
+
+    private static Row ligne(Layout l, OperatorPanelLayout.Tab onglet, String id) {
+        return l.panes().get(onglet.ordinal()).rows().stream().filter(r -> r.id().equals(id)).findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Lot T6, tâche 6 : comme dans l'appli « Antenne », le total des impayés en tête des cartes, sous chaque carte son
+     * régime (lu dans {@code regime}, jamais dans un titulaire vide ; rien sous une carte désactivée) puis son impayé,
+     * en rouge ; la taxe dans l'onglet du tarif.
+     */
+    @Test
+    void lesImpayesLeRegimeEtLaTaxeSeLisent() {
+        List<OperatorView.CardLine> cartes = List.of(
+                carte(0, SimCard.State.ACTIVE, PhoneBillingRules.Regime.BILLED, 14L),
+                carte(1, SimCard.State.ACTIVE, PhoneBillingRules.Regime.PREPAID, 0L),
+                carte(2, SimCard.State.SUSPENDED, PhoneBillingRules.Regime.FOUNDER, 14L),
+                carte(3, SimCard.State.DEACTIVATED, PhoneBillingRules.Regime.PREPAID, 0L),
+                carte(4, SimCard.State.DEACTIVATED, PhoneBillingRules.Regime.FOUNDER, 14L),
+                carte(5, SimCard.State.ACTIVE, PhoneBillingRules.Regime.BILLED, 0L));
+        for (OperatorView.Rights droits : List.of(FONDATEUR, new OperatorView.Rights(false, true, false, false))) {
+            for (int[] taille : TAILLES) {
+                Layout l = OperatorPanelLayout.of(taille[0], taille[1], SIX, abonnements(droits, 42L, 20, cartes),
+                        francais());
+                for (Text t : textes(l)) {
+                    assertFalse(t.cut(), "texte coupé à " + taille[0] + " : " + t.full());
+                }
+                List<String> ids = l.panes().get(OperatorPanelLayout.Tab.CARDS.ordinal()).rows().stream()
+                        .map(Row::id).toList();
+                assertEquals(ids.indexOf("cards-header") + 1, ids.indexOf("cards-unpaid"), "total en tête : " + ids);
+                assertEquals(ids.indexOf("cards-unpaid") + 1, ids.indexOf("card-0"), "puis les cartes : " + ids);
+                Row total = ligne(l, OperatorPanelLayout.Tab.CARDS, "cards-unpaid");
+                assertEquals(List.of("Impayés : 9 or 9 argent 9 cuivres"), lus(total));
+                assertTrue(total.alert(), "le total en rouge");
+                String[][] sous = {{"Impayé 9 or 9 argent 9 cuivres"}, {"Prépayée"},
+                        {"Gratuite", "Impayé 9 or 9 argent 9 cuivres"}, {}, {"Impayé 9 or 9 argent 9 cuivres"}, {}};
+                for (int i = 0; i < sous.length; i++) {
+                    Row r = ligne(l, OperatorPanelLayout.Tab.CARDS, "card-" + i);
+                    assertEquals(List.of(sous[i]), lus(r).subList(2, lus(r).size()), "sous la carte " + i);
+                    assertFalse(r.alert(), "la carte elle-même ne rougit pas");
+                    boolean du = cartes.get(i).unpaid() > 0L;
+                    assertEquals(du, r.due() != null, "impayé de la carte " + i);
+                    if (du) {
+                        assertEquals(r.texts().get(r.texts().size() - 1), r.due(), "l'impayé en dernier, en rouge");
+                    }
+                    for (Text t : r.texts()) {
+                        dedans(r.box(), t.area(), "texte de la carte " + i);
+                        for (Button b : r.buttons()) {
+                            assertFalse(b.box().intersects(t.drawn()), "bouton sur « " + t.full() + " »");
+                        }
+                    }
+                }
+                assertEquals(List.of("Taxe téléphone : 20 %"),
+                        lus(ligne(l, OperatorPanelLayout.Tab.TARIFF, "tax")), "taxe");
+                List<String> tarif = l.panes().get(OperatorPanelLayout.Tab.TARIFF.ordinal()).rows().stream()
+                        .map(Row::id).toList();
+                assertEquals(tarif.indexOf("cap") + 1, tarif.indexOf("tax"), "sous le plafond : " + tarif);
+            }
+        }
+        Layout sans = OperatorPanelLayout.of(320, 240, SIX, abonnements(FONDATEUR, 0L, 0, List.of(cartes.get(5))),
+                francais());
+        assertNull(ligne(sans, OperatorPanelLayout.Tab.CARDS, "cards-unpaid"), "sans impayé, pas de total");
+        assertNull(ligne(sans, OperatorPanelLayout.Tab.CARDS, "card-0").due());
+        assertEquals(List.of("Taxe téléphone : 0 %"), lus(ligne(sans, OperatorPanelLayout.Tab.TARIFF, "tax")));
     }
 
     @Test

@@ -431,11 +431,11 @@ devenue gratuite garde ses dettes) ; sous une carte désactivée, ni « Prépay�
   `lang/*.json` (clé `screen.oneforallsurvival.phone.plan` retirée ou réécrite)
 - Test : `PhoneFallbackLabelsTest` (chaque libellé fixe nouveau à 320 x 240 en français), `OperatorPanelLayoutTest`
 
-- [ ] **Step 1 :** tests rouges (libellés nouveaux absents de la mesure).
-- [ ] **Step 2 :** implémenter ; deux boutons par rang au plus ; seules les données libres finissent par « … ».
-- [ ] **Step 3 :** essai réel d'un seul client sans MCEF par `TelephoneShots` (mode `abonnement-repli` ajouté à
+- [x] **Step 1 :** tests rouges (libellés nouveaux absents de la mesure).
+- [x] **Step 2 :** implémenter ; deux boutons par rang au plus ; seules les données libres finissent par « … ».
+- [x] **Step 3 :** essai réel d'un seul client sans MCEF par `TelephoneShots` (mode `abonnement-repli` ajouté à
   `TelephoneBilan.attendues`, leçon du 2026-12-02) : captures à 320 x 240 et 1280 x 720 regardées.
-- [ ] **Step 4 :** commit « feat(t6): abonnement et impayés dans le repli sans MCEF ».
+- [x] **Step 4 :** commit « feat(t6): abonnement et impayés dans le repli sans MCEF ».
 
 **Estimation :** 2 à 3 h.
 

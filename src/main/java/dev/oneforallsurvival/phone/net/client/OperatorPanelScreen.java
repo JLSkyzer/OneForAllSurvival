@@ -363,7 +363,7 @@ public final class OperatorPanelScreen extends Screen {
             int color = row.alert() ? BenchTheme.TEXT_BAD
                     : row.id().endsWith("-header") ? BenchTheme.BRASS_LIGHT : BenchTheme.TEXT;
             for (Text t : row.texts()) {
-                draw(g, t, color, dy);
+                draw(g, t, t == row.due() ? BenchTheme.TEXT_BAD : color, dy);
             }
             if (row.field() != null) {
                 Rect fr = row.field().shifted(dy);

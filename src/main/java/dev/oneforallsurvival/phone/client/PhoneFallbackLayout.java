@@ -309,7 +309,16 @@ public final class PhoneFallbackLayout {
     }
 
     public static SimSheet simSheet(Rect inner, int lineHeight, List<String> ids, int scroll) {
-        return sheet(inner, lineHeight, ids, scroll, SIM_TEXT_LINES);
+        return simSheet(inner, lineHeight, ids, scroll, 0);
+    }
+
+    /**
+     * La même feuille avec, sous la carte logée, un bloc de texte de {@code block} px ({@link #height}) : l'abonnement
+     * (lot T6, tâche 6). « Retirer » descend sous lui, jamais plus haut qu'avec {@value #SIM_TEXT_LINES} lignes.
+     */
+    public static SimSheet simSheet(Rect inner, int lineHeight, List<String> ids, int scroll, int block) {
+        return sheet(inner, lineHeight, ids, scroll,
+                Math.max(SIM_TEXT_LINES * (lineHeight + 1), 2 * (lineHeight + 1) + block));
     }
 
     /** Les lignes du haut au-dessus du premier bouton de la liste des conversations (le mot du dernier geste). */
@@ -320,13 +329,12 @@ public final class PhoneFallbackLayout {
      * est le bouton « Nouveau », en tête), une ligne de texte au-dessus, la liste qui défile, « Retour » en bas.
      */
     public static SimSheet messageSheet(Rect inner, int lineHeight, List<String> ids, int scroll) {
-        return sheet(inner, lineHeight, ids, scroll, MESSAGE_TEXT_LINES);
+        return sheet(inner, lineHeight, ids, scroll, MESSAGE_TEXT_LINES * (lineHeight + 1));
     }
 
-    private static SimSheet sheet(Rect inner, int lineHeight, List<String> ids, int scroll, int textLines) {
+    private static SimSheet sheet(Rect inner, int lineHeight, List<String> ids, int scroll, int text) {
         int rh = simRow(lineHeight);
         int step = rh + ROW_GAP;
-        int text = textLines * (lineHeight + 1);
         Rect remove = new Rect(inner.x(), inner.y() + text, inner.width(), rh);
         Rect back = new Rect(inner.x(), inner.y() + inner.height() - rh, inner.width(), rh);
         int listTop = remove.y() + rh + ROW_GAP;
@@ -476,6 +484,31 @@ public final class PhoneFallbackLayout {
         String rest = String.join(" ", lines.subList(Math.min(maxLines - 1, lines.size()), lines.size()));
         out.add(ellipsize(rest, lineRoom, width));
         return new Wrapped(Collections.unmodifiableList(out), MIN_TEXT_SCALE, true);
+    }
+
+    /**
+     * Un texte qui doit se lire en entier (un montant de l'abonnement, lot T6, tâche 6) : sur
+     * {@value #MAX_TEXT_LINES} lignes si elles suffisent, sinon sur autant qu'il en faut. Coupé seulement si un mot est
+     * plus long qu'une ligne au plancher.
+     */
+    public static Wrapped whole(String text, int room, ToIntFunction<String> width) {
+        Wrapped w = wrap(text, room, width, MAX_TEXT_LINES);
+        for (int lines = MAX_TEXT_LINES + 1; w.cut() && lines <= WHOLE_LINES; lines++) {
+            w = wrap(text, room, width, lines);
+        }
+        return w;
+    }
+
+    /** Le plus de lignes qu'un texte entier ({@link #whole}) peut prendre. */
+    private static final int WHOLE_LINES = 8;
+
+    /** La hauteur de ces textes passés à la ligne, empilés, chacun à son échelle. */
+    public static int height(List<Wrapped> texts, int lineHeight) {
+        int h = 0;
+        for (Wrapped w : texts) {
+            h += w.lines().size() * Math.round((lineHeight + 1) * w.scale());
+        }
+        return h;
     }
 
     /** Les lignes d'un passage à la ligne glouton entre les mots ; un mot trop long reste seul sur sa ligne. */

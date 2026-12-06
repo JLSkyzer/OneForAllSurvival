@@ -368,6 +368,7 @@ public final class TelephoneShots {
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store" -> composerDuoDuLot(mc);
                         case "store-repli" -> composerStoreRepli(mc);
+                        case "abonnement-repli" -> composerAbonnementRepli(mc);
             case "echo-repli" -> composerEchoRepli(mc);
             case "ombre-repli" -> composerOmbreRepli(mc);
                         case "cagoule", "film-cagoule" -> composerCagoule(mc, "film-cagoule".equals(MODE));
@@ -1916,6 +1917,189 @@ public final class TelephoneShots {
             });
             PhoneSims.line(srv, c.getMainHandItem()).ifPresent(l -> numeroCorr = l.number());
         }), () -> !numeroJoueur.isEmpty() && !numeroCorr.isEmpty(), 5, null);
+    }
+
+    // --- Le repli sans MCEF : l'abonnement et les impayés (lot T6, tâche 6) ----------------------------------------------
+
+    @Nullable private static volatile java.util.UUID abCarteLagon;
+    private static volatile String abNote = "";
+
+    /** La pile de cette carte, mise à l'inventaire si elle n'y est pas, puis glissée dans le téléphone tenu. */
+    private static boolean abGlisser(MinecraftServer srv, ServerPlayer sp, java.util.UUID simId) {
+        PhoneOperators registre = PhoneOperators.get(srv);
+        var carte = registre.card(simId).orElseThrow();
+        for (int tour = 0; tour < 2; tour++) {
+            for (int s = 0; s < sp.getInventory().getContainerSize(); s++) {
+                if (dev.oneforallsurvival.phone.net.SimCardItem.simId(sp.getInventory().getItem(s))
+                        .filter(simId::equals).isPresent()) {
+                    PhoneSims.Insert r = PhoneSims.insert(sp, sp.getMainHandItem(), s);
+                    journal("carte glissée (" + carte.number() + ") : " + r);
+                    return r == PhoneSims.Insert.DONE;
+                }
+            }
+            sp.getInventory().add(dev.oneforallsurvival.phone.net.SimCardItem.create(carte,
+                    registre.byId(carte.operatorId()).orElseThrow().name()));
+        }
+        return false;
+    }
+
+    /** Une clôture du jour donnée, jouée à la demande : les factures d'abonnement de ce jour-là. */
+    private static void abFacturer(String nom, int ilYa) {
+        pas(nom, () -> serveur(Minecraft.getInstance(), (srv, sp) -> {
+            int n = dev.oneforallsurvival.phone.net.PhoneBilling.SERVER.issueDay(srv,
+                    java.time.LocalDate.now().minusDays(ilYa), EconomyClock.now()).size();
+            abNote = nom + " : " + n + " facture(s) d'abonnement";
+        }), () -> abNote.startsWith(nom + " ") && attendu(0.5), 8, null);
+        pas(nom + "-releve", () -> journal(abNote), () -> true, 1, null);
+    }
+
+    /** La feuille « Carte SIM » montre un abonnement qui répond à {@code voulu}, sans message qui le cache. */
+    private static BooleanSupplier abVu(Minecraft mc, java.util.function.Predicate<PhoneNetView> voulu) {
+        return () -> la(mc, "sim-remove") && voulu.test(vueReseau()) && attendu(1.2);
+    }
+
+    /** L'abonnement dit par la vue, dans le journal, puis la feuille aux deux autres tailles. */
+    private static void abImages(Minecraft mc, String image) {
+        pas(image + "-releve", () -> journal(image + " : " + vueReseau().plan()), () -> true, 1, null);
+        deuxTailles(mc, image);
+    }
+
+    private static void abRouvrirFeuille(Minecraft mc, String nom, BooleanSupplier fini, @Nullable String image) {
+        clic(mc, nom + "-retour", "back", () -> la(mc, "sim"), 10, null);
+        clic(mc, nom, "sim", fini, 20, image);
+    }
+
+    /** La liste du panneau Minecraft, à la molette, jusqu'en bas ({@code -1}) ou en haut ({@code 1}). */
+    private static void abMolette(Minecraft mc, String nom, int sens, @Nullable String image) {
+        pas(nom, () -> {
+            OperatorPanelScreen p = panneau(mc);
+            for (int i = 0; i < 40; i++) {
+                p.mouseScrolled(p.width / 2.0, p.height / 2.0, sens);
+            }
+        }, () -> panneau(mc) != null && attendu(0.8), 5, image);
+    }
+
+    /**
+     * Mode {@code abonnement-repli} (monde solo, sans MCEF) : la feuille « Carte SIM » du repli sous chaque régime
+     * (gratuite du fondateur, facturée avec tarif de demain, impayée, suspendue, prépayée, sans carte), puis le panneau
+     * Minecraft de l'opérateur ouvert par-dessus le repli (régimes, impayés, total, taxe).
+     */
+    private static void composerAbonnementRepli(Minecraft mc) {
+        if (SERVEUR != null || web) {
+            echec(MODE, "le mode " + MODE + " se joue en monde solo, au repli (sans MCEF)");
+            return;
+        }
+        preparerAppels(mc, "ab");
+        ouvrirEtDeverrouiller(mc, "ab", "settings", "ab00-accueil");
+        largeursReelles(mc);
+        clic(mc, "ab-reglages", "settings", () -> la(mc, "sim"), 10, null);
+        clic(mc, "ab-feuille", "sim", abVu(mc, v -> v.plan() != null
+                && v.plan().regime() == dev.oneforallsurvival.phone.net.PhoneBillingRules.Regime.FOUNDER), 15,
+                "ab01-fondateur");
+        abImages(mc, "ab01b-fondateur");
+
+        pas("ab-carte-lagon", () -> serveur(mc, (srv, sp) -> {
+            PhoneOperators registre = PhoneOperators.get(srv);
+            if (!registre.setNextTariff(idLagon, 7L)) {
+                return;
+            }
+            registre.applyNextTariffs();
+            registre.setNextTariff(idLagon, 25L);
+            var carte = registre.issue(idLagon, sp.getUUID(), sp.getGameProfile().getName(),
+                    net.minecraft.util.RandomSource.create(), EconomyClock.now());
+            if (abGlisser(srv, sp, carte.simId())) {
+                abCarteLagon = carte.simId();
+            }
+        }), () -> abCarteLagon != null, 8, null);
+        pas("ab-facturee", () -> {}, abVu(mc, v -> v.plan() != null && v.plan().tariff() == 7L
+                && Long.valueOf(25L).equals(v.plan().nextTariff()) && v.plan().unpaid() == 0L), 30, "ab02-facturee");
+        abImages(mc, "ab02b-facturee");
+
+        abFacturer("ab-cloture-1", 3);
+        abFacturer("ab-cloture-2", 2);
+        pas("ab-impayee", () -> {}, abVu(mc, v -> v.plan() != null && v.plan().unpaid() == 14L), 30, "ab03-impayee");
+        abImages(mc, "ab03b-impayee");
+
+        pas("ab-suspendre", () -> serveur(mc, (srv, sp) -> PhoneOperators.get(srv)
+                .setState(abCarteLagon, dev.oneforallsurvival.phone.net.SimCard.State.SUSPENDED)),
+                abVu(mc, v -> v.plan() != null && v.plan().suspended() && v.plan().unpaid() == 14L), 30,
+                "ab04-suspendue");
+        abImages(mc, "ab04b-suspendue");
+
+        pas("ab-prepayee", () -> serveur(mc, (srv, sp) -> {
+            var carte = PhoneOperators.get(srv).issue(idLagon, null, "", net.minecraft.util.RandomSource.create(),
+                    EconomyClock.now());
+            abGlisser(srv, sp, carte.simId());
+        }), abVu(mc, v -> v.plan() != null
+                && v.plan().regime() == dev.oneforallsurvival.phone.net.PhoneBillingRules.Regime.PREPAID), 30,
+                "ab05-prepayee");
+        abImages(mc, "ab05b-prepayee");
+
+        // « Retirer » par un vrai clic : le message tient la place de l'abonnement, puis « Abonnement : — ».
+        clic(mc, "ab-retirer", "sim-remove", abVu(mc, v -> v.plan() == null), 15, "ab06-retiree-message");
+        abImages(mc, "ab06b-retiree-message");
+        abRouvrirFeuille(mc, "ab-sans-carte", abVu(mc, v -> v.plan() == null), "ab07-sans-carte");
+        abImages(mc, "ab07b-sans-carte");
+
+        // Le panneau : la carte de Mairie du joueur remise, des cartes de chaque régime, un impayé, la taxe à 20 %.
+        pas("ab-cartes-mairie", () -> serveur(mc, (srv, sp) -> {
+            PhoneOperators registre = PhoneOperators.get(srv);
+            registre.setNextTariff(idMairie, 9L);
+            registre.applyNextTariffs();
+            registre.setNextTaxPercent(20);
+            registre.applyNextTax();
+            var hasard = net.minecraft.util.RandomSource.create();
+            registre.issue(idMairie, java.util.UUID.randomUUID(), "Jonas Mercier", hasard, EconomyClock.now());
+            registre.issue(idMairie, null, "", hasard, EconomyClock.now());
+            var partie = registre.issue(idMairie, java.util.UUID.randomUUID(), "Inès Lebrun", hasard,
+                    EconomyClock.now());
+            dev.oneforallsurvival.phone.net.PhoneBilling.SERVER.issueDay(srv,
+                    java.time.LocalDate.now().minusDays(1), EconomyClock.now());
+            registre.setState(partie.simId(), dev.oneforallsurvival.phone.net.SimCard.State.DEACTIVATED);
+            if (abGlisser(srv, sp, simJoueur)) {
+                abNote = "mairie prête";
+            }
+        }), () -> abNote.equals("mairie prête") && attendu(0.5), 8, null);
+        clic(mc, "ab-retour-reglages", "back", () -> la(mc, "sim"), 10, null);
+        clic(mc, "ab-retour-accueil", "back", () -> la(mc, "app-antenna") && vueReseau().founderAppAvailable(), 20,
+                null);
+        clic(mc, "ab-appli", "app-antenna", () -> appliPrete(mc), 15, null);
+        ongletAppli(mc, "ab-onglet-cartes", "cards", OperatorPanelLayout.Tab.CARDS, "ab08-panneau-cartes");
+        pas("ab-panneau-releve", () -> {
+            var v = panneau(mc).view();
+            journal("panneau : impayés " + v.unpaidTotal() + ", taxe " + v.taxPercent() + " %, cartes " + v.cards());
+            if (v.unpaidTotal() <= 0L || v.taxPercent() != 20 || v.cards().size() < 4) {
+                echec("ab-panneau-releve", "vue inattendue : impayés " + v.unpaidTotal() + ", taxe " + v.taxPercent()
+                        + ", cartes " + v.cards().size());
+            }
+        }, () -> true, 1, null);
+        abMolette(mc, "ab-cartes-bas", -1, "ab09-panneau-cartes-bas");
+        abMolette(mc, "ab-cartes-haut", 1, null);
+        deuxTailles(mc, "ab08b-panneau-cartes");
+        pas("ab-cartes-petit", () -> {
+            taille(mc, 640, 480);
+            echelle(mc, 2);
+        }, () -> attendu(1.5) && mc.getWindow().getGuiScaledWidth() == 320, 8, null);
+        pas("ab-cartes-defile", () -> {}, () -> attendu(0.3), 3, null);
+        for (int cran = 1; cran <= 4; cran++) {
+            pas("ab-cartes-cran-" + cran, () -> {
+                OperatorPanelScreen p = panneau(mc);
+                p.mouseScrolled(p.width / 2.0, p.height / 2.0, -1);
+                p.mouseScrolled(p.width / 2.0, p.height / 2.0, -1);
+            }, () -> attendu(0.8), 5, "ab10-panneau-320x240-cran" + cran);
+        }
+        abMolette(mc, "ab-cartes-fond", -1, "ab10-panneau-320x240-bas");
+        ongletAppli(mc, "ab-onglet-tarif", "tariff", OperatorPanelLayout.Tab.TARIFF, "ab11-panneau-tarif-320x240");
+        pas("ab-tarif-grand", () -> {
+            taille(mc, 1280, 720);
+            echelle(mc, 2);
+        }, () -> attendu(1.5) && mc.getWindow().getGuiScaledWidth() == 640, 8, "ab11-panneau-tarif");
+        pas("ab-echap-panneau", () -> mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE,
+                GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_ESCAPE), 0),
+                () -> mc.screen instanceof PhoneFallbackScreen && attendu(0.8), 10, "ab12-retour-au-telephone");
+        echap(mc, "ab-echap-fin");
+        sortirCorrespondant(mc, "ab-correspondant-sort");
+        bilanDuPont();
     }
 
     // --- Le repli sans MCEF : App Store et ses applis (lot T5, tâche 13) -------------------------------------------------
@@ -4685,13 +4869,16 @@ public final class TelephoneShots {
             for (String nom : List.of("settings", "antenna_app", "sim_remove", "sim_request", "no_choices",
                     "no_requestable", "back", "change_code", "lock", "erase", "erase_confirm", "sim_inserted",
                     "sim_removed", "sim_unknown", "inventory_full", "sim_requested", "already_requested", "no_network",
-                    "requests_full", "not_owner", "plan", "no_sim", "sim_unrecognized", "sim_suspended", "sim_inactive",
-                    "no_service")) {
+                    "requests_full", "not_owner", "plan.prepaid", "plan.founder", "plan.suspended", "no_sim",
+                    "sim_unrecognized", "sim_suspended", "sim_inactive", "no_service")) {
                 textes.add(Component.translatable(k + nom));
             }
             textes.add(Component.translatable("message.oneforallsurvival.relay.caller_airplane"));
             textes.add(Component.translatable("tooltip.oneforallsurvival.phone.no_sim"));
             textes.add(Component.translatable(k + "sim", "06 12 34 56 78"));
+            textes.add(Component.translatable(k + "plan.line", Component.translatable(k + "plan.founder")));
+            textes.add(Component.translatable(k + "plan.next", dev.oneforallsurvival.economy.CoinMath.format(7777L)));
+            textes.add(Component.translatable(k + "plan.unpaid", dev.oneforallsurvival.economy.CoinMath.format(7777L)));
             for (String oui : List.of("on", "off")) {
                 textes.add(Component.translatable(k + "airplane", Component.translatable(k + oui)));
             }

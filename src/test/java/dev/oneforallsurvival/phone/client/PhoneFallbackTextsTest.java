@@ -69,11 +69,11 @@ class PhoneFallbackTextsTest {
         return l;
     }
 
-    /** Les messages de la feuille « Carte SIM » et de l'accueil (issues des gestes), et l'abonnement. */
+    /** Les messages de la feuille « Carte SIM » et de l'accueil (issues des gestes). */
     static List<String> messages(JsonObject fr) {
         List<String> l = new ArrayList<>();
         for (String nom : List.of("sim_inserted", "sim_removed", "sim_unknown", "inventory_full", "sim_requested",
-                "already_requested", "no_network", "requests_full", "not_owner", "plan", "face_unlocked",
+                "already_requested", "no_network", "requests_full", "not_owner", "face_unlocked",
                 "face_not_recognized", "face_id_on", "face_id_off", "face_id_needs_code")) {
             l.add(t(fr, k(nom)));
         }

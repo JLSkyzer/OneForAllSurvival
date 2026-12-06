@@ -228,3 +228,22 @@ des cartes « Impayés : … » (toutes pages), dans l'onglet du tarif « Taxe t
 Pas joués : GameTests (aucun code Java de production changé), client avec MCEF, serveur dédié, deux clients (tâche 7),
 E2E. Le faux serveur ne prouve pas la vue réelle : celle-ci est gardée par les essais de la tâche 4 et le sera à l'écran
 par le banc de la tâche 7.
+
+## Tâche 6 : repli sans MCEF (06/12/2026)
+
+Feuille « Carte SIM » du repli (ouverte depuis les Réglages, qui n'ont pas la place d'ajouter des lignes à 320 x 240) :
+les mêmes lignes que la page, montants écrits par le jeu, avertissements en rouge, chaque ligne en entier (à la ligne
+sans jamais couper un montant ; « Retirer » descend sous elles). Un message de geste garde la priorité sur l'abonnement.
+Panneau de l'opérateur : total « Impayés : … » en tête des cartes, sous chaque carte « Prépayée » ou « Gratuite » (pas
+sous une carte désactivée) et « Impayé … » en rouge, « Taxe téléphone : 20 % » dans l'onglet du tarif. Le régime se lit
+dans `regime`. Clé `phone.plan` retirée.
+
+| Preuve | Résultat |
+|---|---|
+| Tests avant le code (`PhoneFallbackLabelsTest`, `OperatorPanelLayoutTest`) | 3 rouges sur les 54 essais des trois classes visées |
+| JUnit, suite complète (`gradlew test --rerun --offline`) | 2 177, aucun échec |
+| `compileJava compileTestJava compileDevcontentJava` | réussi |
+| Essai réel d'un seul client sans MCEF, `abonnement-repli`, fr_fr, avec pack (`06-081040`, `run/frames-t6-abonnement-repli`) | « TOUT PASSE », 94 pas, 35 images, 0 texte fixe plus large que `FontEstimate` (40 textes) |
+| Images regardées | 320 x 240 : suspendue (4 lignes), sans carte, panneau des cartes (haut, défilé), tarif ; 1280 x 720 : suspendue, prépayée |
+
+Pas joués : GameTests, client avec MCEF, serveur dédié, deux clients (tâche 7).

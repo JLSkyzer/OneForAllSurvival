@@ -114,6 +114,10 @@ final class TelephoneBilan {
                     "appel-vert-releve", "appel-fermer-appli", "appel-ile", "appel-raccrocher", "appel-fin-serveur",
                     "appel-entrant", "appel-entrant-verrouille", "appel-refuser", "appel-repondre", "appel-raccrocher-2",
                     "appel-inconnu", "appel-correspondant-sort", "bilan-du-pont");
+            case "abonnement-repli" -> List.of("ab-correspondant", "ab-lignes", "ab-deverrouillage", "reseau-largeurs",
+                    "ab-feuille", "ab-facturee", "ab-cloture-1", "ab-cloture-2", "ab-impayee", "ab-suspendre",
+                    "ab-prepayee", "ab-retirer", "ab-sans-carte", "ab-cartes-mairie", "ab-appli", "ab-onglet-cartes",
+                    "ab-panneau-releve", "ab-onglet-tarif", "ab-correspondant-sort", "bilan-du-pont");
             case "store-repli" -> List.of("sr-correspondant", "sr-lignes", "sr-donnees", "sr-deverrouillage", "sr-magasin",
                     "sr-acheter-notes", "sr-acheter-annonces", "sr-acheter-carte", "sr-pieces", "sr-note-ecrite",
                     "sr-note-enregistrer", "sr-note-relue", "sr-note-supprimee", "sr-annonce-publier",

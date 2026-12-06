@@ -118,7 +118,12 @@ public final class OperatorPanelLayout {
      * rouge).
      */
     public record Row(String id, Rect box, List<Text> texts, List<Button> buttons, @Nullable Rect field,
-            boolean alert) {}
+            boolean alert, @Nullable Text due) {
+
+        public Row(String id, Rect box, List<Text> texts, List<Button> buttons, @Nullable Rect field, boolean alert) {
+            this(id, box, texts, buttons, field, alert, null);
+        }
+    }
 
     /** Un onglet : la place de sa liste, ses lignes, et jusqu'où elle défile. */
     public record Pane(Tab tab, Rect list, List<Row> rows, int scrollMax) {}
@@ -298,9 +303,14 @@ public final class OperatorPanelLayout {
 
     /** Une ligne d'un seul texte, sur toute la largeur. */
     private static void single(Rows rows, String id, String text, ToIntFunction<String> textWidth) {
+        single(rows, id, text, textWidth, false);
+    }
+
+    /** La même ligne, en rouge quand {@code alert}. */
+    private static void single(Rows rows, String id, String text, ToIntFunction<String> textWidth, boolean alert) {
         Rect box = rows.next(LINE + 1);
         rows.out.add(new Row(id, box, List.of(line(box.x() + 2, box.y() + 1, box.w() - 4, text, textWidth)), List.of(),
-                null, false));
+                null, alert));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -401,14 +411,27 @@ public final class OperatorPanelLayout {
                     centered(b, label, textWidth))), null, false));
         }
         single(rows, "cards-header", texts.t(KEY + "cards_header", view.cardTotal()), textWidth);
+        if (view.unpaidTotal() > 0L) {
+            single(rows, "cards-unpaid", texts.t(KEY + "unpaid_total", texts.coins(view.unpaidTotal())), textWidth,
+                    true);
+        }
         if (view.cards().isEmpty()) {
             single(rows, "cards-none", texts.t(KEY + "no_cards"), textWidth);
         }
         for (int i = 0; i < view.cards().size(); i++) {
             OperatorView.CardLine c = view.cards().get(i);
             boolean live = may && c.state() != SimCard.State.DEACTIVATED;
+            // Le régime se lit dans regime, jamais dans un titulaire vide ; rien sous une carte désactivée (lot T6).
+            String regime = c.state() == SimCard.State.DEACTIVATED ? null : switch (c.regime()) {
+                case PREPAID -> texts.t(KEY + "prepaid");
+                case FOUNDER -> texts.t(KEY + "free");
+                case BILLED -> null;
+            };
             // Une carte qu'on peut encore toucher a deux rangées de boutons : « Désactiver » sous « Remplacer » (tâche 15).
-            Rect box = rows.next(live ? 2 * BUTTON_H + GAP + 2 : 2 * LINE + 2);
+            int top2 = live ? 2 * BUTTON_H + GAP + 2 : (regime == null ? 2 : 3) * LINE + 2;
+            // L'impayé, en rouge, sur toute la largeur sous le reste : un gros montant ne tient pas à côté des boutons.
+            boolean owes = c.unpaid() > 0L;
+            Rect box = rows.next(top2 + (owes ? LINE : 0));
             List<Button> buttons = new ArrayList<>();
             int textRight = box.x() + box.w() - 2;
             if (live) {
@@ -425,11 +448,20 @@ public final class OperatorPanelLayout {
             int room = textRight - box.x() - 2;
             String state = texts.t(KEY + "card." + c.state().name().toLowerCase(Locale.ROOT));
             String holder = c.holderName().isEmpty() ? texts.t(KEY + "anonymous") : c.holderName();
-            rows.out.add(new Row("card-" + i, box, List.of(
-                    line(box.x() + 2, box.y() + 1, room, texts.t(KEY + "card_line", SimNumbers.format(c.number()),
-                            state), textWidth),
-                    line(box.x() + 2, box.y() + 1 + LINE, room, holder, textWidth)), List.copyOf(buttons), null,
-                    false));
+            List<Text> lines = new ArrayList<>();
+            lines.add(line(box.x() + 2, box.y() + 1, room, texts.t(KEY + "card_line", SimNumbers.format(c.number()),
+                    state), textWidth));
+            lines.add(line(box.x() + 2, box.y() + 1 + LINE, room, holder, textWidth));
+            if (regime != null) {
+                lines.add(line(box.x() + 2, box.y() + 1 + 2 * LINE, room, regime, textWidth));
+            }
+            Text due = null;
+            if (owes) {
+                due = line(box.x() + 2, box.y() + top2 - 1, box.w() - 4,
+                        texts.t(KEY + "card_unpaid", texts.coins(c.unpaid())), textWidth);
+                lines.add(due);
+            }
+            rows.out.add(new Row("card-" + i, box, List.copyOf(lines), List.copyOf(buttons), null, false, due));
         }
         if (view.cardPages() > 1) {
             Rect box = rows.next(BUTTON_H + 2);
@@ -473,6 +505,7 @@ public final class OperatorPanelLayout {
             single(rows, "tariff-next", texts.t(KEY + "tariff_next", texts.coins(view.nextTariff())), textWidth);
         }
         single(rows, "cap", texts.t(KEY + "cap", texts.coins(view.cap())), textWidth);
+        single(rows, "tax", texts.t(KEY + "tax", view.taxPercent()), textWidth);
         if (view.rights().tariff()) {
             Rect box = rows.next(LINE + BUTTON_H + 3);
             Text label = line(box.x() + 2, box.y() + 1, box.w() - 4, texts.t(KEY + "tariff_field"), textWidth);
