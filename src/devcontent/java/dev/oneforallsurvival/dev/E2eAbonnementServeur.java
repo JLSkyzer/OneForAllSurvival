@@ -10,8 +10,10 @@ import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.MoneySink;
 import dev.oneforallsurvival.economy.MoneySource;
 import dev.oneforallsurvival.economy.PlayerCoins;
+import dev.oneforallsurvival.economy.SafeAccounts;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
 import dev.oneforallsurvival.phone.net.PhoneOperator;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.phone.net.SimCard;
@@ -58,7 +60,74 @@ final class E2eAbonnementServeur {
                 .then(Commands.literal("donner").then(Commands.argument("cuivres", IntegerArgumentType.integer(1, CUIVRES_MAX))
                         .executes(E2eAbonnementServeur::donner)))
                 .then(Commands.literal("vider").executes(E2eAbonnementServeur::vider))
-                .then(Commands.literal("sim").executes(E2eAbonnementServeur::sim))));
+                .then(Commands.literal("sim").executes(E2eAbonnementServeur::sim))
+                .then(Commands.literal("suspendre").executes(ctx -> etat(ctx, SimCard.State.ACTIVE, SimCard.State.SUSPENDED)))
+                .then(Commands.literal("reactiver").executes(ctx -> etat(ctx, SimCard.State.SUSPENDED, SimCard.State.ACTIVE)))))
+                .then(Commands.literal("abonnements").then(Commands.argument("noms", StringArgumentType.string())
+                        .executes(E2eAbonnementServeur::tout)));
+    }
+
+    /** Les factures d'abonnement de tous les opérateurs (celles de leur fondateur, sans doublon). */
+    static List<InvoiceRegistry.Invoice> factures(MinecraftServer serveur) {
+        InvoiceRegistry registre = InvoiceRegistry.get(serveur);
+        Set<UUID> fondateurs = new HashSet<>();
+        List<InvoiceRegistry.Invoice> out = new java.util.ArrayList<>();
+        for (PhoneOperator op : PhoneOperators.get(serveur).all()) {
+            if (fondateurs.add(op.founder())) {
+                registre.issuedBy(op.founder()).stream().filter(f -> PhoneBilling.ref(f).isPresent()).forEach(out::add);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Tous les abonnements de Mairie ({@link RelevesBanc#abonnements}), les débiteurs étiquetés par les noms donnés
+     * (séparés par des virgules ; leur UUID découle du nom, comme celui des joueurs simulés).
+     */
+    private static int tout(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<PhoneOperator> op = PhoneOperators.get(serveur).byName(OPERATEUR);
+        if (op.isEmpty()) {
+            // Sans Mairie (étape du téléphone absente), le journal dit tout de même ce que les abonnements ont encaissé.
+            return E2eTelephoneServeur.dire(ctx, "DUO_ABONNEMENTS operateur=false payeTotal="
+                    + EconomyLedger.get(serveur).phonePaidTotal());
+        }
+        java.util.Map<UUID, String> etiquettes = new java.util.HashMap<>();
+        for (String nom : StringArgumentType.getString(ctx, "noms").split(",")) {
+            if (!nom.isBlank()) {
+                etiquettes.put(E2eTresorServeur.uuidDe(nom.trim()), nom.trim());
+            }
+        }
+        InvoiceRegistry factures = InvoiceRegistry.get(serveur);
+        Set<UUID> sansNom = new HashSet<>();
+        for (SimCard c : PhoneOperators.get(serveur).cardsOf(op.get().id())) {
+            if (c.holder() == null) {
+                sansNom.add(c.simId());
+            }
+        }
+        var jour = factures.lastDebitDay();
+        return E2eTelephoneServeur.dire(ctx, RelevesBanc.abonnements(factures(serveur), etiquettes, op.get().founder(),
+                sansNom, factures::refusals, jour == null ? -1L : jour.toEpochDay(), op.get().tariff(),
+                CoinMath.valueOf(op.get().till()), TreasuryAccount.get(serveur).total(),
+                SafeAccounts.get(serveur).totalMass(), EconomyLedger.get(serveur).phonePaidTotal()));
+    }
+
+    /** Les cartes nominatives de Mairie de ce joueur (son nom, en ligne ou non) passent de {@code de} à {@code vers}. */
+    private static int etat(CommandContext<CommandSourceStack> ctx, SimCard.State de, SimCard.State vers) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        Optional<PhoneOperator> op = PhoneOperators.get(serveur).byName(OPERATEUR);
+        if (op.isEmpty()) {
+            return E2eTelephoneServeur.dire(ctx, "ABSENT operateur=false");
+        }
+        UUID abonne = E2eTresorServeur.uuidDe(E2eTelephoneServeur.nom(ctx));
+        PhoneOperators registre = PhoneOperators.get(serveur);
+        int changees = 0;
+        for (SimCard c : registre.cardsOf(op.get().id())) {
+            if (abonne.equals(c.holder()) && c.state() == de && registre.setState(c.simId(), vers)) {
+                changees++;
+            }
+        }
+        return E2eTelephoneServeur.dire(ctx, "DUO_ABONNEMENT_ETAT changees=" + changees + " vers=" + vers);
     }
 
     private static Optional<ServerPlayer> joueur(CommandContext<CommandSourceStack> ctx) {

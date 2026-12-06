@@ -17,6 +17,7 @@ import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Status;
 import dev.oneforallsurvival.phone.net.PhoneBilling;
 import dev.oneforallsurvival.phone.net.SimCard;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
@@ -159,5 +160,28 @@ class RelevesBancTest {
         String r = RelevesBanc.abonnement(toutes, BEN, ANA, Set.of(SANS_NOM), -1L, 0L, 0, 20, 0L, 0L, 0L, 0, List.of());
         assertEquals("DUO_ABONNEMENT jour=-1 tarif=0 taxe=0 taxeDemain=20 factures=2 deB=[20001:7:DUE:0] payees=0 "
                 + "dues=1 dueTotal=7 taxes=[] fondateur=1 sansNom=1 caisse=0 tresor=0 pieces=0 portees=0 cartes=[]", r);
+    }
+
+    // --- Tous les abonnements du serveur d'essai (lot T6, bout en bout) ----------------------------------------------------
+
+    @Test
+    void tousLesAbonnementsSeLisentParEtiquetteEtParJour() {
+        UUID locataire = new UUID(11, 1);
+        UUID usager = new UUID(11, 2);
+        List<Invoice> toutes = List.of(
+                abonnement(2, usager, CARTE_B, 20_002, 0, Status.DUE, 7),
+                abonnement(1, locataire, CARTE_B, 20_001, 0, Status.PAID, 7),
+                abonnement(3, locataire, CARTE_B, 20_002, 0, Status.PAID, 7),
+                abonnement(4, usager, CARTE_B, 20_001, 0, Status.DUE, 7),
+                // Une facture d'un autre genre : jamais comptée.
+                new Invoice(new UUID(300, 2), ANA, "Ana", BEN, "NomSecret", 99, "courant", 2L, Status.DUE, 0L,
+                        "electricity:abcd"));
+        String r = RelevesBanc.abonnements(toutes, Map.of(locataire, "Locataire", usager, "Usager"), ANA,
+                Set.of(SANS_NOM), id -> id.equals(new UUID(200, 2)) ? 3 : id.equals(new UUID(200, 4)) ? 1 : 0, 20_002L, 7L,
+                14L, 0L, 486L, 14L);
+        assertEquals("DUO_ABONNEMENTS jour=20002 tarif=7 factures=4 payees=2 dues=2 dueTotal=14 refusees=2 fondateur=0 "
+                + "sansNom=0 caisse=14 tresor=0 coffres=486 payeTotal=14 parAbonne=[Locataire:20001:7:PAID:0:0;"
+                + "Locataire:20002:7:PAID:0:0;Usager:20001:7:DUE:1:0;Usager:20002:7:DUE:3:0]", r);
+        sansSecret(r);
     }
 }

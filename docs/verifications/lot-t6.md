@@ -268,3 +268,27 @@ tresor=1 pieces=6` (attendu calculé sur le relevé d'avant) ; M6 `factures=4 du
 minuit `fondateur=0 sansNom=0`. Avis : b reçoit `debit.paid.held` puis `debit.refused`, a `operator.founder_unpaid`.
 Images regardées : cartes de a (« Prépayée », « Gratuite »), « Impayé : 7 cuivres » chez b et sur la carte chez a, « Carte
 suspendue », « Prépayée » chez b.
+
+## Tâche 8 : bout en bout sur serveur dédié avec le pack (06/12/2026)
+
+Contrôles de F1 recalculés d'après les chiffres du serveur, factures du téléphone comprises (Trésor, Électricité) ;
+relevé `abonnements` (`RelevesBanc`) ; étape `abonnement()` du téléphone avec relance (`E2eTelephone`,
+`E2eAbonnementServeur`).
+
+| Passage | Résultat |
+|---|---|
+| JUnit, suite complète, `--rerun` | 2 182 essais, 0 échec |
+| Étape du téléphone seule, monde neuf puis relance (`t8-seule-06-091003`, `t8-seule-06-092429`) | premier passage 154 réussis, relance 58 réussis, aucun échec (le dernier journal) |
+| Complet, premier passage (`t8-complet-06-093212`) | 571 réussis, 1 échec : « Les ragoûts de l'étape sont retirés : 2 au lieu de 1 » (`E2eProtection`, nourriture) |
+| Complet, second passage (`t8-complet-06-095741`) | 266 réussis, 1 échec : « Dev tue le zombie A à l'épée (vrais coups) » (`E2eProtection`, 42 coups, le zombie garde 20 PV) |
+
+**Non prouvé** : aucun passage complet n'est allé jusqu'à sa relance ; les quatre cas de relance du complet (Trésor,
+Électricité, Monnaie, Commerce après arrêt) ne sont donc pas vérifiés sur chiffres réels. Les contrôles de Trésor et
+d'Électricité ont en revanche réussi au premier passage du complet. Les deux échecs relèvent de la protection : l'échec
+des ragoûts est celui du passage complet du lot 5 (`lot-5.md`, point 8 : plusieurs ragoûts de même date fondus en
+piles), pas relu ici ; l'échec du zombie vient de vrais coups d'un client, déjà vu au lot T2. Ni l'un ni l'autre n'a
+été relié au téléphone, sans que ce soit prouvé.
+
+Deux défauts des étapes neuves, corrigés : un second `forceload remove` sur un chunk non forcé empêchait l'écriture des
+tickets de chunk des antennes (`data/chunks.dat` absent, Mairie et Lagon hors service à la relance) ; le téléphone de
+Dev n'était pas en main à la relance.

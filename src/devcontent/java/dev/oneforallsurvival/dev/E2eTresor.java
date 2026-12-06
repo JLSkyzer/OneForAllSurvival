@@ -90,6 +90,8 @@ final class E2eTresor {
     private static String reponse2 = "";
     private static final List<String> CHAT = new ArrayList<>();
     private static Map<String, String> comptesAvant = Map.of();
+    /** Ce que les abonnements du téléphone avaient encaissé au départ (lot T6) : leurs prélèvements sortent des coffres-forts. */
+    private static long payeTelAvant;
     private static long coffreAvant;
     private static String maireAvant = "aucun";
     private static String roleDevAvant = "citoyen";
@@ -579,6 +581,7 @@ final class E2eTresor {
                 });
         pas("Départ : aucun trésor posé, solde 0, aucune dette ; comptes, coffre-fort de Dev, maire et rôle relevés", () -> {
             comptesAvant = comptes();
+            payeTelAvant = Long.parseLong(lire(rcon("e2etel duo abonnements Dev")).get("payeTotal"));
             reponse = rcon("e2etresor tresor") + " " + rcon("e2etresor paie");
             reponse2 = rcon("e2etresor maire");
             coffreAvant = coffreDe("Dev");
@@ -1133,7 +1136,10 @@ final class E2eTresor {
             attendus.put("salary", compte(comptesAvant, "salary") + payeAuMinuit);
             attendus.put("tresor", 0L);
             attendus.put("attente", compte(comptesAvant, "attente"));
-            attendus.put("coffres", compte(comptesAvant, "coffres") - 200 + 100 + reste + payeADev);
+            // Les deux minuits ont facturé les abonnés du téléphone (lot T6, tarif de l'étape précédente) : ce que le serveur dit
+            // avoir encaissé depuis le départ est sorti de leurs coffres-forts (les autres débiteurs, hors ligne, sont refusés).
+            long payeTel = Long.parseLong(lire(rcon("e2etel duo abonnements Dev")).get("payeTotal")) - payeTelAvant;
+            attendus.put("coffres", compte(comptesAvant, "coffres") - 200 + 100 + reste + payeADev - payeTel);
             for (Map.Entry<String, Long> e : attendus.entrySet()) {
                 if (compte(c, e.getKey()) != e.getValue()) {
                     throw new IllegalStateException(e.getKey() + " attendu " + e.getValue() + " : " + c);

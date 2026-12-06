@@ -1140,7 +1140,8 @@ final class E2eElectricite {
                     l.add("caisse=" + f.get("caisse"));
                     l.add("coffreAbonne=" + ca.get("total"));
                     l.add("coffreFauche=" + cf.get("total"));
-                    for (String cle : List.of("refus", "payees", "paye", "public", "taxe", "lignes", "coffres", "caisses", "dues", "duesTotal")) {
+                    for (String cle : List.of("refus", "payees", "paye", "public", "taxe", "lignes", "coffres", "caisses", "dues", "duesTotal",
+                            "duesElec", "duesElecTotal", "duesTel", "duesTelTotal", "payeesTel", "payeTel", "refusTel")) {
                         l.add("r_" + cle + "=" + r.get(cle));
                     }
                     l.add("arret=" + r.get("reel"));
@@ -1222,17 +1223,26 @@ final class E2eElectricite {
                     long coffreA = num(lire(rcon("e2etresor coffre " + ABONNE)), "total");
                     long coffreF = num(lire(rcon("e2etresor coffre " + FAUCHE)), "total");
                     String stats = rcon("eco stats");
-                    String ligneDues = tr("command.oneforallsurvival.eco.stats.public_due", 2, CoinMath.format(dueF));
+                    // Lot T6 : les abonnements du téléphone partagent le registre des factures, le journal et /eco stats (même créancier,
+                    // même prélèvement). Ce qu'ils ont ajouté depuis l'arrêt se lit à part, au serveur : jamais déduit.
+                    long payeTel = num(r, "payeTel") - Long.parseLong(lu.get("r_payeTel"));
+                    long payeesTel = num(r, "payeesTel") - Long.parseLong(lu.get("r_payeesTel"));
+                    long refusTel = num(r, "refusTel") - Long.parseLong(lu.get("r_refusTel"));
+                    String ligneDues = tr("command.oneforallsurvival.eco.stats.public_due", 2 + num(r, "duesTel"),
+                            CoinMath.format(dueF + num(r, "duesTelTotal")));
                     String ligneRefus = tr("command.oneforallsurvival.eco.stats.refused_debits", num(r, "refus"));
                     Map<String, String> jl = lire(rcon("e2eelec journal " + lu.get("arret")));
                     String genres = jl.get("genres");
                     // Revue finale, I3 : une ligne au premier refus de chaque facture (Fauche : facture du jour de l'essai refusée deux
                     // nuits, celle du lendemain une), soit deux lignes ; le registre compte deux factures refusées.
-                    boolean journalOk = genres.contains(MoneyTransfer.PUBLIC_BILL.kind() + ":2;") && genres.contains("debit.refused:2;");
+                    boolean journalOk = genres.contains(MoneyTransfer.PUBLIC_BILL.kind() + ":" + (2 + payeesTel) + ";")
+                            && genres.contains("debit.refused:" + (2 + refusTel) + ";");
                     if (coffreA != Long.parseLong(lu.get("coffreAbonne")) - payeA || coffreF != 0 || num(f, "caisse") != Long.parseLong(lu.get("caisse")) + payeA
                             || num(r, "payees") != Long.parseLong(lu.get("r_payees")) + 2 || num(r, "paye") != Long.parseLong(lu.get("r_paye")) + payeA
-                            || num(r, "public") != Long.parseLong(lu.get("r_public")) + payeA || num(r, "taxe") != Long.parseLong(lu.get("r_taxe"))
-                            || num(r, "refus") != Long.parseLong(lu.get("r_refus")) + 2 || num(r, "dues") != 2 || num(r, "duesTotal") != dueF
+                            || num(r, "public") != Long.parseLong(lu.get("r_public")) + payeA + payeTel || num(r, "taxe") != Long.parseLong(lu.get("r_taxe"))
+                            || num(r, "refus") != Long.parseLong(lu.get("r_refus")) + 2 + refusTel || num(r, "duesElec") != 2
+                            || num(r, "duesElecTotal") != dueF || num(r, "dues") != 2 + num(r, "duesTel")
+                            || num(r, "duesTotal") != dueF + num(r, "duesTelTotal")
                             || !stats.contains(ligneDues) || !stats.contains(ligneRefus) || !journalOk) {
                         throw new IllegalStateException("registre " + r + " ; avant " + lu + " ; coffres " + coffreA + "/" + coffreF + " ; journal " + jl
                                 + " ; stats " + stats.replace('\n', '|'));
@@ -1400,8 +1410,11 @@ final class E2eElectricite {
             Map<String, String> r = lire(E2eReseau.rcon("e2eelec registre"));
             long coffreA = Long.parseLong(lire(E2eReseau.rcon("e2etresor coffre " + ABONNE)).get("total"));
             long paye = Long.parseLong(lu.get("coffreAbonne")) - coffreA;
-            boolean prouve = paye >= 0 && Long.parseLong(lu.get("r_coffres")) - Long.parseLong(r.get("coffres")) == paye
-                    && Long.parseLong(r.get("public")) - Long.parseLong(lu.get("r_public")) == paye
+            // Les abonnements du téléphone payés au démarrage sortent eux aussi d'un coffre-fort (lot T6) : leur total vient du
+            // serveur, et la preuve ne tient que s'il explique le reste de l'écart des coffres et du public.
+            long payeTel = Long.parseLong(r.get("payeTel")) - Long.parseLong(lu.get("r_payeTel"));
+            boolean prouve = paye >= 0 && payeTel >= 0 && Long.parseLong(lu.get("r_coffres")) - Long.parseLong(r.get("coffres")) == paye + payeTel
+                    && Long.parseLong(r.get("public")) - Long.parseLong(lu.get("r_public")) == paye + payeTel
                     && Long.parseLong(r.get("paye")) - Long.parseLong(lu.get("r_paye")) == paye
                     && Long.parseLong(r.get("caisses")) - Long.parseLong(lu.get("r_caisses")) == paye
                     && Long.parseLong(r.get("refus")) >= Long.parseLong(lu.get("r_refus"));
@@ -1411,7 +1424,8 @@ final class E2eElectricite {
             }
             List<String> prefixes = new ArrayList<>(List.of(prefixe("command.oneforallsurvival.eco.stats.vaults"),
                     prefixe("command.oneforallsurvival.eco.stats.public_due"), prefixe("command.oneforallsurvival.eco.stats.refused_debits"),
-                    prefixe("command.oneforallsurvival.eco.stats.tills"), prefixe("command.oneforallsurvival.eco.stats.electricity")));
+                    prefixe("command.oneforallsurvival.eco.stats.tills"), prefixe("command.oneforallsurvival.eco.stats.electricity"),
+                    prefixe("command.oneforallsurvival.eco.stats.phone")));
             prefixes.add((Language.getInstance().getOrDefault(MoneyTransfer.PUBLIC_BILL.langKey()) + ":").trim());
             String maintenant = E2eReseau.rcon("eco stats").trim().replace('\n', '|');
             Map<String, String> actuelles = new LinkedHashMap<>();

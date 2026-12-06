@@ -732,7 +732,8 @@ final class E2eProtection {
                 }
             }
             return false;
-        }, () -> "ragouts : " + compter(est(objet("farmersdelight:beef_stew"))) + " au lieu de " + ragoutsAvantEtape, null);
+        }, () -> "ragouts : " + compter(est(objet("farmersdelight:beef_stew"))) + " au lieu de " + ragoutsAvantEtape
+                + " ; par date " + ragoutsParDate() + " (avant l'étape : " + ragoutsParDateAvant + ")", null);
     }
 
     /** Les ragoûts de bœuf de l'inventaire par date ({@code Long.MIN_VALUE} : sans date). */

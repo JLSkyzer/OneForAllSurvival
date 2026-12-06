@@ -330,11 +330,11 @@ final class E2eEcosysteme {
     // --------------------------------------------------------------------------------------------- le vrai client
 
     @Nullable
-    private static PhoneWebScreen web() {
+    static PhoneWebScreen web() {
         return E2eTelephone.mc.screen instanceof PhoneWebScreen w ? w : null;
     }
 
-    private static boolean telephoneOuvert() {
+    static boolean telephoneOuvert() {
         return PhoneClient.last().filter(s -> s.lock() == PhoneStatePacket.Lock.UNLOCKED).isPresent()
                 && (web() != null || E2eTelephone.mc.screen instanceof PhoneFallbackScreen);
     }
@@ -402,7 +402,7 @@ final class E2eEcosysteme {
     }
 
     /** Un montant comme la page l'écrit : en pièces (37 cuivres se lisent « 3 argent 7 cuivre »). */
-    private static String enPieces(long cuivres) {
+    static String enPieces(long cuivres) {
         return CoinMath.format(cuivres).getString();
     }
 
@@ -422,7 +422,7 @@ final class E2eEcosysteme {
     }
 
     /** Un vrai clic de souris sur la commande {@code id} de la page, puis {@code attendue} paraît. Sans page : rien. */
-    private static void toucher(String legende, String id, String attendue) {
+    static void toucher(String legende, String id, String attendue) {
         boolean[] clique = new boolean[1];
         E2eTelephone.pasD(20, legende, () -> {
             clique[0] = false;
@@ -454,7 +454,7 @@ final class E2eEcosysteme {
     }
 
     /** La page évalue {@code objet} jusqu'à ce que {@code bon} l'accepte, puis capture. Sans page : rien. */
-    private static void dansLaPage(String legende, String objet, Predicate<JsonObject> bon, String image) {
+    static void dansLaPage(String legende, String objet, Predicate<JsonObject> bon, String image) {
         long[] vu = new long[1];
         BooleanSupplier pret = () -> {
             PhoneWebScreen w = web();

@@ -149,6 +149,49 @@ final class RelevesBanc {
                 + " cartes=" + ordonnee(cartes.stream().map(SimCard.State::name).toList());
     }
 
+    /**
+     * Tous les abonnements du serveur d'essai (bout en bout, lot T6) : les factures d'abonnement de l'opérateur, une
+     * entrée par facture ({@code étiquette:jour:montant:statut:refus:taxe}, triées par étiquette puis par jour), les
+     * pièces de la caisse, du trésor et des coffres-forts, et ce que le téléphone a encaissé. {@code etiquettes} donne le
+     * nom que le banc a choisi pour chaque débiteur ({@code ?} sinon) : aucun nom n'est lu dans les factures. Ni UUID, ni
+     * numéro.
+     *
+     * @param refus le nombre de refus compté sur chaque facture (par son identifiant)
+     * @param jour le dernier jour dont le prélèvement a été présenté ({@code -1} : aucun)
+     * @param payeTotal ce que les abonnements payés ont versé (compteur du journal de l'économie)
+     */
+    static String abonnements(List<Invoice> toutes, java.util.Map<UUID, String> etiquettes, UUID fondateur,
+            Set<UUID> cartesSansNom, java.util.function.ToIntFunction<UUID> refus, long jour, long tarif, long caisse,
+            long tresor, long coffres, long payeTotal) {
+        List<Invoice> telephone = toutes.stream().filter(f -> PhoneBilling.ref(f).isPresent()).toList();
+        List<Invoice> payees = telephone.stream().filter(f -> f.status() == Status.PAID).toList();
+        List<Invoice> dues = telephone.stream().filter(f -> f.status() == Status.DUE).toList();
+        List<String> lignes = telephone.stream()
+                .sorted(Comparator.<Invoice, String>comparing(f -> etiquettes.getOrDefault(f.debtor(), "?"))
+                        .thenComparingLong(f -> PhoneBilling.ref(f).orElseThrow().epochDay())
+                        .thenComparingLong(Invoice::issuedAt))
+                .map(f -> {
+                    PhoneBilling.Ref ref = PhoneBilling.ref(f).orElseThrow();
+                    return etiquettes.getOrDefault(f.debtor(), "?") + ":" + ref.epochDay() + ":" + f.amount() + ":"
+                            + f.status() + ":" + refus.applyAsInt(f.id()) + ":" + ref.taxPercent();
+                }).toList();
+        return "DUO_ABONNEMENTS jour=" + jour
+                + " tarif=" + tarif
+                + " factures=" + telephone.size()
+                + " payees=" + payees.size()
+                + " dues=" + dues.size()
+                + " dueTotal=" + dues.stream().mapToLong(Invoice::amount).sum()
+                + " refusees=" + telephone.stream().filter(f -> refus.applyAsInt(f.id()) >= 1).count()
+                + " fondateur=" + telephone.stream().filter(f -> f.debtor().equals(fondateur)).count()
+                + " sansNom=" + telephone.stream().filter(f -> cartesSansNom.contains(PhoneBilling.ref(f).orElseThrow()
+                        .simId())).count()
+                + " caisse=" + caisse
+                + " tresor=" + tresor
+                + " coffres=" + coffres
+                + " payeTotal=" + payeTotal
+                + " parAbonne=" + ordonnee(lignes);
+    }
+
     /** Les éléments dans l'ordre donné (celui des émissions), entre crochets. */
     private static String ordonnee(Collection<String> elements) {
         return "[" + String.join(";", elements) + "]";

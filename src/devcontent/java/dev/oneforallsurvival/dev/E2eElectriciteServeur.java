@@ -448,7 +448,9 @@ public final class E2eElectriciteServeur {
         StringBuilder sb = new StringBuilder();
         int n = 0;
         for (InvoiceRegistry.Invoice f : r.issuedBy(E2eTresorServeur.uuidDe(StringArgumentType.getString(ctx, "fondateur")))) {
-            if (!f.isPublic()) {
+            // Les factures d'abonnement du téléphone (même créancier : le fondateur) ne sont pas de l'électricité : elles ont leur
+            // propre relevé (E2eAbonnementServeur, lot T6).
+            if (!f.isPublic() || PowerBilling.ref(f).isEmpty()) {
                 continue;
             }
             n++;
@@ -467,13 +469,27 @@ public final class E2eElectriciteServeur {
         InvoiceRegistry factures = InvoiceRegistry.get(serveur);
         PowerCommands.Board board = PowerCommands.board(PowerSuppliers.get(serveur), factures);
         long dues = 0;
+        long duesElec = 0;
+        long duesElecTotal = 0;
+        long duesTel = 0;
+        long duesTelTotal = 0;
         for (InvoiceRegistry.Invoice f : factures.duePublic()) {
             dues += f.amount();
+            if (dev.oneforallsurvival.phone.net.PhoneBilling.ref(f).isPresent()) {
+                duesTel++;
+                duesTelTotal += f.amount();
+            } else {
+                duesElec++;
+                duesElecTotal += f.amount();
+            }
         }
+        long refusTel = E2eAbonnementServeur.factures(serveur).stream().filter(f -> factures.refusals(f.id()) >= 1).count();
         return dire(ctx, "REGISTRE refus=" + l.refusedDebits() + " payees=" + l.electricityBillsPaid() + " paye=" + l.electricityPaidTotal()
                 + " public=" + l.totalTransferred(MoneyTransfer.PUBLIC_BILL) + " taxe=" + l.totalTransferred(MoneyTransfer.POWER_TAX)
                 + " lignes=" + l.entryCount() + " coffres=" + SafeAccounts.get(serveur).totalMass() + " caisses=" + board.tillTotal()
                 + " fournisseurs=" + board.rows().size() + " dues=" + factures.duePublic().size() + " duesTotal=" + dues
+                + " duesElec=" + duesElec + " duesElecTotal=" + duesElecTotal + " duesTel=" + duesTel + " duesTelTotal=" + duesTelTotal
+                + " payeesTel=" + l.phoneBillsPaid() + " payeTel=" + l.phonePaidTotal() + " refusTel=" + refusTel
                 + " circulation=" + l.inCirculation() + " reel=" + System.currentTimeMillis());
     }
 

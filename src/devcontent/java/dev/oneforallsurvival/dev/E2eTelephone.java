@@ -5,6 +5,7 @@ import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.net.OperatorActionPacket.Action;
 import dev.oneforallsurvival.phone.net.OperatorView;
+import dev.oneforallsurvival.phone.net.PhoneBillingRules;
 import dev.oneforallsurvival.phone.net.client.OperatorPanelLayout;
 import dev.oneforallsurvival.phone.net.client.OperatorPanelScreen;
 import java.awt.image.BufferedImage;
@@ -1883,6 +1884,8 @@ final class E2eTelephone {
                     return "refuse : " + sans(reponse);
                 });
 
+        abonnement();
+
         // --- Avant l'arrêt : la seconde antenne retirée, l'état écrit, tous les joueurs simulés partis.
         pas("La seconde antenne de Mairie est retirée par la console ; Mairie garde une antenne", () ->
                 rcon("setblock " + xyz(mairie2()) + " air"), () -> ecoule() >= 1.0 && antennesDe(operateurLu(MAIRIE)).size() == 1,
@@ -1913,7 +1916,7 @@ final class E2eTelephone {
             lignes.add("usagerSim=" + u.get("sim"));
             lignes.add("msgFil=" + VU.get("msgFil"));
             VU.forEach((cle, valeur) -> {
-                if (cle.startsWith("t4") || cle.startsWith("t5")) {
+                if (cle.startsWith("t4") || cle.startsWith("t5") || cle.startsWith("t6")) {
                     lignes.add(cle + "=" + valeur);
                 }
             });
@@ -1937,6 +1940,303 @@ final class E2eTelephone {
                     return "deconnectes : " + sans(reponse);
                 });
         rentrer("");
+    }
+
+    // ================================================================================================
+    // Abonnement (lot T6, tâche 8)
+    // ================================================================================================
+
+    private static final String LOCATAIRE = "Locataire";
+    private static final String INSOLVABLE = "Insolvable";
+    private static final String SUSPENDU = "Suspendu";
+    /** Les débiteurs que le relevé du serveur étiquette ({@code e2etel duo abonnements}) : la liste est entre guillemets. */
+    private static final String ABONNES = "\"" + LOCATAIRE + "," + INSOLVABLE + "," + SUSPENDU + "," + USAGER + ",Photographe\"";
+
+    /**
+     * Le coin des abonnés : à quatre chunks de l'antenne de Mairie, donc hors de ce que son ticket charge (le chunk forcé
+     * et ses voisins à deux chunks au plus), aligné sur sa frontière de chunk en x comme en z (leçon du 2026-11-25).
+     */
+    private static BlockPos coinAbonnes(int dx, int dz) {
+        return p(-62 + dx, 0, dz);
+    }
+
+    /** Ce que le relevé du serveur dit des abonnements : une ligne par facture, {@code étiquette:jour:montant:statut:refus:taxe}. */
+    private static Map<String, String> abonnementsDuServeur() {
+        return lire(rcon("e2etel duo abonnements " + ABONNES));
+    }
+
+    /** Les factures du relevé d'une étiquette, dans l'ordre des jours. */
+    private static List<String[]> facturesDe(Map<String, String> r, String etiquette) {
+        List<String[]> out = new ArrayList<>();
+        for (String ligne : liste(r.get("parAbonne"))) {
+            String[] t = ligne.split(":");
+            if (t[0].equals(etiquette)) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Premier passage : trois abonnés neufs (somme de départ, coffre-fort, carte nominative de Mairie), chacun d'un cas :
+     * {@value #LOCATAIRE} paie sur son coffre-fort, {@value #INSOLVABLE} n'a rien, {@value #SUSPENDU} a sa carte suspendue.
+     * Tous repartent : l'abonnement est prélevé absent. À l'étape seule, deux minuits sont joués ici (le tarif de 7 entre
+     * en vigueur, puis le jour suivant est facturé) ; au passage complet, ce sont ceux de l'étape du trésor.
+     */
+    private static void abonnement() {
+        pasD(40, "Abonnement : un coin d'essai à quatre chunks de Mairie est chargé (forceload), son sol de pierre posé", () -> {
+            BlockPos c = coinAbonnes(0, 0);
+            reponse = rcon("forceload add " + c.getX() + " " + c.getZ());
+        }, () -> ecoule() >= 1.0 && "true".equals(lire(rcon("e2eelec chunk " + xyz(coinAbonnes(0, 1)))).get("charge")),
+                () -> reponse + " ; " + rcon("e2eelec chunk " + xyz(coinAbonnes(0, 1))), () -> {
+                    rcon("fill " + xyz(coinAbonnes(0, 0).below()) + " " + xyz(coinAbonnes(3, 3).below()) + " stone");
+                    return "coin des abonnés chargé en " + coinAbonnes(0, 0).toShortString() + " : " + sans(rcon("e2eelec chunk " + xyz(coinAbonnes(0, 1))))
+                            + " (chunk de Mairie : " + new ChunkPos(mairie()) + ", celui du coin : " + new ChunkPos(coinAbonnes(0, 0)) + ")";
+                });
+        pasD(40, "Abonnement : Locataire, Insolvable et Suspendu entrent (somme de départ pour deux), rangent leurs pièces au coffre-fort, "
+                + "reçoivent une carte de Mairie ; la carte de Suspendu est suspendue ; tous repartent", () -> {
+            StringBuilder b = new StringBuilder();
+            String[] qui = {LOCATAIRE, INSOLVABLE, SUSPENDU};
+            for (int i = 0; i < qui.length; i++) {
+                boolean depart = !INSOLVABLE.equals(qui[i]);
+                b.append(rcon("e2eelec entrer " + qui[i] + " " + xyz(coinAbonnes(1, i + 1)) + " " + depart)).append(" | ");
+                b.append(rcon("e2eelec coffre " + qui[i] + " " + xyz(coinAbonnes(0, i + 1)))).append(" | ");
+                b.append(rcon("e2etel remettre " + MAIRIE + " " + qui[i])).append(" | ");
+            }
+            b.append(rcon("e2etel duo abonnement " + SUSPENDU + " suspendre")).append(" | ");
+            for (String q : qui) {
+                b.append(rcon("e2eelec quitter " + q)).append(" | ");
+            }
+            reponse = b.toString();
+        }, () -> ecoule() >= 1.5, () -> reponse, () -> {
+            String[] r = reponse.split(" \\| ");
+            Map<String, String> coffreL = lire(r[1]);
+            Map<String, String> coffreI = lire(r[4]);
+            Map<String, String> coffreS = lire(r[7]);
+            long depart = num(lire(r[0]), "porte");
+            if (depart <= 0 || num(coffreL, "porte") != 0 || !"true".equals(coffreL.get("pose")) || num(coffreL, "total") != depart
+                    || num(lire(r[3]), "porte") != 0 || !"true".equals(coffreI.get("pose")) || num(coffreI, "total") != 0
+                    || !"true".equals(coffreS.get("pose")) || num(coffreS, "total") != depart
+                    || !"true".equals(lire(r[2]).get("mise")) || !"true".equals(lire(r[5]).get("mise")) || !"true".equals(lire(r[8]).get("mise"))
+                    || !r[9].contains("changees=1") || !r[9].contains("vers=SUSPENDED") || reponse.split("PARTI", -1).length - 1 != 3) {
+                throw new IllegalStateException(reponse);
+            }
+            VU.put("t6Locataire", Long.toString(depart));
+            Map<String, String> m = operateurLu(MAIRIE);
+            return "Locataire et Suspendu : " + depart + " cuivres chacun, rangés au coffre-fort ; Insolvable : rien ; trois cartes de Mairie remises, "
+                    + "celle de Suspendu suspendue (états " + m.get("etats") + ", tarif " + m.get("tarif") + ", demain " + m.get("tarifDemain") + ") ; "
+                    + "partis tous les trois";
+        });
+        pas("Abonnement : le coin est rendu (plus de chunk forcé)", () -> rcon("forceload remove " + coinAbonnes(0, 0).getX() + " "
+                + coinAbonnes(0, 0).getZ()), () -> ecoule() >= 0.5, () -> "", () -> "forceload retiré en " + coinAbonnes(0, 0).toShortString());
+        if (E2eClient.telephoneSeul()) {
+            abonnementMinuits();
+        }
+    }
+
+    /**
+     * Étape seule : le tarif de demain (7) est déjà noté ; un premier minuit le fait entrer en vigueur (le jour clos était à 0 :
+     * aucune facture), un second facture le jour suivant. Passage complet : ces minuits sont ceux de l'étape du trésor.
+     */
+    private static void abonnementMinuits() {
+        String[] avant = new String[1];
+        for (int n = 1; n <= 2; n++) {
+            int minuit = n;
+            pasD(120, "Abonnement : minuit " + n + " (horloge à 3 s de la frontière du jour)", () -> {
+                avant[0] = lire(rcon("e2eelec jour")).get("presente");
+                reponse = rcon("e2etresor horloge frontiere 3");
+            }, () -> ecoule() >= 2.0 && !avant[0].equals(lire(rcon("e2eelec jour")).get("presente")),
+                    () -> "pas de clôture : " + rcon("e2eelec jour") + " ; " + rcon("e2etresor horloge"), () -> {
+                        Map<String, String> r = abonnementsDuServeur();
+                        Map<String, String> m = operateurLu(MAIRIE);
+                        if (minuit == 1) {
+                            if (num(r, "factures") != 0 || num(m, "tarif") != TARIF || !"-".equals(m.get("tarifDemain"))) {
+                                throw new IllegalStateException("premier minuit : " + r + " ; " + m);
+                            }
+                            return "premier minuit : le tarif de " + TARIF + " est en vigueur, aucune facture (le jour clos était à 0) : " + sans(rcon("e2eelec jour"));
+                        }
+                        String attendu = "[Insolvable:J:7:DUE:1:0;Locataire:J:7:PAID:0:0;Photographe:J:7:DUE:1:0;Usager:J:7:DUE:1:0]";
+                        List<String> jours = new ArrayList<>();
+                        for (String l : liste(r.get("parAbonne"))) {
+                            jours.add(l.split(":")[1]);
+                        }
+                        String lu = "[" + String.join(";", liste(r.get("parAbonne"))) + "]";
+                        if (jours.isEmpty() || jours.stream().distinct().count() != 1
+                                || !lu.replace(jours.get(0), "J").equals(attendu) || num(r, "payees") != 1 || num(r, "dues") != 3
+                                || num(r, "dueTotal") != 3 * TARIF || num(r, "fondateur") != 0 || num(r, "sansNom") != 0
+                                || num(r, "caisse") != TARIF || num(r, "payeTotal") != TARIF || num(r, "tresor") != 0) {
+                            throw new IllegalStateException("second minuit : " + r);
+                        }
+                        VU.put("t6Jour1", jours.get(0));
+                        return "second minuit, une facture de " + TARIF + " pour chaque carte à titulaire nommé de Mairie (ni Dev, fondateur, ni la SIM sans nom, "
+                                + "ni Suspendu, carte suspendue) : " + sans(rcon("e2etel duo abonnements " + ABONNES));
+                    });
+        }
+    }
+
+    /**
+     * Relance, avant que Dev ne s'approche : l'abonnement du démarrage (le jour ayant tourné avant l'arrêt) a été prélevé sur le
+     * coffre-fort de Locataire, absent, dans un chunk non chargé ; Insolvable est refusé ; Suspendu, Dev et la SIM sans nom ne
+     * sont pas facturés ; le jour sans réseau n'a aucune facture. Tout se calcule sur le relevé du serveur.
+     */
+    private static void abonnementRelanceServeur() {
+        pas("Relance (abonnement) : le coin des abonnés n'est pas chargé ; deux factures par carte à titulaire nommé (un jour d'écart, rien pour le jour "
+                + "sans réseau), Locataire prélevé sur son coffre-fort absent, les autres dues", () -> {}, () -> ecoule() >= 0.5, () -> "", () -> {
+                    Map<String, String> ch = lire(rcon("e2eelec chunk " + xyz(coinAbonnes(0, 1))));
+                    if (!"false".equals(ch.get("charge"))) {
+                        throw new IllegalStateException("le coin des abonnés est chargé : " + ch);
+                    }
+                    Map<String, String> r = abonnementsDuServeur();
+                    Map<String, String> m = operateurLu(MAIRIE);
+                    long jourPresente = java.time.LocalDate.parse(lire(rcon("e2eelec jour")).get("presente")).toEpochDay();
+                    // Par étiquette : jour, montant, statut, refus.
+                    String[][] cas = {{LOCATAIRE, "PAID"}, {INSOLVABLE, "DUE"}, {USAGER, "DUE"}, {"Photographe", "DUE"}};
+                    long jour1 = -1;
+                    for (String[] c : cas) {
+                        List<String[]> f = facturesDe(r, c[0]);
+                        if (f.size() != 2) {
+                            throw new IllegalStateException(c[0] + " : " + f.size() + " facture(s) au lieu de 2 : " + r);
+                        }
+                        long d1 = Long.parseLong(f.get(0)[1]);
+                        long d2 = Long.parseLong(f.get(1)[1]);
+                        jour1 = jour1 < 0 ? d1 : jour1;
+                        if (d1 != jour1 || d2 != d1 + 1 || d2 > jourPresente) {
+                            throw new IllegalStateException(c[0] + " : jours " + d1 + " et " + d2 + " (premier jour " + jour1 + ", dernier présenté " + jourPresente + ")");
+                        }
+                        for (String[] x : f) {
+                            long refusAttendus = "DUE".equals(c[1]) ? jourPresente - Long.parseLong(x[1]) + 1 : 0;
+                            if (Long.parseLong(x[2]) != TARIF || !c[1].equals(x[3]) || Long.parseLong(x[4]) != refusAttendus || !"0".equals(x[5])) {
+                                throw new IllegalStateException(c[0] + " : " + String.join(":", x) + " (statut attendu " + c[1] + ", refus " + refusAttendus + ")");
+                            }
+                        }
+                    }
+                    // Le rattrapage : l'étape seule ferme un seul jour au démarrage, le passage complet deux (le second sans réseau, sans facture).
+                    long jourSansReseau = E2eClient.telephoneSeul() ? 0 : 1;
+                    if (jourPresente - (jour1 + 1) != jourSansReseau) {
+                        throw new IllegalStateException("dernier jour présenté " + jourPresente + " ; dernière facture " + (jour1 + 1) + " (attendu " + jourSansReseau + " jour(s) sans facture)");
+                    }
+                    if (!facturesDe(r, SUSPENDU).isEmpty() || !facturesDe(r, "?").isEmpty() || num(r, "factures") != 8 || num(r, "payees") != 2
+                            || num(r, "dues") != 6 || num(r, "dueTotal") != 6 * TARIF || num(r, "fondateur") != 0 || num(r, "sansNom") != 0
+                            || num(r, "caisse") != 2 * TARIF || num(r, "payeTotal") != 2 * TARIF || num(r, "tresor") != 0 || num(m, "caisse") != 2 * TARIF) {
+                        throw new IllegalStateException("relevé : " + r + " ; Mairie " + m);
+                    }
+                    long depart = Long.parseLong(lireFichier().get("t6Locataire"));
+                    long coffreL = num(lire(rcon("e2etresor coffre " + LOCATAIRE)), "total");
+                    long coffreI = num(lire(rcon("e2etresor coffre " + INSOLVABLE)), "total");
+                    long coffreS = num(lire(rcon("e2etresor coffre " + SUSPENDU)), "total");
+                    if (coffreL != depart - 2 * TARIF || coffreI != 0 || coffreS != depart) {
+                        throw new IllegalStateException("coffres-forts : Locataire " + coffreL + " (attendu " + (depart - 2 * TARIF) + "), Insolvable " + coffreI
+                                + ", Suspendu " + coffreS + " (attendu " + depart + ")");
+                    }
+                    return "coin des abonnés non chargé (" + sans(rcon("e2eelec chunk " + xyz(coinAbonnes(0, 1)))) + ") ; " + sans(rcon("e2etel duo abonnements " + ABONNES))
+                            + " ; coffre-fort de Locataire " + depart + " -> " + coffreL + ", Suspendu " + coffreS + ", Insolvable " + coffreI + " ; dernier jour présenté "
+                            + jourPresente + " (" + jourSansReseau + " jour sans réseau, aucune facture)";
+                });
+        pas("Relance (abonnement) : Locataire, Insolvable et Suspendu se connectent : prélevé deux fois (« coffre-fort »), refusé deux fois, rien du tout", () -> {
+            StringBuilder b = new StringBuilder();
+            String[] qui = {LOCATAIRE, INSOLVABLE, SUSPENDU};
+            for (int i = 0; i < qui.length; i++) {
+                b.append(rcon("e2eelec entrer " + qui[i] + " " + xyz(p(8, 0, 1 + i)) + " false")).append(" | ");
+                b.append(rcon("e2eelec quitter " + qui[i])).append(" | ");
+            }
+            reponse = b.toString();
+        }, () -> ecoule() >= 0.8, () -> reponse, () -> {
+            String[] r = reponse.split(" \\| ");
+            String cleL = "message.oneforallsurvival.debit.paid.safe";
+            String cleI = "message.oneforallsurvival.debit.refused";
+            String l = lire(r[0]).get("connexion");
+            String i = lire(r[2]).get("connexion");
+            String s = lire(r[4]).get("connexion");
+            if (l.split(cleL, -1).length - 1 != 2 || l.contains(cleI) || i.split(cleI, -1).length - 1 != 2 || i.contains(cleL)
+                    || s.contains(cleL) || s.contains(cleI)) {
+                throw new IllegalStateException("avis à la connexion : Locataire " + l + " ; Insolvable " + i + " ; Suspendu " + s);
+            }
+            return "à la connexion : Locataire " + l + " ; Insolvable " + i + " ; Suspendu " + s;
+        });
+    }
+
+    /**
+     * Relance, Dev devant l'antenne : le panneau (vrai clic droit) donne le régime et l'impayé de chaque carte et le total ; puis,
+     * si le client a MCEF, l'appli « Antenne » de la page le montre aussi (sans MCEF, le dit).
+     */
+    private static void abonnementRelance() {
+        long impayeCarte = 2 * TARIF;
+        ouvrirPanneau("Relance (abonnement) : ", E2eTelephone::alleeA, 90, E2eTelephone::mairie);
+        pas("Relance (abonnement) : le panneau donne à chaque carte son régime et son impayé, et le total des impayés", () -> {}, () -> ecoule() >= 0.5,
+                () -> "", () -> {
+                    OperatorView v = vue();
+                    StringBuilder b = new StringBuilder();
+                    long dus = 0;
+                    boolean fondateurLu = false;
+                    boolean sansNomLu = false;
+                    for (OperatorView.CardLine c : v.cards()) {
+                        if (c.state() == dev.oneforallsurvival.phone.net.SimCard.State.DEACTIVATED) {
+                            continue;
+                        }
+                        dus += c.unpaid();
+                        b.append(c.holderName().isEmpty() ? "(sans nom)" : c.holderName()).append(':').append(c.regime()).append(':').append(c.state())
+                                .append(':').append(c.unpaid()).append("; ");
+                        switch (c.holderName()) {
+                            case "" -> sansNomLu |= c.regime() == PhoneBillingRules.Regime.PREPAID && c.unpaid() == 0;
+                            case DEV -> fondateurLu |= c.regime() == PhoneBillingRules.Regime.FOUNDER;
+                            case INSOLVABLE, USAGER, "Photographe" -> {
+                                if (c.regime() != PhoneBillingRules.Regime.BILLED || c.unpaid() != impayeCarte) {
+                                    throw new IllegalStateException(c.holderName() + " : " + c.regime() + ", impayé " + c.unpaid() + " (attendu " + impayeCarte + ")");
+                                }
+                            }
+                            case LOCATAIRE -> {
+                                if (c.regime() != PhoneBillingRules.Regime.BILLED || c.unpaid() != 0) {
+                                    throw new IllegalStateException("Locataire : " + c.regime() + ", impayé " + c.unpaid());
+                                }
+                            }
+                            case SUSPENDU -> {
+                                if (c.regime() != PhoneBillingRules.Regime.BILLED || c.unpaid() != 0
+                                        || c.state() != dev.oneforallsurvival.phone.net.SimCard.State.SUSPENDED) {
+                                    throw new IllegalStateException("Suspendu : " + c.regime() + ", " + c.state() + ", impayé " + c.unpaid());
+                                }
+                            }
+                            default -> {
+                            }
+                        }
+                    }
+                    if (!fondateurLu || !sansNomLu || v.unpaidTotal() != 3 * impayeCarte || dus != v.unpaidTotal() || v.taxPercent() != 0) {
+                        throw new IllegalStateException("panneau : fondateur " + fondateurLu + ", sans nom " + sansNomLu + ", total " + v.unpaidTotal()
+                                + " (cartes " + dus + "), taxe " + v.taxPercent() + " ; " + b);
+                    }
+                    return "panneau : total des impayés " + v.unpaidTotal() + " cuivres, taxe " + v.taxPercent() + " % ; cartes : " + b;
+                });
+        pas("Relance (abonnement) : onglet « Cartes » du panneau (vrai clic)", () -> onglet(OperatorPanelLayout.Tab.CARDS),
+                () -> ecoule() >= 1.0 && panneau().tab() == OperatorPanelLayout.Tab.CARDS, () -> "onglet " + panneau().tab(),
+                () -> "onglet Cartes ; capture " + capturer("t6_panneau_impayes"));
+        pas("Relance (abonnement) : le panneau se ferme", () -> fermer(), () -> ecoule() >= 0.5 && mc.screen == null, () -> "écran " + mc.screen, null);
+        // La page : l'appli « Antenne » du téléphone de Dev (carte de Mairie déjà glissée par l'étape de l'écosystème).
+        pas("Relance (abonnement) : Dev reprend le téléphone en main", () -> mc.player.getInventory().selected = Integer.parseInt(VU.get("t4DevCase")),
+                () -> ecoule() >= 0.8 && mc.player.getMainHandItem().is(PhoneRegistry.PHONE.get()), () -> "main " + mc.player.getMainHandItem(), null);
+        pasD(30, "Relance (abonnement) : le téléphone de Dev s'ouvre", () -> reponse = rcon("e2etel photo devouvrir " + DEV),
+                () -> ecoule() >= 1.5 && E2eEcosysteme.telephoneOuvert() && (E2eEcosysteme.web() == null || E2eEcosysteme.web().pageReady()),
+                () -> reponse + " ; écran " + mc.screen, () -> "écran " + mc.screen.getClass().getSimpleName()
+                        + (E2eEcosysteme.web() == null ? " (client sans MCEF : l'appli « Antenne » n'est pas ouverte par la page dans ce passage)" : ""));
+        E2eEcosysteme.toucher("Relance (abonnement) : Page : Dev touche l'icône de l'appli « Antenne »", "app-antenna", "op-tab-cards");
+        E2eEcosysteme.toucher("Relance (abonnement) : Page : Dev touche l'onglet « Cartes »", "op-tab-cards", "op-tab-cards");
+        E2eEcosysteme.dansLaPage("Relance (abonnement) : Page : l'appli « Antenne » montre l'impayé de chaque carte et le total",
+                "(function(){return{l:[].map.call(document.querySelectorAll('#ant-card-list .ant-item'),function(c){return c.textContent;}).join(';'),"
+                        + "t:(document.getElementById('ant-unpaid')||{}).textContent||''};})()",
+                x -> {
+                    String total = "Impayés : " + E2eEcosysteme.enPieces(3 * impayeCarte);
+                    String dette = "Impayé " + E2eEcosysteme.enPieces(impayeCarte);
+                    String l = x.get("l").getAsString();
+                    long lignes = 0;
+                    for (String carte : l.split(";")) {
+                        if ((carte.contains(INSOLVABLE) || carte.contains(USAGER) || carte.contains("Photographe")) && carte.contains(dette)) {
+                            lignes++;
+                        }
+                    }
+                    return x.get("t").getAsString().replace('\u00a0', ' ').equals(total.replace('\u00a0', ' ')) && lignes == 3
+                            && l.contains("Prépayée") && l.contains("Gratuite");
+                }, "t6_page_impayes");
+        E2eEcosysteme.toucher("Relance (abonnement) : Page : Dev ferme l'appli", "op-close", "app-antenna");
+        pasD(15, "Relance (abonnement) : Dev ferme le téléphone", () -> fermer(),
+                () -> ecoule() >= 0.8 && "false".equals(etatDe(DEV).get("session")), () -> "écran " + mc.screen, () -> "session fermée");
     }
 
     // ================================================================================================
@@ -1967,7 +2267,9 @@ final class E2eTelephone {
             Map<String, String> l = operateurLu(LAGON);
             String jour = lire(rcon("e2etel jour")).get("jour");
             boolean passe = java.time.LocalDate.parse(jour).isAfter(java.time.LocalDate.parse(f.get("jour")));
-            long tarifAttendu = passe ? Long.parseLong(f.get("tarifDemain")) : Long.parseLong(f.get("tarif"));
+            // L'étape seule joue ses minuits avant l'arrêt (lot T6) : le tarif de demain est alors déjà entré en vigueur.
+            boolean enAttente = !"-".equals(f.get("tarifDemain"));
+            long tarifAttendu = passe && enAttente ? Long.parseLong(f.get("tarifDemain")) : Long.parseLong(f.get("tarif"));
             String demainAttendu = passe ? "-" : f.get("tarifDemain");
             if (!passe || num(m, "tarif") != tarifAttendu || !demainAttendu.equals(m.get("tarifDemain"))
                     || num(m, "actives") != Long.parseLong(f.get("activesMairie"))
@@ -1978,6 +2280,7 @@ final class E2eTelephone {
                     + "), demain " + m.get("tarifDemain") + " ; cartes actives Mairie " + m.get("actives") + ", Lagon " + l.get("actives")
                     + " ; SIM sans nom toujours ACTIVE";
         });
+        abonnementRelanceServeur();
         pas("Relance : Usager et Voisin reviennent ; la ligne d'Usager vit (jeton relu), la copie de Voisin reste morte", () -> {
             reponse = rcon("e2etel entrer " + USAGER + " " + xyz(p(10, 0, 6))) + " | " + rcon("e2etel entrer " + VOISIN + " "
                     + xyz(p(12, 0, 6))) + " | " + rcon("e2etel glisser " + VOISIN);
@@ -2007,6 +2310,7 @@ final class E2eTelephone {
                 });
         photosRelance();
         E2eEcosysteme.relance();
+        abonnementRelance();
         pas("Relance : un maire simulé tente « /operator remove Lagon » sans motif lisible : refusé", () ->
                 reponse = rcon("e2etel maire motifvide " + LAGON), () -> ecoule() >= 0.3, () -> "", () -> {
                     Map<String, String> r = lire(reponse);
@@ -2089,6 +2393,12 @@ final class E2eTelephone {
             rcon("e2etel quitter " + USAGER);
             rcon("e2etel quitter " + VOISIN);
             rcon("e2etel quitter " + PHOTOGRAPHE);
+            rcon("e2eelec quitter " + LOCATAIRE);
+            rcon("e2eelec quitter " + INSOLVABLE);
+            rcon("e2eelec quitter " + SUSPENDU);
+            // Le coin des abonnés est rendu par son étape ; ne PAS refaire « forceload remove » ici : sur un chunk qui n'est
+            // plus forcé, le jeu remet à zéro l'indicateur « à écrire » des chunks forcés, et les tickets des antennes
+            // (Forge) ne sont alors jamais écrits au monde (constaté le 06/12 : relance sans ticket).
             if (!enCours) {
                 // L'étape est finie (ou pas commencée) : ses réglages sont déjà rendus ; ceux des étapes suivantes restent.
                 return;
