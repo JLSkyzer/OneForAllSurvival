@@ -292,3 +292,31 @@ piles), pas relu ici ; l'échec du zombie vient de vrais coups d'un client, déj
 Deux défauts des étapes neuves, corrigés : un second `forceload remove` sur un chunk non forcé empêchait l'écriture des
 tickets de chunk des antennes (`data/chunks.dat` absent, Mairie et Lagon hors service à la relance) ; le téléphone de
 Dev n'était pas en main à la relance.
+
+## Tâche 9 : vérification finale, wiki, liste d'essais (06/12/2026)
+
+| Passage | Résultat |
+|---|---|
+| JUnit, suite complète | non rejoué : 2 182 essais, 0 échec à la tâche 8 (`13f6dfc`) ; seul `devcontent` a changé depuis |
+| GameTests sans le pack (`06-101113`) | 1 466 réussis, 0 échec |
+| GameTests avec le pack (`06-101343`) | 1 466 réussis, 0 échec |
+| Banc `duo-abonnement` (deux clients) | les deux clients « TOUT PASSE » |
+| Captures `faceid`, `reseau`, wiki `telephone:fonder` | 0 échec ; images regardées (trois cartes du panneau, pas de doublon) |
+| Complet, premier passage, trois fois (`t9-complet-06-105435`, `-06-111…`, `-112720`) | 571 réussis, 0 échec à chaque fois : première fois que le premier passage complet est entièrement vert |
+| Complet, relance (`-112720`, la dernière) | 155 réussis, 1 échec : « Dev reprend le téléphone en main : main 0 air » |
+
+Le complet atteint pour la première fois sa relance. Les relances de Trésor, Électricité, Monnaie, Commerce et Butin
+réussissent, ainsi que le panneau et les impayés du téléphone. Un premier échec (trésor attendu à 0, relevé 401 en passe
+complète) était un défaut de l'étape de la tâche 8 : corrigé en ne comparant au trésor que dans le passage du téléphone
+seul.
+
+**Échec restant** : à la relance du passage complet, le téléphone de Dev n'est plus dans la barre à l'étape « reprend le
+téléphone en main » (barre relevée : pièces, outils, ragoût, joint, bobine, poisson, pain ; case 8 vide). Il avait été
+remis plus tôt dans la même relance. Une étape intermédiaire d'un autre lot (restitution d'inventaire) le retire ; la
+cause exacte n'a pas été cherchée. L'étape est en cause, non l'abonnement : les étapes de la page « Antenne » à la
+relance, qui la suivent, ne sont pas jouées dans le passage complet. Elles le sont dans le passage du téléphone seul
+(tâche 8). Non refait, conformément à la consigne.
+
+**Non prouvé et limites** : minuit réel non attendu (horloge décalée) ; factures dues sans plafond de nombre ; mini PC
+non mesuré ; Mac non essayé ; une veille à 0 n'est pas distinguée ; antenne cassée avant minuit = journée gratuite
+(accepté par Killian le 05/12) ; pas de relecteur indépendant du wiki.

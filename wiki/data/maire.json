@@ -105,7 +105,8 @@
         ]},
         {"type": "step", "title": "Le téléphone : voir, plafonner", "blocks": [
           {"type": "shot", "img": "shots/maire/reseaux-operator.webp", "alt": "Le chat : « Opérateurs du téléphone : 1 », plafond des tarifs, Radio du Lagon de Maelle avec ses antennes et ses cartes ; « Plafond des tarifs du téléphone : 4 argent par jour, à partir de demain »"},
-          {"type": "text", "text": "`/operator list` et `/operator cap <cuivres>`, au lendemain. Un fondateur au-dessus du plafond est prévenu ; son tarif y est ramené à minuit."}
+          {"type": "text", "text": "`/operator list` et `/operator cap <cuivres>`, au lendemain. Un fondateur au-dessus du plafond est prévenu ; son tarif y est ramené à minuit."},
+          {"type": "text", "text": "`/operator tax <pour cent>` : la taxe du téléphone, de 0 à 20 %, au lendemain. Elle est retenue sur chaque abonnement payé et va au trésor.", "link": "#telephone/abonnement"}
         ]},
         {"type": "step", "title": "Fixer un tarif, changer de fondateur, supprimer", "blocks": [
           {"type": "shot", "img": "shots/maire/reseaux-remove.webp", "alt": "Le chat : « Supprimer Courant de la Baie (0 client(s), caisse 0 cuivre) pour le motif « Prix abusifs » ? … Confirmez dans les 60 secondes : [Confirmer la suppression] »"},
@@ -116,10 +117,10 @@
         {"type": "text", "text": "Le maire ouvre aussi le panneau d'un poste ou d'une antenne de n'importe qui, et agit sur les compteurs jumelés, sauf son propre raccordement ; la caisse reste au fondateur."},
         {"type": "text", "text": "Ce que ça change pour un fournisseur d'électricité.", "link": "#economie/fournisseur"},
         {"type": "text", "text": "Et pour un opérateur du téléphone.", "link": "#telephone/operateur"},
-        {"type": "numbers", "list": [{"k": "Taxe sur l'électricité", "v": "0 à 20 %"}, {"k": "Plafond par défaut", "v": "20 cuivres par 100 000 FE"}, {"k": "Confirmer une suppression", "v": "60 s"}, {"k": "Motif", "v": "100 caractères"}]},
+        {"type": "numbers", "list": [{"k": "Taxe sur l'électricité", "v": "0 à 20 %"}, {"k": "Taxe sur le téléphone", "v": "0 à 20 %"}, {"k": "Plafond par défaut", "v": "20 cuivres par 100 000 FE"}, {"k": "Confirmer une suppression", "v": "60 s"}, {"k": "Motif", "v": "100 caractères"}]},
         {"type": "problems", "list": [
           {"msg": "Seuls le maire et l'équipe du serveur font ce geste.", "text": "Ni un citoyen, ni un ingénieur, ni le fondateur lui-même."},
-          {"msg": "Taxe refusée : de 0 à 20 %.", "text": "Hors des bornes réglées par l'équipe."},
+          {"msg": "Taxe refusée : de 0 à 20 %.", "text": "Hors des bornes réglées par l'équipe : même message pour la taxe du téléphone."},
           {"msg": "Plafond refusé : de 0 à … par jour.", "text": "Le plafond du téléphone a lui aussi sa borne."}
         ]}
       ],

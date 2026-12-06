@@ -127,6 +127,7 @@
       {"img": "shots/telephone/tel-deux-barres.webp", "alt": "Réglages : opérateur Mairie, deux barres en haut à droite", "caption": "Plus loin : moins de barres"},
       {"img": "shots/telephone/tel-avion.webp", "alt": "Réglages : mode avion activé, Mode avion en haut à droite", "caption": "Mode avion : plus de réseau"},
       {"img": "shots/telephone/tel-sim-inactive.webp", "alt": "Feuille Carte SIM : SIM inactive", "caption": "Désactivée : pour toujours"}]},
+    {"type": "text", "text": "Chaque minuit, une carte à ton nom paie l'abonnement de son opérateur.", "link": "#telephone/abonnement"},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Numéro", "v": "06 xx xx xx xx", "item": "oneforallsurvival:sim_card"},
       {"k": "Demandes", "v": "1 par joueur et par opérateur"},
@@ -152,6 +153,58 @@
     "Limite : posés au sol, dans un cadre, dans un conteneur ouvert ou dans une machine de Create (déployeur, dépôt, tapis), téléphone et carte gardent ces données, lisibles par qui les regarde.",
     "Un téléphone détruit emporte sa carte, qui reste active et comptée par les antennes tant qu'elle n'est ni suspendue, ni remplacée, ni désactivée.",
     "Contacts (100 au plus), appels récents (50) et conversations (50) suivent la carte."
+   ]},
+
+  {"id": "abonnement", "title": "L'abonnement de ta carte", "group": "La ligne",
+   "lead": "Chaque minuit, une carte SIM à ton nom paie le tarif de son opérateur. Une SIM sans nom est prépayée ; les cartes du fondateur sont gratuites.",
+   "cover": "shots/telephone/tel-abo-tarif.webp", "covers": ["abonnement"],
+   "chips": [{"k": "Quand", "v": "Chaque minuit"}, {"k": "Qui paie", "v": "Le titulaire d'une carte nommée"}, {"k": "Taxe du maire", "v": "0 à 20 %"}],
+   "blocks": [
+    {"type": "step", "title": "Voir ce que tu paies", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Ouvre **Réglages** : la ligne « Abonnement » donne le tarif de ton opérateur, en cuivres par jour. Seul le propriétaire, téléphone déverrouillé, la voit."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-abo-tarif.webp", "alt": "Réglages : la ligne Abonnement, « 7 cuivres par jour »", "caption": "Le tarif du jour"},
+        {"img": "shots/telephone/tel-abo-demain.webp", "alt": "Réglages : la ligne Abonnement, tarif du jour à 0 et « Demain : 7 cuivres »", "caption": "Le fondateur l'a changé : « Demain »"}]},
+      {"type": "text", "text": "Un tarif changé vaut **au lendemain**, sous le plafond du maire. Le fondateur le fixe depuis son appli « Antenne ».", "link": "#telephone/operateur"}]},
+    {"type": "step", "title": "Qui paie, qui ne paie pas", "blocks": [
+      {"type": "text", "text": "À chaque minuit, l'opérateur fait une facture par carte active, au tarif du jour qui se termine. Tarif à 0 : aucune facture."},
+      {"type": "items", "list": [
+        {"item": "oneforallsurvival:sim_card", "label": "Carte à ton nom", "text": "Facturée chaque minuit. Tu paies même si on te l'a volée : c'est au fondateur de la suspendre."},
+        {"item": "oneforallsurvival:sim_card", "label": "SIM sans nom", "text": "« Prépayée » : jamais facturée. Elle se vend ou se donne de la main à la main ; celui qui la glisse reste anonyme."},
+        {"item": "oneforallsurvival:sim_card", "label": "Carte du fondateur", "text": "« Gratuite (fondateur) » : jamais facturée. Une carte d'un autre opérateur se paie, même quand tu es fondateur ailleurs."}]},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-abo-prepayee.webp", "alt": "Réglages : la ligne Abonnement, « Prépayée »", "caption": "SIM sans nom"},
+        {"img": "shots/telephone/tel-abo-gratuite.webp", "alt": "Réglages : la ligne Abonnement, « Gratuite (fondateur) »", "caption": "Chez le fondateur"}]}]},
+    {"type": "step", "title": "Le prélèvement", "blocks": [
+      {"type": "text", "text": "Les pièces sont prises sur toi, puis sur ce qui t'attend, puis dans ton coffre-fort : tout ou rien, la monnaie te revient. Même absent, même zone déchargée."},
+      {"type": "text", "text": "Elles vont à la **caisse de l'opérateur**, moins la taxe du maire, qui part au trésor de la ville. Un avis te dit combien et d'où.", "link": "#economie/prelevement"}]},
+    {"type": "step", "title": "Si tu ne peux pas payer", "actor": "toi", "blocks": [
+      {"type": "text", "text": "Rien n'est pris. Tu lis « Prélèvement refusé : facture … Pas assez de pièces sur vous, en attente et au coffre-fort : elle reste due et sera présentée à chaque minuit »."},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-abo-impaye.webp", "alt": "Réglages : la ligne Abonnement, « 7 cuivres par jour » puis « Impayé : 7 cuivres »", "caption": "Dans les Réglages"},
+        {"img": "shots/telephone/tel-abo-suspendue.webp", "alt": "Réglages : « Impayé : 7 cuivres » et « Carte suspendue : seules les urgences passent »", "caption": "Si le fondateur suspend"}]},
+      {"type": "text", "text": "Le lien « [Recevoir la facture] » de l'avis te donne le papier : clic droit, facture en main, puis « Payer ». Aucun bouton de paiement dans le téléphone."},
+      {"type": "text", "text": "Le fondateur reçoit aussi l'avis et décide de **suspendre ou non** : rien ne se suspend tout seul. Une carte suspendue à minuit ne reçoit pas la facture du jour, et ses dettes restent dues."}]},
+    {"type": "step", "title": "Les jours sans facture", "blocks": [
+      {"type": "text", "text": "Un jour où aucune antenne de l'opérateur n'a consommé de courant n'est pas facturé. Serveur éteint plusieurs jours : au démarrage, seuls les jours où le réseau a tourné le sont."},
+      {"type": "text", "text": "Quand le maire change le fondateur, rien ne change tout de suite. Au minuit suivant, les cartes du nouveau fondateur sont gratuites, celles de l'ancien payantes. Les factures déjà dues restent dues."},
+      {"type": "text", "text": "Opérateur supprimé par la mairie : tes factures dues sont annulées, tu es prévenu, et ta carte est désactivée."}]},
+    {"type": "numbers", "title": "À retenir", "list": [
+      {"k": "Facture", "v": "une par carte et par jour", "item": "oneforallsurvival:sim_card"},
+      {"k": "Tarif", "v": "0 à 1 000 cuivres par jour"}, {"k": "Plafond de départ", "v": "20 cuivres par jour"},
+      {"k": "Taxe du maire", "v": "0 à 20 %, au lendemain"}, {"k": "Un refus", "v": "présenté chaque minuit"}]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+      {"msg": "Impayé : 7 cuivres", "text": "Une facture est due. Mets des pièces sur toi ou au coffre-fort avant minuit, ou paie le papier du lien « [Recevoir la facture] »."},
+      {"msg": "Carte suspendue : seules les urgences passent", "text": "Le fondateur a suspendu ta carte. Lui seul la réactive.", "link": "#telephone/operateur"},
+      {"msg": "Opérateur Mairie : la caisse (ou le trésor) est pleine, des abonnements n'ont pas pu être encaissés", "text": "Pour le fondateur : vide la caisse en personne ; les factures restent dues et reviennent chaque minuit."}]}
+   ],
+   "staff": [
+    "Chaque facture est une facture publique de l'économie (prélèvement générique, lot E6), émise à la clôture du jour avant l'entrée en vigueur du tarif et de la taxe du lendemain. Aucune pièce créée ni détruite.",
+    "Taxe : `/operator tax <pour cent>` par le maire ou l'équipe (jamais le fondateur), au lendemain, de 0 à `phoneTaxMaxPercent` (20 par défaut) ; arrondie en dessous, figée dans la facture le jour de l'émission, versée au trésor. Ligne `phone.tax` au registre ; `/eco stats` compte les abonnements payés.",
+    "« Fondateur » : celui de l'opérateur de la carte au moment de la clôture, relu chaque minuit. Une SIM sans nom reste sans nom, même remplacée ; une carte active hors d'un téléphone est facturée.",
+    "Un jour sans réseau se lit sur la consommation du jour des antennes : avec la veille et la part par carte d'une antenne réglées toutes deux à 0, rien n'est jamais facturé. Une antenne cassée avant minuit laisse la journée gratuite (accepté).",
+    "Caisse ou trésor plein : le montant est rendu, la facture reste due, le fondateur est prévenu une fois par opérateur et par nuit. Au plus 16 avis gardés pour un absent ; il lit à sa connexion le nombre et le total.",
+    "Pas essayé en jeu : un vrai minuit sur le mini PC (le banc avance l'horloge), le pack complet à deux joueurs, le ressenti du tarif."
    ]},
 
   {"id": "appeler", "title": "Passer un appel", "group": "Les appels",
@@ -499,10 +552,12 @@
         {"type": "items", "list": [
           {"item": "oneforallsurvival:sim_card", "label": "Carte SIM", "text": "La voir, en glisser une, la retirer ou en demander une."},
           {"item": "oneforallsurvival:antenna", "label": "Opérateur et signal", "text": "Le nom de l'opérateur et 0 à 4 barres, ou « Pas de SIM », « SIM inconnue », « SIM suspendue », « SIM inactive », « Pas de service »."},
+          {"item": "oneforallsurvival:sim_card", "label": "Abonnement", "text": "Le tarif par jour, « Prépayée » ou « Gratuite (fondateur) », « Demain : … », « Impayé : … », « Carte suspendue ». Voir « L'abonnement »."},
           {"item": "oneforallsurvival:phone", "label": "Mode avion", "text": "Plus de réseau : aucune barre, aucune demande de carte, appli « Antenne » grisée. « Mode avion » s'affiche en haut."},
           {"item": "oneforallsurvival:phone", "label": "Code, fond, batterie", "text": "Changer le code (propriétaire), verrouiller tout de suite, choisir aube, lagon, jungle ou nuit, lire la batterie et le propriétaire, effacer."},
           {"item": "oneforallsurvival:phone", "label": "Face ID", "text": "Le propriétaire ouvre son téléphone sans code, tête nue. Voir « Face ID »."}]}]},
-      {"type": "text", "text": "L'accueil montre « Téléphone », « Messages », « Réglages », « Photos », « Appareil photo », « Écho », « Ombre », « App Store », les applis installées et « Antenne » chez un fondateur. Abonnement : lot T6."},
+      {"type": "text", "text": "L'accueil montre « Téléphone », « Messages », « Réglages », « Photos », « Appareil photo », « Écho », « Ombre », « App Store », les applis installées et « Antenne » chez un fondateur."},
+      {"type": "text", "text": "La ligne « Abonnement » montre ton tarif par jour, ton régime et ce que tu dois.", "link": "#telephone/abonnement"},
       {"type": "phones", "list": [{"img": "shots/telephone/tel-accueil-applis.webp", "alt": "L'accueil d'un fondateur : Téléphone, Messages, Réglages, Antenne, Photos, Appareil photo, Écho, Ombre, App Store, Annonces, Notes", "caption": "Avec Antenne (fondateur) et deux applis achetées"}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Code", "v": "4 chiffres", "item": "oneforallsurvival:phone"},
@@ -522,7 +577,7 @@
     "Le blocage compte les faux codes, y compris ceux d'un changement de code ou d'un effacement.",
     "Réglables dans `oneforallsurvival-phone.toml` (serveur) : batterie, dépense, prise, nombre d'essais, durée du blocage (`lockoutSeconds`, `lockoutMaxSeconds`), relevé du signal (`signalRefreshTicks`, 20 tics écran ouvert).",
     "Seul le propriétaire, téléphone déverrouillé, change de carte ou en demande une ; un autre joueur qui connaît le code voit la ligne sans pouvoir la toucher.",
-    "Écran verrouillé : opérateur et barres visibles, jamais le numéro ni le titulaire, ni la mention « Mode avion ». La ligne Abonnement affiche « Prélèvement à venir » jusqu'au lot T6.",
+    "Écran verrouillé : opérateur et barres visibles, jamais le numéro ni le titulaire, ni la mention « Mode avion ». La ligne Abonnement n'est montrée qu'au propriétaire, téléphone déverrouillé : un tiret sinon.",
     "Mode avion et fond d'écran sont gardés par le serveur avec le téléphone.",
     "Depuis le lot T5 : l'effacement par le propriétaire et `/phone reset` vident tous deux galerie, Ombre, notes et appli Carte ; seul `/phone reset` efface en plus les applis installées et les achats."
    ]},
@@ -633,7 +688,7 @@
       {"type": "text", "text": "Un téléphone ne parle qu'aux antennes de son opérateur ; entre deux lieux ou deux opérateurs, les antennes alimentées se relaient seules, sans réglage ni portée. En bas : joignable, hors tension ou sans antenne."}]}]},
     {"type": "step", "title": "Cartes", "blocks": [
       {"type": "row", "blocks": [
-        {"type": "shot", "img": "shots/telephone/panneau-cartes.webp", "alt": "Onglet Cartes : une demande, deux cartes actives avec Suspendre, Remplacer, Désactiver",
+        {"type": "shot", "img": "shots/telephone/panneau-cartes.webp", "alt": "Onglet Cartes : une demande, quatre cartes actives dont la SIM sans nom « Prépayée » et celle de Robin « Gratuite », avec Suspendre, Remplacer, Désactiver",
          "marks": [{"at": "emettre", "text": "Émettre ou refuser une demande ; « Émettre une SIM sans nom » en dessous."}]},
         {"type": "items", "list": [
           {"item": "oneforallsurvival:sim_card", "label": "Suspendre, Réactiver", "text": "Plus de signal pour la carte, jusqu'à la réactivation."},
@@ -643,13 +698,19 @@
         {"img": "shots/telephone/tel-antenne-suspendue.webp", "alt": "Appli Antenne : une carte suspendue, bouton Réactiver", "caption": "Suspendue"},
         {"img": "shots/telephone/tel-antenne-confirmer.webp", "alt": "Appli Antenne : Désactiver devenu Confirmer ?", "caption": "« Confirmer ? »"},
         {"img": "shots/telephone/tel-antenne-desactivee.webp", "alt": "Appli Antenne : carte désactivée, sa place est libérée", "caption": "Désactivée"}]},
-      {"type": "text", "text": "Au plafond de cartes (actives et suspendues), plus aucune n'est émise et le panneau le dit ; « Remplacer » reste possible. Une carte désactivée libère une place."}]},
+      {"type": "phones", "list": [
+        {"img": "shots/telephone/tel-antenne-regimes.webp", "alt": "Appli Antenne, onglet Cartes : Robin « Gratuite », Maelle sans mention, la SIM sans nom « Prépayée »", "caption": "Gratuite, facturée, prépayée"},
+        {"img": "shots/telephone/tel-antenne-impaye.webp", "alt": "Appli Antenne, onglet Cartes : « Impayés : 7 cuivres » en tête et « Impayé 7 cuivres » sous la carte de Maelle", "caption": "Un impayé"}]},
+      {"type": "text", "text": "Au plafond de cartes (actives et suspendues), plus aucune n'est émise et le panneau le dit ; « Remplacer » reste possible. Une carte désactivée libère une place."},
+      {"type": "text", "text": "Sous chaque carte : « Prépayée » (SIM sans nom) ou « Gratuite » (la tienne) ; « Impayé … » si une facture est due, et « Impayés : … » en tête, toutes pages. Rien sous une carte désactivée. C'est à toi de suspendre."}]},
     {"type": "step", "title": "Tarif et caisse", "blocks": [
       {"type": "row", "blocks": [
-        {"type": "shot", "img": "shots/telephone/panneau-tarif.webp", "alt": "Onglet Tarif et caisse : tarif du jour, plafond du maire, tarif de demain, caisse"},
-        {"type": "phones", "list": [{"img": "shots/telephone/tel-antenne-tarif.webp", "alt": "Appli Antenne, onglet Tarif : tarif de demain enregistré", "caption": "Dans l'appli"}]}]},
-      {"type": "text", "text": "Le tarif par jour (fondateur, maire, staff) vaut au lendemain, sous le plafond du maire ; les abonnés sont prévenus. Aucune pièce n'est prélevée avant le lot T6 : la caisse reste vide jusque-là."},
-      {"type": "text", "text": "La caisse (fondateur et staff) s'ouvre en personne, sur l'antenne principale."}]},
+        {"type": "shot", "img": "shots/telephone/panneau-tarif.webp", "alt": "Onglet Tarif et caisse : tarif du jour, plafond du maire, « Taxe téléphone : 20 % », tarif de demain, caisse"},
+        {"type": "phones", "list": [{"img": "shots/telephone/tel-antenne-tarif.webp", "alt": "Appli Antenne, onglet Tarif : tarif du jour, tarif de demain, plafond du maire, taxe téléphone, et le message « Tarif de demain : 7 cuivres. »", "caption": "Dans l'appli, avec la taxe"}]}]},
+      {"type": "text", "text": "Le tarif par jour (fondateur, maire, staff) vaut au lendemain, sous le plafond du maire ; les abonnés sont prévenus. Chaque minuit, les abonnements payés arrivent dans la caisse, moins la taxe du maire."},
+      {"type": "text", "text": "La taxe téléphone (0 % au départ, 20 % au plus) est fixée par le maire, au lendemain : l'onglet l'affiche. Elle part au trésor de la ville."},
+      {"type": "text", "text": "La caisse (fondateur et staff) s'ouvre en personne, sur l'antenne principale."},
+      {"type": "text", "text": "Ce que paient les abonnés, et qui ne paie pas.", "link": "#telephone/abonnement"}]},
     {"type": "step", "title": "L'outil de maintenance", "blocks": [
       {"type": "row", "blocks": [
         {"type": "recipe", "item": "oneforallsurvival:maintenance_tool"},
@@ -672,10 +733,11 @@
    "staff": [
     "Maire ou équipe (niveau 2) : `/operator list [page]`, `/operator cap <cuivres>`, `/operator set <opérateur> tariff <cuivres>`, `/operator owner <opérateur> <joueur>` ; un nom avec des espaces s'écrit entre guillemets.",
     "`/operator remove <opérateur> <motif>`, puis `/operator remove <opérateur> confirm` dans les 60 s : cartes désactivées, antennes arrêtées, demandes retirées, caisse versée au fondateur, chacun prévenu.",
-    "Plafond et tarif changent au lendemain ; un tarif au-dessus d'un nouveau plafond y est ramené à la clôture du jour.",
+    "Plafond, taxe et tarif changent au lendemain ; un tarif au-dessus d'un nouveau plafond y est ramené à la clôture du jour.",
     "Réglages dans `oneforallsurvival-phone.toml` (serveur) : `phoneTariffMax`, `phoneDefaultTariffCap`, `simRequestsMax`, `simCardsMax`. Un `phoneTariffMax` abaissé ramène les tarifs au-dessus de lui à la clôture du jour.",
     "L'ingénieur outillé voit au panneau les cartes (numéros et titulaires) et les demandes de l'opérateur, sans pouvoir y toucher.",
     "Chaque geste est vérifié par le serveur ; les commandes `/operator` sont notées au registre de l'économie.",
+    "`/operator tax <pour cent>` (maire ou équipe, jamais le fondateur) : taxe téléphone au lendemain, de 0 à `phoneTaxMaxPercent` (20 par défaut) ; `/operator list` la montre. L'impayé se lit au panneau et dans l'appli Antenne ; le fondateur en retrouve le nombre et le total à sa connexion.",
     "Sans MCEF, « Antenne » ouvre le panneau depuis le téléphone.",
     "Outil : il faut le rôle d'ingénieur et l'outil ; un autre joueur qui le tient n'a rien, un faux joueur (déployeur) jamais. Perdu ou volé : sans effet sans le rôle, mais rien ne le rend à l'ingénieur, qui en refait un. Le maire et l'équipe n'en ont pas besoin.",
     "Relais : une antenne qui relaie les deux bouts ne compte qu'une fois. Les urgences passent par n'importe quelle antenne en service, de tout opérateur."
@@ -963,7 +1025,4 @@
     "Sans MCEF (écran de repli) : la liste, l'écriture, la suppression et le brouillon des notes. Le brouillon reste chez le joueur (par téléphone, jamais envoyé au serveur) : effacé avec le téléphone, perdu quand le jeu se ferme."
    ]}
  ],
- "planned": [
-  {"id": "abonnement", "num": 92, "name": "Abonnement", "lot": "Lot T6", "what": "Tarif par jour fixé par le fondateur, prélevé en pièces à minuit (inventaire, puis coffre-fort) et versé à la caisse de l'antenne principale, pour le fondateur. Refus : abonné et fondateur prévenus ; carte suspendue, rien sauf les urgences.",
-   "staff": ["Vient après le lot E6 de l'économie.", "Jours manqués rattrapés au démarrage."]}
- ]}
+ "planned": []}

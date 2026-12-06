@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 04/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 06/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -192,6 +192,49 @@ Robin, et le reste se règle en RP.
 
 - Tout le banc automatique du lot est rejoué (05/12) : 2151 JUnit, 1443 GameTests sans et avec le pack, quatre bancs à deux clients, wiki publié. Restent les
   essais « à toi » et l'export.
+
+## Abonnement du téléphone (lot T6) : code des 05 et 06/12, pas encore dans un jar
+
+Protocole **17** (il remplace le 16 de la section T5) : client et serveur se mettent à jour **ensemble**. Aucun jar ne contient ce lot : les essais
+« à toi » attendent un export. Détail : [vérification](verifications/lot-t6.md), [banc à deux clients](verifications/deux-clients.md).
+
+Ce que fait le lot : chaque minuit, une facture par carte SIM **à titulaire nommé** de l'opérateur, au tarif du jour qui se clôt ; prélevée comme
+l'électricité (sur toi, puis ce qui t'attend, puis le coffre-fort ; tout ou rien) ; versée à la caisse de l'opérateur moins la **taxe téléphone**
+(`/operator tax`, maire ou équipe, 0 à 20 %, au lendemain), qui va au trésor. Tes réponses du 04/12 sont appliquées : SIM sans nom prépayée,
+cartes du fondateur gratuites, pas de facture un jour où le réseau n'a pas tourné, pas de bouton « Payer ».
+
+### A. Prouvé par le banc automatique (rien à refaire)
+
+- [x] **Deux vrais clients** (`duo-abonnement`, `06-082733` puis `06-101727`, page MCEF, vrais clics) : tarif de demain fixé dans l'appli « Antenne » et lu
+  dans les Réglages de l'autre ; six minuits joués par la console ; facture payée (caisse + 7), refus avec avis aux deux (et impayé dans les Réglages et
+  sur la carte), carte suspendue (aucune facture, « Carte suspendue »), dette payée à la réactivation (taxe 0 % puis 20 %, trésor + 1), SIM sans nom
+  « Prépayée » jamais facturée. Les relevés du serveur disent à chaque minuit : zéro facture pour le fondateur et pour la SIM sans nom.
+- [x] **Repli sans MCEF** (`abonnement-repli`, `06-081040`) : feuille « Carte SIM » et panneau de l'opérateur, 320 x 240 compris.
+- [x] **Bout en bout sur serveur dédié avec le pack** : étape du téléphone seule et sa relance (premier passage 154, relance 58, aucun échec) : abonné
+  absent prélevé sur son coffre-fort, refus avec avis à la connexion, carte suspendue non facturée, impayé lu dans l'appli par la page, jours manqués
+  rattrapés une facture au plus par jour.
+- [x] JUnit 2 182, GameTests 1 466 sans puis avec le pack.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Un vrai minuit** sur le mini PC, avec un vrai opérateur et de vrais abonnés (les bancs avancent l'horloge) : les avis de prélèvement et de refus,
+  l'impayé le matin, la caisse qui se remplit.
+- [ ] **Le ressenti du tarif** : 0 à 1 000 cuivres par jour, plafond du maire à 20 au départ ; la taxe de 0 à 20 % ; est-ce au bon niveau pour ton économie ?
+- [ ] **Le pack complet** (Embeddium, Oculus) : la ligne « Abonnement » des Réglages et l'onglet « Tarif » de l'appli « Antenne », lisibilité, montants longs.
+- [ ] **Un fondateur qui change** (`/operator owner`) : à la clôture suivante les cartes du nouveau sont gratuites et celles de l'ancien payantes.
+  Prouvé en GameTest, jamais vu avec un client.
+- [ ] **Suppression d'un opérateur avec des impayés** (`/operator remove`) : les factures dues sont annulées et chacun prévenu. GameTest seulement.
+- [ ] **Caisse pleine** : un fondateur dont la caisse déborde est prévenu une fois par nuit ; les factures restent dues. GameTest seulement.
+- [ ] **Mac à puce Apple** : jamais vu.
+
+### C. Limites connues, laissées
+
+- Veille et part par carte d'une antenne réglées toutes deux à 0 : le réseau ne « consomme » jamais, donc rien n'est facturé.
+- Une antenne cassée avant minuit laisse la journée gratuite (accepté le 05/12).
+- Le groupement de l'avis « caisse pleine » est en mémoire : un redémarrage peut le redire le même jour.
+- Pas de plafond au nombre de factures dues : un abonné qui ne paie jamais en cumule une par jour, toutes présentées chaque minuit ; leur total forme l'impayé affiché.
+- Au passage complet de bout en bout (lot T6, tâche 9), voir le résultat dans la vérification : les deux échecs vus avant venaient de la protection (ragoûts,
+  zombie), pas du téléphone, sans que ce lien soit prouvé.
 
 ## Export
 

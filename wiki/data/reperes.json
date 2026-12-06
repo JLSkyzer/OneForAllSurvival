@@ -718,7 +718,7 @@
  "shots/telephone/panneau-cartes.webp": {
   "emettre": [
    60.5,
-   35.89
+   24.9
   ]
  },
  "shots/telephone/panneau-reseau.webp": {
@@ -753,6 +753,350 @@
   "voyant": [
    37.58,
    32.72
+  ]
+ },
+ "shots/telephone/tel-abo-demain.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   67.03
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   52.5
+  ],
+  "row-faceid": [
+   49.99,
+   57.71
+  ],
+  "row-plan": [
+   49.99,
+   42.73
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   85.74
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "wp-aube": [
+   19.81,
+   88.62
+  ],
+  "wp-jungle": [
+   59.99,
+   88.62
+  ],
+  "wp-lagon": [
+   40.03,
+   88.62
+  ],
+  "wp-nuit": [
+   80.18,
+   88.62
+  ]
+ },
+ "shots/telephone/tel-abo-gratuite.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   63.97
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   49.33
+  ],
+  "row-faceid": [
+   49.99,
+   54.54
+  ],
+  "row-plan": [
+   49.99,
+   41.2
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   83.25
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "wp-aube": [
+   19.81,
+   85.57
+  ],
+  "wp-jungle": [
+   59.99,
+   85.57
+  ],
+  "wp-lagon": [
+   40.03,
+   85.57
+  ],
+  "wp-nuit": [
+   80.18,
+   85.57
+  ]
+ },
+ "shots/telephone/tel-abo-impaye.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   67.03
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   52.5
+  ],
+  "row-faceid": [
+   49.99,
+   57.71
+  ],
+  "row-plan": [
+   49.99,
+   42.73
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   85.74
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "wp-aube": [
+   19.81,
+   88.62
+  ],
+  "wp-jungle": [
+   59.99,
+   88.62
+  ],
+  "wp-lagon": [
+   40.03,
+   88.62
+  ],
+  "wp-nuit": [
+   80.18,
+   88.62
+  ]
+ },
+ "shots/telephone/tel-abo-prepayee.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   63.97
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   49.33
+  ],
+  "row-faceid": [
+   49.99,
+   54.54
+  ],
+  "row-plan": [
+   49.99,
+   41.2
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   83.25
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "wp-aube": [
+   19.81,
+   85.57
+  ],
+  "wp-jungle": [
+   59.99,
+   85.57
+  ],
+  "wp-lagon": [
+   40.03,
+   85.57
+  ],
+  "wp-nuit": [
+   80.18,
+   85.57
+  ]
+ },
+ "shots/telephone/tel-abo-suspendue.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   71.89
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   57.25
+  ],
+  "row-faceid": [
+   49.99,
+   62.45
+  ],
+  "row-plan": [
+   49.99,
+   45.15
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   88.23
+  ],
+  "wp-aube": [
+   19.81,
+   91.23
+  ],
+  "wp-jungle": [
+   59.99,
+   91.23
+  ],
+  "wp-lagon": [
+   40.03,
+   91.23
+  ],
+  "wp-nuit": [
+   80.18,
+   91.23
+  ]
+ },
+ "shots/telephone/tel-abo-tarif.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "row-airplane": [
+   49.99,
+   30.8
+  ],
+  "row-battery": [
+   49.99,
+   63.97
+  ],
+  "row-carrier": [
+   49.99,
+   35.99
+  ],
+  "row-code": [
+   49.99,
+   49.33
+  ],
+  "row-faceid": [
+   49.99,
+   54.54
+  ],
+  "row-plan": [
+   49.99,
+   41.2
+  ],
+  "row-sim": [
+   49.99,
+   24.07
+  ],
+  "row-wallpaper": [
+   49.99,
+   83.25
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ],
+  "wp-aube": [
+   19.81,
+   85.57
+  ],
+  "wp-jungle": [
+   59.99,
+   85.57
+  ],
+  "wp-lagon": [
+   40.03,
+   85.57
+  ],
+  "wp-nuit": [
+   80.18,
+   85.57
   ]
  },
  "shots/telephone/tel-accueil-antenne.webp": {
@@ -1317,6 +1661,138 @@
    54.65
   ]
  },
+ "shots/telephone/tel-antenne-impaye.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "op-anonymous": [
+   49.99,
+   33.96
+  ],
+  "op-card-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   22.95,
+   56.18
+  ],
+  "op-card-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   22.95,
+   70.08
+  ],
+  "op-card-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   22.95,
+   83.87
+  ],
+  "op-close": [
+   16.44,
+   9.88
+  ],
+  "op-deact-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   69.5,
+   56.18
+  ],
+  "op-deact-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   69.5,
+   70.08
+  ],
+  "op-deact-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   69.5,
+   83.87
+  ],
+  "op-replace-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   46.4,
+   56.18
+  ],
+  "op-replace-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   46.4,
+   70.08
+  ],
+  "op-replace-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   46.4,
+   83.87
+  ],
+  "op-tab-cards": [
+   49.99,
+   91.39
+  ],
+  "op-tab-network": [
+   19.81,
+   91.39
+  ],
+  "op-tab-tariff": [
+   80.18,
+   91.39
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
+ "shots/telephone/tel-antenne-regimes.webp": {
+  "home-bar": [
+   49.99,
+   95.97
+  ],
+  "op-anonymous": [
+   49.99,
+   33.96
+  ],
+  "op-card-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   22.95,
+   53.24
+  ],
+  "op-card-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   22.95,
+   64.77
+  ],
+  "op-card-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   22.95,
+   78.67
+  ],
+  "op-close": [
+   16.44,
+   9.88
+  ],
+  "op-deact-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   69.5,
+   53.24
+  ],
+  "op-deact-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   69.5,
+   64.77
+  ],
+  "op-deact-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   69.5,
+   78.67
+  ],
+  "op-replace-25b1be09-380a-4efd-a1c4-4ced4a47d1c6": [
+   46.4,
+   53.24
+  ],
+  "op-replace-b7f7f00a-dba4-4555-bc6d-4d1afe26badb": [
+   46.4,
+   64.77
+  ],
+  "op-replace-ba8fd0da-6acd-452b-a572-980076118bdb": [
+   46.4,
+   78.67
+  ],
+  "op-tab-cards": [
+   49.99,
+   91.39
+  ],
+  "op-tab-network": [
+   19.81,
+   91.39
+  ],
+  "op-tab-tariff": [
+   80.18,
+   91.39
+  ],
+  "status-bars": [
+   82.26,
+   5.52
+  ]
+ },
  "shots/telephone/tel-antenne-reseau.webp": {
   "home-bar": [
    49.99,
@@ -1448,11 +1924,11 @@
   ],
   "op-tariff-field": [
    36.78,
-   44.37
+   49.56
   ],
   "op-tariff-save": [
    76.01,
-   44.37
+   49.56
   ],
   "status-bars": [
    82.26,
@@ -1495,6 +1971,10 @@
   "row-wallpaper": [
    49.99,
    83.25
+  ],
+  "status-bars": [
+   82.26,
+   5.52
   ],
   "wp-aube": [
    19.81,
@@ -1873,6 +2353,10 @@
   "row-wallpaper": [
    49.99,
    83.25
+  ],
+  "status-bars": [
+   82.26,
+   5.52
   ],
   "wp-aube": [
    19.81,
@@ -2529,16 +3013,40 @@
  },
  "shots/telephone/tel-faceid-accueil.webp": {
   "app-antenna": [
+   80.18,
+   35.88
+  ],
+  "app-camera": [
+   38.86,
+   47.53
+  ],
+  "app-echo": [
    59.54,
-   35.94
+   47.53
+  ],
+  "app-messages": [
+   38.86,
+   35.88
   ],
   "app-phone": [
    18.18,
-   35.94
+   35.88
+  ],
+  "app-photos": [
+   18.18,
+   47.53
   ],
   "app-settings": [
-   38.86,
-   35.94
+   59.54,
+   35.88
+  ],
+  "app-shadow": [
+   80.18,
+   47.53
+  ],
+  "app-store": [
+   18.18,
+   59.06
   ],
   "home-bar": [
    49.99,

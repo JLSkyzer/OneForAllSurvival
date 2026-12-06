@@ -2089,6 +2089,7 @@ final class E2eTelephone {
                     Map<String, String> r = abonnementsDuServeur();
                     Map<String, String> m = operateurLu(MAIRIE);
                     long jourPresente = java.time.LocalDate.parse(lire(rcon("e2eelec jour")).get("presente")).toEpochDay();
+                    // Le trésor n'est à zéro que seul : le passage complet y a déjà versé (étape du trésor) ; la taxe est de 0 %, payeTotal = caisse le prouve.
                     // Par étiquette : jour, montant, statut, refus.
                     String[][] cas = {{LOCATAIRE, "PAID"}, {INSOLVABLE, "DUE"}, {USAGER, "DUE"}, {"Photographe", "DUE"}};
                     long jour1 = -1;
@@ -2117,7 +2118,7 @@ final class E2eTelephone {
                     }
                     if (!facturesDe(r, SUSPENDU).isEmpty() || !facturesDe(r, "?").isEmpty() || num(r, "factures") != 8 || num(r, "payees") != 2
                             || num(r, "dues") != 6 || num(r, "dueTotal") != 6 * TARIF || num(r, "fondateur") != 0 || num(r, "sansNom") != 0
-                            || num(r, "caisse") != 2 * TARIF || num(r, "payeTotal") != 2 * TARIF || num(r, "tresor") != 0 || num(m, "caisse") != 2 * TARIF) {
+                            || num(r, "caisse") != 2 * TARIF || num(r, "payeTotal") != 2 * TARIF || (E2eClient.telephoneSeul() && num(r, "tresor") != 0) || num(m, "caisse") != 2 * TARIF) {
                         throw new IllegalStateException("relevé : " + r + " ; Mairie " + m);
                     }
                     long depart = Long.parseLong(lireFichier().get("t6Locataire"));
@@ -2210,8 +2211,17 @@ final class E2eTelephone {
                 () -> "onglet Cartes ; capture " + capturer("t6_panneau_impayes"));
         pas("Relance (abonnement) : le panneau se ferme", () -> fermer(), () -> ecoule() >= 0.5 && mc.screen == null, () -> "écran " + mc.screen, null);
         // La page : l'appli « Antenne » du téléphone de Dev (carte de Mairie déjà glissée par l'étape de l'écosystème).
-        pas("Relance (abonnement) : Dev reprend le téléphone en main", () -> mc.player.getInventory().selected = Integer.parseInt(VU.get("t4DevCase")),
-                () -> ecoule() >= 0.8 && mc.player.getMainHandItem().is(PhoneRegistry.PHONE.get()), () -> "main " + mc.player.getMainHandItem(), null);
+        // La case d'avant n'est plus sûre après les étapes précédentes : on prend le premier téléphone de la barre.
+        pas("Relance (abonnement) : Dev reprend le téléphone en main", () -> {
+                    for (int i = 0; i < 9; i++) {
+                        if (mc.player.getInventory().getItem(i).is(PhoneRegistry.PHONE.get())) {
+                            mc.player.getInventory().selected = i;
+                            return;
+                        }
+                    }
+                    mc.player.getInventory().selected = Integer.parseInt(VU.get("t4DevCase"));
+                },
+                () -> ecoule() >= 0.8 && mc.player.getMainHandItem().is(PhoneRegistry.PHONE.get()), () -> "main " + mc.player.getMainHandItem() + " ; barre " + mc.player.getInventory().items.subList(0, 9), null);
         pasD(30, "Relance (abonnement) : le téléphone de Dev s'ouvre", () -> reponse = rcon("e2etel photo devouvrir " + DEV),
                 () -> ecoule() >= 1.5 && E2eEcosysteme.telephoneOuvert() && (E2eEcosysteme.web() == null || E2eEcosysteme.web().pageReady()),
                 () -> reponse + " ; écran " + mc.screen, () -> "écran " + mc.screen.getClass().getSimpleName()

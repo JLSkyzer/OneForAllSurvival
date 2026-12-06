@@ -174,6 +174,12 @@ public final class ScenesTelephone implements Chapitre {
                     registre.issue(op.id(), UUID.randomUUID(), "Jonas Mercier", RandomSource.create(), now);
                     registre.issue(op.id(), UUID.randomUUID(), "Inès Lebrun", RandomSource.create(), now);
                     registre.request(op.id(), UUID.randomUUID(), "Maëlle Rivière", now);
+                    // Lot T6 : une SIM sans nom (« Prépayée » sous sa carte) et la taxe téléphone à 20 % (onglet Tarif).
+                    registre.issue(op.id(), null, "", RandomSource.create(), now);
+                    registre.issue(op.id(), lieu.joueur().getUUID(), lieu.joueur().getGameProfile().getName(),
+                            RandomSource.create(), now);
+                    registre.setNextTaxPercent(20);
+                    registre.applyNextTax();
                 })
                 .attendre("panneau à jour", () -> panneau() != null && !panneau().view().requests().isEmpty()
                         && panneau().view().cards().size() >= 2, 10_000)
