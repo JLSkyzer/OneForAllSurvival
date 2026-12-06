@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.dev;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.client.web.WebAvailability;
@@ -366,7 +367,7 @@ public final class TelephoneShots {
                         case "facetime", "facetime-repli" -> composerFaceTime(mc, false);
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
-                        case "duo-echo", "duo-ombre", "duo-store" -> composerDuoDuLot(mc);
+                        case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
                         case "store-repli" -> composerStoreRepli(mc);
                         case "abonnement-repli" -> composerAbonnementRepli(mc);
             case "echo-repli" -> composerEchoRepli(mc);
@@ -4589,11 +4590,16 @@ public final class TelephoneShots {
      * demain ne bouge pas, la ligne d'état le dit), sinon le plus petit de 25 et du plafond (le serveur le note).
      */
     private static void saisirTarif(Minecraft mc, String nom, boolean refus, String image) {
+        saisirTarif(mc, nom, refus, -1L, image);
+    }
+
+    /** Comme ci-dessus, mais le tarif accepté est {@code valeur} (négatif : le plus petit de 25 et du plafond). */
+    private static void saisirTarif(Minecraft mc, String nom, boolean refus, long valeur, String image) {
         pas(nom + "-champ", () -> web ? stable(mc, "op-tariff-field") : panneau(mc) != null
                 && panneau(mc).centreOf(null, null, "") != null, () -> {
                     dev.oneforallsurvival.phone.net.OperatorView v = vueAppli(mc);
                     long cap = v == null ? 0L : v.cap();
-                    tarifEssaye = refus ? cap + 1 : Math.min(25L, cap);
+                    tarifEssaye = refus ? cap + 1 : valeur >= 0L ? valeur : Math.min(25L, cap);
                     if (web) {
                         cliquer(mc, "op-tariff-field");
                     } else {
@@ -6139,7 +6145,7 @@ public final class TelephoneShots {
     // --- Les modes à deux clients du lot T5 (tâche 9) -------------------------------------------------------------------
 
     /**
-     * Modes {@code duo-echo}, {@code duo-ombre} et {@code duo-store} : la plomberie, puis les gestes dans la page de
+     * Modes {@code duo-echo}, {@code duo-ombre}, {@code duo-store} et {@code duo-abonnement} : la plomberie, puis les gestes dans la page de
      * l'appli ({@link #composerEcho}, {@link #composerOmbre}, {@link #composerStore}). Le socle commun, l'attente de
      * l'autre, le protocole relu au serveur, les
      * relevés du mode par la console ({@link E2eEcosystemeServeur}), puis la fin, chacun attendant celle de l'autre.
@@ -6168,6 +6174,14 @@ public final class TelephoneShots {
                 releveDuo("duo-ombre-canal", "e2etel duo ombre " + moi + " canal quai-nord", Map.of("valide", "true",
                         "existe", "false", "membre", "false", "messages", "0"));
                 composerOmbre(mc, moi);
+            }
+            case "duo-abonnement" -> {
+                String nomB = DUO_A ? AUTRE : moi;
+                // Aucune facture, rien en caisse ni au trésor, la carte de b active (portees : a remet une SIM sans nom ensuite).
+                releveDuo("duo-abonnement-releve", "e2etel duo abonnement " + nomB, attendus("factures", "0", "deB", "[]",
+                        "payees", "0", "dues", "0", "tarif", "0", "taxe", "0", "taxeDemain", "-1", "caisse", "0", "tresor",
+                        "0", "pieces", "0", "cartes", "[ACTIVE]"));
+                composerAbonnement(mc, moi, nomB);
             }
             default -> {
                 // a publie Notes à 50 cuivres et reçoit 100 cuivres ; b le lit au serveur, sans pièces.
@@ -7978,6 +7992,336 @@ public final class TelephoneShots {
         pas("duo-a-journal", () -> mc.player.connection.sendCommand("phone photos journal"), () -> attendu(1.5), 5,
                 "d57-a-journal-des-photos");
         pas("duo-appareil", () -> poser("a_seul"), () -> true, 5, null);
+    }
+
+    // --- L'abonnement du téléphone à deux vrais clients (lot T6, tâche 7) ----------------------------------------------------
+
+    /** Ce que la ligne « Abonnement » des Réglages montre : la valeur, puis « demain », l'impayé et la carte suspendue. */
+    private static final String ETAT_PLAN = "{p:" + texteDe("set-plan") + ",n:" + texteDe("set-plan-next") + ",d:"
+            + texteDe("set-plan-due") + ",c:" + texteDe("set-plan-cut") + "}";
+    /** Les cartes de l'appli « Antenne » : titulaire, régime et impayé de chacune (« Maelle||Impayé 7 cuivres »), le total. */
+    private static final String ETAT_CARTES = "(function(){return{l:[].map.call(document.querySelectorAll("
+            + "'#ant-card-list .ant-item'),function(c){return[c.querySelector('.ant-line.soft').textContent,(c.querySelector("
+            + "'.ant-regime')||{}).textContent||'',(c.querySelector('.ant-unpaid')||{}).textContent||''].join('|');})"
+            + ".join(';'),t:" + texteDe("ant-unpaid") + "};})()";
+    private static final String AVIS_PRELEVEE = "message.oneforallsurvival.debit.paid.held";
+    private static final String AVIS_REFUSE = "message.oneforallsurvival.debit.refused";
+    private static final String AVIS_IMPAYE = "message.oneforallsurvival.operator.founder_unpaid";
+    private static final String PLAN_7 = "7 cuivres par jour";
+    private static final String PLAN_IMPAYE = "Impayé : 7 cuivres";
+    /** Le relevé juste avant un minuit et celui d'après (le jour du prélèvement a changé), pour calculer l'attendu. */
+    private static volatile Map<String, String> aboAvant = Map.of();
+    private static volatile Map<String, String> aboApres = Map.of();
+    private static volatile long aboJourAvant;
+    private static volatile long aboSondeNs;
+    private static volatile String aboNumeroAvant = "";
+
+    /** Des paires clé, valeur : {@code Map.of} s'arrête à dix paires. */
+    private static Map<String, String> attendus(String... kv) {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < kv.length; i += 2) {
+            m.put(kv[i], kv[i + 1]);
+        }
+        return m;
+    }
+
+    /** Les espaces insécables de la page ramenés à des espaces simples. */
+    private static String norme(JsonElement e) {
+        return e.getAsString().replace('\u00a0', ' ').trim();
+    }
+
+    /** La ligne « Abonnement » comme la page doit la montrer : sa valeur, puis ses lignes fines (« demain », impayé, carte coupée). */
+    private static void voirPlan(Minecraft mc, String nom, java.util.function.Predicate<String> valeur, String demain,
+            String impaye, String coupee, @Nullable String image) {
+        voirOmbre(mc, nom, ETAT_PLAN, x -> valeur.test(norme(x.get("p"))) && demain.equals(norme(x.get("n")))
+                && impaye.equals(norme(x.get("d"))) && coupee.equals(norme(x.get("c"))), image);
+    }
+
+    private static void voirPlan(Minecraft mc, String nom, String valeur, String demain, String impaye, String coupee,
+            @Nullable String image) {
+        voirPlan(mc, nom, valeur::equals, demain, impaye, coupee, image);
+    }
+
+    private static void comparerAbonnement(String nom, java.util.function.Supplier<Map<String, String>> attendu) {
+        pas(nom, () -> {
+            List<String> ecarts = TelephoneBilan.ecarts(aboApres, attendu.get());
+            if (ecarts.isEmpty()) {
+                journal(nom + " : relevé conforme");
+            } else {
+                echec(nom, String.join(" ; ", ecarts));
+            }
+        }, () -> true, 3, null);
+    }
+
+    /** Un relevé du serveur demandé à l'instant du pas, comparé à ce qu'on attend. */
+    private static void releveAbonnement(String nom, String nomB, Map<String, String> attendu) {
+        releveDuo(nom, "e2etel duo abonnement " + nomB, attendu);
+    }
+
+    /**
+     * Un minuit joué sur le serveur du banc : le relevé d'avant gardé dans {@code aboAvant}, l'horloge trois secondes avant
+     * la frontière du jour de paie (F4 du lot T6), puis le relevé d'après dans {@code aboApres} dès que le jour du
+     * prélèvement a changé (la clôture a émis, présenté et noté le jour).
+     */
+    private static void minuit(String nom, String nomB) {
+        pas(nom + "-avant", () -> {
+            aboAvant = rconLu("e2etel duo abonnement " + nomB);
+            aboJourAvant = Long.parseLong(aboAvant.getOrDefault("jour", "-1"));
+            journal(nom + " : avant " + aboAvant);
+        }, () -> true, 5, null);
+        pas(nom, () -> {
+            aboSondeNs = 0;
+            journal(nom + " : horloge " + E2eReseau.rcon("e2etresor horloge frontiere 3"));
+        }, () -> {
+            if (aboSondeNs != 0 && secondes(aboSondeNs) < 0.5) {
+                return false;
+            }
+            aboSondeNs = System.nanoTime();
+            Map<String, String> r = rconLu("e2etel duo abonnement " + nomB);
+            if (Long.parseLong(r.getOrDefault("jour", "-1")) <= aboJourAvant) {
+                return false;
+            }
+            aboApres = r;
+            journal(nom + " : après " + r);
+            return attendu(1.0);
+        }, 40, null);
+    }
+
+    /** L'appli « Antenne » ouverte depuis l'accueil (l'icône n'est cliquable qu'une fois le téléphone prêt). */
+    private static void antenneOuvrir(Minecraft mc, String nom) {
+        pas(nom, () -> stable(mc, "app-antenna") && vueReseau().founderAppAvailable(), () -> cliquer(mc, "app-antenna"),
+                () -> appliPrete(mc), 15, null);
+    }
+
+    /** L'appli fermée par sa flèche : le téléphone retrouve son accueil. */
+    private static void antenneFermer(Minecraft mc, String nom) {
+        clic(mc, nom, "op-close", () -> mc.screen instanceof PhoneWebScreen w && w.antennaSession() < 0
+                && stable(mc, "app-antenna") && attendu(1.0), 15, null);
+    }
+
+    /** a donne des pièces à b par la console (et lit ce que b porte ensuite). */
+    private static void donnerA(String nom, String nomB, int cuivres, int attendues) {
+        pas(nom, () -> {
+            String r = E2eReseau.rcon("e2etel duo abonnement " + nomB + " donner " + cuivres);
+            journal(nom + " : " + r);
+            if (!r.contains("pieces=" + attendues)) {
+                echec(nom, r);
+            }
+        }, () -> true, 5, null);
+    }
+
+    private static void composerAbonnement(Minecraft mc, String moi, String nomB) {
+        if (DUO_A) {
+            // b porte sa carte nominative dans son téléphone ; la SIM sans nom reste dans son inventaire jusqu'à l'étape 7.
+            pas("abo-a-sim", () -> {
+                String r = E2eReseau.rcon("e2etel duo abonnement " + nomB + " sim");
+                journal("SIM sans nom : " + r);
+                if (!r.contains("mise=true")) {
+                    echec("abo-a-sim", r);
+                }
+            }, () -> true, 5, null);
+        }
+        acteurSansAttente("zero");
+        temoin("zero");
+        if (DUO_A) {
+            composerAbonnementA(mc, nomB);
+        } else {
+            composerAbonnementB(mc, nomB);
+        }
+    }
+
+    /**
+     * La preuve de l'abonnement à deux vrais clients, par de vrais clics : a (Robin, fondateur de Mairie, carte nommée à lui)
+     * fixe le tarif de demain à 7 dans l'appli « Antenne » ; b (Maelle, carte nommée de Mairie, une SIM sans nom dans son
+     * inventaire) lit les Réglages. Minuit : le tarif entre en vigueur (aucune facture, le jour clos était à 0), b paie 7 (avis
+     * « prélevée », caisse de a + 7), puis la taxe passe à 20 % pour demain et b est vidé : refus (avis chez b et chez a, impayé
+     * dans les Réglages de b et sur sa carte chez a). Carte suspendue : plus de facture, « Carte suspendue » chez b. Réactivée et
+     * 20 cuivres de plus : deux factures payées, l'ancienne à 0 % de taxe et la nouvelle à 20 %. b glisse la SIM sans nom
+     * (« Prépayée ») : au minuit suivant, aucune facture pour elle, et la carte nominative restée dans l'inventaire de b est
+     * facturée. À chaque minuit, le relevé du serveur dit : jamais de facture pour a ni pour la SIM sans nom.
+     */
+    private static void composerAbonnementA(Minecraft mc, String nomB) {
+        Map<String, String> jamais = attendus("fondateur", "0", "sansNom", "0");
+
+        // 1. a ouvre l'Antenne : la SIM sans nom « Prépayée », sa carte « Gratuite » ; tarif de demain à 7 ; ses Réglages.
+        ouvrirEtDeverrouiller(mc, "abo-a", "app-antenna", "q01-a-accueil");
+        antenneOuvrir(mc, "abo-a-antenne");
+        ongletAppli(mc, "abo-a-onglet-cartes", "cards", OperatorPanelLayout.Tab.CARDS, null);
+        voirOmbre(mc, "abo-a-regimes", ETAT_CARTES, x -> {
+            String l = norme(x.get("l"));
+            return l.contains("SIM sans nom|Prépayée|") && l.contains("Robin|Gratuite|") && l.contains("Maelle||");
+        }, "q02-a-regimes-des-cartes");
+        ongletAppli(mc, "abo-a-onglet-tarif", "tariff", OperatorPanelLayout.Tab.TARIFF, null);
+        saisirTarif(mc, "abo-a-tarif", false, 7L, "q03-a-tarif-de-demain");
+        voirOmbre(mc, "abo-a-demain", "{n:" + texteDe("ant-tariff-next") + ",t:" + texteDe("ant-tax") + "}",
+                x -> "7 cuivres".equals(norme(x.get("n"))) && "0 %".equals(norme(x.get("t"))), null);
+        antenneFermer(mc, "abo-a-fermer");
+        clic(mc, "abo-a-reglages", "app-settings", () -> stable(mc, "row-sim") && attendu(0.8), 10, null);
+        voirPlan(mc, "abo-a-gratuite", "Gratuite (fondateur)", "", "", "", "q04-a-reglages-gratuite");
+        clic(mc, "abo-a-accueil-2", "home-bar", () -> stable(mc, "app-antenna") && attendu(0.8), 10, null);
+        acteur("tarif");
+
+        // 2. Premier minuit : le tarif entre en vigueur, le jour clos était à 0 : aucune facture.
+        minuit("abo-a-m1", nomB);
+        comparerAbonnement("abo-a-m1-releve", () -> attendus("factures", "0", "deB", "[]", "tarif", "7", "taxe", "0",
+                "fondateur", "0", "sansNom", "0", "caisse", "0", "tresor", "0", "pieces", "0"));
+        acteur("minuit1");
+
+        // 3. b reçoit 20 cuivres ; minuit : facture payée, caisse de a + 7.
+        donnerA("abo-a-donner-1", nomB, 20, 20);
+        minuit("abo-a-m2", nomB);
+        comparerAbonnement("abo-a-m2-releve", () -> attendus("factures", "1", "payees", "1", "dues", "0", "dueTotal", "0",
+                "taxes", "[0]", "fondateur", "0", "sansNom", "0", "caisse", "7", "tresor", "0", "pieces", "13"));
+        acteur("paye");
+
+        // 4. Taxe de 20 % dès demain ; b vidé ; minuit : refus, avis chez a, impayé sur la carte de b dans l'Antenne.
+        pas("abo-a-taxe", () -> {
+            CHAT_RECU.clear();
+            journal("taxe : " + E2eReseau.rcon("operator tax 20"));
+        }, () -> true, 5, null);
+        releveAbonnement("abo-a-taxe-releve", nomB, attendus("taxe", "0", "taxeDemain", "20"));
+        pas("abo-a-vider", () -> {
+            String r = E2eReseau.rcon("e2etel duo abonnement " + nomB + " vider");
+            journal("b vidé : " + r);
+            if (!r.contains("retire=true") || !r.contains("pieces=0")) {
+                echec("abo-a-vider", r);
+            }
+        }, () -> true, 5, null);
+        minuit("abo-a-m3", nomB);
+        comparerAbonnement("abo-a-m3-releve", () -> attendus("factures", "2", "payees", "1", "dues", "1", "dueTotal", "7",
+                "taxes", "[0]", "taxe", "20", "taxeDemain", "-1", "fondateur", "0", "sansNom", "0", "caisse", "7",
+                "tresor", "0", "pieces", "0"));
+        pas("abo-a-avis", () -> journal("avis reçus par a : " + CHAT_RECU),
+                () -> CHAT_RECU.contains(AVIS_IMPAYE) && attendu(1.0), 15, null);
+        antenneOuvrir(mc, "abo-a-antenne-2");
+        ongletAppli(mc, "abo-a-onglet-cartes-2", "cards", OperatorPanelLayout.Tab.CARDS, null);
+        voirOmbre(mc, "abo-a-impaye", ETAT_CARTES, x -> norme(x.get("l")).contains("Maelle||Impayé 7 cuivres")
+                && "Impayés : 7 cuivres".equals(norme(x.get("t"))), "q05-a-impaye-sur-la-carte");
+        antenneFermer(mc, "abo-a-fermer-2");
+        acteur("refus");
+
+        // 5. a suspend la carte de b (vrai clic) ; minuit : aucune facture nouvelle.
+        antenneOuvrir(mc, "abo-a-antenne-3");
+        ongletAppli(mc, "abo-a-onglet-cartes-3", "cards", OperatorPanelLayout.Tab.CARDS, null);
+        pas("abo-a-carte-de-b", () -> {
+            var v = vueAppli(mc);
+            if (v != null) {
+                v.cards().stream().filter(c -> nomB.equals(c.holderName())).findFirst()
+                        .ifPresent(c -> idCible = c.simId().toString());
+            }
+        }, () -> !idCible.isEmpty(), 10, null);
+        boutonAppli(mc, "abo-a-suspendre", () -> "op-card-" + idCible, OperatorActionPacket.Action.SUSPEND, () -> idCible,
+                () -> {
+                    lireAppli(mc);
+                    return "SUSPENDED".equals(appliCarte) && attendu(0.8);
+                }, "q06-a-carte-suspendue");
+        antenneFermer(mc, "abo-a-fermer-3");
+        minuit("abo-a-m4", nomB);
+        comparerAbonnement("abo-a-m4-releve", () -> attendus("factures", "2", "payees", "1", "dues", "1", "dueTotal", "7",
+                "cartes", "[SUSPENDED]", "fondateur", "0", "sansNom", "0", "caisse", "7", "tresor", "0", "pieces", "0"));
+        acteur("suspendue");
+
+        // 6. a réactive ; b reçoit 20 cuivres ; minuit : l'ancienne facture (0 %) et la nouvelle (20 %) sont payées.
+        antenneOuvrir(mc, "abo-a-antenne-4");
+        ongletAppli(mc, "abo-a-onglet-cartes-4", "cards", OperatorPanelLayout.Tab.CARDS, null);
+        boutonAppli(mc, "abo-a-reactiver", () -> "op-card-" + idCible, OperatorActionPacket.Action.REACTIVATE, () -> idCible,
+                () -> {
+                    lireAppli(mc);
+                    return "ACTIVE".equals(appliCarte) && attendu(0.8);
+                }, "q07-a-carte-reactivee");
+        antenneFermer(mc, "abo-a-fermer-4");
+        donnerA("abo-a-donner-2", nomB, 20, 20);
+        minuit("abo-a-m5", nomB);
+        comparerAbonnement("abo-a-m5-releve", () -> {
+            // L'attendu se calcule sur le relevé d'avant ce minuit (leçon du 2026-11-18).
+            Map<String, String> m = new LinkedHashMap<>(TelephoneBilan.abonnementPaye(aboAvant));
+            m.put("factures", "3");
+            m.put("cartes", "[ACTIVE]");
+            m.putAll(jamais);
+            return m;
+        });
+        acteur("reactivee");
+
+        // 7. b glisse la SIM sans nom ; minuit : aucune facture pour elle, la carte nominative de b est facturée.
+        temoin("glisse");
+        pasDEchange("glisse");
+        minuit("abo-a-m6", nomB);
+        comparerAbonnement("abo-a-m6-releve", () -> attendus("factures", "4", "payees", "3", "dues", "1", "dueTotal", "7",
+                "taxes", "[0;0;20]", "cartes", "[ACTIVE]", "portees", "1", "fondateur", "0", "sansNom", "0", "caisse",
+                "20", "tresor", "1", "pieces", "6"));
+        acteur("sansnom");
+        pas("abo-a-horloge-fin", () -> journal("horloge : " + E2eReseau.rcon("e2etresor horloge 0")), () -> attendu(1.0),
+                5, null);
+    }
+
+    private static void composerAbonnementB(Minecraft mc, String nomB) {
+        // Les Réglages restent ouverts : la ligne « Abonnement » se met à jour à chaque changement du serveur.
+        ouvrirEtDeverrouiller(mc, "abo-b", "app-settings", null);
+        clic(mc, "abo-b-reglages", "app-settings", () -> stable(mc, "row-sim") && attendu(0.8), 10, null);
+
+        // 1. Le tarif de demain est celui de a.
+        temoin("tarif");
+        voirPlan(mc, "abo-b-demain", v -> v.startsWith("0 cuivre"), "Demain : 7 cuivres", "", "",
+                "q10-b-tarif-de-demain");
+        pasDEchange("tarif");
+
+        // 2. Premier minuit : « 7 cuivres par jour », aucune facture.
+        temoin("minuit1");
+        voirPlan(mc, "abo-b-7-par-jour", PLAN_7, "", "", "", "q11-b-7-cuivres-par-jour");
+        releveAbonnement("abo-b-m1-releve", nomB, attendus("factures", "0", "tarif", "7", "payees", "0", "pieces", "0"));
+        pas("abo-b-chat-0", () -> CHAT_RECU.clear(), () -> true, 2, null);
+        pasDEchange("minuit1");
+
+        // 3. 20 cuivres reçus, minuit : facture prélevée.
+        temoin("paye");
+        pas("abo-b-avis-prelevee", () -> journal("avis reçus par b : " + CHAT_RECU),
+                () -> CHAT_RECU.contains(AVIS_PRELEVEE) && attendu(1.0), 15, null);
+        releveAbonnement("abo-b-m2-releve", nomB, attendus("factures", "1", "payees", "1", "dues", "0", "pieces", "13",
+                "caisse", "7", "tresor", "0"));
+        voirPlan(mc, "abo-b-prelevee", PLAN_7, "", "", "", "q12-b-apres-prelevement");
+        pas("abo-b-chat-1", () -> CHAT_RECU.clear(), () -> true, 2, null);
+        pasDEchange("paye");
+
+        // 4. Vidé, minuit : refus, avis, impayé dans les Réglages.
+        temoin("refus");
+        pas("abo-b-avis-refus", () -> journal("avis reçus par b : " + CHAT_RECU),
+                () -> CHAT_RECU.contains(AVIS_REFUSE) && attendu(1.0), 15, null);
+        voirPlan(mc, "abo-b-impaye", PLAN_7, "", PLAN_IMPAYE, "", "q13-b-impaye");
+        pasDEchange("refus");
+
+        // 5. Carte suspendue : « Carte suspendue », la dette reste due.
+        temoin("suspendue");
+        voirPlan(mc, "abo-b-suspendue", PLAN_7, "", PLAN_IMPAYE, "Carte suspendue : seules les urgences passent",
+                "q14-b-carte-suspendue");
+        releveAbonnement("abo-b-m4-releve", nomB, attendus("factures", "2", "dues", "1", "dueTotal", "7", "cartes",
+                "[SUSPENDED]"));
+        pasDEchange("suspendue");
+
+        // 6. Réactivée, 20 cuivres de plus : les deux factures sont payées.
+        temoin("reactivee");
+        voirPlan(mc, "abo-b-reactivee", PLAN_7, "", "", "", "q15-b-dette-payee");
+        releveAbonnement("abo-b-m5-releve", nomB, attendus("factures", "3", "payees", "3", "dues", "0", "taxes",
+                "[0;0;20]", "pieces", "6", "caisse", "20", "tresor", "1", "cartes", "[ACTIVE]"));
+        pasDEchange("reactivee");
+
+        // 7. b glisse la SIM sans nom (feuille « Carte SIM », vrai clic) : « Prépayée » aux Réglages.
+        clic(mc, "abo-b-feuille-sim", "row-sim", () -> carteDe(MAIRIE) != null, 10, null);
+        pas("abo-b-glisser", () -> carteDe(MAIRIE) != null && stable(mc, carteDe(MAIRIE)), () -> {
+            aboNumeroAvant = vueReseau().number();
+            cliquer(mc, carteDe(MAIRIE));
+        }, () -> {
+            PhoneNetView n = vueReseau();
+            return n.sim() == PhoneSims.Validity.ACTIVE && !n.number().equals(aboNumeroAvant) && attendu(0.6);
+        }, 10, "q16-b-sim-sans-nom-glissee");
+        clic(mc, "abo-b-fermer-feuille", "sim-close", () -> cible(mc, "row-airplane") && attendu(0.5), 10, null);
+        acteur("glisse");
+
+        // 8. Le minuit suivant : « Prépayée », aucune facture pour la SIM sans nom ; la carte nominative est facturée.
+        temoin("sansnom");
+        voirPlan(mc, "abo-b-prepayee", "Prépayée", "", "", "", "q17-b-prepayee");
+        releveAbonnement("abo-b-m6-releve", nomB, attendus("factures", "4", "payees", "3", "dues", "1", "dueTotal", "7",
+                "portees", "1", "sansNom", "0", "fondateur", "0", "pieces", "6"));
+        pasDEchange("sansnom");
     }
 
     /** L'antenne du banc à deux clients : sur la dalle, à deux blocs au nord des joueurs. */

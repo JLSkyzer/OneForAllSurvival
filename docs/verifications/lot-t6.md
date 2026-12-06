@@ -247,3 +247,24 @@ dans `regime`. Clé `phone.plan` retirée.
 | Images regardées | 320 x 240 : suspendue (4 lignes), sans carte, panneau des cartes (haut, défilé), tarif ; 1280 x 720 : suspendue, prépayée |
 
 Pas joués : GameTests, client avec MCEF, serveur dédié, deux clients (tâche 7).
+
+## Tâche 7 : banc à deux clients `duo-abonnement` (06/12/2026)
+
+Mode `duo-abonnement` de `TelephoneShots` (a = Robin, fondateur de Mairie ; b = Maelle, carte nominative de Mairie, une SIM
+sans nom dans son inventaire), 6 minuits joués par `e2etresor horloge frontiere 3`, attentes par drapeaux. Commandes de
+console `e2etel duo abonnement <nom> [donner <cuivres> | vider | sim]` (`E2eAbonnementServeur`, relevé `RelevesBanc.abonnement`).
+Écart avec le plan : `<nom>` du joueur au lieu de `<role>`, et un `sim` de plus pour remettre la SIM sans nom.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `RelevesBancTest`, `TelephoneBilanTest` | rouges d'abord (symboles absents), puis verts |
+| `duo-abonnement`, passage `06-082733` (3 min 37 s sous le verrou) | a : TOUT PASSE, 112 pas, 8 images ; b : TOUT PASSE, 78 pas, 9 images ; 0 alerte du guet |
+| Non-régression `duo` (T4), passage `06-083204` | a : TOUT PASSE, 228 pas, 42 images ; b : 133 pas, 21 images |
+| Non-régression `duo-ombre` (T5, protocole 17 relu), passage `06-083838` | a : TOUT PASSE, 89 pas ; b : 105 pas |
+
+Relevés du serveur (copiés du journal de a) : M1 `factures=0 tarif=7` ; M2 `deB=[…:7:PAID:0] caisse=7 pieces=13` ; M3
+`dues=1 taxe=20 pieces=0` ; M4 (suspendue) `factures=2 dues=1 cartes=[SUSPENDED]` ; M5 `payees=3 taxes=[0;0;20] caisse=20
+tresor=1 pieces=6` (attendu calculé sur le relevé d'avant) ; M6 `factures=4 dues=1 portees=1 cartes=[ACTIVE]`. À chaque
+minuit `fondateur=0 sansNom=0`. Avis : b reçoit `debit.paid.held` puis `debit.refused`, a `operator.founder_unpaid`.
+Images regardées : cartes de a (« Prépayée », « Gratuite »), « Impayé : 7 cuivres » chez b et sur la carte chez a, « Carte
+suspendue », « Prépayée » chez b.

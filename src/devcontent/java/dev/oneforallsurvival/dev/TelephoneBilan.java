@@ -167,6 +167,12 @@ final class TelephoneBilan {
                     "duo-ombre-horloge");
             case "duo-store" -> duoDuLot("duo-store-releve", "duo-store-pieces", "duo-store-zero", "duo-store-achat",
                     "duo-store-boutique", "duo-store-annonce", "duo-store-contact");
+            // L'abonnement du téléphone (lot T6, tâche 7) : le relevé de départ, puis les phases des deux rôles.
+            case "duo-abonnement" -> {
+                List<String> l = new ArrayList<>(List.of("duo-abonnement-releve"));
+                PHASES_ABONNEMENT.forEach(phase -> l.add("duo-abonnement-" + phase));
+                yield duoDuLot(l.toArray(new String[0]));
+            }
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
             case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");
@@ -277,6 +283,56 @@ final class TelephoneBilan {
     static String auJournal(String texte) {
         String sans = UUID_ECRIT.matcher(COMPARAISON_OMBRE.matcher(texte).replaceFirst("$1 ***")).replaceAll("***");
         return AUTEUR_LEVE.matcher(sans).replaceAll("$1***");
+    }
+
+    /**
+     * Les phases du mode {@code duo-abonnement}, dans l'ordre : le départ ({@code zero}), le tarif de demain posé par a, un
+     * premier minuit, un abonnement payé, un refus, une carte suspendue puis réactivée (deux abonnements payés), la SIM sans
+     * nom que b glisse, et le minuit qui la trouve dans le téléphone. Chacune est un drapeau de rendez-vous des deux clients.
+     */
+    static final List<String> PHASES_ABONNEMENT = List.of("zero", "tarif", "minuit1", "paye", "refus", "suspendue",
+            "reactivee", "glisse", "sansnom");
+
+    /**
+     * Ce que doit donner un minuit où l'abonné paie tout (ses factures dues, puis celle du jour), calculé sur le relevé
+     * d'avant ({@code e2etel duo abonnement}) : chaque facture garde la taxe figée à son émission (celles qui sont dues,
+     * lues dans {@code deB}), la nouvelle la taxe en vigueur ; la taxe est arrondie en dessous et va au trésor, le reste
+     * à la caisse.
+     */
+    static Map<String, String> abonnementPaye(Map<String, String> avant) {
+        long tarif = Long.parseLong(avant.get("tarif"));
+        int taxe = Integer.parseInt(avant.get("taxe"));
+        long dueTotal = Long.parseLong(avant.get("dueTotal"));
+        long taxeDeLaDette = 0L;
+        List<String> taxes = new ArrayList<>(contenu(avant.get("taxes")));
+        for (String f : contenu(avant.get("deB"))) {
+            String[] champs = f.split(":");
+            if ("DUE".equals(champs[2])) {
+                taxeDeLaDette += Long.parseLong(champs[1]) * Integer.parseInt(champs[3]) / 100L;
+                taxes.add(champs[3]);
+            }
+        }
+        taxes.add(Integer.toString(taxe));
+        long taxeDuJour = tarif * taxe / 100L;
+        long paye = dueTotal + tarif;
+        long versTresor = taxeDeLaDette + taxeDuJour;
+        Map<String, String> out = new TreeMap<>();
+        out.put("payees", Long.toString(Long.parseLong(avant.get("payees")) + Long.parseLong(avant.get("dues")) + 1L));
+        out.put("dues", "0");
+        out.put("dueTotal", "0");
+        out.put("pieces", Long.toString(Long.parseLong(avant.get("pieces")) - paye));
+        out.put("caisse", Long.toString(Long.parseLong(avant.get("caisse")) + paye - versTresor));
+        out.put("tresor", Long.toString(Long.parseLong(avant.get("tresor")) + versTresor));
+        out.put("taxes", "[" + String.join(";", taxes) + "]");
+        return out;
+    }
+
+    /** Les éléments d'une liste {@code [a;b]} d'un relevé. */
+    private static List<String> contenu(String liste) {
+        if (liste == null || liste.length() < 3) {
+            return List.of();
+        }
+        return List.of(liste.substring(1, liste.length() - 1).split(";"));
     }
 
     /** Les pas d'un mode du lot T5 : le socle commun aux deux rôles, puis les relevés propres au mode. */

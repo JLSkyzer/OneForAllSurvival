@@ -12,7 +12,12 @@ import dev.oneforallsurvival.phone.shadow.ShadowRules;
 import dev.oneforallsurvival.phone.store.PhoneApps;
 import dev.oneforallsurvival.phone.store.StoreApp;
 import dev.oneforallsurvival.phone.store.StoreCatalog;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Invoice;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Status;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
+import dev.oneforallsurvival.phone.net.SimCard;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
@@ -114,5 +119,45 @@ class RelevesBancTest {
         assertEquals("DUO_APPLIS installees=[notes] achetees=[carte;notes] catalogue=[annonces:7;notes:50] "
                 + "achats=1 paye=50", lu);
         sansSecret(lu);
+    }
+
+    // --- L'abonnement du téléphone (lot T6, banc duo-abonnement) -----------------------------------------------------------
+
+    private static final UUID CARTE_B = new UUID(7, 7);
+    private static final UUID SANS_NOM = new UUID(8, 8);
+
+    private static Invoice abonnement(int n, UUID debiteur, UUID carte, long jour, int taxe, Status etat, long montant) {
+        PhoneBilling.Ref ref = new PhoneBilling.Ref("mairie", carte, taxe, jour, montant, "0612345678", "Mairie");
+        return new Invoice(new UUID(200, n), ANA, "Ana", debiteur, "NomSecret", montant, "motif secret", 1000L + n, etat,
+                0L, PhoneBilling.KIND + ":" + ref.encode());
+    }
+
+    @Test
+    void lAbonnementSeCompteFactureParFactureDansLOrdreDEmission() {
+        List<Invoice> toutes = List.of(
+                abonnement(1, BEN, CARTE_B, 20_001, 0, Status.PAID, 7),
+                abonnement(2, BEN, CARTE_B, 20_002, 0, Status.PAID, 7),
+                abonnement(3, BEN, CARTE_B, 20_004, 20, Status.PAID, 7),
+                abonnement(4, BEN, CARTE_B, 20_005, 20, Status.DUE, 7),
+                // Une facture privée d'E2 et une facture d'un autre genre : jamais comptées.
+                new Invoice(new UUID(300, 1), ANA, "Ana", BEN, "NomSecret", 99, "privée", 1L, Status.DUE, 0L),
+                new Invoice(new UUID(300, 2), ANA, "Ana", BEN, "NomSecret", 99, "courant", 2L, Status.DUE, 0L,
+                        "electricity:abcd"));
+        String r = RelevesBanc.abonnement(toutes, BEN, ANA, Set.of(SANS_NOM), 20_005L, 7L, 20, -1, 20L, 1L, 6L, 1,
+                List.of(SimCard.State.ACTIVE));
+        assertEquals("DUO_ABONNEMENT jour=20005 tarif=7 taxe=20 taxeDemain=-1 factures=4 "
+                + "deB=[20001:7:PAID:0;20002:7:PAID:0;20004:7:PAID:20;20005:7:DUE:20] payees=3 dues=1 dueTotal=7 "
+                + "taxes=[0;0;20] fondateur=0 sansNom=0 caisse=20 tresor=1 pieces=6 portees=1 cartes=[ACTIVE]", r);
+        sansSecret(r);
+    }
+
+    @Test
+    void uneFactureDuFondateurOuDUneSimSansNomSeVoitDansLeReleve() {
+        List<Invoice> toutes = List.of(
+                abonnement(1, ANA, new UUID(9, 9), 20_001, 0, Status.DUE, 7),
+                abonnement(2, BEN, SANS_NOM, 20_001, 0, Status.DUE, 7));
+        String r = RelevesBanc.abonnement(toutes, BEN, ANA, Set.of(SANS_NOM), -1L, 0L, 0, 20, 0L, 0L, 0L, 0, List.of());
+        assertEquals("DUO_ABONNEMENT jour=-1 tarif=0 taxe=0 taxeDemain=20 factures=2 deB=[20001:7:DUE:0] payees=0 "
+                + "dues=1 dueTotal=7 taxes=[] fondateur=1 sansNom=1 caisse=0 tresor=0 pieces=0 portees=0 cartes=[]", r);
     }
 }

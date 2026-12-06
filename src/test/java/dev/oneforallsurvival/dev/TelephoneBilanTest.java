@@ -23,7 +23,8 @@ class TelephoneBilanTest {
                         "duo-echo-photo", "duo-echo-mention", "duo-echo-aime", "duo-echo-reseau", "duo-echo-retrait",
                         "duo-echo-mairie"),
                 "duo-ombre", List.of("duo-ombre-releve", "duo-ombre-pseudo", "duo-ombre-canal"),
-                "duo-store", List.of("duo-store-releve", "duo-store-pieces"));
+                "duo-store", List.of("duo-store-releve", "duo-store-pieces"),
+                "duo-abonnement", List.of("duo-abonnement-releve", "duo-abonnement-tarif"));
         propres.forEach((mode, siennes) -> {
             List<String> attendues = TelephoneBilan.attendues(mode, true, true);
             assertTrue(attendues.containsAll(SOCLE), mode + " : le socle commun, vu " + attendues);
@@ -46,7 +47,7 @@ class TelephoneBilanTest {
 
     @Test
     void seulsLesModesADeuxClientsPublientLeurArretALAutre() {
-        for (String mode : List.of("duo", "duo-echo", "duo-ombre", "duo-store")) {
+        for (String mode : List.of("duo", "duo-echo", "duo-ombre", "duo-store", "duo-abonnement")) {
             assertTrue(TelephoneBilan.deuxClients(mode), mode);
         }
         for (String mode : List.of("parcours", "messages", "cagoule", "duolingo")) {
@@ -124,5 +125,43 @@ class TelephoneBilanTest {
                 TelephoneBilan.auJournal("REMETTRE mise=true id=0f8b1c2d-1111-4222-8333-944455556666 "
                         + "cartes=[ABCDEF01-2345-6789-ABCD-EF0123456789:Robin;"
                         + "00000000-0000-0000-0000-000000000000:Maelle;] id=1fb3d19ebf08"));
+    }
+
+    @Test
+    void lesDrapeauxDeLAbonnementSeRelisentParLaConsole() {
+        for (String phase : TelephoneBilan.PHASES_ABONNEMENT) {
+            for (String role : List.of("a", "b")) {
+                for (boolean vu : new boolean[] {false, true}) {
+                    String drapeau = TelephoneBilan.drapeauDuo(role, "abonnement", phase, vu);
+                    assertTrue(drapeau.matches("[A-Za-z0-9_]+"), drapeau);
+                }
+            }
+            assertTrue(TelephoneBilan.attendues("duo-abonnement", true, true).contains("duo-abonnement-" + phase), phase);
+        }
+        assertEquals(TelephoneBilan.PHASES_ABONNEMENT.size(),
+                new java.util.HashSet<>(TelephoneBilan.PHASES_ABONNEMENT).size(), "chaque phase une seule fois");
+    }
+
+    @Test
+    void unMinuitQuiToutEncaisseSeCalculeSurLeReleveDAvant() {
+        // L'état juste avant le minuit où la carte, réactivée, paie sa dette (taxe de 0 % à l'émission) et le jour (20 %).
+        Map<String, String> avant = Map.of("deB", "[20001:7:PAID:0;20002:7:DUE:0]", "payees", "1", "dues", "1",
+                "dueTotal", "7", "tarif", "7", "taxe", "20", "caisse", "7", "tresor", "0", "pieces", "20", "taxes", "[0]");
+        Map<String, String> attendu = TelephoneBilan.abonnementPaye(avant);
+        assertEquals("3", attendu.get("payees"));
+        assertEquals("0", attendu.get("dues"));
+        assertEquals("0", attendu.get("dueTotal"));
+        assertEquals("6", attendu.get("pieces"));
+        assertEquals("20", attendu.get("caisse"));
+        assertEquals("1", attendu.get("tresor"));
+        assertEquals("[0;0;20]", attendu.get("taxes"));
+        // Plus de dette ni de pièces en trop : la taxe se lit à chaque facture, arrondie en dessous (7 x 20 % = 1).
+        Map<String, String> sansDette = TelephoneBilan.abonnementPaye(Map.of("deB", "[]", "payees", "0", "dues", "0",
+                "dueTotal", "0", "tarif", "50", "taxe", "10", "caisse", "0", "tresor", "2", "pieces", "80", "taxes", "[]"));
+        assertEquals("1", sansDette.get("payees"));
+        assertEquals("30", sansDette.get("pieces"));
+        assertEquals("45", sansDette.get("caisse"));
+        assertEquals("7", sansDette.get("tresor"));
+        assertEquals("[10]", sansDette.get("taxes"));
     }
 }

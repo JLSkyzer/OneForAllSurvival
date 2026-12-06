@@ -228,7 +228,7 @@ public final class E2eTelephoneServeur {
                                         .executes(E2eTelephoneServeur::msgMiroir)))))
                 .then(noeudPhoto())
                 .then(noeudFaceTime())
-                .then(E2eEcosystemeServeur.ajouter(noeudDuo()))
+                .then(E2eAbonnementServeur.ajouter(E2eEcosystemeServeur.ajouter(noeudDuo())))
                 .then(E2eEcosystemeBoutServeur.noeudEcho())
                 .then(E2eEcosystemeBoutServeur.noeudOmbre())
                 .then(E2eEcosystemeBoutServeur.noeudStore()));

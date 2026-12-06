@@ -2,8 +2,12 @@ package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.MoneySink;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Invoice;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Status;
 import dev.oneforallsurvival.phone.echo.EchoBook;
 import dev.oneforallsurvival.phone.echo.EchoPost;
+import dev.oneforallsurvival.phone.net.PhoneBilling;
+import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.shadow.ShadowBook;
 import dev.oneforallsurvival.phone.shadow.ShadowRules;
 import dev.oneforallsurvival.phone.store.PhoneApps;
@@ -11,7 +15,9 @@ import dev.oneforallsurvival.phone.store.StoreApp;
 import dev.oneforallsurvival.phone.store.StoreCatalog;
 import java.util.Collection;
 import java.util.List;
+import java.util.Comparator;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -97,6 +103,55 @@ final class RelevesBanc {
                 + " catalogue=" + liste(catalog.apps().stream().map(a -> a.id() + ":" + catalog.price(a).orElse(0)).toList())
                 + " achats=" + achats
                 + " paye=" + paye;
+    }
+
+    /**
+     * L'abonnement du téléphone vu des registres (banc {@code duo-abonnement}, lot T6) : les factures d'abonnement de
+     * l'opérateur, celles de cet abonné jour par jour dans l'ordre d'émission ({@code jour:montant:statut:taxe}), les
+     * pièces de la caisse, du trésor et de l'abonné. {@code fondateur} et {@code sansNom} comptent les factures dues par
+     * le fondateur ou portant une SIM sans nom : elles ne doivent jamais exister. Ni nom, ni UUID, ni numéro.
+     *
+     * @param toutes toutes les factures de l'opérateur (les autres genres sont ignorés)
+     * @param jour le dernier jour dont le prélèvement a été présenté ({@code -1} : aucun)
+     * @param taxeDemain la taxe du lendemain, {@code -1} si elle ne change pas
+     * @param portees les cartes SIM que l'abonné porte dans son inventaire
+     * @param cartes l'état de chaque carte nominative de l'abonné
+     */
+    static String abonnement(List<Invoice> toutes, UUID abonne, UUID fondateur, Set<UUID> cartesSansNom, long jour,
+            long tarif, int taxe, int taxeDemain, long caisse, long tresor, long pieces, int portees,
+            List<SimCard.State> cartes) {
+        List<Invoice> telephone = toutes.stream().filter(f -> PhoneBilling.ref(f).isPresent()).toList();
+        List<Invoice> siennes = telephone.stream().filter(f -> f.debtor().equals(abonne))
+                .sorted(Comparator.comparingLong(Invoice::issuedAt)).toList();
+        List<Invoice> payees = siennes.stream().filter(f -> f.status() == Status.PAID).toList();
+        List<Invoice> dues = siennes.stream().filter(f -> f.status() == Status.DUE).toList();
+        return "DUO_ABONNEMENT jour=" + jour
+                + " tarif=" + tarif
+                + " taxe=" + taxe
+                + " taxeDemain=" + taxeDemain
+                + " factures=" + telephone.size()
+                + " deB=" + ordonnee(siennes.stream().map(f -> {
+                    PhoneBilling.Ref ref = PhoneBilling.ref(f).orElseThrow();
+                    return ref.epochDay() + ":" + f.amount() + ":" + f.status() + ":" + ref.taxPercent();
+                }).toList())
+                + " payees=" + payees.size()
+                + " dues=" + dues.size()
+                + " dueTotal=" + dues.stream().mapToLong(Invoice::amount).sum()
+                + " taxes=" + ordonnee(payees.stream().map(f -> Integer.toString(PhoneBilling.ref(f).orElseThrow()
+                        .taxPercent())).toList())
+                + " fondateur=" + telephone.stream().filter(f -> f.debtor().equals(fondateur)).count()
+                + " sansNom=" + telephone.stream().filter(f -> cartesSansNom.contains(PhoneBilling.ref(f).orElseThrow()
+                        .simId())).count()
+                + " caisse=" + caisse
+                + " tresor=" + tresor
+                + " pieces=" + pieces
+                + " portees=" + portees
+                + " cartes=" + ordonnee(cartes.stream().map(SimCard.State::name).toList());
+    }
+
+    /** Les éléments dans l'ordre donné (celui des émissions), entre crochets. */
+    private static String ordonnee(Collection<String> elements) {
+        return "[" + String.join(";", elements) + "]";
     }
 
     private static String liste(Collection<String> elements) {
