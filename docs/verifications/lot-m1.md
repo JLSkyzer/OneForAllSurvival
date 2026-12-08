@@ -353,3 +353,38 @@ qui n'a pas de traduction française. Les objets d'essai n'ont ni nom traduit ni
 Non fait ici : wiki (tâche 9) ; le cas d'un nom de patient coupé n'est prouvé que par `CareScreenLayoutTest` (un pseudo
 fait 16 caractères au plus et tient en entier à 320x240) ; à 320x240 l'infobulle d'une partie de droite touche le bord
 de l'écran (placement de l'infobulle vanilla).
+
+## Tâche 5 : bandage de fortune (08/12/2026)
+
+Changements : objet `oneforallsurvival:makeshift_bandage` (`medical/MakeshiftBandageItem`, inscrit par
+`MedicalRegistry`, piles de 16, onglet créatif du mod, infobulle de deux lignes) ; recette sans forme sur la table
+(laine du tag `minecraft:wool` + ficelle + papier → 2), gardée sur la table par le tag `oneforallsurvival:table_only` ;
+tag `oneforallsurvival:first_aid` ; `medical_items/oneforallsurvival.json` : `heal` 2 (points de partie de First Aid,
+soit 1 cœur affiché sur la partie), `use_ticks` 60, `cap` 0,5, `own_flow` vrai (soin ciblé du mod, sur soi au clic droit
+et sur autrui accroupi). Texture 16 x 16 (`tools/gen_texture_bandage.py`, reproductible) : rouleau de toile écrue
+déchirée, tache passée, bout effiloché, ficelle de chanvre nouée. Textes `fr_fr`/`en_us` (3 clés chacun).
+
+Unité du soin : les `heal` de `medical_items` sont déjà en points de partie (tâche 3). 2 points = 1 cœur sur la partie
+soignée (affichage de First Aid), soit environ 1,18 point de vie vanilla (× 20 / 34, F2). Plafond 0,5 : un bandage ne
+remplit jamais une partie (bras de 4 : 2 au plus ; torse de 6 : 3 au plus).
+
+| Preuve | Résultat |
+|---|---|
+| `BandageGameTests` (lot `medecin_bandage`, 4) : `leBandageSeFabriqueSurLaTable`, `leBandageRendUnCoeur` (torse 0,5 → 2,5 par le vrai paquet `Choose`), `leBandageSArreteALaMoitie` (49 % → 2 ; 50 %, 75 %, 100 % refusés sans consommer), `unCitoyenBandeUnAutreJoueur` (accroupi + clic sur le joueur, bras 0 → 2) | verts |
+| `BenchCatalogGameTests.avecLePack_aucuneRecetteNePrendLesIngredientsDuBandage` : 16 laines × 4 dispositions (ligne, colonne, épars) | seule la recette du bandage répond, sans le pack et avec le pack (« 64 grilles … pack présent ») |
+| Mutation regroupée (`heal` 4 sans `cap`, bandage retiré de `table_only`), GameTests sans pack (`08-223917`) | rouge, « 5 required tests failed » : exactement les 5 essais neufs (« la recette doit rester sur la table », « torse 0,5 → 2,5 : 4.5 », « bras à 50 % : refusé », « bras du patient 0 → 2 : 3.0 », recettes qui répondent `[]`) |
+| GameTests sans le pack (`08-224211`) | « All 1501 required tests passed » (1 496 + 5) ; « Soins : 52 objets lus » |
+| GameTests avec le pack (`08-224406`) | « All 1501 required tests passed » |
+| JUnit (`test`, relancé : main modifié, résultats datés 22:47) | 2 211, 0 échec |
+| Client réel sans pack, `runClient -PsoinShots=frames-bandage -PsoinShotsBandage` (`08-224732`, `run/frames-bandage/`) | `SoinShots`, mode bandage : « TOUT PASSE, 10 image(s) » ; vrai clic droit sur soi → écran (« Durée : 3 s »), clic sur le bras gauche, « bras gauche après le bandage : 2.0, bandages en main : 7 », aux deux tailles ; guet : 0 alerte, fenêtre sur l'écran de droite |
+
+Images regardées (1280x720 et interface 320x240) : bandage en main (rouleau et ficelle lisibles), au sol (objet
+debout, reconnaissable), infobulle en français (« Bandage de fortune », « Premiers soins : 1 cœur, jamais au-delà de
+la moitié d'une partie. », « Clic droit sur soi, ou accroupi + clic droit sur un blessé. » ; tient à 320x240 sur
+quatre lignes), écran de soin du bandage (tête et pied gauche « Déjà stabilisée » à 75 % et 87,5 %, bras gauche et
+jambe droite à choisir), soin en cours.
+
+Écarts : `leBandageFaitSortirDuPlancher` reporté à la tâche 6 (l'effet du blessé n'existe pas encore ; noté au step 3
+de la tâche 6). Infobulle : deuxième ligne « Clic droit sur soi, ou accroupi + clic droit sur un blessé. » au lieu de
+« Accroupi + clic droit sur un blessé. » (le bandage sert aussi sur soi). L'essai de recette du pack tourne aussi sans
+le pack (contre vanilla seul). Non fait ici : wiki (tâche 9).

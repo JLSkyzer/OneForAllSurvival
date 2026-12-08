@@ -75,6 +75,12 @@ public final class SoinShots {
     private static final ResourceLocation RENDU = PACK ? new ResourceLocation("marbledsfirstaid", "medicine_bottle")
             : new ResourceLocation("minecraft", "glass_bottle");
     private static final String PATIENT = "Infirmiere_Lea";
+    /**
+     * Mode du bandage de fortune (tâche 5, {@code -PsoinShotsBandage}) : le vrai objet en main, au sol, son infobulle
+     * dans l'inventaire et son soin sur soi par l'écran, au lieu du déroulé de la tâche 4.
+     */
+    private static final boolean BANDAGE = Boolean.getBoolean("oneforallsurvival.soinShots.bandage");
+    private static final ResourceLocation BANDAGE_ID = new ResourceLocation("oneforallsurvival", "makeshift_bandage");
 
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
@@ -251,8 +257,141 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (BANDAGE) {
+            bandage("1280x720", 1280, 720, 2);
+            bandage("320x240", 640, 480, 2);
+            return;
+        }
         taille("1280x720", 1280, 720, 2);
         taille("320x240", 640, 480, 2);
+    }
+
+    /** Le bandage de fortune : en main, au sol, infobulle de l'inventaire, soin du bras gauche sur soi par l'écran. */
+    private static void bandage(String t, int largeur, int hauteur, int echelle) {
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+        }));
+        // 1. En main, regard à l'horizon (le patient d'essai écarté du champ).
+        ETAPES.add(new Etape(1.0, t + " en main", mc -> {
+            preparerSoi(mc, BANDAGE_ID, 10f);
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            serveur.execute(() -> {
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX() + 30, patient.joueur().getY(),
+                            patient.joueur().getZ());
+                }
+            });
+        }));
+        ETAPES.add(new Etape(1.5, t + " image en main", mc -> {
+            if (!mc.player.getMainHandItem().is(ForgeRegistries.ITEMS.getValue(BANDAGE_ID))) {
+                echec(t + " en main", "pas de bandage en main : " + mc.player.getMainHandItem());
+            }
+            capturer(mc, t + "-f-en-main", "bandage de fortune en main");
+        }));
+        // 2. Au sol : un bandage jeté devant le joueur, regard vers le bas, la main vide.
+        ETAPES.add(new Etape(0.3, t + " au sol", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                ServerLevel monde = serveur.overworld();
+                joueur.getInventory().setItem(0, ItemStack.EMPTY);
+                net.minecraft.world.entity.item.ItemEntity objet = new net.minecraft.world.entity.item.ItemEntity(
+                        monde, joueur.getX(), joueur.getY() + 0.1, joueur.getZ() + 1.6,
+                        new ItemStack(ForgeRegistries.ITEMS.getValue(BANDAGE_ID), 1));
+                objet.setDeltaMovement(Vec3.ZERO);
+                objet.setPickUpDelay(32767);
+                monde.addFreshEntity(objet);
+                joueur.teleportTo(monde, joueur.getX(), joueur.getY(), joueur.getZ(), 0f, 50f);
+            });
+        }));
+        ETAPES.add(new Etape(2.0, t + " image au sol", mc -> {
+            long vus = mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    mc.player.getBoundingBox().inflate(4), e -> e.getItem().is(ForgeRegistries.ITEMS.getValue(BANDAGE_ID)))
+                    .size();
+            if (vus != 1) {
+                echec(t + " au sol", "bandages au sol vus par le client : " + vus);
+            }
+            capturer(mc, t + "-g-au-sol", "bandage de fortune au sol");
+        }));
+        // 3. L'infobulle dans l'inventaire, la case 1 de la barre survolée.
+        ETAPES.add(new Etape(0.3, t + " inventaire", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                joueur.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        joueur.getBoundingBox().inflate(4)).forEach(e -> e.discard());
+                joueur.getInventory().setItem(0, new ItemStack(ForgeRegistries.ITEMS.getValue(BANDAGE_ID), 16));
+            });
+        }));
+        ETAPES.add(new Etape(1.0, t + " ouvrir l'inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.5, t + " survoler", mc -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                net.minecraft.world.inventory.Slot c = e.getMenu().slots.stream()
+                        .filter(sl -> sl.container == mc.player.getInventory() && sl.getContainerSlot() == 0)
+                        .findFirst().orElseThrow();
+                souris(mc, e.getGuiLeft() + c.x + 8, e.getGuiTop() + c.y + 8);
+            } else {
+                echec(t + " inventaire", "inventaire absent : " + mc.screen);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " image infobulle", mc -> {
+            capturer(mc, t + "-h-infobulle", "infobulle du bandage dans l'inventaire");
+            mc.setScreen(null);
+        }));
+        // 4. Le soin sur soi par l'écran : bras gauche à 1 point, monte à 2 (la moitié), pas au-delà.
+        ETAPES.add(new Etape(0.5, t + " blesser", mc -> {
+            preparerSoi(mc, BANDAGE_ID, -85f);
+            blesser(mc, false);
+        }));
+        ETAPES.add(new Etape(1.5, t + " clic sur soi", SoinShots::clicSouris));
+        ETAPES.add(new Etape(1.0, t + " écran bandage", mc -> {
+            CareScreen e = ecran(mc, t + " écran bandage");
+            if (e != null) {
+                if (!e.opening().item().equals(BANDAGE_ID) || e.opening().useTicks() != 60) {
+                    echec(t + " écran bandage", "ouverture inattendue : " + e.opening());
+                }
+                capturer(mc, t + "-i-ecran-bandage", "écran de soin du bandage, masque " + e.opening().blocked());
+            }
+        }));
+        ETAPES.add(new Etape(0.2, t + " choix du bras", mc -> {
+            CareScreen e = ecran(mc, t + " choix bandage");
+            if (e != null) {
+                CareScreenLayout.Box b = e.layout().figure().get(EnumPlayerPart.LEFT_ARM);
+                survoler(mc, b);
+                e.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+            }
+        }));
+        ETAPES.add(new Etape(1.0, t + " bandage en cours", mc -> {
+            CareScreen e = ecran(mc, t + " bandage en cours");
+            if (e != null) {
+                if (!e.state().running()) {
+                    echec(t + " bandage en cours", "le soin n'a pas démarré");
+                }
+                capturer(mc, t + "-j-bandage-en-cours", "bras gauche bandé");
+            }
+        }));
+        ETAPES.add(new Etape(3.0, t + " fin du bandage", mc -> {
+            if (mc.screen instanceof CareScreen) {
+                echec(t + " fin bandage", "l'écran reste ouvert après le soin");
+                mc.setScreen(null);
+            }
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                float bras = FirstAidBody.part(joueur, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
+                int reste = joueur.getMainHandItem().getCount();
+                journal("bras gauche après le bandage : " + bras + ", bandages en main : " + reste);
+                if (Math.abs(bras - 2f) > 1e-4f || reste != 7) {
+                    echec(t + " fin bandage", "bras " + bras + " (2 attendu), pile " + reste + " (7 attendue)");
+                }
+            });
+        }));
     }
 
     private static void taille(String t, int largeur, int hauteur, int echelle) {

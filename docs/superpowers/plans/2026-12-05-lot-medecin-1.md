@@ -388,13 +388,14 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   partie. Accroupi + clic droit sur un blessé. »)
 - Test : GameTests `BandageGameTests` (lot `medecin_bandage`), `BenchCatalogGameTests` (avec le pack)
 
-- [ ] **Step 1 : GameTests rouges.** `leBandageSeFabriqueSurLaTable` (recette présente au `RecipeManager`, absente du
+- [x] **Step 1 : GameTests rouges.** `leBandageSeFabriqueSurLaTable` (recette présente au `RecipeManager`, absente du
   catalogue de l'établi), `leBandageRendUnCoeur`, `leBandageSArreteALaMoitie`, `unCitoyenBandeUnAutreJoueur`,
-  `leBandageFaitSortirDuPlancher` (avec la tâche 6 : effets retirés au tic de recalcul suivant).
-- [ ] **Step 2 :** implémenter ; vérifier au `RecipeManager` du pack qu'aucune autre recette sans forme ne prend les
+  `leBandageFaitSortirDuPlancher` (avec la tâche 6 : effets retirés au tic de recalcul suivant ; **reporté à la
+  tâche 6**, step 3, l'effet du blessé n'existant pas encore).
+- [x] **Step 2 :** implémenter ; vérifier au `RecipeManager` du pack qu'aucune autre recette sans forme ne prend les
   mêmes ingrédients.
-- [ ] **Step 3 :** texture finale (style bricolage : tissu déchiré, ficelle), capture en main et au sol, regardée.
-- [ ] **Step 4 :** commit « feat(m1): bandage de fortune pour tous ».
+- [x] **Step 3 :** texture finale (style bricolage : tissu déchiré, ficelle), capture en main et au sol, regardée.
+- [x] **Step 4 :** commit « feat(m1): bandage de fortune pour tous ».
 
 **Estimation :** 2 à 4 h.
 
@@ -431,7 +432,8 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   `laClotureLetaleNeTuePlus` (`lethalForPlayers = true`, lot de réglages), `leVideTue`, `killTue`,
   `uneFlecheDUnJoueurTue` (M1 : inchangé), `unDeployeurNeTuePas`, `unDegatAuDessusDuPlancherPasseEntier`.
 - [ ] **Step 3 : GameTests rouges** (`medecin_blesse_effets`) : effets posés au plancher, absents au-dessus, retirés
-  après un soin au tic de recalcul suivant, présents après déconnexion et retour au plancher (leçon du 2026-11-24 :
+  après un soin au tic de recalcul suivant (dont `leBandageFaitSortirDuPlancher`, reporté de la tâche 5 : le vrai
+  bandage de fortune, `BandageGameTests.BANDAGE`), présents après déconnexion et retour au plancher (leçon du 2026-11-24 :
   partir et revenir), minage plus lent mesuré par `BreakSpeed`, vitesse de marche par l'attribut.
 - [ ] **Step 4 :** implémenter (écouteur en priorité `LOWEST`, pour voir le dégât après les autres mods) ; essai
   `unBlesseCoinceNeMeurtPas` (Q4 : aucune règle de mort) ; les essais de F9 corrigés.

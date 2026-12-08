@@ -3,6 +3,7 @@
   "values": [
     "firstaid:bandage",
     "firstaid:plaster",
+    "oneforallsurvival:makeshift_bandage",
     {"id": "marbledsfirstaid:bandages", "required": false},
     {"id": "marbledsfirstaid:bandaid", "required": false},
     {"id": "marbledsfirstaid:bandaid_box", "required": false},

@@ -328,6 +328,39 @@ public final class BenchCatalogGameTests {
         helper.succeed();
     }
 
+    /**
+     * Aucune autre recette de table (vanilla, mods du pack) ne prend les ingrédients du bandage de fortune : laine de
+     * chaque couleur, ficelle et papier, en ligne, en colonne ou épars, ne répondent qu'à la recette du bandage. Tourne
+     * aussi sans le pack (alors contre vanilla seul) ; c'est avec le pack qu'il prouve l'absence de rival (tâche 5).
+     */
+    @GameTest(template = "test/plancher", batch = "etabli_pack")
+    public static void avecLePack_aucuneRecetteNePrendLesIngredientsDuBandage(GameTestHelper helper) {
+        var level = helper.getLevel();
+        RecipeManager manager = level.getServer().getRecipeManager();
+        net.minecraft.world.item.Item papier = Items.PAPER;
+        net.minecraft.world.item.Item ficelle = Items.STRING;
+        int grilles = 0;
+        for (net.minecraft.world.item.DyeColor couleur : net.minecraft.world.item.DyeColor.values()) {
+            net.minecraft.world.item.Item laine = BuiltInRegistries.ITEM.get(
+                    new ResourceLocation("minecraft", couleur.getName() + "_wool"));
+            List<net.minecraft.world.inventory.CraftingContainer> tables = List.of(
+                    BandageGameTests.grille(laine, ficelle, papier),
+                    BandageGameTests.grille(papier, null, null, laine, null, null, ficelle),
+                    BandageGameTests.grille(null, null, ficelle, null, papier, null, laine),
+                    BandageGameTests.grille(null, null, null, ficelle, laine, papier));
+            for (var table : tables) {
+                List<String> ids = manager.getRecipesFor(RecipeType.CRAFTING, table, level).stream()
+                        .map(r -> r.getId().toString()).toList();
+                helper.assertTrue(ids.equals(List.of(BandageGameTests.BANDAGE.toString())),
+                        couleur.getName() + " : recettes qui répondent " + ids);
+                grilles++;
+            }
+        }
+        LOG.info("[etabli] bandage : {} grilles, seule la recette du bandage répond (pack {})", grilles,
+                ModList.get().isLoaded("create") ? "présent" : "absent");
+        helper.succeed();
+    }
+
     @GameTest(template = "test/plancher", batch = "etabli_pack")
     public static void avecLePack_repartitionDesTemps(GameTestHelper helper) {
         if (packAbsent(helper, "repartitionDesTemps")) {
