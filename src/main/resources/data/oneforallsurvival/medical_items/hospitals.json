@@ -1,0 +1,33 @@
+{
+  "items": {
+    "hospitals:tourniquet": {},
+    "hospitals:empty_syringe": {},
+    "hospitals:iv_kit": {},
+    "hospitals:bloodbagopositive": {},
+    "hospitals:bloodbagonegative": {},
+    "hospitals:bloodbagapositive": {},
+    "hospitals:bloodbaganegative": {},
+    "hospitals:bloodbagbpositive": {},
+    "hospitals:bloodbagbnegative": {},
+    "hospitals:bloodbagabpositive": {},
+    "hospitals:bloodbagabnegative": {},
+    "hospitals:syringe_blood_o_positive": {},
+    "hospitals:syringe_blood_o_negative": {},
+    "hospitals:syringe_blood_a_positive": {},
+    "hospitals:syringe_blood_a_negative": {},
+    "hospitals:syringe_blood_b_positive": {},
+    "hospitals:syringe_blood_b_negative": {},
+    "hospitals:syringe_blood_ab_positive": {},
+    "hospitals:syringe_blood_ab_negative": {},
+    "hospitals:syringe_blood_mixed": {},
+    "hospitals:blood_type_tester": {},
+    "hospitals:small_medkit": {},
+    "hospitals:largemedkit": {},
+    "hospitals:scalpel": {},
+    "hospitals:forceps": {},
+    "hospitals:retractor": {},
+    "hospitals:surgicalscissors": {},
+    "hospitals:percussionhammer": {},
+    "hospitals:stethoscope": {}
+  }
+}

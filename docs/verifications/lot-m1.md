@@ -225,3 +225,35 @@ tâche 7, qui réécrit la clôture sous First Aid (les réécrire ici serait re
 Changement de sens assumé : un `FakePlayer` portant l'identifiant d'un ingénieur ou d'un membre de l'équipe passait
 `canDoEngineerWork` ; il est maintenant refusé (règle du lot, leçon du 2026-11-20). Aucun appelant de production ne
 reçoit de faux joueur volontairement (établi, menus, disjoncteur, compteur, réparation) ; les passes le confirment.
+
+## Tâche 2 : deux niveaux de soin, en données (08/12/2026)
+
+Changements : paquet `dev.oneforallsurvival.medical` (`CareLevel`, `CareItem`, `CareItems`, `CareGate`,
+`MedicalConfig`, `MedicalRegistry`) ; tags `oneforallsurvival:first_aid` et `oneforallsurvival:medical_care` (objets de
+Medical Remedies et d'Hospitals en `"required": false`) ; `data/oneforallsurvival/medical_items/` (`firstaid.json`,
+`marbledsfirstaid.json`, `hospitals.json`, `oneforallsurvival.json` vide jusqu'au bandage de la tâche 5) ; réglage
+`firstAidCap` (0,75) dans `oneforallsurvival-medical.toml`. Le **niveau** vient des tags (connus du client), ce que fait
+l'objet des fichiers (serveur). Valeurs de `marbledsfirstaid.json` : tableau F7 de la 1.3.0.0 ; `splint` en premiers
+secours, `antibiotic_pills` et `vitamin_pills` sans niveau (Q7) ; First Aid : `bandage` 4 points / 50 tics, `plaster`
+2 / 60 (défauts de `FirstAidConfig$Server`, `javap`).
+
+Réserve (`CareGate`) : un objet `medical_care` est refusé à qui n'est ni médecin ni de l'équipe, et toujours à un
+`FakePlayer`, par `RightClickItem` (sur soi), `EntityInteract` (sur un joueur) et `AttackEntityEvent` (coup sur un
+joueur). Soigner un animal reste libre : clic sur l'animal, ou, pour un objet `own_flow` (ceux de Medical Remedies),
+accroupi en le regardant à 5 blocs, même calcul que `EntityUtils.getLookedAtEntity` de la 1.3.0.0 (relu par `javap` ;
+à la fin du geste, Medical Remedies ne soigne que la cible retenue, et seulement si elle est encore regardée). Un seul
+message pour les paquets d'un même clic (10 tics). Le client annule aussi quand son équipe `ofas_<rôle>` est celle
+d'un autre rôle (rien pour l'équipe du maire ni l'équipe du serveur).
+
+| Preuve | Résultat |
+|---|---|
+| `CareItemsTest` avant le code | rouge : ne compile pas |
+| `CareItemsTest` après | 8 réussis (lecture, défauts, bornes, hors bornes, fichier mal fait, objet en double, table précédente gardée, fichiers livrés) ; suite JUnit complète : 2 195, 0 échec |
+| Mutation regroupée (passe sans pack `08-211305`) : refus sur `EntityInteract` retiré, `mayUse` accepte un `FakePlayer` | rouge, deux échecs, les deux visés : `uncitoyennepiquepasunautre` « clic refusé : CONSUME, FAIL », `undeployeurnepiquepas` « déployeur sur soi : refusé » |
+| GameTests sans le pack (`08-211824`) | « All 1478 required tests passed » (1 469 + 7 de `medecin_reserve` + 2 de `pack_medecin`), 2 min 31 s ; aucun avertissement de tag ni de `Soins` |
+| GameTests avec le pack (`08-212104`, `marbledsfirstaid`, `hospitals`, `create` chargés) | « All 1478 required tests passed », 2 min 39 s ; « Soins : 50 objets lus dans 5 fichiers medical_items », aucun avertissement |
+
+`pack_medecin` avec le pack : vraies `morphine_syringe`, `medkit` (Medical Remedies) et `iv_kit` (Hospitals) refusées
+au citoyen (rien ne commence, pile et usure intactes), le médecin commence la piqûre ; morphine de First Aid refusée au
+citoyen, prise par le médecin. Rien n'a été essayé sur un vrai client (le plan ne le demande pas à cette tâche) :
+l'annulation côté client n'est pas encore jouée.

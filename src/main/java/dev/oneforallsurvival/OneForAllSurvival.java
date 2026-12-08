@@ -72,6 +72,8 @@ public final class OneForAllSurvival {
         EconomyRegistry.register(modEventBus);
         dev.oneforallsurvival.phone.PhoneRegistry.register(modEventBus);
         dev.oneforallsurvival.identity.IdentityRegistry.register(modEventBus);
+        // Lot M1 : objets de soin en données, soins médicaux réservés au médecin.
+        dev.oneforallsurvival.medical.MedicalRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
@@ -99,6 +101,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC, "oneforallsurvival-economy.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.phone.PhoneConfig.SPEC, "oneforallsurvival-phone.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.nickname.NicknameConfig.SPEC, "oneforallsurvival-nickname.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.medical.MedicalConfig.SPEC, "oneforallsurvival-medical.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

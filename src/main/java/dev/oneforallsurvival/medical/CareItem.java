@@ -1,0 +1,31 @@
+package dev.oneforallsurvival.medical;
+
+import java.util.List;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * Ce que fait un objet de soin, d'après ses données ({@code data/<ns>/medical_items/*.json}) et son tag de niveau.
+ *
+ * @param item        l'objet
+ * @param level       premiers secours ou soin médical (tag)
+ * @param heal        points rendus à la partie soignée (1 cœur = 2 points)
+ * @param useTicks    durée du geste
+ * @param capFraction plafond des premiers secours, en fraction du maximum de la partie (1 pour un soin médical)
+ * @param effects     effets donnés au patient
+ * @param clears      effets retirés au patient
+ * @param ownFlow     vrai si le mod soigne par son propre chemin (objet de Medical Remedies ou du mod, qui vise ce
+ *                    que le joueur regarde accroupi) ; faux si l'objet garde son geste à lui (écran de First Aid sur
+ *                    soi, fiole bue, gestes d'Hospitals)
+ */
+public record CareItem(ResourceLocation item, CareLevel level, float heal, int useTicks, float capFraction,
+        List<EffectGrant> effects, List<ResourceLocation> clears, boolean ownFlow) {
+
+    public CareItem {
+        effects = List.copyOf(effects);
+        clears = List.copyOf(clears);
+    }
+
+    /** Un effet donné : identifiant, durée en tics, niveau (0 = I). */
+    public record EffectGrant(ResourceLocation effect, int ticks, int amplifier) {
+    }
+}

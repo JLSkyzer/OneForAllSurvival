@@ -1,0 +1,158 @@
+package dev.oneforallsurvival.medical;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Lecture des fichiers {@code medical_items} ({@link CareItems#parse}, {@link CareItems#load}) : valeurs lues, valeurs
+ * hors bornes refusées, un fichier invalide laisse la table précédente en service. Les fichiers livrés se lisent tous.
+ */
+class CareItemsTest {
+
+    private static final Path SHIPPED = Path.of("src/main/resources/data/oneforallsurvival/medical_items");
+    private static final ResourceLocation FILE = new ResourceLocation("oneforallsurvival", "essai");
+    private static final ResourceLocation BANDAGES = new ResourceLocation("marbledsfirstaid", "bandages");
+
+    @AfterEach
+    void rendre() {
+        CareItems.load(Map.of());
+    }
+
+    private static Map<ResourceLocation, JsonElement> fichier(String json) {
+        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        files.put(FILE, JsonParser.parseString(json));
+        return files;
+    }
+
+    private static String entree(String champs) {
+        return "{\"items\": {\"marbledsfirstaid:bandages\": {" + champs + "}}}";
+    }
+
+    @Test
+    void litLesValeurs() {
+        Map<ResourceLocation, CareItems.Values> table = CareItems.parse(fichier(entree(
+                "\"heal\": 12, \"use_ticks\": 30, \"cap\": 0.5, \"own_flow\": true,"
+                        + " \"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 1200, \"amplifier\": 1}],"
+                        + " \"clears\": [\"minecraft:slowness\"]")));
+        CareItems.Values v = table.get(BANDAGES);
+        assertEquals(12f, v.heal());
+        assertEquals(30, v.useTicks());
+        assertEquals(0.5f, v.cap());
+        assertTrue(v.ownFlow());
+        assertEquals(List.of(new CareItem.EffectGrant(new ResourceLocation("minecraft", "speed"), 1200, 1)), v.effects());
+        assertEquals(List.of(new ResourceLocation("minecraft", "slowness")), v.clears());
+    }
+
+    @Test
+    void lesChampsAbsentsPrennentLeursDefauts() {
+        CareItems.Values v = CareItems.parse(fichier(entree(""))).get(BANDAGES);
+        assertEquals(0f, v.heal());
+        assertEquals(CareItems.DEFAULT_USE_TICKS, v.useTicks());
+        assertTrue(Float.isNaN(v.cap()), "plafond absent : celui du réglage s'appliquera");
+        assertFalse(v.ownFlow());
+        assertTrue(v.effects().isEmpty());
+        assertTrue(v.clears().isEmpty());
+        assertEquals(0, CareItems.parse(fichier(entree("\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 20}]")))
+                .get(BANDAGES).effects().get(0).amplifier(), "niveau I par défaut");
+    }
+
+    @Test
+    void lesBornesSontAcceptees() {
+        CareItems.parse(fichier(entree("\"heal\": 0, \"use_ticks\": 1, \"cap\": 1")));
+        CareItems.parse(fichier(entree("\"heal\": 40, \"use_ticks\": 1200, \"cap\": 0.01,"
+                + " \"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 72000, \"amplifier\": 9}]")));
+    }
+
+    @Test
+    void refuseLesValeursHorsBornes() {
+        for (String champs : new String[] {
+                "\"heal\": -1", "\"heal\": 40.5", "\"heal\": \"beaucoup\"",
+                "\"use_ticks\": 0", "\"use_ticks\": 1201", "\"use_ticks\": 2.5",
+                "\"cap\": 0", "\"cap\": -0.5", "\"cap\": 1.01",
+                "\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 0}]",
+                "\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 72001}]",
+                "\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 20, \"amplifier\": 10}]",
+                "\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 20, \"amplifier\": -1}]",
+                "\"effects\": [{\"ticks\": 20}]",
+                "\"effects\": [{\"effect\": \"Pas Un Id\", \"ticks\": 20}]",
+                "\"effects\": [{\"effect\": \"minecraft:speed\", \"ticks\": 20, \"duree\": 3}]",
+                "\"clears\": [\"Pas Un Id\"]",
+                "\"own_flow\": \"oui\"",
+                "\"soin\": 3"}) {
+            assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(entree(champs))), champs);
+        }
+    }
+
+    @Test
+    void refuseUnFichierMalFait() {
+        for (String json : new String[] {
+                "[]", "{}", "{\"items\": []}", "{\"items\": {}, \"autre\": 1}",
+                "{\"items\": {\"Pas Un Id\": {}}}", "{\"items\": {\"marbledsfirstaid:bandages\": 3}}"}) {
+            assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(json)), json);
+        }
+    }
+
+    @Test
+    void unObjetDansDeuxFichiersEstRefuse() {
+        Map<ResourceLocation, JsonElement> files = fichier(entree("\"heal\": 1"));
+        files.put(new ResourceLocation("oneforallsurvival", "autre"), JsonParser.parseString(entree("\"heal\": 2")));
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> CareItems.parse(files));
+        assertTrue(e.getMessage().contains("marbledsfirstaid:bandages"), e.getMessage());
+    }
+
+    @Test
+    void unFichierInvalideGardeLaTablePrecedente() {
+        assertTrue(CareItems.load(fichier(entree("\"heal\": 12"))));
+        Map<ResourceLocation, CareItems.Values> avant = CareItems.table();
+        assertEquals(12f, avant.get(BANDAGES).heal());
+
+        assertFalse(CareItems.load(fichier(entree("\"heal\": -3"))), "valeur hors bornes : refusé");
+        assertSame(avant, CareItems.table(), "la table précédente reste en service");
+
+        assertTrue(CareItems.load(fichier(entree("\"heal\": 4"))));
+        assertEquals(4f, CareItems.table().get(BANDAGES).heal(), "un fichier valide remplace la table");
+    }
+
+    /** Chaque fichier livré se lit, et ensemble ils ne nomment jamais deux fois le même objet. */
+    @Test
+    void lesFichiersLivresSeLisent() throws IOException {
+        Map<ResourceLocation, JsonElement> files = new LinkedHashMap<>();
+        try (Stream<Path> paths = Files.list(SHIPPED)) {
+            for (Path p : paths.sorted().toList()) {
+                String nom = p.getFileName().toString().replace(".json", "");
+                files.put(new ResourceLocation("oneforallsurvival", nom),
+                        JsonParser.parseString(Files.readString(p, StandardCharsets.UTF_8)));
+            }
+        }
+        assertEquals(List.of("firstaid", "hospitals", "marbledsfirstaid", "oneforallsurvival"),
+                files.keySet().stream().map(ResourceLocation::getPath).toList());
+        Map<ResourceLocation, CareItems.Values> table = CareItems.parse(files);
+        CareItems.Values bandages = table.get(BANDAGES);
+        assertEquals(12f, bandages.heal(), "relevé F7 de Medical Remedies 1.3.0.0");
+        assertEquals(30, bandages.useTicks());
+        assertTrue(bandages.ownFlow());
+        CareItems.Values splint = table.get(new ResourceLocation("marbledsfirstaid", "splint"));
+        assertEquals(4f, splint.heal());
+        assertEquals(List.of(new ResourceLocation("minecraft", "slowness")), splint.clears());
+        assertFalse(table.get(new ResourceLocation("marbledsfirstaid", "morphine")).ownFlow(), "fiole : bue par soi");
+        assertFalse(table.containsKey(new ResourceLocation("marbledsfirstaid", "antibiotic_pills")),
+                "pilules : aucun niveau (Q7)");
+    }
+}

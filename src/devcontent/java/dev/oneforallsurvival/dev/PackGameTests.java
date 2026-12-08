@@ -1844,4 +1844,69 @@ public final class PackGameTests {
         helper.assertTrue(!Blocks.STONE.defaultBlockState().is(nonMovable), "la pierre n'y est pas");
         helper.succeed();
     }
+
+    /**
+     * Lot M1, tâche 2 : une vraie seringue de Medical Remedies (morphine) et un vrai kit de perfusion d'Hospitals sont
+     * refusés au citoyen (rien ne commence, pile intacte) ; le médecin, lui, commence le geste (témoin).
+     */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void uneVraieSeringueEstRefuseeAuCitoyen(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("marbledsfirstaid")) {
+            helper.succeed();
+            return;
+        }
+        try {
+            var citoyen = SoinsReservesGameTests.joueur(helper, "pm_c", dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+            var medecin = SoinsReservesGameTests.joueur(helper, "pm_m", dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(3.5, 1, 1.5));
+            var c = citoyen.joueur();
+            List<String> objets = new java.util.ArrayList<>(List.of("marbledsfirstaid:morphine_syringe",
+                    "marbledsfirstaid:medkit"));
+            if (ModList.get().isLoaded("hospitals")) {
+                objets.add("hospitals:iv_kit");
+            }
+            for (String id : objets) {
+                SoinsReservesGameTests.enMain(c, SoinsReservesGameTests.pile(new ResourceLocation(id), 1));
+                var r = SoinsReservesGameTests.utiliser(c);
+                helper.assertTrue(r == net.minecraft.world.InteractionResult.FAIL, id + " : refusé au citoyen (" + r + ")");
+                helper.assertTrue(!c.isUsingItem() && c.getMainHandItem().getCount() == 1
+                        && c.getMainHandItem().getDamageValue() == 0, id + " : rien ne commence, pile intacte");
+            }
+            var m = medecin.joueur();
+            SoinsReservesGameTests.enMain(m, SoinsReservesGameTests.pile(
+                    new ResourceLocation("marbledsfirstaid", "morphine_syringe"), 1));
+            SoinsReservesGameTests.utiliser(m);
+            helper.assertTrue(m.isUsingItem(), "le médecin commence la piqûre");
+            m.stopUsingItem();
+            helper.succeed();
+        } finally {
+            SoinsReservesGameTests.ranger();
+        }
+    }
+
+    /** Lot M1, tâche 2 : la morphine de First Aid est un soin médical, refusée au citoyen, prise par le médecin. */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void uneVraieMorphineDeFirstAidAussi(GameTestHelper helper) {
+        try {
+            var citoyen = SoinsReservesGameTests.joueur(helper, "pm_c", dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+            var medecin = SoinsReservesGameTests.joueur(helper, "pm_m", dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(3.5, 1, 1.5));
+            ResourceLocation morphine = new ResourceLocation("firstaid", "morphine");
+            var c = citoyen.joueur();
+            SoinsReservesGameTests.enMain(c, SoinsReservesGameTests.pile(morphine, 1));
+            var r = SoinsReservesGameTests.utiliser(c);
+            helper.assertTrue(r == net.minecraft.world.InteractionResult.FAIL && !c.isUsingItem()
+                    && c.getMainHandItem().getCount() == 1, "morphine refusée au citoyen (" + r + ")");
+            var m = medecin.joueur();
+            SoinsReservesGameTests.enMain(m, SoinsReservesGameTests.pile(morphine, 1));
+            SoinsReservesGameTests.utiliser(m);
+            helper.assertTrue(m.isUsingItem(), "le médecin prend la morphine");
+            m.stopUsingItem();
+            helper.succeed();
+        } finally {
+            SoinsReservesGameTests.ranger();
+        }
+    }
 }

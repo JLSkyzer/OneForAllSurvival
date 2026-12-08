@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "firstaid:bandage",
+    "firstaid:plaster",
+    {"id": "marbledsfirstaid:bandages", "required": false},
+    {"id": "marbledsfirstaid:bandaid", "required": false},
+    {"id": "marbledsfirstaid:bandaid_box", "required": false},
+    {"id": "marbledsfirstaid:first_aid_kit", "required": false},
+    {"id": "marbledsfirstaid:eye_drops", "required": false},
+    {"id": "marbledsfirstaid:splint", "required": false},
+    {"id": "hospitals:tourniquet", "required": false},
+    {"id": "#oneforallsurvival:test_first_aid", "required": false}
+  ]
+}

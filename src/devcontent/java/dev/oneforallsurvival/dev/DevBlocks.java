@@ -95,6 +95,9 @@ public final class DevBlocks {
             // Aliments d'essai de la péremption : un non périssable (aussi dans le tag périssable) et un lent.
             helper.register(new ResourceLocation("oneforallsurvival", "test_non_perishable_food"), new Item(new Item.Properties()));
             helper.register(new ResourceLocation("oneforallsurvival", "test_slow_food"), new Item(new Item.Properties()));
+            // Objets de soin d'essai du médecin (lot M1) : un premier secours et un soin médical, qui consomment à chaque geste.
+            helper.register(new ResourceLocation("oneforallsurvival", "test_first_aid"), new TestCareItem());
+            helper.register(new ResourceLocation("oneforallsurvival", "test_medical"), new TestCareItem());
         });
     }
 

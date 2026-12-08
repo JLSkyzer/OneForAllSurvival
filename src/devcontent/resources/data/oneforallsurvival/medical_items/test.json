@@ -1,0 +1,7 @@
+{
+  "items": {
+    "oneforallsurvival:test_first_aid": {"heal": 2, "use_ticks": 20, "own_flow": true},
+    "oneforallsurvival:test_medical": {"heal": 4, "use_ticks": 20, "own_flow": true,
+      "effects": [{"effect": "minecraft:regeneration", "ticks": 100}]}
+  }
+}

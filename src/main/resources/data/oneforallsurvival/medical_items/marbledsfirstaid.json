@@ -1,0 +1,32 @@
+{
+  "items": {
+    "marbledsfirstaid:bandaid": {"heal": 4, "use_ticks": 10, "own_flow": true},
+    "marbledsfirstaid:bandaid_box": {"heal": 4, "use_ticks": 10, "own_flow": true},
+    "marbledsfirstaid:bandages": {"heal": 12, "use_ticks": 30, "own_flow": true},
+    "marbledsfirstaid:splint": {"heal": 4, "use_ticks": 30, "own_flow": true,
+      "effects": [{"effect": "minecraft:speed", "ticks": 1200}],
+      "clears": ["minecraft:slowness"]},
+    "marbledsfirstaid:first_aid_kit": {"heal": 16, "use_ticks": 100, "own_flow": true},
+    "marbledsfirstaid:eye_drops": {"use_ticks": 20, "own_flow": true,
+      "effects": [{"effect": "minecraft:night_vision", "ticks": 1200}],
+      "clears": ["minecraft:blindness", "minecraft:darkness"]},
+    "marbledsfirstaid:medkit": {"heal": 20, "use_ticks": 100, "own_flow": true,
+      "effects": [{"effect": "minecraft:regeneration", "ticks": 900}]},
+    "marbledsfirstaid:medical_bag": {"heal": 8, "use_ticks": 270, "own_flow": true,
+      "effects": [{"effect": "minecraft:regeneration", "ticks": 2400}]},
+    "marbledsfirstaid:stimpack": {"heal": 8, "use_ticks": 20, "own_flow": true,
+      "effects": [{"effect": "minecraft:resistance", "ticks": 1200}]},
+    "marbledsfirstaid:adrenaline_syringe": {"use_ticks": 20, "own_flow": true,
+      "effects": [{"effect": "minecraft:speed", "ticks": 2400}, {"effect": "minecraft:resistance", "ticks": 2400},
+        {"effect": "minecraft:strength", "ticks": 2400}]},
+    "marbledsfirstaid:morphine_syringe": {"use_ticks": 20, "own_flow": true,
+      "effects": [{"effect": "minecraft:regeneration", "ticks": 2400}, {"effect": "minecraft:speed", "ticks": 2400}]},
+    "marbledsfirstaid:morphine": {"use_ticks": 40,
+      "effects": [{"effect": "minecraft:regeneration", "ticks": 600}, {"effect": "minecraft:speed", "ticks": 600}]},
+    "marbledsfirstaid:tonic": {"use_ticks": 40, "clears": ["minecraft:nausea", "minecraft:mining_fatigue"]},
+    "marbledsfirstaid:antidote": {"use_ticks": 40, "clears": ["minecraft:poison", "minecraft:wither", "minecraft:hunger"]},
+    "marbledsfirstaid:elixir": {"use_ticks": 40,
+      "clears": ["minecraft:weakness", "minecraft:slowness", "minecraft:mining_fatigue"]},
+    "marbledsfirstaid:syringe": {}
+  }
+}
