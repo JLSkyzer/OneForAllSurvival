@@ -69,7 +69,9 @@ public final class FenceConfig {
                         "(joueurs si lethalForPlayers est faux, animaux et autres vivants non hostiles).")
                 .defineInRange("safeHealth", DEFAULT_SAFE_HEALTH, MIN_SAFE_HEALTH, 1000.0);
         LETHAL_FOR_PLAYERS = builder
-                .comment("Vrai : un joueur peut mourir de la clôture.")
+                .comment("Vrai : le choc n'épargne plus la tête et le torse d'un joueur. Depuis le lot M1, la clôture",
+                        "ne tue plus un joueur pour autant : comme tout dégât du monde, elle le laisse blessé au",
+                        "plancher (oneforallsurvival-medical.toml, floorHearts).")
                 .define("lethalForPlayers", DEFAULT_LETHAL_FOR_PLAYERS);
         KNOCKBACK = builder
                 .comment("Force du repoussement à chaque contact, avec ou sans dégât.")

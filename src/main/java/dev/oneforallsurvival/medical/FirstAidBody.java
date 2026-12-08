@@ -5,6 +5,7 @@ import ichttt.mods.firstaid.api.damagesystem.AbstractDamageablePart;
 import ichttt.mods.firstaid.api.damagesystem.AbstractPartHealer;
 import ichttt.mods.firstaid.api.damagesystem.AbstractPlayerDamageModel;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -123,5 +124,56 @@ public final class FirstAidBody {
             part.activeHealer = null;
             model.scheduleResync();
         }
+    }
+
+    /** Position d'une partie dans les tableaux de cet adaptateur (ordre de {@link EnumPlayerPart#VALUES}). */
+    public static int index(EnumPlayerPart which) {
+        EnumPlayerPart[] all = EnumPlayerPart.VALUES;
+        for (int i = 0; i < all.length; i++) {
+            if (all[i] == which) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException(String.valueOf(which));
+    }
+
+    /** Une règle qui reçoit les parties d'avant et d'après un dégât, et leurs maximums, et rend les parties voulues. */
+    @FunctionalInterface
+    public interface DamageRule {
+        float[] apply(float[] before, float[] after, int[] max);
+    }
+
+    /**
+     * Applique {@code rule} au dégât que First Aid vient de répartir : lit le modèle d'avant et le modèle vivant
+     * d'après ({@code getAfterDamage}, celui que First Aid juge ensuite, fait E1), puis écrit dans le modèle vivant
+     * les parties que la règle rend (seulement celles qui changent) et le renvoie au client.
+     *
+     * @return vrai si une partie a été changée
+     */
+    public static boolean adjustDamage(FirstAidLivingDamageEvent event, DamageRule rule) {
+        AbstractPlayerDamageModel before = event.getBeforeDamage();
+        AbstractPlayerDamageModel after = event.getAfterDamage();
+        EnumPlayerPart[] all = EnumPlayerPart.VALUES;
+        float[] b = new float[all.length];
+        float[] a = new float[all.length];
+        int[] max = new int[all.length];
+        for (int i = 0; i < all.length; i++) {
+            AbstractDamageablePart part = after.getFromEnum(all[i]);
+            b[i] = before.getFromEnum(all[i]).currentHealth;
+            a[i] = part.currentHealth;
+            max[i] = part.getMaxHealth();
+        }
+        float[] wanted = rule.apply(b, a, max);
+        boolean changed = false;
+        for (int i = 0; i < all.length; i++) {
+            if (wanted[i] != a[i]) {
+                after.getFromEnum(all[i]).currentHealth = wanted[i];
+                changed = true;
+            }
+        }
+        if (changed) {
+            after.scheduleResync();
+        }
+        return changed;
     }
 }

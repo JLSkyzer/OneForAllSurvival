@@ -1,0 +1,139 @@
+package dev.oneforallsurvival.medical;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
+import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+
+/**
+ * Blessé au lieu de mort (cahier, 38 A ; lot M1, tâche 6). Un dégât du monde qui viderait le joueur s'arrête au
+ * plancher ({@link WoundFloor}), posé dans le dégât que First Aid vient de répartir, avant qu'il ne juge la mort (fait
+ * E1). Le serveur recalcule l'état « blessé » toutes les 20 tics et à la connexion, pose ou retire l'effet
+ * {@link WoundedEffect} et fait voir le souffle court. Le vide et {@code /kill} (tag {@link #ALWAYS_LETHAL}) et un vrai
+ * joueur tuent encore (Q3 : jusqu'au lot M2). Un blessé coincé (lave, eau, mur) ne meurt jamais (Q4).
+ */
+public final class WoundEvents {
+
+    /** Les types de dégâts qui tuent toujours : le vide, {@code /kill}. */
+    public static final TagKey<DamageType> ALWAYS_LETHAL =
+            TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(OneForAllSurvival.MODID, "always_lethal"));
+
+    static final int RECHECK_TICKS = 20;
+    static final int BREATH_TICKS = 40;
+    private static final int HEAD = FirstAidBody.index(EnumPlayerPart.HEAD);
+    private static final int BODY = FirstAidBody.index(EnumPlayerPart.BODY);
+
+    private static int ticks;
+
+    private WoundEvents() {}
+
+    /**
+     * Un dégât « du monde » : tout sauf les types de {@link #ALWAYS_LETHAL} et un dégât dont l'auteur est un vrai joueur
+     * (flèche : son tireur ; TNT : qui l'a allumée). Un {@link FakePlayer} (déployeur), un loup, un piège, du feu
+     * comptent comme le monde.
+     */
+    public static boolean isWorldDamage(DamageSource source) {
+        if (source.is(ALWAYS_LETHAL)) {
+            return false;
+        }
+        return !(source.getEntity() instanceof ServerPlayer author) || author instanceof FakePlayer;
+    }
+
+    /** Le plancher en points de partie pour ce corps (maximums des parties) et la vie maximale vanilla du joueur. */
+    static float floorPoints(Player player, int sumMax) {
+        float vanillaMax = player.getMaxHealth();
+        return WoundFloor.heartsToPoints(MedicalConfig.floorHearts(), sumMax, vanillaMax > 0f ? vanillaMax : 20f);
+    }
+
+    /** Priorité la plus basse : le dégât est vu après les autres mods. */
+    public static void onFirstAidDamage(FirstAidLivingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !isWorldDamage(event.getSource())) {
+            return;
+        }
+        float limbFloor = MedicalConfig.criticalLimbFloor();
+        FirstAidBody.adjustDamage(event, (before, after, max) -> {
+            int sumMax = 0;
+            for (int m : max) {
+                sumMax += m;
+            }
+            return WoundFloor.clamp(before, after, max, HEAD, BODY, floorPoints(player, sumMax), limbFloor);
+        });
+        update(player);
+    }
+
+    /** Blessé selon son modèle de First Aid (faux sans modèle). */
+    public static boolean isWounded(Player player) {
+        List<PartState> parts = FirstAidBody.parts(player);
+        if (parts.isEmpty()) {
+            return false;
+        }
+        float[] current = new float[parts.size()];
+        int sumMax = 0;
+        for (int i = 0; i < current.length; i++) {
+            current[i] = parts.get(i).current();
+            sumMax += parts.get(i).max();
+        }
+        return WoundFloor.isWounded(current, HEAD, BODY, floorPoints(player, sumMax), MedicalConfig.criticalLimbFloor());
+    }
+
+    /** Pose ou retire l'effet selon l'état du joueur ; rend l'état. */
+    public static boolean update(ServerPlayer player) {
+        if (!player.isAlive()) {
+            return false;
+        }
+        boolean wounded = isWounded(player);
+        MobEffect effect = MedicalRegistry.WOUNDED.get();
+        boolean has = player.hasEffect(effect);
+        if (wounded && !has) {
+            player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+        } else if (!wounded && has) {
+            player.removeEffect(effect);
+        }
+        return wounded;
+    }
+
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        ticks++;
+        if (ticks % RECHECK_TICKS != 0) {
+            return;
+        }
+        boolean breath = ticks % BREATH_TICKS == 0;
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            if (update(player) && breath && !player.isSpectator()) {
+                Vec3 mouth = player.getEyePosition().add(player.getLookAngle().scale(0.35)).add(0, -0.15, 0);
+                player.serverLevel().sendParticles(ParticleTypes.CLOUD, mouth.x, mouth.y, mouth.z, 2, 0.04, 0.03, 0.04,
+                        0.005);
+            }
+        }
+    }
+
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            update(player);
+        }
+    }
+
+    /** Minage plus lent (des deux côtés : le client calcule aussi l'avancée du minage). */
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        if (event.getEntity().hasEffect(MedicalRegistry.WOUNDED.get())) {
+            event.setNewSpeed(event.getNewSpeed() * (1f + MedicalConfig.woundedMining()));
+        }
+    }
+}
