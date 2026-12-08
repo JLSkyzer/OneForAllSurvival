@@ -77,6 +77,8 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEcho = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbre = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> etatsStore = new ArrayList<>();
+    private final List<dev.oneforallsurvival.medical.CarePackets.Open> soinsOuverts = new ArrayList<>();
+    private final List<dev.oneforallsurvival.medical.CarePackets.Progress> soinsAvances = new ArrayList<>();
     /** Les octets des états d'Ombre, tels qu'envoyés (sans le numéro du message) : l'anonymat s'y cherche. */
     private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
@@ -325,6 +327,10 @@ public final class JoueurDeTest {
                     etatsOmbre.add(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_STORE_STATE) {
                     etatsStore.add(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_CARE_OPEN) {
+                    soinsOuverts.add(dev.oneforallsurvival.medical.CarePackets.Open.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_CARE_PROGRESS) {
+                    soinsAvances.add(dev.oneforallsurvival.medical.CarePackets.Progress.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
                     facetimes.add(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MEDIA_STATE) {
@@ -395,6 +401,22 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> out = new ArrayList<>(etatsStore);
         etatsStore.clear();
+        return out;
+    }
+
+    /** Les ouvertures de soin ciblé reçues depuis le dernier appel (décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.medical.CarePackets.Open> soinsOuvertsRecus() {
+        lire();
+        List<dev.oneforallsurvival.medical.CarePackets.Open> out = new ArrayList<>(soinsOuverts);
+        soinsOuverts.clear();
+        return out;
+    }
+
+    /** Les avancements de soin reçus depuis le dernier appel (décodés comme le client les lit), retirés. */
+    public List<dev.oneforallsurvival.medical.CarePackets.Progress> soinsAvancesRecus() {
+        lire();
+        List<dev.oneforallsurvival.medical.CarePackets.Progress> out = new ArrayList<>(soinsAvances);
+        soinsAvances.clear();
         return out;
     }
 

@@ -36,7 +36,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 /**
  * Ce que le panneau de l'opérateur et les Réglages du téléphone montrent de l'abonnement (lot T6, tâche 4), et le
- * protocole « 17 ». Aides et rangement : ceux d'{@link AbonnementGameTests}.
+ * protocole « 18 » (lot M1). Aides et rangement : ceux d'{@link AbonnementGameTests}.
  */
 @GameTestHolder("oneforallsurvival")
 @PrefixGameTestTemplate(false)
@@ -206,7 +206,10 @@ public final class AbonnementVuesGameTests {
         helper.succeed();
     }
 
-    /** Une seule montée pour le lot : un client ou un serveur resté au « 16 » est refusé à la connexion. */
+    /**
+     * Une seule montée pour le lot : un client ou un serveur resté au « 16 » est refusé à la connexion (le « 17 » aussi,
+     * depuis le lot M1, protocole « 18 »).
+     */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unClientEn16EstRefuse(GameTestHelper helper) {
         try {
@@ -217,10 +220,11 @@ public final class AbonnementVuesGameTests {
             Method serveur = instance.getClass().getDeclaredMethod("tryServerVersionOnClient", String.class);
             client.setAccessible(true);
             serveur.setAccessible(true);
-            helper.assertTrue(!(Boolean) client.invoke(instance, "16") && !(Boolean) serveur.invoke(instance, "16"),
-                    "le protocole « 16 » doit être refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "17") && (Boolean) serveur.invoke(instance, "17"),
-                    "le protocole « 17 » est accepté");
+            helper.assertTrue(!(Boolean) client.invoke(instance, "16") && !(Boolean) serveur.invoke(instance, "16")
+                    && !(Boolean) client.invoke(instance, "17") && !(Boolean) serveur.invoke(instance, "17"),
+                    "les protocoles « 16 » et « 17 » doivent être refusés");
+            helper.assertTrue((Boolean) client.invoke(instance, "18") && (Boolean) serveur.invoke(instance, "18"),
+                    "le protocole « 18 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

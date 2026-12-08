@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 17 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 18 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,6 +48,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 18 » depuis le soin ciblé (lot M1, tâche 3, une seule montée pour le lot : ouverture, choix et avancement du
+     * soin) ;
      * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
      * la vue de l'opérateur, abonnement de l'état du téléphone) ;
      * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
@@ -60,7 +62,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "17";
+    private static final String PROTOCOL = "18";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -133,6 +135,10 @@ public final class BenchNetwork {
     public static final int ID_PHONE_SHADOW_STATE = 42;
     public static final int ID_PHONE_STORE_ACTION = 43;
     public static final int ID_PHONE_STORE_STATE = 44;
+    /** Soin ciblé (lot M1, tâche 3) : ouverture et avancement (serveur vers client), choix de la partie (client vers serveur). */
+    public static final int ID_CARE_OPEN = 45;
+    public static final int ID_CARE_CHOOSE = 46;
+    public static final int ID_CARE_PROGRESS = 47;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -322,6 +328,21 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.CarePackets.Open.class, ID_CARE_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.CarePackets.Open::encode)
+                .decoder(dev.oneforallsurvival.medical.CarePackets.Open::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Open::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.CarePackets.Choose.class, ID_CARE_CHOOSE,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.medical.CarePackets.Choose::encode)
+                .decoder(dev.oneforallsurvival.medical.CarePackets.Choose::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Choose::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.CarePackets.Progress.class, ID_CARE_PROGRESS,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.CarePackets.Progress::encode)
+                .decoder(dev.oneforallsurvival.medical.CarePackets.Progress::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Progress::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

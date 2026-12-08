@@ -742,11 +742,11 @@ public final class TelephoneReseauGameTests {
     }
 
     /**
-     * Le canal du mod est au protocole « 17 » (abonnement, lot T6, tâche 4 ; « 16 » : écosystème social, lot T5 ;
-     * « 15 » : photos, lot T4 ; « 14 » :
+     * Le canal du mod est au protocole « 18 » (soin ciblé, lot M1, tâche 3 ; « 17 » : abonnement, lot T6, tâche 4 ;
+     * « 16 » : écosystème social, lot T5 ; « 15 » : photos, lot T4 ; « 14 » :
      * application Messages, lot T3, tâche 10 ; « 13 » : Face ID et « Partager mon numéro », retours d'essai du 27/11 ; « 12 » : les appels, lot T3) :
      * un client ou un serveur du protocole « 10 » (lot T1), « 11 » (lot T2), « 12 », « 13 », « 14 » (lot T3), « 15 »
-     * (lot T4) ou « 16 » (lot T5) est refusé par Forge à la connexion, celui du « 17 » accepté.
+     * (lot T4), « 16 » (lot T5) ou « 17 » (lot T6) est refusé par Forge à la connexion, celui du « 18 » accepté.
      */
     @GameTest(template = "test/plancher", batch = LOT_RESEAU)
     public static void unClientDUnAncienProtocoleEstRefuse(GameTestHelper helper) {
@@ -760,15 +760,15 @@ public final class TelephoneReseauGameTests {
             version.setAccessible(true);
             client.setAccessible(true);
             serveur.setAccessible(true);
-            helper.assertTrue("17".equals(version.invoke(instance)), "protocole « 17 » attendu, vu "
+            helper.assertTrue("18".equals(version.invoke(instance)), "protocole « 18 » attendu, vu "
                     + version.invoke(instance));
-            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16"}) {
+            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17"}) {
                 helper.assertTrue(!(Boolean) client.invoke(instance, ancien)
                         && !(Boolean) serveur.invoke(instance, ancien),
                         "un client ou un serveur du protocole « " + ancien + " » doit être refusé");
             }
-            helper.assertTrue((Boolean) client.invoke(instance, "17") && (Boolean) serveur.invoke(instance, "17"),
-                    "le protocole « 17 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "18") && (Boolean) serveur.invoke(instance, "18"),
+                    "le protocole « 18 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

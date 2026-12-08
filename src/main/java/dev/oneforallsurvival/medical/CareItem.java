@@ -8,7 +8,9 @@ import net.minecraft.resources.ResourceLocation;
  *
  * @param item        l'objet
  * @param level       premiers secours ou soin médical (tag)
- * @param heal        points rendus à la partie soignée (1 cœur = 2 points)
+ * @param heal        points rendus à la partie soignée, en points de partie de First Aid (une partie ordinaire en a 4) ;
+ *                    les soins de Medical Remedies, donnés en vie vanilla, y sont écrits convertis
+ *                    ({@link CareRules#fromVanilla})
  * @param useTicks    durée du geste
  * @param capFraction plafond des premiers secours, en fraction du maximum de la partie (1 pour un soin médical)
  * @param effects     effets donnés au patient

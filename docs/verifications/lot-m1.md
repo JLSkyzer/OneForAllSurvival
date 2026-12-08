@@ -257,3 +257,55 @@ d'un autre rôle (rien pour l'équipe du maire ni l'équipe du serveur).
 au citoyen (rien ne commence, pile et usure intactes), le médecin commence la piqûre ; morphine de First Aid refusée au
 citoyen, prise par le médecin. Rien n'a été essayé sur un vrai client (le plan ne le demande pas à cette tâche) :
 l'annulation côté client n'est pas encore jouée.
+
+## Tâche 3 : soin ciblé, côté serveur (08/12/2026)
+
+Changements : `medical/FirstAidBody` (seul contact avec l'API de First Aid : huit parties, soin d'une partie,
+pansements en cours, `scheduleResync`), `PartState`, `CareRules` (règles pures), `TreatmentService` (ouverture, choix,
+tic, interruptions, fin ; plafond des pansements de First Aid posés sur soi), `CarePackets` (`Open`, `Choose`,
+`Progress`, bornés, identifiant du patient masqué dans `toString`), `CareClientState` (dépôt client lu par l'écran de
+la tâche 4) ; `CareGate` ouvre le soin au lieu de laisser l'objet agir ; canal du mod au protocole **« 18 »** (paquets
+45 à 47 ; « 17 » refusé), relevés de protocole du banc et de l'E2E mis à jour (`TelephoneShots` `duo-protocole`,
+`E2eTelephone`, `E2eTelephoneServeur`, clé `accepte18`) ; textes `message.oneforallsurvival.care.*` et
+`oneforallsurvival.care.part.*` (français et anglais).
+
+Règles : le mod prend le soin d'un **joueur** (sur soi : objets `own_flow` ; sur autrui, accroupi : aussi les objets de
+First Aid qui soignent), jamais celui d'un animal (Medical Remedies garde la main). Le client ne fait que demander :
+au choix, le serveur exige une ouverture vers ce patient, avec cette main, de moins de 60 s, la même pile (identité de
+l'`ItemStack`) du même objet, le rôle, le patient à 3 blocs au plus et en vue (`hasLineOfSight`), et un soin qui
+apporte quelque chose. À chaque tic, dernier compris : soignant et patient immobiles à 0,5 bloc près, connectés, à
+portée et en vue, pile inchangée, rôle ; un coup reçu (`LivingAttackEvent`, priorité la plus basse) ou une
+déconnexion interrompt. Fin : partie montée par `CareRules.healed`, effets donnés et retirés, puis un exemplaire (ou
+un usage) consommé ; rien en créatif. Un soin par soignant.
+
+**Conversion des soins de Medical Remedies** (relevé F7, en points de vie vanilla) : `heal` des données est en points
+de partie ; les valeurs de Medical Remedies y sont écrites converties par `CareRules.fromVanilla` = vie × 4 / 20,
+la même part d'une partie ordinaire de 4 points que de la vie vanilla. Le lien du corps entier (somme des parties ×
+20 / 34, F2) donnerait 20,4 points de partie pour un bandage de 12 : il remplirait n'importe quelle partie à lui seul.
+Valeurs : `bandaid` et `bandaid_box` 0,8, `bandages` 2,4, `splint` 0,8, `first_aid_kit` 3,2, `medkit` 4,
+`medical_bag` 1,6, `stimpack` 1,6 (vérifié par `CareItemsTest`).
+
+Plafond des pansements de First Aid sur soi (écran de First Aid) : à chaque tic du serveur, un pansement de premiers
+secours sur une partie au plafond est retiré (F5) ; si son dernier soin a fait passer la partie au-dessus, elle est
+ramenée au plafond, jamais sous la vie qu'elle avait quand le pansement a été vu.
+
+| Preuve | Résultat |
+|---|---|
+| `CareRulesTest` avant le code | rouge : ne compile pas (`CareRules` absent) |
+| `CareRulesTest` après | 5 réussis (plafond à 49 %, 50 %, 100 %, au-dessus sans baisse, médical jusqu'au maximum, valeurs invalides, tolérance 0,5 / 0,501, conversion) ; `CareItemsTest` 8 ; suite JUnit complète : 2 200, 0 échec |
+| Mutation regroupée 1 + 2 (passe sans pack `08-214108`) : consommation au choix, plafond lu sur la vie totale | rouge, 7 échecs, tous de `medecin_soins` : « rien de consommé au début », « rien de consommé : 2 » (bouger, frappé, case, 20 blocs), « bras gauche arrêté au plafond de 3 : 2.5 », « bras au plafond, pas au-delà : 0.0 » |
+| Mutation 3 (passe `08-214409`) : pas de revérification au dernier tic | rouge, un échec : `unpatientavingtblocsestrefuse` « parti au dernier tic : rien de soigné (2.5) » (le patient part au tic où le soin finirait) |
+| GameTests sans le pack (`08-214857`) | « All 1488 required tests passed » (1 478 + 8 de `medecin_soins` + 2 de `medecin_plafond`), 2 min 19 s ; « Soins : 50 objets lus » |
+| GameTests avec le pack (`08-215326`, Medical Remedies, Hospitals chargés) | « All 1488 required tests passed », 3 min 24 s |
+
+`medecin_plafond` : un pansement de First Aid (`createNewHealer`) posé sur un bras à 1, modèle tiqué 1 640 fois avec la
+garde du plafond à chaque tic : bras arrêté à 3 (75 %), jamais au-dessus ; un bras à 3,5 ne baisse pas ; pansements
+retirés. Avec le pack, un vrai `marbledsfirstaid:bandages` sur soi : Medical Remedies ne commence pas son usage, le
+soin s'ouvre (30 tics), la jambe gauche passe de 0 à 2,4, aucune autre partie ne bouge (plus de soin vanilla réparti
+au hasard), un bandage consommé. Essais de la tâche 2 adaptés : sur un joueur, les objets d'essai `own_flow` ouvrent
+désormais le soin (rien de consommé au clic) ; le médecin avec la vraie `morphine_syringe` ouvre le soin au lieu de
+commencer l'usage de Medical Remedies.
+
+Non fait ici : aucun écran (tâche 4 : le client reçoit `Open` et `Progress` dans `CareClientState`, la barre d'action
+dit l'avancement) ; rien joué sur un vrai client ; le client ne connaît pas `own_flow` et peut encore lancer
+l'animation d'usage d'un objet de Medical Remedies que le serveur remplace (à traiter avec l'écran).

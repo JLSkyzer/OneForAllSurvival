@@ -174,7 +174,11 @@ public final class SoinsReservesGameTests {
         }
     }
 
-    /** Un citoyen pose un premier secours sur un autre joueur et sur lui-même : l'objet agit, sans message. */
+    /**
+     * Un citoyen pose un premier secours sur un autre joueur et sur lui-même : sans refus, le soin ciblé s'ouvre (tâche
+     * 3 : le mod prend le soin sur un joueur ; rien n'est consommé avant la fin du soin). Le clic sur le joueur puis
+     * l'usage de l'objet, deux paquets d'un même clic, n'ouvrent qu'un soin.
+     */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unCitoyenPoseUnPansementSurUnAutre(GameTestHelper helper) {
         try {
@@ -185,11 +189,19 @@ public final class SoinsReservesGameTests {
             regarder(p, patient.joueur());
             enMain(p, pile(TEST_FIRST_AID, 3));
             citoyen.clesRecues();
+            citoyen.soinsOuvertsRecus();
             p.interactOn(patient.joueur(), InteractionHand.MAIN_HAND);
-            helper.assertTrue(p.getMainHandItem().getCount() == 2, "pansement posé sur l'autre : " + p.getMainHandItem());
+            utiliser(p);
+            var ouverts = citoyen.soinsOuvertsRecus();
+            helper.assertTrue(ouverts.size() == 1 && ouverts.get(0).patient().equals(patient.uuid()),
+                    "un soin ouvert sur l'autre : " + ouverts);
             p.setShiftKeyDown(false);
             utiliser(p);
-            helper.assertTrue(p.getMainHandItem().getCount() == 1, "pansement posé sur soi : " + p.getMainHandItem());
+            ouverts = citoyen.soinsOuvertsRecus();
+            helper.assertTrue(ouverts.size() == 1 && ouverts.get(0).patient().equals(citoyen.uuid()),
+                    "un soin ouvert sur soi : " + ouverts);
+            helper.assertTrue(p.getMainHandItem().getCount() == 3, "rien de consommé à l'ouverture : "
+                    + p.getMainHandItem());
             helper.assertTrue(compte(citoyen.clesRecues()) == 0, "aucun refus");
             helper.succeed();
         } finally {
@@ -197,7 +209,7 @@ public final class SoinsReservesGameTests {
         }
     }
 
-    /** Le médecin se pique, pique un autre joueur et peut le prélever : l'objet agit à chaque fois, sans message. */
+    /** Le médecin se pique, pique un autre joueur et peut le prélever : le soin s'ouvre à chaque fois, sans message. */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void leMedecinPique(GameTestHelper helper) {
         try {
@@ -207,12 +219,17 @@ public final class SoinsReservesGameTests {
             helper.assertTrue(!p.hasPermissions(2), "le médecin d'essai n'est pas de l'équipe");
             enMain(p, pile(TEST_MEDICAL, 3));
             medecin.clesRecues();
-            utiliser(p);
-            helper.assertTrue(p.getMainHandItem().getCount() == 2, "piqûre sur soi : " + p.getMainHandItem());
+            medecin.soinsOuvertsRecus();
+            InteractionResult surSoi = utiliser(p);
+            helper.assertTrue(surSoi == InteractionResult.CONSUME && medecin.soinsOuvertsRecus().size() == 1,
+                    "piqûre sur soi : soin ouvert (" + surSoi + ")");
             p.setShiftKeyDown(true);
             regarder(p, patient.joueur());
             p.interactOn(patient.joueur(), InteractionHand.MAIN_HAND);
-            helper.assertTrue(p.getMainHandItem().getCount() == 1, "piqûre sur l'autre : " + p.getMainHandItem());
+            var ouverts = medecin.soinsOuvertsRecus();
+            helper.assertTrue(ouverts.size() == 1 && ouverts.get(0).patient().equals(patient.uuid()),
+                    "piqûre sur l'autre : soin ouvert " + ouverts);
+            helper.assertTrue(p.getMainHandItem().getCount() == 3, "rien de consommé : " + p.getMainHandItem());
             helper.assertTrue(ForgeHooks.onPlayerAttackTarget(p, patient.joueur()), "le médecin peut prélever");
             helper.assertTrue(compte(medecin.clesRecues()) == 0, "aucun refus");
             helper.assertTrue(CareGate.mayUse(p, CareItems.get(pile(TEST_MEDICAL, 1)).orElseThrow()), "mayUse : oui");

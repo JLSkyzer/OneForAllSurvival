@@ -57,30 +57,85 @@ public final class CareGate {
         return item.level() == CareLevel.FIRST_AID || RoleGate.canDoDoctorWork(user);
     }
 
+    /**
+     * Clic droit avec un objet de soin. Accroupi face à un animal, un objet de Medical Remedies le soigne lui-même. Sur
+     * un joueur (soi, ou celui que le soignant regarde accroupi), le mod prend le soin ({@link #takesOver}) : il ouvre
+     * le soin ciblé au lieu de laisser l'objet agir. Sinon, l'objet garde son geste (écran de First Aid sur soi, fiole,
+     * gestes d'Hospitals), réservé au médecin s'il est médical.
+     */
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         Player player = event.getEntity();
         ItemStack stack = event.getItemStack();
-        if (CareItems.levelOf(stack).orElse(null) != CareLevel.MEDICAL) {
+        Optional<CareLevel> level = CareItems.levelOf(stack);
+        if (level.isEmpty()) {
             return;
         }
         if (player instanceof ServerPlayer sp) {
             Optional<CareItem> item = CareItems.get(stack);
-            if (item.isEmpty() || mayUse(sp, item.get())) {
+            if (item.isEmpty()) {
                 return;
             }
-            // Un objet qui vise ce que le joueur regarde accroupi soigne alors cet animal : Medical Remedies garde la main.
-            if (item.get().ownFlow() && !(sp instanceof FakePlayer) && targetsAnimal(sp)) {
-                return;
+            Entity looked = sp.isShiftKeyDown() ? lookedAt(sp, LOOK_REACH) : null;
+            if (looked instanceof LivingEntity && !(looked instanceof Player)) {
+                // Un objet qui vise ce que le joueur regarde accroupi soigne alors cet animal : Medical Remedies garde la main.
+                if (item.get().ownFlow() && !(sp instanceof FakePlayer)) {
+                    return;
+                }
+                looked = null;
             }
-            refuse(event, sp);
-        } else if (event.getLevel().isClientSide() && clientRefuses(player) && !targetsAnimal(player)) {
+            ServerPlayer patient = looked instanceof ServerPlayer other ? other : sp;
+            if (takesOver(item.get(), patient == sp)) {
+                treat(event, sp, patient, item.get());
+            } else if (!mayUse(sp, item.get()) && level.get() == CareLevel.MEDICAL) {
+                refuse(event, sp);
+            }
+        } else if (level.get() == CareLevel.MEDICAL && event.getLevel().isClientSide() && clientRefuses(player)
+                && !targetsAnimal(player)) {
             cancel(event);
         }
     }
 
+    /** Clic droit sur un joueur : accroupi avec un objet qui soigne, le mod ouvre le soin ciblé de ce joueur. */
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getTarget() instanceof Player) {
-            gate(event, event.getEntity(), event.getItemStack());
+        if (!(event.getTarget() instanceof Player)) {
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer patient
+                && sp.isShiftKeyDown()) {
+            Optional<CareItem> item = CareItems.get(event.getItemStack());
+            if (item.isPresent() && takesOver(item.get(), false)) {
+                treat(event, sp, patient, item.get());
+                return;
+            }
+        }
+        gate(event, event.getEntity(), event.getItemStack());
+    }
+
+    /**
+     * Le mod prend-il ce soin ? Sur soi : les objets à chemin propre ({@code own_flow}, Medical Remedies et le mod) ;
+     * sur un autre joueur, aussi ceux de First Aid qui soignent (leur écran ne soigne que soi, fait E2).
+     */
+    static boolean takesOver(CareItem item, boolean self) {
+        return item.ownFlow() || (!self && item.heal() > 0f);
+    }
+
+    /** Ouvre le soin ciblé ; refuse d'abord ce que ce soignant n'a pas le droit de faire (un message, médical seulement). */
+    private static void treat(PlayerInteractEvent event, ServerPlayer healer, ServerPlayer patient, CareItem item) {
+        if (!mayUse(healer, item)) {
+            if (item.level() == CareLevel.MEDICAL) {
+                refuse(event, healer);
+            } else {
+                cancel(event);
+            }
+            return;
+        }
+        event.setCanceled(true);
+        boolean opened = TreatmentService.open(healer, patient, event.getHand());
+        InteractionResult result = opened ? InteractionResult.CONSUME : InteractionResult.FAIL;
+        if (event instanceof PlayerInteractEvent.RightClickItem e) {
+            e.setCancellationResult(result);
+        } else if (event instanceof PlayerInteractEvent.EntityInteract e) {
+            e.setCancellationResult(result);
         }
     }
 

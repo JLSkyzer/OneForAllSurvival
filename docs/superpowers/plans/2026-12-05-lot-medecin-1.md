@@ -344,17 +344,17 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   changement de case). Sur soi avec un objet de First Aid à écran propre : plafond tenu à chaque tic (`activeHealer`
   retiré au plafond, F5).
 
-- [ ] **Step 1 : JUnit rouges.** `CareRulesTest` : plafond à 49 %, 50 %, 100 %, partie déjà au-dessus du plafond
+- [x] **Step 1 : JUnit rouges.** `CareRulesTest` : plafond à 49 %, 50 %, 100 %, partie déjà au-dessus du plafond
   (aucune baisse), soin médical jusqu'au maximum, valeurs négatives ou NaN refusées, tolérance de mouvement aux bornes.
-- [ ] **Step 2 : GameTests rouges** (`medecin_soins`, espace fermé) : `unPansementSoigneLaPartieChoisie` (bras gauche
+- [x] **Step 2 : GameTests rouges** (`medecin_soins`, espace fermé) : `unPansementSoigneLaPartieChoisie` (bras gauche
   seul monte), `leSoinNeDepassePasLePlafond`, `bougerInterromptSansConsommer`, `etreFrappeInterromptSansConsommer`,
   `changerDeCaseInterrompt`, `unPatientAVingtBlocsEstRefuse`, `unPaquetAvecUneAutrePileEstRefuse`,
   `deuxSoignantsSurUnPatient` (les deux soins finissent, chacun consomme sa pile, aucun dépassement du plafond).
-- [ ] **Step 3 :** implémenter ; le choix du client n'est qu'une demande : patient à moins de 3 blocs et visible
+- [x] **Step 3 :** implémenter ; le choix du client n'est qu'une demande : patient à moins de 3 blocs et visible
   (`hasLineOfSight`), même pile en main, rôle revérifié à la fin.
-- [ ] **Step 4 :** avec le pack : `unPansementDeFirstAidSurSoiSArreteAuPlafond` (F5), `unObjetDeMedicalRemediesSoigneLaPartie`
+- [x] **Step 4 :** avec le pack : `unPansementDeFirstAidSurSoiSArreteAuPlafond` (F5), `unObjetDeMedicalRemediesSoigneLaPartie`
   (valeur du relevé F7, plus aucun soin vanilla réparti au hasard).
-- [ ] **Step 5 :** mutations vues rouges : consommation au début ; plafond lu sur la vie totale ; patient non revérifié à
+- [x] **Step 5 :** mutations vues rouges : consommation au début ; plafond lu sur la vie totale ; patient non revérifié à
   la fin. Commit « feat(m1): soin ciblé d'une partie, sur soi et sur autrui (serveur) ».
 
 **Estimation :** 5 à 7 h.

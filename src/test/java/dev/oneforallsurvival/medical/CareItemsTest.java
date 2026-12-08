@@ -145,11 +145,15 @@ class CareItemsTest {
                 files.keySet().stream().map(ResourceLocation::getPath).toList());
         Map<ResourceLocation, CareItems.Values> table = CareItems.parse(files);
         CareItems.Values bandages = table.get(BANDAGES);
-        assertEquals(12f, bandages.heal(), "relevé F7 de Medical Remedies 1.3.0.0");
         assertEquals(30, bandages.useTicks());
         assertTrue(bandages.ownFlow());
+        // Soins du relevé F7 (Medical Remedies 1.3.0.0, points de vie vanilla), écrits en points de partie (tâche 3).
+        Map<String, Float> releveF7 = Map.of("bandaid", 4f, "bandaid_box", 4f, "bandages", 12f, "splint", 4f,
+                "first_aid_kit", 16f, "medkit", 20f, "medical_bag", 8f, "stimpack", 8f);
+        releveF7.forEach((objet, vanilla) -> assertEquals(CareRules.fromVanilla(vanilla),
+                table.get(new ResourceLocation("marbledsfirstaid", objet)).heal(), 1e-5f, objet + " converti"));
+        assertTrue(bandages.heal() < CareRules.LIMB_POINTS, "un bandage ne remplit pas une partie à lui seul");
         CareItems.Values splint = table.get(new ResourceLocation("marbledsfirstaid", "splint"));
-        assertEquals(4f, splint.heal());
         assertEquals(List.of(new ResourceLocation("minecraft", "slowness")), splint.clears());
         assertFalse(table.get(new ResourceLocation("marbledsfirstaid", "morphine")).ownFlow(), "fiole : bue par soi");
         assertFalse(table.containsKey(new ResourceLocation("marbledsfirstaid", "antibiotic_pills")),

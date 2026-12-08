@@ -1847,7 +1847,7 @@ public final class PackGameTests {
 
     /**
      * Lot M1, tâche 2 : une vraie seringue de Medical Remedies (morphine) et un vrai kit de perfusion d'Hospitals sont
-     * refusés au citoyen (rien ne commence, pile intacte) ; le médecin, lui, commence le geste (témoin).
+     * refusés au citoyen (rien ne commence, pile intacte) ; le médecin, lui, ouvre le soin ciblé (témoin, tâche 3).
      */
     @GameTest(template = "test/plancher", batch = "pack_medecin")
     public static void uneVraieSeringueEstRefuseeAuCitoyen(GameTestHelper helper) {
@@ -1876,9 +1876,11 @@ public final class PackGameTests {
             var m = medecin.joueur();
             SoinsReservesGameTests.enMain(m, SoinsReservesGameTests.pile(
                     new ResourceLocation("marbledsfirstaid", "morphine_syringe"), 1));
+            medecin.soinsOuvertsRecus();
             SoinsReservesGameTests.utiliser(m);
-            helper.assertTrue(m.isUsingItem(), "le médecin commence la piqûre");
-            m.stopUsingItem();
+            // Tâche 3 : sur un joueur, le mod prend le soin de Medical Remedies (soin ciblé ouvert, objet inactif).
+            helper.assertTrue(!m.isUsingItem() && medecin.soinsOuvertsRecus().size() == 1,
+                    "le médecin ouvre le soin ciblé, Medical Remedies n'agit pas");
             helper.succeed();
         } finally {
             SoinsReservesGameTests.ranger();
