@@ -200,3 +200,28 @@ garder `IVKitItem.use` par `RightClickItem` et fixer la chaîne à une valeur un
 
 Aucun essai ne fait tomber, noyer ou brûler un joueur d'essai jusqu'à la mort. Dernière passe avec le pack : T6,
 « 1 466 réussis, 0 échec » (`docs/verifications/lot-t6.md`, `06-101343`) : First Aid chargé ne casse aucun autre essai.
+
+## Tâche 1 : First Aid obligatoire et `RoleGate` pour tout rôle (08/12/2026)
+
+Changements : First Aid passe en `implementation` (hors du bloc du pack) et devient obligatoire dans `mods.toml`
+(`[1.20.1-1.1,1.20.1-1.2)`) ; `medicalremedies_file=9506080` ; `RoleBook.DOCTOR_ROLE_ID` ; `RoleGate.hasRole`,
+`canDoWork` (refuse un `FakePlayer` en première ligne, puis niveau 2 ou rôle), `require`, `isDoctor`,
+`canDoDoctorWork`, `requireDoctor` + clé `message.oneforallsurvival.doctor_only` ; les méthodes de l'ingénieur
+délèguent à `canDoWork(…, "ingenieur")`.
+
+| Preuve | Résultat |
+|---|---|
+| Jar de Medical Remedies reçu par Gradle (`sha1sum` du cache, fichier 9506080) | `06d2857d76fecd0742f77a1fee5def7dd54ba532`, identique au jar du mini PC (tâche 0) ; chargé en `{marbledsfirstaid} 1.3.0.0` (journal `08-203621`) |
+| `RoleGateTest` avant le code | rouge : ne compile pas (`DOCTOR_ROLE_ID`, `hasRole`, `isDoctor` absents) |
+| `RoleGateTest` après | 5 réussis, 0 échec (`RoleBookTest` toujours vert) |
+| Mutation : `canDoWork` accepte un `FakePlayer` (passe sans pack `08-202558`) | rouge, un seul échec : `unfauxjoueurnestjamaismedecin` « faux joueur : refusé » (le faux joueur porte l'identifiant d'un médecin de l'équipe) |
+| GameTests sans le pack, First Aid désormais chargé (`08-203110`) | « All 1469 required tests passed » (1 466 + 3 de `medecin_roles`), 2 min 53 s contre 2 min 14 s à la dernière passe sans pack (T6, `06-101113`) : +39 s, chargement de First Aid |
+| GameTests avec le pack (`08-203621`) | « All 1469 required tests passed », 3 min 49 s contre 3 min 24 s (`06-101343`) ; exceptions du journal : celles des essais qui les provoquent exprès |
+
+Écarts lus selon F9 : aucun essai nouveau en échec. `ClotureGameTests.unJoueurFaibleNeMeurtPas` et `unJoueurEstBlesse`
+sont désormais sautés dans les deux passes (`[SKIP] … firstaid chargé`, vu au journal `08-203110`) : laissés à la
+tâche 7, qui réécrit la clôture sous First Aid (les réécrire ici serait refait là-bas).
+
+Changement de sens assumé : un `FakePlayer` portant l'identifiant d'un ingénieur ou d'un membre de l'équipe passait
+`canDoEngineerWork` ; il est maintenant refusé (règle du lot, leçon du 2026-11-20). Aucun appelant de production ne
+reçoit de faux joueur volontairement (établi, menus, disjoncteur, compteur, réparation) ; les passes le confirment.

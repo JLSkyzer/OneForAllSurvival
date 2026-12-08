@@ -40,6 +40,14 @@ description='''${mod_description}'''
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="firstaid"
+    mandatory=true
+    # First Aid 1.20.1-1.1 (fichier CurseForge 5531834, celui du pack) : parties du corps, plancher des blessés, soins.
+    versionRange="[1.20.1-1.1,1.20.1-1.2)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="mcef"
     mandatory=false
     # 2.1.6 de CinemaMod ; 2.2 et plus (fork de Keksuccino) a une autre API.

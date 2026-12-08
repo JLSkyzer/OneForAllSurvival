@@ -1,5 +1,6 @@
 {
   "message.oneforallsurvival.engineer_only": "Seul un Ingénieur peut faire cela.",
+  "message.oneforallsurvival.doctor_only": "Seul un médecin sait faire ce soin.",
   "command.oneforallsurvival.role.list.header": "Rôles disponibles :",
   "command.oneforallsurvival.role.get.self": "Votre rôle : %s",
   "command.oneforallsurvival.role.get.other": "Rôle de %s : %s",

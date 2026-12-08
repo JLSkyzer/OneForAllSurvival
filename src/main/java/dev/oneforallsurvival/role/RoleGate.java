@@ -3,35 +3,71 @@ package dev.oneforallsurvival.role;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.common.util.FakePlayer;
 
 /**
- * Réserves de rôle : les crafts et usages d'ingénierie passent par les tests de l'Ingénieur, les futurs
- * gestes de l'économie par ceux du maire.
+ * Réserves de rôle : tout geste réservé à un métier (ingénieur, médecin, rôle créé) passe par {@link #canDoWork} ou
+ * {@link #require} ; les gestes de l'économie par ceux du maire.
+ *
+ * <p>Un faux joueur (déployeur, automate) n'a jamais de rôle, même au nom d'un joueur qui l'a ou de l'équipe ;
+ * l'équipe (niveau 2) garde la main pour dépanner.
  */
 public final class RoleGate {
 
     public static final String ENGINEER_ONLY_KEY = "message.oneforallsurvival.engineer_only";
+    public static final String DOCTOR_ONLY_KEY = "message.oneforallsurvival.doctor_only";
 
     private RoleGate() {
     }
 
+    /** Le joueur porte ce rôle au registre ; un rôle supprimé rend citoyen, un rôle inconnu n'est porté par personne. */
+    public static boolean hasRole(RoleBook book, UUID player, String roleId) {
+        return roleId != null && roleId.equals(book.roleOf(player).id());
+    }
+
+    /** Rôle tenu, ou équipe (niveau 2) ; jamais un faux joueur. */
+    public static boolean canDoWork(ServerPlayer player, String roleId) {
+        if (player instanceof FakePlayer) {
+            return false;
+        }
+        return player.hasPermissions(2) || hasRole(RoleSavedData.get(player.server).book(), player.getUUID(), roleId);
+    }
+
+    /** Comme {@link #canDoWork} ; prévient le joueur par ce message en cas de refus. */
+    public static boolean require(ServerPlayer player, String roleId, String messageKey) {
+        if (canDoWork(player, roleId)) {
+            return true;
+        }
+        player.sendSystemMessage(Component.translatable(messageKey));
+        return false;
+    }
+
     public static boolean isEngineer(RoleBook book, UUID player) {
-        return RoleBook.ENGINEER_ROLE_ID.equals(book.roleOf(player).id());
+        return hasRole(book, player, RoleBook.ENGINEER_ROLE_ID);
     }
 
     /** Ingénieur, ou opérateur (niveau 2) qui garde la main pour dépanner. */
     public static boolean canDoEngineerWork(ServerPlayer player) {
-        return player.hasPermissions(2)
-                || isEngineer(RoleSavedData.get(player.server).book(), player.getUUID());
+        return canDoWork(player, RoleBook.ENGINEER_ROLE_ID);
     }
 
     /** Comme {@link #canDoEngineerWork} ; prévient le joueur en cas de refus. */
     public static boolean requireEngineer(ServerPlayer player) {
-        if (canDoEngineerWork(player)) {
-            return true;
-        }
-        player.sendSystemMessage(Component.translatable(ENGINEER_ONLY_KEY));
-        return false;
+        return require(player, RoleBook.ENGINEER_ROLE_ID, ENGINEER_ONLY_KEY);
+    }
+
+    public static boolean isDoctor(RoleBook book, UUID player) {
+        return hasRole(book, player, RoleBook.DOCTOR_ROLE_ID);
+    }
+
+    /** Médecin, ou opérateur (niveau 2). */
+    public static boolean canDoDoctorWork(ServerPlayer player) {
+        return canDoWork(player, RoleBook.DOCTOR_ROLE_ID);
+    }
+
+    /** Comme {@link #canDoDoctorWork} ; prévient le joueur en cas de refus. */
+    public static boolean requireDoctor(ServerPlayer player) {
+        return require(player, RoleBook.DOCTOR_ROLE_ID, DOCTOR_ONLY_KEY);
     }
 
     public static boolean isMayor(RoleBook book, UUID player) {

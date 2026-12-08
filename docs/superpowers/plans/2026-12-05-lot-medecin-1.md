@@ -265,14 +265,14 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   clé `message.oneforallsurvival.doctor_only` (« Seul un médecin sait faire ce soin. ») ; les méthodes de l'ingénieur
   délèguent à `canDoWork(…, ENGINEER_ROLE_ID)` sans changer de sens.
 
-- [ ] **Step 1 : tests rouges.** `RoleGateTest` : médecin oui, citoyen non, rôle supprimé → citoyen, rôle inconnu →
+- [x] **Step 1 : tests rouges.** `RoleGateTest` : médecin oui, citoyen non, rôle supprimé → citoyen, rôle inconnu →
   non. GameTests : `unFauxJoueurNEstJamaisMedecin` (`FakePlayer` au nom d'un médecin), `lEquipeContourne` (niveau 2),
   `lIngenieurGardeSesDroits` (témoin : `canDoEngineerWork` inchangé pour ingénieur, citoyen, équipe).
-- [ ] **Step 2 :** implémenter ; First Aid obligatoire ; `FirstAidLimbs` et ses `isLoaded` restent tels quels (aucune
+- [x] **Step 2 :** implémenter ; First Aid obligatoire ; `FirstAidLimbs` et ses `isLoaded` restent tels quels (aucune
   régression, retrait possible plus tard).
-- [ ] **Step 3 :** passe complète des GameTests **sans** le pack (First Aid désormais chargé partout) puis avec le pack ;
+- [x] **Step 3 :** passe complète des GameTests **sans** le pack (First Aid désormais chargé partout) puis avec le pack ;
   écarts lus un par un et corrigés selon F9 ; durée de la passe comparée à la précédente et notée.
-- [ ] **Step 4 :** mutation vue rouge : `canDoWork` qui accepte un `FakePlayer`. Commit « feat(m1): First Aid
+- [x] **Step 4 :** mutation vue rouge : `canDoWork` qui accepte un `FakePlayer`. Commit « feat(m1): First Aid
   obligatoire et réserve de rôle pour tout métier ».
 
 **Estimation :** 2 à 3 h.
