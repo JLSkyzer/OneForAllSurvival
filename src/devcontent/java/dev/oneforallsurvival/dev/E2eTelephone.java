@@ -2212,10 +2212,19 @@ final class E2eTelephone {
         pas("Relance (abonnement) : le panneau se ferme", () -> fermer(), () -> ecoule() >= 0.5 && mc.screen == null, () -> "écran " + mc.screen, null);
         // La page : l'appli « Antenne » du téléphone de Dev (carte de Mairie déjà glissée par l'étape de l'écosystème).
         // La case d'avant n'est plus sûre après les étapes précédentes : on prend le premier téléphone de la barre.
+        // Barre pleine (passage complet) : « main vide » (tenirVide) a rangé le téléphone de la case 8 dans le sac ; on l'y
+        // reprend par le même échange de case, pour le ramener en case 8.
         pas("Relance (abonnement) : Dev reprend le téléphone en main", () -> {
                     for (int i = 0; i < 9; i++) {
                         if (mc.player.getInventory().getItem(i).is(PhoneRegistry.PHONE.get())) {
                             mc.player.getInventory().selected = i;
+                            return;
+                        }
+                    }
+                    for (int i = 9; i < 36; i++) {
+                        if (mc.player.getInventory().getItem(i).is(PhoneRegistry.PHONE.get())) {
+                            mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, i, 8, ClickType.SWAP, mc.player);
+                            mc.player.getInventory().selected = 8;
                             return;
                         }
                     }

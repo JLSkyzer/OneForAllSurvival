@@ -320,3 +320,20 @@ relance, qui la suivent, ne sont pas jouées dans le passage complet. Elles le s
 **Non prouvé et limites** : minuit réel non attendu (horloge décalée) ; factures dues sans plafond de nombre ; mini PC
 non mesuré ; Mac non essayé ; une veille à 0 n'est pas distinguée ; antenne cassée avant minuit = journée gratuite
 (accepté par Killian le 05/12) ; pas de relecteur indépendant du wiki.
+
+## Défaut de relance corrigé (08/12/2026)
+
+**Cause** : aucune autre étape ne retirait le téléphone. C'est le pas d'avant, « Clic droit sur l'antenne, main vide »,
+qui le déplaçait. `tenirVide()` cherche une case vide dans la barre. Au passage complet, la barre est pleine (objets des
+autres lots en cases 0 à 7, téléphone en case 8). Il échange alors la case 8 avec une case vide du sac : le téléphone part
+dans le sac. « Dev reprend le téléphone en main » ne le cherchait que dans la barre. Au passage du téléphone seul, la barre
+a des cases vides : le téléphone ne bouge pas, d'où le vert.
+
+**Correction** (`E2eTelephone.abonnementRelance`) : si le téléphone n'est pas dans la barre, l'étape le cherche dans le
+sac (cases 9 à 35) et le ramène en case 8 par le même échange de case. Elle reprend le vrai téléphone de Dev, sans en
+donner un autre ; l'ouverture qui suit (`e2etel photo devouvrir Dev`) ouvre bien la session du téléphone tenu.
+
+**Preuve** : passage complet rejoué une fois, monde neuf `e2e-t6-complet6` (`t9-complet-08-193716`) : premier passage
+571 réussis, 0 échec ; relance 183 réussis, 0 échec, « TOUT PASSE ». Le pas « Dev reprend le téléphone en main » passe,
+et le téléphone de Dev s'ouvre ensuite (session 7, déverrouillé). Client sans MCEF : les pas de la page « Antenne » sont
+dits non essayés, comme avant.
