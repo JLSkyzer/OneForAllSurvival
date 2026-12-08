@@ -1,0 +1,202 @@
+# Lot M1 (premiers gestes et blessé) : vérification
+
+Plan : [lot M1](../superpowers/plans/2026-12-05-lot-medecin-1.md). Ce document se complète à chaque tâche.
+
+## Preuves préalables (tâche 0, 08/12/2026)
+
+Sources : `javap -c -p` des jars déobfusqués du cache Gradle (First Aid fichier 5531834, Medical Remedies fichier
+8023446, Hospitals `h2fZRbSr`, Forge `1.20.1-47.4.28_mapped_official`), le jar de Medical Remedies **du pack de
+référence** (mini PC, `C:\srv\lostisland-site\pack\contenu\mods`, copié en lecture seule par `scp` puis lu par `javap`),
+le code du dépôt à `128af79`, et une sonde GameTest jetable (`SondeM1GameTests`, avec le pack), retirée avant le commit.
+
+### Fait nouveau, le plus lourd : le pack de référence n'a pas la même version de Medical Remedies
+
+Empreintes SHA-1 relevées sur le mini PC (`Get-FileHash`) et dans le cache Gradle (`sha1sum`) :
+
+| Mod | Pack de référence (mini PC) | Développement (`gradle.properties`) |
+|---|---|---|
+| First Aid | `firstaid-1.20.1-1.1.jar`, `afebe377…` | fichier 5531834, `afebe377…` : **identique** |
+| Hospitals | `hospitals-4.0.0-forge-1.20.1.jar`, `46c9b9eb…` | `h2fZRbSr`, `46c9b9eb…` : **identique** |
+| Medical Remedies | `marbledsfirstaid-1.20.1forge-1.3.0.0.jar`, `06d2857d…` | fichier **8023446 = 1.2.1.0**, `24316778…` : **différent** |
+
+La 1.3.0.0 est une réécriture : paquet `com.marbledhubb.medical_remedies` (au lieu de `net.marblednull.marbledsfirstaid`),
+une seule classe d'objet de soin `FirstAidItem` (réglée par un constructeur en chaîne) et `DrinkableMedicineItem` pour
+les fioles, un effet `Immunité` (`ImmunityMobEffect`, liste d'effets bloqués dans `ServerConfig`), trois mixins sur les
+potions, 10 recettes d'alambic (6 en 1.2.1.0), plus de recettes `create_compat` de mélangeur, et **trois objets de soin
+neufs** : `splint` (attelle), `antibiotic_pills`, `vitamin_pills` (et `empty_syringe`, rendu par les seringues). Même
+identifiant de mod (`marbledsfirstaid`), mêmes identifiants pour les 17 objets d'avant. Fichier CurseForge de la 1.3.0.0 :
+**9506080** (`api.cfwidget.com/1185929`, source externe ; le nom de fichier et la date du 08/11/2026 concordent, la
+somme du jar téléchargé par Gradle reste à comparer à `06d2857d…` à la tâche 1).
+
+Conséquence : le tableau F7 ci-dessous est fait **sur la 1.3.0.0** (celle des joueurs) ; celui de la 1.2.1.0 est gardé
+pour mémoire. Le plan est corrigé (tâche 1 : passer `medicalremedies_file` à 9506080 ; tâche 2 : trois objets de plus à
+classer, question Q7 à Killian).
+
+### E1 à E10 relus
+
+| # | Verdict | Relecture |
+|---|---|---|
+| E1 | **Établi** | `DamageDistribution.handleDamageTaken` : copie NBT d'avant en 58, répartition 115 à 214, `new PlayerDamageModel` + `deserializeNBT` (copie d'avant) en 216-229, `new FirstAidLivingDamageEvent(player, modèle vivant, copie, source, reste)` en 235-247 ; constructeur : 2e argument → `afterDamageDone`, 3e → `beforeDamageDone`. `post` en 250 ; annulé (255) : `deserializeNBT` de l'avant sur le modèle vivant (259-261), retour 0 ; sinon `isDead(player)` en 299 puis `CommonUtils.killPlayer` en 309. Classe annotée `@Cancelable` (`javap -v`). |
+| E2 | **Établi** | `MessageApplyHealingItem$Handler.onMessage` : `CommonUtils.checkServer(ctx)` (l'expéditeur) ; la lambda exige `instanceof ItemHealing` (offset 30) puis `createNewHealer`. `HealingItemApiHelperImpl.onItemRightClick` → `ClientHooks.showGuiApplyHealth`. |
+| E3 | **Établi** | `EventHandler.onHeal` : `hasDamageModel` → `setCanceled(true)`, puis `allowOtherHealingItems` et répartition ; `otherRegenMultiplier` défaut **0,75** (`FirstAidConfig$Server`, offset 532), `naturalRegenMultiplier` 0,5. Mesure : F3. |
+| E4 | **Établi pour la 1.2.1.0, dépassé** | 17 classes d'objets dans `init/firstaiditems` (`ls`, 17) ; `cloth` sans classe ; usage : `isShiftKeyDown` + `EntityUtils.getLookedAtEntity`. Le pack joue la 1.3.0.0 (ci-dessus) : 19 objets de soin. |
+| E5 | **Établi** | `FirstAidConfig$Server` : Head 4, Left/Right Arm 4, Left/Right Leg 4, Left/Right Foot 4, Body 6 ; `causeDeathHead`, `causeDeathBody` vrais ; `scaleMaxHealth` vrai, `capMaxHealth` vrai. `run/saves/lostisland-essai/serverconfig/firstaid-server.toml` : mêmes valeurs. |
+| E6 | **Établi** | `FirstAidRegistries$Keys` : `damage_distribution_algorithms`, `damage_distribution_targets`, `damage_distributions`, `debuff_builders`, `debuffs` (espace `firstaid`) ; exemple `data/firstaid/firstaid/damage_distributions/fall_and_floor.json` (`firstaid:standard`, `partMap` par emplacement d'armure : `"feet": ["left_foot","right_foot"]`) ; `lightning.json` met les bras sous `"chest"`. Chemin du mod : F4. |
+| E7 | **Établi** | `LivingEntity.kill()` = `hurt(damageSources().genericKill(), 3.4028235E38f)` ; `LocalPlayer.aiStep` ne coupe le sprint (`setSprinting(false)`) que sur objet en usage, cécité ou faim (`hasEnoughFoodToStartSprinting`). |
+| E8 | **Établi** | `BenchCatalog.stays` (ligne 222) : `ALWAYS_ON_TABLE`, `tableAllowed`, `isTableOnly`. |
+| E9 | **Établi** | `src/main/resources/data/oneforallsurvival/damage_type/` : `electric_fence.json` seul. |
+| E10 | **Établi** | Hospitals : 87 classes `procedures` ; gestes sur un vivant détaillés en F8. |
+
+### Verdicts F1 à F11
+
+| # | Verdict | Résumé |
+|---|---|---|
+| F1 | **Établi côté serveur** ; client à prouver (tâche 8) | Tête et torse relevés à 1 point dans l'écouteur : chute, zombie, lave, feu, noyade, `in_wall`, faim, cinq coups dans le tic : vivant, aucune `LivingDeathEvent` ; témoin sans relevage mort (rouge) ; vie vanilla 1,18 après un tic |
+| F2 | **Établi** : défauts de First Aid ; vie vanilla = somme des parties × 20 / 34 | Le pack de référence ne livre aucune config (mini PC : jar seul, aucun `.toml`) ; mesures ci-dessous |
+| F3 | **Établi** | `heal(4)` → 3 points (× 0,75) répartis à 1 point sur trois parties blessées ; vanilla suit au tic |
+| F4 | **Établi** | `data/oneforallsurvival/firstaid/damage_distributions/*.json` se charge (aucun « failed to map ») : six chocs de 1 point tous aux bras |
+| F5 | **Établi côté serveur** ; HUD à prouver (tâche 8) | `activeHealer = null` : bras gardé à 1 point 1 200 tics, guérisseur resté nul ; témoin : 1 → 4 |
+| F6 | **Établi** (sonde pour le loup, `javap` pour le reste) | Flèche : le tireur ; TNT : celui qui l'a allumée ; briquet, lave : rien ; déployeur : `DeployerFakePlayer` (un `FakePlayer`) ; loup : le loup |
+| F7 | **Faux sur la version** ; établi sur la 1.3.0.0 (tableau ci-dessous) | Les valeurs du plan viendraient de la 1.2.1.0 |
+| F8 | **Établi** (`javap`) | Clic droit d'objet → `RightClickItem` ; coup → `AttackEntityEvent` ; groupe sanguin : capacité de joueur tirée à la connexion |
+| F9 | **Établi** (`grep`, lecture) | Rien à corriger pour la mort ; deux essais de clôture deviennent morts avec First Aid obligatoire |
+| F10 | **À prouver** (premier client de la tâche 8) | `LocalPlayer.aiStep` relu (E7) ; rien joué |
+| F11 | **Établi** | Un `JoueurDeTest` a le modèle (34 points) et chaque dégât passe par `FirstAidLivingDamageEvent` ; il faut appeler `doTick()` pour que la vie vanilla suive |
+
+### Sonde GameTest (F1 à F6, F11)
+
+`SondeM1GameTests` (devcontent, jetable) et un fichier de répartition d'essai
+`src/devcontent/resources/data/oneforallsurvival/firstaid/damage_distributions/sonde_m1_cloture.json`
+(`oneforallsurvival:electric_fence` → `"chest": ["left_arm", "right_arm"]`), lancés par `tools/minecraft/lancer.ps1`
+avec `runGameTestServer -PwithPack`, deux passes (`build/lancements-minecraft/08-200741` puis `08-201505`). Le
+devcontent ne compile pas contre First Aid : tout passe par réflexion. Écouteur sur `FirstAidLivingDamageEvent` : il
+journalise source, parties avant et après, et pour les joueurs « au plancher » relève tête et torse à 1 point dans
+`getAfterDamage()` sans annuler. Les deux fichiers sont retirés ; rien n'est commité.
+
+Deuxième passe : 1 479 essais lancés, **1 échec, celui de la sonde TNT** (ci-dessous) ; tous les autres GameTests du
+dépôt passent avec le pack. Première passe : 3 échecs, tous de la sonde (réflexion d'une classe anonyme de First Aid,
+TNT, flèche), corrigés ou remplacés par `javap`.
+
+**F1.** Coups de 1 000 points (`lava`, `inFire`, `onFire`, `drown`, `inWall`, `starve`, `generic` ×5) ou par le vrai
+chemin du jeu (`causeFallDamage(60)` : 57 points ; zombie à 1 000 d'attaque, `doHurtTarget`) : First Aid vide les huit
+parties dans `getAfterDamage()` (« apres {…somme=0.0} »), la sonde relève tête et torse à 1, le joueur reste vivant,
+`isDeadOrDying` faux, aucune `LivingDeathEvent`. Les dégâts suivants partent bien du modèle relevé (« avant
+{HEAD=1.0 BODY=1.0 …} »). Témoin rouge : même chute sans relevage → `LivingDeathEvent` (`fall`), vie 0. Vie vanilla : 20
+dans le tic du coup, **1,1764706 après trois `doTick()`** (= 2 × 20 / 34) : elle suit le modèle au tic du joueur. Le
+client (pas d'écran de mort, HUD de First Aid) n'est pas joué ici : tâche 8.
+Explosion : `level.explode` à 1 bloc d'un joueur d'essai, puis une TNT allumée posée dans le monde (première passe) :
+**aucun dégât reçu**, cause non établie (aucun `ExplosionEvent` dans le code du mod ; un autre mod du pack, ou le joueur
+d'essai, possible). Le chemin de l'explosion reste à prouver à la tâche 6 (creeper réel) ou au client de la tâche 8.
+
+**F2.** Mesures (vie vanilla après deux `doTick()`) : parties pleines 34 points → 20 ; 32 → 18,82353 ; 28 → 16,470589 ;
+23 → 13,529411 : **vie = somme × 20 / 34** (`scaleMaxHealth`, max 20). `setHealth(10)` depuis 13,53 : First Aid retire
+3,53 points **de parties** (dégât `magic`), la vie tombe à 11,453287, pas à 10 : `setHealth` ne vise pas une vie
+vanilla exacte sous First Aid (même effet que la leçon du 2026-11-11). Le plancher de 2 cœurs (4 points de vie
+vanilla) vaut donc 6,8 points de parties.
+
+**F3.** Joueur à 23 points de parties ; `heal(4)` → 26 : +3 (= 4 × 0,75, `otherRegenMultiplier`), 1 point à chacune de
+trois parties blessées (torse, bras gauche, bras droit), dans le même tic ; rien de plus deux tics après.
+
+**F4.** Six chocs `electric_fence` de 1 point : bras gauche 4 → 2, bras droit 4 → 0, aucune autre partie. Aucun
+« failed to map » au journal. Le chemin `data/<mod>/firstaid/damage_distributions/` est le bon.
+
+**F5.** Pansement de First Aid (`createNewHealer`) posé sur le bras gauche à 1 point, `tick` du modèle 10 fois, puis
+`activeHealer = null` et `scheduleResync()`, puis 1 200 `tick` : bras à 1,0, guérisseur nul. Témoin, pansement laissé :
+bras 1 → 4 (quatre soins de 1 point, 18 s chacun).
+
+**F6.** Loup apprivoisé qui mord (`doHurtTarget`) : `mob`, entité = le loup (sonde). Par `javap` (Forge mappé et Create
+6.0.8) : flèche, `AbstractArrow.onHitEntity` → `damageSources().arrow(this, getOwner())` (le tireur) ; TNT,
+`DamageSources.explosion(Explosion)` → `explosion(getDirectSourceEntity, getIndirectSourceEntity)`, et
+`getIndirectSourceEntity` rend `PrimedTnt.getOwner()` (celui qui l'a allumée) ; lave et feu : `lava`, `inFire`,
+`onFire` sans entité (sonde : « entite=rien ») ; déployeur : `DeployerHandler` appelle `DeployerFakePlayer.attack`,
+classe qui étend `FakePlayer`. La sonde « flèche réelle » n'a jamais touché (même silence que la TNT) : remplacée par la
+lecture.
+
+**F11.** Le joueur d'essai entre avec le modèle (34 points), un `generic` de 2 fait un `FirstAidLivingDamageEvent`.
+Un essai qui lit la vie vanilla d'un `JoueurDeTest` sous First Aid appelle `doTick()` (sinon elle reste à 20).
+
+### F7 : objets de Medical Remedies 1.3.0.0 (pack de référence)
+
+Lu dans `ModItems.<clinit>` et ses lambdas, `FirstAidItem`, `DrinkableMedicineItem`, `ModFoods` (noms SRG des effets
+rapprochés de `MobEffects` par l'ordre des champs entre le jar SRG et le jar mappé de Forge). Valeurs par défaut de
+`FirstAidItem` : portée 5 blocs, soin 0, délai **100 tics**, durée d'usage **20 tics**, volume 1. Les effets sont au
+niveau I (constructeur `MobEffectInstance(effet, durée)`). Soin = `LivingEntity.heal(n)` en points de vie vanilla (sous
+First Aid : voir F3). Un usage : `use` (`m_7203_`) retient la cible regardée à 5 blocs si le joueur est **accroupi**
+(`isShiftKeyDown`), puis `startUsingInstantly` ; à la fin (`m_5922_`) la cible encore regardée reçoit le soin, sinon le
+joueur lui-même. Usure : objets à durabilité `hurtAndBreak(1)`, autres `shrink(1)` ; les seringues rendent un objet
+(`returnItem`).
+
+| Objet | Soin (points) | Effets donnés (tics) | Effets retirés | Délai (tics) | Usage (tics) | Pile / usages |
+|---|---|---|---|---|---|---|
+| `bandaid` | 4 | — | — | 40 | 10 | pile de 8 |
+| `bandaid_box` | 4 | — | — | 30 | 10 | 9 usages |
+| `bandages` | 12 | — | — | 100 | 30 | pile de 8 |
+| `splint` (neuf) | 4 | Vitesse 1200 | Lenteur | 270 | 30 | 2 usages |
+| `first_aid_kit` | 16 | — | — | 400 | 100 | 2 usages |
+| `medkit` | 20 | Régénération 900 | — | 400 | 100 | 4 usages |
+| `medical_bag` | 8 | Régénération 2400 | — | 240 | 270 | 32 usages |
+| `pain_pills` | — | Régénération 1200, Absorption 1200 | — | 100 | 20 | 5 usages |
+| `curative_pills` | — | — | **tous** | 100 | 20 | 5 usages |
+| `panacea_pills` | 10 | Régénération 1200 | — | 100 | 20 | 5 usages |
+| `antibiotic_pills` (neuf) | — | — | Poison, Wither | 100 | 20 | 5 usages |
+| `vitamin_pills` (neuf) | — | Résistance 1200, Bonus de vie 1200 | — | 100 | 20 | 5 usages |
+| `eye_drops` | — | Vision nocturne 1200 | Cécité, Obscurité | 40 | 20 | pile de 1 |
+| `stimpack` | 8 | Résistance 1200 | — | 150 | 20 | pile de 1, rend une seringue |
+| `adrenaline_syringe` | — | Vitesse 2400, Résistance 2400, Force 2400 | — | 150 | 20 | idem |
+| `morphine_syringe` | — | Régénération 2400, Vitesse 2400 | — | 150 | 20 | idem |
+| `morphine` (fiole) | — | Régénération 600, Vitesse 600 (nourriture, probabilité 1) | — | — | 40 (boire) | soi seulement |
+| `tonic` (fiole) | — | — | Nausée, Lenteur de minage | — | 40 | soi seulement |
+| `antidote` (fiole) | — | — | Poison, Wither, Faim | — | 40 | soi seulement |
+| `elixir` (fiole) | — | — | Faiblesse, Lenteur, Lenteur de minage | — | 40 | soi seulement |
+
+La source de l'effet `Immunité` (potion d'alambic ou objet) n'a pas été relevée : sans objet pour M1.
+
+Pour mémoire, la 1.2.1.0 du développement (classes `init/firstaiditems`, champs du constructeur) : `bandaid` 4 pts /
+40 / 10 ; `bandaid_box` 3 / 30 / 10 ; `bandages` 12 / 100 / 30 ; `first_aid_kit` 16 / 400 / 100 ; `medkit` 20 / 400 /
+100 ; `medical_bag` 8 + Régénération 1200 / 240 / 270 ; `stimpack` 8 + Résistance 250 / 150 / 20 ; `adrenaline_syringe`
+Vitesse, Force, Vision nocturne 1200 / 150 / 20 (l'infobulle annonce Résistance) ; `morphine_syringe` Régénération,
+Vitesse 600 ; `pain_pills` Régénération 300, Absorption 600 ; `panacea_pills` 10 + Régénération 300 + retire tout ;
+`curative_pills` retire tout ; `eye_drops` retire Cécité, Obscurité ; fioles comme en 1.3.0.0 (morphine : Régénération
+et Vitesse 600). Les deux versions diffèrent sur presque chaque durée.
+
+### F8 : gestes d'Hospitals et événement qui les précède
+
+Relevé par `javap` des classes d'objets d'Hospitals 4.0.0 qui appellent chaque procédure, et du jar Forge mappé :
+`ServerPlayerGameMode.useItem` appelle `ForgeHooks.onItemRightClick` (publie `PlayerInteractEvent.RightClickItem`) à
+l'offset 35, avant `ItemStack.use` (65) ; `Player.attack` appelle `ForgeHooks.onPlayerAttackTarget` (publie
+`AttackEntityEvent`) à l'offset 2 et sort si annulé, avant `hurtEnemy`.
+
+| Procédure | Appelée par | Événement Forge qui la précède |
+|---|---|---|
+| `EmptySyringeSelfsHitWithItem` (prélève son propre sang) | `EmptySyringeItem.use` | `RightClickItem` |
+| `EmptySyringeLivingEntityIsHitWithItem` (prélève sur un vivant, le blesse par `hurt`) | `EmptySyringeItem.hurtEnemy` | `AttackEntityEvent` |
+| `IVKitRightclicked` (perfusion, lit le groupe sanguin) | `IVKitItem.use` | `RightClickItem` |
+| `Selfbloodcomparebagrightclick` | `use` des 8 poches de sang | `RightClickItem` ; **corps vide** (`execute` ne fait rien) |
+| `BloodTypeTesterRightclicked` / `Punched` | `BloodTypeTesterItem.use` / `hurtEnemy` | `RightClickItem` / `AttackEntityEvent` |
+| `Pill1ate` … `Pill43ate`, `CreativePillAte` | `PillNItem.finishUsingItem` (objets nourriture, `alwaysEat`) | `RightClickItem` (début d'usage), puis `LivingEntityUseItemEvent` |
+
+Annuler l'événement arrête le geste (Forge sort avant l'appel de l'objet ; relu dans le bytecode, non joué).
+Groupe sanguin : chaîne dans la capacité `HospitalsModVariables$PlayerVariables`, tirée au hasard parmi 8 à la première
+connexion (`RandomBloodTypeOnFirstJoin`, appelée par `UlsProcedure` sur `PlayerLoggedInEvent`) ; lue par
+`IVKitRightclicked` et `EmptySyringeLivingEntityIsHitWithItem` (`StringtoitembloodProcedure`). Neutralisation (M3) :
+garder `IVKitItem.use` par `RightClickItem` et fixer la chaîne à une valeur unique (piste, non essayée).
+
+### F9 : essais qui comptent sur la mort d'un joueur
+
+`grep` de `kill()`, `genericKill`, `lethalForPlayers`, `isDeadOrDying`, `LivingDeathEvent`, `die(`, `setHealth(0`,
+`hurt(` et des chutes ou noyades dans `src/devcontent` (et `lethal` dans `src/test`).
+
+| Endroit | Geste | Verdict |
+|---|---|---|
+| `AppelGameTests:492`, `CagouleGameTests:342`, `FaceTimeGameTests:298`, `LampeGameTests:445`, `TelephoneGameTests:1074` | `joueur().kill()` = `generic_kill` | reste mortel (`always_lethal`) |
+| `TelephoneShots:8801` | `/kill` par RCON (`generic_kill`) | reste mortel |
+| `AppelGameTests:1020-1031`, `AppliAntenneGameTests:322`, `BenchOrdersGameTests:610` | `setHealth(0)` | reste mortel : aucun dégât, aucun `FirstAidLivingDamageEvent` |
+| `CommerceSocleGameTests:459`, `EchangeGameTests:599`, `RegistreGameTests:305` | `setHealth(0)` puis `die(...)` direct | reste mortel (pas de `hurt`) |
+| `ClotureGameTests.unJoueurFaibleNeMeurtPas`, `unJoueurEstBlesse` | sautés si `firstaid` est chargé (`ignoreSousFirstAid`) | **à corriger tâche 1 ou 7** : First Aid obligatoire les rend toujours sautés, donc morts |
+| `E2eProtection` (clôture sur Dev, `PLANCHER = 4.0`) | joueur choqué qui doit survivre | compatible ; à relire à la tâche 7 (la clôture ne tue plus) |
+| `E2e*.java` (`isDeadOrDying()` en garde de pas) | garde « joueur mort = échec » | compatible |
+| `ButinGameTests`, `QuestProgressGameTests`, `PackGameTests:852` | mobs tués (lave, chute, joueur) | sans objet (pas un joueur) |
+| `lethalForPlayers` | aucun essai ne le règle | rien |
+
+Aucun essai ne fait tomber, noyer ou brûler un joueur d'essai jusqu'à la mort. Dernière passe avec le pack : T6,
+« 1 466 réussis, 0 échec » (`docs/verifications/lot-t6.md`, `06-101343`) : First Aid chargé ne casse aucun autre essai.

@@ -19,8 +19,9 @@ gardent leur propre écran sur soi. Ce que fait chaque objet (niveau, soin, dur�
 (`data/<ns>/medical_items/*.json` et deux tags d'objets), rechargeable par `/reload`. `RoleGate` est généralisé à tout
 rôle, une fois pour toutes (le médecin et l'agriculteur en ont besoin).
 
-**Tech Stack :** Forge 47.4.28, Java 17, First Aid 1.20.1-1.1 (fichier CurseForge 5531834), Medical Remedies 1.2.1.0
-(`marbledsfirstaid`), Hospitals 4.0.0, JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
+**Tech Stack :** Forge 47.4.28, Java 17, First Aid 1.20.1-1.1 (fichier CurseForge 5531834), Medical Remedies **1.3.0.0**
+(`marbledsfirstaid`, fichier CurseForge 9506080, version du pack de référence ; le développement jouait la 1.2.1.0
+jusqu'à la tâche 1 : [vérification, tâche 0](../../verifications/lot-m1.md)), Hospitals 4.0.0, JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
 **Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md), version révisée le 2026-12-03 :
@@ -214,6 +215,16 @@ sans objet, aucun saignement n'existe.
 | F10 | L'effet du mod est connu du client (paquet d'effets) et `setSprinting(false)` à chaque tic client empêche le sprint, touche maintenue et double appui compris | 6 | Mixin sur la condition de sprint de `LocalPlayer` |
 | F11 | Un `JoueurDeTest` a le modèle de First Aid et ses dégâts passent par `FirstAidLivingDamageEvent` | 6 | Essais du plancher sur un vrai client seulement (banc) |
 
+**Verdicts de la tâche 0 (08/12/2026, [lot-m1.md](../../verifications/lot-m1.md)) :** F1, F5 établis côté serveur
+(client et HUD : tâche 8) ; F2 : défauts de First Aid (le pack ne livre aucune config), **vie vanilla = somme des
+parties × 20 / 34**, le plancher de 2 cœurs vaut 6,8 points de parties, `setHealth` ne donne pas une vie exacte sous
+First Aid ; F3, F4, F6, F8, F9, F11 établis ; F10 à prouver (tâche 8) ; **F7 faux sur la version** : le pack joue
+Medical Remedies 1.3.0.0 (tâche 1 : `medicalremedies_file=9506080` ; tâche 2 : valeurs de la 1.3.0.0, trois objets
+neufs, Q7). Conséquences pour la tâche 6 : un GameTest qui lit la vie vanilla d'un `JoueurDeTest` appelle `doTick()`
+(sinon elle reste à 20) ; l'explosion n'a blessé aucun joueur d'essai dans la sonde (cause non établie) : la prouver
+par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoueurFaibleNeMeurtPas` et
+`unJoueurEstBlesse` deviennent toujours sautés avec First Aid obligatoire (à réécrire tâche 1 ou 7).
+
 ### Task 0: Preuves préalables (aucun code de production)
 
 **Files :**
@@ -222,17 +233,17 @@ sans objet, aucun saignement n'existe.
 - Lire : `DamageDistribution`, `CommonUtils`, `EventHandler`, `PlayerDamageModel`, `PartHealer` de First Aid ; les 17
   objets de Medical Remedies ; les procédures d'E10 ; `ElectrifierBlockEntity`, `FenceConfig` ; `src/devcontent`
 
-- [ ] **Step 1 :** recopier E1 à E10 dans `lot-m1.md` avec leur source, en relisant chaque offset cité.
-- [ ] **Step 2 :** F2 : lire `serverconfig/firstaid-server.toml` du monde du serveur de référence (mini PC, lecture
+- [x] **Step 1 :** recopier E1 à E10 dans `lot-m1.md` avec leur source, en relisant chaque offset cité.
+- [x] **Step 2 :** F2 : lire `serverconfig/firstaid-server.toml` du monde du serveur de référence (mini PC, lecture
   seule) ou le demander à Killian ; mesurer dans une sonde la vie vanilla d'un joueur d'essai à parties pleines puis
   après un dégât connu.
-- [ ] **Step 3 :** F7, F8 : lecture par `javap -c` ; tableau objet par objet (soin, effets, durée, délai, geste
+- [x] **Step 3 :** F7, F8 : lecture par `javap -c` ; tableau objet par objet (soin, effets, durée, délai, geste
   d'Hospitals et événement qui le précède).
-- [ ] **Step 4 :** F9 : `grep` de `kill()`, `genericKill`, `lethalForPlayers`, `isDeadOrDying`, `LivingDeathEvent`,
+- [x] **Step 4 :** F9 : `grep` de `kill()`, `genericKill`, `lethalForPlayers`, `isDeadOrDying`, `LivingDeathEvent`,
   chutes et noyades de joueurs dans `src/devcontent` ; pour chaque appel, « reste mortel » ou « à corriger ».
-- [ ] **Step 5 :** F1, F5, F6, F11 : sonde GameTest avec le pack (verrou, `-PwithPack`), un essai par cas, journal des
+- [x] **Step 5 :** F1, F5, F6, F11 : sonde GameTest avec le pack (verrou, `-PwithPack`), un essai par cas, journal des
   parties avant et après ; F3 et F4 dans la même passe. F10 attend le premier client de la tâche 8 : noté « à prouver ».
-- [ ] **Step 6 :** verdicts dans `lot-m1.md` ; corriger ce plan si un fait tombe, avant la tâche 1 ; sonde retirée.
+- [x] **Step 6 :** verdicts dans `lot-m1.md` ; corriger ce plan si un fait tombe, avant la tâche 1 ; sonde retirée.
 
 **Preuve de sortie :** onze faits « établi » ou « faux, voici la conséquence », avec leur source.
 **Estimation :** 3 à 5 h.
@@ -241,7 +252,8 @@ sans objet, aucun saignement n'existe.
 
 **Files :**
 - Modify : `build.gradle` (First Aid en `implementation fg.deobf(...)` hors du bloc du pack, retiré du `compileOnly` et
-  du `runtimeOnly` du pack), `src/main/resources/META-INF/mods.toml` (`firstaid` obligatoire, plage de la version du
+  du `runtimeOnly` du pack), `gradle.properties` (`medicalremedies_file=9506080`, Medical Remedies 1.3.0.0 du pack de
+  référence ; SHA-1 du jar reçu à comparer à `06d2857d76fecd0742f77a1fee5def7dd54ba532`, relevé de la tâche 0), `src/main/resources/META-INF/mods.toml` (`firstaid` obligatoire, plage de la version du
   pack), `role/RoleBook.java` (`DOCTOR_ROLE_ID = "medecin"`, utilisé par `addMissingBuiltins` et `BUILTIN_IDS`),
   `role/RoleGate.java`, `lang/fr_fr.json`, `lang/en_us.json` ; les essais relevés en F9
 - Test : `RoleGateTest` (JUnit, sur `RoleBook`) ; GameTest `RoleGateGameTests` (lot `medecin_roles`)
@@ -287,10 +299,11 @@ sans objet, aucun saignement n'existe.
   → non ; `FIRST_AID` → oui ; `MEDICAL` → `RoleGate.canDoDoctorWork`).
 - Classement de départ (cahier §4, objets non cités : **Q6**) : `FIRST_AID` = `firstaid:bandage`, `firstaid:plaster`,
   `marbledsfirstaid:bandages`, `bandaid`, `bandaid_box`, `first_aid_kit`, `eye_drops`, `hospitals:tourniquet`,
-  `oneforallsurvival:makeshift_bandage` ; `MEDICAL` = `firstaid:morphine`, `marbledsfirstaid:morphine`,
+  `oneforallsurvival:makeshift_bandage`, et (Medical Remedies 1.3.0.0, **Q7**) `splint` ; `MEDICAL` = `firstaid:morphine`, `marbledsfirstaid:morphine`,
   `morphine_syringe`, `adrenaline_syringe`, `stimpack`, `antidote`, `elixir`, `tonic`, `medkit`, `medical_bag`,
   `syringe`, `hospitals:empty_syringe`, `iv_kit`, les poches et seringues de sang, `scalpel`, `forceps`, `retractor`,
-  `stethoscope`. Pilules (Hospitals et Medical Remedies) : aucun niveau, avalables par tous.
+  `stethoscope`, et `marbledsfirstaid:empty_syringe` (rendue vide, sans soin). Pilules (Hospitals et Medical Remedies,
+  dont `antibiotic_pills` et `vitamin_pills` de la 1.3.0.0, **Q7**) : aucun niveau, avalables par tous.
 
 - [ ] **Step 1 : tests rouges.** `CareItemsTest`. GameTests (objets d'essai) : `unCitoyenNePiquePasSurLuiMeme`,
   `unCitoyenNePiquePasUnAutre` (accroupi + clic droit sur un joueur d'essai), `unCitoyenPoseUnPansementSurUnAutre`,
@@ -299,7 +312,8 @@ sans objet, aucun saignement n'existe.
 - [ ] **Step 2 :** implémenter `CareGate` : `PlayerInteractEvent.RightClickItem` (soi), `EntityInteract` (autrui, joueur
   seulement), `AttackEntityEvent` (seringue d'Hospitals qui frappe) ; annulation côté serveur, et côté client quand le
   rôle lu dans l'équipe `ofas_<rôle>` refuse (pour ne pas lancer l'animation) — le serveur reste le seul juge.
-- [ ] **Step 3 :** valeurs de `marbledsfirstaid.json` recopiées du relevé F7 ; `hospitals.json` selon F8.
+- [ ] **Step 3 :** valeurs de `marbledsfirstaid.json` recopiées du relevé F7 **de la 1.3.0.0** (tableau de
+  `lot-m1.md`, pas celui de la 1.2.1.0) ; `hospitals.json` selon F8.
 - [ ] **Step 4 :** avec le pack : `uneVraieSeringueEstRefuseeAuCitoyen`, `uneVraieMorphineDeFirstAidAussi`, tags chargés
   sans erreur sans Medical Remedies ni Hospitals (passe sans le pack : aucun avertissement de tag).
 - [ ] **Step 5 :** mutations vues rouges : refus sur `EntityInteract` retiré ; `FakePlayer` accepté. Commit
