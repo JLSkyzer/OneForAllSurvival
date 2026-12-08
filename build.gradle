@@ -165,6 +165,11 @@ minecraft {
             if (project.hasProperty('tabShots')) {
                 property 'oneforallsurvival.tabShots', project.tabShots ?: 'frames-tab'
             }
+            // `-PsoinShots=<dossier>` : captures de l'écran de soin (lot M1, tâche 4), puis fermeture du client. Voir
+            // SoinShots (devcontent).
+            if (project.hasProperty('soinShots')) {
+                property 'oneforallsurvival.soinShots', project.soinShots ?: 'frames-soin'
+            }
             // `-PsondeT4=capture|modele|skin` : sondes du lot T4 (plan docs/superpowers/plans/2026-12-02-lot-t4-photos-facetime.md,
             // tache 0), developpement seulement. `-PsondeT4Finish` : glFinish autour du dessin du modele (mode modele).
             if (project.hasProperty('sondeT4')) {
@@ -257,7 +262,7 @@ minecraft {
             }
             // Un lancement d'automate (captures, film de la scène) ouvre aussi la fenêtre de chargement sur le second
             // écran (WindowPlacement du jar de service) ; un runClient ordinaire n'est pas touché.
-            if (['titleShots', 'debugShots', 'tabShots', 'sceneFrames', 'webShots', 'telephoneShots', 'sondeT4', 'sondeT5'].any { project.hasProperty(it) }) {
+            if (['titleShots', 'debugShots', 'tabShots', 'soinShots', 'sceneFrames', 'webShots', 'telephoneShots', 'sondeT4', 'sondeT5'].any { project.hasProperty(it) }) {
                 property 'oneforallsurvival.fenetre.secondEcran', 'true'
             }
             // `-PoverlayFail=first` : la première image de l'overlay du mod échoue, celui de Forge prend la main.

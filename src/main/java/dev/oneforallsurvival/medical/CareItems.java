@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.mojang.logging.LogUtils;
+import dev.oneforallsurvival.bench.BenchNetwork;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -25,8 +26,10 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.fml.ModList;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
 
@@ -35,7 +38,8 @@ import org.slf4j.Logger;
  * client), ce que fait l'objet des fichiers {@code data/<ns>/medical_items/*.json}, rechargés avec {@code /reload}.
  *
  * <p>Format d'un fichier : {@code {"items": {"<objet>": {"heal": 12, "use_ticks": 30, "cap": 0.5, "own_flow": true,
- * "effects": [{"effect": "minecraft:speed", "ticks": 1200, "amplifier": 0}], "clears": ["minecraft:slowness"]}}}}.
+ * "effects": [{"effect": "minecraft:speed", "ticks": 1200, "amplifier": 0}], "clears": ["minecraft:slowness"],
+ * "returns": "marbledsfirstaid:syringe"}}}}} ({@code returns} : objet rendu après usage, tâche 4).
  * Tous les champs sont facultatifs ; un champ inconnu, une valeur hors bornes ou un objet nommé dans deux fichiers rend
  * le chargement invalide, et la table précédente reste en service (vide au premier chargement).
  */
@@ -60,7 +64,8 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
     static final int MAX_EFFECT_TICKS = 72_000;
     static final int MAX_AMPLIFIER = 9;
 
-    private static final Set<String> ITEM_FIELDS = Set.of("heal", "use_ticks", "cap", "own_flow", "effects", "clears");
+    private static final Set<String> ITEM_FIELDS = Set.of("heal", "use_ticks", "cap", "own_flow", "effects", "clears",
+            "returns");
     private static final Set<String> EFFECT_FIELDS = Set.of("effect", "ticks", "amplifier");
 
     /**
@@ -68,9 +73,9 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
      * secours vient alors du réglage {@link MedicalConfig#firstAidCap()}.
      */
     record Values(float heal, int useTicks, float cap, List<CareItem.EffectGrant> effects,
-            List<ResourceLocation> clears, boolean ownFlow) {
+            List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns) {
 
-        static final Values NONE = new Values(0f, DEFAULT_USE_TICKS, Float.NaN, List.of(), List.of(), false);
+        static final Values NONE = new Values(0f, DEFAULT_USE_TICKS, Float.NaN, List.of(), List.of(), false, null);
     }
 
     private static volatile Map<ResourceLocation, Values> loaded = Map.of();
@@ -108,7 +113,43 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
         float cap = level.get() == CareLevel.MEDICAL ? 1f
                 : Float.isNaN(v.cap()) ? MedicalConfig.firstAidCap() : v.cap();
         return Optional.of(new CareItem(id, level.get(), v.heal(), v.useTicks(), cap, v.effects(), v.clears(),
-                v.ownFlow()));
+                v.ownFlow(), v.returns()));
+    }
+
+    /**
+     * Les objets dont le mod prend le soin sur un joueur (tâche 4), d'après la table en service et les tags : sur soi,
+     * puis sur un autre ({@link CareGate#takesOver}). Triés, pour un paquet stable.
+     */
+    public static CarePackets.Takeover takeover() {
+        List<ResourceLocation> self = new ArrayList<>();
+        List<ResourceLocation> others = new ArrayList<>();
+        for (ResourceLocation id : new java.util.TreeSet<>(loaded.keySet())) {
+            Item item = ForgeRegistries.ITEMS.getValue(id);
+            if (item == null || !id.equals(ForgeRegistries.ITEMS.getKey(item))) {
+                continue;
+            }
+            Optional<CareItem> care = get(new ItemStack(item));
+            if (care.isEmpty()) {
+                continue;
+            }
+            if (CareGate.takesOver(care.get(), true)) {
+                self.add(id);
+            }
+            if (CareGate.takesOver(care.get(), false)) {
+                others.add(id);
+            }
+        }
+        return new CarePackets.Takeover(self, others);
+    }
+
+    /** À l'entrée en jeu d'un joueur et à chaque {@code /reload} : la liste des objets repris, au client. */
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        CarePackets.Takeover packet = takeover();
+        if (event.getPlayer() != null) {
+            BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), packet);
+        } else {
+            BenchNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
+        }
     }
 
     /** La table en service (essais). */
@@ -199,7 +240,14 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
             }
             clears.add(id(p.getAsString(), at + " : clears"));
         }
-        return new Values(heal, useTicks, cap, List.copyOf(effects), List.copyOf(clears), ownFlow);
+        ResourceLocation returns = null;
+        if (json.has("returns")) {
+            if (!(json.get("returns") instanceof JsonPrimitive p) || !p.isString()) {
+                throw new IllegalArgumentException(at + " : returns attend un identifiant d'objet");
+            }
+            returns = id(p.getAsString(), at + " : returns");
+        }
+        return new Values(heal, useTicks, cap, List.copyOf(effects), List.copyOf(clears), ownFlow, returns);
     }
 
     private static CareItem.EffectGrant effect(JsonObject json, String at) {
@@ -284,6 +332,11 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
             if (levelOf(new ItemStack(item)).isEmpty()) {
                 LOGGER.warn("Soins : {} est decrit dans medical_items mais n'a aucun niveau (tags first_aid, "
                         + "medical_care)", id);
+            }
+            ResourceLocation returns = e.getValue().returns();
+            if (returns != null && ModList.get().isLoaded(returns.getNamespace())
+                    && !ForgeRegistries.ITEMS.containsKey(returns)) {
+                LOGGER.warn("Soins : objet rendu inconnu {} pour {}", returns, id);
             }
             List<ResourceLocation> effects = new ArrayList<>(e.getValue().clears());
             e.getValue().effects().forEach(g -> effects.add(g.effect()));

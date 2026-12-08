@@ -50,6 +50,17 @@ public final class CareRules {
     }
 
     /**
+     * Le soin apporte-t-il quelque chose à cette partie ? Vrai si elle monte ({@link #healed}) ou si l'objet donne ou
+     * retire un effet. Même règle pour le refus du serveur et pour la partie grisée de l'écran de soin.
+     *
+     * @param hasEffects vrai si l'objet donne ou retire au moins un effet
+     */
+    public static boolean brings(float current, int max, float heal, float capFraction, CareLevel level,
+            boolean hasEffects) {
+        return hasEffects || healed(current, max, heal, capFraction, level) > current;
+    }
+
+    /**
      * Le geste est-il interrompu ? Vrai si {@code now} s'est éloigné de {@code start} de plus de {@code tolerance}
      * blocs (en trois dimensions), ou si une position est invalide.
      */

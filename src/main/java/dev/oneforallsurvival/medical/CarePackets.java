@@ -13,6 +13,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
@@ -29,6 +31,10 @@ public final class CarePackets {
     public static final int MAX_PARTS = EnumPlayerPart.VALUES.length;
     /** Borne d'une vie de partie envoyée (First Aid en compte quelques dizaines au plus). */
     public static final int MAX_PART_HEALTH = 1024;
+    /** Borne de chaque liste d'objets repris ({@link Takeover}). */
+    public static final int MAX_ITEMS = 1024;
+    /** Masque de toutes les parties (un bit par {@link EnumPlayerPart#ordinal()}). */
+    public static final int ALL_PARTS = (1 << MAX_PARTS) - 1;
 
     private CarePackets() {}
 
@@ -56,9 +62,14 @@ public final class CarePackets {
     /**
      * Serveur vers client : le soin s'ouvre sur ce patient avec l'objet tenu dans {@code hand}. Le client choisit une
      * partie et répond par {@link Choose}.
+     *
+     * <p>Tâche 4 : {@code choosePart} faux pour un objet sans soin chiffré (collyre, adrénaline) : le serveur lance le
+     * soin seul, l'écran n'en montre que l'avancement. {@code blocked} : un bit par partie ({@link
+     * EnumPlayerPart#ordinal()}) à laquelle le soin n'apporterait rien ({@link CareRules#brings}), grisée par l'écran
+     * et refusée par le serveur.
      */
     public record Open(UUID patient, String patientName, List<PartState> parts, ResourceLocation item,
-            InteractionHand hand, int useTicks) {
+            InteractionHand hand, int useTicks, boolean choosePart, int blocked) {
 
         public Open {
             Objects.requireNonNull(patient, "patient");
@@ -67,12 +78,18 @@ public final class CarePackets {
             patientName = PacketBounds.cut(patientName, MAX_NAME);
             parts = PacketBounds.first(parts, MAX_PARTS).stream().map(CarePackets::bounded).toList();
             useTicks = Math.max(0, Math.min(CareItems.MAX_USE_TICKS, useTicks));
+            blocked &= ALL_PARTS;
+        }
+
+        /** Le soin n'apporterait rien à cette partie : grisée. */
+        public boolean isBlocked(EnumPlayerPart part) {
+            return (blocked & (1 << part.ordinal())) != 0;
         }
 
         @Override
         public String toString() {
             return "CarePackets.Open[patient=<masqué>, parts=" + parts.size() + ", item=" + item + ", hand=" + hand
-                    + ", useTicks=" + useTicks + "]";
+                    + ", useTicks=" + useTicks + ", choosePart=" + choosePart + ", blocked=" + blocked + "]";
         }
 
         public void encode(FriendlyByteBuf buf) {
@@ -85,6 +102,8 @@ public final class CarePackets {
             buf.writeResourceLocation(item);
             buf.writeByte(hand.ordinal());
             buf.writeVarInt(useTicks);
+            buf.writeBoolean(choosePart);
+            buf.writeByte(blocked);
         }
 
         public static Open decode(FriendlyByteBuf buf) {
@@ -104,12 +123,19 @@ public final class CarePackets {
             if (useTicks < 0 || useTicks > CareItems.MAX_USE_TICKS) {
                 throw new DecoderException("durée hors bornes : " + useTicks);
             }
-            return new Open(patient, name, parts, item, hand, useTicks);
+            boolean choosePart = buf.readBoolean();
+            int blocked = buf.readUnsignedByte();
+            if ((blocked & ~ALL_PARTS) != 0) {
+                throw new DecoderException("parties grisées hors bornes : " + blocked);
+            }
+            return new Open(patient, name, parts, item, hand, useTicks, choosePart, blocked);
         }
 
         public static void handle(Open packet, Supplier<NetworkEvent.Context> context) {
             context.get().setPacketHandled(true);
             CareClientState.open(packet);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> dev.oneforallsurvival.medical.client.CareClient.open(packet));
         }
     }
 
@@ -159,9 +185,9 @@ public final class CarePackets {
         }
     }
 
-    /** Ce que devient un soin. */
+    /** Ce que devient un soin ; {@code REFUSED} : le choix envoyé par l'écran a été refusé (tâche 4). */
     public enum Status {
-        RUNNING, DONE, INTERRUPTED
+        RUNNING, DONE, INTERRUPTED, REFUSED
     }
 
     /**
@@ -207,6 +233,55 @@ public final class CarePackets {
         public static void handle(Progress packet, Supplier<NetworkEvent.Context> context) {
             context.get().setPacketHandled(true);
             CareClientState.progress(packet);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> dev.oneforallsurvival.medical.client.CareClient.progress(packet));
+        }
+    }
+
+    /**
+     * Serveur vers client (tâche 4) : les objets dont le mod prend le soin sur un joueur, sur soi ({@code self}) et sur
+     * un autre ({@code others}). Le client annule alors son propre geste (animation d'usage de Medical Remedies, écran de
+     * First Aid) ; le serveur reste seul juge. Envoyé à l'entrée en jeu et à chaque {@code /reload}.
+     */
+    public record Takeover(List<ResourceLocation> self, List<ResourceLocation> others) {
+
+        public Takeover {
+            self = PacketBounds.first(self, MAX_ITEMS);
+            others = PacketBounds.first(others, MAX_ITEMS);
+        }
+
+        private static void writeIds(FriendlyByteBuf buf, List<ResourceLocation> ids) {
+            buf.writeVarInt(ids.size());
+            for (ResourceLocation id : ids) {
+                buf.writeResourceLocation(id);
+            }
+        }
+
+        private static List<ResourceLocation> readIds(FriendlyByteBuf buf) {
+            int n = buf.readVarInt();
+            if (n < 0 || n > MAX_ITEMS) {
+                throw new DecoderException("trop d'objets repris : " + n);
+            }
+            List<ResourceLocation> ids = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                ids.add(buf.readResourceLocation());
+            }
+            return ids;
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            writeIds(buf, self);
+            writeIds(buf, others);
+        }
+
+        public static Takeover decode(FriendlyByteBuf buf) {
+            List<ResourceLocation> self = readIds(buf);
+            return new Takeover(self, readIds(buf));
+        }
+
+        public static void handle(Takeover packet, Supplier<NetworkEvent.Context> context) {
+            context.get().setPacketHandled(true);
+            CareClientState.takeover(packet);
         }
     }
 }

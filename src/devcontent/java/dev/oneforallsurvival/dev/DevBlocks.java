@@ -98,6 +98,9 @@ public final class DevBlocks {
             // Objets de soin d'essai du médecin (lot M1) : un premier secours et un soin médical, qui consomment à chaque geste.
             helper.register(new ResourceLocation("oneforallsurvival", "test_first_aid"), new TestCareItem());
             helper.register(new ResourceLocation("oneforallsurvival", "test_medical"), new TestCareItem());
+            // Lot M1, tâche 4 : un premier secours sans soin chiffré (effet seul, rend une bouteille), qui lance une
+            // animation d'usage comme ceux de Medical Remedies.
+            helper.register(new ResourceLocation("oneforallsurvival", "test_effect"), new TestCareItem(true));
         });
     }
 

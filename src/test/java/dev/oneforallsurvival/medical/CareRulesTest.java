@@ -75,4 +75,20 @@ class CareRulesTest {
         assertEquals(0f, CareRules.fromVanilla(0f), EPS);
         assertThrows(IllegalArgumentException.class, () -> CareRules.fromVanilla(-1f));
     }
+
+    /**
+     * Tâche 4 : un soin apporte-t-il quelque chose à cette partie ? Même règle pour le refus du serveur ({@code no_need})
+     * et pour la partie grisée de l'écran : la partie monte, ou l'objet donne ou retire un effet.
+     */
+    @Test
+    void unSoinApporteQuelqueChoseOuNon() {
+        assertTrue(CareRules.brings(1f, 4, 2f, 0.75f, CareLevel.FIRST_AID, false), "sous le plafond : la partie monte");
+        assertFalse(CareRules.brings(3f, 4, 2f, 0.75f, CareLevel.FIRST_AID, false), "au plafond de 75 % : rien");
+        assertFalse(CareRules.brings(3.5f, 4, 2f, 0.75f, CareLevel.FIRST_AID, false), "au-dessus du plafond : rien");
+        assertTrue(CareRules.brings(3f, 4, 2f, 1f, CareLevel.MEDICAL, false), "soin médical : jusqu'au maximum");
+        assertFalse(CareRules.brings(4f, 4, 2f, 1f, CareLevel.MEDICAL, false), "pleine : rien");
+        assertTrue(CareRules.brings(4f, 4, 2f, 1f, CareLevel.MEDICAL, true), "pleine, mais un effet : utile");
+        assertTrue(CareRules.brings(3f, 4, 0f, 0.75f, CareLevel.FIRST_AID, true), "effet seul : utile");
+        assertFalse(CareRules.brings(1f, 4, 0f, 0.75f, CareLevel.FIRST_AID, false), "ni soin ni effet : rien");
+    }
 }

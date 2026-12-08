@@ -309,3 +309,47 @@ commencer l'usage de Medical Remedies.
 Non fait ici : aucun écran (tâche 4 : le client reçoit `Open` et `Progress` dans `CareClientState`, la barre d'action
 dit l'avancement) ; rien joué sur un vrai client ; le client ne connaît pas `own_flow` et peut encore lancer
 l'animation d'usage d'un objet de Medical Remedies que le serveur remplace (à traiter avec l'écran).
+
+## Tâche 4 : écran de soin (08/12/2026)
+
+Changements : `medical/client/CareScreen` (panneau blanc à bord vert d'eau, croix rouge, bande bleue d'avancement ;
+silhouette des huit parties vue de dos, colorée selon la vie, et liste des parties avec barre et état ; nom du
+patient, objet, durée ; une partie au plafond est grisée et hachurée, « Déjà stabilisée » ou « Intacte » ; clic sur la
+silhouette ou la ligne → `Choose` ; Échap → renoncement), `CareScreenLayout` (mise en page pure, testée),
+`CareScreenState` (choix, attente, en cours, fini), `CareClient` (ouvre l'écran à `Open`, le fait avancer à
+`Progress`), texture `textures/gui/care.png` (générée par `tools/gen_textures_m1.py`), 14 textes
+`screen.oneforallsurvival.care.*` et `message.oneforallsurvival.care.{done,progress}_whole` (français et anglais).
+
+Décisions du contrôleur appliquées :
+- **Objet sans soin chiffré** (collyre, adrénaline, `heal` 0) : `Open.choosePart` faux, le serveur lance aussitôt le
+  soin sur tout le corps (partie de référence : torse) ; l'écran ne fait rien choisir (« Ce soin agit sur tout le
+  corps. ») et suit l'avancement.
+- **Le client sait quels objets le mod reprend** : paquet `Takeover` (identifiant 48, protocole « 18 » inchangé :
+  un seul relèvement par lot), envoyé à l'entrée en jeu et à chaque `/reload` (`OnDatapackSyncEvent`) ; `CareGate`
+  annule côté client l'usage de ces objets sur un joueur (`CONSUME`) : plus d'animation d'usage de Medical Remedies.
+- **Objet rendu** : champ facultatif `"returns"` des fichiers `medical_items` ; seringues de Medical Remedies →
+  `marbledsfirstaid:syringe`, collyre → `marbledsfirstaid:medicine_bottle` (relevé `returnItem` de la 1.3.0.0) ; rendu
+  après consommation (hors créatif), au sol si le sac est plein.
+
+Parties grisées = parties que le serveur refuserait : une seule règle, `CareRules.brings` (la partie monte, ou l'objet
+donne ou retire un effet), lue par `TreatmentService.blocked` (masque de `Open`) et par le refus au choix. Un choix
+refusé, ou un soin sans choix qui ne part pas, envoie `Progress` `REFUSED` : l'écran se ferme au lieu d'attendre.
+
+| Preuve | Résultat |
+|---|---|
+| `CareScreenLayoutTest` (9), `CareRulesTest` (+1), `CareItemsTest` (+1) | verts ; suite JUnit complète `--rerun` : 2 211, 0 échec |
+| Mutation regroupée, JUnit (`brings` sans effets, `NAME_WIDTH` 30, pas de « … », torse élargi d'une unité, `closeSendsGiveUp` toujours vrai) | rouge, 6 échecs : `unSoinApporteQuelqueChoseOuNon`, zones disjointes, silhouette, libellés à 320x240, points de suspension, fin sans renoncement |
+| Même mutation + `returns` ignoré, pas de lancement seul, pas de `REFUSED`, pas de `Takeover` : GameTests sans pack (`08-221719`) | rouge, 5 échecs de `medecin_ecran` : liste à l'entrée « 0 », « Vitesse donnée », « Vitesse au patient », « partie grisée : refusé », « la bouteille tombe aux pieds » |
+| GameTests sans le pack (`08-222233`) | « All 1496 required tests passed » (1 488 + 8 de `medecin_ecran`) |
+| GameTests avec le pack (`08-222534`) | « All 1496 required tests passed » ; « Soins : 51 objets lus » ; vraie seringue (rend `syringe`) et vrai collyre (sans choix, rend son flacon) |
+| Client réel, objets d'essai (`08-222835`, `run/frames-soin/`) | `SoinShots` : « TOUT PASSE, 10 image(s) » |
+| Client réel avec le pack (`08-223104`, `run/frames-soin-pack/`) | « TOUT PASSE, 10 image(s) » ; `bandages` et `eye_drops` : écran ouvert par le vrai clic droit (`startUseItem`), `isUsingItem` faux, masque grisé 189 (tête, pied gauche stabilisés ; torse, bras droit, jambe gauche, pied droit intacts), soin du bras gauche lancé par un clic sur la silhouette, collyre sans choix puis `medicine_bottle` rendu (1, puis 2) |
+
+Images regardées (français, 1280x720 et interface 320x240) : sur soi, tête grisée survolée (« Tête : 1,5 cœur(s) sur
+2 »), soin en cours (barre bleue, « Soin en cours, ne bougez pas. »), sur autrui accroupi (« Patient : Infirmiere_Lea »),
+collyre (« Ce soin agit sur tout le corps. »). Tout tient à 320x240. Le nom « Eye Drops » vient de Medical Remedies,
+qui n'a pas de traduction française. Les objets d'essai n'ont ni nom traduit ni texture (clé brute à l'écran).
+
+Non fait ici : wiki (tâche 9) ; le cas d'un nom de patient coupé n'est prouvé que par `CareScreenLayoutTest` (un pseudo
+fait 16 caractères au plus et tient en entier à 320x240) ; à 320x240 l'infobulle d'une partie de droite touche le bord
+de l'écran (placement de l'infobulle vanilla).

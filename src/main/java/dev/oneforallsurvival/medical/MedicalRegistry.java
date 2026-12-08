@@ -13,6 +13,7 @@ public final class MedicalRegistry {
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(CareItems::onAddReloadListener);
         forge.addListener(CareItems::onTagsUpdated);
+        forge.addListener(CareItems::onDatapackSync);
         forge.addListener(CareGate::onRightClickItem);
         forge.addListener(CareGate::onEntityInteract);
         forge.addListener(CareGate::onAttackEntity);

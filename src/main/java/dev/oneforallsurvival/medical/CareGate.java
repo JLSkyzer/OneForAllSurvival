@@ -24,6 +24,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * La réserve des soins médicaux (cahier du médecin, §4) : un objet du tag {@code oneforallsurvival:medical_care} ne
@@ -33,7 +34,9 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
  * <p>Trois portes : le clic droit avec l'objet ({@code RightClickItem} : sur soi, ou sur ce que le joueur regarde
  * accroupi pour les objets de Medical Remedies), le clic droit sur un joueur ({@code EntityInteract}), le coup porté à
  * un joueur ({@code AttackEntityEvent} : seringue d'Hospitals qui prélève). Le serveur seul juge et prévient, une fois
- * par geste ; le client annule aussi quand l'équipe de rôle qu'il voit refuse, pour ne pas lancer l'animation.
+ * par geste ; le client annule aussi quand l'équipe de rôle qu'il voit refuse, pour ne pas lancer l'animation, et
+ * quand le serveur prend le soin de l'objet sur ce joueur ({@link CareClientState#takesOver}, tâche 4) : ni animation
+ * d'usage de Medical Remedies, ni écran de First Aid ; le paquet part quand même, le serveur ouvre l'écran de soin.
  */
 public final class CareGate {
 
@@ -89,9 +92,28 @@ public final class CareGate {
             } else if (!mayUse(sp, item.get()) && level.get() == CareLevel.MEDICAL) {
                 refuse(event, sp);
             }
-        } else if (level.get() == CareLevel.MEDICAL && event.getLevel().isClientSide() && clientRefuses(player)
-                && !targetsAnimal(player)) {
-            cancel(event);
+        } else if (event.getLevel().isClientSide()) {
+            Entity looked = player.isShiftKeyDown() ? lookedAt(player, LOOK_REACH) : null;
+            boolean animal = looked instanceof LivingEntity && !(looked instanceof Player);
+            if (!animal && CareClientState.takesOver(ForgeRegistries.ITEMS.getKey(stack.getItem()),
+                    !(looked instanceof Player))) {
+                taken(event);
+            } else if (level.get() == CareLevel.MEDICAL && clientRefuses(player) && !animal) {
+                cancel(event);
+            }
+        }
+    }
+
+    /**
+     * Côté client : le serveur prend ce soin. Le geste s'arrête ici (le paquet d'usage part quand même, et le serveur
+     * ouvre l'écran de soin), sans balancer le bras.
+     */
+    private static void taken(PlayerInteractEvent event) {
+        event.setCanceled(true);
+        if (event instanceof PlayerInteractEvent.RightClickItem e) {
+            e.setCancellationResult(InteractionResult.CONSUME);
+        } else if (event instanceof PlayerInteractEvent.EntityInteract e) {
+            e.setCancellationResult(InteractionResult.CONSUME);
         }
     }
 
@@ -107,6 +129,10 @@ public final class CareGate {
                 treat(event, sp, patient, item.get());
                 return;
             }
+        } else if (event.getLevel().isClientSide() && event.getEntity().isShiftKeyDown()
+                && CareClientState.takesOver(ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem()), false)) {
+            taken(event);
+            return;
         }
         gate(event, event.getEntity(), event.getItemStack());
     }

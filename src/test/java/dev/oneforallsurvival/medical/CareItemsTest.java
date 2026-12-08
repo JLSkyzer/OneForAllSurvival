@@ -158,5 +158,24 @@ class CareItemsTest {
         assertFalse(table.get(new ResourceLocation("marbledsfirstaid", "morphine")).ownFlow(), "fiole : bue par soi");
         assertFalse(table.containsKey(new ResourceLocation("marbledsfirstaid", "antibiotic_pills")),
                 "pilules : aucun niveau (Q7)");
+        // Tâche 4 : ce que Medical Remedies rend après usage (FirstAidItem.returnItem, relu par javap).
+        ResourceLocation syringe = new ResourceLocation("marbledsfirstaid", "syringe");
+        for (String seringue : List.of("stimpack", "adrenaline_syringe", "morphine_syringe")) {
+            assertEquals(syringe, table.get(new ResourceLocation("marbledsfirstaid", seringue)).returns(),
+                    seringue + " rend sa seringue vide");
+        }
+        assertEquals(new ResourceLocation("marbledsfirstaid", "medicine_bottle"),
+                table.get(new ResourceLocation("marbledsfirstaid", "eye_drops")).returns(), "collyre : rend son flacon");
+        assertEquals(null, bandages.returns(), "un bandage ne rend rien");
+    }
+
+    /** Tâche 4 : l'objet rendu après usage ({@code returns}), facultatif, est un identifiant d'objet. */
+    @Test
+    void lObjetRenduSeLit() {
+        assertEquals(new ResourceLocation("marbledsfirstaid", "syringe"),
+                CareItems.parse(fichier(entree("\"returns\": \"marbledsfirstaid:syringe\""))).get(BANDAGES).returns());
+        assertEquals(null, CareItems.parse(fichier(entree(""))).get(BANDAGES).returns(), "absent : rien de rendu");
+        assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(entree("\"returns\": 3"))));
+        assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(entree("\"returns\": \"syringe\""))));
     }
 }

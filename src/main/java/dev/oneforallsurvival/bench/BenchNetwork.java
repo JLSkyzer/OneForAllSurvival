@@ -139,6 +139,8 @@ public final class BenchNetwork {
     public static final int ID_CARE_OPEN = 45;
     public static final int ID_CARE_CHOOSE = 46;
     public static final int ID_CARE_PROGRESS = 47;
+    /** Lot M1, tâche 4 : les objets dont le mod prend le soin sur un joueur (serveur vers client). */
+    public static final int ID_CARE_TAKEOVER = 48;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -343,6 +345,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.medical.CarePackets.Progress::encode)
                 .decoder(dev.oneforallsurvival.medical.CarePackets.Progress::decode)
                 .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Progress::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.CarePackets.Takeover.class, ID_CARE_TAKEOVER,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.CarePackets.Takeover::encode)
+                .decoder(dev.oneforallsurvival.medical.CarePackets.Takeover::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Takeover::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

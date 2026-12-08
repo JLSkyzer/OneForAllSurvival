@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.medical;
 
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -18,9 +19,10 @@ import net.minecraft.resources.ResourceLocation;
  * @param ownFlow     vrai si le mod soigne par son propre chemin (objet de Medical Remedies ou du mod, qui vise ce
  *                    que le joueur regarde accroupi) ; faux si l'objet garde son geste à lui (écran de First Aid sur
  *                    soi, fiole bue, gestes d'Hospitals)
+ * @param returns     l'objet rendu au soignant après un usage (seringue vide, flacon), ou nul (tâche 4)
  */
 public record CareItem(ResourceLocation item, CareLevel level, float heal, int useTicks, float capFraction,
-        List<EffectGrant> effects, List<ResourceLocation> clears, boolean ownFlow) {
+        List<EffectGrant> effects, List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns) {
 
     public CareItem {
         effects = List.copyOf(effects);
@@ -28,6 +30,16 @@ public record CareItem(ResourceLocation item, CareLevel level, float heal, int u
     }
 
     /** Un effet donné : identifiant, durée en tics, niveau (0 = I). */
+    /** L'objet donne ou retire-t-il au moins un effet ? */
+    public boolean hasEffects() {
+        return !effects.isEmpty() || !clears.isEmpty();
+    }
+
+    /** Un soin chiffré fait choisir une partie ; un objet à effets seuls (collyre, adrénaline) agit sur tout le corps. */
+    public boolean choosesPart() {
+        return heal > 0f;
+    }
+
     public record EffectGrant(ResourceLocation effect, int ticks, int amplifier) {
     }
 }

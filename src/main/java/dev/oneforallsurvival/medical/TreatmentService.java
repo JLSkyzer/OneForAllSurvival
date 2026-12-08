@@ -4,6 +4,7 @@ import dev.oneforallsurvival.bench.BenchNetwork;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -17,7 +18,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -63,10 +66,12 @@ public final class TreatmentService {
         final int total;
         final Vec3 healerStart;
         final Vec3 patientStart;
+        /** Objet sans soin chiffré : il agit sur tout le corps, aucune partie n'est nommée (tâche 4). */
+        final boolean whole;
         int elapsed;
 
         Treatment(UUID patient, EnumPlayerPart part, InteractionHand hand, ItemStack stack, int total, Vec3 healerStart,
-                Vec3 patientStart) {
+                Vec3 patientStart, boolean whole) {
             this.patient = patient;
             this.part = part;
             this.hand = hand;
@@ -74,6 +79,7 @@ public final class TreatmentService {
             this.total = total;
             this.healerStart = healerStart;
             this.patientStart = patientStart;
+            this.whole = whole;
         }
     }
 
@@ -86,7 +92,12 @@ public final class TreatmentService {
         }
     }
 
+    /** Partie que le serveur choisit seul pour un objet sans soin chiffré (collyre, adrénaline) : rien n'y monte. */
+    static final EnumPlayerPart WHOLE_BODY_PART = EnumPlayerPart.BODY;
+
     private static final Map<UUID, Opening> OPENINGS = new HashMap<>();
+    /** Le dernier clic qui a ouvert un soin, par soignant : un même clic arrive en deux paquets. */
+    private static final Map<UUID, Opening> LAST_CLICK = new HashMap<>();
     private static final Map<UUID, Treatment> RUNNING = new HashMap<>();
     /** Vie de la partie quand un pansement de First Aid a été vu pour la première fois (plafond sans baisse). */
     private static final Map<Object, Float> HEALER_START = new WeakHashMap<>();
@@ -97,8 +108,9 @@ public final class TreatmentService {
 
     /**
      * Le soignant ouvre le soin de {@code patient} (lui-même ou un autre joueur) avec l'objet tenu dans {@code hand} :
-     * le client reçoit les parties du patient. Refusé (message, une fois) si un soin est en cours, si l'objet n'est pas
-     * un soin permis à ce soignant, si le patient est hors de portée ou de vue.
+     * le client reçoit les parties du patient, et celles auxquelles le soin n'apporterait rien. Un objet sans soin
+     * chiffré ne fait pas choisir de partie : le soin part aussitôt (tâche 4). Refusé (message, une fois) si un soin est
+     * en cours, si l'objet n'est pas un soin permis à ce soignant, si le patient est hors de portée ou de vue.
      *
      * @return vrai si le soin est ouvert (ou l'était déjà pour ce clic)
      */
@@ -109,7 +121,7 @@ public final class TreatmentService {
             return false;
         }
         long now = healer.serverLevel().getGameTime();
-        Opening previous = OPENINGS.get(healer.getUUID());
+        Opening previous = LAST_CLICK.get(healer.getUUID());
         if (previous != null && previous.tick() == now && previous.patient().equals(patient.getUUID())
                 && previous.stack() == stack) {
             return true; // le même clic arrive en deux paquets (joueur visé, puis objet utilisé)
@@ -123,20 +135,43 @@ public final class TreatmentService {
             tell(healer, refusal);
             return false;
         }
-        OPENINGS.put(healer.getUUID(), new Opening(patient.getUUID(), hand, stack, now));
-        send(healer, new CarePackets.Open(patient.getUUID(), patient.getGameProfile().getName(),
-                FirstAidBody.parts(patient), item.get().item(), hand, item.get().useTicks()));
+        Opening opening = new Opening(patient.getUUID(), hand, stack, now);
+        OPENINGS.put(healer.getUUID(), opening);
+        LAST_CLICK.put(healer.getUUID(), opening);
+        CareItem care = item.get();
+        List<PartState> parts = FirstAidBody.parts(patient);
+        send(healer, new CarePackets.Open(patient.getUUID(), patient.getGameProfile().getName(), parts, care.item(),
+                hand, care.useTicks(), care.choosesPart(), blocked(parts, care)));
+        if (!care.choosesPart() && !choose(healer, patient.getUUID(), WHOLE_BODY_PART, hand, care.item())) {
+            send(healer, new CarePackets.Progress(patient.getUUID(), WHOLE_BODY_PART, CarePackets.Status.REFUSED, 0,
+                    0));
+        }
         return true;
+    }
+
+    /** Les parties auxquelles ce soin n'apporterait rien, un bit par partie ({@link CareRules#brings}). */
+    static int blocked(List<PartState> parts, CareItem care) {
+        int mask = 0;
+        for (PartState s : parts) {
+            if (!brings(s, care)) {
+                mask |= 1 << s.part().ordinal();
+            }
+        }
+        return mask;
+    }
+
+    private static boolean brings(PartState s, CareItem care) {
+        return CareRules.brings(s.current(), s.max(), care.heal(), care.capFraction(), care.level(), care.hasEffects());
     }
 
     // --- Choix -------------------------------------------------------------------------------------------------
 
-    /** Un paquet du client : choix d'une partie, ou renoncement. */
+    /** Un paquet du client : choix d'une partie, ou renoncement. Un choix refusé ferme l'écran ({@code REFUSED}). */
     static void receive(ServerPlayer healer, CarePackets.Choose packet) {
         if (packet.part() == null) {
             giveUp(healer, packet.patient());
-        } else {
-            choose(healer, packet.patient(), packet.part(), packet.hand(), packet.item());
+        } else if (!choose(healer, packet.patient(), packet.part(), packet.hand(), packet.item())) {
+            send(healer, new CarePackets.Progress(packet.patient(), packet.part(), CarePackets.Status.REFUSED, 0, 0));
         }
     }
 
@@ -178,22 +213,21 @@ public final class TreatmentService {
             tell(healer, refusal);
             return false;
         }
-        Optional<PartState> state = FirstAidBody.part(patient, part);
+        CareItem care = item.get();
+        EnumPlayerPart target = care.choosesPart() ? part : WHOLE_BODY_PART;
+        Optional<PartState> state = FirstAidBody.part(patient, target);
         if (state.isEmpty()) {
             tell(healer, "refused");
             return false;
         }
-        CareItem care = item.get();
-        float after = CareRules.healed(state.get().current(), state.get().max(), care.heal(), care.capFraction(),
-                care.level());
-        if (after <= state.get().current() && care.effects().isEmpty() && care.clears().isEmpty()) {
+        if (!brings(state.get(), care)) {
             tell(healer, "no_need");
             return false;
         }
-        Treatment t = new Treatment(patientId, part, hand, stack, care.useTicks(), healer.position(),
-                patient.position());
+        Treatment t = new Treatment(patientId, target, hand, stack, care.useTicks(), healer.position(),
+                patient.position(), !care.choosesPart());
         RUNNING.put(healer.getUUID(), t);
-        send(healer, new CarePackets.Progress(patientId, part, CarePackets.Status.RUNNING, 0, t.total));
+        send(healer, new CarePackets.Progress(patientId, target, CarePackets.Status.RUNNING, 0, t.total));
         actionBar(healer, t);
         return true;
     }
@@ -289,13 +323,17 @@ public final class TreatmentService {
                 patient.removeEffect(effect);
             }
         }
-        consume(healer, t);
+        consume(healer, t, care);
         send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.DONE, t.total, t.total));
-        healer.displayClientMessage(Component.translatable(KEY + "done", partName(t.part)), true);
+        healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
+                : Component.translatable(KEY + "done", partName(t.part)), true);
     }
 
-    /** La pile perd un exemplaire (ou un usage, pour un objet usable) ; rien en créatif. */
-    private static void consume(ServerPlayer healer, Treatment t) {
+    /**
+     * La pile perd un exemplaire (ou un usage, pour un objet usable) et le soignant reçoit l'objet rendu après usage
+     * (seringue vide, flacon : tâche 4), posé à ses pieds si son inventaire est plein ; rien en créatif.
+     */
+    private static void consume(ServerPlayer healer, Treatment t, CareItem care) {
         if (healer.getAbilities().instabuild) {
             return;
         }
@@ -303,6 +341,12 @@ public final class TreatmentService {
             t.stack.hurtAndBreak(1, healer, p -> p.broadcastBreakEvent(t.hand));
         } else {
             t.stack.shrink(1);
+        }
+        if (care.returns() != null) {
+            Item back = ForgeRegistries.ITEMS.getValue(care.returns());
+            if (back != null && back != Items.AIR) {
+                healer.getInventory().placeItemBackInInventory(new ItemStack(back));
+            }
         }
     }
 
@@ -326,6 +370,7 @@ public final class TreatmentService {
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer p) {
             OPENINGS.remove(p.getUUID());
+            LAST_CLICK.remove(p.getUUID());
             stopInvolving(p);
         }
     }
@@ -383,6 +428,7 @@ public final class TreatmentService {
     /** Oublie tout (essais). */
     public static void clear() {
         OPENINGS.clear();
+        LAST_CLICK.clear();
         RUNNING.clear();
     }
 
@@ -409,7 +455,8 @@ public final class TreatmentService {
 
     private static void actionBar(ServerPlayer healer, Treatment t) {
         int percent = t.total == 0 ? 100 : Math.min(100, t.elapsed * 100 / t.total);
-        healer.displayClientMessage(Component.translatable(KEY + "progress", partName(t.part), percent), true);
+        healer.displayClientMessage(t.whole ? Component.translatable(KEY + "progress_whole", percent)
+                : Component.translatable(KEY + "progress", partName(t.part), percent), true);
     }
 
     private static void tell(ServerPlayer player, String what) {
