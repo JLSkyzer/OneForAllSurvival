@@ -420,6 +420,8 @@
   "effect.oneforallsurvival.wounded": "Wounded",
   "effect.oneforallsurvival.downed": "Downed",
   "effect.oneforallsurvival.convalescent": "Convalescence",
+  "message.oneforallsurvival.wounded.begin": "You are wounded: you walk slower and can no longer sprint. Get treated, head and torso first.",
+  "message.oneforallsurvival.wounded.end": "You are no longer wounded.",
   "message.oneforallsurvival.downed.down": "You are down. A doctor can pick you up; otherwise you will get up on your own in a few minutes.",
   "message.oneforallsurvival.downed.revived": "You get back up, weakened.",
   "message.oneforallsurvival.downed.no_action": "You are down: you can only crawl, talk and use your phone.",

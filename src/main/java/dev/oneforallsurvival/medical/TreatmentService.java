@@ -459,6 +459,7 @@ public final class TreatmentService {
         }
         consume(healer, t, care);
         send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.DONE, t.total, t.total));
+        MedicalSounds.careDone(patient);
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
                 : Component.translatable(KEY + "done", partName(t.part)), true);
     }
@@ -479,6 +480,7 @@ public final class TreatmentService {
         }
         healer.getCooldowns().addCooldown(t.stack.getItem(), MedicalConfig.defibCooldownSeconds() * 20);
         if (DownedService.revive(patient, DownedService.Revival.DEFIBRILLATOR)) {
+            MedicalSounds.shock(patient);
             healer.displayClientMessage(Component.translatable(KEY + "done_defib", patient.getDisplayName()), true);
         }
     }

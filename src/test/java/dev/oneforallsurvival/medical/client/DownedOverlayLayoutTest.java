@@ -106,6 +106,24 @@ class DownedOverlayLayoutTest {
         }
     }
 
+    /**
+     * Le bandeau est dessiné par-dessus le chat : sur toute interface assez haute, un chat plein (dix lignes, à 40 px du
+     * bas) passe sous lui ; sur les plus basses il reste sous la silhouette de First Aid (revue du 2026-12-09).
+     */
+    @Test
+    void leBandeauLaisseLeChatLibreQuandOnADeLaPlace() throws IOException {
+        JsonObject lang = lang("fr_fr");
+        for (int[] s : SIZES) {
+            Layout l = DownedOverlayLayout.compute(s[0], s[1], text(lang, DownedOverlayLayout.KEY_TITLE),
+                    text(lang, DownedOverlayLayout.KEY_TIME, "5:00"), text(lang, DownedOverlayLayout.KEY_HINT), FONT);
+            int chatTop = s[1] - 40 - 10 * 9;
+            if (s[1] >= 300) {
+                assertTrue(l.bandY() + l.bandH() <= chatTop, "le chat plein est couvert à " + s[0] + "x" + s[1]);
+            }
+            assertTrue(l.bandY() >= DownedOverlayLayout.TOP_CLEAR || s[1] < 140, "la silhouette est couverte à " + s[1]);
+        }
+    }
+
     @Test
     void unTexteTropLargeRetreciPuisSeCoupe() {
         Line shrunk = DownedOverlayLayout.fit("0123456789012345678901234567890123456789", 1f, 200, FONT);

@@ -3,8 +3,10 @@ package dev.oneforallsurvival.medical.client;
 import java.util.function.ToIntFunction;
 
 /**
- * La mise en page de l'écran « à terre » (lot M2, tâche 3), pure : un bandeau sombre au-dessus des barres de vie et de
- * faim (le joueur à terre garde sa barre d'objets : le téléphone s'y choisit, Q4), une croix et « À terre » sur la
+ * La mise en page de l'écran « à terre » (lot M2, tâche 3), pure : un bandeau sombre au-dessus du chat (le joueur à
+ * terre peut parler, et le bandeau est dessiné par-dessus le chat : plus bas, il en cachait les lignes ; revue du
+ * 2026-12-09) et des barres de vie et de faim (le joueur à terre garde sa barre d'objets : le téléphone s'y choisit,
+ * Q4), une croix et « À terre » sur la
  * première ligne, « Relevé seul dans 4:32 » sur la deuxième, « Un médecin peut vous relever plus tôt. » sur la
  * troisième. Un texte trop large rétrécit jusqu'à {@link #MIN_SCALE}, puis se coupe. Testée sans le jeu
  * ({@code DownedOverlayLayoutTest}).
@@ -26,8 +28,15 @@ public final class DownedOverlayLayout {
     static final int ICON_GAP = 4;
     static final int LINE_GAP = 3;
     static final int FONT_H = 9;
-    /** Jour laissé sous le bandeau : barre d'objets (22), expérience, cœurs et faim (jusqu'à 62 px du bas). */
+    /** Jour laissé sous le bandeau, au plus juste : barre d'objets (22), expérience, cœurs et faim (jusqu'à 62 px du bas). */
     static final int BOTTOM_CLEAR = 64;
+    /**
+     * Jour laissé sous le bandeau pour le chat : il part à 40 px du bas et monte de dix lignes (90 px) quand il est plein.
+     * Sur une interface trop basse pour tout loger, le bandeau se pose au plus haut sous la silhouette de First Aid.
+     */
+    static final int CHAT_CLEAR = 134;
+    /** Sous la silhouette de First Aid (65 px) et les icônes d'effets, dans les coins du haut. */
+    static final int TOP_CLEAR = 68;
 
     private DownedOverlayLayout() {}
 
@@ -51,7 +60,8 @@ public final class DownedOverlayLayout {
         int inner = bandW - 2 * PAD;
         int titleH = Math.round(FONT_H * TITLE_SCALE);
         int bandH = PAD + titleH + LINE_GAP + FONT_H + LINE_GAP + FONT_H + PAD;
-        int bandY = Math.max(MARGIN, height - BOTTOM_CLEAR - bandH);
+        int bandY = Math.max(MARGIN, Math.min(height - BOTTOM_CLEAR - bandH,
+                Math.max(TOP_CLEAR, height - CHAT_CLEAR - bandH)));
 
         Line t = fit(title, TITLE_SCALE, inner - ICON - ICON_GAP, font);
         int group = ICON + ICON_GAP + t.w();

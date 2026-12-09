@@ -135,6 +135,7 @@ public final class DownedService {
         MedicalEffects.remove(victim, MedicalRegistry.WOUNDED.get());
         refreshView(victim, true);
         victim.sendSystemMessage(Component.translatable(KEY + "down"));
+        MedicalSounds.downed(victim);
         DoctorAlerts.onKnockedDown(victim);
     }
 
@@ -209,6 +210,7 @@ public final class DownedService {
         }
         giveConvalescence(patient);
         patient.displayClientMessage(Component.translatable(KEY + "revived"), true);
+        MedicalSounds.revived(patient);
         WoundEvents.update(patient);
         DoctorAlerts.markDirty();
         return true;

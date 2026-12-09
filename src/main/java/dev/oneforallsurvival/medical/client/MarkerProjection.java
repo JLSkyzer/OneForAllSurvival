@@ -21,6 +21,16 @@ public final class MarkerProjection {
      * @param margin distance gardée entre l'icône et le bord de l'écran
      */
     public static Placement place(double clipX, double clipY, double clipW, int width, int height, int margin) {
+        return place(clipX, clipY, clipW, width, height, margin, margin);
+    }
+
+    /**
+     * Comme {@link #place(double, double, double, int, int, int)}, avec un bas plus haut que les autres marges : sous
+     * {@code bottomMargin} se trouvent la barre d'objets, les cœurs et la faim, que l'icône ne doit pas couvrir (revue
+     * du 2026-12-09 : un repère « derrière soi » se posait sur la barre d'objets).
+     */
+    public static Placement place(double clipX, double clipY, double clipW, int width, int height, int margin,
+            int bottomMargin) {
         double halfW = width / 2.0;
         double halfH = height / 2.0;
         if (clipW > 1e-6) {
@@ -29,7 +39,8 @@ public final class MarkerProjection {
             if (Math.abs(nx) <= 1.0 && Math.abs(ny) <= 1.0) {
                 int px = (int) Math.round(halfW + nx * halfW);
                 int py = (int) Math.round(halfH - ny * halfH);
-                return new Placement(true, clamp(px, margin, width - margin), clamp(py, margin, height - margin), 0);
+                return new Placement(true, clamp(px, margin, width - margin),
+                        clamp(py, margin, height - bottomMargin), 0);
             }
         }
         // Hors du champ : la direction vers le blessé sur l'écran, celle de son décalage latéral (droite, haut) vu de la
@@ -44,13 +55,14 @@ public final class MarkerProjection {
             px = 0;
             py = 1;
         }
+        // Le rectangle utile va des marges au bas réservé ; le centre de l'écran n'en est pas le milieu.
         double reachX = Math.max(1.0, halfW - margin);
-        double reachY = Math.max(1.0, halfH - margin);
+        double reachY = Math.max(1.0, py < 0 ? halfH - margin : height - bottomMargin - halfH);
         double t = Math.min(Math.abs(px) < 1e-9 ? Double.MAX_VALUE : reachX / Math.abs(px),
                 Math.abs(py) < 1e-9 ? Double.MAX_VALUE : reachY / Math.abs(py));
         int x = (int) Math.round(halfW + px * t);
         int y = (int) Math.round(halfH + py * t);
-        return new Placement(false, clamp(x, margin, width - margin), clamp(y, margin, height - margin),
+        return new Placement(false, clamp(x, margin, width - margin), clamp(y, margin, height - bottomMargin),
                 Math.atan2(py, px));
     }
 

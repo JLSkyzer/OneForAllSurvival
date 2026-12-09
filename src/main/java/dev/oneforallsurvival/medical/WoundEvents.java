@@ -6,6 +6,7 @@ import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
 import java.util.List;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -91,8 +92,13 @@ public final class WoundEvents {
         boolean show = wounded && !DownedService.isDowned(player);
         if (show && !has) {
             player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
+            // Revue du 09/12 : rien ne disait au joueur ce que l'icône « Blessé » change pour lui.
+            player.sendSystemMessage(Component.translatable("message.oneforallsurvival.wounded.begin"));
         } else if (!show && has) {
             MedicalEffects.remove(player, effect);
+            if (!wounded) {
+                player.sendSystemMessage(Component.translatable("message.oneforallsurvival.wounded.end"));
+            }
         }
         return wounded;
     }

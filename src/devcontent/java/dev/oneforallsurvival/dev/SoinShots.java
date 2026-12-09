@@ -1091,6 +1091,15 @@ public final class SoinShots {
             garderATerre(mc);
             capturer(mc, t + "-a-a-terre", "mis à terre par un joueur : couché, bandeau du temps restant");
         }));
+        // Revue du 09/12 : le chat plein (dix lignes) ne doit pas passer sous le bandeau ni le cacher.
+        ETAPES.add(new Etape(0.6, t + " chat plein", mc -> {
+            for (int i = 1; i <= 10; i++) {
+                mc.gui.getChat().addMessage(Component.literal("<Robin> message de chat numéro " + i
+                        + " pour vérifier que le bandeau ne le couvre pas"));
+            }
+        }));
+        ETAPES.add(new Etape(0.6, t + " chat plein vu", mc -> capturer(mc, t + "-a2-a-terre-chat-plein",
+                "à terre, dix lignes de chat : le bandeau les laisse lisibles")));
         gestes(t, true, 35f);
         ETAPES.add(new Etape(0.6, t + " ramper", mc -> {
             retour(mc);
@@ -1136,6 +1145,15 @@ public final class SoinShots {
                     + mc.player.getForcedPose() + ", hauteur " + mc.player.getBbHeight());
             if (!blesse || !conv || mc.player.getForcedPose() != null || mc.player.getBbHeight() < 1.5) {
                 echec(t + " relevé", "blessé " + blesse + ", convalescent " + conv + ", pose " + mc.player.getPose());
+            }
+            // Revue du 09/12 : d'où viennent les grandes surfaces blanches de l'image à 1280x720 ? Les entités proches.
+            for (var e : mc.level.entitiesForRendering()) {
+                if (e != mc.player && e.distanceTo(mc.player) < 4.0) {
+                    journal(String.format(Locale.ROOT, "entité proche du relevé : %s « %s » à %.2f bloc, peau %s",
+                            e.getType(), e.getName().getString(), e.distanceTo(mc.player),
+                            e instanceof net.minecraft.client.player.AbstractClientPlayer p ? p.getSkinTextureLocation()
+                                    : "-"));
+                }
             }
             capturer(mc, t + "-c-releve", "relevé par le garde-fou : debout, blessé, convalescent");
         }));

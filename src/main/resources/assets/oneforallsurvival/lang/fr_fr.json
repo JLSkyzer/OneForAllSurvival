@@ -420,6 +420,8 @@
   "effect.oneforallsurvival.wounded": "Blessé",
   "effect.oneforallsurvival.downed": "À terre",
   "effect.oneforallsurvival.convalescent": "Convalescence",
+  "message.oneforallsurvival.wounded.begin": "Vous êtes blessé : vous marchez moins vite et ne pouvez plus courir. Faites-vous soigner, la tête et le torse d'abord.",
+  "message.oneforallsurvival.wounded.end": "Vous n'êtes plus blessé.",
   "message.oneforallsurvival.downed.down": "Vous êtes à terre. Un médecin peut vous relever ; sinon, vous vous relèverez seul dans quelques minutes.",
   "message.oneforallsurvival.downed.revived": "Vous vous relevez, affaibli.",
   "message.oneforallsurvival.downed.no_action": "Vous êtes à terre : vous ne pouvez que ramper, parler et téléphoner.",

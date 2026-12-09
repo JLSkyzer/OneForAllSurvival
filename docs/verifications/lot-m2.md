@@ -349,3 +349,16 @@ cœur de plus que le plancher).
   journal. Le **garde-fou au délai réel** et **la persistance après relance sur serveur dédié** : la relance est prouvée
   (E2E), pas le garde-fou à 5 minutes.
 - Le banc n'a pas de 2e relevé « B met A à terre, garde-fou réel » ; remplacé par le mode un client (20 s).
+
+## Tâche 10 : revue critique des lots M1 et M2 (09/12/2026)
+
+Détail, défauts trouvés et corrections : [revue-m1-m2.md](revue-m1-m2.md).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `gradlew test --rerun` | 2 315 essais, 0 échec ; 3 classes neuves ou étendues (`MarkerSpacingTest`, `MarkerProjectionTest`, `DownedOverlayLayoutTest`), 6 rouges vus sous mutation |
+| Client `runClient -PsansPack -PsoinShots=frames-revue-reel -PsoinShotsReel` (`09-180254`) | « TOUT PASSE, 8 image(s) » ; chat plein sous le bandeau ; surfaces blanches non reproduites |
+| Client `-PsoinShots=frames-revue-repere -PsoinShotsRepere` | 14 images + `fps-20-reperes.png` : plus de chevauchement |
+| GameTests sans pack (`09-181518`) | « All 1599 required tests passed » (1594 + 5 neufs) |
+| Mutation sons et avis de blessure (`09-182310`) | « 5 required tests failed » (les 5 neufs) |
+| GameTests avec pack (`09-182853`) | « All 1599 required tests passed » |

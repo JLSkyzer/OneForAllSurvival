@@ -84,4 +84,30 @@ class MarkerProjectionTest {
         assertEquals(W - M, p.x());
         assertTrue(p.y() > 120 && p.y() < H - M);
     }
+
+    @Test
+    void derriereSoiLIconeResteAuDessusDeLaBarreDObjets() {
+        Placement p = MarkerProjection.place(0, 0, -5, W, H, M, 72);
+        assertFalse(p.onScreen());
+        assertEquals(160, p.x());
+        assertEquals(H - 72, p.y());
+        // Un blessé à ses pieds, dans le champ : même bas réservé.
+        Placement pieds = MarkerProjection.place(0, -0.99, 1, W, H, M, 72);
+        assertTrue(pieds.onScreen());
+        assertEquals(H - 72, pieds.y());
+        // Les autres bords ne bougent pas.
+        Placement haut = MarkerProjection.place(0, 3, 1, W, H, M, 72);
+        assertEquals(M, haut.y());
+        Placement droite = MarkerProjection.place(3, 0, 1, W, H, M, 72);
+        assertEquals(W - M, droite.x());
+        assertEquals(120, droite.y());
+    }
+
+    @Test
+    void uneDiagonaleVersLeBasToucheLeBasReserve() {
+        Placement p = MarkerProjection.place(0.5, -3, 1, W, H, M, 72);
+        assertFalse(p.onScreen());
+        assertEquals(H - 72, p.y());
+        assertTrue(p.x() > 160 && p.x() < W - M);
+    }
 }
