@@ -1,0 +1,74 @@
+# Lot M2 (à terre par un joueur) : vérification
+
+Plan : [lot M2](../superpowers/plans/2026-12-09-lot-medecin-2.md). Ce document se complète à chaque tâche.
+
+## Tâche 0 : preuves préalables (09/12/2026)
+
+Sources : `javap -c -p` des jars du cache Gradle (Forge `1.20.1-47.4.28_mapped_official_1.20.1`, Hospitals
+`h2fZRbSr`), le code du dépôt à `0f5ab78`, et une sonde GameTest jetable (`SondeM2GameTests`, avec le pack, retirée
+avant le commit), lancée deux fois (la seconde pour la relance du serveur, fait F4).
+
+### E1 à E8 relus (offsets relus un par un)
+
+| # | Verdict | Relecture |
+|---|---|---|
+| E1 | **Établi** | `StethoscopeItem extends Item` : constructeur et `appendHoverText` seuls (`javap -p`), aucun `use` ni `interactLivingEntity`. |
+| E2 | **Établi** | `HospitalBedBlock extends Block` : `FACING`, `propagatesSkylightDown`, `getLightBlock`, `getVisualShape`, `createBlockStateDefinition`, `getStateForPlacement`, `rotate`, `mirror` ; ni `use`, ni sommeil, ni siège. |
+| E3 | **Établi** | `unzip -l` du jar Hospitals : aucune entrée contenant `defib` (0). |
+| E4 | **Établi** | `Player.forcedPose` (champ privé), `updatePlayerPose()`, `setForcedPose(Pose)`, `getForcedPose()` (`javap -p`, Forge mappé 47.4.28). |
+| E5 | **Établi, avec une précision** | `MobEffectEvent$Remove` porte `@Cancelable` ; `LivingEntity.removeAllEffects` : événement posté pour chaque effet en 48 à 60, `ifeq 71` (non annulé → `onEffectRemoved` en 73, `Iterator.remove` en 76), annulé → saut en 82 (offsets 51 à 68 du plan : 48 à 68 réels). **Précision** : `removeEffect(MobEffect)` poste le même événement (constructeur à `MobEffect`, `ifeq` en 17) : la garde annulera aussi **notre propre** retrait ; le code du lot doit ouvrir une porte (drapeau) pour ses retraits à lui. |
+| E6 | **Établi** | `LivingChangeTargetEvent` `@Cancelable` ; `Mob.setTarget` : `ForgeHooks.onLivingChangeTarget` (5), `isCanceled` (10), `putfield target` seulement s'il n'est pas annulé (13 à 21). |
+| E7 | **Établi** | `ServerPlayer.restoreFrom` : `getPersistentData` (297), `contains("PlayerPersisted")` (305), `ifeq 329` ; sinon `put("PlayerPersisted", …)` (311 à 325), **sans condition sur `keepEverything`** (lue plus loin, 331 à 340, pour l'événement `Clone` seulement). |
+| E8 | **Établi** | `TreatmentService.onLivingAttack` : `event.isCanceled()` → rien (ligne 364) ; `FirstAidLivingDamageEvent` annulé recharge le modèle d'avant (E1 du M1, `lot-m1.md`). |
+
+### F8 : tout ce qui compte sur la mort d'un joueur (relevé par `grep`)
+
+Le relevé porte sur `src/devcontent` et `src/test` (aucun appel dans `src/test`). Le tag `always_lethal`
+(`data/oneforallsurvival/tags/damage_type/always_lethal.json`) contient `minecraft:out_of_world` et
+`minecraft:generic_kill`.
+
+| Où | Appel | Verdict |
+|---|---|---|
+| `BlesseGameTests.uneFlecheDUnJoueurTue` (l. 387) | flèche d'un `JoueurDeTest` : « tue » | **à réécrire en tâche 1** : devient « met à terre, ne tue pas » |
+| `BlesseGameTests.leVideTue`, `killTue` | `fellOutOfWorld`, `kill()`, `genericKill` x 1 000 | **reste mortel** (types du tag) |
+| `BlesseGameTests.unDeployeurNeTuePas` (l. 320) | `playerAttack(FakePlayer)` | reste « monde » (blessé) : `FakePlayer` |
+| `AppelGameTests` 492, `CagouleGameTests` 342, `FaceTimeGameTests` 298, `LampeGameTests` 445, `TelephoneGameTests` 1074 | `joueur().kill()` | reste mortel (`generic_kill`) |
+| `CommerceSocleGameTests` 460, `EchangeGameTests` 600, `RegistreGameTests` 305 | `die(genericKill())`, `die(generic())` | reste mortel : `die` direct, sans passer par `hurt` |
+| `AppelGameTests` 1021, `AppliAntenneGameTests` 323, `BenchOrdersGameTests` 611 | `setHealth(0f)` | reste mortel : aucun événement de dégât |
+| `ConfidentialiteTelephoneGameTests` 402, 424 | `playerAttack(k).getLocalizedDeathMessage(v)` | texte seul, aucun dégât : sans objet |
+| `SoinsGameTests` 284 | `fellOutOfWorld` | reste mortel |
+| `E2eSoinsServeur` 125, `SoinShots` 386 | `fall()` x 1 000 | monde : blessé, inchangé |
+| `TelephoneShots` 9099 | `rcon("kill " + moi)` | reste mortel (`generic_kill`) |
+| autres `E2e*` / `Film*` / `ScenesEconomie` | `kill @e[type=!player…]`, `mc.gameMode.attack` sur des mobs | sans objet (jamais un joueur) |
+| `ButinGameTests`, `QuestProgressGameTests`, `OrigineMobGameTests` | `playerAttack(joueur)` ou `kill()` sur des **mobs** | sans objet |
+
+Conclusion F8 : **un seul essai à réécrire** (`uneFlecheDUnJoueurTue`), aucune étape E2E ni automate ne compte sur la
+mort d'un joueur tué par un autre.
+
+### F1 à F10 : verdicts
+
+Sonde `SondeM2GameTests` (copie hors dépôt : scratchpad de la session, retirée du dépôt), serveur de GameTest avec le pack
+(`runGameTestServer -PwithPack`, `build/lancements-minecraft/09-095047` : 1 553 essais, tous réussis, sonde comprise).
+Le premier passage (`09-085033`) est tombé sur une erreur de la sonde elle-même (`Brain.getMemory` sur une mémoire non
+enregistrée d'un zombie) : corrigée, rejouée. La sonde pose elle-même, à `LOWEST`, la garde que la tâche 1 écrira
+(partie critique relevée dans `getAfterDamage()` sans annuler) et, pour F2, l'annulation de `FirstAidLivingDamageEvent`.
+Chaque cas a son **témoin** (sans garde : le joueur meurt) puis le cas gardé (vivant).
+
+| # | Verdict | Preuve |
+|---|---|---|
+| F1 | **Établi**, avec la limite prévue | Témoin sans garde : mort pour un coup `playerAttack` de 1 000, pour 1 coup réel `Player.attack` (épée de fer, parties à 1), pour 6 flèches d'un joueur (propriétaire = tireur), pour une TNT de joueur (`explosion.player`, direct = `tnt`, auteur = l'allumeur : mort). Avec garde : vivant, tête 1,0 et torse 1,0, somme 2,0 (`criticalLimbFloor`), aussi après 5 coups de plus dans le même tic, 12 coups réels d'épée, 6 flèches, une TNT, et sur un joueur déjà au plancher du monde (6,8 puis 6 coups : tête et torse à 1). Un coup de `Float.MAX_VALUE` d'un joueur **tue malgré la garde** (limite de First Aid, notée). Le dégât vanilla suit au tic suivant (vie 1,18 après deux `doTick`). |
+| F2 | **Établi** | `FirstAidLivingDamageEvent` annulé sur un joueur marqué : quatre coups (joueur x 7, joueur x 1 000, chute x 20, `mob` d'un joueur x 9), parties 34,0 avant et après, vie vanilla 20,0 avant et après, vivant. `hurt` rend vrai et `invulnerableTime` passe à 20 (les cinq images d'invulnérabilité courent malgré l'annulation). Ordre des événements relevé : `LivingAttackEvent` (non annulé), `LivingHurtEvent`, `LivingDamageEvent` (First Aid le rejoue partie par partie : plusieurs lignes aux montants décroissants), `FirstAidLivingDamageEvent`. Donc `LivingAttackEvent` est déjà passé : un soin en cours s'interrompt (E8). |
+| F3 | **À prouver (tâche 3)** | Premier client. |
+| F4 | **Établi** | Effet `LUCK` de 6 000 tics : 5 960 après 40 `doTick` en ligne ; départ, 100 tics de monde sans le joueur, retour : 5 960 (gelé hors ligne) et paquet `ClientboundUpdateMobEffectPacket` de connexion à 5 960 ; 20 `doTick` de plus : 5 940. **Relance du serveur** : le `.dat` du joueur sauvé par le lancement 1 a été replacé dans le monde du lancement 2 (autre JVM) : relu 5 960, paquet 5 960, puis 5 940. Limite : relance d'un serveur d'essai, non d'un serveur dédié ; l'E2E de la tâche 8 la rejoue. |
+| F5 | **Établi sauf l'araignée** | Témoin sans garde (cible gardée jusqu'au bout, coups reçus) : zombie 9 coups, squelette 3, creeper (explose), piglin brute 9, piglin irrité (`ANGRY_AT`) 3, loup irrité 8. Garde par `LivingChangeTargetEvent` annulé (cibles remises à zéro à la marque) : **aucun ne reprend la cible ni ne touche** (zombie 18 tentatives annulées, loup 80, piglin brute et piglin irrité 159 chacun, creeper 15, squelette 14) : l'événement est bien posté pour les piglins à cerveau (leur `StartAttacking` passe par `setTarget`). Garde de repli par `LivingAttackEvent` annulé : tous les coups annulés (zombie 7, squelette 3, brute 7, loup 8, creeper 1), parties inchangées. **Araignée non observée** : son témoin n'attaque pas (`SpiderTargetGoal.canUse` rend faux si la luminosité dépasse 0,5 : `javap` lu) ; elle étend `NearestAttackableTargetGoal` comme le zombie, même chemin `setTarget` (lu, non joué). |
+| F6 | **Établi** | Mort par le vide (`fellOutOfWorld`) d'un joueur porteur d'une clé dans `PlayerPersisted`, puis `PlayerList.respawn(keepAll=false)` : la clé (42) est dans le nouveau joueur. L'état à terre doit donc s'effacer sur `LivingDeathEvent`. |
+| F7 | **Établi** | Un `JoueurDeTest` est un `ServerPlayer` hors `FakePlayer`, `isWorldDamage(playerAttack)` est faux, son coup porte une fois `pvp` levé (protection d'entrée retirée). **À noter** : le coup d'une TNT de joueur ne porte que si `pvp` est levé pendant l'explosion (propriétaire joueur) ; le TNT « sans dégât » de la tâche 0 du M1 s'explique peut-être ainsi (hypothèse, non rejouée). |
+| F8 | **Établi** | Un seul essai à réécrire (voir ci-dessus). |
+| F9 | **À prouver (tâche 3)** | Premier client. |
+| F10 | **À prouver (tâche 4)** | Premier client. |
+
+### Précisions pour les tâches suivantes
+
+- E5 : la garde de `MobEffectEvent.Remove` annule aussi `removeEffect` du lot lui-même ; prévoir un drapeau « retrait légitime ».
+- Tâche 1 : un essai de mort par flèche/TNT/épée doit lever `pvp` le temps du coup ; la TNT demande un lot à elle (explosion dans la boîte voisine).
+- Le piglin irrité garde `ANGRY_AT` (colère) : l'effacer à la mise à terre est du ressort du lot (la garde par événement suffit à l'empêcher de frapper).
