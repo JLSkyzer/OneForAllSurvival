@@ -54,4 +54,15 @@ class RoleGateTest {
     void leMedecinEstUnRoleCodeEnDur() {
         assertTrue(book.role(RoleBook.DOCTOR_ROLE_ID).orElseThrow().builtin());
     }
+
+    @Test
+    void hasRoleLitLeRoleDuPolicier() {
+        book.assign(joueur, RoleBook.POLICE_ROLE_ID);
+        assertTrue(RoleGate.hasRole(book, joueur, "policier"));
+        assertTrue(RoleGate.isPolice(book, joueur));
+        assertFalse(RoleGate.hasRole(book, joueur, "ingenieur"));
+        assertFalse(RoleGate.isEngineer(book, joueur));
+        assertFalse(RoleGate.isPolice(book, UUID.randomUUID()), "un citoyen par défaut n'est pas policier");
+        assertTrue(book.role(RoleBook.POLICE_ROLE_ID).orElseThrow().builtin());
+    }
 }

@@ -22,7 +22,7 @@ public final class Emergency {
 
     /** Les numéros d'urgence et le rôle qui y répond. */
     public enum Service {
-        POLICE("17", "policier", "police"),
+        POLICE("17", dev.oneforallsurvival.role.RoleBook.POLICE_ROLE_ID, "police"),
         MEDICAL("15", "medecin", "medical");
 
         private final String number;

@@ -1940,5 +1940,14 @@
   "screen.oneforallsurvival.phone.app.shadow.no_session": "Le téléphone n’est plus ouvert.",
   "screen.oneforallsurvival.phone.app.shadow.locked": "Le téléphone est verrouillé.",
   "screen.oneforallsurvival.phone.app.shadow.no_battery": "La batterie est vide.",
-  "screen.oneforallsurvival.phone.app.shadow.banned": "Ce téléphone est banni d’Ombre."
+  "screen.oneforallsurvival.phone.app.shadow.banned": "Ce téléphone est banni d’Ombre.",
+  "message.oneforallsurvival.police_only": "Réservé au métier de policier.",
+  "item.oneforallsurvival.handcuffs": "Menottes",
+  "item.oneforallsurvival.handcuffs_key": "Clé de menottes",
+  "item.oneforallsurvival.police_baton": "Matraque",
+  "item.oneforallsurvival.evidence_bag": "Sac de preuves",
+  "command.oneforallsurvival.police.journal.none": "Aucune ligne au journal de la police.",
+  "command.oneforallsurvival.police.journal.header": "Journal de la police : %s ligne(s), page %s sur %s, les plus récentes d'abord :",
+  "command.oneforallsurvival.police.journal.line": "#%s [%s UTC] %s par %s sur %s, en %s (%s %s %s) %s",
+  "command.oneforallsurvival.police.release.not_cuffed": "%s n'est pas menotté."
 }

@@ -16,6 +16,7 @@ public final class RoleGate {
 
     public static final String ENGINEER_ONLY_KEY = "message.oneforallsurvival.engineer_only";
     public static final String DOCTOR_ONLY_KEY = "message.oneforallsurvival.doctor_only";
+    public static final String POLICE_ONLY_KEY = "message.oneforallsurvival.police_only";
 
     private RoleGate() {
     }
@@ -68,6 +69,20 @@ public final class RoleGate {
     /** Comme {@link #canDoDoctorWork} ; prévient le joueur en cas de refus. */
     public static boolean requireDoctor(ServerPlayer player) {
         return require(player, RoleBook.DOCTOR_ROLE_ID, DOCTOR_ONLY_KEY);
+    }
+
+    public static boolean isPolice(RoleBook book, UUID player) {
+        return hasRole(book, player, RoleBook.POLICE_ROLE_ID);
+    }
+
+    /** Policier, ou opérateur (niveau 2) ; jamais un faux joueur. */
+    public static boolean canDoPoliceWork(ServerPlayer player) {
+        return canDoWork(player, RoleBook.POLICE_ROLE_ID);
+    }
+
+    /** Comme {@link #canDoPoliceWork} ; prévient le joueur en cas de refus. */
+    public static boolean requirePolice(ServerPlayer player) {
+        return require(player, RoleBook.POLICE_ROLE_ID, POLICE_ONLY_KEY);
     }
 
     public static boolean isMayor(RoleBook book, UUID player) {

@@ -64,3 +64,33 @@ Sans pack : `All 1599 required tests passed` (journal `build/lancements-minecraf
 
 ### Hors lancement
 - Aucun fichier de la sonde n'est commité ; les trois types de dégâts et les deux fichiers de répartition d'essai sont retirés.
+
+## Tâche 1 : socle (réserve par rôle, configuration, journal, casier, recettes) (09/12/2026)
+
+Fait sur `main`. Code : `police/` (`PoliceAction`, `PoliceConfig`, `PoliceJournal`, `CriminalRecords`, `PoliceRegistry`,
+`PoliceCommands`), `RoleBook.POLICE_ROLE_ID`, `RoleGate.isPolice` / `canDoPoliceWork` / `requirePolice` / `POLICE_ONLY_KEY`,
+`Emergency.Service.POLICE` lit la constante, tag `table_only` (quatre objets), quatre recettes, langues fr et en.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `PoliceJournalTest` (5), `CriminalRecordsTest` (6), `RoleGateTest` (+1 : policier) | verts ; suite complète : 2 327 essais, 0 échec |
+| GameTests `PoliceSocleGameTests` (lot `police_socle`, 4) | `seulsLePolicierEtLEquipePassentLaReserve`, `lesObjetsDuMetierRestentSurLaTable`, `releaseParLEquipeSeulement`, `leJournalSeLitParLEquipeSeulement` |
+| Rouge par mutation : `canDoPoliceWork` accepte un `FakePlayer` | `09-203436` : « seulslepolicieretlequipepassentlareserve failed! faux joueur au nom d'un policier de l'équipe : refusé » |
+| Même passe : un essai faux de ma part | `leJournalSeLitParLEquipeSeulement` rouge à deux reprises, corrigé dans l'essai (voir ci-dessous), jamais dans le code |
+| GameTests complets sans pack, mutation retirée | `All 1603 required tests passed` (`09-204125`) |
+| GameTests complets avec pack | `All 1603 required tests passed` (`09-204413`) |
+
+Constats :
+- `GameProfileArgument` ne résout pas un joueur d'essai par son nom (il n'est pas au cache de profils du serveur) : l'essai
+  de `/police journal` désigne le joueur par un sélecteur `@a[name=...]`, comme `/medical traces`. En jeu, un vrai joueur,
+  même hors ligne, est au cache.
+- Le refus de permission d'une commande envoie quand même au joueur un message d'erreur de Brigadier : un essai de refus
+  cherche l'absence des lignes du journal, pas un fil de messages vide.
+- Les quatre objets sont de simples `Item` avec des **textures provisoires** (dessinées pour que le jeu n'affiche pas de
+  carré noir) ; les visuels finaux sont à la tâche 10. Leurs recettes (fer, chaîne, bâton, cuir, papier, ficelle) sont un
+  choix de l'auteur de la tâche, à équilibrer.
+- `/police release` répond « n'est pas menotté » tant que les menottes n'existent pas : la tâche 4 le branche sur l'état
+  de contrainte.
+- `PoliceAction.UNCUFF_DOWNED` ajouté **à la fin** (menotté mis à terre : libéré, règle du joueur à terre en attente de
+  Killian).
+

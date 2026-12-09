@@ -1,0 +1,53 @@
+package dev.oneforallsurvival.police;
+
+/**
+ * Les gestes réservés du policier, tels que le journal et le casier les notent. Seul le <b>nom</b> est sauvegardé :
+ * l'ordre peut rester, mais les ajouts se font <b>à la fin</b>, et un nom retiré d'ici est ignoré (avec un avertissement)
+ * à la lecture d'un ancien fichier.
+ */
+public enum PoliceAction {
+    /** Un coup de matraque qui a étourdi. */
+    STUN,
+    /** Menottes posées sur un étourdi ou sur quelqu'un qui s'est rendu. */
+    CUFF,
+    /** Une demande de reddition envoyée. */
+    SURRENDER_ASKED,
+    /** Une reddition acceptée. */
+    SURRENDERED,
+    /** Menottes ouvertes à la clé. */
+    UNCUFF_KEY,
+    /** Menottes ouvertes en se débattant. */
+    UNCUFF_STRUGGLE,
+    /** Menottes ouvertes au délai (temps connecté). */
+    UNCUFF_TIMEOUT,
+    /** Menottes ouvertes par la mort du menotté. */
+    UNCUFF_DEATH,
+    /** Menottes ouvertes par l'équipe du serveur. */
+    UNCUFF_STAFF,
+    ESCORT_START,
+    ESCORT_END,
+    /** Une fouille ouverte. */
+    SEARCH,
+    /** Un objet confisqué. */
+    CONFISCATE,
+    /** Un sac de preuves scellé. */
+    SEAL,
+    /** Un sac de preuves descellé. */
+    UNSEAL,
+    RECORD_READ,
+    RECORD_NOTE,
+    RECORD_EXTRACT,
+    RECORD_ERASE,
+    /** Menottes ouvertes parce que le menotté est mis à terre (le médecin doit pouvoir le soigner). */
+    UNCUFF_DOWNED;
+
+    /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
+    public static PoliceAction byName(String name) {
+        for (PoliceAction action : values()) {
+            if (action.name().equals(name)) {
+                return action;
+            }
+        }
+        return null;
+    }
+}

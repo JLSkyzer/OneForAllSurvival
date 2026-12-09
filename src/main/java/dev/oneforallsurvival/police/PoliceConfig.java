@@ -1,0 +1,204 @@
+package dev.oneforallsurvival.police;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/**
+ * Réglages du policier. Fichier SERVER ({@code oneforallsurvival-police.toml}), section {@code police}. Les lecteurs
+ * retombent sur les valeurs par défaut tant que le fichier n'est pas chargé (essais JUnit compris). Les valeurs de départ
+ * sont à équilibrer en jeu.
+ */
+public final class PoliceConfig {
+
+    static final int DEFAULT_JOURNAL_MAX_LINES = 5000;
+    static final int DEFAULT_RECORD_MAX_LINES_PER_PLAYER = 200;
+    static final int DEFAULT_HANDCUFF_TIMEOUT_MINUTES = 30;
+    static final int DEFAULT_SURRENDER_SECONDS = 30;
+    static final double DEFAULT_ACTION_REACH = 4.0;
+    static final double DEFAULT_STRUGGLE_BASE_PERCENT = 0.5;
+    static final double DEFAULT_STRUGGLE_PERCENT_PER_MINUTE = 0.5;
+    static final double DEFAULT_STRUGGLE_MAX_PERCENT = 10.0;
+    static final double DEFAULT_BATON_DAMAGE = 2.0;
+    static final int DEFAULT_BATON_STUN_PERCENT = 25;
+    static final int DEFAULT_BATON_STUN_STEP_PERCENT = 25;
+    static final int DEFAULT_BATON_STUN_MAX_PERCENT = 90;
+    static final int DEFAULT_BATON_COMBO_SECONDS = 10;
+    static final int DEFAULT_STUN_SECONDS = 4;
+    static final double DEFAULT_BATON_SAFE_HEALTH = 2.0;
+    static final double DEFAULT_ESCORT_PULL_DISTANCE = 3.0;
+    static final double DEFAULT_ESCORT_SNAP_DISTANCE = 10.0;
+    static final int DEFAULT_CUSTODY_MAX_ENTRIES = 32;
+
+    public static final ForgeConfigSpec SPEC;
+
+    private static final ForgeConfigSpec.IntValue JOURNAL_MAX_LINES;
+    private static final ForgeConfigSpec.IntValue RECORD_MAX_LINES_PER_PLAYER;
+    private static final ForgeConfigSpec.IntValue HANDCUFF_TIMEOUT_MINUTES;
+    private static final ForgeConfigSpec.IntValue SURRENDER_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue ACTION_REACH;
+    private static final ForgeConfigSpec.DoubleValue STRUGGLE_BASE_PERCENT;
+    private static final ForgeConfigSpec.DoubleValue STRUGGLE_PERCENT_PER_MINUTE;
+    private static final ForgeConfigSpec.DoubleValue STRUGGLE_MAX_PERCENT;
+    private static final ForgeConfigSpec.DoubleValue BATON_DAMAGE;
+    private static final ForgeConfigSpec.IntValue BATON_STUN_PERCENT;
+    private static final ForgeConfigSpec.IntValue BATON_STUN_STEP_PERCENT;
+    private static final ForgeConfigSpec.IntValue BATON_STUN_MAX_PERCENT;
+    private static final ForgeConfigSpec.IntValue BATON_COMBO_SECONDS;
+    private static final ForgeConfigSpec.IntValue STUN_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue BATON_SAFE_HEALTH;
+    private static final ForgeConfigSpec.DoubleValue ESCORT_PULL_DISTANCE;
+    private static final ForgeConfigSpec.DoubleValue ESCORT_SNAP_DISTANCE;
+    private static final ForgeConfigSpec.IntValue CUSTODY_MAX_ENTRIES;
+
+    static {
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        builder.comment("Policier : interpellation, menottes, fouille, journal et casier.").push("police");
+        JOURNAL_MAX_LINES = builder
+                .comment("Lignes gardées par le journal de la police, lu par l'équipe (/police journal). Au-delà, la plus",
+                        "ancienne part.")
+                .defineInRange("journalMaxLines", DEFAULT_JOURNAL_MAX_LINES, 100, 100_000);
+        RECORD_MAX_LINES_PER_PLAYER = builder
+                .comment("Lignes gardées au casier de chaque joueur. Au-delà, la plus ancienne part.")
+                .defineInRange("recordMaxLinesPerPlayer", DEFAULT_RECORD_MAX_LINES_PER_PLAYER, 10, 5000);
+        HANDCUFF_TIMEOUT_MINUTES = builder
+                .comment("Minutes de jeu CONNECTÉ au bout desquelles des menottes s'ouvrent seules (rien ne compte hors",
+                        "ligne : une déconnexion fige le compte).")
+                .defineInRange("handcuffTimeoutMinutes", DEFAULT_HANDCUFF_TIMEOUT_MINUTES, 1, 1440);
+        SURRENDER_SECONDS = builder
+                .comment("Secondes pendant lesquelles une demande de reddition peut être acceptée.")
+                .defineInRange("surrenderSeconds", DEFAULT_SURRENDER_SECONDS, 5, 600);
+        ACTION_REACH = builder
+                .comment("Distance maximale, en blocs, d'un geste du policier sur quelqu'un (menotter, fouiller).")
+                .defineInRange("actionReach", DEFAULT_ACTION_REACH, 1.0, 10.0);
+        STRUGGLE_BASE_PERCENT = builder
+                .comment("Se débattre : chance, en %, à chaque seconde maintenue, dès la pose des menottes.")
+                .defineInRange("struggleBasePercent", DEFAULT_STRUGGLE_BASE_PERCENT, 0.0, 100.0);
+        STRUGGLE_PERCENT_PER_MINUTE = builder
+                .comment("Se débattre : chance ajoutée, en %, par minute connectée sous menottes.")
+                .defineInRange("strugglePercentPerMinute", DEFAULT_STRUGGLE_PERCENT_PER_MINUTE, 0.0, 100.0);
+        STRUGGLE_MAX_PERCENT = builder
+                .comment("Se débattre : chance maximale, en %, à chaque seconde maintenue.")
+                .defineInRange("struggleMaxPercent", DEFAULT_STRUGGLE_MAX_PERCENT, 0.0, 100.0);
+        BATON_DAMAGE = builder
+                .comment("Dégâts d'un coup de matraque dans les mains d'un policier, en points (2 : un cœur).")
+                .defineInRange("batonDamage", DEFAULT_BATON_DAMAGE, 0.0, 20.0);
+        BATON_STUN_PERCENT = builder
+                .comment("Chance, en %, qu'un premier coup de matraque étourdisse.")
+                .defineInRange("batonStunPercent", DEFAULT_BATON_STUN_PERCENT, 0, 100);
+        BATON_STUN_STEP_PERCENT = builder
+                .comment("Chance ajoutée, en %, par coup reçu de la même matraque dans la fenêtre du combo.")
+                .defineInRange("batonStunStepPercent", DEFAULT_BATON_STUN_STEP_PERCENT, 0, 100);
+        BATON_STUN_MAX_PERCENT = builder
+                .comment("Chance maximale, en %, d'étourdir à un coup de matraque.")
+                .defineInRange("batonStunMaxPercent", DEFAULT_BATON_STUN_MAX_PERCENT, 0, 100);
+        BATON_COMBO_SECONDS = builder
+                .comment("Secondes pendant lesquelles les coups d'une même matraque s'additionnent.")
+                .defineInRange("batonComboSeconds", DEFAULT_BATON_COMBO_SECONDS, 1, 120);
+        STUN_SECONDS = builder
+                .comment("Durée d'un étourdissement, en secondes.")
+                .defineInRange("stunSeconds", DEFAULT_STUN_SECONDS, 1, 60);
+        BATON_SAFE_HEALTH = builder
+                .comment("Vie sous laquelle un coup de matraque ne descend jamais (la matraque ne tue pas), en points.")
+                .defineInRange("batonSafeHealth", DEFAULT_BATON_SAFE_HEALTH, 0.5, 10.0);
+        ESCORT_PULL_DISTANCE = builder
+                .comment("Distance, en blocs, au-delà de laquelle l'escorté est tiré vers le policier.")
+                .defineInRange("escortPullDistance", DEFAULT_ESCORT_PULL_DISTANCE, 1.0, 10.0);
+        ESCORT_SNAP_DISTANCE = builder
+                .comment("Distance, en blocs, au-delà de laquelle (2 s de suite) l'escorté est replacé près du policier.")
+                .defineInRange("escortSnapDistance", DEFAULT_ESCORT_SNAP_DISTANCE, 3.0, 64.0);
+        CUSTODY_MAX_ENTRIES = builder
+                .comment("Entrées de la chaîne de garde d'un sac de preuves (le scelleur est toujours gardé).")
+                .defineInRange("custodyMaxEntries", DEFAULT_CUSTODY_MAX_ENTRIES, 2, 256);
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private PoliceConfig() {}
+
+    public static int journalMaxLines() {
+        return readInt(JOURNAL_MAX_LINES, DEFAULT_JOURNAL_MAX_LINES);
+    }
+
+    public static int recordMaxLinesPerPlayer() {
+        return readInt(RECORD_MAX_LINES_PER_PLAYER, DEFAULT_RECORD_MAX_LINES_PER_PLAYER);
+    }
+
+    public static int handcuffTimeoutMinutes() {
+        return readInt(HANDCUFF_TIMEOUT_MINUTES, DEFAULT_HANDCUFF_TIMEOUT_MINUTES);
+    }
+
+    public static int surrenderSeconds() {
+        return readInt(SURRENDER_SECONDS, DEFAULT_SURRENDER_SECONDS);
+    }
+
+    public static double actionReach() {
+        return readDouble(ACTION_REACH, DEFAULT_ACTION_REACH);
+    }
+
+    public static double struggleBasePercent() {
+        return readDouble(STRUGGLE_BASE_PERCENT, DEFAULT_STRUGGLE_BASE_PERCENT);
+    }
+
+    public static double strugglePercentPerMinute() {
+        return readDouble(STRUGGLE_PERCENT_PER_MINUTE, DEFAULT_STRUGGLE_PERCENT_PER_MINUTE);
+    }
+
+    public static double struggleMaxPercent() {
+        return readDouble(STRUGGLE_MAX_PERCENT, DEFAULT_STRUGGLE_MAX_PERCENT);
+    }
+
+    public static float batonDamage() {
+        return (float) readDouble(BATON_DAMAGE, DEFAULT_BATON_DAMAGE);
+    }
+
+    public static int batonStunPercent() {
+        return readInt(BATON_STUN_PERCENT, DEFAULT_BATON_STUN_PERCENT);
+    }
+
+    public static int batonStunStepPercent() {
+        return readInt(BATON_STUN_STEP_PERCENT, DEFAULT_BATON_STUN_STEP_PERCENT);
+    }
+
+    public static int batonStunMaxPercent() {
+        return readInt(BATON_STUN_MAX_PERCENT, DEFAULT_BATON_STUN_MAX_PERCENT);
+    }
+
+    public static int batonComboSeconds() {
+        return readInt(BATON_COMBO_SECONDS, DEFAULT_BATON_COMBO_SECONDS);
+    }
+
+    public static int stunSeconds() {
+        return readInt(STUN_SECONDS, DEFAULT_STUN_SECONDS);
+    }
+
+    public static float batonSafeHealth() {
+        return (float) readDouble(BATON_SAFE_HEALTH, DEFAULT_BATON_SAFE_HEALTH);
+    }
+
+    public static double escortPullDistance() {
+        return readDouble(ESCORT_PULL_DISTANCE, DEFAULT_ESCORT_PULL_DISTANCE);
+    }
+
+    public static double escortSnapDistance() {
+        return readDouble(ESCORT_SNAP_DISTANCE, DEFAULT_ESCORT_SNAP_DISTANCE);
+    }
+
+    public static int custodyMaxEntries() {
+        return readInt(CUSTODY_MAX_ENTRIES, DEFAULT_CUSTODY_MAX_ENTRIES);
+    }
+
+    private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {
+        try {
+            return value.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+
+    private static double readDouble(ForgeConfigSpec.DoubleValue value, double fallback) {
+        try {
+            return value.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
+    }
+}

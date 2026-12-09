@@ -1940,5 +1940,14 @@
   "screen.oneforallsurvival.phone.app.shadow.no_session": "The phone is no longer open.",
   "screen.oneforallsurvival.phone.app.shadow.locked": "The phone is locked.",
   "screen.oneforallsurvival.phone.app.shadow.no_battery": "The battery is empty.",
-  "screen.oneforallsurvival.phone.app.shadow.banned": "This phone is banned from Shadow."
+  "screen.oneforallsurvival.phone.app.shadow.banned": "This phone is banned from Shadow.",
+  "message.oneforallsurvival.police_only": "Reserved to the Police job.",
+  "item.oneforallsurvival.handcuffs": "Handcuffs",
+  "item.oneforallsurvival.handcuffs_key": "Handcuff Key",
+  "item.oneforallsurvival.police_baton": "Baton",
+  "item.oneforallsurvival.evidence_bag": "Evidence Bag",
+  "command.oneforallsurvival.police.journal.none": "No line in the police journal.",
+  "command.oneforallsurvival.police.journal.header": "Police journal: %s line(s), page %s of %s, newest first:",
+  "command.oneforallsurvival.police.journal.line": "#%s [%s UTC] %s by %s on %s, in %s (%s %s %s) %s",
+  "command.oneforallsurvival.police.release.not_cuffed": "%s is not handcuffed."
 }
