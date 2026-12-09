@@ -210,6 +210,12 @@ minecraft {
             if (project.hasProperty('soinShotsATerre')) {
                 property 'oneforallsurvival.soinShots.aterre', 'true'
             }
+            // `-PsoinShotsReel` (avec `-PsoinShots`) : du coup au garde-fou (lot M2, tâche 8) : témoins debout (pomme, coup, bloc
+            // cassé et posé), mis à terre par un joueur d'essai, mêmes gestes refusés, vitesse, temps restant, garde-fou à 20 s,
+            // relevé blessé et convalescent sans sprint.
+            if (project.hasProperty('soinShotsReel')) {
+                property 'oneforallsurvival.soinShots.reel', 'true'
+            }
             // `-PsondeT4=capture|modele|skin` : sondes du lot T4 (plan docs/superpowers/plans/2026-12-02-lot-t4-photos-facetime.md,
             // tache 0), developpement seulement. `-PsondeT4Finish` : glFinish autour du dessin du modele (mode modele).
             if (project.hasProperty('sondeT4')) {

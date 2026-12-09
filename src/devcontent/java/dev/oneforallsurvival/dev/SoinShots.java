@@ -104,6 +104,13 @@ public final class SoinShots {
     private static final boolean A_TERRE = Boolean.getBoolean("oneforallsurvival.soinShots.aterre");
 
     /**
+     * Mode « du coup au garde-fou » (lot M2, tâche 8, {@code -PsoinShotsReel}) : témoins debout (pomme, coup, bloc cassé et
+     * posé), le patient d'essai met le joueur à terre, mêmes gestes refusés, vitesse, écran du temps restant, temps ramené à
+     * 20 s, garde-fou attendu par condition, puis relevé : blessé, convalescent, sans sprint.
+     */
+    private static final boolean REEL = Boolean.getBoolean("oneforallsurvival.soinShots.reel");
+
+    /**
      * Mode de la convalescence (lot M2, tâche 5, {@code -PsoinShotsConvalescence}) : témoin debout (sprint), tombé à terre
      * puis relevé par l'équipe, le sprint est coupé (client) ; icône de l'effet dans l'inventaire aux deux tailles.
      */
@@ -369,6 +376,11 @@ public final class SoinShots {
         if (CONVALESCENCE) {
             convalescence("1280x720", 1280, 720, 2);
             convalescence("320x240", 640, 480, 2);
+            return;
+        }
+        if (REEL) {
+            reel("1280x720", 1280, 720, 2);
+            reel("320x240", 640, 480, 2);
             return;
         }
         if (A_TERRE) {
@@ -850,6 +862,299 @@ public final class SoinShots {
                 echec(t + " relevage", "toujours couché ou effet resté : " + mc.player.getPose());
             }
             capturer(mc, t + "-h-releve", "relevé : plus d'écran à terre");
+        }));
+    }
+
+
+    // --- Du coup au garde-fou (lot M2, tâche 8) ---------------------------------------------------------------------
+
+    private static final ResourceLocation PIERRE = new ResourceLocation("minecraft", "stone");
+    private static final ResourceLocation POMME = new ResourceLocation("minecraft", "golden_apple");
+
+    private static float sommePatient() {
+        float s = 0f;
+        for (PartState p : FirstAidBody.parts(patient.joueur())) {
+            s += p.current();
+        }
+        return s;
+    }
+
+    private static void viser(Minecraft mc, float lacet, float tangage) {
+        mc.player.setYRot(lacet);
+        mc.player.setYHeadRot(lacet);
+        mc.player.setXRot(tangage);
+    }
+
+    private static int compter(Minecraft mc, ResourceLocation id) {
+        return mc.player.getInventory().countItem(ForgeRegistries.ITEMS.getValue(id));
+    }
+
+    /** Le patient d'essai loin du joueur : il ne barre plus la marche ni le regard. */
+    private static void patientLoin(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer p = patient.joueur();
+            p.teleportTo(p.serverLevel(), 30.5, p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 30, 0), 0.5, 0f, 0f);
+        });
+    }
+
+    /** Le patient d'essai, debout à deux blocs devant le joueur, parties pleines, sans protection d'entrée. */
+    private static void patientEnFace(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer p = patient.joueur();
+            int sol = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+            p.teleportTo(0.5, sol, 2.5);
+            BlesseGameTests.sansProtectionDEntree(p);
+            for (PartState s : FirstAidBody.parts(p)) {
+                FirstAidBody.set(p, s.part(), s.max());
+            }
+            p.invulnerableTime = 0;
+        });
+    }
+
+    /**
+     * Les quatre gestes du joueur : manger une pomme (faim à 10), frapper le patient, casser un bloc d'herbe (touche
+     * maintenue 1,6 s), poser de la pierre ; debout ils agissent (témoins), à terre aucun ne passe. Vrais clics du jeu.
+     */
+    private static void gestes(String t, boolean terre, float lacet) {
+        String q = t + (terre ? " à terre " : " debout ");
+        int[] avant = new int[2];
+        float[] somme = new float[1];
+        net.minecraft.core.BlockPos[] cible = new net.minecraft.core.BlockPos[1];
+        // Pomme
+        ETAPES.add(new Etape(0.6, q + "pomme faim", mc -> {
+            mc.options.keyShift.setDown(false);
+            mc.player.getInventory().selected = 0;
+            surLeServeur(mc, joueur -> joueur.getFoodData().setFoodLevel(10));
+            viser(mc, 0f, -40f); // vers le ciel : le patient ne reçoit pas le clic
+        }));
+        ETAPES.add(new Etape(1.0, q + "pomme", mc -> {
+            avant[0] = compter(mc, POMME);
+            methode(mc, "startUseItem");
+        }));
+        ETAPES.add(new Etape(0.4, q + "pomme lue", mc -> {
+            boolean usage = mc.player.isUsingItem();
+            journal(q + "clic droit sur une pomme (faim 10) : usage en cours " + usage + ", pommes " + compter(mc, POMME)
+                    + ", en main " + mc.player.getMainHandItem() + ", faim client " + mc.player.getFoodData().getFoodLevel()
+                    + ", visé " + mc.hitResult.getType() + ", écran " + mc.screen);
+            // Debout, l'usage de la pomme ne se voit pas du client dans ce monde (mesuré : jamais vrai, main, faim et visée
+            // corrects) : le témoin du clic droit est la pierre posée (16 -> 15 debout) ; ici seul l'usage à terre est refusé.
+            if (terre && usage) {
+                echec(q + "pomme", "un usage commence à terre");
+            }
+            mc.gameMode.releaseUsingItem(mc.player);
+            mc.options.keyUse.setDown(false);
+            if (compter(mc, POMME) != avant[0]) {
+                echec(q + "pomme", "une pomme a été consommée : " + avant[0] + " -> " + compter(mc, POMME));
+            }
+        }));
+        // Coup sur le patient
+        ETAPES.add(new Etape(0.6, q + "coup", mc -> {
+            patientEnFace(mc);
+            viser(mc, 0f, 0f);
+        }));
+        ETAPES.add(new Etape(0.5, q + "coup donné", mc -> {
+            somme[0] = sommePatient();
+            methode(mc, "startAttack");
+        }));
+        ETAPES.add(new Etape(0.6, q + "coup lu", mc -> {
+            float apres = sommePatient();
+            journal(String.format(Locale.ROOT, "%scoup de la main sur le patient : parties %.2f -> %.2f", q, somme[0], apres));
+            if (terre ? apres < somme[0] - 0.001f : apres >= somme[0] - 0.001f) {
+                echec(q + "coup", terre ? "le joueur à terre frappe : " + somme[0] + " -> " + apres
+                        : "le témoin ne frappe pas : le contrôle ne prouverait rien");
+            }
+            mc.options.keyAttack.setDown(false);
+        }));
+        // Bloc cassé (touche maintenue) : un bloc qui cède d'un coup de poing, posé au niveau des yeux, le patient écarté.
+        ETAPES.add(new Etape(0.6, q + "casser", mc -> {
+            patientLoin(mc);
+            mc.getSingleplayerServer().execute(() -> {
+                ServerLevel monde = patient.joueur().serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                cible[0] = new net.minecraft.core.BlockPos(0, sol + 1, 3);
+                monde.setBlockAndUpdate(cible[0], net.minecraft.world.level.block.Blocks.TNT.defaultBlockState());
+            });
+            viser(mc, 0f, 0f);
+        }));
+        ETAPES.add(new Etape(1.0, q + "casser maintenu", mc -> {
+            if (cible[0] == null || mc.level.getBlockState(cible[0]).isAir()) {
+                echec(q + "casser", "le bloc d'essai n'est pas posé : " + cible[0]);
+            }
+            mc.options.keyAttack.setDown(true);
+            methode(mc, "startAttack"); // la souris n'est jamais saisie : la touche seule ne lance pas la casse
+        }));
+        ETAPES.add(new Etape(1.6, q + "casser lu", mc -> {
+            mc.options.keyAttack.setDown(false);
+            boolean casse = mc.level.getBlockState(cible[0]).isAir();
+            journal(q + "touche de coup maintenue 1,6 s sur " + cible[0] + " : bloc cassé " + casse + ", visé " + mc.hitResult);
+            if (terre == casse) {
+                echec(q + "casser", terre ? "le joueur à terre casse un bloc" : "le témoin ne casse rien");
+            }
+            mc.getSingleplayerServer().execute(() -> patient.joueur().serverLevel()
+                    .setBlockAndUpdate(cible[0], net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+        }));
+        // Pierre posée
+        ETAPES.add(new Etape(0.5, q + "poser", mc -> {
+            surLeServeur(mc, joueur -> joueur.getInventory().setItem(2,
+                    new ItemStack(ForgeRegistries.ITEMS.getValue(PIERRE), 16)));
+        }));
+        ETAPES.add(new Etape(0.5, q + "poser clic", mc -> {
+            mc.player.getInventory().selected = 2;
+            viser(mc, lacet, 50f);
+            avant[1] = compter(mc, PIERRE);
+        }));
+        ETAPES.add(new Etape(0.5, q + "poser clic droit", mc -> methode(mc, "startUseItem")));
+        ETAPES.add(new Etape(0.6, q + "poser lu", mc -> {
+            int apres = compter(mc, PIERRE);
+            journal(q + "clic droit avec de la pierre : " + avant[1] + " -> " + apres);
+            if (terre ? apres != avant[1] : apres != avant[1] - 1) {
+                echec(q + "poser", terre ? "le joueur à terre pose un bloc" : "le témoin ne pose rien");
+            }
+            mc.options.keyUse.setDown(false);
+            mc.player.getInventory().selected = 0;
+            // La pierre posée barrerait la marche : le sol est dégagé.
+            mc.getSingleplayerServer().execute(() -> {
+                ServerLevel monde = patient.joueur().serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0) - 1;
+                for (int x = -4; x <= 4; x++) {
+                    for (int z = -2; z <= 5; z++) {
+                        for (int y = sol - 1; y <= sol + 2; y++) {
+                            net.minecraft.core.BlockPos b = new net.minecraft.core.BlockPos(x, y, z);
+                            if (monde.getBlockState(b).is(net.minecraft.world.level.block.Blocks.STONE)) {
+                                monde.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                            }
+                        }
+                    }
+                }
+            });
+        }));
+    }
+
+    private static void reel(String t, int largeur, int hauteur, int echelle) {
+        double[] depart = new double[3];
+        double[] temoin = new double[1];
+        long[] debut = new long[1];
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            sain(mc);
+            surLeServeur(mc, joueur -> {
+                dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                        dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+                joueur.removeAllEffects();
+                joueur.getInventory().clearContent();
+                joueur.getInventory().setItem(0, new ItemStack(ForgeRegistries.ITEMS.getValue(POMME), 8));
+                joueur.getInventory().setItem(1, new ItemStack(ForgeRegistries.ITEMS.getValue(TELEPHONE)));
+                joueur.invulnerableTime = 0;
+            });
+            retour(mc);
+            patientEnFace(mc);
+        }));
+        // 1. Témoins debout, vrais clics.
+        gestes(t, false, 0f);
+        ETAPES.add(new Etape(0.6, t + " témoin marche", mc -> {
+            retour(mc);
+            patientLoin(mc);
+        }));
+        ETAPES.add(new Etape(0.8, t + " témoin marche départ", mc -> {
+            noter(mc, depart);
+            mc.options.keyUp.setDown(true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " témoin marche lue", mc -> {
+            mc.options.keyUp.setDown(false);
+            temoin[0] = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "témoin : 2 s de marche debout = %.2f bloc", temoin[0]));
+            if (temoin[0] < 2.0) {
+                echec(t + " témoin marche", "le joueur debout n'avance que de " + temoin[0]);
+            }
+        }));
+        // 2. Le patient met le joueur à terre ; mêmes gestes, tous refusés.
+        ETAPES.add(new Etape(0.8, t + " avant le coup", mc -> {
+            retour(mc);
+            surLeServeur(mc, joueur -> {
+                joueur.getInventory().setItem(0, new ItemStack(ForgeRegistries.ITEMS.getValue(POMME), 8));
+                joueur.getFoodData().setFoodLevel(10);
+            });
+            patientEnFace(mc);
+        }));
+        ETAPES.add(new Etape(0.6, t + " coup mortel", mc -> mettreATerre(mc)));
+        ETAPES.add(new Etape(1.5, t + " à terre vu", mc -> {
+            journal("après le coup du joueur d'essai : pose " + mc.player.getPose() + ", effet " + aTerreConnu(mc)
+                    + ", vie " + mc.player.getHealth());
+            if (mortVu(mc)) {
+                echec(t + " coup", "joueur mort ou écran de mort");
+            }
+            if (!aTerreConnu(mc) || mc.player.getPose() != net.minecraft.world.entity.Pose.SWIMMING) {
+                echec(t + " coup", "pas à terre : effet " + aTerreConnu(mc) + ", pose " + mc.player.getPose());
+            }
+            garderATerre(mc);
+            capturer(mc, t + "-a-a-terre", "mis à terre par un joueur : couché, bandeau du temps restant");
+        }));
+        gestes(t, true, 35f);
+        ETAPES.add(new Etape(0.6, t + " ramper", mc -> {
+            retour(mc);
+        }));
+        ETAPES.add(new Etape(0.8, t + " ramper départ", mc -> {
+            noter(mc, depart);
+            mc.options.keyUp.setDown(true);
+            mc.options.keySprint.setDown(true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " ramper lu", mc -> {
+            double fait = parcouru(mc, depart);
+            boolean sprint = mc.player.isSprinting();
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+            journal(String.format(Locale.ROOT, "à terre : 2 s de marche (sprint demandé) = %.2f bloc, sprint %s", fait, sprint));
+            if (sprint) {
+                echec(t + " ramper", "le joueur à terre sprinte");
+            }
+            if (fait < 0.2 || fait > 0.25 * Math.max(temoin[0], 1.0)) {
+                echec(t + " ramper", "à terre " + fait + " bloc contre " + temoin[0] + " debout");
+            }
+        }));
+        // 3. Le temps restant : 20 s, l'écran, puis le garde-fou attendu par condition.
+        ETAPES.add(new Etape(0.5, t + " temps ramené à 20 s", mc -> surLeServeur(mc, joueur -> {
+            var etat = dev.oneforallsurvival.medical.DownedState.get(joueur).orElseThrow();
+            dev.oneforallsurvival.medical.DownedState.put(joueur,
+                    new dev.oneforallsurvival.medical.DownedState(400, etat.sinceGameTime()));
+            debut[0] = System.nanoTime();
+        })));
+        ETAPES.add(new Etape(1.0, t + " écran du temps", mc -> capturer(mc, t + "-b-temps-19s",
+                "à terre, il reste environ 19 secondes")));
+        ETAPES.add(new Etape(0.5, t + " garde-fou attendu", mc -> {
+            double s = (System.nanoTime() - debut[0]) / 1e9;
+            journal(String.format(Locale.ROOT, "garde-fou : le joueur se relève seul après %.1f s (temps réglé à 20 s)", s));
+            if (s < 17.0 || s > 30.0) {
+                echec(t + " garde-fou", "relevé après " + s + " s pour 20 s réglées");
+            }
+        }, mc -> !aTerreConnu(mc), 60));
+        ETAPES.add(new Etape(1.2, t + " relevé", mc -> {
+            boolean blesse = blesseConnu(mc);
+            boolean conv = convalescentConnu(mc);
+            journal("relevé : blessé " + blesse + ", convalescent " + conv + ", pose " + mc.player.getPose() + ", forcée "
+                    + mc.player.getForcedPose() + ", hauteur " + mc.player.getBbHeight());
+            if (!blesse || !conv || mc.player.getForcedPose() != null || mc.player.getBbHeight() < 1.5) {
+                echec(t + " relevé", "blessé " + blesse + ", convalescent " + conv + ", pose " + mc.player.getPose());
+            }
+            capturer(mc, t + "-c-releve", "relevé par le garde-fou : debout, blessé, convalescent");
+        }));
+        ETAPES.add(new Etape(0.5, t + " relevé : sprint", mc -> {
+            retour(mc);
+            noter(mc, depart);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " relevé : sprint lu", mc -> {
+            double fait = parcouru(mc, depart);
+            boolean sprint = mc.player.isSprinting();
+            courir(mc, false);
+            journal(String.format(Locale.ROOT, "relevé, 2 s de marche + sprint : %.2f bloc, sprint %s", fait, sprint));
+            if (sprint) {
+                echec(t + " relevé", "le joueur relevé sprinte");
+            }
+            if (fait < 0.5) {
+                echec(t + " relevé", "le joueur relevé n'avance pas : " + fait);
+            }
         }));
     }
 
