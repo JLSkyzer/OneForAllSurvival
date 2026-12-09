@@ -139,3 +139,12 @@ les blocs d'Hospitals qui doivent servir sont dans le périmètre.
 ## Essais de salaire intermittents (2026-12-04)
 
 - [x] Cause : le guetteur de fichiers de Forge relisait `oneforallsurvival-economy.toml` pendant un essai qui change un taux puis le rend. `ConfigSansRelectureDEssai` (devcontent) le neutralise sur le serveur de GameTest. Une passe sans pack : 1443 essais, 0 échec, aucune relecture du fichier après le premier lot.
+
+## Arrêt du 10/12 vers 00h20 (Killian joue jusqu'à 3-4 h, relance par lui)
+
+Tout est arrêté : aucun agent, aucune JVM, verrou et file vidés. Travail en cours NON commité, gardé dans les copies de travail :
+- `…-wt-maire` : Maire M1 tâche 2 (gestes au registre, alerte de dépense), code et essais écrits, passes à finir.
+- `…-wt-police` : Policier P1 tâche 4 (menottes), code et essais écrits, passes à faire.
+- `…-wt-usure` : cause de l'échec de `azerolamachinetombeenpanne` ; beaucoup de GameTests modifiés, à relire avant tout commit.
+- Rejeu M2 (tâche 11) : commité et poussé (3432617), son rapport final manque.
+Reprise : relancer un agent par copie (brief `task-N-brief.md`), en lui disant de relire d'abord le `git diff` de sa copie.
