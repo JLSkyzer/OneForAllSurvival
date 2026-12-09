@@ -74,6 +74,21 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
   du téléphone, devise de l'écran titre sous « Solo » ; fluidité : plafond de 30 images par s de MCEF 2.1.6 prouvé, 60
   demande un autre MCEF.
 
+## Métiers (ordre décidé le 2026-12-09, ouverture du serveur le 19/12)
+
+Ordre : Médecin M1 → Médecin M2 → Policier P1 → Maire M1 → Médecin M3 et M4 → suite. Les métiers pas prêts au 19
+attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superpowers/specs/2026-11-08-metier-medecin-design.md),
+[policier](../docs/superpowers/specs/2026-11-08-metier-policier-design.md), [maire](../docs/superpowers/specs/2026-11-08-metier-maire-design.md),
+[agriculteur](../docs/superpowers/specs/2026-11-08-metier-agriculteur-design.md).
+
+- [ ] **Médecin M1 : premiers gestes et blessé** (en cours). [Plan](../docs/superpowers/plans/2026-12-05-lot-medecin-1.md), [vérification](../docs/verifications/lot-m1.md). Tâches 0 à 6 faites (réserve de rôle, deux niveaux de soin, soin ciblé, écran, bandage de fortune, blessé au lieu de mort) ; 7 (clôture) en cours, 8 (essais réels) et 9 (wiki, liste d'essais) à faire.
+- [ ] **Médecin M2 : à terre par un joueur**, relevage seul en 5 min, achever ; 39, 40, 45. Plan en cours d'écriture.
+- [ ] **Policier P1** : réserve par rôle, journal, casier, état étourdi, matraque, fouille, menottes. [Plan](../docs/superpowers/plans/2026-12-05-lot-policier-1.md) prêt, questions répondues.
+- [ ] **Maire M1** : décisions publiques, annonces, taxe des ventes, alerte de dépense. [Plan](../docs/superpowers/plans/2026-12-05-lot-maire-1.md) prêt, questions répondues.
+- [ ] **Médecin M3** : établi par métier et paillasse, groupe sanguin, nettoyage du pack, dossier médical (49).
+- [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34).
+- [ ] Plus tard : Médecin M5 et M6 (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
+
 ## Idées pour plus tard
 
 - **Config des recettes de l'établi par mod** (demande de Killian, 2026-11-06) : cadrée le 2026-11-08, [cahier des charges](../docs/superpowers/specs/2026-11-08-etabli-types-de-recettes-design.md) et [plan](../docs/superpowers/plans/2026-11-08-etabli-types-de-recettes.md) écrits. À exécuter plus tard, à la demande de Killian : rien n'est construit. **À revoir avant de l'exécuter** : depuis le 2026-11-08, le cahier des features prévoit un établi par métier et un tag de métier par objet ; le plan envoie toutes les recettes transférées à l'établi d'ingénieur, il faudra décider vers quel établi elles partent.
