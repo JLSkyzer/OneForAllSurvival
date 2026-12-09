@@ -16,6 +16,10 @@ public final class MedicalConfig {
     static final int DEFAULT_DOWNED_SECONDS = 300;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
+    static final int DEFAULT_DEFIB_CAPACITY = 3000;
+    static final int DEFAULT_DEFIB_COST = 1000;
+    static final int DEFAULT_DEFIB_USE_TICKS = 20;
+    static final int DEFAULT_DEFIB_COOLDOWN_SECONDS = 10;
     static final int DEFAULT_ASSAULT_TRACE_MAX = 500;
     static final int DEFAULT_DOCTOR_REVIVE_SECONDS = 10;
     static final int DEFAULT_CONVALESCENCE_SECONDS = 300;
@@ -32,6 +36,10 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
+    private static final ForgeConfigSpec.IntValue DEFIB_CAPACITY;
+    private static final ForgeConfigSpec.IntValue DEFIB_COST;
+    private static final ForgeConfigSpec.IntValue DEFIB_USE_TICKS;
+    private static final ForgeConfigSpec.IntValue DEFIB_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue ASSAULT_TRACE_MAX;
     private static final ForgeConfigSpec.IntValue DOCTOR_REVIVE_SECONDS;
     private static final ForgeConfigSpec.IntValue CONVALESCENCE_SECONDS;
@@ -72,6 +80,19 @@ public final class MedicalConfig {
         DEFIB_BONUS_HEARTS = builder
                 .comment("Cœurs de la barre de vie rendus en plus du plancher par un relevage au défibrillateur.")
                 .defineInRange("defibBonusHearts", DEFAULT_DEFIB_BONUS_HEARTS, 0.0, 10.0);
+        DEFIB_CAPACITY = builder
+                .comment("Capacité de la batterie du défibrillateur, en FE (3 000 : trois chocs).")
+                .defineInRange("defibCapacity", DEFAULT_DEFIB_CAPACITY, 1, 1000000);
+        DEFIB_COST = builder
+                .comment("Énergie que coûte un choc de défibrillateur, en FE.")
+                .defineInRange("defibCost", DEFAULT_DEFIB_COST, 1, 1000000);
+        DEFIB_USE_TICKS = builder
+                .comment("Durée du geste du défibrillateur, en tics (20 : une seconde). Interrompu comme un soin :",
+                        "bouger, un coup, trop de distance.")
+                .defineInRange("defibUseTicks", DEFAULT_DEFIB_USE_TICKS, 1, 1200);
+        DEFIB_COOLDOWN_SECONDS = builder
+                .comment("Délai entre deux chocs d'un même défibrillateur, en secondes.")
+                .defineInRange("defibCooldownSeconds", DEFAULT_DEFIB_COOLDOWN_SECONDS, 0, 600);
         ASSAULT_TRACE_MAX = builder
                 .comment("Lignes que garde le registre caché des mises à terre et des achèvements (lu par /medical",
                         "traces, niveau 2) ; les plus anciennes partent au-delà.")
@@ -143,6 +164,42 @@ public final class MedicalConfig {
     /** Cœurs rendus en plus du plancher par le défibrillateur. */
     public static float defibBonusHearts() {
         return read(DEFIB_BONUS_HEARTS, DEFAULT_DEFIB_BONUS_HEARTS);
+    }
+
+    /** Capacité de la batterie du défibrillateur, en FE. */
+    public static int defibCapacity() {
+        try {
+            return DEFIB_CAPACITY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DEFIB_CAPACITY;
+        }
+    }
+
+    /** FE que coûte un choc. */
+    public static int defibCost() {
+        try {
+            return DEFIB_COST.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DEFIB_COST;
+        }
+    }
+
+    /** Durée du geste du défibrillateur, en tics. */
+    public static int defibUseTicks() {
+        try {
+            return DEFIB_USE_TICKS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DEFIB_USE_TICKS;
+        }
+    }
+
+    /** Délai entre deux chocs, en secondes. */
+    public static int defibCooldownSeconds() {
+        try {
+            return DEFIB_COOLDOWN_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DEFIB_COOLDOWN_SECONDS;
+        }
     }
 
     /** Lignes gardées par le registre des mises à terre et achèvements. */

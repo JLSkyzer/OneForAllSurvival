@@ -129,6 +129,11 @@ public final class CareGate {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer patient
+                && event.getItemStack().getItem() instanceof DefibrillatorItem && mayDefibrillate(sp)) {
+            defibrillate(event, sp, patient);
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer patient
                 && sp.isShiftKeyDown()) {
             Optional<CareItem> item = CareItems.get(event.getItemStack());
             if (item.isPresent() && takesOver(item.get(), false)) {
@@ -147,6 +152,21 @@ public final class CareGate {
     private static boolean wantsRevive(ServerPlayer healer, ServerPlayer patient, InteractionHand hand) {
         return hand == InteractionHand.MAIN_HAND && healer.isShiftKeyDown() && healer.getMainHandItem().isEmpty()
                 && healer.getOffhandItem().isEmpty() && !DownedService.isDowned(healer) && DownedService.isDowned(patient);
+    }
+
+    /**
+     * Le défibrillateur est réservé au médecin (ou à l'équipe), ni à terre ni faux joueur : les autres tombent sur la
+     * porte des soins médicaux ({@link #gate}), qui les refuse (le défibrillateur est dans le tag, sans soin chiffré).
+     */
+    static boolean mayDefibrillate(ServerPlayer user) {
+        return !(user instanceof FakePlayer) && !DownedService.isDowned(user) && RoleGate.canDoDoctorWork(user);
+    }
+
+    /** Le défibrillateur sur un joueur : le geste est pris par le mod. */
+    private static void defibrillate(PlayerInteractEvent.EntityInteract event, ServerPlayer healer, ServerPlayer patient) {
+        event.setCanceled(true);
+        event.setCancellationResult(TreatmentService.startDefibrillation(healer, patient, event.getHand())
+                ? InteractionResult.CONSUME : InteractionResult.FAIL);
     }
 
     /** Le relevage est réservé au médecin (ou à l'équipe) ; un citoyen est prévenu, un faux joueur jamais. */

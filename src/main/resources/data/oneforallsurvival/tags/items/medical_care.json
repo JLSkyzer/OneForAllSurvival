@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "firstaid:morphine",
+    "oneforallsurvival:defibrillator",
     {"id": "marbledsfirstaid:morphine", "required": false},
     {"id": "marbledsfirstaid:morphine_syringe", "required": false},
     {"id": "marbledsfirstaid:adrenaline_syringe", "required": false},

@@ -24,6 +24,10 @@ public final class MedicalRegistry {
     public static final RegistryObject<Item> MAKESHIFT_BANDAGE = ITEMS.register("makeshift_bandage",
             () -> new MakeshiftBandageItem(new Item.Properties()));
 
+    /** Le défibrillateur (39) : batterie de l'ingénieur, geste du médecin ; relève un joueur à terre en une seconde. */
+    public static final RegistryObject<Item> DEFIBRILLATOR = ITEMS.register("defibrillator",
+            () -> new DefibrillatorItem(new Item.Properties().stacksTo(1)));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -41,7 +45,7 @@ public final class MedicalRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(MAKESHIFT_BANDAGE);
+        return List.of(MAKESHIFT_BANDAGE, DEFIBRILLATOR);
     }
 
     public static void register(IEventBus modEventBus) {

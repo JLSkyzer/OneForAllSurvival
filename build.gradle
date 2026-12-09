@@ -195,6 +195,11 @@ minecraft {
             if (project.hasProperty('soinShotsConvalescence')) {
                 property 'oneforallsurvival.soinShots.convalescence', 'true'
             }
+            // `-PsoinShotsDefib` (avec `-PsoinShots`) : le défibrillateur (lot M2, tâche 6) : en main, au sol, infobulle et
+            // barre de charge dans l'inventaire.
+            if (project.hasProperty('soinShotsDefib')) {
+                property 'oneforallsurvival.soinShots.defib', 'true'
+            }
             // `-PsoinShotsATerre` (avec `-PsoinShots`) : le joueur à terre (lot M2, tâche 3) : saut, accroupi, sprint, clics
             // et téléphone, écrans ouverts à la chute, ramper, plafond bas au relevage, écran du temps restant, icône.
             if (project.hasProperty('soinShotsATerre')) {

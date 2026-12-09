@@ -110,6 +110,12 @@ public final class SoinShots {
     private static final boolean CONVALESCENCE = Boolean.getBoolean("oneforallsurvival.soinShots.convalescence");
 
     /**
+     * Mode du défibrillateur (lot M2, tâche 6, {@code -PsoinShotsDefib}) : le vrai objet en main (deux charges sur trois), au
+     * sol, son infobulle et sa barre de charge dans l'inventaire.
+     */
+    private static final boolean DEFIB = Boolean.getBoolean("oneforallsurvival.soinShots.defib");
+
+    /**
      * Mode du repère des médecins (lot M2, tâche 4, {@code -PsoinShotsRepere}) : le joueur du client est médecin, le patient
      * d'essai tombe à terre ; repère vu dans le champ, sur les côtés, derrière, de loin, caché par un mur, effacé au
      * relevage et à la déconnexion ; puis images par seconde sans et avec 20 repères (F10).
@@ -370,6 +376,11 @@ public final class SoinShots {
         if (BLESSE) {
             blesse("1280x720", 1280, 720, 2);
             blesse("320x240", 640, 480, 2);
+            return;
+        }
+        if (DEFIB) {
+            defibrillateur("1280x720", 1280, 720, 2);
+            defibrillateur("320x240", 640, 480, 2);
             return;
         }
         if (BANDAGE) {
@@ -1561,6 +1572,92 @@ public final class SoinShots {
                 echec("plafond", "client " + client + ", serveur " + sommeServeur + " (3 sans pansement actif attendu)");
             }
             capturer(mc, "h-firstaid-plafond", "HUD de First Aid, bras gauche tenu à 3 sur 4");
+        }));
+    }
+
+    /** Le défibrillateur : en main, au sol, infobulle et barre de charge dans l'inventaire (deux charges sur trois). */
+    private static void defibrillateur(String t, int largeur, int hauteur, int echelle) {
+        net.minecraft.world.item.Item objet = dev.oneforallsurvival.medical.MedicalRegistry.DEFIBRILLATOR.get();
+        java.util.function.Supplier<ItemStack> pile = () -> {
+            ItemStack p = new ItemStack(objet);
+            dev.oneforallsurvival.machine.ItemBattery.store(p, 2000, dev.oneforallsurvival.medical.MedicalConfig.defibCapacity());
+            return p;
+        };
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+        }));
+        ETAPES.add(new Etape(1.0, t + " en main", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerLevel monde = serveur.overworld();
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                joueur.getInventory().setItem(0, pile.get());
+                joueur.teleportTo(monde, 0.5, sol, 0.5, 0f, 10f);
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX() + 30, patient.joueur().getY(),
+                            patient.joueur().getZ());
+                }
+            });
+            mc.player.getInventory().selected = 0;
+        }));
+        ETAPES.add(new Etape(1.5, t + " image en main", mc -> {
+            if (!mc.player.getMainHandItem().is(objet)) {
+                echec(t + " en main", "pas de défibrillateur en main : " + mc.player.getMainHandItem());
+            }
+            capturer(mc, t + "-a-en-main", "défibrillateur en main");
+        }));
+        ETAPES.add(new Etape(0.3, t + " au sol", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                ServerLevel monde = serveur.overworld();
+                joueur.getInventory().setItem(0, ItemStack.EMPTY);
+                net.minecraft.world.entity.item.ItemEntity sol = new net.minecraft.world.entity.item.ItemEntity(monde,
+                        joueur.getX(), joueur.getY() + 0.1, joueur.getZ() + 1.6, pile.get());
+                sol.setDeltaMovement(Vec3.ZERO);
+                sol.setPickUpDelay(32767);
+                monde.addFreshEntity(sol);
+                joueur.teleportTo(monde, joueur.getX(), joueur.getY(), joueur.getZ(), 0f, 50f);
+            });
+        }));
+        ETAPES.add(new Etape(2.0, t + " image au sol", mc -> {
+            long vus = mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    mc.player.getBoundingBox().inflate(4), e -> e.getItem().is(objet)).size();
+            if (vus != 1) {
+                echec(t + " au sol", "défibrillateurs au sol vus par le client : " + vus);
+            }
+            capturer(mc, t + "-b-au-sol", "défibrillateur au sol");
+        }));
+        ETAPES.add(new Etape(0.3, t + " inventaire", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID id = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(id);
+                joueur.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        joueur.getBoundingBox().inflate(4)).forEach(e -> e.discard());
+                joueur.getInventory().setItem(0, pile.get());
+            });
+        }));
+        ETAPES.add(new Etape(1.0, t + " ouvrir l'inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.5, t + " survoler", mc -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                net.minecraft.world.inventory.Slot c = e.getMenu().slots.stream()
+                        .filter(sl -> sl.container == mc.player.getInventory() && sl.getContainerSlot() == 0)
+                        .findFirst().orElseThrow();
+                souris(mc, e.getGuiLeft() + c.x + 8, e.getGuiTop() + c.y + 8);
+            } else {
+                echec(t + " inventaire", "inventaire absent : " + mc.screen);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " image infobulle", mc -> {
+            capturer(mc, t + "-c-infobulle", "infobulle et barre de charge du défibrillateur");
+            mc.setScreen(null);
         }));
     }
 

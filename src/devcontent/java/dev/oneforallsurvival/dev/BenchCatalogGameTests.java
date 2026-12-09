@@ -361,6 +361,63 @@ public final class BenchCatalogGameTests {
         helper.succeed();
     }
 
+    /**
+     * Le défibrillateur (lot M2, tâche 6) se fait à l'établi d'ingénieur : sa recette est au catalogue, plus au
+     * RecipeManager ; et aucune recette de table ne prend ses ingrédients (une cellule de batterie, deux plaques de
+     * cuivre, un fil, de la redstone, de la laine : chaque plaque de cuivre et chaque laine, en ligne ou éparpillés).
+     */
+    @GameTest(template = "test/plancher", batch = "etabli_pack")
+    public static void avecLePack_leDefibrillateurEstALEtabliPasALaTable(GameTestHelper helper) {
+        if (packAbsent(helper, "leDefibrillateurEstALEtabliPasALaTable")) {
+            return;
+        }
+        var level = helper.getLevel();
+        RecipeManager manager = level.getServer().getRecipeManager();
+        ResourceLocation id = new ResourceLocation("oneforallsurvival", "defibrillator");
+        helper.assertTrue(manager.byKey(id).isEmpty(), "la recette du défibrillateur est restée sur la table");
+        Optional<BenchRecipe> recette = BenchCatalog.current().byId(id);
+        helper.assertTrue(recette.isPresent(), "la recette du défibrillateur n'est pas au catalogue de l'établi");
+        helper.assertTrue(recette.get().result().getItem() == dev.oneforallsurvival.medical.MedicalRegistry
+                .DEFIBRILLATOR.get(), "résultat : " + recette.get().result());
+        net.minecraft.world.item.Item cellule = BuiltInRegistries.ITEM.get(
+                new ResourceLocation("oneforallsurvival", "battery_cell"));
+        net.minecraft.world.item.Item fil = tagPremier("oneforallsurvival:wire");
+        List<net.minecraft.world.item.Item> plaques = tagTous("forge:plates/copper");
+        List<net.minecraft.world.item.Item> laines = tagTous("minecraft:wool");
+        helper.assertTrue(cellule != Items.AIR && fil != null && !plaques.isEmpty() && !laines.isEmpty(),
+                "ingrédients : cellule " + cellule + ", fil " + fil + ", plaques " + plaques + ", laines " + laines.size());
+        int grilles = 0;
+        for (var plaque : plaques) {
+            for (var laine : laines) {
+                List<net.minecraft.world.inventory.CraftingContainer> tables = List.of(
+                        BandageGameTests.grille(cellule, plaque, plaque, fil, Items.REDSTONE, laine),
+                        BandageGameTests.grille(laine, null, Items.REDSTONE, null, plaque, null, fil, plaque, cellule),
+                        BandageGameTests.grille(null, cellule, null, plaque, laine, plaque, null, Items.REDSTONE, fil));
+                for (var table : tables) {
+                    List<String> ids = manager.getRecipesFor(RecipeType.CRAFTING, table, level).stream()
+                            .map(r -> r.getId().toString()).toList();
+                    helper.assertTrue(ids.isEmpty(), "une recette de table répond aux ingrédients : " + ids);
+                    grilles++;
+                }
+            }
+        }
+        LOG.info("[etabli] défibrillateur : au catalogue, absent du manager, {} grilles sans recette de table", grilles);
+        helper.succeed();
+    }
+
+    private static List<net.minecraft.world.item.Item> tagTous(String tag) {
+        var cle = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+                new ResourceLocation(tag));
+        List<net.minecraft.world.item.Item> out = new ArrayList<>();
+        BuiltInRegistries.ITEM.getTagOrEmpty(cle).forEach(h -> out.add(h.value()));
+        return out;
+    }
+
+    private static net.minecraft.world.item.Item tagPremier(String tag) {
+        List<net.minecraft.world.item.Item> tous = tagTous(tag);
+        return tous.isEmpty() ? null : tous.get(0);
+    }
+
     @GameTest(template = "test/plancher", batch = "etabli_pack")
     public static void avecLePack_repartitionDesTemps(GameTestHelper helper) {
         if (packAbsent(helper, "repartitionDesTemps")) {

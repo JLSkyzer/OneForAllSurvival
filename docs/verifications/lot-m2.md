@@ -237,3 +237,46 @@ coup d'essai.
 vide, aucun paquet d'écran : barre d'action seulement). « Main vide » = les deux mains vides. Le relevage n'envoie pas de
 `CarePackets.Progress`. Limites : le garde-fou et le défibrillateur passent par le même `revive` (garde-fou prouvé ici,
 défibrillateur en tâche 6) ; la convalescence se décompte connectée (F4, prouvé à la tâche 1 pour l'effet « À terre »).
+
+## Tâche 6 : défibrillateur (09/12/2026)
+
+Code : `DefibrillatorItem` (batterie `ItemBattery`, 3 000 FE, barre rouge, infobulle ; recharge accroupi sur une source comme le
+poste à souder, `onItemUseFirst`), `DefibrillatorRules.canShock` (règle pure : patient à terre d'abord, puis charge, puis
+délai), `TreatmentService.startDefibrillation` (même suivi qu'un soin : bouger de plus de 0,5 bloc, coup, distance, vue, rôle
+perdu, pile changée, patient plus à terre ; le même clic en deux paquets est reconnu), branché dans `CareGate.onEntityInteract`
+(médecin ou équipe, ni à terre ni faux joueur ; les autres tombent sur la porte des soins médicaux : « seul un médecin »,
+puisque l'objet est dans le tag `medical_care`). Geste de `defibUseTicks` (20 tics) ; **à la fin seulement**, règles relues :
+charge dépensée (`defibCost` 1 000 FE, rien en créatif), délai `defibCooldownSeconds` (10 s) par `ItemCooldowns`, puis
+`DownedService.revive(…, DEFIBRILLATOR)` : plancher + `defibBonusHearts` (1 cœur). Un refus (vide, délai, patient debout) ne
+dépense rien et ne lance aucun délai. Réglages : `defibCapacity`, `defibCost`, `defibUseTicks`, `defibCooldownSeconds`.
+Recette sans forme à condition `create` (cellule de batterie, 2 plaques de cuivre, fil, redstone, laine), donc à l'établi
+d'ingénieur. Texture `item/defibrillator.png` (boîtier récupéré rafistolé de ruban, écran à trace verte, voyant rouge, deux
+palettes de cuivre sur câbles torsadés ; générateur `tools/gen_texture_defibrillator.py`). Mode d'essai `-PsoinShotsDefib`
+de `SoinShots`.
+
+**Convalescence du défibrillateur (à confirmer, demandé par le brief) :** confirmée telle que le plan la donne : le relevage
+au défibrillateur passe par `DownedService.revive` comme tout autre et laisse la convalescence **pleine** (300 s, non
+cumulée), au même titre que le médecin à mains nues et le garde-fou. Ce qui le distingue : 1 s au lieu de 10 s, un cœur de
+plus, une charge et un délai. Prouvé (`leDefibrillateurReleveAvecPlusDeVie` : convalescence entre 5 900 et 6 000 tics).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `DefibrillatorRulesTest` (5) ; `gradlew test` complet | verts ; 2 291 essais, 0 échec |
+| GameTests `DefibrillateurGameTests` (8, lot `medecin_defibrillateur`) | 1er passage sans pack (`09-125033`) : 1 rouge, `seRechargeCommeLePosteASouder` : la scène referme l'espace (`fermer`) et avait effacé la source posée avant elle ; corrigé (scène d'abord) |
+| GameTests sans pack (`09-125307`) / avec pack (`09-125509`) | « All 1586 required tests passed » les deux |
+| `BenchCatalogGameTests.avecLePack_leDefibrillateurEstALEtabliPasALaTable` | avec pack : recette au catalogue, absente du `RecipeManager`, **48 grilles** (chaque plaque de cuivre du pack x chaque laine, trois dispositions) ne rencontrent aucune recette de table ; sans pack : écarté (la recette exige `create`) |
+| Mutations regroupées (`09-125838`) : charge dépensée sur un refus ; délai ignoré ; charge jamais dépensée au choc ; relevage sans bonus (`DOCTOR`) | 4 rouges : `surUnJoueurDeboutRienNeSeDepense` (2000), `unDelaiSuitLeChoc`, `unChocCouteUneCharge` (3000 au lieu de 2000), `leDefibrillateurReleveAvecPlusDeVie` (somme 6,8 au lieu de 10,2) ; code remis (copie comparée, 0 « MUTATION ») ; passage vert complet ensuite |
+| Client réel `runClient -PsansPack -PsoinShots=frames-defib -PsoinShotsDefib` (`09-130143`, `run/frames-defib/`) | « TOUT PASSE, 6 image(s) », 1280x720 et GUI 320x240 |
+
+Vie au relevage mesurée : somme des huit parties 10,2 (plancher 6,8 + 3,4 pour un cœur), contre 6,8 pour le médecin à mains nues.
+
+Images regardées : en main (palettes et boîtier lisibles, le nom « Défibrillateur » s'affiche sur la barre d'action), au sol
+(lisible aux deux tailles, ombre propre), infobulle d'inventaire (« Batterie : 2000 / 3000 FE », usage). La barre de charge
+rouge n'a pas été vue sur une image (l'infobulle la recouvre) et aucun essai ne la garde : elle vient de `ItemBattery.barWidth`, déjà utilisée par le poste à souder et le détecteur.
+
+Écarts : le texte du plan donne « 6,8 + 3,4 points de partie » (confirmé) ; `Refusal` est évalué dans l'ordre patient, charge,
+délai (l'ordre de déclaration de l'énumération du plan est conservé, la précédence est dans `canShock`) ; le geste ne
+demande pas d'être accroupi (le relevage à mains nues, lui, le demande) ; la recette n'est pas gardée par un GameTest sans
+le pack (elle n'existe qu'avec `create`, comme le poste à souder). Limites : `ItemCooldowns` des joueurs d'essai n'avance pas
+seul (pas de `doTick`) : le délai se rejoue à la main par `tick()` ; l'animation du bras du client lors du clic sur un joueur
+n'est pas retouchée (comme pour le relevage à mains nues).

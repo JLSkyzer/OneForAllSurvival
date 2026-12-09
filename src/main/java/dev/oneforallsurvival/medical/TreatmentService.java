@@ -75,13 +75,16 @@ public final class TreatmentService {
         final Vec3 patientStart;
         /** Objet sans soin chiffré : il agit sur tout le corps, aucune partie n'est nommée (tâche 4). */
         final boolean whole;
-        /** Relevage d'un joueur à terre : main vide, aucun paquet d'écran, aucune partie soignée. */
+        /** Relevage d'un joueur à terre : aucun paquet d'écran, aucune partie soignée. */
         final boolean revive;
+        /** Relevage au défibrillateur (la pile est tenue, un choc coûte une charge) ; sinon, main vide. */
+        final boolean defib;
         int elapsed;
 
         Treatment(UUID patient, EnumPlayerPart part, InteractionHand hand, ItemStack stack, int total, Vec3 healerStart,
-                Vec3 patientStart, boolean whole, boolean revive) {
+                Vec3 patientStart, boolean whole, boolean revive, boolean defib) {
             this.revive = revive;
+            this.defib = defib;
             this.patient = patient;
             this.part = part;
             this.hand = hand;
@@ -237,7 +240,7 @@ public final class TreatmentService {
             return false;
         }
         Treatment t = new Treatment(patientId, target, hand, stack, care.useTicks(), healer.position(),
-                patient.position(), !care.choosesPart(), false);
+                patient.position(), !care.choosesPart(), false, false);
         RUNNING.put(healer.getUUID(), t);
         send(healer, new CarePackets.Progress(patientId, target, CarePackets.Status.RUNNING, 0, t.total));
         actionBar(healer, t);
@@ -293,10 +296,62 @@ public final class TreatmentService {
         OPENINGS.remove(healer.getUUID());
         int total = MedicalConfig.doctorReviveSeconds() * 20;
         RUNNING.put(healer.getUUID(), new Treatment(patient.getUUID(), WHOLE_BODY_PART, InteractionHand.MAIN_HAND,
-                ItemStack.EMPTY, total, healer.position(), patient.position(), true, true));
+                ItemStack.EMPTY, total, healer.position(), patient.position(), true, true, false));
         START.put(healer.getUUID(), now);
         actionBar(healer, RUNNING.get(healer.getUUID()));
         return true;
+    }
+
+    /**
+     * Le médecin pose le défibrillateur tenu dans {@code hand} sur un joueur : le serveur revérifie tout (soignant ni à
+     * terre ni faux joueur, rôle de médecin ou équipe, la même pile dans la main, patient autre que lui, à portée et en
+     * vue, aucun soin en cours) puis demande à {@link DefibrillatorRules#canShock} : patient à terre, charge pour un
+     * choc, délai écoulé. Refusé : message, rien ne commence, rien n'est dépensé. Le geste dure {@code defibUseTicks} ;
+     * le choc (charge, délai, relevage) n'a lieu qu'à sa fin, revérifié. Le même clic arrive en deux paquets : le
+     * second est reconnu et ignoré.
+     *
+     * @return vrai si le geste est en cours (ou l'était déjà pour ce clic)
+     */
+    public static boolean startDefibrillation(ServerPlayer healer, ServerPlayer patient, InteractionHand hand) {
+        ItemStack stack = healer.getItemInHand(hand);
+        if (healer == patient || healer instanceof FakePlayer || DownedService.isDowned(healer)
+                || !(stack.getItem() instanceof DefibrillatorItem)) {
+            return false;
+        }
+        if (!RoleGate.canDoDoctorWork(healer)) {
+            return false;
+        }
+        long now = healer.serverLevel().getGameTime();
+        Treatment running = RUNNING.get(healer.getUUID());
+        if (running != null) {
+            if (running.defib && running.patient.equals(patient.getUUID()) && running.stack == stack
+                    && now == START.getOrDefault(healer.getUUID(), -1L)) {
+                return true; // le même clic, second paquet
+            }
+            tell(healer, "busy");
+            return false;
+        }
+        DefibrillatorRules.Refusal refusal = shockRefusal(healer, patient, stack);
+        if (refusal != DefibrillatorRules.Refusal.NONE) {
+            tell(healer, "defib_" + refusal.name().toLowerCase(Locale.ROOT));
+            return false;
+        }
+        String reach = reachRefusal(healer, patient);
+        if (reach != null) {
+            tell(healer, reach);
+            return false;
+        }
+        OPENINGS.remove(healer.getUUID());
+        RUNNING.put(healer.getUUID(), new Treatment(patient.getUUID(), WHOLE_BODY_PART, hand, stack,
+                MedicalConfig.defibUseTicks(), healer.position(), patient.position(), true, true, true));
+        START.put(healer.getUUID(), now);
+        actionBar(healer, RUNNING.get(healer.getUUID()));
+        return true;
+    }
+
+    private static DefibrillatorRules.Refusal shockRefusal(ServerPlayer healer, ServerPlayer patient, ItemStack stack) {
+        return DefibrillatorRules.canShock(DefibrillatorItem.stored(stack), MedicalConfig.defibCost(),
+                healer.getCooldowns().isOnCooldown(stack.getItem()), DownedService.isDowned(patient));
     }
 
     /** Ce soignant relève-t-il quelqu'un en ce moment ? */
@@ -357,6 +412,10 @@ public final class TreatmentService {
         if (reachRefusal(healer, patient) != null) {
             return false;
         }
+        if (t.defib) {
+            return DownedService.isDowned(patient) && !DownedService.isDowned(healer) && RoleGate.canDoDoctorWork(healer)
+                    && healer.getItemInHand(t.hand) == t.stack && t.stack.getItem() instanceof DefibrillatorItem;
+        }
         if (t.revive) {
             return DownedService.isDowned(patient) && !DownedService.isDowned(healer) && RoleGate.canDoDoctorWork(healer)
                     && healer.getMainHandItem().isEmpty() && healer.getOffhandItem().isEmpty();
@@ -372,6 +431,10 @@ public final class TreatmentService {
     private static void finish(ServerPlayer healer, Treatment t) {
         RUNNING.remove(healer.getUUID());
         ServerPlayer patient = healer.server.getPlayerList().getPlayer(t.patient);
+        if (t.defib) {
+            shock(healer, patient, t);
+            return;
+        }
         if (t.revive) {
             if (DownedService.revive(patient, DownedService.Revival.DOCTOR)) {
                 healer.displayClientMessage(Component.translatable(KEY + "done_revive", patient.getDisplayName()), true);
@@ -398,6 +461,26 @@ public final class TreatmentService {
         send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.DONE, t.total, t.total));
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
                 : Component.translatable(KEY + "done", partName(t.part)), true);
+    }
+
+    /**
+     * Le choc, à la fin du geste : les règles sont relues (la batterie ou le délai ont pu changer pendant la seconde),
+     * la charge part, le délai court, le patient est relevé avec le bonus du défibrillateur. Un créatif ne dépense
+     * aucune charge.
+     */
+    private static void shock(ServerPlayer healer, ServerPlayer patient, Treatment t) {
+        DefibrillatorRules.Refusal refusal = shockRefusal(healer, patient, t.stack);
+        if (refusal != DefibrillatorRules.Refusal.NONE) {
+            tell(healer, "defib_" + refusal.name().toLowerCase(Locale.ROOT));
+            return;
+        }
+        if (!healer.getAbilities().instabuild) {
+            DefibrillatorItem.spendShock(t.stack);
+        }
+        healer.getCooldowns().addCooldown(t.stack.getItem(), MedicalConfig.defibCooldownSeconds() * 20);
+        if (DownedService.revive(patient, DownedService.Revival.DEFIBRILLATOR)) {
+            healer.displayClientMessage(Component.translatable(KEY + "done_defib", patient.getDisplayName()), true);
+        }
     }
 
     /**
@@ -531,7 +614,8 @@ public final class TreatmentService {
     private static void actionBar(ServerPlayer healer, Treatment t) {
         int percent = t.total == 0 ? 100 : Math.min(100, t.elapsed * 100 / t.total);
         if (t.revive) {
-            healer.displayClientMessage(Component.translatable(KEY + "progress_revive", percent), true);
+            healer.displayClientMessage(Component.translatable(KEY + (t.defib ? "progress_defib" : "progress_revive"),
+                    percent), true);
             return;
         }
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "progress_whole", percent)
