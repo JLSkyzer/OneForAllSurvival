@@ -211,7 +211,7 @@ public final class RoleCommands {
     }
 
     /** Pseudo d'un joueur, connecté ou non ; son UUID si le serveur ne l'a jamais vu. */
-    private static String playerName(MinecraftServer server, UUID id) {
+    public static String playerName(MinecraftServer server, UUID id) {
         ServerPlayer online = server.getPlayerList().getPlayer(id);
         if (online != null) {
             return online.getGameProfile().getName();

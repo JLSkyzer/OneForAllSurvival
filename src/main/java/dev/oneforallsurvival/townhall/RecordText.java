@@ -1,0 +1,87 @@
+package dev.oneforallsurvival.townhall;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import dev.oneforallsurvival.economy.EconomyCalendar;
+
+/**
+ * Une ligne du registre en texte : français fixe, formaté en {@code Locale.ROOT} (un serveur dédié n'a pas la langue du
+ * client). « n° 12 — 05/12/2026 21:40 — Maire Robin — Taxe sur les ventes : 0 % → 5 % (dès demain) — Motif : financer
+ * le port ». C'est aussi la ligne de l'archive.
+ */
+public final class RecordText {
+
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", Locale.ROOT);
+    private static final String SEP = " — ";
+
+    private RecordText() {}
+
+    /** La ligne entière, à l'heure du fuseau réglé de l'économie. */
+    public static String line(TownRecord.Entry e) {
+        return line(e, EconomyCalendar.configuredZone());
+    }
+
+    public static String line(TownRecord.Entry e, ZoneId zone) {
+        StringBuilder out = new StringBuilder();
+        out.append("n° ").append(e.seq()).append(SEP).append(TIME.format(Instant.ofEpochMilli(e.epochMillis()).atZone(zone)))
+                .append(SEP).append(author(e.author())).append(SEP).append(phrase(e));
+        boolean announcement = e.subject().equals(RecordSubject.ANNOUNCEMENT.name());
+        if (announcement) {
+            if (!e.reason().isEmpty()) {
+                out.append(SEP).append("Texte : ").append(e.reason());
+            }
+        } else if (e.reason().isEmpty()) {
+            out.append(SEP).append("(sans motif)");
+        } else {
+            out.append(SEP).append("Motif : ").append(e.reason());
+        }
+        return out.toString();
+    }
+
+    /** L'auteur : « Maire Robin », « Équipe du serveur » (jamais un nom, question 2), « La mairie ». */
+    public static String author(RecordAuthor author) {
+        return switch (author.kind()) {
+            case MAYOR -> author.name().isEmpty() ? "Maire" : "Maire " + author.name();
+            case STAFF -> "Équipe du serveur";
+            case SYSTEM -> "La mairie";
+        };
+    }
+
+    /** Ce qui a été décidé, sans auteur ni motif. */
+    public static String phrase(TownRecord.Entry e) {
+        RecordSubject subject = RecordSubject.byName(e.subject());
+        if (subject == null) {
+            return e.subject() + (e.target().isEmpty() ? "" : " « " + e.target() + " »")
+                    + (e.before().isEmpty() && e.after().isEmpty() ? "" : " : " + e.before() + " → " + e.after());
+        }
+        String change = e.before() + " → " + e.after();
+        return switch (subject) {
+            case SALES_TAX -> "Taxe sur les ventes : " + e.before() + " % → " + e.after() + " % (dès demain)";
+            case POWER_TAX -> "Taxe sur l'électricité : " + e.before() + " % → " + e.after() + " % (dès demain)";
+            case PHONE_TAX -> "Taxe sur le téléphone : " + e.before() + " % → " + e.after() + " % (dès demain)";
+            case POWER_CAP -> "Plafond du prix de l'électricité : " + change + " cuivres (dès demain)";
+            case PHONE_CAP -> "Plafond des tarifs du téléphone : " + change + " cuivres (dès demain)";
+            case POWER_PRICE -> "Prix de l'électricité de « " + e.target() + " » : " + change + " cuivres (dès demain)";
+            case POWER_SUBSCRIPTION -> "Abonnement de « " + e.target() + " » : " + change + " cuivres (dès demain)";
+            case PHONE_TARIFF -> "Tarif de l'opérateur « " + e.target() + " » : " + change + " cuivres (dès demain)";
+            case POWER_OWNER -> "Fournisseur d'électricité « " + e.target() + " » : fondateur " + change;
+            case PHONE_OWNER -> "Opérateur « " + e.target() + " » : fondateur " + change;
+            case POWER_REMOVE -> "Fournisseur d'électricité « " + e.target() + " » supprimé";
+            case PHONE_REMOVE -> "Opérateur de téléphone « " + e.target() + " » supprimé";
+            case TREASURY_SPEND -> "Dépense du trésor : " + coppers(e.amount())
+                    + (e.beneficiaryName().isEmpty() ? "" : " versés à " + e.beneficiaryName());
+            case TREASURY_INJECT -> "Injection de l'équipe dans le trésor : " + coppers(e.amount());
+            case TREASURY_TAKE -> "Retrait de l'équipe sur le trésor : " + coppers(e.amount());
+            case MAYOR_APPOINTED -> "Nomination du maire : " + e.target();
+            case MAYOR_REMOVED -> "Fin de mandat du maire : " + e.target();
+            case ANNOUNCEMENT -> "Annonce publiée : « " + e.target() + " »";
+            case CORRECTION -> "Correction de la ligne n° " + e.corrects();
+        };
+    }
+
+    private static String coppers(long amount) {
+        return amount + (amount > 1L ? " cuivres" : " cuivre");
+    }
+}

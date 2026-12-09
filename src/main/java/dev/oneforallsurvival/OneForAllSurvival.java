@@ -84,6 +84,7 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.register(new EconomyCommands());
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.phone.PhoneCommands());
         MinecraftForge.EVENT_BUS.register(new TreasuryCommands());
+        MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.townhall.TownHallCommands());
         MinecraftForge.EVENT_BUS.register(new MoneyGuard());
         MinecraftForge.EVENT_BUS.register(new TradeService.Events());
         MinecraftForge.EVENT_BUS.register(new TradeCommands());

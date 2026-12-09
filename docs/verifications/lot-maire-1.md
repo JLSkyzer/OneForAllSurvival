@@ -155,3 +155,21 @@ fichier (`lot-maire-1.md`).
   face « Annonce » dans un vrai client à la tâche 5.
 - Les mesures F4 portent sur la table de police du plan de test (`PoliceVanilla`, ASCII et lettres accentuées du français),
   pas sur le client réel ; F5 sur des données synthétiques, non sur un serveur chargé.
+
+## Tâche 1 : registre public des décisions (09/12/2026)
+
+- Code : paquet `dev.oneforallsurvival.townhall` (`TownRecord`, `TownRecordArchive`, `RecordAuthor`, `RecordSubject`,
+  `RecordText`, `TownHallCommands`), `EconomyConfig.townRecordLines` (5 000, de 10 à 100 000), clés de langue
+  `command.oneforallsurvival.townhall.*` (fr et en), `RoleCommands.playerName` rendu public.
+- JUnit (`./gradlew test --tests 'dev.oneforallsurvival.townhall.*'`) : `TownRecordTest` 12 essais et `RecordTextTest` 7, tous verts.
+  Mutations vues rouges sur `TownRecordTest` : numéro relu à 1 au chargement (3 échecs : `leNumeroNeRepartJamaisEnArriere`,
+  `leNumeroSuitLaPlusHauteLigne…`, `unSujetInconnuNePerdPasLaLigne`) ; débordement qui jette sans archiver (2 échecs :
+  `debordeVersLArchiveSansPerte`, `unEchecDEcritureGardeLaLigneEnMemoire`). Restauration vérifiée (`grep MUTATION` = 0).
+- GameTests `RegistreMairieGameTests` (lot `maire_registre`, 4 essais : lecture par un citoyen, correction réservée à
+  l'équipe, page au-delà de la dernière, registre détaché) : lot `maire_registre:1 (4 tests)` joué dans la passe complète sans
+  pack du 09/12 à 22:26 (journaux `build/lancements-minecraft/09-222613`) : 1 615 essais, aucun des quatre en échec.
+  Seul échec de la passe : `azerolamachinetombeenpanne` (`UsureGameTests`, « FAULT attendu, vu RUNNING »), usure des machines,
+  code non touché par cette tâche ; pas rejoué sur la base (non prouvé que c'est un essai instable). Pas de passe avec le pack
+  (tâche intermédiaire : essais ciblés seulement ; les passes complètes sont aux tâches 6 et 7).
+- Non fait à cette tâche : la ligne « dernière annonce » de `/townhall` (tâche 4) ; la taxe sur les ventes y est lue dans la
+  configuration (`TownTaxes` arrive à la tâche 3).

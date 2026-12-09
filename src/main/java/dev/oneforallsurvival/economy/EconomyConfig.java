@@ -45,6 +45,7 @@ public final class EconomyConfig {
     static final int DEFAULT_INVOICE_ISSUE_COOLDOWN_TICKS = 40;
     static final int DEFAULT_TREASURY_LEDGER_LINES = 1_000;
     static final int DEFAULT_TREASURY_REASON_MAX = 80;
+    static final int DEFAULT_TOWN_RECORD_LINES = 5_000;
     static final List<String> DEFAULT_SALARY_PER_HOUR = List.of("policier=60");
     static final long DEFAULT_MAYOR_SALARY_PER_HOUR = 0L;
     static final int DEFAULT_SALARY_MAX_HOURS_PER_DAY = 8;
@@ -89,6 +90,7 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.IntValue INVOICE_ISSUE_COOLDOWN_TICKS;
     private static final ForgeConfigSpec.IntValue TREASURY_LEDGER_LINES;
     private static final ForgeConfigSpec.IntValue TREASURY_REASON_MAX;
+    private static final ForgeConfigSpec.IntValue TOWN_RECORD_LINES;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> SALARY_PER_HOUR;
     private static final ForgeConfigSpec.LongValue MAYOR_SALARY_PER_HOUR;
     private static final ForgeConfigSpec.IntValue SALARY_MAX_HOURS_PER_DAY;
@@ -180,6 +182,10 @@ public final class EconomyConfig {
         TREASURY_REASON_MAX = builder
                 .comment("Longueur maximale du motif d'une dépense publique, en caractères.")
                 .defineInRange("treasuryReasonMax", DEFAULT_TREASURY_REASON_MAX, 1, 200);
+        TOWN_RECORD_LINES = builder
+                .comment("Lignes du registre public des décisions de la mairie gardées en jeu ; au-delà, les plus anciennes",
+                        "passent au fichier registre-mairie.txt du dossier oneforallsurvival du monde (jamais effacées).")
+                .defineInRange("townRecordLines", DEFAULT_TOWN_RECORD_LINES, 10, 100_000);
         SALARY_PER_HOUR = builder
                 .comment("Salaire de chaque rôle, en cuivres par heure passée connecté dans le rôle : \"<rôle>=<taux>\",",
                         "le rôle par son identifiant (ex. \"policier=60\", 60 = 1 cuivre par minute). Un rôle absent n'est",
@@ -420,6 +426,15 @@ public final class EconomyConfig {
             return TREASURY_LEDGER_LINES.get();
         } catch (IllegalStateException e) {
             return DEFAULT_TREASURY_LEDGER_LINES;
+        }
+    }
+
+    /** Lignes du registre public de la mairie gardées en jeu (5 000 par défaut, de 10 à 100 000). */
+    public static int townRecordLines() {
+        try {
+            return TOWN_RECORD_LINES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_TOWN_RECORD_LINES;
         }
     }
 
