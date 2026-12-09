@@ -153,6 +153,38 @@
   "secondes": 9
  },
  {
+  "recette": "oneforallsurvival:defibrillator",
+  "sortie": "oneforallsurvival:defibrillator",
+  "nombre": 1,
+  "poste": "etabli",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:battery_cell",
+    "nombre": 1
+   },
+   {
+    "item": "create:copper_sheet",
+    "nombre": 2,
+    "etiquette": "forge:plates/copper"
+   },
+   {
+    "item": "oneforallsurvival:aviation_wire",
+    "nombre": 1,
+    "etiquette": "oneforallsurvival:wire"
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:white_wool",
+    "nombre": 1,
+    "etiquette": "minecraft:wool"
+   }
+  ],
+  "secondes": 10
+ },
+ {
   "recette": "oneforallsurvival:desalinator",
   "sortie": "oneforallsurvival:desalinator",
   "nombre": 1,

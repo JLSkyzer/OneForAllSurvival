@@ -144,3 +144,7 @@ python wiki/tools/shoot_wiki.py --essai-interactif
 - (28/11) Des captures reprises sans `--args=--username=Robin` : le joueur y était « Dev », toutes relancées.
 - (04/12) Une légende « la photo est dans le fil » écrite d'après le code : juste après la publication, la page ne montre la
   vignette qu'après « Actualiser ». Fais prendre l'écran qui suit le geste et attends l'image dans la scène.
+- (09/12) Médecin M2 : joueuse simulée avec la convalescence d'une scène précédente (ses données persistent par pseudo) ; pose jamais
+  recalculée sans `doTick()` ; chat vide faute de `broadcastOptions()` ; repères numérotés posés sur la barre d'action ; recette neuve
+  absente de `recettes.json` tant que la passe `-PwikiSeul=_export` n'a pas tourné. `build_visuals.py --partiel` dure environ 20 min.
+

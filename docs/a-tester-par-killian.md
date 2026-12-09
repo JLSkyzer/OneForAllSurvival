@@ -293,6 +293,53 @@ touche les bras et ne tue plus. Le vide, `/kill` et un autre joueur tuent encore
 
 - **Aucun jar** : l'export attend ton accord ; il serait au protocole **18**, avec un `LISEZ-MOI.md`.
 
+## Médecin (lot M2) : code du 09/12, pas encore dans un jar
+
+Ce que fait le lot : un coup qui viderait la tête ou le torse d'un joueur **par un autre joueur** (coup, flèche, TNT allumée) le met **à terre** : il rampe
+(deux fois plus lent), parle et téléphone, rien d'autre ; il voit « Relevé seul dans m:ss ». **Chaque médecin connecté** reçoit une ligne rouge au chat et voit
+un **repère** (colonne rouge, icône, nom, distance). Le médecin le relève **accroupi, mains vides, clic droit, 10 s** ; le **défibrillateur** (établi
+d'ingénieur, 3 000 FE, 1 000 FE par choc) le relève en 1 s avec un cœur de plus ; sans médecin, il se relève seul au bout de **5 min**. Tout relevage laisse
+la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche complète pour le médecin, une ligne pour les autres). Le vide et `/kill` tuent toujours.
+`/medical traces` et `/medical revive <joueur>` pour l'équipe. Plan : `docs/superpowers/plans/2026-12-09-lot-medecin-2.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests** : 1 599 réussis, sans puis avec le pack ; **JUnit** : voir [la vérification](../docs/verifications/lot-m2.md) (tâche 9 pour les comptes finaux).
+- [x] **Un vrai client** (`SoinShots`, modes `aterre`, `repere`, `convalescence`, `defib`, `diagnostic`, `reel`) : à terre (bandeau, ramper, saut et clics refusés,
+  téléphone permis), repère et alerte (dans le champ, au bord, derrière un mur, 20 repères), défibrillateur, stéthoscope, garde-fou à 20 s (délai réglé), relevé.
+- [x] **Deux vrais clients** (`duo-aterre`) : un joueur d'essai met a à terre, b (médecin) reçoit la balise puis relève a au défibrillateur ; balise disparue.
+- [x] **Serveur dédié avec le pack, joueur sans droits** (étape `ATERRE`) : défibrillateur fabriqué à l'établi d'ingénieur, mise à terre, déconnexion et relance
+  du serveur toujours à terre, garde-fou, vrai stéthoscope d'Hospitals, araignée sans cible sur un joueur à terre.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Le délai réel de 5 minutes** : à deux joueurs sans médecin, laisse l'un à terre 5 min : il doit se relever seul (au plancher, convalescent). Les essais
+  ont raccourci le délai (20 s) ; 5 min réelles n'ont été jouées qu'en GameTest.
+- [ ] **Être mis à terre à l'épée, à l'arc, à la TNT** par un autre joueur (PvP levé) : à terre, jamais mort ; le vide et `/kill` tuent.
+- [ ] **Ramper** : deux fois plus lent, pas de saut, pas d'accroupi, pas de sprint ; clics refusés ; chat et téléphone permis. Passe-t-on sous un trou d'un bloc ?
+- [ ] **Achever** : frapper un joueur à terre ne change rien pour lui (ni mort ni temps rallongé) ; `/medical traces` montre une ligne par agresseur.
+- [ ] **Le repère** : colonne rouge visible de loin, icône au bord de l'écran quand tu tournes le dos, nom, distance, temps ; il disparaît à la déconnexion, au relevage
+  et à la mort. Lisible sur ton écran et avec tes ombres (Oculus) ?
+- [ ] **Alerte perdue au retrait du rôle** : retire le rôle médecin à un médecin pendant qu'un joueur est à terre ; le repère doit disparaître en 3 s environ (non rejoué en client réel).
+- [ ] **Relever à mains nues** : accroupi, rien dans les deux mains, clic droit : 10 s, interrompu si tu bouges ou si l'un des deux est frappé ; un citoyen reçoit « Seul un médecin ».
+- [ ] **Défibrillateur** : fabrication à l'établi d'ingénieur ; recharge accroupi sur une source ; choc d'1 s, délai de 10 s, refus sur un joueur debout ; barre de charge
+  rouge (jamais vue sur une image).
+- [ ] **Stéthoscope** sur un citoyen (une ligne), sur un joueur à terre (« respire faiblement… »), sur un médecin (fiche), sur soi.
+- [ ] **Convalescence** : marche −10 %, minage −15 %, pas de sprint, 5 min ; ne se cumule pas ; le lait ne l'enlève pas.
+- [ ] **Élytres ou dormeur** : un joueur qui tombe à terre en plein vol d'élytres ou couché dans un lit : non essayé.
+- [ ] **Le pack complet sur le mini PC** et **Mac** : jamais lancés.
+
+### C. Limites connues, laissées
+
+- Un coup de `Float.MAX_VALUE` d'un joueur tue encore (limite de First Aid). Aucun saignement avant M4, donc aucune condition de saignement au relevage.
+- Le lit d'hôpital ne raccourcit pas la convalescence (reporté au lot M6, réponse Q5). Le constat de police et la nature de la blessure viennent au lot P5.
+- Le bandeau « temps » du mode un client montre encore 4:45 quand on raccourcit le délai à la console (l'effet vu du client n'est pas rafraîchi) ; le garde-fou joue bien.
+- Un joueur du monde d'essai vu de très près, sans skin chargée, apparaît en grandes surfaces blanches : pas un défaut du mod.
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord ; il serait au protocole **19**, avec un `LISEZ-MOI.md`.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,

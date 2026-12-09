@@ -362,3 +362,52 @@ Détail, défauts trouvés et corrections : [revue-m1-m2.md](revue-m1-m2.md).
 | GameTests sans pack (`09-181518`) | « All 1599 required tests passed » (1594 + 5 neufs) |
 | Mutation sons et avis de blessure (`09-182310`) | « 5 required tests failed » (les 5 neufs) |
 | GameTests avec pack (`09-182853`) | « All 1599 required tests passed » |
+
+## Tâche 9 : vérification, wiki, liste d'essais (09/12/2026)
+
+Aucun changement du mod (`src/main`) : seulement les scènes de l'atelier (`ScenesMedecin`, devcontent), le wiki, les docs.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `gradlew test --rerun` (ligne `> Task :test` sans `UP-TO-DATE`) | 2 315 essais, 0 échec, 0 ignoré (XML de `build/test-results/test`) |
+| GameTests sans pack (`runGameTestServer -PsansPack`, `09-191915`) | « All 1599 required tests passed » |
+| GameTests avec pack (`runGameTestServer -PwithPack`, `09-192333`) | « All 1599 required tests passed » |
+| Banc `duo-aterre`, E2E `ATERRE` (étape seule, relance, passage complet 618 puis 183) | cités de la tâche 8, non rejoués (aucun code de production changé depuis) |
+| Atelier du wiki `runWikiStudio -PwithMcef -PwikiSeul=medecin --args=--username=Robin` (deux passages) | « terminé : 21 images, sans erreur », 8 scènes dont 5 neuves (`aterre`, `repere`, `releve`, `defibrillateur`, `stethoscope`) |
+| Export `-PwikiSeul=_export` | recette du défibrillateur (établi d'ingénieur) et son icône exportées |
+| `check_wiki.py`, `check_wiki.py --versions`, `shoot_wiki.py` (chapitre, `medecin/*`) | 0 erreur, 0 avertissement, 0 défaut |
+
+Wiki : chapitre Médecin passé de 4 à 10 articles : « À terre » (couvre la fiche 38), « Les médecins sont prévenus » (alerte
+et repère), « Relever un joueur à terre », « Le défibrillateur » (couvre 39, recette de l'établi), « Le stéthoscope » (couvre 40),
+« La convalescence » (couvre 45) ; « Blessé » ne dit plus qu'un joueur tue (il met à terre), « Le métier » sort le stéthoscope de
+la réserve. Les fiches prévues 38, 39, 40 et 45 sortent de `planned` ; « Repos à l'hôpital » (M6) garde le raccourcissement de la
+convalescence, avec la note du report (Q5). 17 captures neuves, toutes vues : bandeau et silhouette rouge à terre, vue de derrière
+(il rampe), inventaire (« À terre 04:52 », « Convalescence 04:57 »), colonne et icône du repère avec la ligne d'alerte au chat
+(« Maelle est à terre à 9 blocs (sud-est). »), icône au bord (derrière soi), relevage à mains nues (geste, « Relevage en cours
+(55 %) », « Maelle est relevé. »), défibrillateur (en main, « Choc délivré : Maelle est relevé. », charge 3 000 -> 2 000 FE
+constatée), fiche du stéthoscope.
+
+Défauts trouvés dans les prises et corrigés avant publication : (1) la joueuse simulée gardait sa **convalescence** d'une scène à
+l'autre (ses données persistent par pseudo) : la fiche du stéthoscope l'affichait ; `remettre` la rend neuve à chaque scène ;
+(2) sa pose ne se recalculait pas sans `doTick` : `tiquer` la fait tiquer ; (3) le chat restait vide : le serveur n'envoie rien à
+un client en chat « caché », il faut `broadcastOptions()` ; (4) Robin à terre gardait toutes ses parties au maximum : tête et torse
+sont mis à un point avant la chute ; (5) repères numérotés posés sur du texte (barre d'action, fiche) : déplacés à côté.
+Une image (`aterre-releve`) n'est pas publiée : un cercle beige de particules parasite la vue.
+
+Relecture par un autre agent : **non faite**, le brief de la tâche interdit tout sous-agent. À la place, chaque affirmation du
+texte a été relue dans `DownedService`, `TreatmentService`, `CareGate`, `StethoscopeService`, `DefibrillatorItem`, `MedicalConfig`
+et `fr_fr.json`, et chaque image regardée face à sa légende (aperçus de `shoot_wiki` à 1280 et 390 px).
+
+### Non prouvé et limites
+
+- **Garde-fou au délai réel de 5 minutes** en client réel : jamais joué (20 s au mode un client, 5 s à l'E2E) ; prouvé par `GardeFouGameTests` seulement.
+- **Alerte perdue au retrait du rôle** (3 s côté client) : prouvé par GameTest (`AlerteGameTests`), pas rejoué en client réel.
+- **Élytres, dormeur dans un lit** : jamais essayés.
+- **Coup de `Float.MAX_VALUE` d'un joueur** : tue encore (limite de First Aid, F1, prouvée à l'E2E).
+- **Pack complet** (Embeddium, Oculus) et **mini PC**, **Mac** : jamais lancés avec ce lot.
+- **Aucun saignement avant M4** : aucune condition de saignement au relevage (ni sur le défibrillateur, ni à mains nues).
+- **Lit d'hôpital** : pas de convalescence raccourcie avant M6 (réponse Q5). **Constat de police** et nature de la blessure : lot P5 (les traces existent déjà).
+- La **barre de charge rouge** du défibrillateur n'a jamais été vue sur une image (l'infobulle la couvre) ; la charge est constatée par le chiffre.
+- La distance du repère (« 10 m ») et celle de l'alerte (« 9 blocs ») diffèrent d'un bloc : l'une est mesurée aux yeux, l'autre à l'horizontale, toutes deux arrondies ; non corrigé (cosmétique).
+- **Pas d'export de jar** (accord de Killian attendu) ; protocole 19 à l'export.
+

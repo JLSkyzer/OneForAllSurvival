@@ -2,7 +2,7 @@
   "v": 2,
   "id": "medecin",
   "title": "Médecin",
-  "tagline": "Tout le monde fait les premiers secours ; seul le médecin soigne vraiment. Le monde ne tue plus, il laisse blessé ; « à terre » viendra, par un joueur seulement.",
+  "tagline": "Tout le monde fait les premiers secours ; seul le médecin soigne vraiment. Le monde laisse blessé ; un autre joueur te met à terre.",
   "icon": "oneforallsurvival:makeshift_bandage",
   "cover": "shots/medecin/cover.webp",
   "articles": [
@@ -72,11 +72,16 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Seringues (morphine, adrénaline, stimpack), antidote, élixir, tonique, trousse médicale, sac médical, perfusion, poches de sang, instruments et stéthoscope. Même sur soi : un citoyen ne s'en sert pas."
+              "text": "Seringues (morphine, adrénaline, stimpack), antidote, élixir, tonique, trousse médicale, sac médical, perfusion, poches de sang, instruments et défibrillateur. Même sur soi : un citoyen ne s'en sert pas."
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur garde la main sur tout. Opérations, radios, défibrillateur, dossier médical et paillasse sont réservés au médecin quand ils arriveront."
+              "text": "L'équipe du serveur garde la main sur tout. Opérations, radios, dossier médical et paillasse sont réservés au médecin quand ils arriveront. Le stéthoscope sert à tous."
+            },
+            {
+              "type": "text",
+              "text": "Relever un joueur à terre est aussi un geste de médecin.",
+              "link": "#medecin/relever"
             }
           ]
         },
@@ -342,6 +347,120 @@
       ]
     },
     {
+      "id": "stethoscope",
+      "title": "Le stéthoscope : écouter un joueur",
+      "group": "Les soins",
+      "lead": "Le stéthoscope d'Hospitals ausculte enfin : fiche complète pour le médecin, une ligne pour tous les autres.",
+      "cover": "shots/medecin/stethoscope-cover.webp",
+      "covers": [
+        "stethoscope"
+      ],
+      "chips": [
+        {
+          "k": "Utilise",
+          "v": "Tous"
+        },
+        {
+          "k": "Fiche complète",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Portée",
+          "v": "3 blocs"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/stethoscope-fiche.webp",
+          "alt": "La fiche Diagnostic de Maelle : à terre, se relève seule dans 4:58, pas de convalescence, huit parties en cœurs, effet Rapidité 2",
+          "points": [
+            {
+              "x": 62,
+              "y": 14,
+              "title": "Son état",
+              "text": "Blessé, à terre avec le temps restant, ou pas blessé."
+            },
+            {
+              "x": 42,
+              "y": 17.6,
+              "title": "La convalescence",
+              "text": "Avec son temps restant, ou « Pas de convalescence »."
+            },
+            {
+              "x": 14,
+              "y": 44,
+              "title": "La silhouette",
+              "text": "Les huit parties de First Aid, en couleur : du vert au rouge."
+            },
+            {
+              "x": 75,
+              "y": 26,
+              "title": "La vie des parties",
+              "text": "En cœurs : le reste sur le maximum de chaque partie."
+            },
+            {
+              "x": 46,
+              "y": 90,
+              "title": "Les effets",
+              "text": "Les effets en cours (ceux du mod ne sont pas redits), vingt-quatre au plus."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Écouter",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/stethoscope-geste.webp",
+              "alt": "Robin tient le stéthoscope et vise Maelle à terre",
+              "note": "Clic droit, accroupi ou non : le geste est instantané et ne consomme rien."
+            },
+            {
+              "type": "text",
+              "text": "Clic droit sur un joueur à 3 blocs au plus et en vue. Clic droit dans le vide : tu t'ausculte toi-même. Tu ne peux pas ausculter si tu es toi-même à terre."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tous"
+        },
+        {
+          "type": "step",
+          "title": "Ce que tu lis",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Médecin ou équipe : la fiche Diagnostic, en lecture seule (Échap pour fermer)."
+            },
+            {
+              "type": "text",
+              "text": "Tout autre joueur : une seule ligne en barre d'action, « Maelle : respire. » ou, si elle est à terre, « Maelle : respire faiblement, à terre, a besoin d'un médecin. » Sur soi : « Vous ». Aucune fiche."
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Trop loin pour écouter ce joueur.",
+              "text": "Approche-toi à 3 blocs au plus."
+            },
+            {
+              "msg": "Vous ne voyez pas ce joueur.",
+              "text": "Un mur ou un obstacle est entre vous."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "L'objet est celui d'Hospitals (`hospitals:stethoscope`), sans geste à lui. Tag `oneforallsurvival:stethoscopes` (le pack est facultatif : un objet d'essai tient lieu du vrai).",
+        "Il est sorti de la réserve des soins médicaux (tag `medical_care`) : un citoyen l'utilise, avec la seule ligne de barre d'action. Un faux joueur (déployeur) n'ausculte pas.",
+        "Seules les lignes saignement, fracture suspectée et infection manquent : elles viendront avec le lot M4."
+      ]
+    },
+    {
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
@@ -396,7 +515,8 @@
             },
             {
               "type": "text",
-              "text": "Tuent encore : le vide, la commande /kill, et un autre joueur (jusqu'au lot « à terre »)."
+              "text": "Tuent encore : le vide et la commande /kill. Un autre joueur ne te tue plus : il te met à terre.",
+              "link": "#medecin/a-terre"
             }
           ]
         },
@@ -482,8 +602,725 @@
       "staff": [
         "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `woundedSpeed` (−0,20), `woundedMining` (−0,30).",
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
-        "Un déployeur de Create, une clôture, un piège, un loup apprivoisé, du feu posés par un joueur comptent comme le monde.",
-        "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit."
+        "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
+        "Un autre joueur n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
+        "Un déployeur de Create, une clôture, un piège, un loup apprivoisé, du feu posés par un joueur comptent comme le monde (blessé, pas à terre)."
+      ]
+    },
+    {
+      "id": "a-terre",
+      "title": "À terre : mis KO par un autre joueur",
+      "group": "À terre",
+      "lead": "Un autre joueur vide ta tête ou ton torse : tu tombes à terre au lieu de mourir. Tu rampes, tu attends un médecin, ou tes 5 minutes.",
+      "cover": "shots/medecin/a-terre-cover.webp",
+      "covers": [
+        "a-terre"
+      ],
+      "chips": [
+        {
+          "k": "Déclencheur",
+          "v": "Un autre joueur"
+        },
+        {
+          "k": "Attente",
+          "v": "5 min"
+        },
+        {
+          "k": "Marche",
+          "v": "−50 %"
+        },
+        {
+          "k": "Médecins",
+          "v": "Prévenus"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/aterre-hud.webp",
+          "alt": "Robin à terre : voile rouge sur les bords, bandeau « À terre, Relevé seul dans 4:57 », silhouette de First Aid avec la tête et le torse en rouge",
+          "points": [
+            {
+              "x": 2.5,
+              "y": 9,
+              "title": "La silhouette",
+              "text": "La tête et le torse restent à un point, jamais à zéro : le coup ne tue pas."
+            },
+            {
+              "x": 50,
+              "y": 64,
+              "title": "Le temps qui reste",
+              "text": "« Relevé seul dans 4:57 ». Il ne se décompte que connecté. Un médecin peut te relever plus tôt."
+            },
+            {
+              "x": 97.9,
+              "y": 10.7,
+              "title": "L'effet « À terre »",
+              "text": "Sa durée est le temps restant : elle est lisible dans l'inventaire."
+            },
+            {
+              "x": 1.5,
+              "y": 45,
+              "title": "Le voile rouge",
+              "text": "Tant que tu es à terre, les bords de l'écran restent rouges."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Qui met à terre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un coup, une flèche ou une TNT allumée par un autre joueur, qui viderait ta tête ou ton torse. Tu n'en meurs pas : tu tombes à terre, vie au plancher."
+            },
+            {
+              "type": "text",
+              "text": "Le monde (chute, monstre, feu, lave, noyade, clôture, loup, déployeur) te laisse seulement blessé. Ta propre flèche ou ta propre TNT aussi.",
+              "link": "#medecin/blesse"
+            },
+            {
+              "type": "text",
+              "text": "Le vide et la commande /kill tuent toujours, même à terre."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ce que tu peux faire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/aterre-ramper.webp",
+              "alt": "Robin couché à plat ventre sur le sable, vu de derrière : il rampe",
+              "title": "Tu rampes",
+              "note": "Deux fois plus lent, sans saut, sans sprint, sans t'accroupir."
+            },
+            {
+              "type": "text",
+              "text": "Tu peux parler (chat) et te servir de ton téléphone. Rien d'autre : ni objet, ni coup, ni bloc posé ou cassé, ni coffre. Un écran ouvert se ferme à la chute."
+            },
+            {
+              "type": "text",
+              "text": "Les monstres ne te prennent plus pour cible et oublient celle qu'ils avaient."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "À terre"
+        },
+        {
+          "type": "step",
+          "title": "En sortir",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un médecin te relève à mains nues (10 s) ou au défibrillateur (1 s, un cœur de plus).",
+              "link": "#medecin/relever"
+            },
+            {
+              "type": "text",
+              "text": "Sans médecin, tu te relèves seul au bout de 5 minutes de jeu connecté, au plancher des blessés. Dans tous les cas, la convalescence suit.",
+              "link": "#medecin/convalescence"
+            },
+            {
+              "type": "text",
+              "text": "Si tu te déconnectes, le compteur s'arrête et reprend à ton retour, même après le redémarrage du serveur."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "L'effet dans l'inventaire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/aterre-effets.webp",
+              "alt": "L'inventaire de Robin couché : l'effet « À terre » avec son temps restant, 04:52",
+              "note": "Même après une relance du serveur, l'effet revient avec le temps restant."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Achever un joueur à terre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Frapper un joueur à terre ne change rien pour lui : il ne meurt pas et son temps n'augmente pas. Le coup interrompt seulement un relevage en cours."
+            },
+            {
+              "type": "text",
+              "text": "Une trace discrète reste pour la police : qui a mis à terre, qui a frappé ensuite. Aucun joueur ne la voit ; l'équipe la lit."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "Un agresseur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Attente",
+              "v": "5 min de jeu connecté"
+            },
+            {
+              "k": "Marche",
+              "v": "−50 %"
+            },
+            {
+              "k": "Relevage seul",
+              "v": "au plancher des blessés (2 cœurs)"
+            },
+            {
+              "k": "Convalescence",
+              "v": "5 min après chaque relevage"
+            },
+            {
+              "k": "Mort",
+              "v": "le vide et /kill seulement"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Vous êtes à terre : vous ne pouvez que ramper, parler et téléphoner.",
+              "text": "Normal : un objet, un coup, un bloc ou un coffre est refusé. Parle au chat, appelle le 15 avec ton téléphone."
+            },
+            {
+              "msg": "Personne ne vient.",
+              "text": "Aucun médecin connecté ou personne ne t'a vu : attends, tu te relèves seul au bout des 5 minutes.",
+              "link": "#medecin/alerte-reperes"
+            },
+            {
+              "msg": "Vous vous relevez, affaibli.",
+              "text": "Tu es relevé (médecin, défibrillateur ou délai) : tu es convalescent, plus lent, sans sprint.",
+              "link": "#medecin/convalescence"
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Délai réglable : `downedSeconds` (300) ; vitesse `downedSpeed` (−0,50). Se déconnecter ne remet pas le compteur à zéro : le temps ne se décompte que connecté.",
+        "Vide et /kill (tag `oneforallsurvival:always_lethal`) tuent toujours, un coup de `Float.MAX_VALUE` d'un joueur aussi (limite de First Aid). Les mobs ignorent un joueur à terre.",
+        "Vérifié : le plancher se pose dans le dégât déjà réparti par First Aid, sans annuler son événement. L'état à terre est dans les données persistantes du joueur ; l'effet n'en est que la vue (le lait, `/effect clear` ne le retirent pas).",
+        "Traces : registre caché de 500 lignes (`assaultTraceMax`), une ligne par agresseur et par mise à terre. Lecture : `/medical traces [joueur]` (niveau 2). Relever par commande : `/medical revive <joueur>` (niveau 2).",
+        "Plus de protection contre les mobs après un relevage (retirée le 03/12). Un relevage manqué ou un achèvement ne rallonge pas le temps."
+      ]
+    },
+    {
+      "id": "alerte-reperes",
+      "title": "Les médecins sont prévenus : alerte et repère",
+      "group": "À terre",
+      "lead": "À chaque mise à terre, chaque médecin connecté reçoit une ligne rouge au chat et un repère : colonne, icône, nom, distance et temps restant.",
+      "cover": "shots/medecin/alerte-reperes-cover.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Voient le repère",
+          "v": "Médecins"
+        },
+        {
+          "k": "Mise à jour",
+          "v": "Chaque seconde"
+        },
+        {
+          "k": "Dimension",
+          "v": "La même"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/repere-champ.webp",
+          "alt": "Robin médecin voit Maelle à terre à 10 blocs : colonne rouge, icône avec nom, distance et temps, ligne d'alerte au chat",
+          "points": [
+            {
+              "x": 49.8,
+              "y": 12,
+              "title": "La colonne",
+              "text": "Rouge, visible de loin. Elle est cachée par les blocs : l'icône, elle, reste."
+            },
+            {
+              "x": 49.8,
+              "y": 47,
+              "title": "L'icône",
+              "text": "Sur le blessé : nom, distance et temps avant son relevage seul (« 10 m · 4:58 »)."
+            },
+            {
+              "x": 22,
+              "y": 87.5,
+              "title": "L'alerte",
+              "text": "Une ligne rouge au chat : nom, distance et direction (« à 9 blocs (sud-est) »)."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Quand le blessé est hors champ",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/repere-bord.webp",
+              "alt": "Robin tourne le dos à Maelle : l'icône reste en bas de l'écran, avec une flèche, le nom, la distance et le temps",
+              "note": "L'icône se colle au bord de l'écran, côté du blessé.",
+              "marks": [
+                {
+                  "x": 50.8,
+                  "y": 81,
+                  "text": "Flèche vers le blessé"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Le repère se met à jour chaque seconde. Il disparaît aussitôt quand le blessé est relevé, se déconnecte, meurt ou change de monde."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Qui le voit",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Seuls les médecins connectés, dans la même dimension, reçoivent l'alerte et le repère. Ni le blessé, ni un citoyen, ni un policier, ni l'équipe sans le rôle de médecin."
+            },
+            {
+              "type": "text",
+              "text": "Un médecin qui se connecte alors qu'un joueur est à terre reçoit la ligne d'alerte. Sous une cagoule, le nom devient « Inconnu masqué »."
+            },
+            {
+              "type": "text",
+              "text": "Aucun appel automatique par le téléphone : pour demander un médecin, on appelle le 15.",
+              "link": "#telephone"
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Je suis médecin et je ne vois rien.",
+              "text": "Tu n'es pas dans la même dimension, ou tu n'as pas le rôle : l'équipe doit te le donner. Si on te retire le rôle, le repère s'efface en 3 secondes."
+            },
+            {
+              "msg": "L'icône est au bord de l'écran.",
+              "text": "Le blessé est hors champ : tourne-toi dans le sens de la flèche."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Le repère est un paquet envoyé aux seuls médecins (rôle, hors faux joueurs), une fois par seconde s'il a changé, tout de suite sur relevage, déconnexion, mort ou changement de monde. Le client efface la liste après 3 s sans envoi.",
+        "Mesuré : 20 repères à l'écran coûtent environ 2 ms par image (client de développement, sans pack).",
+        "Le protocole réseau passe à 19 avec ce lot : un client à l'ancien protocole est refusé."
+      ]
+    },
+    {
+      "id": "relever",
+      "title": "Relever un joueur à terre",
+      "group": "À terre",
+      "lead": "Le médecin accroupi, les mains vides, relève un joueur à terre en dix secondes. Le défibrillateur le fait en une seconde. Sinon : 5 minutes.",
+      "cover": "shots/medecin/relever-cover.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Relève",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "À mains nues",
+          "v": "10 s"
+        },
+        {
+          "k": "Portée",
+          "v": "3 blocs, en vue"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/releve-geste.webp",
+          "alt": "Robin médecin, accroupi, les mains vides, vise Maelle couchée à ses pieds ; la colonne rouge du repère la surmonte",
+          "points": [
+            {
+              "x": 50,
+              "y": 50,
+              "title": "La visée",
+              "text": "Le joueur à terre, à 3 blocs au plus et bien en vue : clic droit."
+            },
+            {
+              "x": 78,
+              "y": 88,
+              "title": "Mains vides",
+              "text": "Rien dans la main principale ni dans l'autre. Accroupi, sinon c'est un autre geste."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "À mains nues",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Accroupi, les deux mains vides, clic droit sur le joueur à terre. Le relevage dure 10 secondes et s'affiche dans la barre d'action."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/releve-en-cours.webp",
+              "alt": "La barre d'action de Robin : « Relevage en cours (55 %) » pendant que Maelle est encore à terre",
+              "marks": [
+                {
+                  "x": 50,
+                  "y": 90,
+                  "text": "Barre d'action"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Tout ce qui t'éloigne l'interrompt : bouger de plus d'un demi-bloc, un coup, trop de distance, perdre la vue ou le rôle. Rien n'est perdu, tu recommences."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Après le relevage",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/releve-fait.webp",
+              "alt": "Maelle debout devant Robin ; la barre d'action dit « Maelle est relevé. »",
+              "note": "Au plancher des blessés, plus lente : la convalescence commence."
+            },
+            {
+              "type": "text",
+              "text": "Elle revient au plancher des blessés (2 cœurs) avec la convalescence de 5 minutes.",
+              "link": "#medecin/convalescence"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Les autres façons",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le défibrillateur : un choc d'une seconde, un cœur de plus.",
+              "link": "#medecin/defibrillateur"
+            },
+            {
+              "type": "text",
+              "text": "Un soin médical ou un premier secours sur un joueur à terre soigne la partie visée, sans le relever."
+            },
+            {
+              "type": "text",
+              "text": "Seul : après 5 minutes de jeu connecté. L'équipe peut aussi le relever par commande."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Geste",
+              "v": "accroupi, mains vides, clic droit"
+            },
+            {
+              "k": "Durée",
+              "v": "10 s"
+            },
+            {
+              "k": "Vie au relevage",
+              "v": "plancher des blessés"
+            },
+            {
+              "k": "Après",
+              "v": "convalescence 5 min"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Seul un médecin sait faire ce soin.",
+              "text": "Tu n'as pas le rôle de médecin : un citoyen ne peut pas relever."
+            },
+            {
+              "msg": "Le patient est trop loin.",
+              "text": "Approche-toi à 3 blocs au plus."
+            },
+            {
+              "msg": "Vous ne voyez pas le patient.",
+              "text": "Un mur ou un obstacle est entre vous : place-toi en vue."
+            },
+            {
+              "msg": "Un soin est déjà en cours.",
+              "text": "Un seul soin à la fois : attends la fin ou recommence."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Durée réglable : `doctorReviveSeconds` (10). Mêmes interruptions qu'un soin. Le garde-fou de 5 minutes relève au plus tard `downedSeconds`.",
+        "La vie au relevage : plancher des blessés (somme des huit parties à 6,8), jamais de baisse ; tête et torse à 1 point au moins.",
+        "`/medical revive <joueur>` (niveau 2) relève comme le garde-fou et donne la convalescence."
+      ]
+    },
+    {
+      "id": "defibrillateur",
+      "title": "Le défibrillateur",
+      "group": "À terre",
+      "lead": "Une batterie, deux palettes : un choc d'une seconde relève un joueur à terre avec un cœur de plus. Fabriqué par l'ingénieur, utilisé par le médecin.",
+      "cover": "shots/medecin/defibrillateur-cover.webp",
+      "covers": [
+        "defibrillateur"
+      ],
+      "chips": [
+        {
+          "k": "Fabrique",
+          "v": "Ingénieur"
+        },
+        {
+          "k": "Utilise",
+          "v": "Médecin"
+        },
+        {
+          "k": "Batterie",
+          "v": "3 000 FE"
+        },
+        {
+          "k": "Choc",
+          "v": "1 000 FE"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/defibrillateur-geste.webp",
+          "alt": "Robin médecin tient le défibrillateur et vise Maelle à terre ; la barre d'objets montre l'objet en première case",
+          "points": [
+            {
+              "x": 88,
+              "y": 76,
+              "title": "Le défibrillateur",
+              "text": "Chargé, en main. Pas besoin d'être accroupi."
+            },
+            {
+              "x": 50,
+              "y": 50,
+              "title": "La visée",
+              "text": "Le joueur à terre, à 3 blocs au plus, en vue : clic droit."
+            }
+          ]
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:defibrillator",
+          "title": "À l'établi d'ingénieur"
+        },
+        {
+          "type": "step",
+          "title": "Le recharger",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "En main, accroupi, clic droit sur une source : une machine du mod, ou un bloc d'un autre mod qui rend du courant. Message : « Défibrillateur rechargé : +n FE »."
+            },
+            {
+              "type": "text",
+              "text": "Il tient 3 000 FE, soit trois chocs. L'infobulle donne la charge : « Batterie : 2000 / 3000 FE »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le choc",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit sur un joueur à terre : le geste dure une seconde, comme un soin (ne bouge pas). À la fin, le choc coûte 1 000 FE et le relève."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/defibrillateur-choc.webp",
+              "alt": "Maelle debout devant Robin ; la barre d'action dit « Choc délivré : Maelle est relevé. »",
+              "note": "Elle revient avec un cœur de plus que le plancher des blessés, et la convalescence.",
+              "marks": [
+                {
+                  "x": 50,
+                  "y": 90,
+                  "text": "Barre d'action"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Entre deux chocs, dix secondes de délai pour ce défibrillateur."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Batterie",
+              "v": "3 000 FE",
+              "item": "oneforallsurvival:defibrillator"
+            },
+            {
+              "k": "Un choc",
+              "v": "1 000 FE"
+            },
+            {
+              "k": "Geste",
+              "v": "1 s"
+            },
+            {
+              "k": "Délai",
+              "v": "10 s entre deux chocs"
+            },
+            {
+              "k": "Vie",
+              "v": "plancher + 1 cœur"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Le défibrillateur n'a plus assez de charge.",
+              "text": "Moins de 1 000 FE : recharge-le, accroupi, sur une source."
+            },
+            {
+              "msg": "Le défibrillateur se recharge entre deux chocs.",
+              "text": "Attends dix secondes depuis le dernier choc."
+            },
+            {
+              "msg": "Ce joueur n'est pas à terre.",
+              "text": "Il est debout : rien n'est dépensé."
+            },
+            {
+              "msg": "Seul un médecin sait faire ce soin.",
+              "text": "Il faut le rôle de médecin : un citoyen ne s'en sert pas."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Réglages : `defibCapacity` (3 000), `defibCost` (1 000), `defibUseTicks` (20), `defibCooldownSeconds` (10), `defibBonusHearts` (1).",
+        "Recette de l'établi d'ingénieur sans forme, à condition que Create soit chargé : cellule de batterie, deux plaques de cuivre, un fil, de la redstone, de la laine. Absente de la table de craft.",
+        "Un refus (batterie vide, délai, joueur debout) ne dépense rien. Un joueur debout n'est jamais choqué.",
+        "Le cahier du médecin le classe chez l'ingénieur pour la fabrication (choix de l'auteur du cahier, §9)."
+      ]
+    },
+    {
+      "id": "convalescence",
+      "title": "La convalescence après un relevage",
+      "group": "À terre",
+      "lead": "Après tout relevage : cinq minutes un peu plus lent, un peu moins efficace au minage, sans sprint. Elle ne s'additionne jamais.",
+      "cover": "shots/medecin/convalescence-cover.webp",
+      "covers": [
+        "convalescence"
+      ],
+      "chips": [
+        {
+          "k": "Durée",
+          "v": "5 min"
+        },
+        {
+          "k": "Marche",
+          "v": "−10 %"
+        },
+        {
+          "k": "Minage",
+          "v": "−15 %"
+        },
+        {
+          "k": "Sprint",
+          "v": "Impossible"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "shot",
+          "img": "shots/medecin/convalescence-effets.webp",
+          "alt": "L'inventaire de Robin : l'effet « Convalescence » avec son temps restant, 04:57",
+          "title": "L'effet",
+          "note": "Il se décompte connecté et se lit dans l'inventaire."
+        },
+        {
+          "type": "step",
+          "title": "Quand elle arrive",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Après tout relevage : par un médecin à mains nues, par le défibrillateur, seul au bout de 5 minutes, ou par la commande de l'équipe."
+            },
+            {
+              "type": "text",
+              "text": "Elle ne se cumule pas : le plus grand du reste et d'une durée pleine, jamais la somme. Le lait ne l'enlève pas."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ce qu'elle change",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Marche 10 % plus lente, minage 15 % plus lent, sprint impossible. Elle se cumule avec « Blessé » : 0,8 × 0,9, soit 28 % de marche en moins.",
+              "link": "#medecin/blesse"
+            },
+            {
+              "type": "text",
+              "text": "Le lit d'hôpital qui la raccourcit n'existe pas encore.",
+              "link": "#medecin/repos-hopital"
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Durée",
+              "v": "5 min"
+            },
+            {
+              "k": "Marche",
+              "v": "−10 %"
+            },
+            {
+              "k": "Minage",
+              "v": "−15 %"
+            },
+            {
+              "k": "Avec « Blessé »",
+              "v": "marche × 0,72"
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Réglages : `convalescenceSeconds` (300), `convalescentSpeed` (−0,10), `convalescentMining` (−0,15). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`."
       ]
     }
   ],
@@ -558,37 +1395,6 @@
       ]
     },
     {
-      "id": "a-terre",
-      "num": 38,
-      "name": "À terre au lieu de mort",
-      "lot": "Lot M2",
-      "what": "Tête ou torse à zéro, mais seulement par un autre joueur : on tombe à terre, les médecins sont prévenus. Le monde, lui, ne met pas à terre : il laisse blessé (voir « Blessé au lieu de mort »). À terre : on rampe, on parle, ni objet ni attaque. Les médecins reçoivent le nom et la distance du blessé. Sans médecin : relevé seul après 5 min, très faible. Achevé par un joueur : trace pour la police, mais pas de mort. Parcours : Blessé → À terre → Médecin prévenu → Relevé. Délai : 5 min. Vie au relevé seul : très peu. Plus de protection contre les mobs après le relevage (retirée le 03/12).",
-      "staff": [
-        "Délai réglable ; se déconnecter ne remet pas le compteur à zéro.",
-        "Vide, /kill (tag `always_lethal`) et un autre joueur tuent encore jusqu'à ce lot.",
-        "Vérifié au lot M1 : le plancher se pose dans le dégât déjà réparti par First Aid, sans annuler son événement.",
-        "Les mobs ignorent un joueur à terre."
-      ]
-    },
-    {
-      "id": "defibrillateur",
-      "num": 39,
-      "name": "Défibrillateur",
-      "lot": "Lot M2",
-      "what": "Objet à batterie qui relève presque instantanément un joueur à terre. Recharger, comme le poste à souder. Utiliser sur un joueur à terre sans saignement grave. Il se relève avec un peu plus de vie. Parcours : À terre → Défibrillateur → Relevé. Énergie : batterie FE. Par usage : une charge + délai.",
-      "staff": [
-        "Valeurs de charge et de délai non précisées."
-      ]
-    },
-    {
-      "id": "stethoscope",
-      "num": 40,
-      "name": "Stéthoscope qui sert",
-      "lot": "Lot M2",
-      "what": "Le stéthoscope d'Hospitals affiche un diagnostic ; complet pour le médecin seul. Utiliser le stéthoscope sur un joueur. Médecin : parties, saignements, fractures cachées, infection, effets. Autres : respire ou non, et saigne ou non.",
-      "staff": []
-    },
-    {
       "id": "operations",
       "num": 41,
       "name": "Opérations",
@@ -633,17 +1439,8 @@
       "staff": [
         "Coupure de courant : bonus perdus, repos de base gardé.",
         "Côté pack : baisser la guérison par le sommeil de First Aid.",
-        "Le lit raccourcit aussi la convalescence."
-      ]
-    },
-    {
-      "id": "convalescence",
-      "num": 45,
-      "name": "Convalescence",
-      "lot": "Lot M2",
-      "what": "Après un relevage ou une opération : un peu lent, fatigué, sans sprint. Donnée après relevage, opération ou relevage automatique. L'effet ne se cumule pas. Passe deux fois plus vite au lit d'hôpital. Durée : quelques minutes.",
-      "staff": [
-        "Durée réglable, pas encore chiffrée."
+        "Le lit raccourcit aussi la convalescence.",
+        "Report décidé le 09/12 (lot M2, question Q5) : la convalescence deux fois plus courte au lit d'hôpital se fait avec « s'allonger au lit », au lot M6."
       ]
     },
     {

@@ -426,7 +426,7 @@ chaque lot : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md` et `tasks/todo
 | Lot | Contenu | Ce qu'il prouve | État |
 |---|---|---|---|
 | M1 | First Aid obligatoire, rôles généralisés (`RoleGate`), deux niveaux de soin ; 33 (soin ciblé), 38 bis (bandage de fortune), 38 A (blessé au lieu de mort), 35 (clôture répartie) | Le monde ne tue plus ; tout le monde a un premier geste ; seul le médecin soigne vraiment | livré, en attente de la revue finale et des essais de Killian (`docs/verifications/lot-m1.md`) |
-| M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | à faire |
+| M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | livré le 09/12/2026 ([vérification](../../verifications/lot-m2.md)) ; « deux fois plus vite au lit d'hôpital » reporté au lot M6 (réponse Q5) |
 | M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | à faire |
 | M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | à faire |
 | M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | à faire |
@@ -528,3 +528,8 @@ Aucune. Les cinq questions du 2026-12-03 ont reçu la réponse recommandée (voi
 **À vérifier au lot M2** : que First Aid laisse annuler un dégât mortel et fixer le plancher par partie
 (`FirstAidLivingDamageEvent`, déjà à vérifier en section 3) ; la distinction mob/joueur sur les dégâts
 indirects (projectile, explosion, feu posé par un joueur) ; que `ItemHealing` accepte un objet du mod.
+
+**Vérifié au lot M2 (09/12/2026)** : First Aid laisse relever la partie critique dans l'événement pour un dégât
+d'un joueur comme pour le monde (sauf un coup de `Float.MAX_VALUE`, qui tue : limite de First Aid) ; coup direct,
+projectile (son tireur) et TNT allumée par un joueur mettent à terre, le feu, la lave, la clôture, le loup et le
+déployeur restent le monde ; le stéthoscope d'Hospitals n'a aucun geste à lui. Preuves : [la vérification](../../verifications/lot-m2.md).

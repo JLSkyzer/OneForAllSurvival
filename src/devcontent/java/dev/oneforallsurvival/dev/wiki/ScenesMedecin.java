@@ -4,23 +4,37 @@ import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.constat;
 import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.ile;
 
 import dev.oneforallsurvival.dev.JoueurDeTest;
+import dev.oneforallsurvival.machine.ItemBattery;
+import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.medical.FirstAidBody;
+import dev.oneforallsurvival.medical.MedicalConfig;
+import dev.oneforallsurvival.medical.MedicalEffects;
 import dev.oneforallsurvival.medical.MedicalRegistry;
 import dev.oneforallsurvival.medical.PartState;
 import dev.oneforallsurvival.medical.WoundEvents;
 import dev.oneforallsurvival.medical.client.CareScreen;
+import dev.oneforallsurvival.medical.client.DiagnosisScreen;
+import dev.oneforallsurvival.medical.client.DownedMarkersClient;
+import dev.oneforallsurvival.role.RoleBook;
+import dev.oneforallsurvival.role.RoleSavedData;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.lang.reflect.Method;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Le chapitre « Médecin » du wiki (lot M1) : le bandage de fortune posé par l'écran de soin, sur soi puis sur autrui
@@ -44,6 +58,11 @@ public final class ScenesMedecin implements Chapitre {
         soigner(atelier);
         autrui(atelier);
         blesse(atelier);
+        aterre(atelier);
+        repere(atelier);
+        releve(atelier);
+        defibrillateur(atelier);
+        stethoscope(atelier);
     }
 
     // --- outils ----------------------------------------------------------------------------------------------------
@@ -257,6 +276,321 @@ public final class ScenesMedecin implements Chapitre {
                 .serveur("rangement : soigné", lieu -> {
                     lieu.joueur().removeAllEffects();
                     soigne(lieu.joueur());
+                });
+    }
+
+    // --- à terre (lot M2) --------------------------------------------------------------------------------------------
+
+    /** Rend à Robin un état neuf : relevé, sans effet, vie pleine, rôle d'origine, vue à la première personne. */
+    private static void remettre(ServerPlayer j) {
+        if (DownedService.isDowned(j)) {
+            DownedService.revive(j, DownedService.Revival.STAFF);
+        }
+        MedicalEffects.remove(j, MedicalRegistry.CONVALESCENT.get());
+        MedicalEffects.remove(j, MedicalRegistry.WOUNDED.get());
+        j.removeAllEffects();
+        soigne(j);
+        RoleSavedData.get(j.server).book().assign(j.getUUID(), RoleBook.DEFAULT_ROLE_ID);
+    }
+
+    private static void medecin(ServerPlayer j) {
+        RoleSavedData.get(j.server).book().assign(j.getUUID(), RoleBook.DOCTOR_ROLE_ID);
+    }
+
+    /** Fait tiquer la joueuse simulée : sans cela, sa pose (couchée ou debout) n'est jamais recalculée. */
+    private static void tiquer(Lieu lieu, JoueurDeTest j) {
+        lieu.tenir(monde -> {
+            if (j.connecte()) {
+                j.joueur().doTick();
+            }
+        });
+    }
+
+    private static boolean maellePose(Minecraft mc, boolean couchee) {
+        return mc.level != null && mc.level.players().stream()
+                .anyMatch(p -> MAELLE.equals(p.getGameProfile().getName()) && (p.getPose() == Pose.SWIMMING) == couchee);
+    }
+
+    /**
+     * Robin est mis à terre : ce que voit le joueur (bandeau et temps), vu de derrière (il rampe), la liste des effets,
+     * puis le relevage et la convalescence.
+     */
+    private void aterre(Atelier atelier) {
+        atelier.scene("aterre")
+                .serveur("Robin au sol, vie pleine, mis à terre", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 14F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    // Ce que laisse un coup mortel : tête et torse au plancher, quelques parties touchées.
+                    FirstAidBody.set(j, EnumPlayerPart.HEAD, 1f);
+                    FirstAidBody.set(j, EnumPlayerPart.BODY, 1f);
+                    FirstAidBody.set(j, EnumPlayerPart.LEFT_ARM, 0.5f);
+                    FirstAidBody.set(j, EnumPlayerPart.RIGHT_LEG, 1f);
+                    DownedService.knockDown(j, null, j.damageSources().generic());
+                    constat("Robin à terre : " + DownedService.isDowned(j));
+                    if (!DownedService.isDowned(j)) {
+                        throw new IllegalStateException("Robin n'est pas à terre");
+                    }
+                })
+                .attendre("effet À terre vu du client", () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    return mc.player != null && mc.player.hasEffect(MedicalRegistry.DOWNED.get());
+                })
+                .serveur("la cécité de First Aid retirée pour la prise (à chaque tic)", lieu -> lieu.tenir(monde -> {
+                    lieu.joueur().removeEffect(MobEffects.BLINDNESS);
+                    lieu.joueur().removeEffect(MobEffects.DARKNESS);
+                }))
+                .pause(1500)
+                .client("interface complète, sans la main", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.reticule(false);
+                    mc.gameRenderer.setRenderHand(false);
+                })
+                .echelle(2)
+                .pause(1000)
+                .prise("aterre-hud")
+                .client("vue de derrière", mc -> {
+                    WikiStudio.ath(mc, false);
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                })
+                .pause(1000)
+                .prise("aterre-ramper")
+                .client("vue normale, inventaire : les effets", mc -> {
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    mc.setScreen(new InventoryScreen(mc.player));
+                })
+                .attendre("inventaire", () -> Minecraft.getInstance().screen instanceof InventoryScreen)
+                .pause(800)
+                .prise("aterre-effets")
+                .client("fermer", WikiStudio::fermerEcran)
+                .client("interface : la barre d'action seule", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.elements(VanillaGuiOverlay.RECORD_OVERLAY, VanillaGuiOverlay.HOTBAR);
+                })
+                .serveur("Robin est relevé (équipe)", lieu -> DownedService.revive(lieu.joueur(),
+                        DownedService.Revival.STAFF))
+                .attendre("effet Convalescence vu du client", () -> Minecraft.getInstance().player != null
+                        && Minecraft.getInstance().player.hasEffect(MedicalRegistry.CONVALESCENT.get()))
+                .pause(600)
+                .prise("aterre-releve")
+                .client("interface masquée, inventaire : la convalescence", mc -> {
+                    WikiStudio.ath(mc, false);
+                    mc.setScreen(new InventoryScreen(mc.player));
+                })
+                .attendre("inventaire", () -> Minecraft.getInstance().screen instanceof InventoryScreen)
+                .pause(800)
+                .prise("convalescence-effets")
+                .client("fermer", WikiStudio::fermerEcran)
+                .serveur("rangement", lieu -> remettre(lieu.joueur()));
+    }
+
+    /** Le repère des médecins : colonne et icône dans le champ, icône au bord quand le blessé est hors champ, alerte au chat. */
+    private void repere(Atelier atelier) {
+        atelier.scene("repere")
+                .serveur("Robin médecin, Maelle debout à 10 blocs", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(4.5, 0, 9.0), 180F, true);
+                    remettre(maelle.joueur());
+                    tiquer(lieu, maelle);
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), -25F, 6F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                })
+                .attendre("Robin face à Maelle", () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    return mc.player != null && mc.player.onGround() && Math.abs(mc.player.getYRot() + 25F) < 1F;
+                })
+                .client("chat visible, interface complète, sans la main", mc -> {
+                    mc.gui.getChat().clearMessages(false);
+                    mc.options.chatVisibility().set(ChatVisiblity.FULL);
+                    mc.options.broadcastOptions();
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.reticule(true);
+                    mc.gameRenderer.setRenderHand(false);
+                })
+                .echelle(2)
+                .pause(1500)
+                .serveur("Maelle est mise à terre par un joueur", lieu -> {
+                    ServerPlayer m = lieu.monde().getServer().getPlayerList().getPlayers().stream()
+                            .filter(p -> MAELLE.equals(p.getGameProfile().getName())).findFirst().orElseThrow();
+                    DownedService.knockDown(m, null, m.damageSources().generic());
+                })
+                .attendre("repère reçu", () -> !DownedMarkersClient.markers().isEmpty())
+                .pause(1800)
+                .prise("repere-champ")
+                .serveur("Robin se tourne : Maelle est derrière", lieu -> {
+                    ServerPlayer j = lieu.joueur();
+                    Vec3 ou = lieu.v(0.5, 0, 0.5);
+                    j.teleportTo(lieu.monde(), ou.x, ou.y, ou.z, 150F, 3F);
+                })
+                .attendre("Robin tourné", () -> Math.abs(Minecraft.getInstance().player.getYRot() - 150F) < 1F)
+                .pause(1500)
+                .prise("repere-bord")
+                .client("chat remis", mc -> {
+                    mc.options.chatVisibility().set(ChatVisiblity.HIDDEN);
+                    mc.options.broadcastOptions();
+                })
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** Le médecin relève Maelle à mains nues : accroupi, mains vides, clic droit, dix secondes. */
+    private void releve(Atelier atelier) {
+        atelier.scene("releve")
+                .serveur("Robin médecin et Maelle à terre à ses pieds", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.6), 180F, true);
+                    remettre(maelle.joueur());
+                    tiquer(lieu, maelle);
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 32F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                    DownedService.knockDown(maelle.joueur(), null, maelle.joueur().damageSources().generic());
+                })
+                .attendre("Maelle couchée", () -> maellePose(Minecraft.getInstance(), true))
+                .client("accroupi, mains vides, le réticule seul", mc -> {
+                    mc.options.keyShift.setDown(true);
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.elements(VanillaGuiOverlay.CROSSHAIR, VanillaGuiOverlay.RECORD_OVERLAY);
+                    WikiStudio.reticule(true);
+                })
+                .echelle(2)
+                .attendre("Robin accroupi", () -> Minecraft.getInstance().player.isShiftKeyDown())
+                .pause(1200)
+                .prise("releve-geste")
+                .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
+                .pause(5200)
+                .prise("releve-en-cours")
+                .attendre("Maelle debout", () -> maellePose(Minecraft.getInstance(), false), 20_000)
+                .serveur("Robin lève les yeux", lieu -> {
+                    Vec3 ou = lieu.v(0.5, 0, 0.5);
+                    lieu.joueur().teleportTo(lieu.monde(), ou.x, ou.y, ou.z, 0F, 8F);
+                })
+                .pause(600)
+                .prise("releve-fait")
+                .client("debout, interface masquée", mc -> {
+                    mc.options.keyShift.setDown(false);
+                    WikiStudio.ath(mc, false);
+                })
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** Le défibrillateur : en main, puis le choc sur Maelle (accroupi ou non). */
+    private void defibrillateur(Atelier atelier) {
+        atelier.scene("defibrillateur")
+                .serveur("Robin médecin, défibrillateur chargé en main, Maelle à terre à ses pieds", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.6), 180F, true);
+                    remettre(maelle.joueur());
+                    tiquer(lieu, maelle);
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 32F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                    ItemStack defib = new ItemStack(MedicalRegistry.DEFIBRILLATOR.get());
+                    ItemBattery.store(defib, MedicalConfig.defibCapacity(), MedicalConfig.defibCapacity());
+                    j.getInventory().setItem(0, defib);
+                    j.getInventory().selected = 0;
+                    DownedService.knockDown(maelle.joueur(), null, maelle.joueur().damageSources().generic());
+                })
+                .attendre("Maelle couchée, défibrillateur en main", () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    return maellePose(mc, true) && mc.player.getMainHandItem().is(MedicalRegistry.DEFIBRILLATOR.get());
+                })
+                .client("main et réticule, le reste caché", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.elements(VanillaGuiOverlay.CROSSHAIR, VanillaGuiOverlay.RECORD_OVERLAY,
+                            VanillaGuiOverlay.HOTBAR);
+                    WikiStudio.reticule(true);
+                })
+                .echelle(2)
+                .pause(1200)
+                .prise("defibrillateur-geste")
+                .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
+                .attendre("Maelle debout", () -> maellePose(Minecraft.getInstance(), false), 20_000)
+                .serveur("Robin lève les yeux", lieu -> {
+                    Vec3 ou = lieu.v(0.5, 0, 0.5);
+                    lieu.joueur().teleportTo(lieu.monde(), ou.x, ou.y, ou.z, 0F, 8F);
+                })
+                .pause(400)
+                .prise("defibrillateur-choc")
+                .serveur("charge restante", lieu -> {
+                    int reste = dev.oneforallsurvival.medical.DefibrillatorItem.stored(lieu.joueur().getMainHandItem());
+                    constat("charge après un choc : " + reste);
+                    if (reste != MedicalConfig.defibCapacity() - MedicalConfig.defibCost()) {
+                        throw new IllegalStateException("charge " + reste);
+                    }
+                })
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false))
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** Le stéthoscope : la fiche de diagnostic du médecin sur Maelle à terre, blessée et sous effets. */
+    private void stethoscope(Atelier atelier) {
+        atelier.scene("stethoscope")
+                .serveur("Robin médecin, stéthoscope en main, Maelle à terre à 2 blocs", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.5), 180F, true);
+                    remettre(maelle.joueur());
+                    tiquer(lieu, maelle);
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 30F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                    var item = ModList.get().isLoaded("hospitals")
+                            ? ForgeRegistries.ITEMS.getValue(new ResourceLocation("hospitals", "stethoscope"))
+                            : ForgeRegistries.ITEMS.getValue(new ResourceLocation("oneforallsurvival", "test_stethoscope"));
+                    j.getInventory().setItem(0, new ItemStack(item));
+                    j.getInventory().selected = 0;
+                    ServerPlayer m = maelle.joueur();
+                    blesser(m);
+                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1800, 1));
+                    DownedService.knockDown(m, null, m.damageSources().generic());
+                })
+                .attendre("Maelle couchée, stéthoscope en main", () -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    return maellePose(mc, true) && !mc.player.getMainHandItem().isEmpty();
+                })
+                .client("main et réticule, le reste caché", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.elements(VanillaGuiOverlay.CROSSHAIR, VanillaGuiOverlay.HOTBAR);
+                    WikiStudio.reticule(true);
+                })
+                .echelle(2)
+                .pause(1200)
+                .prise("stethoscope-geste")
+                .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
+                .attendre("fiche de diagnostic", () -> Minecraft.getInstance().screen instanceof DiagnosisScreen)
+                .pause(800)
+                .prise("stethoscope-fiche")
+                .client("fermer, interface masquée", mc -> {
+                    WikiStudio.fermerEcran(mc);
+                    WikiStudio.ath(mc, false);
+                })
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
                 });
     }
 }

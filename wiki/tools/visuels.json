@@ -379,6 +379,25 @@
     {"sortie": "shots/medecin/bandage-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/blesse-hud.png", "recadrage": [360, 600, 560, 120]},
     {"sortie": "shots/medecin/blesse-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/blesse-effets.png", "recadrage": [465, 195, 595, 330]},
     {"sortie": "shots/medecin/blesse-hud.webp", "source": "run-wiki/captures/medecin/blesse-hud.png", "largeur": 960},
-    {"sortie": "shots/medecin/blesse-effets.webp", "source": "run-wiki/captures/medecin/blesse-effets.png", "recadrage": [465, 195, 595, 330]}
+    {"sortie": "shots/medecin/blesse-effets.webp", "source": "run-wiki/captures/medecin/blesse-effets.png", "recadrage": [465, 195, 595, 330]},
+    {"sortie": "shots/medecin/a-terre-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/aterre-hud.png", "recadrage": [320, 300, 640, 200]},
+    {"sortie": "shots/medecin/aterre-hud.webp", "source": "run-wiki/captures/medecin/aterre-hud.png", "largeur": 960},
+    {"sortie": "shots/medecin/aterre-ramper.webp", "source": "run-wiki/captures/medecin/aterre-ramper.png", "largeur": 960},
+    {"sortie": "shots/medecin/aterre-effets.webp", "source": "run-wiki/captures/medecin/aterre-effets.png", "recadrage": [465, 195, 595, 330]},
+    {"sortie": "shots/medecin/alerte-reperes-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/repere-champ.png", "recadrage": [440, 240, 400, 200]},
+    {"sortie": "shots/medecin/repere-champ.webp", "source": "run-wiki/captures/medecin/repere-champ.png", "largeur": 960},
+    {"sortie": "shots/medecin/repere-bord.webp", "source": "run-wiki/captures/medecin/repere-bord.png", "largeur": 960},
+    {"sortie": "shots/medecin/relever-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/releve-en-cours.png", "recadrage": [260, 60, 760, 420]},
+    {"sortie": "shots/medecin/releve-geste.webp", "source": "run-wiki/captures/medecin/releve-geste.png", "largeur": 960},
+    {"sortie": "shots/medecin/releve-en-cours.webp", "source": "run-wiki/captures/medecin/releve-en-cours.png", "largeur": 960},
+    {"sortie": "shots/medecin/releve-fait.webp", "source": "run-wiki/captures/medecin/releve-fait.png", "largeur": 960},
+    {"sortie": "shots/medecin/defibrillateur-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/defibrillateur-geste.png", "recadrage": [740, 300, 540, 420]},
+    {"sortie": "shots/medecin/defibrillateur-geste.webp", "source": "run-wiki/captures/medecin/defibrillateur-geste.png", "largeur": 960},
+    {"sortie": "shots/medecin/defibrillateur-choc.webp", "source": "run-wiki/captures/medecin/defibrillateur-choc.png", "largeur": 960},
+    {"sortie": "shots/medecin/stethoscope-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/stethoscope-fiche.png", "recadrage": [320, 112, 640, 250]},
+    {"sortie": "shots/medecin/stethoscope-geste.webp", "source": "run-wiki/captures/medecin/stethoscope-geste.png", "largeur": 960},
+    {"sortie": "shots/medecin/stethoscope-fiche.webp", "source": "run-wiki/captures/medecin/stethoscope-fiche.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/convalescence-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/convalescence-effets.png", "recadrage": [465, 195, 595, 140]},
+    {"sortie": "shots/medecin/convalescence-effets.webp", "source": "run-wiki/captures/medecin/convalescence-effets.png", "recadrage": [465, 195, 595, 330]}
   ]
 }

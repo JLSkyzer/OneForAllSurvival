@@ -227,6 +227,10 @@
   "icone": "img/objets/oneforallsurvival__copper_coin.png",
   "nom": "Pièce de cuivre"
  },
+ "oneforallsurvival:defibrillator": {
+  "icone": "img/objets/oneforallsurvival__defibrillator.png",
+  "nom": "Défibrillateur"
+ },
  "oneforallsurvival:desalinator": {
   "icone": "img/objets/oneforallsurvival__desalinator.png",
   "nom": "Dessalinisateur"

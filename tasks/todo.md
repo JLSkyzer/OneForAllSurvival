@@ -82,7 +82,7 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 [agriculteur](../docs/superpowers/specs/2026-11-08-metier-agriculteur-design.md).
 
 - [x] **Médecin M1 : premiers gestes et blessé** (livré le 09/12, revue finale à faire). [Plan](../docs/superpowers/plans/2026-12-05-lot-medecin-1.md), [vérification](../docs/verifications/lot-m1.md). First Aid obligatoire, réserve de rôle (`RoleGate`), deux niveaux de soin en données, soin ciblé et écran de soin (sur soi et sur autrui), bandage de fortune, blessé au lieu de mort (plancher de 2 cœurs, effet « Blessé »), clôture répartie sur les bras. Prouvé : JUnit 2 220, GameTests 1 522 sans puis avec le pack, client réel (acceptation du blessé), banc à deux clients `duo-soins`, E2E sur serveur dédié avec le pack (580, relance 183) ; wiki du chapitre Médecin publié. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), pack complet jamais lancé sur le mini PC, PvP encore mortel jusqu'à M2, objets de soin fabricables par tous jusqu'à M3, aucun saignement jusqu'à M4, Mac, indice « tête et torse » absent de l'écran de soin.
-- [ ] **Médecin M2 : à terre par un joueur**, relevage seul en 5 min, achever ; 39, 40, 45. Plan en cours d'écriture.
+- [x] **Médecin M2 : à terre par un joueur** (livré le 09/12, revue finale faite à la tâche 10). [Plan](../docs/superpowers/plans/2026-12-09-lot-medecin-2.md), [vérification](../docs/verifications/lot-m2.md). À terre par un autre joueur (coup, flèche, TNT allumée) : ramper, parler, téléphoner ; achever sans effet mais avec trace (`/medical traces`) ; alerte et repère aux médecins ; relevage à mains nues (10 s), au défibrillateur (établi d'ingénieur, 3 000 FE) ou seul au bout de 5 min ; convalescence (5 min) ; stéthoscope qui ausculte ; `/medical revive`. Prouvé : JUnit 2 315, GameTests 1 599 sans puis avec le pack, clients réels (modes `soinShots`), banc `duo-aterre`, E2E sur serveur dédié avec le pack (618, relance 183) ; wiki du chapitre Médecin mis à jour. Restes : aucun jar (accord de Killian), garde-fou au délai réel de 5 min jamais joué en client réel, alerte perdue au retrait du rôle non rejouée en client, élytres et dormeur non essayés, `Float.MAX_VALUE` d'un joueur tue, pack complet sur le mini PC, Mac, lit d'hôpital (M6), constat de police (P5). Essais de Killian dans [la liste](../docs/a-tester-par-killian.md). **Prochain : Policier P1.**
 - [ ] **Policier P1** : réserve par rôle, journal, casier, état étourdi, matraque, fouille, menottes. [Plan](../docs/superpowers/plans/2026-12-05-lot-policier-1.md) prêt, questions répondues.
 - [ ] **Maire M1** : décisions publiques, annonces, taxe des ventes, alerte de dépense. [Plan](../docs/superpowers/plans/2026-12-05-lot-maire-1.md) prêt, questions répondues.
 - [ ] **Médecin M3** : établi par métier et paillasse, groupe sanguin, nettoyage du pack, dossier médical (49).
@@ -97,7 +97,7 @@ plus de nouveau lot, correctifs, vérifications, wiki, liste d'essais. M3 à M6 
 
 | Jour | Cible |
 |---|---|
-| 09/12 | M1 tâches 8 et 9 |
+| 09/12 | M1 tâches 8 et 9 ; M2 livré (avance d’un jour) |
 | 10/12 | M2 |
 | 11/12 | Policier P1 |
 | 12/12 | Maire M1 |
