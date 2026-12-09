@@ -16,6 +16,7 @@ public final class MedicalConfig {
     static final int DEFAULT_DOWNED_SECONDS = 300;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
+    static final int DEFAULT_ASSAULT_TRACE_MAX = 500;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -27,6 +28,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
+    private static final ForgeConfigSpec.IntValue ASSAULT_TRACE_MAX;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -62,6 +64,10 @@ public final class MedicalConfig {
         DEFIB_BONUS_HEARTS = builder
                 .comment("Cœurs de la barre de vie rendus en plus du plancher par un relevage au défibrillateur.")
                 .defineInRange("defibBonusHearts", DEFAULT_DEFIB_BONUS_HEARTS, 0.0, 10.0);
+        ASSAULT_TRACE_MAX = builder
+                .comment("Lignes que garde le registre caché des mises à terre et des achèvements (lu par /medical",
+                        "traces, niveau 2) ; les plus anciennes partent au-delà.")
+                .defineInRange("assaultTraceMax", DEFAULT_ASSAULT_TRACE_MAX, 10, 10000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -114,6 +120,15 @@ public final class MedicalConfig {
     /** Cœurs rendus en plus du plancher par le défibrillateur. */
     public static float defibBonusHearts() {
         return read(DEFIB_BONUS_HEARTS, DEFAULT_DEFIB_BONUS_HEARTS);
+    }
+
+    /** Lignes gardées par le registre des mises à terre et achèvements. */
+    public static int assaultTraceMax() {
+        try {
+            return ASSAULT_TRACE_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ASSAULT_TRACE_MAX;
+        }
     }
 
     private static float read(ForgeConfigSpec.DoubleValue value, double fallback) {

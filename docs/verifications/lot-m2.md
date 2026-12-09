@@ -102,3 +102,31 @@ serveur (mouvement piloté par le client : tâche 3) ; l'icône `downed.png` est
 encore vue dans l'inventaire (premier client, tâche 3) ; `DamageOriginTest` teste une table de décision sur des faits
 déjà lus (auteur, mode de livraison), la lecture des vraies entités étant dans les GameTests ; pas de commande
 `/medical revive` (tâche 5).
+
+## Tâche 2 : achever, et la trace (09/12/2026)
+
+Code : `medical/AssaultTraces` (`SavedData` plafonné, `assaultTraceMax` 500), `medical/MedicalCommands` (`/medical traces
+[joueur]` et `/medical revive <joueur>`, niveau 2), `DownedService` (mise à terre : ligne `DOWNED` ; coup d'un vrai joueur
+sur un joueur à terre : dégât annulé dans `FirstAidLivingDamageEvent`, ligne `FINISHED` ou compte incrémenté), clés de langue
+fr et en. `LivingAttackEvent` n'est pas annulé : le soin en cours s'interrompt (E8).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `AssaultTracesTest` (8 : plafond, ordre, une ligne par agresseur et par mise à terre, relecture NBT, ligne illisible, `toString` masqué) | verts |
+| GameTests sans pack (`09-104119`) | « All 1550 required tests passed » |
+| GameTests avec pack (`09-104616`) | « All 1550 required tests passed » |
+| Mutation JUnit : `finish` n'agrège plus | 3 rouges sur 8 |
+| Mutation A : trace à chaque coup + temps remis à neuf (`09-110256`) | 2 rouges : `frapperEnBoucleNeFaitQuUneLigne` (11 lignes), `acheverNeRallongePas` (5990 → 6000) |
+| Mutation B : coup d'un joueur annulé dans `LivingAttackEvent` (`09-111853`) | 6 rouges, tous sur « le coup doit porter » (le coup n'arrive plus au dégât) ; `acheverInterromptLeSoinEnCours` rouge aussi, mais pour cette raison et non pour le soin non interrompu |
+
+Essais : `AcheverGameTests` (lot `medecin_achever`, 8) : `acheverNeTuePas`, `acheverNeRallongePas`, `uneMiseATerreLaisseUneTrace`,
+`acheverLaisseUneTrace`, `frapperEnBoucleNeFaitQuUneLigne`, `acheverInterromptLeSoinEnCours`, `seulLEquipeLitLesTraces`,
+`lEquipeReleveParCommande`. Premier passage : un échec de l'essai (`medical traces <nom>` : un nom de joueur d'essai n'est pas
+dans le cache de profils) ; corrigé en passant par le sélecteur `@a[name=…]`.
+
+Écarts avec le plan : `Trace` porte `ResourceLocation dimension` + `BlockPos pos` au lieu de `GlobalPos` (`ResourceKey` exige
+l'amorçage du jeu, impossible en JUnit) et un champ `episode` (instant de la mise à terre, clé de l'unicité par agresseur et
+par mise à terre) ; `record`/`finish` ont une variante à plafond explicite pour le JUnit ; les essais ont été écrits après le
+code (pas de rouge sur le code absent), la preuve de pertinence passe par les mutations ci-dessus.
+Limite : la mutation B ne prouve pas seule que le soin est interrompu par un coup ; l'interruption elle-même est vérifiée
+par `acheverInterromptLeSoinEnCours` au vert (soin en cours avant le coup, arrêté après, rien consommé ni soigné).

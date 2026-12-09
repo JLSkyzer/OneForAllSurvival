@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -88,7 +90,14 @@ public final class DownedService {
             return;
         }
         if (isDowned(player)) {
+            // Achever : rien ne change pour lui, mais le coup d'un vrai joueur laisse une trace (une ligne par agresseur
+            // et par mise à terre). Le soin en cours s'interrompt déjà : LivingAttackEvent n'est pas annulé (fait E8).
             event.setCanceled(true);
+            if (origin == DamageOrigin.PLAYER && source.getEntity() instanceof ServerPlayer by) {
+                long episode = DownedState.get(player).map(DownedState::sinceGameTime).orElse(0L);
+                AssaultTraces.get(player.server).finish(
+                        trace(AssaultTraces.Kind.FINISHED, player, by, source, episode));
+            }
             return;
         }
         if (origin != DamageOrigin.PLAYER) {
@@ -110,7 +119,11 @@ public final class DownedService {
         if (isDowned(victim)) {
             return;
         }
-        DownedState.put(victim, new DownedState(MedicalConfig.downedSeconds() * 20, victim.level().getGameTime()));
+        long since = victim.level().getGameTime();
+        DownedState.put(victim, new DownedState(MedicalConfig.downedSeconds() * 20, since));
+        if (by != null) {
+            AssaultTraces.get(victim.server).record(trace(AssaultTraces.Kind.DOWNED, victim, by, source, since));
+        }
         victim.stopUsingItem();
         victim.stopRiding();
         victim.setSprinting(false);
@@ -122,6 +135,16 @@ public final class DownedService {
         MedicalEffects.remove(victim, MedicalRegistry.WOUNDED.get());
         refreshView(victim, true);
         victim.sendSystemMessage(Component.translatable(KEY + "down"));
+    }
+
+    private static AssaultTraces.Trace trace(AssaultTraces.Kind kind, ServerPlayer victim, ServerPlayer by,
+            DamageSource source, long episode) {
+        ResourceLocation item = BuiltInRegistries.ITEM.getKey(by.getMainHandItem().getItem());
+        ResourceLocation type = source.typeHolder().unwrapKey().map(k -> k.location())
+                .orElse(new ResourceLocation("minecraft", "generic"));
+        return new AssaultTraces.Trace(victim.level().getGameTime(), System.currentTimeMillis(), victim.getUUID(),
+                by.getUUID(), kind, 1, item, type, victim.level().dimension().location(), victim.blockPosition(),
+                episode);
     }
 
     private static void forgetTargets(ServerPlayer victim) {
