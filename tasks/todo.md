@@ -91,8 +91,8 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 ### Calendrier jusqu'au 19/12 (objectif de Killian : tout le médecin M1 à M6, Policier P1, Maire M1)
 
 Rythme mesuré le 09/12 : environ une tâche de code toutes les 50 min, attentes du verrou comprises (les estimations en
-heures des plans sont pessimistes). Point chaque soir : écart au rythme, glissement annoncé à Killian. **Gel le 16/12** :
-plus de nouveau lot, correctifs, vérifications, wiki, liste d'essais. M3 à M6 : tout ce qui est demandé, pas de version
+heures des plans sont pessimistes). Point chaque soir : écart au rythme, glissement annoncé à Killian. **Pas de gel** (consigne de Killian du 09/12) :
+on continue à livrer des lots jusqu'au bout, chaque lot restant vérifié, avec wiki et liste d'essais. M3 à M6 : tout ce qui est demandé, pas de version
 réduite (consigne de Killian du 09/12) : si le temps manque, on glisse et on le dit, on ne retire rien. Le coffret électrique et
 les blocs d'Hospitals qui doivent servir sont dans le périmètre.
 
@@ -103,7 +103,7 @@ les blocs d'Hospitals qui doivent servir sont dans le périmètre.
 | 11/12 | Policier P1 |
 | 12/12 | Maire M1 |
 | 13/12 à 15/12 | M3, M4, M5 (complets) |
-| 16/12 | M6 (complet), puis gel ; glissement annoncé si besoin |
+| 16/12 | M6 (complet) ; glissement annoncé si besoin |
 | 17/12 à 18/12 | Vérifications, wiki, liste d'essais ; films des métiers |
 
 - [ ] Plus tard : Médecin M5 et M6 (dans le calendrier ci-dessus) (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
