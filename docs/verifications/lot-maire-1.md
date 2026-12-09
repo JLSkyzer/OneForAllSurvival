@@ -1,0 +1,157 @@
+# Lot maire M1 : registre public et annonces, vérifications
+
+Plan : [2026-12-05-lot-maire-1](../superpowers/plans/2026-12-05-lot-maire-1.md). Ce fichier est celui du lot maire ;
+`lot-m1.md` est celui du médecin.
+
+## Tâche 0 : preuves préalables
+
+Faites le 09/12/2026 sur `974d3f6` (copie de travail détachée de `main`), aucun code de production. Chaque fait du plan
+est « établi » ou « faux, voici la conséquence » ; les chemins sont sous `src/main/java/dev/oneforallsurvival/` sauf mention.
+
+### F1 : liste des gestes du maire qui changent un état — faux en partie (deux chemins de plus)
+
+Commande : `grep -rn "mayGovern|canDoMayorWork|isMayor|appointMayor|removeMayor" src/main`.
+
+| Geste | Fichier, ligne de l'effet | Où lire la valeur « avant » |
+|---|---|---|
+| `/power cap` | `grid/supplier/PowerCommands` 301, effet 310 (`setNextPriceCap`) | `registry.priceCap()` et `nextPriceCap()` |
+| `/power tax` | idem 326, effet 334 (`setNextTaxPercent`) | `registry.taxPercent()` et `nextTaxPercent()` |
+| `/power set … price|subscription` | idem 386, effets 405 et 417 | `supplier.nextPrice()` ou `price()` (les lignes 404 et 416 le calculent déjà dans `before`) |
+| `/power owner` | idem 438, effet 458 (`setFounder`) | `supplier.founderName()` |
+| `/power remove` puis `confirm` | idem 492 (demande), 520 (confirmation), effet 535 (`remove(...)`) | nom du fournisseur, caisse, clients (`Removal`) |
+| `/operator cap`, `tax`, `set … tariff`, `owner` | `phone/net/OperatorCommands` 350/359, 378/386, 396/406, 427/446 | `tariffCap()` et `nextTariffCap()`, `taxPercent()` et `nextTaxPercent()`, `op.tariff()`, `op.founderName()` |
+| `/operator remove` puis `confirm` | idem 481 (demande), 514 et 519 (confirmation), effet 534 | idem |
+| `/role mayor set` | `role/RoleCommands` 239, effet 249 (`appointMayor`) | `appointMayor` rend l'ancien maire |
+| `/role mayor remove` | idem 260, effet 263 (`removeMayor`) | `removeMayor` rend le maire retiré |
+| Retrait au trésor (dépense motivée) | `economy/town/TreasuryActionPacket` 95 à 130 (`CoinActions.apply` 124), ligne 127 appelle `note` (133 à 148) | `account.total()` lu à la ligne 123 |
+| `/eco treasury give` et `take` (équipe) | `economy/town/TreasuryCommands` 196 (effet 212) et 220 (effet 229) | `account.total()` |
+
+**Chemins trouvés en plus du plan (le plan les croyait absents) :**
+
+- `grid/supplier/PowerActionPacket.setPrice` (261, effet 273) et `setSubscription` (284, effet 296), derrière
+  `mayTariff` (249) : fondateur, équipe, puis tout ayant droit non client (ingénieur, **maire**). Un maire qui fixe un tarif
+  par le panneau du poste change une règle commune sans passer par `/power set`.
+- `phone/net/OperatorActions.setTariff` (207, effet 213), derrière `AntennaRules.maySetTariff` (fondateur, maire, équipe).
+
+**Établi :** `RoleBook.appointMayor` n'est appelé que par `RoleCommands` (hors essais) ; un fournisseur ou un opérateur ne
+sort du registre que par la confirmation de `remove` ; le trésor ne change que par `TreasuryActionPacket` (retrait ou
+dépôt, `TownBlockRules.mayOpenTreasury` : maire et équipe) et `/eco treasury give|take` (niveau 2). Les droits
+« physiques » (poser, ouvrir, casser un poste ou une antenne : `PowerRules.mayManage`, `AntennaRules.mayManage`) ne changent
+aucune règle commune. La publication Écho « comme Mairie » par le téléphone (`EchoService` 209 à 211, `EchoActions` 70) reste hors
+registre, comme le plan le décide (question 5).
+
+**Conséquence :** tâche 2, les deux panneaux écrivent leur ligne quand l'auteur est le maire ou l'équipe et pas le fondateur.
+
+### F2 : un motif facultatif laisse valides toutes les formes actuelles — établi, deux précisions
+
+Commande : recherche des commandes et des appels Java de `src/devcontent` (le dossier `src/test` n'en contient aucun).
+Vingt fichiers d'essais les touchent (194 lignes), dont `MaireElectriciteGameTests` (56), `MaireTelephoneGameTests` (47),
+`wiki/ScenesMaire` (17), `TresorSocleGameTests` (12), `E2eTresor` (9).
+
+- Formes par commande : `power cap 5`, `power tax 5`, `power set "X" price 3`, `power owner "X" Nom`, `operator tax 5`,
+  `role mayor set @a[name=…]`, `role mayor set Nom`, `eco treasury give 500 motif`. Aucun nœud actuel n'a d'enfant après
+  son dernier argument entier, texte ou `word` ; un `greedyString` facultatif y reste donc sans ambiguïté.
+- **Précision 1** : `power remove` et `operator remove` ont **déjà** un `greedyString` obligatoire (le motif, puis
+  `confirm` comme mot réservé : `PowerCommands` 481, `OperatorCommands` 469) ; `eco treasury give|take` aussi
+  (`TreasuryCommands` 82 à 89). Le « motif facultatif » du plan ne vise que `cap`, `tax`, `set`, `owner` et `role mayor set`.
+- **Précision 2** : les essais appellent les méthodes Java directement avec une `CommandSourceStack` : `OperatorCommands.setTax`
+  (`AbonnementMaireGameTests` 132 à 149), `setTariff` et `setCap` (`MaireTelephoneGameTests` 789 et 791), `setOwner`
+  (`AbonnementGameTests` 782, `AbonnementVuesGameTests` 198), `requestRemove` et `confirmRemove` (`AbonnementGameTests` 897
+  à 900, `MaireElectriciteGameTests` 617 à 631, `MaireTelephoneGameTests` 666 à 672, 849 à 859). Changer ces signatures casserait
+  la compilation de `devcontent` (leçon du 2026-12-05 : chercher aussi le nom qualifié). **Conséquence :** surcharges.
+
+### F3 : effets de bord des annonces automatiques sur les essais existants — établi, risque faible
+
+- Messages : les essais lisent par clé (`messagesRecus().contains(...)`, `filter`, `combien`). Un seul contrôle d'absence :
+  `AbonnementGameTests` 550 (« aucun second avis ») ; il suit un tirage de jour (`issueDay`), aucun geste de la mairie.
+  Une annonce reçue en plus ne casse donc aucun essai relu.
+- Écho : tous les lots d'`EchoGameTests` vident le livre à leur montage (`vider`, ligne 197) et nomment leur maire par
+  `RoleBook.appointMayor` (lignes 144 et 783), sans passer par la commande. `ModerationLog` est comparé avant et après dans le
+  même essai (`EchoModerationGameTests` 170 à 186, 478 à 481) : `publishOfficial` y ajoute une ligne
+  `OFFICIAL_POSTED` (`EchoService` 264), jamais entre les deux lectures.
+- E2E : le chat est relevé par clé (`E2eElectricite.recevoir`, `E2eTelephone.recevoir`) ou par sous-chaîne
+  (`E2eTresor.chatContient`, lignes 631, 780, 832, 905, 1020, 1337, 1382) ; aucune sous-chaîne attendue ne ressemble à une
+  annonce. Les `role mayor set|remove` par RCON des étapes (`E2eTresor` 695, 1034, 1158 ; `E2eTelephone` 686, 717, 2430) produiront
+  une annonce automatique chacune, au chat de `Dev` et sur Écho ; `E2eTelephone` relit Écho par identifiant.
+- **À faire :** `RoleGameTests` (nomination par commande, lignes 345 à 375) écrira au registre et aux annonces réels du
+  monde d'essai : ranger registre et annonces dans leur `@AfterBatch`. Les essais qui comptent un total global gardent leur lot.
+
+### F4 : face « Annonce » du tableau 3 x 2 — faux pour les mots longs, établi sinon
+
+Mesure : un JUnit jetable (supprimé, non commité) appelle `TownBoardLayout.layout` avec la table de la police
+(`PoliceVanilla`), une section de titre, une section de texte (mots), le pied « Clic droit pour lire ». Panneau : 172 x 84 px de
+texte, échelle de 1 à `MIN_SCALE` = **0,75** (le plan disait 0,7).
+
+| Cas | Échelle | Lignes | Hauteur / 84 | Résultat |
+|---|---|---|---|---|
+| titre court + 3 lignes de texte (89 car.) | 1,0 | 5 | 43,0 | tient |
+| titre 48 car. avec espaces (255 px) seul | 1,0 | 3 | 25,0 | tient |
+| titre 48 car. « WWWWW » (268 px) seul | 1,0 | 3 | 25,0 | tient |
+| titre 48 car. + texte 280 car. de mots courants | 0,85 | 11 | 82,45 | tient, sans marge |
+| titre 48 car. + texte 280 car. de mots de 2 lettres | 0,85 | 11 | 82,45 | tient |
+| titre 48 « W » + texte 280 car. de mots larges | 0,85 | 11 | 82,45 | tient |
+| titre court + texte 280 car. | 0,85 | 10 | 74,8 | tient |
+| titre court + texte 140 car. | 1,0 | 7 | 61,0 | tient |
+| **titre 48 « W » collés** (288 px) seul | 0,75 | 2 | 12,0 | **déborde** : 216 px sur 172, `shortened` vrai |
+| **titre 48 car. + texte 280 « x » sans espace** (1 680 px) | 0,75 | 3 | 18,75 | **le texte disparaît** (« texte complet » faux) |
+
+**Cause :** `TownBoardLayout.pack` ne coupe jamais un mot (`balance` rend `null` quand un morceau seul dépasse la ligne) ;
+au repli final, `layout` n'écrit que la tête des sections non facultatives, sans contrôle de largeur. Review Focus 3 du plan
+(« texte de 280 pile », « sans espace ») tombe donc sur ce défaut. **Conséquence :** tâche 5, couper un mot trop large par
+caractères ; échelle minimale 0,75 ; titre sur une à trois lignes.
+
+### F5 : taille et durée d'un registre de 5 000 lignes — établi
+
+Mesure : un JUnit jetable (supprimé) construit 5 000 `CompoundTag` de la forme prévue au plan (auteur, sujet, `target`,
+`before`, `after`, montant, bénéficiaire, motif de 200 caractères), les écrit par `NbtIo.writeCompressed` dans un fichier,
+douze fois (les deux premiers essais écartés), puis les relit.
+
+| Motifs | NBT brut | Fichier compressé | Construire + écrire (médiane, min à max) | Relire |
+|---|---|---|---|---|
+| texte français répété | 2 398 790 o | 170 622 o | 65,7 ms (56,2 à 86,4) | 16,7 ms |
+| 200 lettres aléatoires (pire cas) | 2 398 790 o | 867 559 o | 106,1 ms (93,6 à 109,3) | 23,4 ms |
+
+Poste de développement, JVM d'essai de Gradle, disque local : ce sont des mesures, pas une promesse pour le serveur. Le
+`SavedData` s'écrit sur le fil du serveur à l'enregistrement : jusqu'à environ 0,1 s de pause tous les enregistrements
+sales. `townRecordLines` = 5 000 reste acceptable.
+
+### F6 : annonces dues à la connexion, après les avis existants — établi avec réserve
+
+- `JoueurDeTest.rejoindre` (125 à 165) appelle `placeNewPlayer`, qui poste le vrai `PlayerLoggedInEvent` ; les messages reçus
+  pendant l'entrée sont gardés dans `messagesALaConnexion()` (152, 175). Le relevé distingue clé (message traduisible) et texte.
+- **Réserve :** les écouteurs de connexion du mod s'inscrivent à des endroits différents ; celui d'Écho (`EchoService` 117)
+  s'inscrit à l'appel de `EchoService.install()`, lancé depuis `PhotoActions.install()` (71), et non avec les autres dans
+  `OneForAllSurvival` (110 à 218). L'ordre n'est donc pas garanti par la place dans ce fichier. **Conséquence :** inscrire
+  `AnnouncementDelivery::onLoggedIn` avec `EventPriority.LOW`.
+
+### F7 : étapes de l'E2E, taxe des étals, horloge — faux en partie
+
+- Ordre du passage complet (`E2eClient` 757 à 975) : réparation, vivres, réseau, ville, exploration, monnaie, commerce, butin,
+  quêtes, téléphone, **trésor**, électricité, soins, à terre, protection, arrêt. Relance : protection, réparation, vivres, réseau,
+  ville, exploration, commerce, monnaie, trésor, butin, électricité, téléphone, quêtes, arrêt.
+- Taxe des étals : `E2eCommerce` 1259 exige `sales_tax = 0` (1259) et `tresor = 0` (1263) ; l'étape de la mairie ne peut donc venir
+  avant le commerce, et ne doit pas laisser de taxe en vigueur.
+- Trésor : `E2eTresor` 1156 à 1165 réécrit les références de relance (`E2eCommerce.noterStatsAvantArret`,
+  `E2eMonnaie.noterCoffreAvantArret`) et 1177 à 1195 écrit `run-e2e/e2e-tresor.txt` (`relance=`, `tresor=`, `registre=`). Tout ce
+  qui bouge le trésor après cette étape, sans réécrire ces références, rend la relance rouge (leçons des 2026-11-19 et 2026-12-06).
+- Horloge : les minuits sont joués par `e2etresor horloge frontiere` (`E2eTresor` 867 et 988, `E2eTelephone` 2047) ; un minuit joué
+  après le trésor clôturerait des jours de paie et de facturation avant l'arrêt et fausserait `relance=` (`E2eTresor` 1177).
+  `E2eQuetes` ne déplace l'horloge qu'à la relance (1156, 1192).
+- Le bloc du trésor, nécessaire au retrait d'1 000 cuivres, est posé par l'étape du trésor et relu à la relance (1265).
+- **Conséquence :** l'étape de la mairie se place **après le trésor et avant l'électricité**, réécrit les références de relance
+  en sortie, ne joue aucun minuit au complet (le minuit se joue en passage seul ; au complet, la taxe fixée se lit à la
+  relance, dont le rattrapage clôt deux jours), et ses relevés de totaux globaux se limitent au passage où leur valeur est connue.
+
+### Plan corrigé avant la tâche 1
+
+`docs/superpowers/plans/2026-12-05-lot-maire-1.md` : « Base » (protocole 19 lu, 20 au policier, 21 au maire), tableau « Verdicts
+de la tâche 0 », tâche 2 (panneaux de tarif, surcharges, motifs déjà obligatoires, rangement des essais), tâche 4 (priorité
+`LOW`), tâche 5 (échelle 0,75, mots coupés, protocole), tâche 6 (place, références de relance, pas de minuit au complet), nom de ce
+fichier (`lot-maire-1.md`).
+
+### Non prouvé
+
+- Aucun lancement de Minecraft à la tâche 0 : F6 se prouve à la tâche 4 (GameTest qui fait partir puis revenir un joueur) et la
+  face « Annonce » dans un vrai client à la tâche 5.
+- Les mesures F4 portent sur la table de police du plan de test (`PoliceVanilla`, ASCII et lettres accentuées du français),
+  pas sur le client réel ; F5 sur des données synthétiques, non sur un serveur chargé.
