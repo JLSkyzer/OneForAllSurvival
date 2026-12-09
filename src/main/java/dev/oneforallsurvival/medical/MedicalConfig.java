@@ -13,6 +13,9 @@ public final class MedicalConfig {
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
     static final double DEFAULT_WOUNDED_SPEED = -0.20;
     static final double DEFAULT_WOUNDED_MINING = -0.30;
+    static final int DEFAULT_DOWNED_SECONDS = 300;
+    static final double DEFAULT_DOWNED_SPEED = -0.50;
+    static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -21,6 +24,9 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue CRITICAL_LIMB_FLOOR;
     private static final ForgeConfigSpec.DoubleValue WOUNDED_SPEED;
     private static final ForgeConfigSpec.DoubleValue WOUNDED_MINING;
+    private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
+    private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -45,6 +51,17 @@ public final class MedicalConfig {
         WOUNDED_MINING = builder
                 .comment("Vitesse de minage d'un blessé, en fraction ajoutée (-0,30 : 30 % plus lent).")
                 .defineInRange("woundedMining", DEFAULT_WOUNDED_MINING, -0.9, 0.0);
+        DOWNED_SECONDS = builder
+                .comment("Temps qu'un joueur mis à terre par un autre joueur attend un médecin, en secondes de jeu connecté",
+                        "(300 : cinq minutes). Passé ce délai, il se relève seul, au plancher des blessés.")
+                .defineInRange("downedSeconds", DEFAULT_DOWNED_SECONDS, 1, 3600);
+        DOWNED_SPEED = builder
+                .comment("Vitesse de déplacement d'un joueur à terre, en fraction ajoutée (-0,50 : deux fois plus lent,",
+                        "en plus du ramper).")
+                .defineInRange("downedSpeed", DEFAULT_DOWNED_SPEED, -0.95, 0.0);
+        DEFIB_BONUS_HEARTS = builder
+                .comment("Cœurs de la barre de vie rendus en plus du plancher par un relevage au défibrillateur.")
+                .defineInRange("defibBonusHearts", DEFAULT_DEFIB_BONUS_HEARTS, 0.0, 10.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -78,6 +95,25 @@ public final class MedicalConfig {
     /** Vitesse de minage ajoutée d'un blessé (négative). */
     public static float woundedMining() {
         return read(WOUNDED_MINING, DEFAULT_WOUNDED_MINING);
+    }
+
+    /** Temps à terre, en secondes de jeu connecté. */
+    public static int downedSeconds() {
+        try {
+            return DOWNED_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DOWNED_SECONDS;
+        }
+    }
+
+    /** Vitesse de déplacement ajoutée d'un joueur à terre (négative). */
+    public static float downedSpeed() {
+        return read(DOWNED_SPEED, DEFAULT_DOWNED_SPEED);
+    }
+
+    /** Cœurs rendus en plus du plancher par le défibrillateur. */
+    public static float defibBonusHearts() {
+        return read(DEFIB_BONUS_HEARTS, DEFAULT_DEFIB_BONUS_HEARTS);
     }
 
     private static float read(ForgeConfigSpec.DoubleValue value, double fallback) {

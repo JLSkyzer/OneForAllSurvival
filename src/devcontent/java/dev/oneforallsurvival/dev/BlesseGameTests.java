@@ -4,12 +4,12 @@ import dev.oneforallsurvival.fence.ElectrifierBlockEntity;
 import dev.oneforallsurvival.fence.FenceConfig;
 import dev.oneforallsurvival.fence.FenceRegistry;
 import dev.oneforallsurvival.medical.CarePackets;
+import dev.oneforallsurvival.medical.DamageOrigin;
 import dev.oneforallsurvival.medical.FirstAidBody;
 import dev.oneforallsurvival.medical.MedicalConfig;
 import dev.oneforallsurvival.medical.MedicalRegistry;
 import dev.oneforallsurvival.medical.PartState;
 import dev.oneforallsurvival.medical.TreatmentService;
-import dev.oneforallsurvival.medical.WoundEvents;
 import dev.oneforallsurvival.medical.WoundedEffect;
 import dev.oneforallsurvival.role.RoleBook;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
@@ -32,7 +32,6 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -45,8 +44,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 /**
  * Blessé au lieu de mort (lot M1, tâche 6 ; cahier, 38 A). Un dégât du monde qui viderait un joueur d'essai (chute de
  * 60 blocs, zombie, lave, noyade, asphyxie, faim, déployeur, clôture létale) le laisse vivant au plancher (2 cœurs =
- * 6,8 points de partie ; tête et torse à 1 point au moins), avec l'effet « Blessé ». Le vide, {@code /kill} et la
- * flèche d'un vrai joueur tuent encore. Un blessé coincé dans la lave, l'eau ou un mur ne meurt jamais (Q4). Effets :
+ * 6,8 points de partie ; tête et torse à 1 point au moins), avec l'effet « Blessé ». Le vide et {@code /kill} tuent encore ;
+ * un vrai joueur met à terre (voir {@code ATerreGameTests}). Un blessé coincé dans la lave, l'eau ou un mur ne meurt jamais (Q4). Effets :
  * marche et minage ralentis, retirés au recalcul qui suit un soin, gardés après une déconnexion. Les joueurs d'essai ne
  * sont pas tiqués par le serveur (fait F11) : un essai qui attend un dégât de l'environnement appelle {@code doTick()}.
  */
@@ -87,7 +86,7 @@ public final class BlesseGameTests {
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> ForgeConfigSpec.ConfigValue<T> reglage(ForgeConfigSpec spec, String chemin) {
+    static <T> ForgeConfigSpec.ConfigValue<T> reglage(ForgeConfigSpec spec, String chemin) {
         Object valeur = spec.getValues().get(chemin);
         if (!(valeur instanceof ForgeConfigSpec.ConfigValue<?>)) {
             throw new IllegalStateException("réglage " + chemin + " introuvable : " + valeur);
@@ -125,13 +124,13 @@ public final class BlesseGameTests {
 
     // --- Aides -----------------------------------------------------------------------------------------------------
 
-    private static DamageSource type(ServerPlayer p, ResourceKey<DamageType> cle) {
+    static DamageSource type(ServerPlayer p, ResourceKey<DamageType> cle) {
         return new DamageSource(p.level().registryAccess()
                 .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolderOrThrow(cle));
     }
 
     /** Un coup, sans la protection des coups rapprochés (plusieurs coups dans le même tic). */
-    private static boolean frapper(ServerPlayer p, DamageSource source, float montant) {
+    static boolean frapper(ServerPlayer p, DamageSource source, float montant) {
         p.invulnerableTime = 0;
         return p.hurt(source, montant);
     }
@@ -152,16 +151,16 @@ public final class BlesseGameTests {
         return b.append("somme=").append(somme(p)).append('}').toString();
     }
 
-    private static float vie(ServerPlayer p, EnumPlayerPart part) {
+    static float vie(ServerPlayer p, EnumPlayerPart part) {
         return FirstAidBody.part(p, part).orElseThrow().current();
     }
 
-    private static boolean blesse(ServerPlayer p) {
+    static boolean blesse(ServerPlayer p) {
         return p.hasEffect(MedicalRegistry.WOUNDED.get());
     }
 
     /** Vivant, au plancher (tête et torse relevés compris), effet « Blessé » posé. */
-    private static void auPlancher(GameTestHelper helper, ServerPlayer p, String cas, float plancher) {
+    static void auPlancher(GameTestHelper helper, ServerPlayer p, String cas, float plancher) {
         var derniere = p.getLastDamageSource();
         String detail = cas + " " + corps(p) + ", dernier dégât " + (derniere == null ? "aucun" : derniere.getMsgId());
         helper.assertTrue(p.isAlive() && !p.isDeadOrDying(), "vivant : " + detail);
@@ -176,7 +175,7 @@ public final class BlesseGameTests {
      * Un joueur qui entre est intouchable 60 tics (hors vide), décomptés par son {@code doTick} que le serveur d'essai
      * n'appelle pas : on les retire.
      */
-    private static void sansProtectionDEntree(ServerPlayer p) {
+    static void sansProtectionDEntree(ServerPlayer p) {
         net.minecraftforge.fml.util.ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, p, 0, "f_8921_");
     }
 
@@ -184,7 +183,7 @@ public final class BlesseGameTests {
      * Le serveur de GameTest refuse le combat entre joueurs (champ {@code pvp} jamais posé) : un coup d'un joueur, vrai
      * ou faux, n'y porte pas. Permis le temps du coup seulement, puis rendu.
      */
-    private static boolean avecJcJ(GameTestHelper helper, java.util.function.BooleanSupplier coup) {
+    static boolean avecJcJ(GameTestHelper helper, java.util.function.BooleanSupplier coup) {
         var serveur = helper.getLevel().getServer();
         boolean avant = serveur.isPvpAllowed();
         serveur.setPvpAllowed(true);
@@ -196,14 +195,14 @@ public final class BlesseGameTests {
     }
 
     /** Tous les membres pleins. */
-    private static void soigner(ServerPlayer p) {
+    static void soigner(ServerPlayer p) {
         for (PartState part : FirstAidBody.parts(p)) {
             FirstAidBody.set(p, part.part(), part.max());
         }
     }
 
     /** Exactement au plancher (6,8), tête et torse à 2 : blessé par la somme seule. */
-    private static void poserAuPlancher(ServerPlayer p) {
+    static void poserAuPlancher(ServerPlayer p) {
         FirstAidBody.set(p, EnumPlayerPart.HEAD, 2f);
         FirstAidBody.set(p, EnumPlayerPart.BODY, 2f);
         FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 0.7f);
@@ -319,7 +318,7 @@ public final class BlesseGameTests {
             FakePlayer deployeur = FakePlayerFactory.getMinecraft(helper.getLevel());
             boolean porte = avecJcJ(helper, () -> frapper(p, p.damageSources().playerAttack(deployeur), 1000f));
             helper.assertTrue(porte, "le coup doit porter");
-            helper.assertTrue(WoundEvents.isWorldDamage(p.damageSources().playerAttack(deployeur)),
+            helper.assertTrue(DamageOrigin.classify(p.damageSources().playerAttack(deployeur), p) == DamageOrigin.WORLD,
                     "un faux joueur compte comme le monde");
             auPlancher(helper, p, "déployeur", PLANCHER);
         } finally {
@@ -354,7 +353,8 @@ public final class BlesseGameTests {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             ServerPlayer p = joueur(s, "bl_vide", 3.5, 3.5).joueur();
-            helper.assertTrue(!WoundEvents.isWorldDamage(p.damageSources().fellOutOfWorld()), "le vide est létal");
+            helper.assertTrue(DamageOrigin.classify(p.damageSources().fellOutOfWorld(), p) == DamageOrigin.ALWAYS_LETHAL,
+                    "le vide est létal");
             frapper(p, p.damageSources().fellOutOfWorld(), 1000f);
             helper.assertTrue(p.isDeadOrDying(), "le vide tue : " + corps(p));
         } finally {
@@ -376,25 +376,6 @@ public final class BlesseGameTests {
             ServerPlayer q = joueur(s, "bl_kill2", 5.5, 3.5).joueur();
             frapper(q, q.damageSources().genericKill(), 1000f);
             helper.assertTrue(q.isDeadOrDying(), "generic_kill de 1 000 tue aussi : " + corps(q));
-        } finally {
-            s.ranger();
-        }
-        helper.succeed();
-    }
-
-    /** M1 (Q3) : la flèche d'un vrai joueur tue encore, jusqu'à l'état « à terre » du lot M2. */
-    @GameTest(template = "test/plancher", batch = EXCEPTIONS)
-    public static void uneFlecheDUnJoueurTue(GameTestHelper helper) {
-        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
-        try {
-            ServerPlayer p = joueur(s, "bl_cible", 2.5, 3.5).joueur();
-            ServerPlayer tireur = joueur(s, "bl_archer", 5.5, 3.5).joueur();
-            Arrow fleche = new Arrow(helper.getLevel(), tireur);
-            DamageSource source = p.damageSources().arrow(fleche, tireur);
-            helper.assertTrue(source.getEntity() == tireur, "l'auteur est le tireur");
-            helper.assertTrue(!WoundEvents.isWorldDamage(source), "un joueur n'est pas le monde");
-            helper.assertTrue(avecJcJ(helper, () -> frapper(p, source, 1000f)), "la flèche doit toucher");
-            helper.assertTrue(p.isDeadOrDying(), "la flèche d'un joueur tue : " + corps(p));
         } finally {
             s.ranger();
         }

@@ -52,9 +52,9 @@ public final class CareGate {
 
     private CareGate() {}
 
-    /** Ce joueur peut-il se servir de cet objet ? Faux joueur : non ; premiers secours : oui ; soin médical : médecin. */
+    /** Ce joueur peut-il se servir de cet objet ? Faux joueur ou joueur à terre : non ; premiers secours : oui ; soin médical : médecin. */
     public static boolean mayUse(ServerPlayer user, CareItem item) {
-        if (user instanceof FakePlayer) {
+        if (user instanceof FakePlayer || DownedService.isDowned(user)) {
             return false;
         }
         return item.level() == CareLevel.FIRST_AID || RoleGate.canDoDoctorWork(user);

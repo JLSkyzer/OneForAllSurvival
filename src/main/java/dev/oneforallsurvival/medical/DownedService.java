@@ -1,0 +1,375 @@
+package dev.oneforallsurvival.medical;
+
+import dev.oneforallsurvival.phone.PhoneItem;
+import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.Event;
+
+/**
+ * À terre au lieu de mort (cahier, 38 B ; lot M2, tâche 1). Un coup d'un vrai joueur ({@link DamageOrigin#PLAYER}) qui
+ * viderait la tête ou le torse ne tue pas : la partie critique reste à {@code criticalLimbFloor} et le joueur tombe à
+ * terre ({@link #knockDown}). L'état fait foi dans ses données persistantes ({@link DownedState}) ; l'effet {@code
+ * downed} en est la vue, réposé au besoin. Il rampe (pose forcée), n'a plus ni geste ni coup, ne perd plus rien (tout
+ * dégât hors du tag {@code always_lethal} est annulé) et les mobs l'oublient. Le temps (réglage {@code downedSeconds})
+ * ne se décompte que connecté ; à zéro, le garde-fou le relève ({@link #revive}) au plancher des blessés. Le vide et
+ * {@code /kill} tuent toujours, à terre ou non (et l'état s'efface avec la mort). Limite connue : un coup de {@code
+ * Float.MAX_VALUE} d'un joueur tue malgré tout (First Aid tue sans publier de dégât réparti, fait F1).
+ */
+public final class DownedService {
+
+    /** Comment un joueur à terre se relève. */
+    public enum Revival { GUARD, DOCTOR, DEFIBRILLATOR, STAFF }
+
+    static final String KEY = "message.oneforallsurvival.downed.";
+    private static final int HEAD = FirstAidBody.index(EnumPlayerPart.HEAD);
+    private static final int BODY = FirstAidBody.index(EnumPlayerPart.BODY);
+    /** Rayon où les mobs oublient la cible qu'ils avaient prise sur le joueur qui tombe. */
+    private static final double FORGET_RADIUS = 48.0;
+    /** Un refus de geste, redit au plus toutes les ce nombre de tics. */
+    private static final long MESSAGE_GAP_TICKS = 20;
+    /** Le temps affiché par l'effet est reposé s'il s'écarte du temps réel de plus de ce nombre de tics. */
+    private static final int EFFECT_DRIFT_TICKS = 40;
+
+    private static final Map<UUID, Long> LAST_MESSAGE = new HashMap<>();
+
+    private DownedService() {}
+
+    // --- Lecture ---------------------------------------------------------------------------------------------------
+
+    /** Ce joueur est-il à terre ? Côté serveur seulement (le client lit l'effet). */
+    public static boolean isDowned(Player player) {
+        return !player.level().isClientSide() && DownedState.get(player).isPresent();
+    }
+
+    public static Optional<DownedState> state(Player player) {
+        return DownedState.get(player);
+    }
+
+    // --- Tomber ----------------------------------------------------------------------------------------------------
+
+    /**
+     * Le dégât que First Aid vient de répartir. Un coup d'un joueur qui viderait la tête ou le torse relève cette partie
+     * et met à terre ; sur un joueur déjà à terre, tout dégât hors « toujours mortel » est annulé (le modèle d'avant
+     * revient : fait E1 du lot M1).
+     */
+    public static void onFirstAidDamage(FirstAidLivingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        DamageSource source = event.getSource();
+        DamageOrigin origin = DamageOrigin.classify(source, player);
+        if (origin == DamageOrigin.ALWAYS_LETHAL) {
+            return;
+        }
+        if (isDowned(player)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (origin != DamageOrigin.PLAYER) {
+            return;
+        }
+        float limbFloor = MedicalConfig.criticalLimbFloor();
+        boolean[] lethal = new boolean[1];
+        FirstAidBody.adjustDamage(event, (before, after, max) -> {
+            lethal[0] = DownedRules.wouldKill(after, HEAD, BODY);
+            return lethal[0] ? DownedRules.keepAlive(before, after, HEAD, BODY, limbFloor) : after;
+        });
+        if (lethal[0]) {
+            knockDown(player, source.getEntity() instanceof ServerPlayer by ? by : null, source);
+        }
+    }
+
+    /** Met ce joueur à terre : état, effet, pose, gestes en cours arrêtés, mobs qui oublient. */
+    public static void knockDown(ServerPlayer victim, @Nullable ServerPlayer by, DamageSource source) {
+        if (isDowned(victim)) {
+            return;
+        }
+        DownedState.put(victim, new DownedState(MedicalConfig.downedSeconds() * 20, victim.level().getGameTime()));
+        victim.stopUsingItem();
+        victim.stopRiding();
+        victim.setSprinting(false);
+        if (victim.containerMenu != victim.inventoryMenu) {
+            victim.closeContainer();
+        }
+        TreatmentService.stopInvolving(victim);
+        forgetTargets(victim);
+        MedicalEffects.remove(victim, MedicalRegistry.WOUNDED.get());
+        refreshView(victim, true);
+        victim.sendSystemMessage(Component.translatable(KEY + "down"));
+    }
+
+    private static void forgetTargets(ServerPlayer victim) {
+        List<Mob> mobs = victim.serverLevel().getEntitiesOfClass(Mob.class,
+                victim.getBoundingBox().inflate(FORGET_RADIUS), m -> m.getTarget() == victim || angryAt(m, victim));
+        for (Mob mob : mobs) {
+            if (mob.getTarget() == victim) {
+                mob.setTarget(null);
+            }
+            var brain = mob.getBrain();
+            brain.eraseMemory(MemoryModuleType.ATTACK_TARGET);
+            if (angryAt(mob, victim)) {
+                brain.eraseMemory(MemoryModuleType.ANGRY_AT);
+            }
+        }
+    }
+
+    private static boolean angryAt(Mob mob, ServerPlayer victim) {
+        // Une mémoire que le cerveau n'a pas enregistrée n'existe pas : la lire lève une erreur (constat de la tâche 0).
+        var brain = mob.getBrain();
+        return brain.hasMemoryValue(MemoryModuleType.ANGRY_AT)
+                && brain.getMemory(MemoryModuleType.ANGRY_AT).map(victim.getUUID()::equals).orElse(false);
+    }
+
+    // --- Se relever ------------------------------------------------------------------------------------------------
+
+    /**
+     * Relève ce joueur : l'état et l'effet partent, il se redresse. La vie remonte au plancher des blessés (jamais de
+     * baisse), plus {@code defibBonusHearts} au défibrillateur, la tête et le torse d'abord.
+     *
+     * @return faux si le joueur n'était pas à terre
+     */
+    public static boolean revive(ServerPlayer patient, Revival how) {
+        if (!isDowned(patient)) {
+            return false;
+        }
+        DownedState.clear(patient);
+        MedicalEffects.remove(patient, MedicalRegistry.DOWNED.get());
+        patient.setForcedPose(null);
+        List<PartState> parts = FirstAidBody.parts(patient);
+        if (!parts.isEmpty()) {
+            float[] current = new float[parts.size()];
+            int[] max = new int[parts.size()];
+            int sumMax = 0;
+            for (int i = 0; i < current.length; i++) {
+                current[i] = parts.get(i).current();
+                max[i] = parts.get(i).max();
+                sumMax += max[i];
+            }
+            float target = WoundEvents.floorPoints(patient, sumMax);
+            if (how == Revival.DEFIBRILLATOR) {
+                float vanillaMax = patient.getMaxHealth() > 0f ? patient.getMaxHealth() : 20f;
+                target += WoundFloor.heartsToPoints(MedicalConfig.defibBonusHearts(), sumMax, vanillaMax);
+            }
+            float[] raised = DownedRules.raiseTo(current, max, HEAD, BODY, target, MedicalConfig.criticalLimbFloor());
+            for (int i = 0; i < raised.length; i++) {
+                if (raised[i] != current[i]) {
+                    FirstAidBody.set(patient, parts.get(i).part(), raised[i]);
+                }
+            }
+        }
+        patient.displayClientMessage(Component.translatable(KEY + "revived"), true);
+        WoundEvents.update(patient);
+        return true;
+    }
+
+    // --- Tic, connexion, mort --------------------------------------------------------------------------------------
+
+    /** Décompte du temps connecté ; garde-fou à zéro ; effet, pose et sprint tenus. */
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            Optional<DownedState> state = DownedState.get(player);
+            if (state.isEmpty() || !player.isAlive()) {
+                continue;
+            }
+            int left = DownedRules.remainingAfter(state.get().ticksLeft(), 1);
+            if (left <= 0) {
+                revive(player, Revival.GUARD);
+                continue;
+            }
+            DownedState.put(player, new DownedState(left, state.get().sinceGameTime()));
+            refreshView(player, false);
+        }
+    }
+
+    public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && isDowned(player)) {
+            refreshView(player, true);
+        }
+    }
+
+    public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_MESSAGE.remove(event.getEntity().getUUID());
+    }
+
+    /** La mort efface l'état : {@code PlayerPersisted} est recopié sur le joueur qui réapparaît (fait F6). */
+    public static void onLivingDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            DownedState.clear(player);
+            player.setForcedPose(null);
+        }
+    }
+
+    /** Pose l'effet (durée = temps restant), la pose couchée, coupe le sprint ; {@code force} repose l'effet sans comparer. */
+    private static void refreshView(ServerPlayer player, boolean force) {
+        int left = DownedState.get(player).map(DownedState::ticksLeft).orElse(0);
+        MobEffect effect = MedicalRegistry.DOWNED.get();
+        MobEffectInstance has = player.getEffect(effect);
+        if (force || has == null || Math.abs(has.getDuration() - left) > EFFECT_DRIFT_TICKS) {
+            player.addEffect(new MobEffectInstance(effect, left, 0, false, false, true));
+        }
+        if (player.getForcedPose() != Pose.SWIMMING) {
+            player.setForcedPose(Pose.SWIMMING);
+        }
+        if (player.isSprinting()) {
+            player.setSprinting(false);
+        }
+        if (player.hasEffect(MedicalRegistry.WOUNDED.get())) {
+            MedicalEffects.remove(player, MedicalRegistry.WOUNDED.get());
+        }
+    }
+
+    // --- Les mobs --------------------------------------------------------------------------------------------------
+
+    /** Un mob ne prend plus pour cible un joueur à terre (il garde l'ancienne cible : annulé, fait E6). */
+    public static void onChangeTarget(LivingChangeTargetEvent event) {
+        if (event.getNewTarget() instanceof ServerPlayer player && isDowned(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Un mob ne touche plus un joueur à terre (ni coup, ni recul). Les coups d'un joueur passent : ils achèvent (tâche 2). */
+    public static void onLivingAttack(LivingAttackEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && event.getSource().getEntity() instanceof Mob
+                && isDowned(player)
+                && DamageOrigin.classify(event.getSource(), player) != DamageOrigin.ALWAYS_LETHAL) {
+            event.setCanceled(true);
+        }
+    }
+
+    // --- Les gestes coupés -----------------------------------------------------------------------------------------
+
+    private static boolean blocks(Player player) {
+        return player instanceof ServerPlayer && isDowned(player);
+    }
+
+    /** Le téléphone du mod reste permis à terre (Q4). */
+    private static boolean isPhone(ItemStack stack) {
+        return stack.getItem() instanceof PhoneItem;
+    }
+
+    private static void tell(Player player) {
+        if (!(player instanceof ServerPlayer sp)) {
+            return;
+        }
+        long now = sp.serverLevel().getGameTime();
+        Long last = LAST_MESSAGE.get(sp.getUUID());
+        if (last != null && now - last >= 0 && now - last < MESSAGE_GAP_TICKS) {
+            return;
+        }
+        LAST_MESSAGE.put(sp.getUUID(), now);
+        sp.displayClientMessage(Component.translatable(KEY + "no_action"), true);
+    }
+
+    private static void refuse(PlayerInteractEvent event) {
+        event.setCanceled(true);
+        if (event instanceof PlayerInteractEvent.RightClickItem e) {
+            e.setCancellationResult(InteractionResult.FAIL);
+        } else if (event instanceof PlayerInteractEvent.EntityInteract e) {
+            e.setCancellationResult(InteractionResult.FAIL);
+        } else if (event instanceof PlayerInteractEvent.EntityInteractSpecific e) {
+            e.setCancellationResult(InteractionResult.FAIL);
+        } else if (event instanceof PlayerInteractEvent.RightClickBlock e) {
+            e.setCancellationResult(InteractionResult.FAIL);
+        }
+        tell(event.getEntity());
+    }
+
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (blocks(event.getEntity()) && !isPhone(event.getItemStack())) {
+            refuse(event);
+        }
+    }
+
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!blocks(event.getEntity())) {
+            return;
+        }
+        if (isPhone(event.getItemStack())) {
+            // Le bloc n'est pas touché, mais le téléphone en main garde son geste.
+            event.setUseBlock(Event.Result.DENY);
+        } else {
+            refuse(event);
+        }
+    }
+
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        if (blocks(event.getEntity()) && !isPhone(event.getItemStack())) {
+            refuse(event);
+        }
+    }
+
+    public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (blocks(event.getEntity()) && !isPhone(event.getItemStack())) {
+            refuse(event);
+        }
+    }
+
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (blocks(event.getEntity())) {
+            event.setCanceled(true);
+            tell(event.getEntity());
+        }
+    }
+
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (blocks(event.getEntity())) {
+            event.setCanceled(true);
+            tell(event.getEntity());
+        }
+    }
+
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (blocks(event.getPlayer())) {
+            event.setCanceled(true);
+        }
+    }
+
+    public static void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof Player player && blocks(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Un usage qui commencerait quand même (arc, nourriture) est refusé ; un usage en cours est arrêté à la chute. */
+    public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof Player player && blocks(player) && !isPhone(event.getItem())) {
+            event.setCanceled(true);
+        }
+    }
+
+    /** Minage nul (des deux côtés : le client lit l'effet, le serveur l'état). */
+    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
+        if (event.getEntity().hasEffect(MedicalRegistry.DOWNED.get())) {
+            event.setNewSpeed(0f);
+        }
+    }
+}

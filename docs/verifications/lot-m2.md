@@ -72,3 +72,33 @@ Chaque cas a son **témoin** (sans garde : le joueur meurt) puis le cas gardé (
 - E5 : la garde de `MobEffectEvent.Remove` annule aussi `removeEffect` du lot lui-même ; prévoir un drapeau « retrait légitime ».
 - Tâche 1 : un essai de mort par flèche/TNT/épée doit lever `pvp` le temps du coup ; la TNT demande un lot à elle (explosion dans la boîte voisine).
 - Le piglin irrité garde `ANGRY_AT` (colère) : l'effacer à la mise à terre est du ressort du lot (la garde par événement suffit à l'empêcher de frapper).
+
+## Tâche 1 : à terre par un joueur, côté serveur (09/12/2026)
+
+Code : `medical/DamageOrigin` (origine d'un dégât, seule lecture de l'auteur), `DownedRules` (pur), `DownedState`
+(`PERSISTED_NBT_TAG`, clé `oneforallsurvival_downed`), `DownedService`, `DownedEffect`, `MedicalEffects` (garde de
+`MobEffectEvent.Remove` avec drapeau de retrait légitime, E5), réglages `downedSeconds` 300, `downedSpeed` -0,50,
+`defibBonusHearts` 1 (lu à la tâche 6). `WoundEvents.isWorldDamage` est remplacé par `DamageOrigin.classify`.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `DownedRulesTest` (13), `DamageOriginTest` (10) | verts (`gradlew test`) |
+| GameTests sans pack (`runGameTestServer`, `09-101143`) | tous réussis |
+| GameTests avec pack (`runGameTestServer -PwithPack`, `09-101625`) | « All 1542 required tests passed » |
+| Mutation `PLAYER` traité comme `WORLD` (`09-102035`) | 19 essais rouges (tous les essais d'état à terre) |
+| Mutations temps compté hors connexion, état non effacé à la mort, `Remove` laissé passer (`09-102448`) | 4 rouges : `partirLongtempsNeFaitPasPasserLeTemps` (40 → 1), `leVideTueUnJoueurATerre` et `uneMortParLeVideEffaceLEtat`, `lesPilulesNEnlevantRien` |
+
+Essais : `ATerreGameTests` (lot `medecin_aterre`, 8 ; TNT seule dans `medecin_aterre_tnt`), `ATerreGestesGameTests`
+(`medecin_aterre_gestes`, 8), `GardeFouGameTests` (`medecin_aterre_temps`, 5, `downedSeconds` 3). `BlesseGameTests.uneFlecheDUnJoueurTue`
+est réécrit en `uneFlecheDUnJoueurMetATerre`.
+
+Constats : un coup d'épée réel (`Player.attack`) demande que l'agresseur soit « chargé » (`doTick` x 25 : le serveur d'essai ne
+tique pas ses joueurs) ; la vie vanilla d'un joueur à terre (1,18) n'est recalculée par First Aid qu'au tic suivant ;
+la partie critique relevée vaut `min(criticalLimbFloor, avant)` (un demi-point si elle en avait un demi) ; la TNT réelle
+(propriétaire joueur, mèche d'un tic) met bien à terre pvp levé.
+
+Limites et écarts : un coup de `Float.MAX_VALUE` d'un joueur tue (First Aid, F1) ; le saut à terre ne se coupe pas côté
+serveur (mouvement piloté par le client : tâche 3) ; l'icône `downed.png` est dessinée et regardée agrandie, mais pas
+encore vue dans l'inventaire (premier client, tâche 3) ; `DamageOriginTest` teste une table de décision sur des faits
+déjà lus (auteur, mode de livraison), la lecture des vraies entités étant dans les GameTests ; pas de commande
+`/medical revive` (tâche 5).

@@ -13,7 +13,7 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Inscriptions du paquet du médecin : le bandage de fortune, données des objets de soin, réserve des soins médicaux,
- * soin ciblé, blessé au lieu de mort.
+ * soin ciblé, blessé au lieu de mort, à terre au lieu de mort par un joueur.
  */
 public final class MedicalRegistry {
 
@@ -29,6 +29,9 @@ public final class MedicalRegistry {
 
     /** « Blessé » (38 A) : posé et retiré par le serveur selon le plancher. */
     public static final RegistryObject<MobEffect> WOUNDED = EFFECTS.register("wounded", WoundedEffect::new);
+
+    /** « À terre » (38 B) : la vue de l'état persistant, posée et retirée par {@link DownedService}. */
+    public static final RegistryObject<MobEffect> DOWNED = EFFECTS.register("downed", DownedEffect::new);
 
     private MedicalRegistry() {}
 
@@ -52,10 +55,29 @@ public final class MedicalRegistry {
         // Après tout autre écouteur : un coup annulé ailleurs n'interrompt pas le soin.
         forge.addListener(EventPriority.LOWEST, TreatmentService::onLivingAttack);
         forge.addListener(TreatmentService::onLoggedOut);
+        // Un joueur met à terre ; il doit voir le dégât avant le plancher du monde, qui ne traite que le monde.
+        forge.addListener(EventPriority.LOWEST, DownedService::onFirstAidDamage);
         // Après tout autre écouteur : le plancher voit le dégât tel que les autres mods l'ont laissé.
         forge.addListener(EventPriority.LOWEST, WoundEvents::onFirstAidDamage);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);
+        forge.addListener(DownedService::onServerTick);
+        forge.addListener(DownedService::onLoggedIn);
+        forge.addListener(DownedService::onLivingDeath);
+        forge.addListener(DownedService::onChangeTarget);
+        forge.addListener(DownedService::onLivingAttack);
+        forge.addListener(DownedService::onRightClickItem);
+        forge.addListener(DownedService::onRightClickBlock);
+        forge.addListener(DownedService::onEntityInteract);
+        forge.addListener(DownedService::onEntityInteractSpecific);
+        forge.addListener(DownedService::onLeftClickBlock);
+        forge.addListener(DownedService::onAttackEntity);
+        forge.addListener(DownedService::onBlockBreak);
+        forge.addListener(DownedService::onBlockPlace);
+        forge.addListener(DownedService::onUseItemStart);
+        forge.addListener(DownedService::onBreakSpeed);
+        forge.addListener(DownedService::onLoggedOut);
+        forge.addListener(EventPriority.HIGHEST, MedicalEffects::onEffectRemove);
     }
 }

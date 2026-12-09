@@ -9,13 +9,11 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 
@@ -23,8 +21,9 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
  * Blessé au lieu de mort (cahier, 38 A ; lot M1, tâche 6). Un dégât du monde qui viderait le joueur s'arrête au
  * plancher ({@link WoundFloor}), posé dans le dégât que First Aid vient de répartir, avant qu'il ne juge la mort (fait
  * E1). Le serveur recalcule l'état « blessé » toutes les 20 tics et à la connexion, pose ou retire l'effet
- * {@link WoundedEffect} et fait voir le souffle court. Le vide et {@code /kill} (tag {@link #ALWAYS_LETHAL}) et un vrai
- * joueur tuent encore (Q3 : jusqu'au lot M2). Un blessé coincé (lave, eau, mur) ne meurt jamais (Q4).
+ * {@link WoundedEffect} et fait voir le souffle court. Le vide et {@code /kill} (tag {@link #ALWAYS_LETHAL}) tuent encore ;
+ * un vrai joueur met à terre ({@link DownedService}, lot M2), l'origine d'un dégât étant tranchée par {@link
+ * DamageOrigin}. Un blessé coincé (lave, eau, mur) ne meurt jamais (Q4).
  */
 public final class WoundEvents {
 
@@ -41,18 +40,6 @@ public final class WoundEvents {
 
     private WoundEvents() {}
 
-    /**
-     * Un dégât « du monde » : tout sauf les types de {@link #ALWAYS_LETHAL} et un dégât dont l'auteur est un vrai joueur
-     * (flèche : son tireur ; TNT : qui l'a allumée). Un {@link FakePlayer} (déployeur), un loup, un piège, du feu
-     * comptent comme le monde.
-     */
-    public static boolean isWorldDamage(DamageSource source) {
-        if (source.is(ALWAYS_LETHAL)) {
-            return false;
-        }
-        return !(source.getEntity() instanceof ServerPlayer author) || author instanceof FakePlayer;
-    }
-
     /** Le plancher en points de partie pour ce corps (maximums des parties) et la vie maximale vanilla du joueur. */
     static float floorPoints(Player player, int sumMax) {
         float vanillaMax = player.getMaxHealth();
@@ -61,7 +48,9 @@ public final class WoundEvents {
 
     /** Priorité la plus basse : le dégât est vu après les autres mods. */
     public static void onFirstAidDamage(FirstAidLivingDamageEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !isWorldDamage(event.getSource())) {
+        if (!(event.getEntity() instanceof ServerPlayer player)
+                || DamageOrigin.classify(event.getSource(), player) != DamageOrigin.WORLD
+                || DownedService.isDowned(player)) {
             return;
         }
         float limbFloor = MedicalConfig.criticalLimbFloor();
@@ -98,10 +87,12 @@ public final class WoundEvents {
         boolean wounded = isWounded(player);
         MobEffect effect = MedicalRegistry.WOUNDED.get();
         boolean has = player.hasEffect(effect);
-        if (wounded && !has) {
+        // Un joueur à terre n'est pas « blessé » en plus : un seul état à la fois, « À terre » d'abord.
+        boolean show = wounded && !DownedService.isDowned(player);
+        if (show && !has) {
             player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, 0, false, false, true));
-        } else if (!wounded && has) {
-            player.removeEffect(effect);
+        } else if (!show && has) {
+            MedicalEffects.remove(player, effect);
         }
         return wounded;
     }
