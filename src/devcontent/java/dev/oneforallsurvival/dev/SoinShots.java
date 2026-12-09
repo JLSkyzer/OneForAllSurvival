@@ -81,6 +81,12 @@ public final class SoinShots {
      */
     private static final boolean BANDAGE = Boolean.getBoolean("oneforallsurvival.soinShots.bandage");
     private static final ResourceLocation BANDAGE_ID = new ResourceLocation("oneforallsurvival", "makeshift_bandage");
+    /**
+     * Mode du blessé (tâche 6, {@code -PsoinShotsBlesse}) : un vrai sprint d'abord (témoin), puis une chute mortelle
+     * reçue par le joueur du client : vivant, sans écran de mort, effet « Blessé » connu du client, sprint impossible
+     * (touche maintenue), icône dans le HUD et dans l'inventaire.
+     */
+    private static final boolean BLESSE = Boolean.getBoolean("oneforallsurvival.soinShots.blesse");
 
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
@@ -257,6 +263,11 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (BLESSE) {
+            blesse("1280x720", 1280, 720, 2);
+            blesse("320x240", 640, 480, 2);
+            return;
+        }
         if (BANDAGE) {
             bandage("1280x720", 1280, 720, 2);
             bandage("320x240", 640, 480, 2);
@@ -264,6 +275,118 @@ public final class SoinShots {
         }
         taille("1280x720", 1280, 720, 2);
         taille("320x240", 640, 480, 2);
+    }
+
+    /** Le joueur du client, côté serveur intégré. */
+    private static void surLeServeur(Minecraft mc, Consumer<ServerPlayer> action) {
+        MinecraftServer serveur = mc.getSingleplayerServer();
+        UUID id = mc.player.getUUID();
+        serveur.execute(() -> action.accept(serveur.getPlayerList().getPlayer(id)));
+    }
+
+    /** Avancer en sprint (touches du jeu maintenues). */
+    private static void courir(Minecraft mc, boolean oui) {
+        mc.options.keyUp.setDown(oui);
+        mc.options.keySprint.setDown(oui);
+    }
+
+    private static boolean blesseConnu(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get());
+    }
+
+    /** Le blessé : témoin de sprint, chute mortelle, pas d'écran de mort, effet, sprint coupé, HUD, inventaire. */
+    private static void blesse(String t, int largeur, int hauteur, int echelle) {
+        double[] depart = new double[3];
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            surLeServeur(mc, joueur -> {
+                for (PartState p : FirstAidBody.parts(joueur)) {
+                    FirstAidBody.set(joueur, p.part(), p.max());
+                }
+                joueur.getFoodData().setFoodLevel(20);
+                joueur.removeEffect(dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get());
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX() + 30, patient.joueur().getY(),
+                            patient.joueur().getZ());
+                }
+            });
+            preparerSoi(mc, BANDAGE_ID, 0f);
+        }));
+        // 1. Témoin : sain, le joueur sprinte bien avec les mêmes touches (effets d'un passage précédent retirés).
+        ETAPES.add(new Etape(1.0, t + " témoin sprint", mc -> {
+            surLeServeur(mc, joueur -> joueur.removeAllEffects());
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(0.8, t + " témoin vu", mc -> {
+            if (!mc.player.isSprinting()) {
+                echec(t + " témoin", "le joueur sain ne sprinte pas : le contrôle ne prouverait rien");
+            }
+            journal("témoin : sprint " + mc.player.isSprinting());
+            courir(mc, false);
+        }));
+        // 2. La chute mortelle (1 000 points), reçue par le vrai chemin des dégâts du serveur.
+        ETAPES.add(new Etape(1.0, t + " chute", mc -> {
+            preparerSoi(mc, BANDAGE_ID, 0f);
+            surLeServeur(mc, joueur -> {
+                joueur.hurt(joueur.damageSources().fall(), 1000f);
+                // First Aid aveugle un coup à la tête (cécité au coup) : la cécité empêche aussi le sprint et
+                // fausserait le contrôle. On ne garde que « Blessé ».
+                var effet = dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get();
+                for (var e : List.copyOf(joueur.getActiveEffects())) {
+                    if (e.getEffect() != effet) {
+                        joueur.removeEffect(e.getEffect());
+                    }
+                }
+            });
+        }));
+        ETAPES.add(new Etape(1.5, t + " blessé vu", mc -> {
+            if (!mc.player.isAlive() || mc.player.isDeadOrDying()
+                    || mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen) {
+                echec(t + " chute", "mort : vie " + mc.player.getHealth() + ", écran " + mc.screen);
+            }
+            if (!blesseConnu(mc)) {
+                echec(t + " chute", "effet Blessé inconnu du client");
+            }
+            journal("après la chute : vie " + mc.player.getHealth() + ", écran " + mc.screen);
+            capturer(mc, t + "-k-blesse-hud", "blessé au plancher, HUD");
+            depart[0] = mc.player.getX();
+            depart[2] = mc.player.getZ();
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(1.0, t + " sprint coupé", mc -> {
+            double fait = Math.hypot(mc.player.getX() - depart[0], mc.player.getZ() - depart[2]);
+            journal(String.format(Locale.ROOT, "blessé, touches maintenues 1 s : sprint %s, %.2f blocs",
+                    mc.player.isSprinting(), fait));
+            if (mc.player.isSprinting()) {
+                echec(t + " sprint", "le blessé sprinte");
+            }
+            if (fait < 0.5) {
+                echec(t + " sprint", "le joueur n'a pas avancé : " + fait);
+            }
+            List<String> effets = mc.player.getActiveEffects().stream()
+                    .map(e -> String.valueOf(ForgeRegistries.MOB_EFFECTS.getKey(e.getEffect()))).toList();
+            journal("effets vus du client : " + effets);
+            if (mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+                echec(t + " sprint", "cécité présente : le contrôle ne prouve rien");
+            }
+            courir(mc, false);
+        }));
+        ETAPES.add(new Etape(0.5, t + " inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.5, t + " survoler l'effet", mc -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                // Effets à droite du panneau, en icônes seules (panneau des recettes ouvert) : le premier est survolé.
+                souris(mc, e.getGuiLeft() + 176 + 2 + 16, e.getGuiTop() + 16);
+            } else {
+                echec(t + " inventaire", "inventaire absent : " + mc.screen);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " image inventaire", mc -> {
+            capturer(mc, t + "-l-blesse-inventaire", "inventaire avec l'effet Blessé");
+            mc.setScreen(null);
+        }));
     }
 
     /** Le bandage de fortune : en main, au sol, infobulle de l'inventaire, soin du bras gauche sur soi par l'écran. */

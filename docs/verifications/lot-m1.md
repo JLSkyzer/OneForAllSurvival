@@ -388,3 +388,71 @@ jambe droite à choisir), soin en cours.
 de la tâche 6). Infobulle : deuxième ligne « Clic droit sur soi, ou accroupi + clic droit sur un blessé. » au lieu de
 « Accroupi + clic droit sur un blessé. » (le bandage sert aussi sur soi). L'essai de recette du pack tourne aussi sans
 le pack (contre vanilla seul). Non fait ici : wiki (tâche 9).
+
+## Tâche 6 : blessé au lieu de mort (08-09/12/2026)
+
+Changements (commit `13c47c6`) : `medical/WoundFloor` (règle pure), `medical/WoundEvents` (écouteur de
+`FirstAidLivingDamageEvent` en priorité `LOWEST`, recalcul de l'état toutes les 20 tics et à la connexion, souffle
+court en particules toutes les 40 tics, minage ralenti par `BreakSpeed` des deux côtés), `medical/WoundedEffect`
+(`oneforallsurvival:wounded`, nuisible, sans durée, vitesse de marche par modificateur d'attribut lu en config, aucun
+objet curatif : le lait ne l'enlève pas), `medical/client/WoundedClient` + `mixin/client/LocalPlayerMixin` (sprint
+coupé), `FirstAidBody.adjustDamage` et `index` (seul contact avec les modèles d'avant et d'après du dégât), tag
+`oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`), réglages `floorHearts` 2, `criticalLimbFloor` 1,
+`woundedSpeed` -0,20, `woundedMining` -0,30 (aucun `stuckSeconds`, Q4), commentaire de `lethalForPlayers`, textes
+« Blessé » / « Wounded », icône 18 x 18 (`tools/gen_texture_wounded.py` : cœur fendu rafistolé d'une bande de toile
+et de ficelle).
+
+Règle (Q2 A) : plancher = `floorHearts` × 2 × somme des maximums des parties / vie maximale vanilla (F2 : 6,8 points
+sur 34). Un dégât du monde qui ferait passer la somme sous le plancher voit chaque baisse de partie réduite dans la
+même proportion ; tête et torse sont ensuite relevés à 1 point (jamais au-dessus de leur valeur d'avant), et ce
+relevage est repris sur les autres parties touchées : la somme finit exactement au plancher, et le coup suivant ne
+prend plus rien. Un joueur déjà au plancher ou dessous ne perd ni ne gagne rien. Blessé = somme au plancher ou
+dessous, ou tête ou torse à 1 point ou dessous (un dégât les y a ramenés au lieu de tuer). « Le monde » : tout sauf le
+tag et un auteur `ServerPlayer` qui n'est pas un `FakePlayer`.
+
+Sprint : `LocalPlayer.aiStep` décide du sprint puis appelle `super.aiStep()`, qui déplace le joueur ; un écouteur de
+tic, avant ou après, laisse le sprint agir pendant tout le tic (lecture du code mappé, `javap`). Le mixin coupe le
+sprint juste avant cet appel. C'est la branche « si faux » de F10, prise d'emblée.
+
+| Preuve | Résultat |
+|---|---|
+| `WoundFloorTest` avant le code | rouge : ne compile pas (`WoundFloor` absent) |
+| `WoundFloorTest` après (9 : plancher en points, dégât au-dessus intact, dégât mortel ramené au plancher, membres en proportion, tête et torse, déjà sous le plancher, partie qui monte, NaN et tailles refusés, `isWounded` aux bornes 6,8 / 6,9 et tête 1 / 1,1) | verts ; suite JUnit complète `--rerun` : 2 220, 0 échec |
+| GameTests rouges, plancher coupé (4 écouteurs non inscrits), sans pack (`08-231118`) | « 15 required tests failed » : les 18 essais neufs sauf `leVideTue`, `killTue` (mortels de toute façon) et `uneFlecheDUnJoueurTue` ; joueurs morts (« vivant : … somme=0.0 », coincés lave et eau morts), effet jamais posé. Premier passage `08-230452` jeté : les coups ne portaient pas (protection d'entrée de 60 tics, que le serveur d'essai ne décompte pas) |
+| Deux passages de mise au point (`08-231839`, `08-232401`) | essais corrigés (combat entre joueurs refusé par le serveur de GameTest ; dernier dégât oublié après 40 tics) ; la règle corrigée : avec le seul relevage de la tête, chaque coup suivant reprenait un peu (somme 7,0 puis 6,83…), d'où la reprise du relevage sur les autres parties |
+| GameTests sans le pack (`08-232857`) | « All 1519 required tests passed » (1 501 + 18) |
+| GameTests avec le pack (`08-233849`, Medical Remedies 1.3.0.0) | « All 1519 required tests passed » |
+| Mutations du plan regroupées, sans pack (`08-234724`) : plancher appliqué aux dégâts d'un joueur, `generic_kill` retiré du tag, blessé lu sur la tête seule, effet jamais retiré | rouge, 5 échecs : `uneFlecheDUnJoueurTue` « un joueur n'est pas le monde », `aucunEffetAuDessusDuPlancher` « effet retiré au-dessus du plancher », `leBandageFaitSortirDuPlancher` « effet posé au plancher », `lePlancherSeRegle` et `laClotureLetaleNeTuePlus` « effet Blessé » (tête à 1,2). **`killTue` restait vert** |
+| Pourquoi : `javap` de First Aid `EventHandler.onLivingHurt` | un dégât de `Float.MAX_VALUE` (ou NaN, infini) est tué directement par `CommonUtils.killPlayer`, sans répartition ni `FirstAidLivingDamageEvent` : `/kill` ne passe jamais par le plancher. `killTue` frappe aussi un second joueur de 1 000 en `generic_kill` |
+| Mutation `generic_kill` seule (`08-235336`) | rouge, 1 échec : `killTue` « generic_kill de 1 000 tue aussi : … somme=6.799999 » |
+| GameTests sans le pack, code final (`08-235759`) | « All 1519 required tests passed » |
+
+`BlesseGameTests` (18, quatre lots) : `medecin_plancher_monde` (chute de 60 blocs par `causeFallDamage`, vie vanilla
+4 après trois tics ; zombie à 1 000 d'attaque, dix coups dans le tic ; lave, noyade, asphyxie, faim à 1 000 puis cinq
+coups de plus sans rien perdre au-delà du plancher ; déployeur = `FakePlayer` ; 3 points de chute passent entiers,
+pas blessé) ; `medecin_plancher_exceptions` (vide, `/kill`, flèche d'un joueur : morts ; `unBlesseCoinceNeMeurtPas` :
+trois joueurs 10 s dans la lave, sous l'eau sans air, la tête dans la pierre, tiqués à chaque tic : vivants, au
+plancher, derniers dégâts `lava`/`onFire`, `drown`, `inWall`) ; `medecin_blesse_effets` (marche à 80 % par
+l'attribut, minage à 70 % par `getDestroySpeed` contre un joueur sain ; effet retiré au recalcul au-dessus du
+plancher, jamais posé à 6,9 ; `leBandageFaitSortirDuPlancher` : au plancher, le vrai bandage de fortune sur le bras
+0,7 → 2, effet retiré ; partir et revenir : parties et effet sans durée gardés) ; `medecin_plancher_reglages`
+(`@BeforeBatch`/`@AfterBatch` : clôture létale à 50 points → au plancher de 3 cœurs, 10,2 ; plancher réglé à 3 cœurs).
+
+Constats : le serveur de GameTest refuse le combat entre joueurs (`MinecraftServer.pvp` jamais posé par
+`GameTestServer`) et un joueur d'essai garde 60 tics d'invulnérabilité d'entrée (décomptés par `doTick`, que le
+serveur n'appelle pas pour lui, fait F11) : les essais les lèvent le temps du coup.
+
+Essais de F9 : rien à corriger ici. `ClotureGameTests.unJoueurFaibleNeMeurtPas` et `unJoueurEstBlesse` (sautés sous
+First Aid) restent à la tâche 7, comme décidé à la tâche 1 ; la clôture létale est couverte par
+`laClotureLetaleNeTuePlus`.
+
+Client réel, mode `-PsoinShotsBlesse` de `SoinShots` (deux tailles : fenêtre 1280×720 et 640×480 en GUI 320×240) :
+
+| Passage | Résultat |
+|---|---|
+| `09-010714` | jeté : le coup de chute frappe la tête, First Aid pose une cécité (écran noir) et la cécité empêche aussi le sprint : le témoin de la seconde taille échouait et « sprint coupé » ne prouvait rien. `SoinShots` retire désormais tous les effets avant le témoin, et tous sauf Blessé après la chute, et échoue si la cécité est vue |
+| `09-011023` | fermé par le coupe-circuit (fenêtre passée au premier plan), rien à lire |
+| `09-011820` | « TOUT PASSE, 4 image(s) » ; dans les deux tailles : témoin `sprint true` ; après une chute de 1 000, vie 4,0, aucun écran de mort ; touches avant + sprint maintenues 1 s : `sprint false`, 1,88 et 1,79 bloc parcourus ; effets vus du client : `wounded`, `mining_fatigue`, `slowness`, `weakness` (ces trois derniers de First Aid), aucune cécité |
+
+Images regardées (`run/frames-blesse/`) : HUD, icône de l'effet en haut à droite, silhouette First Aid rouge ;
+inventaire, info-bulle « Blessé ∞ » au survol de l'effet, lisible aux deux tailles.

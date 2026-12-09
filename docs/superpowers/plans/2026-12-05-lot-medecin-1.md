@@ -423,23 +423,23 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   `getEntity()` est un `ServerPlayer` hors `FakePlayer`).
   Conversion des cœurs en points de First Aid : d'après F2.
 
-- [ ] **Step 1 : JUnit rouges.** `WoundFloorTest` : dégât au-dessus du plancher intact, dégât mortel ramené à la somme
+- [x] **Step 1 : JUnit rouges.** `WoundFloorTest` : dégât au-dessus du plancher intact, dégât mortel ramené à la somme
   du plancher, membres non critiques gardent leur part proportionnelle, tête et torse jamais sous `limbFloor`, joueur
   déjà sous le plancher inchangé, valeurs NaN refusées, `isWounded` aux bornes (égal au plancher = blessé, un dixième
   au-dessus = non).
-- [ ] **Step 2 : GameTests rouges** (joueur d'essai, espace fermé) : `uneChuteDeSoixanteBlocsLaisseBlesse`,
+- [x] **Step 2 : GameTests rouges** (joueur d'essai, espace fermé) : `uneChuteDeSoixanteBlocsLaisseBlesse`,
   `unZombieNeTuePas` (dix coups), `laLaveNeTuePas`, `laNoyadeNeTuePas`, `lAsphyxieNeTuePas`, `laFaimNeTuePas`,
   `laClotureLetaleNeTuePlus` (`lethalForPlayers = true`, lot de réglages), `leVideTue`, `killTue`,
   `uneFlecheDUnJoueurTue` (M1 : inchangé), `unDeployeurNeTuePas`, `unDegatAuDessusDuPlancherPasseEntier`.
-- [ ] **Step 3 : GameTests rouges** (`medecin_blesse_effets`) : effets posés au plancher, absents au-dessus, retirés
+- [x] **Step 3 : GameTests rouges** (`medecin_blesse_effets`) : effets posés au plancher, absents au-dessus, retirés
   après un soin au tic de recalcul suivant (dont `leBandageFaitSortirDuPlancher`, reporté de la tâche 5 : le vrai
   bandage de fortune, `BandageGameTests.BANDAGE`), présents après déconnexion et retour au plancher (leçon du 2026-11-24 :
   partir et revenir), minage plus lent mesuré par `BreakSpeed`, vitesse de marche par l'attribut.
-- [ ] **Step 4 :** implémenter (écouteur en priorité `LOWEST`, pour voir le dégât après les autres mods) ; essai
+- [x] **Step 4 :** implémenter (écouteur en priorité `LOWEST`, pour voir le dégât après les autres mods) ; essai
   `unBlesseCoinceNeMeurtPas` (Q4 : aucune règle de mort) ; les essais de F9 corrigés.
-- [ ] **Step 5 :** passe complète sans puis avec le pack ; mutations vues rouges : plancher appliqué aux dégâts d'un
+- [x] **Step 5 :** passe complète sans puis avec le pack ; mutations vues rouges : plancher appliqué aux dégâts d'un
   joueur ; `generic_kill` retiré du tag ; plancher lu sur la tête seule ; effet non retiré au-dessus du plancher.
-- [ ] **Step 6 :** icône de l'effet finale, capture de l'inventaire avec l'effet, regardée. Commit « feat(m1): le monde
+- [x] **Step 6 :** icône de l'effet finale, capture de l'inventaire avec l'effet, regardée. Commit « feat(m1): le monde
   ne tue plus, il laisse blessé ».
 
 **Estimation :** 6 à 9 h.
