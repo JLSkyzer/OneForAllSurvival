@@ -416,20 +416,28 @@ Demandé par Killian le 2026-12-03 : un petit objet du mod, **libre à tous**, p
   certificat.
 - Le nombre de lignes par dossier est plafonné. L'équipe du serveur peut le consulter par commande.
 
-## 6. Découpage conseillé
+## 6. Découpage retenu
 
-Chaque lot est jouable seul, visuels finaux compris. L'ordre par rapport aux autres lots reste à fixer
-par Killian.
+Chaque lot est jouable seul, visuels finaux compris. Le découpage conseillé au départ (M1 : rôles, paillasse, nettoyage
+du pack ; 33, 35, 49) était trop gros pour un lot : la paillasse oblige à rendre l'établi d'ingénieur multiple. Killian a
+retenu le 05/12/2026 (Q1, réponse A) l'ordre ci-dessous, le blessé et les premiers gestes d'abord. Détail et état de
+chaque lot : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md` et `tasks/todo.md`.
 
-| Lot | Contenu | Ce qu'il prouve |
-|---|---|---|
-| M1 | Rôles généralisés, deux niveaux de soin, paillasse, nettoyage du pack ; 33, 35, 49 | Le médecin a ses gestes réservés, les citoyens leurs premiers secours, et chaque soin laisse une trace |
-| M2 | 38 (blessé et à terre), 38 bis, 39, 40, 45 | Le monde ne tue plus, un joueur à terre est secouru, tous ont un premier geste |
-| M3 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi |
-| M4 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur |
-| M5 | 44, 48 | L'hôpital soigne et produit dans la durée |
+| Lot | Contenu | Ce qu'il prouve | État |
+|---|---|---|---|
+| M1 | First Aid obligatoire, rôles généralisés (`RoleGate`), deux niveaux de soin ; 33 (soin ciblé), 38 bis (bandage de fortune), 38 A (blessé au lieu de mort), 35 (clôture répartie) | Le monde ne tue plus ; tout le monde a un premier geste ; seul le médecin soigne vraiment | livré, en attente de la revue finale et des essais de Killian (`docs/verifications/lot-m1.md`) |
+| M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | à faire |
+| M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | à faire |
+| M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | à faire |
+| M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | à faire |
+| M6 | 44, 48 | L'hôpital soigne et produit dans la durée | à faire |
 
-Le lot M1 doit commencer par vérifier les trois points de la section 3, car tout le reste en dépend.
+Conséquences acceptées jusqu'à M3 : les objets de soin restent fabricables sur la table par tous (leur usage est réservé
+dès M1) et aucun soin n'est noté dans un dossier. Jusqu'à M4, aucun saignement n'existe. Jusqu'à M2, un coup mortel d'un
+joueur tue comme avant (Q3, réponse A).
+
+Le lot M1 devait commencer par vérifier les trois points de la section 3, car tout le reste en dépend : fait à la tâche 0
+(`docs/verifications/lot-m1.md`).
 
 ## 7. Hors du mod, à faire côté pack
 

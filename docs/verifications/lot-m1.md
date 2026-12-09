@@ -586,3 +586,39 @@ Observation de jeu (à voir à la tâche 9) : après une grosse chute, First Aid
 pas, quel que soit le membre bandé. Un joueur qui bande une jambe et reste blessé n'a aucun indice sur la tête dans
 l'écran de soin. Le comportement est conforme à la règle de `WoundFloor.isWounded` (cahier : tête et torse au
 minimum), c'est un point d'ergonomie, pas un défaut du code.
+
+## Tâche 9 : vérification finale, wiki et liste d'essais (09/12/2026)
+
+Pas d'export de jar. Un seul agent, aucun sous-agent : la relecture externe du wiki n'a donc pas été faite.
+
+### Comptes et lots
+
+| Contrôle | Résultat |
+|---|---|
+| JUnit `--rerun` (tâche `test` exécutée) | 2 220 tests, 0 échec |
+| GameTests sans le pack (`09-074354`) | 1 522 réussis, 0 échec |
+| GameTests avec le pack (`09-074732`) | 1 522 réussis, 0 échec |
+| Banc à deux clients et E2E | voir « Tâche 8 » plus haut (`duo-soins` `09-030337`, E2E `m1t8-seule-09-032617` et `m1t8-complet-09-070957`) |
+
+Incident de verrou : `skyzer_adventure_beyond` a écrasé ma ligne du verrou à 07:44 et à 07:50, ce qui a fait tourner deux
+serveurs de GameTests en même temps. Rien n'a été arrêté ni forcé ; les deux passes sont allées à leur terme, sans échec.
+
+### Wiki (chapitre Médecin, v2)
+
+- Atelier : chapitre `medecin` (`ScenesMedecin`, trois scènes `soigner`, `autrui`, `blesse`), joué sur un vrai client en survie
+  (journaux `09-075512`, `09-080026`, `09-080241`) : « terminé : 7 images, sans erreur ». Chaque image a été regardée.
+- Les gestes (clic droit, accroupi + clic droit) sont de vrais clics ; le contrôle serveur de la scène `soigner` relit le
+  bras à 2,0 et la pile à 7.
+- Limite de l'atelier : la souris est remise hors image à chaque image, donc aucune infobulle ni survol dans les captures ;
+  l'écran de soin est montré par des repères. Le refus citoyen n'a pas de capture (Robin est opérateur) : le message est écrit.
+- `electricite.json`, article « cloture » : ne tue plus, touche les bras, fatigue de 5 s.
+
+### Non prouvé et limites
+
+- First Aid répartit le reste d'une grosse chute sur toutes les parties (tête 1,00, torse 1,20, autres 0,77 mesurés).
+- La tête à son minimum garde le joueur blessé quel que soit le membre bandé, et l'écran de soin ne le dit pas.
+- Le cas « le soignant bouge pendant le soin » n'est pas joué sur client réel (prouvé par GameTest et par le recul du patient au banc).
+- La persistance du blessé après relance n'est rejouée qu'à l'étape seule de l'E2E.
+- Pack complet (Embeddium, Oculus) sur le mini PC : jamais lancé avec ce lot.
+- PvP mortel jusqu'au lot M2 ; objets de soin fabricables par tous jusqu'au lot M3 ; aucun saignement jusqu'au lot M4 ; Mac à puce Apple jamais vu.
+- Relecture externe du wiki non faite (aucun sous-agent permis pour cette tâche).

@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 06/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 09/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -235,6 +235,63 @@ cartes du fondateur gratuites, pas de facture un jour où le réseau n'a pas tou
 - Pas de plafond au nombre de factures dues : un abonné qui ne paie jamais en cumule une par jour, toutes présentées chaque minuit ; leur total forme l'impayé affiché.
 - Au passage complet de bout en bout (lot T6, tâche 9), voir le résultat dans la vérification : les deux échecs vus avant venaient de la protection (ragoûts,
   zombie), pas du téléphone, sans que ce lien soit prouvé.
+
+## Médecin (lot M1) : code des 08 et 09/12, pas encore dans un jar
+
+Ce que fait le lot : First Aid devient obligatoire ; le monde ne tue plus (chute, monstres, explosion, feu, lave, noyade, asphyxie, faim) : il laisse
+**blessé** à 2 cœurs (effet « Blessé » : marche −20 %, minage −30 %, pas de sprint, souffle court) ; un **bandage de fortune** (1 laine + 1 ficelle +
+1 papier = 2, pour tous, 1 cœur, jamais au-delà de la moitié d'une partie) ; un **écran de soin** par partie du corps, sur soi (clic droit) et sur autrui
+(accroupi + clic droit) ; les soins médicaux (seringues, morphine, trousse médicale…) sont **réservés au médecin**, même sur soi ; la clôture électrique
+touche les bras et ne tue plus. Le vide, `/kill` et un autre joueur tuent encore (jusqu'au lot M2). Plan : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests** : 1 522 réussis, sans puis avec le pack (`09-074354`, `09-074732`) ; **JUnit** 2 220, 0 échec (`--rerun`, tâche `test` exécutée).
+- [x] **Un vrai client, sans le pack** (`SoinShots`, mode acceptation, `09-022343`) : chute de 40 blocs puis coups de zombie jusqu'au plancher, effet « Blessé »
+  vu du client, marche ralentie (rapport 0,44 avec la lenteur de First Aid), sprint impossible (touche maintenue et double appui), bandage de fortune
+  posé par l'écran avec de vrais clics (la tête de 1 à 2, l'effet part), creeper allumé à 1,5 bloc : vivant, pas d'écran de mort, pansement de First Aid
+  plafonné à 75 % (client et serveur d'accord).
+- [x] **Deux vrais clients, serveur dédié** (`duo-soins`, `09-030337`, Robin citoyen, Maelle médecin) : le médecin soigne la partie choisie d'un joueur au
+  plancher, le citoyen est refusé (« Seul un médecin sait faire ce soin. »), le citoyen bande le médecin, un soin interrompu ne consomme rien ; protocole du
+  téléphone rejoué (`duo`, rien de cassé).
+- [x] **Serveur dédié avec le pack, joueur sans droits** (étape seule `m1t8-seule-09-032617`, passage complet `m1t8-complet-09-070957`, 580 puis 183 réussis,
+  aucun échec) : chute, reste blessé, déconnexion et retour toujours blessé, **relance du serveur** : toujours blessé, un vrai stimpack de Medical Remedies refusé
+  au citoyen et accepté par le médecin simulé.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Tomber de haut en survie** (40 blocs, dalle ou eau peu profonde) : tu dois rester vivant, blessé, sans écran de mort ; juge si 2 cœurs, −20 % de
+  marche et −30 % de minage sont au bon niveau (réglages `oneforallsurvival-medical.toml`).
+- [ ] **Le sprint** : touche maintenue et double appui doivent rester sans effet tant que tu es blessé ; il revient dès que l'effet part.
+- [ ] **Se bander** : bandage de fortune en main, clic droit : l'écran « Soins » s'ouvre ; clique une partie, ne bouge pas 3 s : la partie monte de 1 cœur
+  au plus, jamais au-delà de la moitié. Puis accroupi sur un autre joueur.
+- [ ] **Rester blessé après un bandage** : la tête et le torse tenus à leur minimum (un demi-cœur) gardent l'effet, quelle que soit la partie bandée, et l'écran
+  de soin ne le dit pas. Est-ce acceptable ou veux-tu un indice à l'écran ?
+- [ ] **Un citoyen face à un soin médical** (morphine, seringue, trousse médicale) : message « Seul un médecin sait faire ce soin. », rien de consommé ; puis
+  avec le rôle médecin (et sur soi : réservé aussi).
+- [ ] **Le pack complet sur le mini PC** (Medical Remedies 1.3.0.0, Hospitals) : vrais objets, animaux soignés librement (accroupi, en les visant), attelle
+  en premiers secours, pilules avalables par tous.
+- [ ] **La clôture électrique sur un joueur** : les bras sont touchés, le minage est fatigué 5 s, la clôture ne tue plus, même avec `lethalForPlayers`.
+- [ ] **Un coup à la tête** : First Aid assombrit l'écran (cécité) ; vérifier que ce n'est pas gênant pour jouer.
+- [ ] **Un joueur qui tue un blessé** : le coup mortel d'un joueur tue encore (choix Q3 jusqu'au lot M2).
+- [ ] **Mac à puce Apple** : jamais vu.
+
+### C. Limites connues, laissées
+
+- Après une grosse chute, First Aid répartit le reste sur **toutes** les parties ; la tête et le torse gardent un demi-cœur et suffisent à garder le joueur
+  blessé tant qu'on ne les soigne pas (règle voulue, cahier : tête et torse au minimum), sans indice dans l'écran de soin.
+- Le cas « le soignant bouge pendant le soin » n'est pas joué sur client réel (le soignant ne marche pas écran ouvert) : prouvé par GameTest, et au banc par
+  le recul du patient.
+- La persistance du blessé après relance n'est rejouée qu'à l'étape seule de l'E2E (au passage complet, l'étape rend le joueur soigné avant le lot suivant).
+- Les objets de soin se fabriquent encore par tous sur la table jusqu'au lot M3 (seul leur usage est réservé) ; aucun saignement ni fracture avant M4 ; aucun
+  « à terre » avant M2, un autre joueur tue comme avant.
+- À 320 x 240, l'infobulle d'une partie de droite touche le bord de l'écran (placement vanilla). « Eye Drops » garde son nom anglais (Medical Remedies n'a
+  pas de traduction française).
+- Pack complet (Embeddium, Oculus) et mini PC : jamais lancés avec ce lot ; les essais ont tourné sans pack ou avec Medical Remedies et Hospitals seuls.
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord ; il serait au protocole **18**, avec un `LISEZ-MOI.md`.
 
 ## Export
 
