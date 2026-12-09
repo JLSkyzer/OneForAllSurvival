@@ -456,3 +456,31 @@ Client réel, mode `-PsoinShotsBlesse` de `SoinShots` (deux tailles : fenêtre 1
 
 Images regardées (`run/frames-blesse/`) : HUD, icône de l'effet en haut à droite, silhouette First Aid rouge ;
 inventaire, info-bulle « Blessé ∞ » au survol de l'effet, lisible aux deux tailles.
+
+## Tâche 7 : clôture répartie et choc aux bras (09/12/2026)
+
+Changements : `data/oneforallsurvival/firstaid/damage_distributions/electric_fence.json` (`firstaid:static`,
+`oneforallsurvival:electric_fence`, `firstaid:standard`, emplacement `chest` → bras gauche et droit ; chemin de F4) ;
+`FenceConfig.shockFatigueSeconds` (défaut 5, 0 à 600, 0 = aucune fatigue) ; `ElectrifierBlockEntity.shock` pose après
+chaque choc d'un joueur vivant une fatigue de minage (`MobEffects.DIG_SLOWDOWN`, niveau I) de cette durée. La marge
+de la clôture (tête et torse gardent 1 point, `FenceRules.damageForLimbs`) reste inchangée.
+
+Débordement (lecture `javap -c` de `DamageDistribution.handleDamageTaken`, First Aid 5531834) : ce que les bras ne
+peuvent plus prendre est réparti au hasard (`RandomDamageDistributionAlgorithm.getDefault()`, puis `NEAREST_KILL`).
+Bras vides, le choc va donc ailleurs, mais son montant reste borné par la marge de la tête et du torse ; le choc létal
+de 50 points de `laClotureLetaleNeTuePlus` continue de finir au plancher.
+
+`ClotureGameTests` : l'ancien saut `ignoreSousFirstAid` (F9 ; First Aid obligatoire le rendait permanent) est
+supprimé ; les essais joueur passent par de vrais `JoueurDeTest` avec le modèle de First Aid, lot `cloture_joueur`
+(4) et lot `cloture_sans_fatigue` (1, réglage à 0 posé en `@BeforeBatch`, rendu en `@AfterBatch`) :
+`leChocToucheLesBrasSeulement` (trois chocs : les bras perdent 3 points, aucune autre partie ne bouge),
+`unJoueurEstBlesse` (1 point de moins sur la somme, dernier dégât `electric_fence`, repoussé loin du fil),
+`unJoueurFaibleNeMeurtPas` (bras à 0, tête et torse à 1,5, cinq chocs : vivant, tête et torse à 1 au moins),
+`laFatigueSuitLeChoc` (fatigue de minage de 100 tics), `sansFatigueAZero` (le choc blesse, aucune fatigue).
+
+| Preuve | Résultat |
+|---|---|
+| GameTests rouges, sans pack (`09-012713`) : essais écrits, ni répartition ni fatigue | « 2 required tests failed » : `leChocToucheLesBrasSeulement` (« les bras devaient perdre 3 points », jambe droite à 1,0, bras à 4) et `laFatigueSuitLeChoc` (« fatigue de minage attendue ») |
+| Mutation : fatigue posée même à 0 (`Math.max(1, …)`), sans pack (`09-013155`) | rouge, « 1 required tests failed » : `sansFatigueAZero` « aucune fatigue à 0 s » |
+| GameTests sans le pack, code final (`09-013613`) | « All 1522 required tests passed » (1 519 − 2 anciens essais sautés + 5) ; aucun « failed to map » au journal |
+| GameTests avec le pack (`09-014106`, Medical Remedies et Hospitals chargés) | « All 1522 required tests passed » ; aucun « failed to map » |

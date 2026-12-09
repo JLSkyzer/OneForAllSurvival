@@ -136,7 +136,7 @@ public final class BlesseGameTests {
         return p.hurt(source, montant);
     }
 
-    private static float somme(ServerPlayer p) {
+    static float somme(ServerPlayer p) {
         float s = 0f;
         for (PartState part : FirstAidBody.parts(p)) {
             s += part.current();
@@ -144,7 +144,7 @@ public final class BlesseGameTests {
         return s;
     }
 
-    private static String corps(ServerPlayer p) {
+    static String corps(ServerPlayer p) {
         StringBuilder b = new StringBuilder("{");
         for (PartState part : FirstAidBody.parts(p)) {
             b.append(part.part()).append('=').append(part.current()).append(' ');
@@ -214,7 +214,7 @@ public final class BlesseGameTests {
         }
     }
 
-    private static JoueurDeTest joueur(SoinsGameTests.Scene s, String nom, double x, double z) {
+    static JoueurDeTest joueur(SoinsGameTests.Scene s, String nom, double x, double z) {
         JoueurDeTest j = s.joueur(nom, RoleBook.DEFAULT_ROLE_ID, new Vec3(x, 1, z));
         sansProtectionDEntree(j.joueur());
         soigner(j.joueur());

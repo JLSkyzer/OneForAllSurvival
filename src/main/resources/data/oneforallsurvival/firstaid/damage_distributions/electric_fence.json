@@ -1,0 +1,10 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": ["oneforallsurvival:electric_fence"],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "chest": ["left_arm", "right_arm"]
+    }
+  }
+}

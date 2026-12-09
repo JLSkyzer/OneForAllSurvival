@@ -1,23 +1,32 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.fence.ElectrifierBlockEntity;
+import dev.oneforallsurvival.fence.FenceConfig;
 import dev.oneforallsurvival.fence.FenceRegistry;
 import dev.oneforallsurvival.machine.FaultType;
 import dev.oneforallsurvival.machine.MachineState;
+import dev.oneforallsurvival.medical.FirstAidBody;
+import dev.oneforallsurvival.medical.PartState;
+import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +35,7 @@ import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.fml.ModList;
+import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -204,57 +213,192 @@ public final class ClotureGameTests {
         });
     }
 
-    /** Sous le plancher de 4 points, le joueur ne perd plus rien ; juste au-dessus, il descend au plancher. */
-    /**
-     * Avec First Aid (pack), les dégâts d'un ServerPlayer sont répartis sur ses membres et le joueur factice est rejeté :
-     * l'arithmétique de points de vie de ces essais n'y vaut pas. Sans le pack ils éprouvent le chemin de santé vanilla
-     * par un joueur factice, pas le chemin du joueur de production. Le saut est tracé, jamais silencieux : le plancher de
-     * vie du joueur réel est à prouver par l'E2E du lot 5.
-     */
-    private static boolean ignoreSousFirstAid(GameTestHelper helper, String test) {
-        if (!ModList.get().isLoaded("firstaid")) {
-            return false;
-        }
-        org.apache.logging.log4j.LogManager.getLogger("oneforallsurvival-cloture").warn(
-                "[SKIP] {} : firstaid chargé, plancher de vie prouvé par l'E2E du lot 5", test);
-        helper.succeed();
-        return true;
+    // ---------------------------------------------------------------------------------------------
+    // Le joueur (First Aid, obligatoire depuis le lot M1) : le choc touche les bras, ne tue pas, fatigue
+    // ---------------------------------------------------------------------------------------------
+
+    private static final String JOUEUR = "cloture_joueur";
+    private static final String SANS_FATIGUE = "cloture_sans_fatigue";
+    private static final float EPS = 1e-3f;
+    /** Durée de la fatigue par défaut : 5 s. */
+    private static final int FATIGUE_TICKS = 100;
+    private static final EnumPlayerPart[] BRAS = {EnumPlayerPart.LEFT_ARM, EnumPlayerPart.RIGHT_ARM};
+
+    private static Object fatigueAvant;
+
+    @AfterBatch(batch = JOUEUR)
+    public static void apresJoueur(ServerLevel level) {
+        SoinsGameTests.apres(level);
     }
 
-    @GameTest(template = "test/plancher", batch = "cloture_a", setupTicks = 20, timeoutTicks = 300)
-    public static void unJoueurFaibleNeMeurtPas(GameTestHelper helper) {
-        if (ignoreSousFirstAid(helper, "unJoueurFaibleNeMeurtPas")) {
-            return;
+    @BeforeBatch(batch = SANS_FATIGUE)
+    public static void avantSansFatigue(ServerLevel level) {
+        ForgeConfigSpec.IntValue reglage = fatigue();
+        fatigueAvant = reglage.get();
+        reglage.set(0);
+    }
+
+    @AfterBatch(batch = SANS_FATIGUE)
+    public static void apresSansFatigue(ServerLevel level) {
+        SoinsGameTests.apres(level);
+        if (fatigueAvant != null) {
+            fatigue().set((Integer) fatigueAvant);
         }
-        ElectrifierBlockEntity be = poser(helper, 4);
-        Player joueur = helper.makeMockPlayer(); // hors du monde : le choc se donne directement
-        joueur.moveTo(helper.absoluteVec(CONTRE_LA_LIGNE));
-        Vec3 fil = fil(helper, new BlockPos(3, 1, 1));
-        joueur.setHealth(4.5f);
-        be.shock(joueur, fil);
-        helper.assertTrue(joueur.getHealth() == 4f, "4,5 points devaient descendre à 4 : " + joueur.getHealth());
-        be.shock(joueur, fil);
-        helper.assertTrue(joueur.getHealth() == 4f, "à 4 points le choc ne devait rien retirer : " + joueur.getHealth());
-        joueur.setHealth(1f);
-        be.shock(joueur, fil);
-        helper.assertTrue(joueur.getHealth() == 1f, "à 1 point le choc ne devait rien retirer : " + joueur.getHealth());
-        helper.assertTrue(joueur.isAlive(), "le joueur devait rester en vie");
+        fatigueAvant = null;
+    }
+
+    private static ForgeConfigSpec.IntValue fatigue() {
+        Object valeur = FenceConfig.SPEC.getValues().get("shockFatigueSeconds");
+        if (!(valeur instanceof ForgeConfigSpec.IntValue reglage)) {
+            throw new IllegalStateException("réglage shockFatigueSeconds introuvable : " + valeur);
+        }
+        return reglage;
+    }
+
+    /** Un électrificateur en (5, 1, 5) de l'espace fermé de la scène ; le fil touché est au sud du joueur. */
+    private static ElectrifierBlockEntity electrificateurDeScene(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(5, 1, 5);
+        helper.setBlock(pos, FenceRegistry.ELECTRIFIER.get());
+        return electrificateur(helper, pos);
+    }
+
+    /** Le fil touché, au sud du joueur placé en (3,5 ; 3,5). */
+    private static Vec3 filAuSud(GameTestHelper helper) {
+        return helper.absoluteVec(new Vec3(3.5, 1.5, 5.5));
+    }
+
+    /** Un choc direct, sans la protection des coups rapprochés. */
+    private static void choquer(ElectrifierBlockEntity be, ServerPlayer p, Vec3 fil) {
+        p.invulnerableTime = 0;
+        be.shock(p, fil);
+    }
+
+    private static float vie(ServerPlayer p, EnumPlayerPart part) {
+        return FirstAidBody.part(p, part).orElseThrow().current();
+    }
+
+    private static boolean estUnBras(EnumPlayerPart part) {
+        return part == EnumPlayerPart.LEFT_ARM || part == EnumPlayerPart.RIGHT_ARM;
+    }
+
+    /** Trois chocs d'un point : les bras perdent 3 points en tout, aucune autre partie ne bouge (répartition, 35). */
+    @GameTest(template = "test/plancher", batch = JOUEUR)
+    public static void leChocToucheLesBrasSeulement(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = BlesseGameTests.joueur(s, "cl_bras", 3.5, 3.5).joueur();
+            ElectrifierBlockEntity be = electrificateurDeScene(helper);
+            Map<EnumPlayerPart, Float> avant = new EnumMap<>(EnumPlayerPart.class);
+            for (PartState part : FirstAidBody.parts(p)) {
+                avant.put(part.part(), part.current());
+            }
+            for (int i = 0; i < 3; i++) {
+                choquer(be, p, filAuSud(helper));
+            }
+            String detail = BlesseGameTests.corps(p);
+            float perteBras = 0f;
+            for (EnumPlayerPart bras : BRAS) {
+                perteBras += avant.get(bras) - vie(p, bras);
+            }
+            helper.assertTrue(Math.abs(perteBras - 3f) < EPS, "les bras devaient perdre 3 points : " + detail);
+            for (PartState part : FirstAidBody.parts(p)) {
+                if (!estUnBras(part.part())) {
+                    helper.assertTrue(Math.abs(part.current() - avant.get(part.part())) < EPS,
+                            part.part() + " ne devait pas bouger : " + detail);
+                }
+            }
+        } finally {
+            s.ranger();
+        }
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = "cloture_a", setupTicks = 20, timeoutTicks = 300)
+    /** Un choc retire 1 point au joueur (somme des parties) et le repousse à l'opposé du fil. */
+    @GameTest(template = "test/plancher", batch = JOUEUR)
     public static void unJoueurEstBlesse(GameTestHelper helper) {
-        if (ignoreSousFirstAid(helper, "unJoueurEstBlesse")) {
-            return;
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = BlesseGameTests.joueur(s, "cl_bles", 3.5, 3.5).joueur();
+            ElectrifierBlockEntity be = electrificateurDeScene(helper);
+            float avant = BlesseGameTests.somme(p);
+            choquer(be, p, filAuSud(helper));
+            var derniere = p.getLastDamageSource();
+            helper.assertTrue(derniere != null && derniere.is(FenceRegistry.DAMAGE_TYPE), "choc de la clôture reçu : "
+                    + (derniere == null ? "aucun" : derniere.getMsgId()));
+            helper.assertTrue(Math.abs(BlesseGameTests.somme(p) - (avant - 1f)) < EPS,
+                    "le joueur devait perdre 1 point : " + avant + " puis " + BlesseGameTests.corps(p));
+            helper.assertTrue(p.getDeltaMovement().z < 0, "le joueur devait être repoussé loin du fil : "
+                    + p.getDeltaMovement());
+        } finally {
+            s.ranger();
         }
-        ElectrifierBlockEntity be = poser(helper, 4);
-        Player joueur = helper.makeMockPlayer();
-        joueur.moveTo(helper.absoluteVec(CONTRE_LA_LIGNE));
-        float avant = joueur.getHealth();
-        be.shock(joueur, fil(helper, new BlockPos(3, 1, 1)));
-        helper.assertTrue(joueur.getHealth() == avant - 1f,
-                "le joueur devait perdre 1 point : " + avant + " puis " + joueur.getHealth());
-        helper.assertTrue(joueur.getDeltaMovement().z > 0, "le joueur devait être repoussé : " + joueur.getDeltaMovement());
+        helper.succeed();
+    }
+
+    /**
+     * Bras vides, tête et torse à 1,5 : le choc déborde des bras, mais il est borné pour que tête et torse gardent un
+     * point ; répété, il ne tue jamais.
+     */
+    @GameTest(template = "test/plancher", batch = JOUEUR)
+    public static void unJoueurFaibleNeMeurtPas(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = BlesseGameTests.joueur(s, "cl_faib", 3.5, 3.5).joueur();
+            ElectrifierBlockEntity be = electrificateurDeScene(helper);
+            FirstAidBody.set(p, EnumPlayerPart.HEAD, 1.5f);
+            FirstAidBody.set(p, EnumPlayerPart.BODY, 1.5f);
+            for (EnumPlayerPart bras : BRAS) {
+                FirstAidBody.set(p, bras, 0f);
+            }
+            p.doTick();
+            for (int i = 0; i < 5; i++) {
+                choquer(be, p, filAuSud(helper));
+                p.doTick();
+            }
+            String detail = BlesseGameTests.corps(p);
+            helper.assertTrue(p.isAlive() && !p.isDeadOrDying(), "le joueur devait rester en vie : " + detail);
+            helper.assertTrue(vie(p, EnumPlayerPart.HEAD) >= 1f - EPS && vie(p, EnumPlayerPart.BODY) >= 1f - EPS,
+                    "tête et torse devaient garder 1 point : " + detail);
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Après un choc, le joueur a 5 s de fatigue de minage (les bras engourdis). */
+    @GameTest(template = "test/plancher", batch = JOUEUR)
+    public static void laFatigueSuitLeChoc(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = BlesseGameTests.joueur(s, "cl_fati", 3.5, 3.5).joueur();
+            p.removeEffect(MobEffects.DIG_SLOWDOWN);
+            ElectrifierBlockEntity be = electrificateurDeScene(helper);
+            choquer(be, p, filAuSud(helper));
+            MobEffectInstance effet = p.getEffect(MobEffects.DIG_SLOWDOWN);
+            helper.assertTrue(effet != null, "fatigue de minage attendue après le choc");
+            helper.assertTrue(effet.getDuration() == FATIGUE_TICKS, "5 s de fatigue attendues : " + effet.getDuration());
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** {@code shockFatigueSeconds = 0} : le choc blesse encore, sans fatigue. */
+    @GameTest(template = "test/plancher", batch = SANS_FATIGUE)
+    public static void sansFatigueAZero(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            helper.assertTrue(FenceConfig.shockFatigueSeconds() == 0, "réglage du lot : 0 s de fatigue");
+            ServerPlayer p = BlesseGameTests.joueur(s, "cl_sfat", 3.5, 3.5).joueur();
+            p.removeEffect(MobEffects.DIG_SLOWDOWN);
+            ElectrifierBlockEntity be = electrificateurDeScene(helper);
+            float avant = BlesseGameTests.somme(p);
+            choquer(be, p, filAuSud(helper));
+            helper.assertTrue(BlesseGameTests.somme(p) < avant - EPS, "le choc devait blesser : " + BlesseGameTests.corps(p));
+            helper.assertTrue(!p.hasEffect(MobEffects.DIG_SLOWDOWN), "aucune fatigue à 0 s");
+        } finally {
+            s.ranger();
+        }
         helper.succeed();
     }
 

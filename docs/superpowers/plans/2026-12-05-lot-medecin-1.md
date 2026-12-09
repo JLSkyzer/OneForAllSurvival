@@ -453,7 +453,7 @@ par un creeper réel ou au client de la tâche 8 ; F9 : `ClotureGameTests.unJoue
   `shockFatigueSeconds`, défaut 5 s, 0 = rien), `fence/FenceConfig.java`, `lang/*.json`
 - Test : GameTests `ClotureGameTests` (avec le pack : seuls les bras baissent ; fatigue posée, absente à 0)
 
-- [ ] **Step 1 :** tests rouges ; **Step 2 :** implémenter ; **Step 3 :** journal du chargement sans « failed to map » ;
+- [x] **Step 1 :** tests rouges ; **Step 2 :** implémenter ; **Step 3 :** journal du chargement sans « failed to map » ;
   commit « feat(m1): le choc de la clôture touche les bras ».
 
 **Estimation :** 1 à 2 h.

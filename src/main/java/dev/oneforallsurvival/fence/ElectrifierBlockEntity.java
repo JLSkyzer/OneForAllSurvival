@@ -12,6 +12,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -188,7 +190,9 @@ public final class ElectrifierBlockEntity extends ElectricMachineBlockEntity {
 
     /**
      * Choque un vivant au contact de la clôture {@code wire} : dégâts selon le genre du vivant (voir {@link
-     * FenceRules#damageFor}), puis repoussement à chaque contact, blessé ou non.
+     * FenceRules#damageFor}), puis repoussement à chaque contact, blessé ou non. Sous First Aid, le choc d'un joueur va aux
+     * bras ({@code data/oneforallsurvival/firstaid/damage_distributions/electric_fence.json}) et lui laisse une courte
+     * fatigue de minage ({@link FenceConfig#shockFatigueSeconds()}).
      */
     public void shock(LivingEntity entity, Vec3 wire) {
         if (!(entity.level() instanceof ServerLevel serverLevel)) {
@@ -218,6 +222,11 @@ public final class ElectrifierBlockEntity extends ElectricMachineBlockEntity {
             DamageSource source = new DamageSource(
                     serverLevel.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(FenceRegistry.DAMAGE_TYPE));
             entity.hurt(source, damage);
+        }
+        int fatigue = FenceConfig.shockFatigueSeconds();
+        if (fatigue > 0 && entity instanceof Player && entity.isAlive()) {
+            // Les bras engourdis : une courte fatigue de minage après chaque choc (cahier du médecin, 35).
+            entity.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, fatigue * 20));
         }
         double knockback = FenceConfig.knockback();
         if (knockback > 0 && entity.isAlive()) {

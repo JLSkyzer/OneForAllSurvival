@@ -20,6 +20,7 @@ public final class FenceConfig {
     private static final double DEFAULT_SAFE_HEALTH = 4.0;
     private static final boolean DEFAULT_LETHAL_FOR_PLAYERS = false;
     private static final double DEFAULT_KNOCKBACK = 0.6;
+    private static final int DEFAULT_SHOCK_FATIGUE_SECONDS = 5;
     private static final double MAX_ENERGY_FACTOR = 1000.0;
     /** Au moins 1 FE par tick de base : à 0 (avec le reste à 0) la clôture tournerait sans courant. */
     static final double MIN_BASE_ENERGY = 1.0;
@@ -38,6 +39,7 @@ public final class FenceConfig {
     private static final ForgeConfigSpec.DoubleValue SAFE_HEALTH;
     private static final ForgeConfigSpec.BooleanValue LETHAL_FOR_PLAYERS;
     private static final ForgeConfigSpec.DoubleValue KNOCKBACK;
+    private static final ForgeConfigSpec.IntValue SHOCK_FATIGUE_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -76,6 +78,10 @@ public final class FenceConfig {
         KNOCKBACK = builder
                 .comment("Force du repoussement à chaque contact, avec ou sans dégât.")
                 .defineInRange("knockback", DEFAULT_KNOCKBACK, 0.0, 10.0);
+        SHOCK_FATIGUE_SECONDS = builder
+                .comment("Secondes de fatigue (minage plus lent) qu'un choc laisse à un joueur : les bras",
+                        "engourdis. 0 : aucune fatigue.")
+                .defineInRange("shockFatigueSeconds", DEFAULT_SHOCK_FATIGUE_SECONDS, 0, 600);
         SPEC = builder.build();
     }
 
@@ -123,6 +129,10 @@ public final class FenceConfig {
 
     public static double knockback() {
         return read(KNOCKBACK, DEFAULT_KNOCKBACK);
+    }
+
+    public static int shockFatigueSeconds() {
+        return read(SHOCK_FATIGUE_SECONDS, DEFAULT_SHOCK_FATIGUE_SECONDS);
     }
 
     /** Lit une valeur ; repli sur le défaut tant que le fichier n'est pas chargé. */
