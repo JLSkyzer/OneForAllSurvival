@@ -88,10 +88,51 @@ public final class SoinShots {
      */
     private static final boolean BLESSE = Boolean.getBoolean("oneforallsurvival.soinShots.blesse");
 
+    /**
+     * Mode d'acceptation du blessé (tâche 8, {@code -PsoinShotsAcceptation}) : témoins de marche et de sprint, chute de
+     * 40 blocs, zombie jusqu'au plancher, effet, lenteur, sprint coupé (touche maintenue et double appui), bandage de
+     * fortune par l'écran, effet parti ; puis un creeper réel (chemin de l'explosion) et le plafond d'un bandage de First
+     * Aid posé par son propre écran, lu dans le modèle du client (HUD, fait F5).
+     */
+    private static final boolean ACCEPTATION = Boolean.getBoolean("oneforallsurvival.soinShots.acceptation");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
-    /** Une étape : attendre {@code attente} secondes depuis la précédente, puis agir. */
-    private record Etape(double attente, String nom, Consumer<Minecraft> action) {}
+    /**
+     * Une étape : attendre {@code attente} secondes depuis la précédente, puis agir dès que {@code pret} est vrai ; au-delà
+     * de {@code delai} secondes de plus, l'étape échoue sans agir.
+     */
+    private record Etape(double attente, String nom, Consumer<Minecraft> action,
+            java.util.function.Predicate<Minecraft> pret, double delai) {
+        Etape(double attente, String nom, Consumer<Minecraft> action) {
+            this(attente, nom, action, mc -> true, 0);
+        }
+    }
+
+    /** Coups reçus par le joueur du client (serveur intégré, même JVM) et le type du dernier. */
+    private static final java.util.concurrent.atomic.AtomicInteger COUPS = new java.util.concurrent.atomic.AtomicInteger();
+    private static volatile String dernierCoup = "";
+    private static volatile float sommeServeur = -1f;
+
+    /** Les messages de la barre d'action reçus (clé et texte), pour le compte rendu du soin. */
+    private static final List<String> BARRES = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    public static void onBarre(net.minecraftforge.client.event.ClientChatReceivedEvent event) {
+        if (event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && s.isOverlay()) {
+            var c = event.getMessage();
+            BARRES.add((c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "")
+                    + "|" + c.getString());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
+        if (ACTIF && event.getEntity() instanceof ServerPlayer p && !PATIENT.equals(p.getGameProfile().getName())) {
+            COUPS.incrementAndGet();
+            dernierCoup = event.getSource().getMsgId();
+        }
+    }
 
     private static final long DEBUT_NS = System.nanoTime();
     private static final List<String> IMAGES = new ArrayList<>();
@@ -184,8 +225,16 @@ public final class SoinShots {
                 }
                 Etape e = ETAPES.get(indice);
                 if (s >= e.attente()) {
-                    journal("étape " + e.nom());
-                    e.action().accept(mc);
+                    boolean pret = e.pret().test(mc);
+                    if (!pret && s <= e.attente() + e.delai()) {
+                        return;
+                    }
+                    if (pret) {
+                        journal("étape " + e.nom());
+                        e.action().accept(mc);
+                    } else {
+                        echec(e.nom(), "condition jamais atteinte en " + e.delai() + " s");
+                    }
                     indice++;
                     debutPhaseNs = System.nanoTime();
                 }
@@ -263,6 +312,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (ACCEPTATION) {
+            acceptation();
+            return;
+        }
         if (BLESSE) {
             blesse("1280x720", 1280, 720, 2);
             blesse("320x240", 640, 480, 2);
@@ -386,6 +439,392 @@ public final class SoinShots {
         ETAPES.add(new Etape(0.5, t + " image inventaire", mc -> {
             capturer(mc, t + "-l-blesse-inventaire", "inventaire avec l'effet Blessé");
             mc.setScreen(null);
+        }));
+    }
+
+    // --- Acceptation du blessé (tâche 8) ----------------------------------------------------------------------------
+
+    private static final float PLANCHER = 6.8f;
+
+    /** Parties pleines, faim pleine, aucun effet, plus de protection d'entrée (serveur intégré). */
+    private static void sain(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            for (PartState p : FirstAidBody.parts(joueur)) {
+                FirstAidBody.set(joueur, p.part(), p.max());
+            }
+            joueur.getFoodData().setFoodLevel(20);
+            joueur.removeAllEffects();
+            joueur.invulnerableTime = 0;
+        });
+    }
+
+    /** Seul l'effet « Blessé » gardé : la cécité et les malus de First Aid fausseraient les contrôles de sprint. */
+    private static void garderBlesse(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            var effet = dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get();
+            for (var e : List.copyOf(joueur.getActiveEffects())) {
+                if (e.getEffect() != effet) {
+                    joueur.removeEffect(e.getEffect());
+                }
+            }
+        });
+    }
+
+    /** Au point de départ, regard au sud (vers +z), à l'horizontale. */
+    private static void retour(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            ServerLevel monde = joueur.serverLevel();
+            int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+            joueur.teleportTo(monde, 0.5, sol, 0.5, 0f, 10f);
+        });
+    }
+
+    private static float sommeClient(Minecraft mc) {
+        float s = 0f;
+        for (PartState p : FirstAidBody.parts(mc.player)) {
+            s += p.current();
+        }
+        return s;
+    }
+
+    private static void noter(Minecraft mc, double[] depart) {
+        depart[0] = mc.player.getX();
+        depart[2] = mc.player.getZ();
+    }
+
+    private static double parcouru(Minecraft mc, double[] depart) {
+        return Math.hypot(mc.player.getX() - depart[0], mc.player.getZ() - depart[2]);
+    }
+
+    private static boolean mortVu(Minecraft mc) {
+        return !mc.player.isAlive() || mc.player.isDeadOrDying()
+                || mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen;
+    }
+
+    /** Le double appui sur « avancer » (sans la touche de sprint) : appui, relâche, appui, puis lecture du sprint. */
+    private static void doubleAppui(String t, double[] depart, boolean attendu) {
+        ETAPES.add(new Etape(1.0, t + " double appui 1", mc -> {
+            retour(mc);
+            mc.options.keySprint.setDown(false);
+        }));
+        ETAPES.add(new Etape(1.0, t + " double appui 2", mc -> {
+            noter(mc, depart);
+            mc.options.keyUp.setDown(true);
+        }));
+        ETAPES.add(new Etape(0.12, t + " double appui 3", mc -> mc.options.keyUp.setDown(false)));
+        ETAPES.add(new Etape(0.12, t + " double appui 4", mc -> mc.options.keyUp.setDown(true)));
+        ETAPES.add(new Etape(0.6, t + " double appui lu", mc -> {
+            journal(String.format(Locale.ROOT, "%s, double appui : sprint %s, %.2f blocs", t, mc.player.isSprinting(),
+                    parcouru(mc, depart)));
+            if (mc.player.isSprinting() != attendu) {
+                echec(t + " double appui", "sprint " + mc.player.isSprinting() + ", attendu " + attendu);
+            }
+            mc.options.keyUp.setDown(false);
+        }));
+    }
+
+    /**
+     * Le scénario d'acceptation du blessé (cahier §8) sur un vrai client : témoins sains (marche, sprint maintenu, double
+     * appui), chute de 40 blocs, zombie jusqu'au plancher et trois coups de plus, effet, lenteur, sprint impossible, soin
+     * au bandage de fortune par l'écran, effet parti ; creeper réel ; plafond d'un bandage de First Aid vu par le client.
+     */
+    private static void acceptation() {
+        String t = "1280x720";
+        double[] depart = new double[3];
+        double[] marche = new double[2];
+        int[] coupsAvant = new int[1];
+        EnumPlayerPart[] choisie = new EnumPlayerPart[1];
+        float[] avant = new float[1];
+        ETAPES.add(new Etape(0.5, "fenêtre", mc -> {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(2); // en mémoire seulement
+            mc.resizeDisplay();
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            for (String c : List.of("difficulty normal", "gamerule doMobSpawning false", "gamerule mobGriefing false")) {
+                commande(serveur, c);
+            }
+            sain(mc);
+            serveur.execute(() -> {
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX() + 30, patient.joueur().getY(),
+                            patient.joueur().getZ());
+                }
+            });
+            preparerSoi(mc, BANDAGE_ID, 10f);
+        }));
+        // 1. Témoins sains : marche d'une seconde, sprint touche maintenue, sprint au double appui.
+        ETAPES.add(new Etape(1.5, "témoin marche", mc -> {
+            noter(mc, depart);
+            mc.options.keyUp.setDown(true);
+        }));
+        ETAPES.add(new Etape(1.0, "témoin marche lue", mc -> {
+            mc.options.keyUp.setDown(false);
+            marche[0] = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "témoin : marche d'une seconde %.2f blocs", marche[0]));
+        }));
+        ETAPES.add(new Etape(1.0, "témoin sprint", mc -> {
+            retour(mc);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(0.8, "témoin sprint lu", mc -> {
+            journal("témoin : sprint maintenu " + mc.player.isSprinting());
+            if (!mc.player.isSprinting()) {
+                echec("témoin sprint", "le joueur sain ne sprinte pas : le contrôle ne prouverait rien");
+            }
+            courir(mc, false);
+        }));
+        doubleAppui("témoin", depart, true);
+        // 2. Un zombie (casqué contre le soleil) frappe jusqu'au plancher, puis trois coups de plus.
+        ETAPES.add(new Etape(0.5, "zombie", mc -> {
+            sain(mc);
+            retour(mc);
+            surLeServeur(mc, joueur -> {
+                ServerLevel monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                net.minecraft.world.entity.monster.Zombie z = net.minecraft.world.entity.EntityType.ZOMBIE.create(monde);
+                z.moveTo(0.5, sol, 3.0, 180f, 0f);
+                z.setBaby(false);
+                z.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD,
+                        new ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
+                z.setPersistenceRequired();
+                z.setTarget(joueur);
+                monde.addFreshEntity(z);
+            });
+        }));
+        ETAPES.add(new Etape(1.0, "zombie au plancher", mc -> {
+            journal("blessé par le zombie après " + COUPS.get() + " coups comptés depuis le début, dernier « " + dernierCoup + " »");
+            capturer(mc, "a-zombie-plancher", "le zombie frappe, le joueur est au plancher");
+            coupsAvant[0] = COUPS.get();
+        }, SoinShots::blesseConnu, 60));
+        ETAPES.add(new Etape(0, "trois coups de plus", mc -> {
+            // Blessé par un coup de mob : la somme au plancher, ou la tête ou le torse tenus à leur minimum (1 point) au
+            // lieu de tuer ; jamais moins.
+            float c = sommeClient(mc);
+            float tete = FirstAidBody.part(mc.player, EnumPlayerPart.HEAD).orElseThrow().current();
+            float torse = FirstAidBody.part(mc.player, EnumPlayerPart.BODY).orElseThrow().current();
+            journal(String.format(Locale.ROOT, "trois coups de plus au plancher : vivant %s, Blessé %s, somme client %.3f, "
+                    + "tête %.2f, torse %.2f, dernier « %s »", !mortVu(mc), blesseConnu(mc), c, tete, torse, dernierCoup));
+            if (mortVu(mc) || !blesseConnu(mc) || c < PLANCHER - 0.05f || tete < 0.99f || torse < 0.99f
+                    || !(Math.abs(c - PLANCHER) <= 0.05f || tete <= 1.01f || torse <= 1.01f) || !"mob".equals(dernierCoup)) {
+                echec("zombie", "vivant " + !mortVu(mc) + ", somme " + c + ", tête " + tete + ", torse " + torse
+                        + ", dernier coup " + dernierCoup);
+            }
+            surLeServeur(mc, joueur -> joueur.serverLevel().getEntitiesOfClass(
+                    net.minecraft.world.entity.monster.Zombie.class, joueur.getBoundingBox().inflate(16)).forEach(z -> z.discard()));
+            garderBlesse(mc);
+        }, mc -> COUPS.get() >= coupsAvant[0] + 3, 30));
+        // 3. Chute de 40 blocs (joueur remis sain), reçue par le vrai chemin du jeu (gravité, dégâts de chute au contact du sol).
+        ETAPES.add(new Etape(1.0, "chute de 40 blocs", mc -> {
+            courir(mc, false);
+            sain(mc);
+            coupsAvant[0] = COUPS.get();
+            surLeServeur(mc, joueur -> {
+                ServerLevel monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                joueur.teleportTo(monde, 0.5, sol + 40, 0.5, 0f, 10f);
+                joueur.fallDistance = 0f;
+            });
+        }));
+        ETAPES.add(new Etape(0.5, "atterri", mc -> journal("atterri, coup « " + dernierCoup + " », vie " + mc.player.getHealth()),
+                mc -> COUPS.get() > coupsAvant[0] && mc.player.onGround(), 15));
+        ETAPES.add(new Etape(1.5, "blessé après la chute", mc -> {
+            if (mortVu(mc)) {
+                echec("chute", "mort : vie " + mc.player.getHealth() + ", écran " + mc.screen);
+            }
+            if (!"fall".equals(dernierCoup)) {
+                echec("chute", "dernier coup « " + dernierCoup + " », « fall » attendu");
+            }
+            if (!blesseConnu(mc)) {
+                echec("chute", "effet Blessé inconnu du client");
+            }
+            surLeServeur(mc, joueur -> {
+                float s = 0f;
+                for (PartState p : FirstAidBody.parts(joueur)) {
+                    s += p.current();
+                }
+                sommeServeur = s;
+            });
+            capturer(mc, "b-chute-blesse", "après une chute de 40 blocs : vivant, au plancher, HUD de First Aid");
+        }));
+        ETAPES.add(new Etape(0.5, "modèle du client", mc -> {
+            float c = sommeClient(mc);
+            journal(String.format(Locale.ROOT, "après la chute : somme des parties client %.3f, serveur %.3f, vie %.2f", c,
+                    sommeServeur, mc.player.getHealth()));
+            if (Math.abs(c - sommeServeur) > 0.05f || Math.abs(c - PLANCHER) > 0.05f) {
+                echec("chute", "modèle du client " + c + ", serveur " + sommeServeur + ", plancher " + PLANCHER);
+            }
+            garderBlesse(mc);
+        }));
+        // 4. Blessé : lenteur (modificateur de l'effet, marche mesurée), sprint impossible des deux façons.
+        ETAPES.add(new Etape(1.0, "lenteur", mc -> {
+            var a = mc.player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+            var m = a.getModifier(dev.oneforallsurvival.medical.WoundedEffect.speedModifierId());
+            journal("vitesse de marche du client : " + a.getValue() + ", modificateur de l'effet " + (m == null ? "absent"
+                    : m.getAmount() + " " + m.getOperation()));
+            if (m == null || Math.abs(m.getAmount() + 0.20) > 1e-3) {
+                echec("lenteur", "modificateur de vitesse de l'effet : " + m);
+            }
+            retour(mc);
+        }));
+        ETAPES.add(new Etape(1.0, "blessé marche", mc -> {
+            noter(mc, depart);
+            mc.options.keyUp.setDown(true);
+        }));
+        ETAPES.add(new Etape(1.0, "blessé marche lue", mc -> {
+            mc.options.keyUp.setDown(false);
+            marche[1] = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "blessé : marche d'une seconde %.2f blocs (témoin %.2f, rapport %.2f)",
+                    marche[1], marche[0], marche[1] / marche[0]));
+            if (!(marche[1] < marche[0]) || marche[1] < 0.5) {
+                echec("lenteur", "marche blessé " + marche[1] + ", témoin " + marche[0]);
+            }
+            garderBlesse(mc);
+        }));
+        ETAPES.add(new Etape(1.0, "blessé sprint", mc -> {
+            retour(mc);
+            noter(mc, depart);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(1.0, "blessé sprint lu", mc -> {
+            journal(String.format(Locale.ROOT, "blessé, touches maintenues 1 s : sprint %s, %.2f blocs", mc.player.isSprinting(),
+                    parcouru(mc, depart)));
+            if (mc.player.isSprinting() || mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)) {
+                echec("sprint", "sprint " + mc.player.isSprinting() + ", cécité "
+                        + mc.player.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS));
+            }
+            courir(mc, false);
+        }));
+        doubleAppui("blessé", depart, false);
+        ETAPES.add(new Etape(0.5, "image du blessé", mc -> {
+            List<String> effets = mc.player.getActiveEffects().stream()
+                    .map(e -> String.valueOf(ForgeRegistries.MOB_EFFECTS.getKey(e.getEffect()))).toList();
+            journal("effets vus du client : " + effets);
+            capturer(mc, "c-blesse-hud", "blessé, effet en haut à droite");
+        }));
+        // 5. Le bandage de fortune sur soi par l'écran (vrais clics), sur la partie la plus basse qu'il améliore.
+        ETAPES.add(new Etape(0.5, "bandage en main", mc -> {
+            garderBlesse(mc);
+            preparerSoi(mc, BANDAGE_ID, -85f);
+        }));
+        ETAPES.add(new Etape(1.5, "clic sur soi", SoinShots::clicSouris));
+        ETAPES.add(new Etape(0.3, "écran du bandage", mc -> {
+            CareScreen e = (CareScreen) mc.screen;
+            // La partie qui fait sortir du plancher : la tête ou le torse tenus à leur minimum d'abord (après une grosse
+            // chute, First Aid répartit le reste sur toutes les parties ; le joueur reste blessé tant que la tête est à 1),
+            // sinon la plus basse ; jamais une partie grisée.
+            PartState bas = null;
+            for (PartState p : e.opening().parts()) {
+                if (e.state().blocked(p.part())) {
+                    continue;
+                }
+                boolean critique = (p.part() == EnumPlayerPart.HEAD || p.part() == EnumPlayerPart.BODY) && p.current() <= 1.01f;
+                boolean basCritique = bas != null && (bas.part() == EnumPlayerPart.HEAD || bas.part() == EnumPlayerPart.BODY)
+                        && bas.current() <= 1.01f;
+                if (bas == null || (critique && !basCritique) || (critique == basCritique && p.current() < bas.current())) {
+                    bas = p;
+                }
+            }
+            if (bas == null) {
+                echec("bandage", "toutes les parties sont grisées : " + e.opening());
+                return;
+            }
+            choisie[0] = bas.part();
+            avant[0] = bas.current();
+            journal("partie choisie : " + bas.part() + " à " + bas.current() + " sur " + bas.max());
+            capturer(mc, "d-ecran-bandage", "écran du bandage sur soi, blessé");
+        }, mc -> mc.screen instanceof CareScreen, 5));
+        ETAPES.add(new Etape(0.3, "choix de la partie", mc -> {
+            CareScreen e = ecran(mc, "choix bandage");
+            if (e != null && choisie[0] != null) {
+                CareScreenLayout.Box b = e.layout().figure().get(choisie[0]);
+                survoler(mc, b);
+                e.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+            }
+        }));
+        ETAPES.add(new Etape(1.0, "bandage fini", mc -> {
+            float apres = choisie[0] == null ? -1f : FirstAidBody.part(mc.player, choisie[0]).orElseThrow().current();
+            journal(String.format(Locale.ROOT, "écran fermé après le soin : %s %.2f -> %.2f (client), somme client %.3f, "
+                    + "bandages en main %d, barres %s", choisie[0], avant[0], apres, sommeClient(mc),
+                    mc.player.getMainHandItem().getCount(), BARRES));
+            surLeServeur(mc, joueur -> journal("serveur : " + FirstAidBody.parts(joueur) + ", blessé (règle) "
+                    + dev.oneforallsurvival.medical.WoundEvents.isWounded(joueur)));
+        },
+                mc -> !(mc.screen instanceof CareScreen) && TreatmentService.running(mc.player.getUUID()).isEmpty(), 8));
+        ETAPES.add(new Etape(0.5, "effet parti", mc -> {
+            float apres = choisie[0] == null ? -1f : FirstAidBody.part(mc.player, choisie[0]).orElseThrow().current();
+            int reste = mc.player.getMainHandItem().getCount();
+            journal(String.format(Locale.ROOT, "après le bandage : %s %.2f -> %.2f, somme client %.3f, bandages en main %d, "
+                    + "Blessé %s", choisie[0], avant[0], apres, sommeClient(mc), reste, blesseConnu(mc)));
+            if (!(apres > avant[0]) || reste != 7) {
+                echec("bandage", "partie " + avant[0] + " -> " + apres + ", pile " + reste + " (7 attendue)");
+            }
+            capturer(mc, "e-gueri", "le bandage a fait sortir du plancher : plus d'effet");
+        }, mc -> !blesseConnu(mc), 5));
+        // 6. Un creeper réel explose à côté du joueur sain : le chemin de l'explosion laisse vivant.
+        ETAPES.add(new Etape(0.5, "creeper", mc -> {
+            sain(mc);
+            retour(mc);
+            surLeServeur(mc, joueur -> {
+                coupsAvant[0] = COUPS.get();
+                ServerLevel monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                net.minecraft.world.entity.monster.Creeper c = net.minecraft.world.entity.EntityType.CREEPER.create(monde);
+                c.moveTo(0.5, sol, 2.0, 180f, 0f);
+                c.setPersistenceRequired();
+                monde.addFreshEntity(c);
+                c.ignite();
+            });
+        }));
+        ETAPES.add(new Etape(1.0, "explosion", mc -> journal("explosion reçue : « " + dernierCoup + " »"),
+                mc -> COUPS.get() > coupsAvant[0] && mc.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                        mc.player.getBoundingBox().inflate(10)).isEmpty(), 10));
+        ETAPES.add(new Etape(1.5, "après l'explosion", mc -> {
+            float c = sommeClient(mc);
+            journal(String.format(Locale.ROOT, "après l'explosion : vivant %s, somme client %.3f, Blessé %s, coup « %s »",
+                    !mortVu(mc), c, blesseConnu(mc), dernierCoup));
+            if (mortVu(mc) || !(c < 34f) || !dernierCoup.startsWith("explosion")) {
+                echec("creeper", "vivant " + !mortVu(mc) + ", somme " + c + ", coup " + dernierCoup);
+            }
+            capturer(mc, "f-creeper", "après l'explosion d'un creeper à côté");
+        }));
+        // 7. Le bandage de First Aid sur soi par son propre écran (bouton maintenu) : le plafond est tenu au serveur et le
+        // modèle du client (HUD) le montre.
+        ResourceLocation fa = new ResourceLocation("firstaid", "bandage");
+        ETAPES.add(new Etape(0.5, "pansement de First Aid", mc -> {
+            sain(mc);
+            surLeServeur(mc, joueur -> FirstAidBody.set(joueur, EnumPlayerPart.LEFT_ARM, 2.5f));
+            preparerSoi(mc, fa, -85f);
+        }));
+        ETAPES.add(new Etape(1.5, "clic First Aid", SoinShots::clicSouris));
+        ETAPES.add(new Etape(0.5, "écran de First Aid", mc -> {
+            capturer(mc, "g-firstaid-ecran", "écran de First Aid, bras gauche à 2,5 sur 4");
+            try {
+                Field f = mc.screen.getClass().getDeclaredField("leftArm");
+                f.setAccessible(true);
+                net.minecraft.client.gui.components.AbstractButton b = (net.minecraft.client.gui.components.AbstractButton) f.get(mc.screen);
+                double x = b.getX() + b.getWidth() / 2.0;
+                double y = b.getY() + b.getHeight() / 2.0;
+                souris(mc, x, y);
+                mc.screen.mouseClicked(x, y, 0);
+            } catch (ReflectiveOperationException e) {
+                echec("first aid", "bouton du bras gauche illisible : " + e);
+            }
+        }, mc -> mc.screen != null && mc.screen.getClass().getSimpleName().equals("GuiHealthScreen"), 5));
+        ETAPES.add(new Etape(0.5, "pansement posé", mc -> journal("écran de First Aid fermé : pansement envoyé"),
+                mc -> mc.screen == null, 10));
+        ETAPES.add(new Etape(0, "plafond vu du client", mc -> {
+            journal("bras gauche du client au plafond : " + FirstAidBody.part(mc.player, EnumPlayerPart.LEFT_ARM).orElseThrow().current());
+        }, mc -> FirstAidBody.part(mc.player, EnumPlayerPart.LEFT_ARM).orElseThrow().current() >= 2.99f, 45));
+        ETAPES.add(new Etape(3.5, "relevé du serveur", mc -> surLeServeur(mc, joueur -> sommeServeur =
+                FirstAidBody.healers(joueur).size() * 100f + FirstAidBody.part(joueur, EnumPlayerPart.LEFT_ARM).orElseThrow().current())));
+        ETAPES.add(new Etape(0.5, "plafond tenu", mc -> {
+            float client = FirstAidBody.part(mc.player, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
+            journal(String.format(Locale.ROOT, "4 s après : bras gauche client %.3f ; serveur (100 × pansements actifs + bras) %.3f",
+                    client, sommeServeur));
+            if (Math.abs(client - 3f) > 1e-3f || Math.abs(sommeServeur - 3f) > 1e-3f) {
+                echec("plafond", "client " + client + ", serveur " + sommeServeur + " (3 sans pansement actif attendu)");
+            }
+            capturer(mc, "h-firstaid-plafond", "HUD de First Aid, bras gauche tenu à 3 sur 4");
         }));
     }
 

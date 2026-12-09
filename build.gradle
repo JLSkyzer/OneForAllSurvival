@@ -180,6 +180,11 @@ minecraft {
             if (project.hasProperty('soinShotsBlesse')) {
                 property 'oneforallsurvival.soinShots.blesse', 'true'
             }
+            // `-PsoinShotsAcceptation` (avec `-PsoinShots`) : l'acceptation du blessé (lot M1, tâche 8) : chute, zombie,
+            // lenteur, sprint coupé, bandage par l'écran, creeper, plafond d'un bandage de First Aid vu du client.
+            if (project.hasProperty('soinShotsAcceptation')) {
+                property 'oneforallsurvival.soinShots.acceptation', 'true'
+            }
             // `-PsondeT4=capture|modele|skin` : sondes du lot T4 (plan docs/superpowers/plans/2026-12-02-lot-t4-photos-facetime.md,
             // tache 0), developpement seulement. `-PsondeT4Finish` : glFinish autour du dessin du modele (mode modele).
             if (project.hasProperty('sondeT4')) {
