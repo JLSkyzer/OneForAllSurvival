@@ -159,6 +159,8 @@ Les huit recommandations sont retenues : police sans l'état « à terre » ; ma
 matraque dans P1 ; rien au casier tant que le joueur est masqué ; argent refusé dans le sac ; gestes réservés au rôle
 Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté ; la mort libère.
 
+**Réponse de Killian du 09/12/2026 (soir), joueur à terre :** « Aucun geste » est validé : la police n'a aucun geste sur un joueur à terre (ni menottes, ni escorte, ni fouille ; matraque sans effet) ; un menotté mis à terre est libéré pour que le médecin le soigne.
+
 ## Choix de l'auteur (non validés, l'option la plus simple ; contestables)
 
 - **Reddition** : le policier tient les menottes et vise un joueur debout non étourdi : la cible reçoit au chat
