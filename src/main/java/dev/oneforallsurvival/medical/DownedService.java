@@ -207,10 +207,20 @@ public final class DownedService {
                 }
             }
         }
+        giveConvalescence(patient);
         patient.displayClientMessage(Component.translatable(KEY + "revived"), true);
         WoundEvents.update(patient);
         DoctorAlerts.markDirty();
         return true;
+    }
+
+    /** Tout relevage laisse la convalescence : la durée pleine au plus, jamais la somme avec celle qui court (45). */
+    private static void giveConvalescence(ServerPlayer patient) {
+        MobEffect effect = MedicalRegistry.CONVALESCENT.get();
+        MobEffectInstance has = patient.getEffect(effect);
+        int duration = ConvalescenceRules.durationAfter(has == null ? 0 : has.getDuration(),
+                MedicalConfig.convalescenceSeconds() * 20);
+        patient.addEffect(new MobEffectInstance(effect, duration, 0, false, true, true));
     }
 
     // --- Tic, connexion, mort --------------------------------------------------------------------------------------

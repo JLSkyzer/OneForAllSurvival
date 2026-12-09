@@ -10,6 +10,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -123,6 +124,11 @@ public final class CareGate {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer patient
+                && wantsRevive(sp, patient, event.getHand())) {
+            revive(event, sp, patient);
+            return;
+        }
+        if (event.getEntity() instanceof ServerPlayer sp && event.getTarget() instanceof ServerPlayer patient
                 && sp.isShiftKeyDown()) {
             Optional<CareItem> item = CareItems.get(event.getItemStack());
             if (item.isPresent() && takesOver(item.get(), false)) {
@@ -135,6 +141,23 @@ public final class CareGate {
             return;
         }
         gate(event, event.getEntity(), event.getItemStack());
+    }
+
+    /** Accroupi, les deux mains vides, clic droit sur un joueur à terre : le geste du relevage (Q1 du lot M2). */
+    private static boolean wantsRevive(ServerPlayer healer, ServerPlayer patient, InteractionHand hand) {
+        return hand == InteractionHand.MAIN_HAND && healer.isShiftKeyDown() && healer.getMainHandItem().isEmpty()
+                && healer.getOffhandItem().isEmpty() && !DownedService.isDowned(healer) && DownedService.isDowned(patient);
+    }
+
+    /** Le relevage est réservé au médecin (ou à l'équipe) ; un citoyen est prévenu, un faux joueur jamais. */
+    private static void revive(PlayerInteractEvent.EntityInteract event, ServerPlayer healer, ServerPlayer patient) {
+        if (healer instanceof FakePlayer || !RoleGate.canDoDoctorWork(healer)) {
+            tell(healer);
+            return;
+        }
+        event.setCanceled(true);
+        event.setCancellationResult(TreatmentService.startRevive(healer, patient) ? InteractionResult.CONSUME
+                : InteractionResult.FAIL);
     }
 
     /**

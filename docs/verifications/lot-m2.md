@@ -206,3 +206,34 @@ le mélange additif de `lightning()` saturait vers le blanc ; remplacée par `de
 `leRepereDisparaitAuChangementDeMonde` au vert. Limites : le dossier `docs/verifications/lot-m1.md` cite encore `accepte18`
 (historique laissé) ; la mutation « oubli du déclencheur au relevage » n'est pas visible aux GameTests (drapeau global levé par les
 essais voisins), elle l'est au client réel (repère parti à 0,45 s).
+
+## Tâche 5 : relevage par le médecin, garde-fou, convalescence (09/12/2026)
+
+Code : `TreatmentService.startRevive` (geste de la réponse Q1, qui prime sur le texte du plan : accroupi, les deux mains vides,
+clic droit sur un joueur à terre ; `doctorReviveSeconds` 10 s, mêmes interruptions qu'un soin : bouger de plus de 0,5 bloc, coup,
+distance, vue, rôle perdu, patient plus à terre ; à la fin `DownedService.revive(…, DOCTOR)`), branché dans
+`CareGate.onEntityInteract` (un citoyen reçoit « seul un médecin », un faux joueur rien ; le second paquet d'un même clic est
+reconnu). Un soin médical ou un premier secours sur un joueur à terre soigne la partie sans relever (inchangé, maintenant
+gardé par des essais). `ConvalescenceRules.durationAfter` (le plus grand, jamais la somme), `ConvalescentEffect`
+(`convalescentSpeed` -0,10, minage -0,15 dans `WoundEvents.onBreakSpeed`, sprint coupé par `WoundedClient`), donnée par
+`DownedService.revive` à **tout** relevage (médecin, garde-fou, `/medical revive`, et le défibrillateur de la tâche 6) ; gardée
+par `MedicalEffects` (lait, `removeAllEffects`, `/effect clear`). Réglages : `doctorReviveSeconds`, `convalescenceSeconds`,
+`convalescentSpeed`, `convalescentMining`. Icône `convalescent.png` (béquille de bois, coussin de toile ; générateur
+`tools/gen_texture_convalescent.py`). Mode d'essai `-PsoinShotsConvalescence` de `SoinShots`. Pas de bonus de lit d'hôpital (Q5, M6).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `ConvalescenceRulesTest` (6) ; suite `gradlew test` | verts ; 2 286 essais, 0 échec |
+| GameTests `ReleveGameTests` (8, lot `medecin_releve`) et `ConvalescenceGameTests` (6, lot `medecin_convalescence`) | 1er passage : 1 rouge (`ellePrendFinToutSeule` : les joueurs d'essai n'ont pas de `doTick`, l'effet n'expirait pas ; essai réécrit avec `doTick` joué à la main) |
+| GameTests sans pack (`09-123432`) / avec pack (`09-123638`) | « All 1577 required tests passed » les deux |
+| Mutations (`09-124035` env.) : premier secours qui relève ; durée de relevage ignorée (20 tics) ; convalescence additionnée | 4 rouges : `laConvalescenceNeSeCumulePas` (12000), `leRelevageDureDixSecondes`, `unSoinMedicalNeRelevePas`, `unPremierSecoursNeRelevePas` ; code remis, essais reverts verts |
+| Client réel `runClient -PsansPack -PsoinShots=frames-convalescence -PsoinShotsConvalescence` (`09-124232`) | « 0 échec, 2 image(s) » : témoin debout 10,89 blocs en 2 s, sprint vrai ; relevé par l'équipe : convalescent connu du client, 5,41 blocs, sprint faux |
+
+Images regardées (`run/frames-convalescence/`, 1280x720 et GUI 320x240) : l'inventaire montre « Convalescence 04:54 » avec la
+béquille, lisible aux deux tailles. Les autres effets visibles (Blessé, Faiblesse, Lenteur III…) viennent de First Aid après le
+coup d'essai.
+
+Écarts : le plan écrivait « Open indique relevage » et un relevage par soin médical ; remplacés par la réponse Q1 (geste main
+vide, aucun paquet d'écran : barre d'action seulement). « Main vide » = les deux mains vides. Le relevage n'envoie pas de
+`CarePackets.Progress`. Limites : le garde-fou et le défibrillateur passent par le même `revive` (garde-fou prouvé ici,
+défibrillateur en tâche 6) ; la convalescence se décompte connectée (F4, prouvé à la tâche 1 pour l'effet « À terre »).

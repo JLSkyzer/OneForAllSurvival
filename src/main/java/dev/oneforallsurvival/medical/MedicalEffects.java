@@ -5,7 +5,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.event.entity.living.MobEffectEvent;
 
 /**
- * La garde de nos effets d'état (« Blessé », « À terre ») : un autre mod, le lait, une pilule ou {@code /effect clear}
+ * La garde de nos effets d'état (« Blessé », « À terre », « Convalescence ») : un autre mod, le lait, une pilule ou {@code /effect clear}
  * ne les retirent pas ({@code MobEffectEvent.Remove} annulé, fait E5 du lot M2). Comme {@code removeEffect(MobEffect)}
  * poste le même événement, notre propre retrait passe par {@link #remove}, qui ouvre la porte le temps du geste.
  */
@@ -27,7 +27,8 @@ public final class MedicalEffects {
     }
 
     static boolean isOurs(MobEffect effect) {
-        return effect == MedicalRegistry.WOUNDED.get() || effect == MedicalRegistry.DOWNED.get();
+        return effect == MedicalRegistry.WOUNDED.get() || effect == MedicalRegistry.DOWNED.get()
+                || effect == MedicalRegistry.CONVALESCENT.get();
     }
 
     public static void onEffectRemove(MobEffectEvent.Remove event) {

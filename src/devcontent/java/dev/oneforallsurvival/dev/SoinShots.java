@@ -104,6 +104,12 @@ public final class SoinShots {
     private static final boolean A_TERRE = Boolean.getBoolean("oneforallsurvival.soinShots.aterre");
 
     /**
+     * Mode de la convalescence (lot M2, tâche 5, {@code -PsoinShotsConvalescence}) : témoin debout (sprint), tombé à terre
+     * puis relevé par l'équipe, le sprint est coupé (client) ; icône de l'effet dans l'inventaire aux deux tailles.
+     */
+    private static final boolean CONVALESCENCE = Boolean.getBoolean("oneforallsurvival.soinShots.convalescence");
+
+    /**
      * Mode du repère des médecins (lot M2, tâche 4, {@code -PsoinShotsRepere}) : le joueur du client est médecin, le patient
      * d'essai tombe à terre ; repère vu dans le champ, sur les côtés, derrière, de loin, caché par un mur, effacé au
      * relevage et à la déconnexion ; puis images par seconde sans et avec 20 repères (F10).
@@ -345,6 +351,11 @@ public final class SoinShots {
             repere("1280x720", 1280, 720, 2);
             repere("320x240", 640, 480, 2);
             images20Reperes();
+            return;
+        }
+        if (CONVALESCENCE) {
+            convalescence("1280x720", 1280, 720, 2);
+            convalescence("320x240", 640, 480, 2);
             return;
         }
         if (A_TERRE) {
@@ -816,6 +827,104 @@ public final class SoinShots {
                 echec(t + " relevage", "toujours couché ou effet resté : " + mc.player.getPose());
             }
             capturer(mc, t + "-h-releve", "relevé : plus d'écran à terre");
+        }));
+    }
+
+    private static boolean convalescentConnu(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.CONVALESCENT.get());
+    }
+
+    /** Témoin debout (le sprint marche), à terre puis relevé (convalescent) : plus de sprint ; l'icône dans l'inventaire. */
+    private static void convalescence(String t, int largeur, int hauteur, int echelle) {
+        double[] depart = new double[3];
+        double[] temoin = new double[1];
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            sain(mc);
+            surLeServeur(mc, joueur -> {
+                dev.oneforallsurvival.medical.MedicalEffects.remove(joueur,
+                        dev.oneforallsurvival.medical.MedicalRegistry.CONVALESCENT.get());
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX(), patient.joueur().getY(), 14.5);
+                }
+            });
+        }));
+        // 1. Témoin : debout, le sprint marche.
+        ETAPES.add(new Etape(1.0, t + " témoin départ", mc -> {
+            retour(mc);
+        }));
+        ETAPES.add(new Etape(0.8, t + " témoin sprint", mc -> {
+            noter(mc, depart);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " témoin lu", mc -> {
+            temoin[0] = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "témoin : avancer + sprint 2 s : %.2f bloc, sprint %s", temoin[0],
+                    mc.player.isSprinting()));
+            if (!mc.player.isSprinting()) {
+                echec(t + " témoin", "le joueur debout ne sprinte pas : le contrôle ne prouverait rien");
+            }
+            if (convalescentConnu(mc)) {
+                echec(t + " témoin", "convalescent avant d'avoir été relevé");
+            }
+            courir(mc, false);
+        }));
+        // 2. Tombé à terre, relevé par l'équipe : convalescent.
+        ETAPES.add(new Etape(0.5, t + " chute", mc -> mettreATerre(mc)));
+        ETAPES.add(new Etape(0.8, t + " relevage", mc -> {
+            if (!aTerreConnu(mc)) {
+                echec(t + " chute", "effet « À terre » inconnu du client");
+            }
+            surLeServeur(mc, joueur -> dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                    dev.oneforallsurvival.medical.DownedService.Revival.STAFF));
+        }));
+        ETAPES.add(new Etape(0.8, t + " convalescent", mc -> {
+            journal("relevé : à terre connu " + aTerreConnu(mc) + ", convalescent connu " + convalescentConnu(mc));
+            if (aTerreConnu(mc) || !convalescentConnu(mc)) {
+                echec(t + " relevage", "attendu : plus à terre, convalescent");
+            }
+            // Seule la convalescence reste (la cécité de First Aid fausserait les contrôles).
+            surLeServeur(mc, joueur -> {
+                var effet = dev.oneforallsurvival.medical.MedicalRegistry.CONVALESCENT.get();
+                for (var e : List.copyOf(joueur.getActiveEffects())) {
+                    if (e.getEffect() != effet) {
+                        joueur.removeEffect(e.getEffect());
+                    }
+                }
+            });
+            retour(mc);
+        }));
+        ETAPES.add(new Etape(1.0, t + " sprint départ", mc -> {
+            noter(mc, depart);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " sprint lu", mc -> {
+            double fait = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "convalescent : avancer + sprint 2 s : %.2f bloc (témoin %.2f), sprint %s",
+                    fait, temoin[0], mc.player.isSprinting()));
+            if (mc.player.isSprinting()) {
+                echec(t + " sprint", "le convalescent sprinte");
+            }
+            if (fait < 0.3 || fait >= temoin[0]) {
+                echec(t + " sprint", "le convalescent doit avancer, moins que le témoin : " + fait + " / " + temoin[0]);
+            }
+            courir(mc, false);
+        }));
+        // 3. L'icône dans l'inventaire.
+        ETAPES.add(new Etape(0.3, t + " inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.5, t + " survoler l'effet", mc -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                souris(mc, e.getGuiLeft() + 176 + 2 + 16, e.getGuiTop() + 16);
+            } else {
+                echec(t + " inventaire", "inventaire absent : " + mc.screen);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " image inventaire", mc -> {
+            capturer(mc, t + "-a-inventaire-convalescence", "inventaire avec l'effet « Convalescence »");
+            mc.setScreen(null);
         }));
     }
 

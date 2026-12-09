@@ -126,5 +126,8 @@ public final class WoundEvents {
         if (event.getEntity().hasEffect(MedicalRegistry.WOUNDED.get())) {
             event.setNewSpeed(event.getNewSpeed() * (1f + MedicalConfig.woundedMining()));
         }
+        if (event.getEntity().hasEffect(MedicalRegistry.CONVALESCENT.get())) {
+            event.setNewSpeed(event.getNewSpeed() * (1f + MedicalConfig.convalescentMining()));
+        }
     }
 }

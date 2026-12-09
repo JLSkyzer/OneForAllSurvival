@@ -33,6 +33,10 @@ public final class MedicalRegistry {
     /** « À terre » (38 B) : la vue de l'état persistant, posée et retirée par {@link DownedService}. */
     public static final RegistryObject<MobEffect> DOWNED = EFFECTS.register("downed", DownedEffect::new);
 
+    /** « Convalescence » (45) : posée par {@link DownedService#revive} après tout relevage. */
+    public static final RegistryObject<MobEffect> CONVALESCENT =
+            EFFECTS.register("convalescent", ConvalescentEffect::new);
+
     private MedicalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */

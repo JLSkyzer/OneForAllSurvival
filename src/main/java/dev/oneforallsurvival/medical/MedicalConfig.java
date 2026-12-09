@@ -17,6 +17,10 @@ public final class MedicalConfig {
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
     static final int DEFAULT_ASSAULT_TRACE_MAX = 500;
+    static final int DEFAULT_DOCTOR_REVIVE_SECONDS = 10;
+    static final int DEFAULT_CONVALESCENCE_SECONDS = 300;
+    static final double DEFAULT_CONVALESCENT_SPEED = -0.10;
+    static final double DEFAULT_CONVALESCENT_MINING = -0.15;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -29,6 +33,10 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
     private static final ForgeConfigSpec.IntValue ASSAULT_TRACE_MAX;
+    private static final ForgeConfigSpec.IntValue DOCTOR_REVIVE_SECONDS;
+    private static final ForgeConfigSpec.IntValue CONVALESCENCE_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue CONVALESCENT_SPEED;
+    private static final ForgeConfigSpec.DoubleValue CONVALESCENT_MINING;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -68,6 +76,21 @@ public final class MedicalConfig {
                 .comment("Lignes que garde le registre caché des mises à terre et des achèvements (lu par /medical",
                         "traces, niveau 2) ; les plus anciennes partent au-delà.")
                 .defineInRange("assaultTraceMax", DEFAULT_ASSAULT_TRACE_MAX, 10, 10000);
+        DOCTOR_REVIVE_SECONDS = builder
+                .comment("Durée du relevage d'un joueur à terre par un médecin (accroupi, main vide, clic droit sur le",
+                        "joueur à terre), en secondes. Interrompu comme un soin : bouger, un coup, trop de distance.")
+                .defineInRange("doctorReviveSeconds", DEFAULT_DOCTOR_REVIVE_SECONDS, 1, 120);
+        CONVALESCENCE_SECONDS = builder
+                .comment("Durée de la convalescence donnée après tout relevage (médecin, garde-fou, défibrillateur,",
+                        "commande de l'équipe), en secondes de jeu connecté. Elle ne se cumule pas : un nouveau",
+                        "relevage la remet à cette durée au plus, jamais à la somme.")
+                .defineInRange("convalescenceSeconds", DEFAULT_CONVALESCENCE_SECONDS, 1, 3600);
+        CONVALESCENT_SPEED = builder
+                .comment("Vitesse de marche d'un convalescent, en fraction ajoutée (-0,10 : 10 % plus lent).")
+                .defineInRange("convalescentSpeed", DEFAULT_CONVALESCENT_SPEED, -0.9, 0.0);
+        CONVALESCENT_MINING = builder
+                .comment("Vitesse de minage d'un convalescent, en fraction ajoutée (-0,15 : 15 % plus lent).")
+                .defineInRange("convalescentMining", DEFAULT_CONVALESCENT_MINING, -0.9, 0.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -129,6 +152,34 @@ public final class MedicalConfig {
         } catch (IllegalStateException e) {
             return DEFAULT_ASSAULT_TRACE_MAX;
         }
+    }
+
+    /** Durée du relevage par un médecin, en secondes. */
+    public static int doctorReviveSeconds() {
+        try {
+            return DOCTOR_REVIVE_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DOCTOR_REVIVE_SECONDS;
+        }
+    }
+
+    /** Durée de la convalescence après un relevage, en secondes de jeu connecté. */
+    public static int convalescenceSeconds() {
+        try {
+            return CONVALESCENCE_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CONVALESCENCE_SECONDS;
+        }
+    }
+
+    /** Vitesse de marche ajoutée d'un convalescent (négative). */
+    public static float convalescentSpeed() {
+        return read(CONVALESCENT_SPEED, DEFAULT_CONVALESCENT_SPEED);
+    }
+
+    /** Vitesse de minage ajoutée d'un convalescent (négative). */
+    public static float convalescentMining() {
+        return read(CONVALESCENT_MINING, DEFAULT_CONVALESCENT_MINING);
     }
 
     private static float read(ForgeConfigSpec.DoubleValue value, double fallback) {

@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.medical;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.role.RoleGate;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -37,6 +39,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  * frappé, qui part ; patient hors de {@link #REACH} blocs ou hors de vue ; objet qui n'est plus la pile de départ ; rôle
  * perdu) et le finit : la partie monte ({@link CareRules#healed}), effets donnés et retirés, puis la pile perd un
  * exemplaire. Un soin interrompu ne consomme rien et ne soigne rien. Un soin en cours par soignant.
+ *
+ * <p>Le relevage d'un joueur à terre par un médecin ({@link #startRevive}, lot M2 tâche 5) suit le même chemin : accroupi,
+ * main vide, clic droit sur le joueur à terre ; {@code doctorReviveSeconds} d'attente, interrompue comme un soin ; à la
+ * fin, {@link DownedService#revive} (convalescence comprise). Un soin médical sur un joueur à terre soigne la partie
+ * choisie sans le relever, et un premier secours de même.
  *
  * <p>Les pansements de First Aid posés sur soi par l'écran de First Aid gardent leur chemin ; le plafond des premiers
  * secours y est tenu à chaque tic ({@link #enforceFirstAidCap}).
@@ -68,10 +75,13 @@ public final class TreatmentService {
         final Vec3 patientStart;
         /** Objet sans soin chiffré : il agit sur tout le corps, aucune partie n'est nommée (tâche 4). */
         final boolean whole;
+        /** Relevage d'un joueur à terre : main vide, aucun paquet d'écran, aucune partie soignée. */
+        final boolean revive;
         int elapsed;
 
         Treatment(UUID patient, EnumPlayerPart part, InteractionHand hand, ItemStack stack, int total, Vec3 healerStart,
-                Vec3 patientStart, boolean whole) {
+                Vec3 patientStart, boolean whole, boolean revive) {
+            this.revive = revive;
             this.patient = patient;
             this.part = part;
             this.hand = hand;
@@ -99,6 +109,8 @@ public final class TreatmentService {
     /** Le dernier clic qui a ouvert un soin, par soignant : un même clic arrive en deux paquets. */
     private static final Map<UUID, Opening> LAST_CLICK = new HashMap<>();
     private static final Map<UUID, Treatment> RUNNING = new HashMap<>();
+    /** Le tic où chaque relevage a commencé (le second paquet d'un même clic ne le relance pas). */
+    private static final Map<UUID, Long> START = new HashMap<>();
     /** Vie de la partie quand un pansement de First Aid a été vu pour la première fois (plafond sans baisse). */
     private static final Map<Object, Float> HEALER_START = new WeakHashMap<>();
 
@@ -225,7 +237,7 @@ public final class TreatmentService {
             return false;
         }
         Treatment t = new Treatment(patientId, target, hand, stack, care.useTicks(), healer.position(),
-                patient.position(), !care.choosesPart());
+                patient.position(), !care.choosesPart(), false);
         RUNNING.put(healer.getUUID(), t);
         send(healer, new CarePackets.Progress(patientId, target, CarePackets.Status.RUNNING, 0, t.total));
         actionBar(healer, t);
@@ -242,6 +254,55 @@ public final class TreatmentService {
         if (t != null && t.patient.equals(patientId)) {
             interrupt(healer, t);
         }
+    }
+
+    // --- Relevage --------------------------------------------------------------------------------------------------
+
+    /**
+     * Le médecin relève un joueur à terre, mains vides : le serveur revérifie tout (soignant ni à terre ni faux joueur,
+     * rôle de médecin ou équipe, patient à terre, autre que lui, à portée et en vue, aucun soin en cours) et lance
+     * l'attente de {@code doctorReviveSeconds}. Refusé : message, rien ne commence. Le même clic arrive en deux paquets :
+     * le second est reconnu et ignoré.
+     *
+     * @return vrai si le relevage est en cours (ou l'était déjà pour ce clic)
+     */
+    public static boolean startRevive(ServerPlayer healer, ServerPlayer patient) {
+        if (healer == patient || !DownedService.isDowned(patient) || healer instanceof FakePlayer
+                || DownedService.isDowned(healer) || !healer.getMainHandItem().isEmpty()
+                || !healer.getOffhandItem().isEmpty()) {
+            return false;
+        }
+        if (!RoleGate.canDoDoctorWork(healer)) {
+            return false;
+        }
+        long now = healer.serverLevel().getGameTime();
+        Treatment running = RUNNING.get(healer.getUUID());
+        if (running != null) {
+            if (running.revive && running.patient.equals(patient.getUUID())
+                    && now == START.getOrDefault(healer.getUUID(), -1L)) {
+                return true; // le même clic, second paquet
+            }
+            tell(healer, "busy");
+            return false;
+        }
+        String refusal = reachRefusal(healer, patient);
+        if (refusal != null) {
+            tell(healer, refusal);
+            return false;
+        }
+        OPENINGS.remove(healer.getUUID());
+        int total = MedicalConfig.doctorReviveSeconds() * 20;
+        RUNNING.put(healer.getUUID(), new Treatment(patient.getUUID(), WHOLE_BODY_PART, InteractionHand.MAIN_HAND,
+                ItemStack.EMPTY, total, healer.position(), patient.position(), true, true));
+        START.put(healer.getUUID(), now);
+        actionBar(healer, RUNNING.get(healer.getUUID()));
+        return true;
+    }
+
+    /** Ce soignant relève-t-il quelqu'un en ce moment ? */
+    public static boolean isReviving(UUID healer) {
+        Treatment t = RUNNING.get(healer);
+        return t != null && t.revive;
     }
 
     // --- Tic -------------------------------------------------------------------------------------------------------
@@ -296,6 +357,10 @@ public final class TreatmentService {
         if (reachRefusal(healer, patient) != null) {
             return false;
         }
+        if (t.revive) {
+            return DownedService.isDowned(patient) && !DownedService.isDowned(healer) && RoleGate.canDoDoctorWork(healer)
+                    && healer.getMainHandItem().isEmpty() && healer.getOffhandItem().isEmpty();
+        }
         ItemStack inHand = healer.getItemInHand(t.hand);
         if (inHand != t.stack || inHand.isEmpty()) {
             return false;
@@ -307,6 +372,12 @@ public final class TreatmentService {
     private static void finish(ServerPlayer healer, Treatment t) {
         RUNNING.remove(healer.getUUID());
         ServerPlayer patient = healer.server.getPlayerList().getPlayer(t.patient);
+        if (t.revive) {
+            if (DownedService.revive(patient, DownedService.Revival.DOCTOR)) {
+                healer.displayClientMessage(Component.translatable(KEY + "done_revive", patient.getDisplayName()), true);
+            }
+            return;
+        }
         CareItem care = CareItems.get(t.stack).orElseThrow();
         PartState state = FirstAidBody.part(patient, t.part).orElseThrow();
         float after = CareRules.healed(state.current(), state.max(), care.heal(), care.capFraction(), care.level());
@@ -352,8 +423,10 @@ public final class TreatmentService {
 
     private static void interrupt(ServerPlayer healer, Treatment t) {
         RUNNING.remove(healer.getUUID());
-        send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.INTERRUPTED,
-                Math.min(t.elapsed, t.total), t.total));
+        if (!t.revive) {
+            send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.INTERRUPTED,
+                    Math.min(t.elapsed, t.total), t.total));
+        }
         healer.displayClientMessage(Component.translatable(KEY + "interrupted"), true);
     }
 
@@ -371,6 +444,7 @@ public final class TreatmentService {
         if (event.getEntity() instanceof ServerPlayer p) {
             OPENINGS.remove(p.getUUID());
             LAST_CLICK.remove(p.getUUID());
+            START.remove(p.getUUID());
             stopInvolving(p);
         }
     }
@@ -430,6 +504,7 @@ public final class TreatmentService {
         OPENINGS.clear();
         LAST_CLICK.clear();
         RUNNING.clear();
+        START.clear();
     }
 
     // --- Aides -----------------------------------------------------------------------------------------------------
@@ -455,6 +530,10 @@ public final class TreatmentService {
 
     private static void actionBar(ServerPlayer healer, Treatment t) {
         int percent = t.total == 0 ? 100 : Math.min(100, t.elapsed * 100 / t.total);
+        if (t.revive) {
+            healer.displayClientMessage(Component.translatable(KEY + "progress_revive", percent), true);
+            return;
+        }
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "progress_whole", percent)
                 : Component.translatable(KEY + "progress", partName(t.part), percent), true);
     }

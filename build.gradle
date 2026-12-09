@@ -190,6 +190,11 @@ minecraft {
             if (project.hasProperty('soinShotsRepere')) {
                 property 'oneforallsurvival.soinShots.repere', 'true'
             }
+            // `-PsoinShotsConvalescence` (avec `-PsoinShots`) : la convalescence (lot M2, tâche 5) : sprint coupé après un
+            // relevage, icone de l'effet dans l'inventaire.
+            if (project.hasProperty('soinShotsConvalescence')) {
+                property 'oneforallsurvival.soinShots.convalescence', 'true'
+            }
             // `-PsoinShotsATerre` (avec `-PsoinShots`) : le joueur à terre (lot M2, tâche 3) : saut, accroupi, sprint, clics
             // et téléphone, écrans ouverts à la chute, ramper, plafond bas au relevage, écran du temps restant, icône.
             if (project.hasProperty('soinShotsATerre')) {
