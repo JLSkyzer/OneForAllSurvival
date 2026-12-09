@@ -1,0 +1,66 @@
+# Lot P1 (menottes, escorte, fouille) : vérification
+
+Plan : [lot P1](../superpowers/plans/2026-12-05-lot-policier-1.md). Ce document se complète à chaque tâche.
+
+## Tâche 0 : preuves préalables (09/12/2026)
+
+Sources : `javap -c -p` du jar Forge mappé (`forge-1.20.1-47.4.28_mapped_official_1.20.1`) et du jar First Aid
+(`5531834`), les sources Forge (`-sources.jar`), le code du dépôt après les lots M1 et M2 (derniers commits `e5e5162`,
+`8081537`), et une sonde GameTest jetable (`SondeP1GameTests`, lot `sonde_p1`, avec le pack) lancée six fois, retirée
+avant le commit. Le plan datait du 05/12, avant le médecin : les écarts relevés sont corrigés dans le plan (voir plus bas).
+
+### F1 à F9
+
+| # | Verdict | Preuve |
+|---|---|---|
+| F1 | **Établi, avec trois précisions** | Fichier `firstaid/damage_distributions/police_baton.json` (espace `oneforallsurvival`) chargé : 80 coups de 2 points par cas, avec et sans auteur. `police_baton` : `{HEAD 41, LEFT_ARM 17, RIGHT_ARM 22}` (sans auteur : 41/16/23), **jamais** une autre partie. Un second type à jambes et pieds : `{LEFT_LEG 18, LEFT_FOOT 20, RIGHT_LEG 25, RIGHT_FOOT 17}`. Témoin sans fichier (type distinct) : les huit parties, corps compris. **Précisions** : (1) First Aid indexe ses règles par la **valeur** du `DamageType` (record) : deux types aux champs identiques (même `message_id`, `exhaustion`, `scaling`) se confondent et le journal avertit « overwrites previously registered distribution » ; chaque type de dégâts du mod doit avoir un `message_id` propre. (2) `standard` n'a pas de `ignoreOrder` : les champs sont `partMap`, `shuffle`, `doNeighbours` ; sans `shuffle: true` tout va sur la première partie (tête). (3) Une partie n'est valide que sous son emplacement (bras sous `chest`, tête sous `head`, jambes sous `legs`) : un fichier invalide fait **planter le chargement du serveur**. Sans fichier, le défaut est `RandomDamageDistributionAlgorithm.getDefault()` (type « nearest », dépend de la position de l'attaquant). Les listes sont construites au `TagsUpdatedEvent` (`FirstAidRegistryLookups.init`). Une première passe avait conclu trop vite : le témoin était à son tour écrasé par la règle (point 1). |
+| F2 | **Établi (moitié)** | Témoin sans annulation : charge de la barre `1.0 -> 0.0`. `AttackEntityEvent` annulé puis `hurt` avec le type `police_baton` : charge `1.0 -> 1.0` (la barre **n'est pas rechargée** par l'annulation), `hurt = true`, une partie perdue, `LivingAttackEvent` reçu avec notre source. La première frappe n'est donc pas mangée. **Non mesuré** : l'enchaînement de plusieurs coups (la cadence) : `doTick()` d'un `ServerPlayer` ne décrémente pas `invulnerableTime` (c'est `tick()` par le monde), donc le relevé en GameTest n'aurait rien montré. À voir au banc à deux clients (tâche 11). |
+| F3 | **Établi** | `ServerEntity.sendChanges` : `hurtMarked` fait envoyer à un `ServerPlayer` son propre `ClientboundSetEntityMotionPacket` (`broadcastAndSend`). GameTest : `setDeltaMovement(0.4, 0.1, 0)` + `hurtMarked = true` ; le canal du joueur d'essai reçoit 6 paquets de mouvement dont un **à son propre identifiant**, `xa > 0` ; `hurtMarked` retombe à `false`. Reste à voir au client réel (banc de la tâche 11) que le mouvement s'applique. |
+| F4 | **Établi** | Effet du mod à `getCurativeItems()` vide : `curePotionEffects` rend `false`, **aucun** `MobEffectEvent.Remove` posté, l'effet reste (3 sur 3). Témoin `LUCK` curatif : retiré, 1 événement. Le paquet d'effet part par `onEffectAdded` (comme `downed`, prouvé au client réel au lot M2). `/effect clear` et les autres retraits passent par l'événement : à protéger comme `MedicalEffects` le fait. |
+| F5 | **Établi, avec une précision** | Le sprint est coupé côté client : `mixin.client.LocalPlayerMixin` → `WoundedClient.beforeMove` (lot M1/M2, prouvé au client réel). La tâche 5 y ajoute menotté et étourdi ; **aucun nouveau mixin**. |
+| F6 | **Établi** | Une annulation d'`ItemTossEvent` **perd l'objet** (E1 confirmé en vrai) : menu `THROW` (un objet), `THROW` (pile), touche Q, Ctrl+Q, clic hors écran avec la pile au curseur passent tous par l'événement (1 événement chacun). Annulé sans rendre : total 4/0/4/0/0 ; annulé **en rendant** par `inventory.add` : total 5 à chaque fois. **Précision** : la pile entière revient à la première case libre, pas à la case d'origine (la case change). |
+| F7 | **Établi** | `Inventory.tick` est le seul chemin vers `Item.inventoryTick` (bytecode) ; relevé : un marqueur posé dans le sac, l'armure, la seconde main est modifié après un tick ; dans un coffre et sur un objet au sol, **non**. |
+| F8 | **Établi par lecture, témoin non élucidé** | Lecture : `ForgeHooks.onPlaceItemIntoWorld` restaure instantané et pile quand `EntityPlaceEvent` est annulé. Relevé : annulé, `useItemOn` rend `FAIL`, **pile 5**, aucun bloc ; non annulé : `CONSUME`, pile 4, mais le bloc n'a pas été retrouvé à l'endroit visé ni nulle part ailleurs dans la salle (cause inconnue, probablement la manière dont la sonde vise ; non creusée). Le contraste pile 5 contre pile 4 est la seule preuve runtime ; à confirmer au client réel (aucun bloc fantôme) à la tâche 4. |
+| F9 | **Établi** | L'identifiant est écrit en octet : `0 -> 0, 40 -> 40, 41 -> 41, 127 -> 127, 128 -> -128, 200 -> -56, 255 -> -1`. Plage sûre 0 à 127 : les 41 cases tiennent. Pas besoin de paquet dédié `ConfiscatePacket` ; le plan disait « de 0 à 255 », c'est faux (signé). |
+
+### E1 à E5 relus
+
+| # | Verdict | Relecture |
+|---|---|---|
+| E1 | **Établi** | Voir F6. |
+| E2 | **Établi** | `PlayerContainerEvent.Open` non annulable ; `EntityInteract`, `EntityInteractSpecific`, `RightClickBlock`, `RightClickItem`, `LeftClickBlock`, `LivingSwapItemsEvent.Hands` annulables (sources Forge). |
+| E3 | **Corrigé** | Voir F1 : `shuffle`, emplacement/partie, `message_id` distinct. |
+| E4 | **Périmé** | `BenchCatalog.stays` (l. 223) lit `isTableOnly`, tag `oneforallsurvival:table_only` (aujourd'hui : pièces, coffre-fort, étal, bourse, livre de factures, téléphone, prise, cagoule, `makeshift_bandage`). Le lot M1 a réglé le même cas par le tag : la police fait pareil, sans tag `job/policier`. |
+| E5 | **Établi** | `"policier"` est en dur dans `RoleBook` (l. 32, 53), `Emergency.Service.POLICE` (l. 25), `TabRules`. `RoleBook.POLICE_ROLE_ID` n'existe pas : à créer à la tâche 1. |
+
+### Ce que M1 et M2 changent pour P1
+
+- **Protocole** : `BenchNetwork.PROTOCOL = "19"`, dernier identifiant `ID_DIAGNOSIS = 50`. P1 : `"20"`, paquets 51 et 52.
+- **Réserve de rôle** : `RoleGate.canDoWork(player, roleId)` et `require(player, roleId, messageKey)` existent : la police
+  n'ajoute que `POLICE_ROLE_ID`, `canDoPoliceWork`, `requirePolice`, `POLICE_ONLY_KEY`.
+- **Effets protégés** : `MedicalEffects` garde `downed` et les effets de convalescence contre `MobEffectEvent.Remove`, avec
+  une porte (`legitimate`) pour ses propres retraits ; `stunned` suit le même schéma.
+- **Rien dans `DamageOrigin`, `AssaultTraces` ni `MedicalCommands` n'est à changer** : mais une matraque qui met à terre un
+  joueur crée une trace de coup (voir ci-dessous).
+
+### Question à trancher : un joueur à terre peut-il être menotté, escorté, fouillé ?
+
+L'état « à terre » existe désormais (`DownedService`, effet `downed`, `DownedState`). Le plan de P1 n'en dit rien.
+
+**Proposition prudente (à valider par Killian, non tranchée)** : un joueur à terre ne peut ni être menotté, ni escorté, ni
+fouillé : la police n'a aucun geste sur lui, seul le médecin en a (soin, relevage). Conséquences à coder :
+- la matraque n'a **aucun effet** sur un joueur à terre (sinon un coup du policier crée une trace `FINISHED` contre lui, voir
+  `AssaultTraces`) ;
+- `CUFF`, `ESCORT_START`, `SEARCH` refusent un joueur à terre (message de refus, rien d'écrit au journal) ;
+- un joueur **menotté qui est mis à terre** (chute, monstre) : proposition de **libération automatique** des menottes à la
+  mise à terre (le médecin doit pouvoir le soigner), journalisée `UNCUFF_DEATH`-like (nouvelle action `UNCUFF_DOWNED`, ajout
+  à la fin de l'énumération) ; à trancher contre « les menottes restent et le médecin soigne un menotté ».
+
+Les huit réponses de Killian du 05/12 restent en vigueur.
+
+### GameTests complets
+
+Sans pack : `All 1599 required tests passed` (journal `build/lancements-minecraft/09-201921`). Avec pack : `All 1599 required tests passed` (`09-202157`). Les deux lancements ont eu lieu **après** le retrait de la sonde et de ses données.
+
+### Hors lancement
+- Aucun fichier de la sonde n'est commité ; les trois types de dégâts et les deux fichiers de répartition d'essai sont retirés.

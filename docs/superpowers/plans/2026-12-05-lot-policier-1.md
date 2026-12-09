@@ -16,7 +16,7 @@ monde), l'état de contrainte d'un joueur dans ses données persistantes (`Playe
 `TradeEscrow`), écrit par le jeu avec son playerdata. `RoleGate` gagne la réserve générique par rôle, dont la police est
 le premier client. Une seule règle de blocage (`PoliceRestraints`) sert l'étourdi et le menotté. La fouille passe par un
 menu qui montre une **copie** de l'inventaire de la cible et confisque par `clickMenuButton` (aucune case réelle de la
-cible dans le menu). Deux paquets neufs ; protocole **`"18"`**.
+cible dans le menu). Deux paquets neufs ; protocole **`"20"`** (le « 19 » est pris par le lot M2).
 
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid (fichier 5531834, pack), JUnit, GameTests (`JoueurDeTest`), banc
 à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` +
@@ -29,17 +29,43 @@ menotter un joueur debout qui ne s'est pas rendu », « les menottes s'ouvrent a
 terre », « un sac descellé le reste »). Règle de Killian (11/11) : **le mod ne code aucune loi** ; il fournit des outils
 de constat et de contrainte, le RP décide de ce qui est permis.
 
+## Mise à jour du 09/12/2026 (tâche 0, après les lots M1 et M2)
+
+Ce plan a été écrit le 05/12, avant le médecin. Relu dans le code le 09/12 (derniers commits `e5e5162`, `8081537`) :
+
+- **L'état « à terre » existe** (`DownedService`, `DownedState` dans `PlayerPersisted`, effet `downed`, garde `MedicalEffects`
+  contre `MobEffectEvent.Remove`, convalescence, `AssaultTraces`, `/medical`). La phrase « ni l'état à terre … n'existent »
+  du découpage ci-dessous est périmée ; le découpage en lots P1 à P6 reste, mais **P1 doit dire ce qu'il fait d'un joueur
+  à terre** : voir `docs/verifications/lot-p1.md`, section « Tâche 0 », décisions sur l'état à terre.
+- **Protocole** : `BenchNetwork.PROTOCOL = "19"` (médecin, paquets 45 à 50). P1 monte à **`"20"`** et prend les paquets
+  **51** et **52** (le plan disait « 18 », 45 et 46).
+- **Réserve par rôle** : `RoleGate.canDoWork(ServerPlayer, roleId)` et `RoleGate.require(player, roleId, messageKey)`
+  existent (équipe niveau 2 admise, `FakePlayer` refusé). Les noms `canDoJob` et `requireJob` du plan ne sont **pas créés** :
+  la police ajoute `RoleBook.POLICE_ROLE_ID = "policier"` (aujourd'hui la chaîne est en dur dans `RoleBook` et
+  `Emergency.Service.POLICE`), `RoleGate.canDoPoliceWork`, `RoleGate.requirePolice` et `POLICE_ONLY_KEY`
+  (`message.oneforallsurvival.police_only`), sur le modèle de `canDoDoctorWork` / `DOCTOR_ONLY_KEY`.
+- **Recettes sur la table** : le lot M1 a réglé le même cas sans code, en mettant `makeshift_bandage` dans le tag
+  `oneforallsurvival:table_only` (lu par `BenchCatalog.isTableOnly`). La police fait pareil : ses objets entrent dans
+  `table_only.json`, **sans tag `job/policier` ni `BenchCatalog.isJobItem`** ; le lot de l'établi de policier (P2) les en
+  retirera. Le défibrillateur, lui, n'y est pas (il va à l'établi d'ingénieur) : choix du médecin, non repris ici.
+- **Effets protégés** : le lait ne retire pas un effet dont `getCurativeItems()` rend une liste vide (`DownedEffect` le
+  fait déjà) ; `/effect clear` et les autres mods passent par `MobEffectEvent.Remove`, que `MedicalEffects.onEffectRemove`
+  annule pour nos trois effets (et `MedicalEffects.remove` ouvre la porte pour nos propres retraits). L'effet `stunned` suit
+  le même schéma : sa liste curative est vide, il est ajouté à la garde, et son retrait par le mod passe par une porte.
+- **Sprint** : déjà coupé côté client par `mixin.client.LocalPlayerMixin` → `WoundedClient.beforeMove` (prouvé au client
+  réel par le lot M2). La tâche 5 y ajoute le menotté et l'étourdi ; pas de nouveau mixin.
+
 ## Découpage du cahier en lots (section 6 revue)
 
 Le cahier place les menottes et la fouille après l'état « à terre » du médecin (lots M2, M3) et l'établi de policier
-dans P1. Relu dans le code le 05/12 : **ni l'état à terre, ni l'hémorragie, ni l'établi par métier n'existent**
+dans P1. Relu dans le code le 05/12 (périmé : l'état à terre existe depuis le 09/12, voir la mise à jour ci-dessus) : **ni l'état à terre, ni l'hémorragie, ni l'établi par métier n'existent**
 (`grep` de `downed|bleed|knocked|à terre` dans `src/` : rien ; l'établi ne connaît que l'ingénieur). Pour livrer de la
 police jouable sans attendre le médecin, le cahier est recoupé ainsi (question 1 pour Killian) :
 
 | Lot | Contenu | Ce qu'il prouve | Dépend de |
 |---|---|---|---|
 | **P1 (ce plan)** | Réserve par rôle, journal, casier, état étourdi ; 53 (matraque, avancée de P2), 50 (sans « à terre »), 51, 52 (sur un menotté), 56, 59 | On peut interpeller, fouiller, saisir, et tout se retrouve au casier et au journal | rien |
-| P2 | Établi par métier, établi de policier et ses visuels ; les recettes du tag `job/policier` y partent | Le métier fabrique son matériel | à faire une fois, avec M1 du médecin |
+| P2 | Établi par métier, établi de policier et ses visuels ; les recettes de police quittent `table_only` pour y entrer | Le métier fabrique son matériel | à faire une fois, avec M1 du médecin |
 | P3 | 54 (taser, établi d'ingénieur), 60 (contraventions, facture publique), 61 (cellule) | Moyens non létaux et sanctions qui ne bloquent pas un joueur | P1 |
 | P4 | 67, 62, 58, 63 | Le vol devient possible et la loi aussi | P1 ; bureau du maire (102) pour les mandats, l'équipe en attendant |
 | P5 | Menottes et fouille sur un joueur à terre, matraque relue contre l'état à terre ; 55, 57 | Une agression laisse des preuves sans livrer le coupable | M2, M3 du médecin |
@@ -50,7 +76,7 @@ police jouable sans attendre le médecin, le cahier est recoupé ainsi (question
 | Pièce | Où | État |
 |---|---|---|
 | Rôle Policier | `RoleBook` (`BUILTIN_IDS` contient `"policier"`, libellé « Policier », bleu) ; `RoleBook.roleOf(UUID)` | livré (lot 0) ; aucun geste ne s'en sert sauf les urgences et la paie |
-| Réserves de rôle | `RoleGate.canDoEngineerWork`, `requireEngineer` (niveau 2 ou rôle), `canDoMayorWork` | spécifiques ; aucune réserve générique |
+| Réserves de rôle | `RoleGate.hasRole`, **`canDoWork(player, roleId)`** et **`require(player, roleId, messageKey)`** (rôle ou niveau 2, jamais un `FakePlayer`) ; `canDoEngineerWork` et `canDoDoctorWork` y délèguent | **la réserve générique existe** (lot M1) ; la police n'y ajoute que `RoleBook.POLICE_ROLE_ID`, `canDoPoliceWork`, `requirePolice` et sa clé de message |
 | Urgences 17 | `Emergency.Service.POLICE("17", "policier", "police")` ; `EmergencyService.hasRole` compare la chaîne en dur ; alerte au chat avec position | livré (T3) ; le repère sur la carte attend P6 |
 | Établi | `BenchConfig.DEFAULT_MODS` contient `oneforallsurvival` ; `BenchCatalog.stays` garde sur la table l'établi, `tableAllowedItems` et le tag `table_only` | **tout objet neuf du mod part à l'établi d'ingénieur** s'il n'est pas exempté (voir tâche 1) |
 | Cagoule | `NameVisibility.hidesName(Player)`, `maskedName()`, tag `hides_identity` ; `MaskedNames` pour Tab et chat | livré (03/12) |
@@ -61,7 +87,7 @@ police jouable sans attendre le médecin, le cahier est recoupé ainsi (question
 | Demande à accepter | `TradeService` (« [Accepter] » cliquable, `/trade accept <nom>`) | livré : modèle de la reddition |
 | Menu sans case réelle | `BenchStockMenu.clickMenuButton`, `StallCashMenu.clickMenuButton` ; `CoinAccountMenu` (36 cases du joueur) | livré : modèle de la fouille |
 | Nom d'un absent | `EconomyCommands` : `server.getProfileCache().get(uuid)` | livré |
-| Réseau | `BenchNetwork` : `PROTOCOL = "16"` au dernier commit, **`"17"` en cours** dans l'arbre (T6, tâche 4, non commité) ; derniers paquets `ID_PHONE_STORE_STATE = 44` | P1 prend `"18"` et les paquets 45 et 46, **après** la tâche 4 de T6 |
+| Réseau | `BenchNetwork` : `PROTOCOL = "19"` (relevé le 09/12) ; derniers identifiants : `ID_CARE_OPEN` 45 à `ID_DIAGNOSIS` 50 (médecin) | P1 prend **`"20"`** et les paquets **51** (`RestraintStatePacket`) et **52** (`StrugglePacket`) |
 
 ## Global Constraints
 
@@ -86,8 +112,8 @@ police jouable sans attendre le médecin, le cahier est recoupé ainsi (question
 - Valeurs de départ en config serveur `oneforallsurvival-police.toml` (`PoliceConfig`), à équilibrer : voir tâche 1.
 - Textes joueurs en français avec accents (`fr_fr` et `en_us`) ; jamais « SolarTown ». Commandes sous `/police`
   (identifiants anglais comme `/eco`, `/operator`).
-- Réseau : paquets bornés à la construction, `toString` des `record` sans UUID ; protocole **`"18"`**, une seule montée
-  pour le lot, avec un essai « client en 17 refusé ».
+- Réseau : paquets bornés à la construction, `toString` des `record` sans UUID ; protocole **`"20"`**, une seule montée
+  pour le lot, avec un essai « client en 19 refusé ».
 - GameTests : 8 par lot au plus ; `@AfterBatch` qui fait partir les joueurs d'essai et vide l'état de contrainte ; un
   essai qui lit la vie d'un joueur se lance aussi avec `-PwithPack` (leçon du 2026-11-11) ; un essai qui garde un joueur
   plusieurs secondes ferme son espace (leçons des 2026-11-09 et 2026-11-10) ; aucune exception autre qu'une assertion
@@ -163,7 +189,7 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
 - **Étourdi** : un effet du mod (`stunned`) que le lait ne retire pas ; lenteur de 80 %, pas de sprint, ni attaque ni
   usage d'objet. **Menotté** : lenteur de 60 %, pas de sprint, ni attaque ni usage d'objet, ni pose ni casse, aucun écran
   sauf son inventaire, rien ne quitte ses mains (jet, échange de mains) ; il parle librement (chat, voix).
-- **Recettes** : tant que l'établi de policier n'existe pas (lot P2), les objets du tag `oneforallsurvival:job/policier`
+- **Recettes** : tant que l'établi de policier n'existe pas (lot P2), les objets de police (tag `oneforallsurvival:table_only`)
   restent sur la table de craft, pour tous (question 2). Les gestes restent réservés, quelle que soit la main qui a
   fabriqué l'objet.
 
@@ -214,19 +240,18 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
 
 **Files :**
 - Modify : `role/RoleBook.java` (`POLICE_ROLE_ID = "policier"`), `role/RoleGate.java`, `phone/call/Emergency.java`
-  (`Service.POLICE` lit `RoleBook.POLICE_ROLE_ID`), `bench/BenchCatalog.java` (`stays` : tag `job/policier`),
-  `OneForAllSurvival.java` (inscriptions), `lang/fr_fr.json`, `lang/en_us.json`
+  (`Service.POLICE` lit `RoleBook.POLICE_ROLE_ID`), `OneForAllSurvival.java` (inscriptions), `lang/fr_fr.json`, `lang/en_us.json`
 - Create : `police/PoliceConfig.java`, `police/PoliceRegistry.java` (objets, effet, menu ; onglet créatif),
   `police/PoliceAction.java`, `police/PoliceJournal.java`, `police/CriminalRecords.java`, `police/PoliceCommands.java`
-  (`/police journal`, `/police release`), `data/oneforallsurvival/tags/items/job/policier.json`
+  (`/police journal`, `/police release`), `data/oneforallsurvival/tags/items/table_only.json` (ajout)
 - Test : `RoleGateTest`, `PoliceJournalTest`, `CriminalRecordsTest` ; GameTests `PoliceSocleGameTests` (lot `police_socle`)
 
 **Interfaces :**
 - Produces :
-  - `RoleGate.hasRole(RoleBook, UUID, String roleId) : boolean` ; `RoleGate.canDoJob(ServerPlayer, String roleId) :
-    boolean` (faux pour un `FakePlayer`, vrai au niveau 2) ; `RoleGate.requireJob(ServerPlayer, String roleId) : boolean`
-    (refus : `message.oneforallsurvival.job_only`, « Réservé au métier : %s. », libellé du rôle). `canDoEngineerWork`
-    et `requireEngineer` délèguent, message inchangé.
+  - **Déjà là (lot M1)** : `RoleGate.hasRole(RoleBook, UUID, String roleId)`, `canDoWork(ServerPlayer, String roleId)` (faux
+    pour un `FakePlayer`, vrai au niveau 2), `require(ServerPlayer, String roleId, String messageKey)`. **À écrire** :
+    `RoleBook.POLICE_ROLE_ID`, `RoleGate.canDoPoliceWork(ServerPlayer)`, `requirePolice(ServerPlayer)` et
+    `POLICE_ONLY_KEY` (« Réservé au métier de policier. »).
   - `enum PoliceAction { STUN, CUFF, SURRENDER_ASKED, SURRENDERED, UNCUFF_KEY, UNCUFF_STRUGGLE, UNCUFF_TIMEOUT,
     UNCUFF_DEATH, UNCUFF_STAFF, ESCORT_START, ESCORT_END, SEARCH, CONFISCATE, SEAL, UNSEAL, RECORD_READ, RECORD_NOTE,
     RECORD_EXTRACT, RECORD_ERASE }` (ajouts **à la fin** seulement, l'ordinal n'est jamais sauvegardé : le nom l'est).
@@ -242,8 +267,8 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
     `struggleMaxPercent` 10, `batonDamage` 2.0, `batonStunPercent` 25, `batonStunStepPercent` 25, `batonStunMaxPercent`
     90, `batonComboSeconds` 10, `stunSeconds` 4, `batonSafeHealth` 2.0, `escortPullDistance` 3, `escortSnapDistance` 10,
     `custodyMaxEntries` 32.
-  - Tag `oneforallsurvival:job/policier` (menottes, clé, matraque, sac de preuves) ; `BenchCatalog.isJobItem(ResourceLocation)
-    : boolean` lu par `stays`.
+  - Menottes, clé, matraque et sac de preuves dans `data/oneforallsurvival/tags/items/table_only.json` (précédent : le
+    bandage du lot M1) ; aucun code de catalogue.
 
 - [ ] **Step 1 : tests rouges.** JUnit `RoleGateTest.hasRoleLitLeRoleDonne` (policier vrai pour « policier », faux
   pour « ingenieur », citoyen par défaut faux) ; `PoliceJournalTest.plafondRetireLaPlusAncienne` (6 lignes pour un
@@ -255,7 +280,7 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
   absente de `BenchCatalog.current()`) ; `releaseParLEquipeSeulement`.
 - [ ] **Step 2 :** implémenter ; `/police journal [joueur] [page]` et `/police release <joueur>` au niveau 2 ; journal
   écrit en `Locale.ROOT`.
-- [ ] **Step 3 :** verts ; mutation vue rouge : `canDoJob` qui accepte un `FakePlayer`.
+- [ ] **Step 3 :** verts ; mutation vue rouge : `canDoPoliceWork` qui accepte un `FakePlayer`.
 - [ ] **Step 4 :** commit « feat(police): réserve par rôle, journal et casier de la police ».
 
 **Estimation :** 3 à 4 h.
@@ -270,7 +295,7 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
 - Test : `RestraintRulesTest` ; GameTests `EtourdiGameTests` (lot `police_etourdi`)
 
 **Interfaces :**
-- Consumes : `RoleGate.canDoJob`.
+- Consumes : `RoleGate.canDoPoliceWork`.
 - Produces : `enum RestraintRules.Level { FREE, STUNNED, CUFFED }` ; `static boolean RestraintRules.may(Level, Gesture)`
   avec `enum Gesture { USE_ITEM, ATTACK, PLACE, BREAK, OPEN_SCREEN, DROP, SWAP_HANDS, SPRINT }` (étourdi : refuse
   `USE_ITEM`, `ATTACK`, `SPRINT` ; menotté : refuse tout) ; `PoliceRestraints.level(Player) : Level` (menotté avant
@@ -370,15 +395,15 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
 
 **Estimation :** 5 à 7 h.
 
-### Task 5: Client : état, sprint, touche « se débattre », protocole 18
+### Task 5: Client : état, sprint, touche « se débattre », protocole 20
 
 **Files :**
-- Create : `police/RestraintStatePacket.java` (45, serveur → client : menotté, compte connecté, escorté par),
-  `police/StrugglePacket.java` (46, client → serveur : maintenue ou relâchée), `police/client/RestraintClient.java`
+- Create : `police/RestraintStatePacket.java` (51, serveur → client : menotté, compte connecté, escorté par),
+  `police/StrugglePacket.java` (52, client → serveur : maintenue ou relâchée), `police/client/RestraintClient.java`
   (bandeau, sprint coupé, touche), `police/client/PoliceKeys.java`
-- Modify : `bench/BenchNetwork.java` (`PROTOCOL = "18"`, `ID_RESTRAINT_STATE = 45`, `ID_STRUGGLE = 46`, javadoc de
+- Modify : `bench/BenchNetwork.java` (`PROTOCOL = "20"`, `ID_RESTRAINT_STATE = 51`, `ID_STRUGGLE = 52`, javadoc de
   l'historique), `lang/*.json` (`key.oneforallsurvival.struggle`, catégorie des touches)
-- Test : `RestraintStatePacketTest`, `StrugglePacketTest` ; GameTest `PoliceReseauGameTests.unClientEn17EstRefuse`
+- Test : `RestraintStatePacketTest`, `StrugglePacketTest` ; GameTest `PoliceReseauGameTests.unClientEn19EstRefuse`
 
 - [ ] **Step 1 : tests rouges.** JUnit : aller-retour des deux paquets, bornes à la construction, `toString` sans UUID.
 - [ ] **Step 2 :** implémenter ; le client ne décide rien : il affiche et envoie l'état de la touche (le serveur ignore
@@ -386,7 +411,7 @@ Policier (la clé marche dans toutes les mains) ; 30 minutes de temps connecté 
   « Menotté — maintenez [X] pour vous débattre » ; lisible à 1280 × 720 et à l'échelle d'interface 4 (leçon du
   2026-11-20 sur l'échelle réelle).
 - [ ] **Step 3 :** verts ; captures du bandeau regardées dans un vrai client (lancement sous le verrou, une seule JVM).
-- [ ] **Step 4 :** commit « feat(police): état de contrainte chez le client et touche pour se débattre (protocole 18) ».
+- [ ] **Step 4 :** commit « feat(police): état de contrainte chez le client et touche pour se débattre (protocole 20) ».
 
 **Estimation :** 2 à 3 h.
 
@@ -572,7 +597,7 @@ un délai ; chaque relevé lu au serveur) :
 | 2 Étourdi et contraintes | 3–4 |
 | 3 Matraque | 3–4 |
 | 4 Menottes (serveur) | 5–7 |
-| 5 Client et protocole 18 | 2–3 |
+| 5 Client et protocole 20 | 2–3 |
 | 6 Escorte | 3–4 |
 | 7 Sac de preuves | 3–4 |
 | 8 Fouille et confiscation | 4–5 |
