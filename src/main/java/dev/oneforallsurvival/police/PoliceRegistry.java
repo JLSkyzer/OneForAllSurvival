@@ -29,7 +29,7 @@ public final class PoliceRegistry {
             ITEMS.register("handcuffs_key", () -> new Item(new Item.Properties().stacksTo(16)));
 
     public static final RegistryObject<Item> POLICE_BATON =
-            ITEMS.register("police_baton", () -> new Item(new Item.Properties().stacksTo(1)));
+            ITEMS.register("police_baton", () -> new BatonItem(new Item.Properties().stacksTo(1)));
 
     /** Le sac de preuves vide ; scellé, il devient un objet à part qui ne s'empile pas. */
     public static final RegistryObject<Item> EVIDENCE_BAG =
@@ -61,6 +61,9 @@ public final class PoliceRegistry {
         forge.addListener(PoliceRestraints::onEntityInteractSpecific);
         forge.addListener(PoliceRestraints::onLeftClickBlock);
         forge.addListener(PoliceRestraints::onAttackEntity);
+        // Après la règle des contraintes : un étourdi ou un menotté, dont le coup est annulé, ne frappe pas à la matraque.
+        forge.addListener(EventPriority.LOW, BatonItem::onAttackEntity);
+        forge.addListener(BatonItem::onLoggedOut);
         forge.addListener(PoliceRestraints::onBlockBreak);
         forge.addListener(PoliceRestraints::onBlockPlace);
         forge.addListener(PoliceRestraints::onUseItemStart);

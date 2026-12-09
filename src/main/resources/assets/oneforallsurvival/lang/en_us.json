@@ -1950,6 +1950,7 @@
   "command.oneforallsurvival.police.journal.header": "Police journal: %s line(s), page %s of %s, newest first:",
   "command.oneforallsurvival.police.journal.line": "#%s [%s UTC] %s by %s on %s, in %s (%s %s %s) %s",
   "command.oneforallsurvival.police.release.not_cuffed": "%s is not handcuffed.",
+  "death.attack.oneforallsurvival.police_baton": "%1$s succumbed to baton blows",
   "effect.oneforallsurvival.stunned": "Stunned",
   "message.oneforallsurvival.police.stunned_no_action": "You are stunned: you can neither strike nor use an item.",
   "message.oneforallsurvival.police.cuffed_no_action": "You are handcuffed: you cannot do anything with your hands.",

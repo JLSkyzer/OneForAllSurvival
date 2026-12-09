@@ -1,0 +1,12 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": ["oneforallsurvival:police_baton"],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "head": ["head"],
+      "chest": ["left_arm", "right_arm"]
+    },
+    "shuffle": true
+  }
+}

@@ -131,3 +131,29 @@ Constats :
   par `Inventory.add` (fusion dans la pile restante, sinon première case libre : F6).
 - Non couverts, dits tels quels : le sprint **côté client** (tâche 5, `WoundedClient.beforeMove`) ; l'icône n'a pas été vue en jeu
   (dessinée et regardée en image agrandie seulement) ; l'étourdi n'est jamais posé en jeu avant la tâche 3 (matraque).
+
+## Tâche 3 : matraque (09/12/2026)
+
+Code : `police/BatonItem` (coup par `AttackEntityEvent`, priorité basse : un étourdi ou un menotté dont le coup est annulé ne frappe pas),
+`police/BatonRules` (règles pures), `police/BatonFirstAid` (seule classe qui touche First Aid, derrière `isLoaded("firstaid")`),
+type de dégâts `oneforallsurvival:police_baton` (`message_id` propre, fait F1) et sa répartition First Aid (tête et bras, `shuffle`),
+messages de mort fr et en. Le casier n'est pas écrit ici (règle du masqué : tâche 9) ; le journal reçoit une ligne `STUN`.
+
+Règles : policier ou équipe seulement (`canDoPoliceWork`, jamais un `FakePlayer`) ; ailleurs, coup vanilla (bâton à 1 point, rien
+d'autre). Coup : 2 points, jamais sous 2 points de vie (sous First Aid : tête et torse gardent 1 point) ; chance d'étourdir 25 %
++ 25 % par coup reçu de la même matraque (même cible) dans les 10 s, au plus 90 % ; étourdi 4 s ; mob : lenteur seule. Joueur à terre :
+`mayAct` refuse, aucun effet, aucune ligne. Combat entre joueurs refusé par le serveur : coup vanilla (rien ne porte).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `BatonRulesTest` (6) | verts |
+| GameTests `MatraqueGameTests` (lot `police_matraque`, 8) | verts sans pack (`09-224547`) et avec pack (`09-231048`) |
+| Rouge par mutation, six mutations en un lancement (plancher et plancher de membres retirés ; combo non compté ; réserve du rôle retirée ; `mayAct` retiré ; ligne STUN retirée ; jambes ajoutées à la répartition), `09-234605` | sept essais rouges, exactement ceux attendus : `lamatraquenetuepas`, `lamatraquenetuepasunjoueur`, `lamatraqueduncitoyennetourditpas`, `lachancemonteaveclescoupsrecents`, `aveclepackseuleslateteetlesbrassonttouchees`, `uncoupestnoteaujournal`, `lamatraqueestsanseffetsurunjoueuraterre` ; mutations retirées ensuite |
+
+Constats :
+- Un zombie a de l'armure : le coup de 2 points lui en retire environ 1,9 ; les essais le disent (bornes, pas d'égalité exacte).
+- Un coup n'est compté au combo que s'il a vraiment blessé (l'invulnérabilité de 10 tics fixe la cadence naturelle).
+- Seul essai rouge hors périmètre, sans et avec pack, avant comme sous mutation : `UsureGameTests.azerolamachinetombeenpanne`
+  (« FAULT attendu, vu RUNNING »), déjà relevé par le lot Maire et par le lot T2 ; aucun lien avec la matraque.
+- Non vus, dits tels quels : la cadence de plusieurs coups à deux clients et l'effet sur un vrai client (tâche 11) ; l'icône de
+  l'effet posé par une vraie matraque en jeu (tâche 10).
