@@ -88,7 +88,24 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 - [ ] **Médecin M3** : établi par métier et paillasse, groupe sanguin, nettoyage du pack, dossier médical (49).
 - [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34).
 - [ ] **Un film par métier** (demande du 09/12), comme celui du téléphone : le médecin à la fin de ses lots enchaînés (M4), puis policier, maire, chacun à la fin de ses lots.
-- [ ] Plus tard : Médecin M5 et M6 (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
+### Calendrier jusqu'au 19/12 (objectif de Killian : tout le médecin M1 à M6, Policier P1, Maire M1)
+
+Rythme mesuré le 09/12 : environ une tâche de code toutes les 50 min, attentes du verrou comprises (les estimations en
+heures des plans sont pessimistes). Point chaque soir : écart au rythme, glissement annoncé à Killian. **Gel le 16/12** :
+plus de nouveau lot, correctifs, vérifications, wiki, liste d'essais. M3 à M6 : version minimale d'abord (le coffret
+électrique et des blocs d'Hospitals qui fonctionnent), confort ensuite.
+
+| Jour | Cible |
+|---|---|
+| 09/12 | M1 tâches 8 et 9 |
+| 10/12 | M2 |
+| 11/12 | Policier P1 |
+| 12/12 | Maire M1 |
+| 13/12 à 15/12 | M3, M4, M5 (version minimale) |
+| 16/12 | M6 (version minimale), puis gel |
+| 17/12 à 18/12 | Vérifications, wiki, liste d'essais ; films des métiers |
+
+- [ ] Plus tard : Médecin M5 et M6 (dans le calendrier ci-dessus, hors version minimale) (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
 
 ## Idées pour plus tard
 
