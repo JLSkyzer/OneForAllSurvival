@@ -1949,5 +1949,10 @@
   "command.oneforallsurvival.police.journal.none": "Aucune ligne au journal de la police.",
   "command.oneforallsurvival.police.journal.header": "Journal de la police : %s ligne(s), page %s sur %s, les plus récentes d'abord :",
   "command.oneforallsurvival.police.journal.line": "#%s [%s UTC] %s par %s sur %s, en %s (%s %s %s) %s",
-  "command.oneforallsurvival.police.release.not_cuffed": "%s n'est pas menotté."
+  "command.oneforallsurvival.police.release.not_cuffed": "%s n'est pas menotté.",
+  "effect.oneforallsurvival.stunned": "Étourdi",
+  "message.oneforallsurvival.police.stunned_no_action": "Vous êtes étourdi : vous ne pouvez ni frapper ni vous servir d'un objet.",
+  "message.oneforallsurvival.police.cuffed_no_action": "Vous êtes menotté : vous ne pouvez rien faire de vos mains.",
+  "message.oneforallsurvival.police.target_downed": "Cette personne est à terre : la police n'a aucun geste sur elle, seul un médecin peut intervenir.",
+  "message.oneforallsurvival.police.released_downed": "Vous êtes mis à terre : vos menottes sont ouvertes pour qu'un médecin puisse vous soigner."
 }

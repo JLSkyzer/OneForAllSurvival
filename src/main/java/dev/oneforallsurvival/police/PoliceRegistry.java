@@ -2,8 +2,10 @@ package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.OneForAllSurvival;
 import java.util.List;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -33,6 +35,12 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> EVIDENCE_BAG =
             ITEMS.register("evidence_bag", () -> new Item(new Item.Properties().stacksTo(16)));
 
+    private static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
+
+    /** « Étourdi » : posé par la matraque, retiré par le temps ou par le mod seulement ({@link PoliceRestraints}). */
+    public static final RegistryObject<MobEffect> STUNNED = EFFECTS.register("stunned", StunEffect::new);
+
     private PoliceRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -42,6 +50,22 @@ public final class PoliceRegistry {
 
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
-        MinecraftForge.EVENT_BUS.addListener(PoliceCommands::onRegisterCommands);
+        EFFECTS.register(modEventBus);
+        IEventBus forge = MinecraftForge.EVENT_BUS;
+        forge.addListener(PoliceCommands::onRegisterCommands);
+        forge.addListener(PoliceRestraints::onServerTick);
+        forge.addListener(PoliceRestraints::onLoggedOut);
+        forge.addListener(PoliceRestraints::onRightClickItem);
+        forge.addListener(PoliceRestraints::onRightClickBlock);
+        forge.addListener(PoliceRestraints::onEntityInteract);
+        forge.addListener(PoliceRestraints::onEntityInteractSpecific);
+        forge.addListener(PoliceRestraints::onLeftClickBlock);
+        forge.addListener(PoliceRestraints::onAttackEntity);
+        forge.addListener(PoliceRestraints::onBlockBreak);
+        forge.addListener(PoliceRestraints::onBlockPlace);
+        forge.addListener(PoliceRestraints::onUseItemStart);
+        forge.addListener(PoliceRestraints::onSwapHands);
+        forge.addListener(PoliceRestraints::onItemToss);
+        forge.addListener(EventPriority.HIGHEST, PoliceRestraints::onEffectRemove);
     }
 }

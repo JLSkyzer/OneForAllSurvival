@@ -94,3 +94,40 @@ Constats :
 - `PoliceAction.UNCUFF_DOWNED` ajouté **à la fin** (menotté mis à terre : libéré, règle du joueur à terre en attente de
   Killian).
 
+
+## Tâche 2 : état étourdi et règle commune des contraintes (09/12/2026)
+
+Fait sur `main`. Code : `police/RestraintRules` (règles pures : niveaux `FREE`/`STUNNED`/`CUFFED`, table des huit gestes, lenteurs
+80 % et 60 %, règle du joueur à terre), `police/StunEffect` (effet `stunned`, curatifs vides, `apply`/`isStunned`/`remove`),
+`police/PoliceRestraints` (écouteurs du serveur, garde de retrait, libération du menotté à terre), effet inscrit dans
+`PoliceRegistry`, icône `textures/mob_effect/stunned.png`, langues fr et en.
+
+Règles câblées : étourdi = ni coup ni usage d'objet (clic droit, usage commencé ou en cours) ni sprint, marche à 20 % ; menotté =
+aucun des huit gestes (coup, objet, pose, casse, écran autre que l'inventaire refermé au tic, jet, échange de mains, sprint), marche
+à 60 % (le modificateur de vitesse du menotté viendra avec ses menottes, tâche 4). Un jet refusé **rend la pile** (E1/F6), jamais
+au sol sauf inventaire plein.
+
+**Joueur à terre (décision prudente, à confirmer par Killian)** : `RestraintRules.policeMayAct` / `PoliceRestraints.mayAct(policier,
+cible)` refusent tout geste de police sur un joueur à terre (message au policier, rien au journal) ; les tâches 3 (matraque), 4
+(menottes), 6 (escorte) et 8 (fouille) doivent toutes passer par `mayAct`. Un menotté mis à terre est libéré au tic suivant :
+`PoliceRestraints.Cuffs.release`, ligne `UNCUFF_DOWNED` au journal (auteur et cible : lui-même), message au joueur.
+
+Les menottes n'existent pas encore : `PoliceRestraints.useCuffs(Cuffs)` est le point d'accroche que la tâche 4 branche (qui est
+menotté, comment ouvrir sans clé ni policier) ; sans source, personne n'est menotté. Les essais du menotté et de la libération à terre
+passent par une source simulée.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `RestraintRulesTest` (7) : table 3 niveaux × 8 gestes en clair, menotté avant étourdi, lenteurs, joueur à terre, libération | verts ; suite complète : 2 334 essais, 0 échec |
+| GameTests `EtourdiGameTests` (lot `police_etourdi`, 8) | `unEtourdiNAttaquePasEtNUtiliseRien`, `lEtourdiFinitApresSaDuree`, `lEtourdiNeSeRetirePasParLeLaitNiParEffectClear`, `unMenotteNeFaitRienDeSesMains`, `unJetRefuseRendLObjet`, `unMenotteMisATerreEstLibere`, `laPoliceNAgitPasSurUnJoueurATerre`, `unEtourdiNeCourtPasEtLacheCeQuIlUtilise` |
+| Rouge par mutation (quatre mutations en un lancement) : jet annulé sans rendre la pile ; libération à terre retirée ; garde du retrait d'effet retirée ; garde du coup retirée | `09-205810` : exactement 5 échecs, tous attendus : `unjetrefuserendlobjet` (« Q : un objet revient dans sa case : 4 diamond »), `letourdineseretirepasparlelaitnipareffectclear`, `unetourdinattaquepasetnutiliserien`, `unmenottenefaitriendesesmains` (coup), `unmenottemisaterreestlibere` ; le reste de la suite passe |
+| GameTests complets sans pack, mutations retirées | `All 1611 required tests passed` (`09-210231`) |
+| GameTests complets avec pack | `All 1611 required tests passed` (`09-210526`) |
+
+Constats :
+- Un joueur d'essai n'est pas tiqué par le serveur (leçon du 09/11) : les essais de durée jouent `doTick()` à la main ; l'effet expire
+  bien tout seul (l'expiration ne passe pas par la garde de retrait), à 80 tics + marge.
+- `Player.drop(false)` (touche Q), `drop(true)` (Ctrl+Q) et le clic `THROW` du menu passent tous par la même garde ; la pile revient
+  par `Inventory.add` (fusion dans la pile restante, sinon première case libre : F6).
+- Non couverts, dits tels quels : le sprint **côté client** (tâche 5, `WoundedClient.beforeMove`) ; l'icône n'a pas été vue en jeu
+  (dessinée et regardée en image agrandie seulement) ; l'étourdi n'est jamais posé en jeu avant la tâche 3 (matraque).
