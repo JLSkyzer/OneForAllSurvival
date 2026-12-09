@@ -87,6 +87,7 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 - [ ] **Maire M1** : décisions publiques, annonces, taxe des ventes, alerte de dépense. [Plan](../docs/superpowers/plans/2026-12-05-lot-maire-1.md) prêt, questions répondues.
 - [ ] **Médecin M3** : établi par métier et paillasse, groupe sanguin, nettoyage du pack, dossier médical (49).
 - [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34).
+- [ ] **Un film par métier** (demande du 09/12), comme celui du téléphone : le médecin à la fin de ses lots enchaînés (M4), puis policier, maire, chacun à la fin de ses lots.
 - [ ] Plus tard : Médecin M5 et M6 (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
 
 ## Idées pour plus tard
