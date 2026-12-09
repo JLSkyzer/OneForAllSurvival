@@ -659,6 +659,32 @@
    67.15
   ]
  },
+ "shots/medecin/autrui-ecran.webp": {
+  "bras": [
+   5.16,
+   50.41
+  ]
+ },
+ "shots/medecin/soigner-ecran.webp": {
+  "bras": [
+   5.16,
+   50.41
+  ],
+  "jambe": [
+   17.66,
+   70.65
+  ],
+  "tete": [
+   14.54,
+   30.16
+  ]
+ },
+ "shots/medecin/soigner-plafond.webp": {
+  "bras": [
+   5.16,
+   50.41
+  ]
+ },
  "shots/telephone/alternateur.webp": {
   "alternateur": [
    58.2,

@@ -367,6 +367,18 @@
     {"sortie": "shots/interface/cagoule-parle.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c10-b-parle-sans-nom.png", "recadrage": [400, 180, 480, 400]},
     {"sortie": "shots/interface/cagoule-tab.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c20-b-tab-inconnu-masque.png", "recadrage": [306, 62, 414, 78]},
     {"sortie": "shots/interface/cagoule-chat.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c22-b-chat-inconnu-masque.png", "recadrage": [0, 612, 500, 30]},
-    {"sortie": "shots/interface/cagoule-mort.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c23-b-mort-inconnu-masque.png", "recadrage": [0, 496, 500, 146]}
+    {"sortie": "shots/interface/cagoule-mort.webp", "reperes": false, "source": "run-client2/frames-wiki-cagoule/c23-b-mort-inconnu-masque.png", "recadrage": [0, 496, 500, 146]},
+    {"sortie": "shots/medecin/cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/soigner-en-cours.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/le-metier-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/soigner-ecran.png", "recadrage": [320, 112, 640, 300]},
+    {"sortie": "shots/medecin/soigner-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/soigner-en-cours.png", "recadrage": [320, 112, 640, 300]},
+    {"sortie": "shots/medecin/soigner-ecran.webp", "source": "run-wiki/captures/medecin/soigner-ecran.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/soigner-en-cours.webp", "source": "run-wiki/captures/medecin/soigner-en-cours.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/soigner-plafond.webp", "source": "run-wiki/captures/medecin/soigner-plafond.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/autrui-geste.webp", "source": "run-wiki/captures/medecin/autrui-geste.png", "largeur": 960},
+    {"sortie": "shots/medecin/autrui-ecran.webp", "source": "run-wiki/captures/medecin/autrui-ecran.png", "recadrage": [320, 112, 640, 494]},
+    {"sortie": "shots/medecin/bandage-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/blesse-hud.png", "recadrage": [360, 600, 560, 120]},
+    {"sortie": "shots/medecin/blesse-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/blesse-effets.png", "recadrage": [465, 195, 595, 330]},
+    {"sortie": "shots/medecin/blesse-hud.webp", "source": "run-wiki/captures/medecin/blesse-hud.png", "largeur": 960},
+    {"sortie": "shots/medecin/blesse-effets.webp", "source": "run-wiki/captures/medecin/blesse-effets.png", "recadrage": [465, 195, 595, 330]}
   ]
 }

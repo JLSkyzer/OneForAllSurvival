@@ -315,6 +315,10 @@
   "icone": "img/objets/oneforallsurvival__maintenance_tool.png",
   "nom": "Outil de maintenance"
  },
+ "oneforallsurvival:makeshift_bandage": {
+  "icone": "img/objets/oneforallsurvival__makeshift_bandage.png",
+  "nom": "Bandage de fortune"
+ },
  "oneforallsurvival:market_stall": {
   "icone": "img/objets/oneforallsurvival__market_stall.png",
   "nom": "Étal de marché"

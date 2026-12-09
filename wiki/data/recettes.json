@@ -969,6 +969,27 @@
   ]
  },
  {
+  "recette": "oneforallsurvival:makeshift_bandage",
+  "sortie": "oneforallsurvival:makeshift_bandage",
+  "nombre": 2,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "minecraft:white_wool",
+    "nombre": 1,
+    "etiquette": "minecraft:wool"
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:market_stall",
   "sortie": "oneforallsurvival:market_stall",
   "nombre": 1,

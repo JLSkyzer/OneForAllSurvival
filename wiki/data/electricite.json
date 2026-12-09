@@ -2577,6 +2577,10 @@
             {
               "k": "Ne tue pas",
               "v": "joueurs et animaux : 4 points de vie gardés"
+            },
+            {
+              "k": "Joueur touché",
+              "v": "les bras d'abord, puis fatigue du minage 5 s"
             }
           ]
         },
@@ -2599,8 +2603,8 @@
         }
       ],
       "staff": [
-        "Config `oneforallsurvival-fence.toml` : `maxLength`, `baseEnergy`, `perFenceEnergy`, `perVegetationEnergy`, `stormMultiplier`, `mobDamage`, `playerDamage`, `safeHealth`, `lethalForPlayers`, `knockback`.",
-        "Les hostiles peuvent en mourir ; joueurs et animaux s'arrêtent à `safeHealth` (4 points de vie vanilla). Sous First Aid, la tête et le torse d'un joueur gardent en plus 1 point de membre, car First Aid tue à zéro quelle que soit la vie totale : le choc est alors réduit ou nul.",
+        "Config `oneforallsurvival-fence.toml` : `maxLength`, `baseEnergy`, `perFenceEnergy`, `perVegetationEnergy`, `stormMultiplier`, `mobDamage`, `playerDamage`, `safeHealth`, `lethalForPlayers` (ne tue plus), `knockback`, `shockFatigueSeconds` (5).",
+        "Les hostiles peuvent en mourir ; animaux et joueurs s'arrêtent à `safeHealth` (4 points de vie vanilla). Joueur (lot M1) : le choc va aux bras (répartition `electric_fence`), le surplus au hasard ; tête et torse gardent 1 point ; il ne tue plus (`lethalForPlayers`) et le plancher du blessé s'applique.",
         "La végétation (tag `fence_vegetation`) contre la ligne coûte 1 FE/t par bloc.",
         "Deux électrificateurs sur la même ligne ne doublent pas le choc."
       ]
