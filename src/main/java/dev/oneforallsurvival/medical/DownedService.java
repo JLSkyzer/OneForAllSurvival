@@ -127,6 +127,13 @@ public final class DownedService {
         victim.stopUsingItem();
         victim.stopRiding();
         victim.setSprinting(false);
+        // Un planeur tombe, un dormeur quitte son lit (revue des cas limites, tâche 11 du lot M2 : jamais gardé jusqu'ici).
+        if (victim.isFallFlying()) {
+            victim.stopFallFlying();
+        }
+        if (victim.isSleeping()) {
+            victim.stopSleeping();
+        }
         // Toujours : l'écran d'inventaire du client n'a pas de menu côté serveur, seul le paquet de fermeture (menu 0) le
         // ferme (constat du premier client, lot M2 tâche 3, F9).
         victim.closeContainer();
@@ -272,7 +279,19 @@ public final class DownedService {
         MobEffect effect = MedicalRegistry.DOWNED.get();
         MobEffectInstance has = player.getEffect(effect);
         if (force || has == null || Math.abs(has.getDuration() - left) > EFFECT_DRIFT_TICKS) {
+            // Un effet plus long que le temps restant se retire d'abord : addEffect ne raccourcit jamais une durée (le bandeau
+            // du client aurait gardé l'ancienne).
+            if (has != null && has.getDuration() > left) {
+                MedicalEffects.remove(player, effect);
+            }
             player.addEffect(new MobEffectInstance(effect, left, 0, false, false, true));
+        }
+        // Ni vol plané, ni sommeil à terre : un client qui relance le vol (saut en l'air) est arrêté au tic suivant.
+        if (player.isFallFlying()) {
+            player.stopFallFlying();
+        }
+        if (player.isSleeping()) {
+            player.stopSleeping();
         }
         if (player.getForcedPose() != Pose.SWIMMING) {
             player.setForcedPose(Pose.SWIMMING);

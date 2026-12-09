@@ -278,6 +278,11 @@ public final class E2eATerreServeur {
                 + " somme=" + f(somme)
                 + " role=" + role
                 + " op=" + p.hasPermissions(2)
+                + " dort=" + p.isSleeping()
+                + " plane=" + p.isFallFlying()
+                + " sol=" + p.onGround()
+                + " posture=" + p.getPose().name()
+                + " haut=" + f((float) p.getY())
                 + " parties=" + parties;
     }
 

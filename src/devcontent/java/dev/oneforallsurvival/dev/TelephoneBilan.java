@@ -178,6 +178,9 @@ final class TelephoneBilan {
                     "ds-bandage-de-b", "ds-interruption", "ds-fin", "ds-attente-fin-autre");
             // Le joueur à terre à deux vrais clients (lot M2, tâche 8).
             case "duo-aterre" -> List.of("da-pret", "duo-protocole", "da-depart", "da-fin", "da-attente-fin-autre");
+            // Les cas limites du joueur à terre et le garde-fou au délai réel (lot M2, tâche 11).
+            case "duo-aterre-cas" -> List.of("dc-pret", "dc-fin", "dc-attente-fin-autre");
+            case "duo-aterre-reel" -> List.of("dr-pret", "dr-fin", "dr-attente-fin-autre");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
             case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");
