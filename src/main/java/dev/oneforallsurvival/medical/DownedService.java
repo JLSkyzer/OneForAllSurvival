@@ -127,9 +127,9 @@ public final class DownedService {
         victim.stopUsingItem();
         victim.stopRiding();
         victim.setSprinting(false);
-        if (victim.containerMenu != victim.inventoryMenu) {
-            victim.closeContainer();
-        }
+        // Toujours : l'écran d'inventaire du client n'a pas de menu côté serveur, seul le paquet de fermeture (menu 0) le
+        // ferme (constat du premier client, lot M2 tâche 3, F9).
+        victim.closeContainer();
         TreatmentService.stopInvolving(victim);
         forgetTargets(victim);
         MedicalEffects.remove(victim, MedicalRegistry.WOUNDED.get());

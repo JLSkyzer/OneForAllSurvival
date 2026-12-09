@@ -96,6 +96,16 @@ public final class SoinShots {
      */
     private static final boolean ACCEPTATION = Boolean.getBoolean("oneforallsurvival.soinShots.acceptation");
 
+    /**
+     * Mode du joueur à terre (lot M2, tâche 3, {@code -PsoinShotsATerre}) : saut, accroupi, sprint, clics et téléphone en
+     * témoins puis à terre ; écrans ouverts à la chute (F9) ; ramper, plafond bas au relevage (F3) ; icône et écran du
+     * temps restant aux deux tailles.
+     */
+    private static final boolean A_TERRE = Boolean.getBoolean("oneforallsurvival.soinShots.aterre");
+    /** Plus haut et plus bas atteints par le joueur du client depuis la dernière remise à zéro (échantillon par image). */
+    private static volatile double yHaut = -1e9;
+    private static volatile double yBas = 1e9;
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -172,6 +182,10 @@ public final class SoinShots {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            yHaut = Math.max(yHaut, mc.player.getY());
+            yBas = Math.min(yBas, mc.player.getY());
+        }
         if (secondes(DEBUT_NS) > GARDE_S) {
             echec("garde", "délai de garde dépassé à la phase " + phase);
             finir(mc);
@@ -312,6 +326,11 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (A_TERRE) {
+            aTerre("1280x720", 1280, 720, 2);
+            aTerre("320x240", 640, 480, 2);
+            return;
+        }
         if (ACCEPTATION) {
             acceptation();
             return;
@@ -440,6 +459,355 @@ public final class SoinShots {
             capturer(mc, t + "-l-blesse-inventaire", "inventaire avec l'effet Blessé");
             mc.setScreen(null);
         }));
+    }
+
+    // --- Le joueur à terre (lot M2, tâche 3) -----------------------------------------------------------------------
+
+    private static final ResourceLocation TELEPHONE = new ResourceLocation("oneforallsurvival", "phone");
+
+    private static boolean aTerreConnu(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get());
+    }
+
+    private static void methode(Minecraft mc, String nom) {
+        try {
+            Method m = Minecraft.class.getDeclaredMethod(nom);
+            m.setAccessible(true);
+            m.invoke(mc);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void remettreAZero() {
+        yHaut = -1e9;
+        yBas = 1e9;
+    }
+
+    /** Le coup d'un vrai joueur (le patient d'essai) : même chemin que le jeu, 1 000 points. */
+    private static void mettreATerre(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            joueur.invulnerableTime = 0;
+            joueur.hurt(joueur.damageSources().playerAttack(patient.joueur()), 1000f);
+        });
+    }
+
+    private static void aTerre(String t, int largeur, int hauteur, int echelle) {
+        double[] depart = new double[3];
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            sain(mc);
+            surLeServeur(mc, joueur -> {
+                joueur.getInventory().clearContent();
+                joueur.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.APPLE, 8));
+                joueur.getInventory().setItem(1, new ItemStack(ForgeRegistries.ITEMS.getValue(TELEPHONE)));
+                dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                        dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+                if (patient != null) {
+                    patient.joueur().teleportTo(patient.joueur().getX(), patient.joueur().getY(), 12.5);
+                }
+            });
+            preparerSoi(mc, new ResourceLocation("minecraft", "apple"), 0f);
+        }));
+        // 1. Témoins debout : saut, accroupi, clic (usage, coup).
+        ETAPES.add(new Etape(1.0, t + " témoin saut", mc -> {
+            sain(mc);
+            remettreAZero();
+            mc.options.keyJump.setDown(true);
+            mc.options.keyShift.setDown(false);
+        }));
+        ETAPES.add(new Etape(1.0, t + " témoin saut lu", mc -> {
+            mc.options.keyJump.setDown(false);
+            double saut = yHaut - yBas;
+            journal(String.format(Locale.ROOT, "témoin : saut de %.2f bloc", saut));
+            if (saut < 0.3) {
+                echec(t + " témoin", "le joueur debout ne saute pas (" + saut + ") : le contrôle ne prouverait rien");
+            }
+            mc.options.keyShift.setDown(true);
+        }));
+        ETAPES.add(new Etape(0.6, t + " témoin accroupi lu", mc -> {
+            journal("témoin : accroupi " + mc.player.isShiftKeyDown() + ", pose " + mc.player.getPose());
+            if (!mc.player.isShiftKeyDown()) {
+                echec(t + " témoin", "le joueur debout ne s'accroupit pas");
+            }
+            mc.options.keyShift.setDown(false);
+        }));
+        ETAPES.add(new Etape(0.6, t + " témoin clic", mc -> {
+            surLeServeur(mc, joueur -> joueur.getFoodData().setFoodLevel(10)); // une pomme ne se mange pas rassasié
+            methode(mc, "startUseItem");
+            methode(mc, "startAttack");
+        }));
+        ETAPES.add(new Etape(0.12, t + " témoin clic lu", mc -> {
+            journal("témoin : main qui balance " + mc.player.swinging + ", usage en cours " + mc.player.isUsingItem());
+            if (!mc.player.swinging && !mc.player.isUsingItem()) {
+                echec(t + " témoin", "le clic debout ne lance ni geste ni usage : swinging " + mc.player.swinging
+                        + ", usage " + mc.player.isUsingItem());
+            }
+            mc.options.keyUse.setDown(false);
+        }));
+        // 2. Écran de coffre ouvert au moment de la chute (F9), usage en cours arrêté.
+        ETAPES.add(new Etape(1.5, t + " coffre ouvert", mc -> surLeServeur(mc, joueur -> {
+            joueur.getInventory().setItem(0, new ItemStack(net.minecraft.world.item.Items.APPLE, 8));
+            joueur.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND); // usage long, en cours à la chute
+            joueur.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, p) -> net.minecraft.world.inventory
+                    .ChestMenu.threeRows(id, inv), Component.literal("Coffre d'essai")));
+        })));
+        ETAPES.add(new Etape(0.3, t + " coffre vu", mc -> {
+            journal("avant la chute : écran " + mc.screen + ", usage en cours " + mc.player.isUsingItem());
+            if (!mc.player.isUsingItem()) {
+                echec(t + " F9", "aucun usage en cours avant la chute : le contrôle ne prouverait rien");
+            }
+            if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen)) {
+                echec(t + " F9", "le coffre n'est pas ouvert avant la chute : " + mc.screen);
+            }
+            mettreATerre(mc);
+        }, mc -> mc.screen != null, 3));
+        ETAPES.add(new Etape(0.8, t + " coffre fermé ?", mc -> {
+            journal("après la chute : écran " + mc.screen + ", effet à terre connu " + aTerreConnu(mc)
+                    + ", pose " + mc.player.getPose() + ", hauteur " + mc.player.getBbHeight());
+            if (mc.screen != null) {
+                echec(t + " F9", "un écran reste ouvert après la chute : " + mc.screen);
+                mc.setScreen(null);
+            }
+            if (!aTerreConnu(mc)) {
+                echec(t + " chute", "effet « À terre » inconnu du client");
+            }
+            if (mc.player.isUsingItem()) {
+                echec(t + " chute", "un usage reste en cours à terre");
+            }
+            if (mortVu(mc)) {
+                echec(t + " chute", "joueur mort ou écran de mort");
+            }
+        }));
+        // 3. Écran de l'inventaire client (pas de menu serveur) ouvert à la chute : relevé, puis re-tombé.
+        ETAPES.add(new Etape(0.3, t + " relever pour l'inventaire", mc -> surLeServeur(mc, joueur ->
+                dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                        dev.oneforallsurvival.medical.DownedService.Revival.STAFF))));
+        ETAPES.add(new Etape(1.0, t + " inventaire debout", mc -> {
+            if (aTerreConnu(mc)) {
+                echec(t + " relevage", "l'effet reste connu du client après le relevage");
+            }
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        }));
+        ETAPES.add(new Etape(0.5, t + " inventaire chute", mc -> mettreATerre(mc)));
+        ETAPES.add(new Etape(0.8, t + " inventaire fermé ?", mc -> {
+            journal("inventaire ouvert à la chute -> écran " + mc.screen);
+            if (mc.screen != null) {
+                echec(t + " F9", "l'inventaire reste ouvert après la chute : " + mc.screen);
+                mc.setScreen(null);
+            }
+        }));
+        // 4. À terre dehors : vues, saut, accroupi, sprint, clics, ramper.
+        ETAPES.add(new Etape(0.5, t + " dehors", mc -> {
+            retour(mc);
+            garderATerre(mc);
+        }));
+        ETAPES.add(new Etape(1.2, t + " image à terre", mc -> {
+            if (!aTerreConnu(mc)) {
+                echec(t + " dehors", "effet « À terre » inconnu");
+            }
+            journal("à terre : pose " + mc.player.getPose() + ", hauteur " + mc.player.getBbHeight()
+                    + ", pose forcée " + mc.player.getForcedPose());
+            if (mc.player.getPose() != net.minecraft.world.entity.Pose.SWIMMING) {
+                echec(t + " F3", "pas couché : pose " + mc.player.getPose());
+            }
+            capturer(mc, t + "-a-a-terre-dehors", "à terre, première personne, bandeau du temps restant");
+            mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        }));
+        ETAPES.add(new Etape(0.8, t + " image à terre vue de dos", mc -> {
+            capturer(mc, t + "-b-a-terre-troisieme-personne", "à terre, vu de derrière : couché");
+            mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);
+        }));
+        ETAPES.add(new Etape(0.3, t + " saut à terre", mc -> {
+            remettreAZero();
+            mc.options.keyJump.setDown(true);
+            mc.options.keyShift.setDown(true);
+        }));
+        ETAPES.add(new Etape(1.2, t + " saut à terre lu", mc -> {
+            mc.options.keyJump.setDown(false);
+            double saut = yHaut - yBas;
+            journal(String.format(Locale.ROOT, "à terre, saut maintenu 1,2 s : %.3f bloc ; accroupi %s ; pose %s", saut,
+                    mc.player.isShiftKeyDown(), mc.player.getPose()));
+            if (saut > 0.05) {
+                echec(t + " saut", "le joueur à terre saute de " + saut);
+            }
+            if (mc.player.isShiftKeyDown() || mc.player.isCrouching()) {
+                echec(t + " accroupi", "le joueur à terre s'accroupit");
+            }
+            mc.options.keyShift.setDown(false);
+        }));
+        ETAPES.add(new Etape(0.3, t + " ramper", mc -> {
+            retour(mc);
+        }));
+        ETAPES.add(new Etape(0.8, t + " ramper départ", mc -> {
+            noter(mc, depart);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(2.0, t + " ramper lu", mc -> {
+            double fait = parcouru(mc, depart);
+            journal(String.format(Locale.ROOT, "à terre, avancer + sprint maintenus 2 s : %.2f bloc, sprint %s, pose %s", fait,
+                    mc.player.isSprinting(), mc.player.getPose()));
+            if (mc.player.isSprinting()) {
+                echec(t + " sprint", "le joueur à terre sprinte");
+            }
+            if (fait < 0.3) {
+                echec(t + " ramper", "le joueur à terre n'avance pas : " + fait);
+            }
+            if (fait > 4.0) {
+                echec(t + " ramper", "le joueur à terre avance comme un joueur debout : " + fait);
+            }
+            courir(mc, false);
+        }));
+        // 5. Gestes : clic droit pomme (refusé), clic gauche (refusé), téléphone (permis).
+        ETAPES.add(new Etape(0.8, t + " gestes", mc -> {
+            mc.player.swinging = false;
+            mc.player.swingTime = 0;
+            mc.player.getInventory().selected = 0;
+            methode(mc, "startUseItem");
+            methode(mc, "startAttack");
+        }));
+        ETAPES.add(new Etape(0.2, t + " gestes lus", mc -> {
+            journal("à terre : main qui balance " + mc.player.swinging + ", usage en cours " + mc.player.isUsingItem());
+            if (mc.player.swinging) {
+                echec(t + " gestes", "la main balance à terre (clic refusé côté client attendu)");
+            }
+            if (mc.player.isUsingItem()) {
+                echec(t + " gestes", "un usage commence à terre");
+            }
+            mc.options.keyUse.setDown(false);
+        }));
+        ETAPES.add(new Etape(0.8, t + " téléphone", mc -> {
+            mc.player.swinging = false;
+            mc.player.swingTime = 0;
+            mc.player.getInventory().selected = 1;
+            methode(mc, "startUseItem");
+        }));
+        ETAPES.add(new Etape(0.2, t + " téléphone lu", mc -> {
+            journal("téléphone en main, clic droit à terre : main qui balance " + mc.player.swinging + ", écran " + mc.screen);
+            if (!mc.player.swinging) {
+                echec(t + " téléphone", "le clic droit sur le téléphone est refusé à terre (Q4)");
+            }
+        }));
+        ETAPES.add(new Etape(1.5, t + " téléphone fermé", mc -> {
+            if (mc.screen != null) {
+                capturer(mc, t + "-c-telephone-a-terre", "téléphone ouvert à terre (Q4)");
+                mc.setScreen(null);
+            }
+            mc.player.getInventory().selected = 0;
+        }));
+        // 6. Le temps qui baisse : 9 s, et un temps long (mise en page).
+        ETAPES.add(new Etape(0.3, t + " temps bas", mc -> surLeServeur(mc, joueur -> {
+            var etat = dev.oneforallsurvival.medical.DownedState.get(joueur).orElseThrow();
+            dev.oneforallsurvival.medical.DownedState.put(joueur,
+                    new dev.oneforallsurvival.medical.DownedState(180, etat.sinceGameTime()));
+        })));
+        ETAPES.add(new Etape(1.2, t + " image temps bas", mc -> capturer(mc, t + "-d-temps-bas",
+                "à terre, il reste environ 9 secondes")));
+        // 7. Inventaire : l'icône de l'effet.
+        ETAPES.add(new Etape(0.3, t + " inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.5, t + " survoler l'effet", mc -> {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                souris(mc, e.getGuiLeft() + 176 + 2 + 16, e.getGuiTop() + 16);
+            } else {
+                echec(t + " inventaire", "inventaire absent : " + mc.screen);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " image inventaire", mc -> {
+            capturer(mc, t + "-e-inventaire-icone", "inventaire avec l'effet « À terre »");
+            mc.setScreen(null);
+        }));
+        // 8. Plafond bas (F3) : un couloir d'un bloc de haut, le joueur à terre y est posé, puis relevé par le personnel.
+        ETAPES.add(new Etape(0.3, t + " couloir", mc -> {
+            surLeServeur(mc, joueur -> {
+                ServerLevel monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 10, 3);
+                for (int z = -1; z <= 8; z++) {
+                    for (int dx = -1; dx <= 1; dx++) {
+                        for (int y = 0; y <= 1; y++) {
+                            boolean paroi = dx != 0;
+                            net.minecraft.core.BlockPos p = new net.minecraft.core.BlockPos(10 + dx, sol + y, z);
+                            boolean plafond = dx == 0 && y == 1;
+                            monde.setBlock(p, paroi || plafond ? net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()
+                                    : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                }
+                joueur.teleportTo(monde, 10.5, sol, 1.5, 0f, 25f);
+            });
+        }));
+        ETAPES.add(new Etape(1.0, t + " couloir : à terre dedans", mc -> {
+            journal("dans le couloir : pose " + mc.player.getPose() + ", hauteur " + mc.player.getBbHeight() + ", vie "
+                    + mc.player.getHealth());
+            depart[1] = sommeClient(mc);
+            capturer(mc, t + "-f-plafond-bas", "à terre sous un plafond d'un bloc");
+        }));
+        ETAPES.add(new Etape(0.3, t + " relevage sous le plafond", mc -> surLeServeur(mc, joueur ->
+                dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                        dev.oneforallsurvival.medical.DownedService.Revival.STAFF))));
+        ETAPES.add(new Etape(1.0, t + " relevé sous le plafond", mc -> {
+            journal("relevé sous un plafond d'un bloc : pose " + mc.player.getPose() + ", hauteur "
+                    + mc.player.getBbHeight() + ", effet à terre connu " + aTerreConnu(mc) + ", pose forcée "
+                    + mc.player.getForcedPose() + ", vie " + mc.player.getHealth() + ", somme des parties "
+                    + sommeClient(mc) + " (avant " + depart[1] + ")");
+            if (aTerreConnu(mc)) {
+                echec(t + " relevage", "l'effet reste connu du client");
+            }
+            if (mc.player.getForcedPose() != null) {
+                echec(t + " relevage", "pose forcée restée : " + mc.player.getForcedPose());
+            }
+            if (mc.player.getBbHeight() > 1.5) {
+                echec(t + " F3", "debout dans un couloir d'un bloc : hauteur " + mc.player.getBbHeight());
+            }
+            if (!mc.player.isAlive()) {
+                echec(t + " F3", "mort sous le plafond");
+            }
+            capturer(mc, t + "-g-releve-sous-plafond", "relevé, toujours sous le plafond");
+            depart[2] = mc.player.getZ();
+            mc.options.keyUp.setDown(true);
+        }));
+        ETAPES.add(new Etape(13.0, t + " sorti du couloir", mc -> {
+            mc.options.keyUp.setDown(false);
+            journal(String.format(Locale.ROOT, "sorti : z %.2f (parti de %.2f), pose %s, hauteur %.2f, vie %.2f",
+                    mc.player.getZ(), depart[2], mc.player.getPose(), mc.player.getBbHeight(), mc.player.getHealth()));
+            if (mc.player.getZ() < 8.0) {
+                echec(t + " F3", "le joueur relevé ne sort pas du couloir : z " + mc.player.getZ());
+            }
+        }));
+        // 9. Au relevage dehors : l'écran et l'effet partent.
+        ETAPES.add(new Etape(0.3, t + " retomber dehors", mc -> {
+            retour(mc);
+            mettreATerre(mc);
+        }));
+        ETAPES.add(new Etape(1.0, t + " relevage dehors", mc -> {
+            if (!aTerreConnu(mc)) {
+                echec(t + " relevage", "l'effet n'est pas revenu");
+            }
+            surLeServeur(mc, joueur -> dev.oneforallsurvival.medical.DownedService.revive(joueur,
+                    dev.oneforallsurvival.medical.DownedService.Revival.STAFF));
+        }));
+        ETAPES.add(new Etape(0.5, t + " relevé dehors", mc -> {
+            journal("relevé dehors : pose " + mc.player.getPose() + ", hauteur " + mc.player.getBbHeight()
+                    + ", effet connu " + aTerreConnu(mc));
+            if (aTerreConnu(mc) || mc.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING) {
+                echec(t + " relevage", "toujours couché ou effet resté : " + mc.player.getPose());
+            }
+            capturer(mc, t + "-h-releve", "relevé : plus d'écran à terre");
+        }));
+    }
+
+    /** À terre sans le moindre autre effet (la cécité de First Aid gênerait la lecture des images). */
+    private static void garderATerre(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            var effet = dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get();
+            for (var e : List.copyOf(joueur.getActiveEffects())) {
+                if (e.getEffect() != effet) {
+                    joueur.removeEffect(e.getEffect());
+                }
+            }
+        });
     }
 
     // --- Acceptation du blessé (tâche 8) ----------------------------------------------------------------------------

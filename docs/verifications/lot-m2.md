@@ -130,3 +130,42 @@ par mise à terre) ; `record`/`finish` ont une variante à plafond explicite pou
 code (pas de rouge sur le code absent), la preuve de pertinence passe par les mutations ci-dessus.
 Limite : la mutation B ne prouve pas seule que le soin est interrompu par un coup ; l'interruption elle-même est vérifiée
 par `acheverInterromptLeSoinEnCours` au vert (soin en cours avant le coup, arrêté après, rien consommé ni soigné).
+
+## Tâche 3 : à terre, côté client (09/12/2026)
+
+Code : `medical/client/DownedClient` (pose couchée forcée d'après l'effet, saut et accroupi coupés par
+`MovementInputUpdateEvent`, clics refusés par `InputEvent.InteractionKeyMappingTriggered` sauf le téléphone en main,
+coup maintenu sur un bloc refusé), `DownedOverlay` (voile rouge sur les bords, bandeau « À terre / Relevé seul dans m:ss /
+Un médecin peut vous relever plus tôt. », croix rouge), `DownedOverlayLayout` (pur), `WoundedClient` (sprint coupé aussi à
+terre), clés `overlay.oneforallsurvival.downed.*` fr et en. Mode d'essai `-PsoinShotsATerre` de `SoinShots` (devcontent).
+Aucun mixin de plus : la pose forcée posée côté client suffit (F3).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `DownedOverlayLayoutTest` (4) ; suite `gradlew test` | verts ; 2 255 essais, 0 échec |
+| Mutation JUnit : temps arrondi vers le bas | rouge (`leTempsVaDeCinqMinutesAZero`) |
+| GameTests sans pack (`09-114029`) / avec pack (`09-114221`) | « All 1550 required tests passed » les deux |
+| Client réel `runClient -PsansPack -PsoinShots=frames-aterre -PsoinShotsATerre` (3e passage, `run/frames-aterre/`) | « TOUT PASSE, 14 image(s) », 0 échec, aux deux tailles (1280x720, GUI 320x240) |
+| Mutation client : clics et saut laissés passer (`frames-aterre-mut`) | 4 échecs : saut de 1,25 bloc à terre, main qui balance à terre (x 2 tailles) |
+
+Faits relevés au client (F3, F9) :
+- **F3 établi** : pose forcée `SWIMMING` posée des deux côtés : couché (hauteur 0,6), vu de derrière rampant ; saut maintenu 1,2 s :
+  0,000 bloc (témoin debout : 1,25) ; accroupi maintenu : non (témoin : oui) ; avancer + sprint 2 s : 0,69 bloc, sans sprint.
+  Relevé dans un couloir d'un bloc de haut (par `revive` STAFF) : effet et pose forcée partis, pose reste couchée (le jeu ne
+  redresse pas sous un plafond), hauteur 0,6, aucun dégât, il sort du couloir en rampant (z 8,9 en 13 s) puis se tient debout
+  (1,8) dehors.
+- **F9 : un défaut trouvé et corrigé** : un coffre ouvert est bien fermé à la chute, mais l'écran d'inventaire du client
+  (sans menu serveur) restait ouvert (échec vu au 1er passage). `DownedService.knockDown` appelle maintenant
+  `closeContainer()` toujours (paquet de fermeture du menu 0) ; vu au vert au 2e passage. Effet de bord : tout écran ouvert à
+  la chute (le téléphone aussi) se ferme ; il se rouvre ensuite par le clic droit.
+- Gestes : clic gauche à terre : la main ne balance pas (témoin : elle balance) ; téléphone en main, clic droit : la main
+  balance (permis, Q4).
+- Images regardées : à terre dehors, vu de derrière (couché), temps 9 s, inventaire (icône « À terre » 04:45 lisible),
+  sous plafond, relevé ; bandeau lisible à 320x240. Le bandeau est un peu recouvert par les lignes de chat récentes (10 s).
+- Icône de l'effet vue dans l'inventaire (reporté de la tâche 1) : lisible aux deux tailles.
+
+Écarts et limites : la barre d'objets reste visible à terre (Q4 : le téléphone s'y choisit), contrairement au plan
+d'origine ; la convalescence n'existe pas encore (sprint coupé « aussi en convalescence » à la tâche 5) ; le clic droit sur
+la pomme n'a pu servir de témoin (la pomme n'est pas mangée rassasié, puis ne balance pas la main) : le refus du clic droit
+passe par la même annulation que le clic gauche, prouvée par la mutation ; la capture « au relevage » est sombre (cécité de
+First Aid après le coup d'essai, sans lien avec l'écran).
