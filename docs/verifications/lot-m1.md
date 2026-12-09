@@ -484,3 +484,105 @@ supprimé ; les essais joueur passent par de vrais `JoueurDeTest` avec le modèl
 | Mutation : fatigue posée même à 0 (`Math.max(1, …)`), sans pack (`09-013155`) | rouge, « 1 required tests failed » : `sansFatigueAZero` « aucune fatigue à 0 s » |
 | GameTests sans le pack, code final (`09-013613`) | « All 1522 required tests passed » (1 519 − 2 anciens essais sautés + 5) ; aucun « failed to map » au journal |
 | GameTests avec le pack (`09-014106`, Medical Remedies et Hospitals chargés) | « All 1522 required tests passed » ; aucun « failed to map » |
+
+## Tâche 8 : essais réels (09/12/2026)
+
+Code d'essai (devcontent seulement, aucun changement du mod) : `SoinShots` (`-PsoinShotsAcceptation`, propriété dans
+`build.gradle`), mode `duo-soins` de `TelephoneShots` (+ `TelephoneBilan.attendues`), `E2eSoins` (étape du client E2E,
+`E2E_SOINS_SEULE` pour l'étape seule) et `E2eSoinsServeur` (commandes `e2esoins` de la console : parties, plancher,
+poser, soigner, compte, médecin simulé). `E2eClient` : phase `SOINS` juste avant le lot 5 au premier passage (le lot 5
+reste le dernier avant l'arrêt ; l'étape rend Dev soigné, opérateur, à son rôle, ramené à son point de départ, dalle
+retirée, règle de régénération remise : rien de ce que relisent les étapes suivantes ne change) ; à la relance du
+passage complet, aucune étape des soins (la persistance après relance est prouvée par l'étape seule).
+
+### Client seul, acceptation du blessé (`runClient -PsansPack -PsoinShots=frames-acceptation -PsoinShotsAcceptation`)
+
+| Essai | Résultat |
+|---|---|
+| 1er essai (`09-020207`) | rouge, « bilan : 2 ECHEC(S) » : `zombie` (somme 16 après trois coups : le blessé l'est par la tête tenue à 1, pas par la somme ; contrôle faux) ; `effet parti` (condition jamais atteinte) |
+| 2e et 3e essais (`09-021040`, `09-021530`) | rouge, `effet parti` : journal ajouté, cause lue — après une chute de 40 blocs, First Aid répartit le reste sur **toutes** les parties : tête 1,00, torse 1,20, autres 0,77 ; le bandage sur le bras gauche (0,77 → 2,00) laisse la tête à son minimum, donc « blessé (règle) true » |
+| 4e essai (`09-022343`) : le contrôle choisit d'abord la tête ou le torse tenus à leur minimum | « bilan : TOUT PASSE, 8 image(s) » ; `guet.log` « 0 alerte(s) » |
+
+Relevés du 4e essai, tels quels : témoin sain marche 4,06 blocs/s, sprint maintenu `true`, double appui `true` ; zombie
+casqué : « blessé par le zombie après 1 coups », trois coups de plus : « vivant true, Blessé true, somme client 25.000,
+tête 1.00, torse 6.00, dernier « mob » » ; chute : « atterri, coup « fall », vie 20.0 », puis « somme des parties client
+6.800, serveur 6.800, vie 4.00 » ; lenteur : modificateur de l'effet « -0.20000000298023224 MULTIPLY_TOTAL », marche
+1,79 blocs (rapport 0,44, la lenteur de First Aid s'y ajoute) ; « touches maintenues 1 s : sprint false », « double
+appui : sprint false » ; bandage de fortune sur la tête par l'écran (vrais clics) : « HEAD 1.00 -> 2.00, somme client
+7.800, bandages en main 7, Blessé false », barre « Soin terminé : Tête. » ; creeper réel allumé à 1,5 bloc : « vivant
+true, somme client 6.800, Blessé true, coup « explosion.player » » (F1/explosion couvert : pas d'écran de mort) ; bandage
+de First Aid (F5) : bras gauche à 2,5, écran `GuiHealthScreen`, bouton maintenu, « bras gauche du client au plafond :
+3.5 » puis « 4 s après : bras gauche client 3.000 ; serveur (100 × pansements actifs + bras) 3.000 » (le plafond 0,75
+retire le surplus, client et serveur d'accord).
+
+Images regardées (`run/frames-acceptation/`) : `a-zombie-plancher` (zombie de face, HUD de First Aid en haut à gauche,
+icône Blessé en haut à droite, image sombre : cécité de First Aid après le coup à la tête), `b-chute-blesse` (HUD rouge,
+cécité), `c-blesse-hud` (HUD de First Aid à la place des cœurs, icône Blessé), `d-ecran-bandage` (écran « Soins »,
+« Patient : vous-même », parties grisées « Intacte »/« Déjà stabilisée »), `e-gueri` (« Soin terminé : Tête. », plus
+d'icône Blessé), `f-creeper` (vivant, HUD), `g-firstaid-ecran` (écran de First Aid « Choisissez où appliquer
+l'objet »), `h-firstaid-plafond` (bras gauche jaune, 3 sur 4).
+
+### Banc à deux clients `duo-soins` (Robin a citoyen, Maelle b médecin, serveur dédié sans le pack)
+
+| Essai | Résultat |
+|---|---|
+| `09-022612-deux-clients` | coupé par le coupe-circuit (« ALERTE : premier plan pris », Windows a donné le premier plan à la fenêtre de b pendant une saisie de Killian, 78 ms avant) ; rien à corriger dans le mode |
+| `09-023509-deux-clients` | rouge, a « 5 ECHEC(S) », b « 1 ECHEC(S) » : `op : lu false\n` (la dernière valeur d'une réponse de console gardait son retour à la ligne : `rconLu` la nettoie désormais) ; second bandage ouvert sur soi (l'écran relâche toutes les touches, a n'était plus accroupi : a se remet en visée) ; a ne recule pas écran ouvert |
+| `09-025440-deux-clients` | rouge, a « 3 ECHEC(S) » : `ds-a-recule` (soin terminé, « RIGHT_ARM : lu 2.00, attendu 1.00 ») : le soignant ne marche pas écran ouvert (les touches vont à l'écran) ; c'est désormais b, le patient, qui recule (même règle de 0,5 bloc) |
+| `09-030337-deux-clients` | a « bilan : TOUT PASSE, 6 image(s), 28 pas réussis », b « bilan : TOUT PASSE, 2 image(s), 19 pas réussis » ; `guet.log` « 0 alerte(s) » |
+
+Relevés tels quels (`09-030337`) : départ de a « HEAD=1.00, LEFT_ARM=0.77, …, somme=6.80, blesse=true, effet=true,
+vivant=true, role=citoyen, op=false », Blessé vu du client `true` ; départ de b « LEFT_ARM=1.00, RIGHT_ARM=1.00,
+somme=28.00, blesse=false, role=medecin, op=false » ; b « choisit la partie LEFT_ARM de a, à 0.7666666 ; masque grisé
+0, patient Robin », « seringues de b après le soin : 3 » ; a « relit sa partie LEFT_ARM soignée par b : avant 0.77,
+client 4.00, serveur 4.00 » ; refus : « messages « médecin seulement » 1, écran null, seringues 2 » ; bandage de a sur
+b : relevé LEFT_ARM 2.00, bandages de a 3, b « relit son bras gauche bandé par a : 2.0 » ; interruption : « b a reculé
+de 4.06 bloc(s) pendant le soin », barre « Soin interrompu : rien n'est consommé. », RIGHT_ARM de b 1.00, bandages de
+a 3.
+
+Images regardées : `s00-a-au-plancher`, `s01-b-ecran-de-a` (écran de b, « Patient : Robin », toutes les parties
+orange, info-bulle « Tête : 0,5 cœur(s) sur 2 ») ; `s02-a-partie-soignee` (bras gauche vert au HUD de a) ; `s03-a-refus`
+(« Seul un médecin sait faire ce soin. ») ; `s04-a-ecran-de-b` (« Patient : Maelle », bras seuls ouverts, le reste
+« Intacte ») ; `s05-b-bras-bande` (bras gauche orange au HUD de b) ; `s06-a-soin-en-cours` (« Soin en cours, ne
+bougez pas. », barre de progression) ; `s07-a-interrompu` (« Soin interrompu : rien n'est consommé. », b à 4 blocs).
+La seringue d'essai (`test_medical`, sans le pack) n'a ni texture ni nom traduit : attendu pour un objet d'essai.
+
+Non-régression du protocole : `deux-clients.ps1 -Mode duo` (T4, `09-030908-deux-clients`) : a « bilan : TOUT PASSE, 42
+image(s), 228 pas réussis », b « bilan : TOUT PASSE, 21 image(s), 133 pas réussis », « 0 alerte(s) ».
+
+### E2E sur serveur dédié avec le pack
+
+| Essai | Résultat |
+|---|---|
+| Étape seule, monde neuf `e2e-m1t8-seule` (`m1t8-seule-09-031813`) | rouge, premier passage « 13 PASS, 3 FAIL » : `e2esoins medecin … marbledsfirstaid:stimpack` refusé par la console (« Expected whitespace to end one argument ») ; l'objet passe désormais entre guillemets |
+| Étape seule, monde neuf `e2e-m1t8-seule2` (`m1t8-seule-09-032617`) | premier passage « 16 PASS, 0 FAIL, bilan TOUT PASSE » ; relance « 3 PASS, 0 FAIL, bilan TOUT PASSE » |
+
+Relevés de l'étape seule (`m1t8-seule-09-032617`), tels quels : Dev désopé, citoyen, sain, deux stimpacks de Medical
+Remedies (`marbledsfirstaid:stimpack`) ; chute de 40 blocs sur une dalle à y=200 (vrai chemin de la chute) : vivant,
+blessé, somme 6,80, effet vu du client ; déconnexion puis reconnexion : effet vu du client, somme 6,80 ; vrai clic
+droit au stimpack : message « Only a Doctor knows how to give this care. » (client en anglais), aucun écran, pile de 2
+chez le client et chez le serveur ; médecin simulé (`e2esoins medecin`, joueur de test « Docteur ») : « ouvert=true,
+choisi=true, role=medecin, pile=2 », puis soin fini, un stimpack consommé chez lui, « LEFT_ARM avant 0.77, serveur 2.37,
+client 2.37 » (+1,6) ; nouvelle chute : au plancher ; Dev rendu opérateur. Relance du serveur : « Dev est toujours
+blessé : effet vu du client, parties au plancher (6.80) » ; Dev soigné, rendu à son rôle, ramené à son point de départ.
+
+| Essai | Résultat |
+|---|---|
+| Passage complet, monde `e2e-m1t8-complet2` | rouge sans rapport avec l'étape : `provisions non recues` (une passe précédente, tuée en cours de lot pendant qu'un autre lot avait désopé Dev, l'avait laissé hors de `ops.json` ; Dev rétabli à la main dans `run-server/ops.json`) |
+| Passage complet, monde `e2e-m1t8-complet3` (`m1t8-complet-09-052723`) | premier passage « 580 PASS, 0 FAIL » ; relance rouge : `relance : le joueur porte 0 cuivres … stats` : « Starting money » 3 emeralds 5 golds au lieu de 3 emeralds. Contrôle A/B (`E2E_SANS_SOINS`, monde `e2e-m1t8-ab`, `m1t8-complet-09-062532`) : « 571 PASS » puis relance « 183 PASS, 0 FAIL » : l'étape en était la cause. Cause lue au code (`StartingMoney.grantIfNew`) : le médecin simulé « Docteur » est un joueur neuf pour l'économie, son entrée créait une somme de départ de 5 golds après la référence des stats |
+| Correctif : `e2esoins medecin` note l'UUID du médecin au registre de départ avant son entrée | — |
+| Passage complet, monde `e2e-m1t8-complet4` (`m1t8-complet-09-070957`) | premier passage « 580 PASS, 0 FAIL, bilan TOUT PASSE » ; relance « 183 PASS, 0 FAIL, bilan TOUT PASSE » ; `guet.log` « 0 alerte(s) » |
+
+Écarts avec le plan : (1) le soignant ne peut pas marcher écran de soin ouvert (les touches vont à l'écran) : au banc
+`duo-soins`, c'est le patient (b) qui recule pendant le soin de a ; même règle d'interruption des deux côtés
+(`TreatmentService`, 0,5 bloc), mais le cas « le soignant bouge » n'est pas joué au banc ; (2) `RelevesBanc.java` n'a pas
+eu besoin d'être modifié ; (3) au passage complet, la persistance du blessé après relance n'est pas rejouée (l'étape
+rend Dev soigné avant le lot 5) ; elle l'est par l'étape seule ; (4) le client d'acceptation a joué le zombie avant la
+chute (l'ordre du plan est chute puis zombie) : le joueur est remis sain entre les deux pour que chaque scène parte
+d'un état connu.
+
+Observation de jeu (à voir à la tâche 9) : après une grosse chute, First Aid répartit le reste sur toutes les parties
+(tête 1,00, torse 1,20, autres 0,77) ; la tête tenue à son minimum garde le joueur blessé tant qu'on ne la soigne
+pas, quel que soit le membre bandé. Un joueur qui bande une jambe et reste blessé n'a aucun indice sur la tête dans
+l'écran de soin. Le comportement est conforme à la règle de `WoundFloor.isWounded` (cahier : tête et torse au
+minimum), c'est un point d'ergonomie, pas un défaut du code.

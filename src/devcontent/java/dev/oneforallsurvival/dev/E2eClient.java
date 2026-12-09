@@ -57,6 +57,7 @@ public final class E2eClient {
     private static final boolean SEULE_EXPLORATION = System.getenv("E2E_EXPLORATION_SEULE") != null;
     private static final boolean SEULE_MONNAIE = System.getenv("E2E_MONNAIE_SEULE") != null;
     private static final boolean SEULE_TELEPHONE = System.getenv("E2E_TELEPHONE_SEUL") != null;
+    private static final boolean SEULE_SOINS = System.getenv("E2E_SOINS_SEULE") != null;
     private static final int COPIES = 2;
     /**
      * Une connexion réussie prend environ 8 s avec le pack (7,5 à 10,5 s sur 11 relevés du 2026-11-06, de la
@@ -65,7 +66,7 @@ public final class E2eClient {
     private static final double DIAGNOSTIC_CONNEXION_S = 17;
 
     private enum Phase { TITRE, CONNEXION, CATALOGUE, PROVISIONS, POSER, OUVRIR, COMMANDER, STOCK, OUVRIR_STOCK, PRENDRE,
-        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, LAMPE_ARRET,
+        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, LAMPE_ARRET,
         LAMPE_RELANCE, ARRET, FIN,
         DEPART, DEPART_SORTIE, DEPART_RETOUR }
 
@@ -143,6 +144,7 @@ public final class E2eClient {
             case TELEPHONE -> E2eTelephone.legende();
             case DEPART -> "Somme de départ : 500 cuivres à la première connexion, rien de plus après la reconnexion";
             case DEPART_SORTIE, DEPART_RETOUR -> "Le client se déconnecte puis se reconnecte au serveur dédié";
+            case SOINS -> "Lot M1 : Dev sans droits tombe, reste blessé, se reconnecte ; stimpack refusé, médecin simulé";
             case LAMPE_ARRET -> "La lampe est portée au moment de l'arrêt du serveur";
             case LAMPE_RELANCE -> "Relance : la lampe portée à l'arrêt est retirée, les lumières sont comptées";
             case ARRET -> "Arrêt du serveur par /stop";
@@ -215,6 +217,11 @@ public final class E2eClient {
     /** L'étape du téléphone jouée seule ({@code E2E_TELEPHONE_SEUL}) : elle écrit elle-même l'horloge de sa relance. */
     static boolean telephoneSeul() {
         return SEULE_TELEPHONE;
+    }
+
+    /** L'adresse du serveur dédié, pour la reconnexion de l'étape des soins. */
+    static String hote() {
+        return HOTE;
     }
 
     static void pass(String texte) {
@@ -326,7 +333,7 @@ public final class E2eClient {
         // La réparation a ses propres délais, pas par pas.
         if (phase != Phase.TITRE && phase != Phase.FIN && phase != Phase.ARRET && phase != Phase.REPARATION && phase != Phase.VIVRES
                 && phase != Phase.RESEAU && phase != Phase.PROTECTION && phase != Phase.VILLE && phase != Phase.EXPLORATION
-                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.DEPART_RETOUR && secondes() > 180) {
+                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.DEPART_RETOUR && secondes() > 180) {
             fail("delai depasse en phase " + phase);
         }
     }
@@ -400,7 +407,7 @@ public final class E2eClient {
                 }
                 // Le catalogue doit arriver a la connexion, sans qu'aucun etabli n'ait ete ouvert.
                 if (!BenchClientState.catalog().isEmpty()) {
-                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION)) {
+                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS)) {
                         // L'étape jouée seule (téléphone ou lot 5) n'a pas joué le lot E1 : e2e-monnaie.txt est celui d'un
                         // autre monde, la somme de départ ne se relit pas ici (elle l'est au passage complet).
                         LOG.info("[e2e] relance d'une etape seule : somme de depart non relue (lot E1 non joue)");
@@ -414,7 +421,16 @@ public final class E2eClient {
                         passer(Phase.DEPART);
                         return;
                     }
-                    if (SEULE_TELEPHONE) {
+                    if (SEULE_SOINS) {
+                        // L'étape des soins seule (variable d'environnement E2E_SOINS_SEULE) : Dev finit le premier passage
+                        // blessé, la relance le relit blessé puis le soigne.
+                        if (RELANCE) {
+                            E2eSoins.relance();
+                        } else {
+                            E2eSoins.premierePhase(true);
+                        }
+                        passer(Phase.SOINS);
+                    } else if (SEULE_TELEPHONE) {
                         // L'étape du téléphone seule (variable d'environnement E2E_TELEPHONE_SEUL), au premier passage et à la relance.
                         if (RELANCE) {
                             E2eTelephone.relance();
@@ -885,8 +901,23 @@ public final class E2eClient {
                         passer(Phase.TELEPHONE);
                     } else if (SEULE_MONNAIE) {
                         passer(Phase.ARRET);
+                    } else if (System.getenv("E2E_SANS_SOINS") != null) {
+                        // Contrôle A/B : le passage complet sans l'étape des soins.
+                        E2eProtection.premierePhase();
+                        passer(Phase.PROTECTION);
                     } else {
-                        // Le lot 5 reste le dernier avant l'arrêt du serveur.
+                        // Les soins (lot M1) juste avant le lot 5, qui reste le dernier avant l'arrêt du serveur ; ils rendent
+                        // Dev soigné, opérateur et à son rôle.
+                        E2eSoins.premierePhase(false);
+                        passer(Phase.SOINS);
+                    }
+                }
+            }
+            case SOINS -> {
+                if (E2eSoins.avancer(mc) && phase == Phase.SOINS) {
+                    if (SEULE_SOINS) {
+                        passer(Phase.ARRET);
+                    } else {
                         E2eProtection.premierePhase();
                         passer(Phase.PROTECTION);
                     }
@@ -931,6 +962,7 @@ public final class E2eClient {
                         // D'abord : le joueur doit être opérateur pour que les commandes de rangement et /stop passent.
                         // Le lot 6 d'abord : après un échec sous la douche, le joueur n'est plus opérateur, et un joueur qui n'est
                         // pas opérateur est expulsé « pour spam » dès qu'il envoie une dizaine de commandes d'affilée.
+                        E2eSoins.rangerAvantArret(mc);
                         E2eVille.rangerAvantArret(mc);
                         E2eMonnaie.rangerAvantArret(mc);
                         E2eCommerce.rangerAvantArret(mc);
