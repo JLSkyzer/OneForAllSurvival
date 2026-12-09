@@ -208,7 +208,7 @@ public final class AbonnementVuesGameTests {
 
     /**
      * Une seule montée pour le lot : un client ou un serveur resté au « 16 » est refusé à la connexion (le « 17 » aussi,
-     * depuis le lot M1, protocole « 18 »).
+     * depuis le lot M1 ; le « 18 » aussi, depuis le lot M2, protocole « 19 »).
      */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unClientEn16EstRefuse(GameTestHelper helper) {
@@ -221,10 +221,11 @@ public final class AbonnementVuesGameTests {
             client.setAccessible(true);
             serveur.setAccessible(true);
             helper.assertTrue(!(Boolean) client.invoke(instance, "16") && !(Boolean) serveur.invoke(instance, "16")
-                    && !(Boolean) client.invoke(instance, "17") && !(Boolean) serveur.invoke(instance, "17"),
-                    "les protocoles « 16 » et « 17 » doivent être refusés");
-            helper.assertTrue((Boolean) client.invoke(instance, "18") && (Boolean) serveur.invoke(instance, "18"),
-                    "le protocole « 18 » est accepté");
+                    && !(Boolean) client.invoke(instance, "17") && !(Boolean) serveur.invoke(instance, "17")
+                    && !(Boolean) client.invoke(instance, "18") && !(Boolean) serveur.invoke(instance, "18"),
+                    "les protocoles « 16 », « 17 » et « 18 » doivent être refusés");
+            helper.assertTrue((Boolean) client.invoke(instance, "19") && (Boolean) serveur.invoke(instance, "19"),
+                    "le protocole « 19 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

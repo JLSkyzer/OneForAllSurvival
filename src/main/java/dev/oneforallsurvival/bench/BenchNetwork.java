@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 18 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 19 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,6 +48,7 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 19 » depuis le repère des médecins (lot M2, tâche 4, une seule montée pour le lot : la liste des joueurs à terre) ;
      * « 18 » depuis le soin ciblé (lot M1, tâche 3, une seule montée pour le lot : ouverture, choix et avancement du
      * soin) ;
      * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
@@ -62,7 +63,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "18";
+    private static final String PROTOCOL = "19";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -141,6 +142,8 @@ public final class BenchNetwork {
     public static final int ID_CARE_PROGRESS = 47;
     /** Lot M1, tâche 4 : les objets dont le mod prend le soin sur un joueur (serveur vers client). */
     public static final int ID_CARE_TAKEOVER = 48;
+    /** Lot M2, tâche 4 : les joueurs à terre que ce médecin doit voir (serveur vers client). */
+    public static final int ID_DOWNED_MARKERS = 49;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -350,6 +353,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.medical.CarePackets.Takeover::encode)
                 .decoder(dev.oneforallsurvival.medical.CarePackets.Takeover::decode)
                 .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Takeover::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.DownedMarkersPacket.class, ID_DOWNED_MARKERS,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.DownedMarkersPacket::encode)
+                .decoder(dev.oneforallsurvival.medical.DownedMarkersPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.DownedMarkersPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

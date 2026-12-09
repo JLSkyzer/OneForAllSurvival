@@ -169,3 +169,40 @@ d'origine ; la convalescence n'existe pas encore (sprint coupé « aussi en conv
 la pomme n'a pu servir de témoin (la pomme n'est pas mangée rassasié, puis ne balance pas la main) : le refus du clic droit
 passe par la même annulation que le clic gauche, prouvée par la mutation ; la capture « au relevage » est sombre (cécité de
 First Aid après le coup d'essai, sans lien avec l'écran).
+
+## Tâche 4 : alerte et repère des médecins (09/12/2026)
+
+Code : `medical/DoctorAlerts` (ligne rouge « ⚠ nom est à terre à N blocs (direction). » à chaque médecin connecté, médecin qui se
+connecte prévenu des blessés déjà à terre, liste par médecin envoyée au tic serveur : tout de suite sur drapeau, sinon chaque
+seconde, seulement si elle change), `DownedMarkersPacket` (id 49, protocole 19), `MarkerRules` (distance arrondie, 8 secteurs
+de 45°), côté client `DownedMarkersClient` (colonne rouge de 96 blocs, cachée par les blocs, derrière le monde translucide),
+`DownedMarkersOverlay` (icône croix, flèche au bord, nom, distance et temps), `MarkerProjection` (pur). Seuls les médecins
+(rôle, pas l'équipe) reçoivent ligne et paquet ; sous cagoule le nom est « Inconnu masqué », sauf pour un médecin de l'équipe.
+Les autres joueurs ne reçoivent aucun paquet. Un médecin qui perd son rôle ne reçoit plus rien ; son client efface la liste après
+3 s sans envoi (`STALE_TICKS`). Mode d'essai `-PsoinShotsRepere` de `SoinShots` (devcontent).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `MarkerRulesTest` 8, `MarkerProjectionTest` 8, `DownedMarkersPacketTest` 9 ; suite `gradlew test` | verts ; 2 280 essais, 0 échec |
+| GameTests `AlerteGameTests` (13 : prévenus, citoyen, équipe sans rôle, suivi, relevage, connexion, perte de rôle, cagoule, déconnexion, relevage équipe, mort, changement de monde, médecin à terre) | 1er passage : 10 rouges (essais trop stricts : les essais d'un lot tournent ensemble et se parlent) ; corrigés ; puis verts |
+| GameTests sans pack (`09-120634`) / avec pack (`09-121329`) | « All 1563 required tests passed » les deux |
+| Mutation : tout joueur compte comme médecin (`09-120846`) | 4 rouges : l'agresseur lit l'alerte, le citoyen reçoit un paquet, l'équipe sans rôle reçoit un repère, l'ancien médecin en reçoit encore |
+| Mutation : le blessé relevé reste dans la liste (`09-121110`) | 2 rouges : `leRepereDisparaitAuRelevage`, `...ParLeStaff` |
+| Client réel `runClient -PsansPack -PsoinShots=frames-repere -PsoinShotsRepere` (`09-122051`, `run/frames-repere/`) | « TOUT PASSE, 15 image(s) », 0 échec, 1280x720 et GUI 320x240 |
+
+Faits relevés au client (F10) :
+- Dans le champ à 6 blocs : colonne rouge, icône sur le blessé, nom et « 6 m · 5:00 », ligne d'alerte au chat (le « ⚠ » s'affiche).
+  À droite : icône au bord droit avec flèche (13 m, 4:58) ; derrière : bord bas ; à 110 blocs : colonne fine visible de loin.
+  Derrière un mur plein : la colonne ne se voit pas, l'icône reste ; mur retiré : la colonne revient.
+- Relevé par l'équipe : liste vide 0,45 s après (témoin avant : un repère) ; déconnexion du blessé : vide 0,45 s après ;
+  le blessé revient connecté, toujours à terre : le repère revient.
+- 20 repères : 1 023 images/s sans, 320 avec (moyenne de trois passes, fenêtre 1280x720, synchro coupée, `-PsansPack`),
+  soit +2,15 ms par image, mesuré ; l'image à 20 repères est lisible (les bords s'empilent à l'écran au-delà de quelques repères).
+
+Défauts trouvés et corrigés : (1) au démarrage le client levait « Overlay already registered » : deux classes `ModBus` du même
+paquet entrent en collision dans le gestionnaire ASM de Forge ; renommée `MarkersModBus` (leçon notée) ; (2) la colonne était rose :
+le mélange additif de `lightning()` saturait vers le blanc ; remplacée par `debugQuads()` (mélange normal), rouge vu.
+Écarts : le changement de rôle est détecté côté client par péremption (3 s) ; le repère au changement de monde est couvert par
+`leRepereDisparaitAuChangementDeMonde` au vert. Limites : le dossier `docs/verifications/lot-m1.md` cite encore `accepte18`
+(historique laissé) ; la mutation « oubli du déclencheur au relevage » n'est pas visible aux GameTests (drapeau global levé par les
+essais voisins), elle l'est au client réel (repère parti à 0,45 s).

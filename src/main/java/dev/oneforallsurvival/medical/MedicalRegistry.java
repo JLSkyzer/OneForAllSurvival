@@ -78,6 +78,10 @@ public final class MedicalRegistry {
         forge.addListener(DownedService::onUseItemStart);
         forge.addListener(DownedService::onBreakSpeed);
         forge.addListener(DownedService::onLoggedOut);
+        forge.addListener(DoctorAlerts::onServerTick);
+        forge.addListener(DoctorAlerts::onLoggedIn);
+        forge.addListener(DoctorAlerts::onLoggedOut);
+        forge.addListener(DoctorAlerts::onChangedDimension);
         forge.addListener(MedicalCommands::onRegisterCommands);
         forge.addListener(EventPriority.HIGHEST, MedicalEffects::onEffectRemove);
     }

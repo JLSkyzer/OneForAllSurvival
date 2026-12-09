@@ -79,6 +79,24 @@ public final class SoinsGameTests {
             return j;
         }
 
+        /** Comme {@link #joueur}, mais le rôle est donné AVANT l'entrée en jeu : l'entrée le voit (médecin qui se connecte). */
+        JoueurDeTest joueurRoleAvant(String nom, String role, Vec3 place) {
+            MinecraftServer serveur = helper.getLevel().getServer();
+            String suffixe = Long.toString(System.nanoTime(), 36);
+            String complet = nom + "_" + suffixe.substring(Math.max(0, suffixe.length() - 5));
+            UUID uuid = UUID.nameUUIDFromBytes(("OfflinePlayer:" + complet)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            RoleSavedData.get(serveur).book().assign(uuid, role);
+            JoueurDeTest j = JoueurDeTest.rejoindre(helper.getLevel(), complet, helper.absoluteVec(place));
+            rendre.add(() -> {
+                if (j.connecte()) {
+                    j.quitter();
+                }
+                RoleSavedData.get(serveur).book().assign(uuid, RoleBook.DEFAULT_ROLE_ID);
+            });
+            return j;
+        }
+
         void ranger() {
             for (int i = rendre.size() - 1; i >= 0; i--) {
                 rendre.get(i).run();

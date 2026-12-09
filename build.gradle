@@ -185,6 +185,11 @@ minecraft {
             if (project.hasProperty('soinShotsAcceptation')) {
                 property 'oneforallsurvival.soinShots.acceptation', 'true'
             }
+            // `-PsoinShotsRepere` (avec `-PsoinShots`) : le repère des médecins (lot M2, tâche 4) : alerte, colonne rouge et icône
+            // à l'écran (champ, côtés, derrière, de loin, mur), effacés au relevage et à la déconnexion, images par seconde.
+            if (project.hasProperty('soinShotsRepere')) {
+                property 'oneforallsurvival.soinShots.repere', 'true'
+            }
             // `-PsoinShotsATerre` (avec `-PsoinShots`) : le joueur à terre (lot M2, tâche 3) : saut, accroupi, sprint, clics
             // et téléphone, écrans ouverts à la chute, ramper, plafond bas au relevage, écran du temps restant, icône.
             if (project.hasProperty('soinShotsATerre')) {

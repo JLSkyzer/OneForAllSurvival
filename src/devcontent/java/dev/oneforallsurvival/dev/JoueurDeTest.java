@@ -81,6 +81,8 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.medical.CarePackets.Progress> soinsAvances = new ArrayList<>();
     /** Les listes d'objets repris par le soin ciblé (lot M1, tâche 4), entrée en jeu comprise. */
     private final List<dev.oneforallsurvival.medical.CarePackets.Takeover> reprises = new ArrayList<>();
+    /** Les listes de repères des joueurs à terre reçues (lot M2, tâche 4), dans l'ordre, décodées comme le client les lit. */
+    private final List<dev.oneforallsurvival.medical.DownedMarkersPacket> reperes = new ArrayList<>();
     /** Les octets des états d'Ombre, tels qu'envoyés (sans le numéro du message) : l'anonymat s'y cherche. */
     private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
@@ -333,6 +335,8 @@ public final class JoueurDeTest {
                     soinsOuverts.add(dev.oneforallsurvival.medical.CarePackets.Open.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_PROGRESS) {
                     soinsAvances.add(dev.oneforallsurvival.medical.CarePackets.Progress.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_DOWNED_MARKERS) {
+                    reperes.add(dev.oneforallsurvival.medical.DownedMarkersPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
                     reprises.add(dev.oneforallsurvival.medical.CarePackets.Takeover.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
@@ -422,6 +426,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.CarePackets.Takeover> out = new ArrayList<>(reprises);
         reprises.clear();
+        return out;
+    }
+
+    /** Les listes de repères reçues depuis le dernier appel (décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.medical.DownedMarkersPacket> reperesRecus() {
+        lire();
+        List<dev.oneforallsurvival.medical.DownedMarkersPacket> out = new ArrayList<>(reperes);
+        reperes.clear();
         return out;
     }
 

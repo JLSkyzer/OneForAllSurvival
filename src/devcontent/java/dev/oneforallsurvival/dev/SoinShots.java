@@ -102,6 +102,16 @@ public final class SoinShots {
      * temps restant aux deux tailles.
      */
     private static final boolean A_TERRE = Boolean.getBoolean("oneforallsurvival.soinShots.aterre");
+
+    /**
+     * Mode du repère des médecins (lot M2, tâche 4, {@code -PsoinShotsRepere}) : le joueur du client est médecin, le patient
+     * d'essai tombe à terre ; repère vu dans le champ, sur les côtés, derrière, de loin, caché par un mur, effacé au
+     * relevage et à la déconnexion ; puis images par seconde sans et avec 20 repères (F10).
+     */
+    private static final boolean REPERE = Boolean.getBoolean("oneforallsurvival.soinShots.repere");
+    /** Images dessinées depuis le début du jeu, et ce qu'il faut refaire à chaque image (maintenir 20 repères). */
+    private static volatile long imagesVues;
+    private static volatile Runnable maintien;
     /** Plus haut et plus bas atteints par le joueur du client depuis la dernière remise à zéro (échantillon par image). */
     private static volatile double yHaut = -1e9;
     private static volatile double yBas = 1e9;
@@ -182,6 +192,11 @@ public final class SoinShots {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
+        imagesVues++;
+        Runnable m = maintien;
+        if (m != null) {
+            m.run();
+        }
         if (mc.player != null) {
             yHaut = Math.max(yHaut, mc.player.getY());
             yBas = Math.min(yBas, mc.player.getY());
@@ -326,6 +341,12 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (REPERE) {
+            repere("1280x720", 1280, 720, 2);
+            repere("320x240", 640, 480, 2);
+            images20Reperes();
+            return;
+        }
         if (A_TERRE) {
             aTerre("1280x720", 1280, 720, 2);
             aTerre("320x240", 640, 480, 2);
@@ -808,6 +829,244 @@ public final class SoinShots {
                 }
             }
         });
+    }
+
+    // --- Le repère des médecins (lot M2, tâche 4) ------------------------------------------------------------------
+
+    private static List<dev.oneforallsurvival.medical.DownedMarkersPacket.Marker> reperes() {
+        return dev.oneforallsurvival.medical.client.DownedMarkersClient.markers();
+    }
+
+    /** Le joueur du client devient médecin (serveur intégré), debout au départ, regard au sud, sans effet. */
+    private static void devenirMedecin(Minecraft mc) {
+        surLeServeur(mc, joueur -> {
+            dev.oneforallsurvival.role.RoleSavedData.get(joueur.server).book().assign(joueur.getUUID(),
+                    dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID);
+            joueur.getInventory().clearContent();
+        });
+        sain(mc);
+        retour(mc);
+    }
+
+    /** Le patient d'essai à cet endroit (x, z), au niveau du sol, regard au nord. */
+    private static void placerPatient(Minecraft mc, double x, double z) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer p = patient.joueur();
+            int sol = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+            p.teleportTo(x, sol, z);
+        });
+    }
+
+    private static void patientATerre(Minecraft mc) {
+        mc.getSingleplayerServer().execute(() -> {
+            ServerPlayer p = patient.joueur();
+            dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic());
+        });
+    }
+
+    private static void patientRelevePar(Minecraft mc, dev.oneforallsurvival.medical.DownedService.Revival how) {
+        mc.getSingleplayerServer().execute(() -> dev.oneforallsurvival.medical.DownedService.revive(patient.joueur(), how));
+    }
+
+    /** Où l'icône du patient tombe à l'écran, d'après les matrices du dernier rendu : le même calcul que le repère. */
+    private static dev.oneforallsurvival.medical.client.MarkerProjection.Placement place(Minecraft mc, String cas) {
+        if (reperes().isEmpty()) {
+            echec(cas, "aucun repère reçu par le client");
+            return null;
+        }
+        var m = reperes().get(0);
+        var clip = dev.oneforallsurvival.medical.client.DownedMarkersClient.clip(m.x(), m.y() + 1.1, m.z());
+        if (clip == null) {
+            echec(cas, "aucun rendu du monde encore");
+            return null;
+        }
+        var f = mc.getWindow();
+        var p = dev.oneforallsurvival.medical.client.MarkerProjection.place(clip.x(), clip.y(), clip.w(),
+                f.getGuiScaledWidth(), f.getGuiScaledHeight(), 26);
+        journal(String.format(Locale.ROOT, "%s : repère « %s » à %.1f %.1f %.1f, %ds ; écran %s (%d, %d) sur %dx%d, angle %.2f",
+                cas, m.name(), m.x(), m.y(), m.z(), m.secondsLeft(), p.onScreen() ? "dans le champ" : "au bord", p.x(), p.y(),
+                f.getGuiScaledWidth(), f.getGuiScaledHeight(), p.angle()));
+        return p;
+    }
+
+    private static void repere(String t, int largeur, int hauteur, int echelle) {
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            devenirMedecin(mc);
+            patientRelevePar(mc, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+            placerPatient(mc, 0.5, 6.5);
+            commande(mc.getSingleplayerServer(), "gamerule doMobSpawning false");
+        }));
+        // 1. À terre devant soi : alerte au chat, repère dans le champ.
+        ETAPES.add(new Etape(1.0, t + " chute du patient", mc -> {
+            if (!reperes().isEmpty()) {
+                echec(t + " témoin", "un repère existe avant la chute : " + reperes());
+            }
+            patientATerre(mc);
+        }));
+        ETAPES.add(new Etape(1.6, t + " dans le champ", mc -> {
+            var p = place(mc, t + " dans le champ");
+            if (p != null && !p.onScreen()) {
+                echec(t + " dans le champ", "le patient, devant soi, n'est pas dans le champ");
+            }
+            capturer(mc, t + "-a-dans-le-champ", "patient à terre à 6 blocs devant : colonne rouge, icône, nom, distance, alerte au chat");
+        }));
+        // 2. Sur le côté droit (regard au sud : la droite est l'ouest, -x), derrière soi.
+        ETAPES.add(new Etape(0.3, t + " à droite", mc -> placerPatient(mc, -12.5, 2.5)));
+        ETAPES.add(new Etape(1.6, t + " à droite lu", mc -> {
+            var p = place(mc, t + " à droite");
+            if (p != null && (p.onScreen() || p.x() < mc.getWindow().getGuiScaledWidth() / 2)) {
+                echec(t + " à droite", "attendu au bord droit : " + p);
+            }
+            capturer(mc, t + "-b-a-droite", "patient hors champ, à droite : icône au bord droit et flèche");
+        }));
+        ETAPES.add(new Etape(0.3, t + " derrière", mc -> placerPatient(mc, 0.5, -9.5)));
+        ETAPES.add(new Etape(1.6, t + " derrière lu", mc -> {
+            var p = place(mc, t + " derrière");
+            if (p != null && (p.onScreen() || p.y() < mc.getWindow().getGuiScaledHeight() / 2)) {
+                echec(t + " derrière", "attendu au bord bas : " + p);
+            }
+            capturer(mc, t + "-c-derriere", "patient derrière soi : icône en bas et flèche");
+        }));
+        // 3. De loin : la colonne se voit à la distance, le repère donne la distance.
+        ETAPES.add(new Etape(0.3, t + " de loin", mc -> placerPatient(mc, 0.5, 110.5)));
+        ETAPES.add(new Etape(1.8, t + " de loin lu", mc -> {
+            var p = place(mc, t + " de loin");
+            if (p != null && !p.onScreen()) {
+                echec(t + " de loin", "le patient, droit devant à 110 blocs, n'est pas dans le champ");
+            }
+            capturer(mc, t + "-d-de-loin", "patient à 110 blocs devant : colonne vue de loin");
+        }));
+        // 4. Caché par un mur : un mur plein de 100 blocs de haut entre soi et lui ; la même vue sans le mur ensuite.
+        ETAPES.add(new Etape(0.3, t + " mur", mc -> {
+            placerPatient(mc, 0.5, 8.5);
+            commande(mc.getSingleplayerServer(), "execute in minecraft:overworld run fill -14 -64 4 14 80 4 minecraft:stone");
+            mc.player.setXRot(-25f);
+        }));
+        ETAPES.add(new Etape(2.0, t + " mur lu", mc -> {
+            place(mc, t + " mur");
+            capturer(mc, t + "-e-derriere-un-mur", "patient à 8 blocs derrière un mur plein : la colonne ne se voit pas au travers, l'icône reste");
+        }));
+        ETAPES.add(new Etape(0.3, t + " sans mur", mc -> {
+            commande(mc.getSingleplayerServer(), "execute in minecraft:overworld run fill -14 -64 4 14 80 4 minecraft:air");
+        }));
+        ETAPES.add(new Etape(2.0, t + " sans mur lu", mc -> {
+            capturer(mc, t + "-f-sans-mur", "la même vue, mur retiré : la colonne se voit");
+            mc.player.setXRot(10f);
+        }));
+        // 5. Relevé par l'équipe : le repère disparaît tout de suite.
+        ETAPES.add(new Etape(0.3, t + " relevage", mc -> {
+            if (reperes().isEmpty()) {
+                echec(t + " relevage", "témoin : pas de repère avant le relevage");
+            }
+            patientRelevePar(mc, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+        }));
+        ETAPES.add(new Etape(0.45, t + " relevé lu", mc -> {
+            journal("après le relevage (0,45 s) : repères " + reperes());
+            if (!reperes().isEmpty()) {
+                echec(t + " relevage", "le repère reste à l'écran 0,45 s après le relevage : " + reperes());
+            }
+            capturer(mc, t + "-g-releve", "patient relevé : plus de repère");
+        }));
+        // 6. Déconnexion : le repère disparaît tout de suite, puis le patient revient.
+        ETAPES.add(new Etape(0.5, t + " retombe", mc -> {
+            placerPatient(mc, 0.5, 6.5);
+            patientATerre(mc);
+        }));
+        ETAPES.add(new Etape(1.6, t + " déconnexion", mc -> {
+            if (reperes().isEmpty()) {
+                echec(t + " déconnexion", "témoin : pas de repère avant la déconnexion");
+            }
+            mc.getSingleplayerServer().execute(() -> patient.quitter());
+        }));
+        ETAPES.add(new Etape(0.45, t + " déconnexion lue", mc -> {
+            journal("après la déconnexion (0,45 s) : repères " + reperes());
+            if (!reperes().isEmpty()) {
+                echec(t + " déconnexion", "le repère reste 0,45 s après la déconnexion : " + reperes());
+            }
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            serveur.execute(() -> {
+                ServerLevel monde = serveur.overworld();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                patient = JoueurDeTest.rejoindre(monde, PATIENT, new Vec3(0.5, sol, 2.5));
+            });
+        }));
+        // 7. Le patient à terre revient connecté (son état a été sauvé) : il est encore à terre, le repère revient.
+        ETAPES.add(new Etape(1.5, t + " retour du patient", mc -> {
+            journal("patient revenu : repères " + reperes());
+            patientRelevePar(mc, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+        }));
+    }
+
+    /** F10 : images par seconde sans repère puis avec 20 repères, en alternance (trois fois chaque), synchro coupée. */
+    private static void images20Reperes() {
+        double[] sans = new double[3];
+        double[] avec = new double[3];
+        long[] depart = new long[2];
+        ETAPES.add(new Etape(0.5, "fps fenêtre", mc -> {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(2);
+            mc.resizeDisplay();
+            mc.options.framerateLimit().set(260); // en mémoire seulement : plafond levé
+            mc.options.enableVsync().set(false);
+            mc.player.setXRot(10f);
+            maintien = null;
+            dev.oneforallsurvival.medical.client.DownedMarkersClient.clear();
+        }));
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            ETAPES.add(new Etape(2.0, "fps sans " + k, mc -> {
+                maintien = null;
+                dev.oneforallsurvival.medical.client.DownedMarkersClient.clear();
+                depart[0] = imagesVues;
+                depart[1] = System.nanoTime();
+            }));
+            ETAPES.add(new Etape(5.0, "fps sans lu " + k, mc -> {
+                sans[k] = (imagesVues - depart[0]) / ((System.nanoTime() - depart[1]) / 1e9);
+                journal(String.format(Locale.ROOT, "images par seconde sans repère, passe %d : %.1f", k, sans[k]));
+                final List<dev.oneforallsurvival.medical.DownedMarkersPacket.Marker> vingt = vingtReperes(mc);
+                maintien = () -> dev.oneforallsurvival.medical.client.DownedMarkersClient.set(vingt);
+            }));
+            ETAPES.add(new Etape(2.0, "fps avec " + k, mc -> {
+                depart[0] = imagesVues;
+                depart[1] = System.nanoTime();
+            }));
+            ETAPES.add(new Etape(5.0, "fps avec lu " + k, mc -> {
+                avec[k] = (imagesVues - depart[0]) / ((System.nanoTime() - depart[1]) / 1e9);
+                journal(String.format(Locale.ROOT, "images par seconde avec 20 repères, passe %d : %.1f", k, avec[k]));
+                if (k == 0) {
+                    capturer(mc, "fps-20-reperes", "vingt repères à l'écran (injectés au client)");
+                }
+                maintien = null;
+                dev.oneforallsurvival.medical.client.DownedMarkersClient.clear();
+            }));
+        }
+        ETAPES.add(new Etape(0.2, "fps bilan", mc -> {
+            double ms = (sans[0] + sans[1] + sans[2]) / 3;
+            double ma = (avec[0] + avec[1] + avec[2]) / 3;
+            journal(String.format(Locale.ROOT, "BILAN images par seconde : sans %.1f/%.1f/%.1f (moyenne %.1f) ; avec 20 repères %.1f/%.1f/%.1f (moyenne %.1f) ; rapport %.3f",
+                    sans[0], sans[1], sans[2], ms, avec[0], avec[1], avec[2], ma, ma / ms));
+            double surcout = 1000.0 / ma - 1000.0 / ms;
+            journal(String.format(Locale.ROOT, "coût des 20 repères : %.2f ms par image (un budget de 60 images/s vaut 16,7 ms)", surcout));
+            if (surcout > 4.0) {
+                echec("fps", String.format(Locale.ROOT, "20 repères coûtent %.2f ms par image (plus de 4 ms)", surcout));
+            }
+        }));
+    }
+
+    /** Vingt repères répartis autour du joueur : devant, sur les côtés, derrière, de près et de loin. */
+    private static List<dev.oneforallsurvival.medical.DownedMarkersPacket.Marker> vingtReperes(Minecraft mc) {
+        List<dev.oneforallsurvival.medical.DownedMarkersPacket.Marker> out = new ArrayList<>();
+        double y = mc.player.getY();
+        for (int i = 0; i < 20; i++) {
+            double angle = i * (Math.PI * 2 / 20);
+            double rayon = 8 + (i % 5) * 14;
+            out.add(new dev.oneforallsurvival.medical.DownedMarkersPacket.Marker(new UUID(7, i), "Blesse_" + i,
+                    mc.player.getX() + Math.sin(angle) * rayon, y, mc.player.getZ() + Math.cos(angle) * rayon, 60 + i * 7));
+        }
+        return out;
     }
 
     // --- Acceptation du blessé (tâche 8) ----------------------------------------------------------------------------

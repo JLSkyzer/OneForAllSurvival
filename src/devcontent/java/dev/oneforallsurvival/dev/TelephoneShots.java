@@ -6171,8 +6171,8 @@ public final class TelephoneShots {
         String moi = nomJoueur(mc);
         socleDuo(mc, moi);
         attendreDrapeau("duo-attente-configure", autreRole() + "_configure", 240);
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "18", "accepte18", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "19", "accepte19", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;]"));
         switch (MODE) {
             case "duo-echo" -> {
                 releveDuo("duo-echo-releve", "e2etel duo echo " + moi, Map.of("publications", "0", "jaime", "0",
@@ -6362,8 +6362,8 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("ds-attente-scene", "a_scene", 300);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "18", "accepte18", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "19", "accepte19", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;]"));
         // Le départ : a au plancher (Blessé connu de son client), citoyen ; b médecin ; personne n'a de droits.
         pas("ds-depart", () -> {
             Map<String, String> lu = rconLu("e2esoins parties " + moi);
