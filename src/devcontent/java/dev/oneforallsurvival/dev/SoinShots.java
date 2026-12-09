@@ -116,6 +116,13 @@ public final class SoinShots {
     private static final boolean DEFIB = Boolean.getBoolean("oneforallsurvival.soinShots.defib");
 
     /**
+     * Mode du stéthoscope (lot M2, tâche 7, {@code -PsoinShotsDiagnostic}) : le joueur du client, médecin, écoute le patient
+     * d'essai par le vrai chemin (clic sur lui, paquet, écran en lecture seule) : blessé, à terre, convalescent et chargé
+     * d'effets ; puis citoyen, la ligne en barre d'action.
+     */
+    private static final boolean DIAGNOSTIC = Boolean.getBoolean("oneforallsurvival.soinShots.diagnostic");
+
+    /**
      * Mode du repère des médecins (lot M2, tâche 4, {@code -PsoinShotsRepere}) : le joueur du client est médecin, le patient
      * d'essai tombe à terre ; repère vu dans le champ, sur les côtés, derrière, de loin, caché par un mur, effacé au
      * relevage et à la déconnexion ; puis images par seconde sans et avec 20 repères (F10).
@@ -376,6 +383,11 @@ public final class SoinShots {
         if (BLESSE) {
             blesse("1280x720", 1280, 720, 2);
             blesse("320x240", 640, 480, 2);
+            return;
+        }
+        if (DIAGNOSTIC) {
+            diagnostic("1280x720", 1280, 720, 2);
+            diagnostic("320x240", 640, 480, 2);
             return;
         }
         if (DEFIB) {
@@ -1572,6 +1584,131 @@ public final class SoinShots {
                 echec("plafond", "client " + client + ", serveur " + sommeServeur + " (3 sans pansement actif attendu)");
             }
             capturer(mc, "h-firstaid-plafond", "HUD de First Aid, bras gauche tenu à 3 sur 4");
+        }));
+    }
+
+    // --- Le stéthoscope (lot M2, tâche 7) --------------------------------------------------------------------------
+
+    private static net.minecraft.world.item.Item stethoscope() {
+        ResourceLocation vrai = new ResourceLocation("hospitals", "stethoscope");
+        return ModList.get().isLoaded("hospitals") ? ForgeRegistries.ITEMS.getValue(vrai)
+                : ForgeRegistries.ITEMS.getValue(new ResourceLocation("oneforallsurvival", "test_stethoscope"));
+    }
+
+    /** Le patient d'essai remis à neuf : relevé, plein de vie, sans aucun effet. */
+    private static void patientNeuf(ServerPlayer p) {
+        if (dev.oneforallsurvival.medical.DownedService.isDowned(p)) {
+            dev.oneforallsurvival.medical.DownedService.revive(p, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+        }
+        for (var e : List.copyOf(p.getActiveEffects())) {
+            dev.oneforallsurvival.medical.MedicalEffects.remove(p, e.getEffect());
+        }
+        for (PartState part : FirstAidBody.parts(p)) {
+            FirstAidBody.set(p, part.part(), part.max());
+        }
+        p.invulnerableTime = 0;
+    }
+
+    /**
+     * Un cas : le patient préparé, le joueur du client (rôle donné) à 2 blocs en face, le clic du stéthoscope sur le
+     * serveur ; la capture se fait quand l'écran (médecin) ou la ligne de barre d'action (citoyen) est là.
+     */
+    private static void ausculter(String t, String id, String quoi, boolean medecin,
+            Consumer<ServerPlayer> preparer, java.util.function.Predicate<dev.oneforallsurvival.medical.DiagnosisPacket> verif) {
+        ETAPES.add(new Etape(0.8, t + " " + id + " préparer", mc -> {
+            BARRES.clear();
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID moi = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(moi);
+                ServerPlayer p = patient.joueur();
+                patientNeuf(p);
+                preparer.accept(p);
+                dev.oneforallsurvival.role.RoleSavedData.get(serveur).book().assign(moi, medecin
+                        ? dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID : dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID);
+                ServerLevel monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+                p.teleportTo(monde, 0.5, sol, 2.5, 180f, 0f);
+                joueur.teleportTo(monde, 0.5, sol, 0.5, 0f, 25f);
+                joueur.getInventory().setItem(0, new ItemStack(stethoscope()));
+                joueur.getInventory().selected = 0;
+            });
+        }));
+        ETAPES.add(new Etape(1.0, t + " " + id + " écouter", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID moi = mc.player.getUUID();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayer(moi);
+                dev.oneforallsurvival.medical.StethoscopeService.forget(moi);
+                joueur.interactOn(patient.joueur(), net.minecraft.world.InteractionHand.MAIN_HAND);
+            });
+        }));
+        ETAPES.add(new Etape(1.2, t + " " + id + " image", mc -> {
+            if (medecin) {
+                if (mc.screen instanceof dev.oneforallsurvival.medical.client.DiagnosisScreen e) {
+                    if (!verif.test(e.packet())) {
+                        echec(t + " " + id, "fiche inattendue : " + e.packet().diagnosis());
+                    }
+                } else {
+                    echec(t + " " + id, "fiche absente : " + mc.screen);
+                }
+            } else {
+                if (mc.screen != null) {
+                    echec(t + " " + id, "un citoyen ne doit voir aucune fiche : " + mc.screen);
+                }
+                if (BARRES.stream().noneMatch(b -> b.contains("stethoscope.citizen"))) {
+                    echec(t + " " + id, "aucune ligne de barre d'action : " + BARRES);
+                }
+                journal(t + " " + id + " barre d'action : " + BARRES);
+            }
+            capturer(mc, t + "-" + id, quoi);
+            if (mc.screen != null) {
+                mc.setScreen(null);
+            }
+        }));
+    }
+
+    /** Le stéthoscope : trois fiches de médecin (blessé, à terre, convalescent et chargé d'effets), puis la ligne du citoyen. */
+    private static void diagnostic(String t, int largeur, int hauteur, int echelle) {
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            sain(mc);
+        }));
+        ausculter(t, "a-blesse", "fiche d'un blessé au plancher, deux effets", true, p -> {
+            BlesseGameTests.poserAuPlancher(p);
+            dev.oneforallsurvival.medical.WoundEvents.update(p);
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 1800, 1));
+            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, 1200, 0));
+        }, d -> d.diagnosis().wounded() && d.diagnosis().downedSeconds().isEmpty()
+                && d.diagnosis().convalescenceSeconds().isEmpty() && d.diagnosis().effects().size() == 2);
+        ausculter(t, "b-aterre", "fiche d'un joueur à terre", true, p ->
+                dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic()),
+                d -> d.diagnosis().downedSeconds().isPresent() && d.diagnosis().downedSeconds().getAsInt() > 250);
+        ausculter(t, "c-convalescent", "fiche d'un convalescent blessé chargé d'effets (le reste est compté)", true, p -> {
+            dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic());
+            dev.oneforallsurvival.medical.DownedService.revive(p, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);
+            for (var effet : List.of(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED,
+                    net.minecraft.world.effect.MobEffects.DIG_SPEED, net.minecraft.world.effect.MobEffects.DAMAGE_BOOST,
+                    net.minecraft.world.effect.MobEffects.JUMP, net.minecraft.world.effect.MobEffects.REGENERATION,
+                    net.minecraft.world.effect.MobEffects.DAMAGE_RESISTANCE,
+                    net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, net.minecraft.world.effect.MobEffects.WATER_BREATHING,
+                    net.minecraft.world.effect.MobEffects.NIGHT_VISION)) {
+                p.addEffect(new net.minecraft.world.effect.MobEffectInstance(effet, 2400, 0));
+            }
+        }, d -> d.diagnosis().convalescenceSeconds().isPresent() && d.diagnosis().downedSeconds().isEmpty()
+                && d.diagnosis().effects().size() >= 9);
+        ausculter(t, "d-citoyen", "ligne d'un citoyen sur un joueur à terre (barre d'action)", false, p ->
+                dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic()), d -> true);
+        ETAPES.add(new Etape(0.5, t + " rendre le rôle", mc -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            UUID moi = mc.player.getUUID();
+            serveur.execute(() -> {
+                patientNeuf(patient.joueur());
+                dev.oneforallsurvival.role.RoleSavedData.get(serveur).book().assign(moi,
+                        dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID);
+            });
         }));
     }
 

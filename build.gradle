@@ -200,6 +200,11 @@ minecraft {
             if (project.hasProperty('soinShotsDefib')) {
                 property 'oneforallsurvival.soinShots.defib', 'true'
             }
+            // `-PsoinShotsDiagnostic` (avec `-PsoinShots`) : le stéthoscope (lot M2, tâche 7) : fiche du médecin (blessé, à terre,
+            // convalescent chargé d'effets) par le vrai clic, puis la ligne du citoyen en barre d'action.
+            if (project.hasProperty('soinShotsDiagnostic')) {
+                property 'oneforallsurvival.soinShots.diagnostic', 'true'
+            }
             // `-PsoinShotsATerre` (avec `-PsoinShots`) : le joueur à terre (lot M2, tâche 3) : saut, accroupi, sprint, clics
             // et téléphone, écrans ouverts à la chute, ramper, plafond bas au relevage, écran du temps restant, icône.
             if (project.hasProperty('soinShotsATerre')) {

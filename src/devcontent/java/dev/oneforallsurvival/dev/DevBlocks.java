@@ -101,6 +101,8 @@ public final class DevBlocks {
             // Lot M1, tâche 4 : un premier secours sans soin chiffré (effet seul, rend une bouteille), qui lance une
             // animation d'usage comme ceux de Medical Remedies.
             helper.register(new ResourceLocation("oneforallsurvival", "test_effect"), new TestCareItem(true));
+            // Lot M2, tâche 7 : un stéthoscope d'essai (le tag oneforallsurvival:stethoscopes le range avec le vrai).
+            helper.register(new ResourceLocation("oneforallsurvival", "test_stethoscope"), new Item(new Item.Properties().stacksTo(1)));
         });
     }
 

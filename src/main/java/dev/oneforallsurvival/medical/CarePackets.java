@@ -38,13 +38,13 @@ public final class CarePackets {
 
     private CarePackets() {}
 
-    private static void writePart(FriendlyByteBuf buf, PartState p) {
+    static void writePart(FriendlyByteBuf buf, PartState p) {
         buf.writeByte(p.part().ordinal());
         buf.writeFloat(p.current());
         buf.writeVarInt(p.max());
     }
 
-    private static PartState readPart(FriendlyByteBuf buf) {
+    static PartState readPart(FriendlyByteBuf buf) {
         EnumPlayerPart part = PacketBounds.pick(EnumPlayerPart.VALUES, buf.readUnsignedByte(), "partie");
         float current = buf.readFloat();
         int max = buf.readVarInt();
@@ -54,7 +54,7 @@ public final class CarePackets {
         return new PartState(part, current, max);
     }
 
-    private static PartState bounded(PartState p) {
+    static PartState bounded(PartState p) {
         float current = Float.isFinite(p.current()) ? Math.max(0f, Math.min(MAX_PART_HEALTH, p.current())) : 0f;
         return new PartState(p.part(), current, Math.max(0, Math.min(MAX_PART_HEALTH, p.max())));
     }

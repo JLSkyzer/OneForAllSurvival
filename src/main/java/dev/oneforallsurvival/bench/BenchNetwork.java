@@ -144,6 +144,8 @@ public final class BenchNetwork {
     public static final int ID_CARE_TAKEOVER = 48;
     /** Lot M2, tâche 4 : les joueurs à terre que ce médecin doit voir (serveur vers client). */
     public static final int ID_DOWNED_MARKERS = 49;
+    /** Lot M2, tâche 7 : la fiche du stéthoscope d'un médecin (serveur vers client), même protocole que le repère. */
+    public static final int ID_DIAGNOSIS = 50;
 
     /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
@@ -358,6 +360,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.medical.DownedMarkersPacket::encode)
                 .decoder(dev.oneforallsurvival.medical.DownedMarkersPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.medical.DownedMarkersPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.DiagnosisPacket.class, ID_DIAGNOSIS,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.DiagnosisPacket::encode)
+                .decoder(dev.oneforallsurvival.medical.DiagnosisPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.DiagnosisPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

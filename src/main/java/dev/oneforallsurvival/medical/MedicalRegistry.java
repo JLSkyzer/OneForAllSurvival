@@ -90,6 +90,9 @@ public final class MedicalRegistry {
         forge.addListener(DoctorAlerts::onLoggedIn);
         forge.addListener(DoctorAlerts::onLoggedOut);
         forge.addListener(DoctorAlerts::onChangedDimension);
+        forge.addListener(StethoscopeService::onEntityInteract);
+        forge.addListener(StethoscopeService::onRightClickItem);
+        forge.addListener(StethoscopeService::onLoggedOut);
         forge.addListener(MedicalCommands::onRegisterCommands);
         forge.addListener(EventPriority.HIGHEST, MedicalEffects::onEffectRemove);
     }

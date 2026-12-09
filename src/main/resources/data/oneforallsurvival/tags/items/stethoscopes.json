@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "hospitals:stethoscope", "required": false},
+    {"id": "#oneforallsurvival:test_stethoscopes", "required": false}
+  ]
+}

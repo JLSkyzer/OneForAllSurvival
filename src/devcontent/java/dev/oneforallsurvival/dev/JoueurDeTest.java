@@ -83,6 +83,7 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.medical.CarePackets.Takeover> reprises = new ArrayList<>();
     /** Les listes de repères des joueurs à terre reçues (lot M2, tâche 4), dans l'ordre, décodées comme le client les lit. */
     private final List<dev.oneforallsurvival.medical.DownedMarkersPacket> reperes = new ArrayList<>();
+    private final List<dev.oneforallsurvival.medical.DiagnosisPacket> diagnostics = new ArrayList<>();
     /** Les octets des états d'Ombre, tels qu'envoyés (sans le numéro du message) : l'anonymat s'y cherche. */
     private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
@@ -337,6 +338,8 @@ public final class JoueurDeTest {
                     soinsAvances.add(dev.oneforallsurvival.medical.CarePackets.Progress.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DOWNED_MARKERS) {
                     reperes.add(dev.oneforallsurvival.medical.DownedMarkersPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_DIAGNOSIS) {
+                    diagnostics.add(dev.oneforallsurvival.medical.DiagnosisPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
                     reprises.add(dev.oneforallsurvival.medical.CarePackets.Takeover.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
@@ -434,6 +437,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.DownedMarkersPacket> out = new ArrayList<>(reperes);
         reperes.clear();
+        return out;
+    }
+
+    /** Les fiches du stéthoscope reçues depuis le dernier appel (décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.medical.DiagnosisPacket> diagnosticsRecus() {
+        lire();
+        List<dev.oneforallsurvival.medical.DiagnosisPacket> out = new ArrayList<>(diagnostics);
+        diagnostics.clear();
         return out;
     }
 

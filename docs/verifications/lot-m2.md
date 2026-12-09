@@ -280,3 +280,31 @@ demande pas d'être accroupi (le relevage à mains nues, lui, le demande) ; la r
 le pack (elle n'existe qu'avec `create`, comme le poste à souder). Limites : `ItemCooldowns` des joueurs d'essai n'avance pas
 seul (pas de `doTick`) : le délai se rejoue à la main par `tick()` ; l'animation du bras du client lors du clic sur un joueur
 n'est pas retouchée (comme pour le relevage à mains nues).
+
+## Tâche 7 : le stéthoscope donne un diagnostic
+
+Un stéthoscope (tag `oneforallsurvival:stethoscopes`, l'objet de Hospitals y est inscrit) utilisé sur un joueur à moins de 3
+blocs, en vue directe (ou sur soi), donne un diagnostic. Le médecin (`RoleGate.canDoDoctorWork`) reçoit `DiagnosisPacket`
+(id 50, mêmes bornes que le paquet de soin) : fiche en lecture seule sur `CareScreenLayout` (huit parties en cœurs x/y,
+état blessé / à terre avec le temps restant, convalescence, effets non issus du mod, 24 au plus). Un citoyen n'a que la
+barre d'action : « respire » ou « respire faiblement, à terre, a besoin d'un médecin » (Q6). Le client annule l'interaction
+d'entité (CONSUME) pour éviter le second paquet d'usage ; le serveur écarte en plus un doublon sous 6 tics. Le
+stéthoscope de Hospitals sortait de `medical_care` (sinon il était refusé aux citoyens) : retiré du tag et de
+`medical_items/hospitals.json`.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `DiagnosisTest`, `DiagnosisPacketTest`, `DiagnosisLayoutTest` (17) ; `gradlew test` complet | rouge d'abord (`secondsOf(Integer.MAX_VALUE)` débordait, corrigé) puis verts ; 2 308 essais, 0 échec |
+| GameTests `StethoscopeGameTests` (7, lot `medecin_stethoscope`) | 1er passage (`09-131653`) : 1 rouge, `unCitoyenNeLitQueRespire` (le nom est un `Component`, comparé en `String`) ; corrigé |
+| GameTests sans pack (`09-132016`) | « All 1594 required tests passed » |
+| GameTests avec pack (`m2t7-pack`, `unVraiStethoscope` avec Hospitals 4.0.0) | « All 1594 required tests passed » |
+| Mutations regroupées (`09-142614`) : fiche complète envoyée au citoyen ; stéthoscope remis dans `medical_care` | 3 rouges : `unCitoyenNeLitQueRespire`, `sursoimeme`, `unCitoyenNEstPlusRefuse` (« pris ») ; code remis (copies comparées, 0 « MUTATION ») |
+| Client réel `runClient -PsansPack -PsoinShots=frames-diagnostic -PsoinShotsDiagnostic` (`09-142944`, `run/frames-diagnostic/`) | « TOUT PASSE, 8 image(s) », 1280x720 et GUI 320x240 |
+
+Images regardées : blessé (état ambre, cœurs partiels, effets sur une ligne), à terre (état rouge « se relève seul dans
+4:59 »), convalescent (« Convalescence : 5:00 », 9 effets sur deux lignes avec « +5 » de débordement), citoyen (seule la
+ligne « respire faiblement… » sur la barre d'action). Tout tient aux deux tailles. L'infobulle de survol recouvre une ligne
+de la fiche (comportement voulu d'une infobulle).
+
+Écarts : les deux mutations ont été passées ensemble (la 2e seule n'est pas isolée, mais `unCitoyenNEstPlusRefuse` dit « pris »,
+signature du tag) ; la session voisine a lancé des clients pendant ma passe avec pack, qui est restée verte.

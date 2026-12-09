@@ -35,11 +35,11 @@ import net.minecraftforge.registries.ForgeRegistries;
  */
 public final class CareScreen extends Screen {
 
-    private static final ResourceLocation TEXTURE =
+    static final ResourceLocation TEXTURE =
             new ResourceLocation(OneForAllSurvival.MODID, "textures/gui/care.png");
-    private static final int TEX_W = 64;
-    private static final int TEX_H = 32;
-    private static final int CORNER = 5;
+    static final int TEX_W = 64;
+    static final int TEX_H = 32;
+    static final int CORNER = 5;
 
     static final int TEXT = 0xFF2E2A26;
     static final int TEXT_DIM = 0xFF7A736B;
@@ -202,7 +202,7 @@ public final class CareScreen extends Screen {
     }
 
     /** Le panneau : toile répétée, ruban vert d'eau cousu tout autour (coins de 5 pixels). */
-    private void panel(GuiGraphics g, Box b) {
+    static void panel(GuiGraphics g, Box b) {
         for (int y = b.y(); y < b.y() + b.h(); y += 16) {
             for (int x = b.x(); x < b.x() + b.w(); x += 16) {
                 g.blit(TEXTURE, x, y, 16, 0, Math.min(16, b.x() + b.w() - x), Math.min(16, b.y() + b.h() - y), TEX_W,

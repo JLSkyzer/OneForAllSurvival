@@ -27,7 +27,6 @@
     "hospitals:forceps": {},
     "hospitals:retractor": {},
     "hospitals:surgicalscissors": {},
-    "hospitals:percussionhammer": {},
-    "hospitals:stethoscope": {}
+    "hospitals:percussionhammer": {}
   }
 }

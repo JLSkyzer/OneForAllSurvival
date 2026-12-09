@@ -1911,4 +1911,49 @@ public final class PackGameTests {
             SoinsReservesGameTests.ranger();
         }
     }
+
+    /**
+     * Lot M2, tâche 7 : le vrai stéthoscope d'Hospitals sert. Plus dans la réserve des soins, rangé dans le tag des
+     * stéthoscopes : le médecin reçoit la fiche (huit parties), le citoyen une ligne seule et aucun refus.
+     */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void unVraiStethoscope(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("hospitals")) {
+            helper.succeed();
+            return;
+        }
+        try {
+            ResourceLocation id = new ResourceLocation("hospitals", "stethoscope");
+            var pile = SoinsReservesGameTests.pile(id, 1);
+            helper.assertTrue(pile.is(dev.oneforallsurvival.medical.StethoscopeService.STETHOSCOPES),
+                    "dans le tag des stéthoscopes");
+            helper.assertTrue(dev.oneforallsurvival.medical.CareItems.get(pile).isEmpty()
+                    && dev.oneforallsurvival.medical.CareItems.levelOf(pile).isEmpty(), "sorti de la réserve des soins");
+            var citoyen = SoinsReservesGameTests.joueur(helper, "pm_sc", dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+            var medecin = SoinsReservesGameTests.joueur(helper, "pm_sm", dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID,
+                    new net.minecraft.world.phys.Vec3(3.5, 1, 1.5));
+            var c = citoyen.joueur();
+            var m = medecin.joueur();
+            SoinsReservesGameTests.enMain(c, SoinsReservesGameTests.pile(id, 1));
+            SoinsReservesGameTests.enMain(m, SoinsReservesGameTests.pile(id, 1));
+            citoyen.composantsRecus();
+            medecin.diagnosticsRecus();
+            SoinsReservesGameTests.regarder(c, m);
+            var rc = c.interactOn(m, net.minecraft.world.InteractionHand.MAIN_HAND);
+            helper.assertTrue(rc == net.minecraft.world.InteractionResult.CONSUME, "le citoyen écoute (" + rc + ")");
+            helper.assertTrue(citoyen.clesRecues().stream().noneMatch(dev.oneforallsurvival.role.RoleGate.DOCTOR_ONLY_KEY::equals),
+                    "aucun refus « Seul un médecin… »");
+            dev.oneforallsurvival.medical.StethoscopeService.forget(m.getUUID());
+            SoinsReservesGameTests.regarder(m, c);
+            var rm = m.interactOn(c, net.minecraft.world.InteractionHand.MAIN_HAND);
+            var fiches = medecin.diagnosticsRecus();
+            helper.assertTrue(rm == net.minecraft.world.InteractionResult.CONSUME && fiches.size() == 1
+                    && fiches.get(0).diagnosis().parts().size() == 8, "le médecin lit la fiche : " + rm + " " + fiches.size());
+            helper.assertTrue(citoyen.diagnosticsRecus().isEmpty(), "le citoyen ne reçoit aucune fiche");
+            helper.succeed();
+        } finally {
+            SoinsReservesGameTests.ranger();
+        }
+    }
 }
