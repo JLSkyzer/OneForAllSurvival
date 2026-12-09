@@ -370,6 +370,7 @@ public final class TelephoneShots {
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
+                        case "duo-soins" -> composerDuoSoins(mc);
                         case "store-repli" -> composerStoreRepli(mc);
                         case "abonnement-repli" -> composerAbonnementRepli(mc);
             case "echo-repli" -> composerEchoRepli(mc);
@@ -4130,7 +4131,8 @@ public final class TelephoneShots {
         Map<String, String> out = new LinkedHashMap<>();
         java.util.regex.Matcher m = CLE_VALEUR.matcher(r);
         while (m.find()) {
-            out.put(m.group(1), m.group(2));
+            // La dernière valeur d'une réponse de console garde sinon son retour à la ligne.
+            out.put(m.group(1), m.group(2).strip());
         }
         return out;
     }
@@ -6215,6 +6217,302 @@ public final class TelephoneShots {
         bilanDuPont();
         pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Les soins à deux vrais clients (lot M1, tâche 8) ----------------------------------------------------------------
+
+    private static final ResourceLocation SERINGUE = new ResourceLocation("oneforallsurvival", "test_medical");
+    private static final ResourceLocation BANDAGE_FORTUNE = new ResourceLocation("oneforallsurvival", "makeshift_bandage");
+    @Nullable private static String partieSoignee;
+    private static float partieAvant = -1f;
+    private static Map<String, String> departSoins = Map.of();
+
+    /** L'objet pris dans la barre (vraie case choisie) ; faux s'il n'y est pas. */
+    private static boolean tenirDuo(Minecraft mc, ResourceLocation id) {
+        Item objet = ForgeRegistries.ITEMS.getValue(id);
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getItem(i).is(objet)) {
+                mc.player.getInventory().selected = i;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int compteDuo(Minecraft mc, ResourceLocation id) {
+        return mc.player.getInventory().countItem(ForgeRegistries.ITEMS.getValue(id));
+    }
+
+    /** Le vrai clic droit du jeu ({@code Minecraft.startUseItem}). */
+    private static void clicDroitDuo(Minecraft mc) {
+        try {
+            java.lang.reflect.Method m = Minecraft.class.getDeclaredMethod("startUseItem");
+            m.setAccessible(true);
+            m.invoke(mc);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Nullable
+    private static dev.oneforallsurvival.medical.client.CareScreen ecranSoin(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.medical.client.CareScreen e ? e : null;
+    }
+
+    /** L'écran de soin ouvert sur l'autre joueur. */
+    private static boolean soinSurLAutre(Minecraft mc) {
+        var e = ecranSoin(mc);
+        var o = lAutre(mc);
+        return e != null && o != null && e.opening().patient().equals(o.getUUID());
+    }
+
+    /** Un vrai clic au centre de la partie dans la silhouette de l'écran de soin. */
+    private static void cliquerPartie(Minecraft mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart partie) {
+        var e = ecranSoin(mc);
+        if (e == null) {
+            throw new IllegalStateException("écran de soin absent : " + mc.screen);
+        }
+        var b = e.layout().figure().get(partie);
+        double f = mc.getWindow().getGuiScale();
+        try {
+            Field x = mc.mouseHandler.getClass().getDeclaredField("xpos");
+            Field y = mc.mouseHandler.getClass().getDeclaredField("ypos");
+            x.setAccessible(true);
+            y.setAccessible(true);
+            x.setDouble(mc.mouseHandler, (b.x() + b.w() / 2.0) * f);
+            y.setDouble(mc.mouseHandler, (b.y() + b.h() / 2.0) * f);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+        e.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+    }
+
+    private static float partieClient(Minecraft mc, String partie) {
+        return dev.oneforallsurvival.medical.FirstAidBody.part(mc.player,
+                ichttt.mods.firstaid.api.enums.EnumPlayerPart.valueOf(partie)).orElseThrow().current();
+    }
+
+    private static boolean blesseClient(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get());
+    }
+
+    private static boolean barreRecue(String cle) {
+        return BARRES_RECUES.stream().anyMatch(b -> b.startsWith(cle + "|"));
+    }
+
+    /** Viser l'autre accroupi, l'objet en main. */
+    private static void viserDuo(Minecraft mc, String nom, ResourceLocation objet) {
+        pas(nom, () -> {
+            if (!tenirDuo(mc, objet)) {
+                echec(nom, "pas de " + objet + " dans la barre");
+            }
+            regarderLAutre(mc);
+            mc.options.keyShift.setDown(true);
+        }, () -> attendu(1.0), 5, null);
+    }
+
+    /**
+     * Mode {@code duo-soins} (lot M1, tâche 8), serveur dédié sans le pack : a (Robin, citoyen) et b (Maëlle, médecin),
+     * sans droits. a est mis au plancher par la console ; b, accroupi, fait un vrai clic droit avec une seringue d'essai
+     * (soin médical) : son écran montre les parties de a, b soigne la plus basse, a relit sa partie dans son propre
+     * modèle ; a tente la seringue sur b : refus et message, rien de consommé ; a pose un bandage de fortune sur le bras
+     * de b, b le relit ; a recommence sur l'autre bras et recule pendant le soin : interrompu, rien de consommé. Chaque
+     * attente de l'autre passe par un drapeau ({@code e2etel duo}).
+     */
+    private static void composerDuoSoins(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("ds-pret", () -> {
+            journal("duo-soins : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("ds-attente-b", "b_pret", 300);
+            pas("ds-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 149 " + (z - 4) + " " + (x + 6) + " 149 " + (z + 4) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 150 " + (z - 4) + " " + (x + 6) + " 153 " + (z + 4) + " minecraft:air"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " 90 5"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomB + " " + SERINGUE + " 4"),
+                        E2eReseau.rcon("give " + nomA + " " + SERINGUE + " 2"),
+                        E2eReseau.rcon("give " + nomA + " " + BANDAGE_FORTUNE + " 4"),
+                        E2eReseau.rcon("e2esoins soigner " + nomB),
+                        E2eReseau.rcon("e2esoins poser " + nomB + " LEFT_ARM 1"),
+                        E2eReseau.rcon("e2esoins poser " + nomB + " RIGHT_ARM 1"),
+                        E2eReseau.rcon("e2esoins plancher " + nomA));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0) && blesseClient(mc), 15, null);
+            pas("ds-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("ds-attente-scene", "a_scene", 300);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "18", "accepte18", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;]"));
+        // Le départ : a au plancher (Blessé connu de son client), citoyen ; b médecin ; personne n'a de droits.
+        pas("ds-depart", () -> {
+            Map<String, String> lu = rconLu("e2esoins parties " + moi);
+            journal("départ : " + lu + ", Blessé vu du client " + blesseClient(mc));
+            departSoins = lu;
+            List<String> ecarts = TelephoneBilan.ecarts(lu, DUO_A
+                    ? Map.of("blesse", "true", "effet", "true", "vivant", "true", "role", "citoyen", "op", "false", "somme", "6.80")
+                    : Map.of("blesse", "false", "effet", "false", "role", "medecin", "op", "false", "LEFT_ARM", "1.00",
+                            "RIGHT_ARM", "1.00"));
+            if (!ecarts.isEmpty() || blesseClient(mc) != DUO_A) {
+                echec("ds-depart", String.join(" ; ", ecarts) + " ; Blessé vu du client " + blesseClient(mc));
+            }
+        }, () -> attendu(0.5), 5, DUO_A ? "s00-a-au-plancher" : null);
+
+        // 1. b soigne a avec la seringue d'essai (soin médical), par son écran.
+        if (DUO_A) {
+            pas("ds-soin-de-a", () -> {}, () -> {
+                drapeau("b_soin_x");
+                for (String d : drapeauxLus) {
+                    if (d.startsWith("b_soin_")) {
+                        partieSoignee = d.substring("b_soin_".length());
+                        return true;
+                    }
+                }
+                return false;
+            }, 180, null);
+            pas("ds-a-relit", () -> {}, () -> attendu(1.0), 5, null);
+            pas("ds-a-relu", () -> {
+                Map<String, String> lu = rconLu("e2esoins parties " + moi);
+                float client = partieClient(mc, partieSoignee);
+                float serveur = Float.parseFloat(lu.getOrDefault(partieSoignee, "-1"));
+                float avantSoin = Float.parseFloat(departSoins.getOrDefault(partieSoignee, "99"));
+                journal(String.format(Locale.ROOT, "a relit sa partie %s soignée par b : avant %.2f, client %.2f, serveur %.2f ; %s",
+                        partieSoignee, avantSoin, client, serveur, lu));
+                if (Math.abs(client - serveur) > 0.01f || !(client > avantSoin)) {
+                    echec("ds-a-relu", "avant " + avantSoin + ", client " + client + ", serveur " + serveur);
+                }
+                poser("a_relu");
+            }, () -> true, 5, "s02-a-partie-soignee");
+        } else {
+            viserDuo(mc, "ds-b-viser", SERINGUE);
+            pas("ds-b-clic", () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(0.5), 8, "s01-b-ecran-de-a");
+            pas("ds-b-choix", () -> {
+                var e = ecranSoin(mc);
+                dev.oneforallsurvival.medical.PartState bas = null;
+                for (var p : e.opening().parts()) {
+                    if (!e.state().blocked(p.part()) && (bas == null || p.current() < bas.current())) {
+                        bas = p;
+                    }
+                }
+                partieSoignee = bas.part().name();
+                partieAvant = bas.current();
+                journal("b choisit la partie " + partieSoignee + " de a, à " + partieAvant + " ; masque grisé "
+                        + e.opening().blocked() + ", patient " + e.opening().patientName());
+                cliquerPartie(mc, bas.part());
+            }, () -> ecranSoin(mc) == null && attendu(1.5), 10, null);
+            pas("ds-soin-de-a", () -> {
+                mc.options.keyShift.setDown(false);
+                journal("seringues de b après le soin : " + compteDuo(mc, SERINGUE));
+                if (compteDuo(mc, SERINGUE) != 3) {
+                    echec("ds-soin-de-a", "seringues de b : " + compteDuo(mc, SERINGUE) + " (3 attendues)");
+                }
+                poser("b_soin_" + partieSoignee);
+            }, () -> true, 5, null);
+            attendreDrapeau("ds-attente-relu", "a_relu", 120);
+        }
+
+        // 2. a, citoyen, tente la seringue sur b : refus, message, rien de consommé.
+        if (DUO_A) {
+            viserDuo(mc, "ds-a-viser-seringue", SERINGUE);
+            pas("ds-a-clic-seringue", () -> {
+                CHAT_RECU.clear();
+                clicDroitDuo(mc);
+            }, () -> CHAT_RECU.contains(dev.oneforallsurvival.role.RoleGate.DOCTOR_ONLY_KEY) && attendu(1.0), 6, null);
+            pas("ds-refus-de-a", () -> {
+                long n = CHAT_RECU.stream().filter(dev.oneforallsurvival.role.RoleGate.DOCTOR_ONLY_KEY::equals).count();
+                journal("refus : messages « médecin seulement » " + n + ", écran " + mc.screen + ", seringues "
+                        + compteDuo(mc, SERINGUE));
+                if (n != 1 || ecranSoin(mc) != null || compteDuo(mc, SERINGUE) != 2) {
+                    echec("ds-refus-de-a", "messages " + n + ", écran " + mc.screen + ", seringues " + compteDuo(mc, SERINGUE));
+                }
+                poser("a_refus");
+            }, () -> true, 5, "s03-a-refus");
+        } else {
+            attendreDrapeau("ds-refus-de-a", "a_refus", 120);
+        }
+
+        // 3. a pose un bandage de fortune sur le bras gauche de b ; b le relit.
+        if (DUO_A) {
+            viserDuo(mc, "ds-a-viser-bandage", BANDAGE_FORTUNE);
+            pas("ds-a-clic-bandage", () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(0.5), 8, "s04-a-ecran-de-b");
+            pas("ds-a-choix-bandage", () -> cliquerPartie(mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM),
+                    () -> ecranSoin(mc) == null && attendu(1.0), 10, null);
+            releveDuo("ds-a-bandage-releve", "e2esoins parties " + nomB, Map.of("LEFT_ARM", "2.00", "RIGHT_ARM", "1.00"));
+            releveDuo("ds-a-bandage-compte", "e2esoins compte " + moi + " " + BANDAGE_FORTUNE, Map.of("n", "3"));
+            pas("ds-bandage-de-b", () -> poser("a_bandage"), () -> true, 5, null);
+            attendreDrapeau("ds-attente-b-relu", "b_relu", 120);
+        } else {
+            attendreDrapeau("ds-bandage-de-b", "a_bandage", 120);
+            pas("ds-b-relit", () -> {}, () -> attendu(1.0), 5, null);
+            pas("ds-b-relu", () -> {
+                float bras = partieClient(mc, "LEFT_ARM");
+                journal("b relit son bras gauche bandé par a : " + bras);
+                if (Math.abs(bras - 2f) > 0.01f) {
+                    echec("ds-b-relu", "bras gauche " + bras + " (2 attendu)");
+                }
+                poser("b_relu");
+            }, () -> true, 5, "s05-b-bras-bande");
+        }
+
+        // 4. a recommence sur le bras droit ; b, le patient, recule pendant le soin : interrompu, rien de consommé. (Le
+        // soignant ne peut pas marcher écran ouvert : les touches vont à l'écran ; c'est le patient qui bouge, même règle
+        // de 0,5 bloc des deux côtés.)
+        if (DUO_A) {
+            // L'écran de soin relâche toutes les touches à son ouverture : a se remet accroupi pour viser b.
+            viserDuo(mc, "ds-a-viser-bandage-2", BANDAGE_FORTUNE);
+            pas("ds-a-clic-bandage-2", () -> {
+                BARRES_RECUES.clear();
+                clicDroitDuo(mc);
+            }, () -> soinSurLAutre(mc) && attendu(0.5), 8, null);
+            pas("ds-a-choix-2", () -> cliquerPartie(mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart.RIGHT_ARM),
+                    () -> ecranSoin(mc) != null && ecranSoin(mc).state().running(), 5, "s06-a-soin-en-cours");
+            // Le soin a commencé : b recule.
+            pas("ds-a-attend-interruption", () -> poser("a_soin2"),
+                    () -> barreRecue("message.oneforallsurvival.care.interrupted") && attendu(0.6), 8, null);
+            pas("ds-interruption", () -> {
+                mc.options.keyShift.setDown(false);
+                journal("interrompu : écran " + mc.screen + ", barres " + BARRES_RECUES);
+                poser("a_interrompu");
+            }, () -> attendu(1.0), 5, "s07-a-interrompu");
+            releveDuo("ds-a-interruption-releve", "e2esoins parties " + nomB, Map.of("LEFT_ARM", "2.00", "RIGHT_ARM", "1.00"));
+            releveDuo("ds-a-interruption-compte", "e2esoins compte " + moi + " " + BANDAGE_FORTUNE, Map.of("n", "3"));
+        } else {
+            attendreDrapeau("ds-b-attente-soin2", "a_soin2", 120);
+            double[] depart = new double[3];
+            pas("ds-b-recule", () -> {
+                depart[0] = mc.player.getX();
+                depart[2] = mc.player.getZ();
+                mc.options.keyDown.setDown(true);
+            }, () -> attendu(1.0), 5, null);
+            pas("ds-b-arret", () -> {
+                mc.options.keyDown.setDown(false);
+                journal(String.format(Locale.ROOT, "b a reculé de %.2f bloc(s) pendant le soin",
+                        Math.hypot(mc.player.getX() - depart[0], mc.player.getZ() - depart[2])));
+            }, () -> true, 5, null);
+            attendreDrapeau("ds-interruption", "a_interrompu", 120);
+        }
+        pas("ds-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("ds-attente-fin-autre", autreRole() + "_fin", 120);
     }
 
     // --- L'App Store et ses applis à deux vrais clients (lot T5, tâche 12) -------------------------------------------------
