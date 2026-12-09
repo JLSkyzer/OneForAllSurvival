@@ -176,22 +176,24 @@ Le plan M1 (« Découpage du cahier en lots ») a fixé M2 = **38 B, 39, 40, 45*
 - **05/12/2026 (M1)** : Q2 A, plancher sur la barre de vie (2 cœurs), tête et torse gardent un demi-cœur ; Q4 B, aucune
   règle de mort pour un blessé coincé ; Q5 A, soins médicaux réservés au médecin même sur soi.
 
-## Questions à Killian
+## Questions à Killian (répondues le 09/12/2026)
 
-Fichier : `.superpowers/sdd/2026-12-09-lot-medecin-2/questions.md`. Les **recommandations sont appliquées par défaut**
-dans ce plan ; une autre réponse ne change que les tâches citées.
+Fichier : `.superpowers/sdd/2026-12-09-lot-medecin-2/questions.md`. **Ces réponses font autorité** sur tout texte du
+plan écrit avant elles (tâches 4 et 5 surtout).
 
-| Question | Recommandation appliquée | Tâches touchées |
+| Question | Réponse de Killian | Tâches touchées |
 |---|---|---|
-| Q1. Comment le médecin relève sans défibrillateur | A : tout **soin médical** mené à son terme par un médecin sur un joueur à terre le relève ; sur un joueur à terre, le soin dure au moins **10 s** | 5 |
+| Q1. Comment le médecin relève sans défibrillateur | **B : geste main vide.** Un médecin accroupi, main vide, clic droit sur un joueur à terre : relevage de `doctorReviveSeconds` (10 s), interrompu comme un soin (bouger, coup, distance). Un soin médical sur un joueur à terre soigne la partie **sans** le relever. Le défibrillateur (tâche 6) reste. | 5, 6 |
 | Q2. Ce qui compte comme « un joueur » qui met à terre | A : coup direct, projectile (son tireur), TNT allumée par un joueur ; feu, lave, clôture, loup, déployeur, pièges : le monde (blessé) | 1 |
-| Q3. Le repère des médecins | A : **colonne de lumière** rouge au-dessus du blessé, avec nom et distance | 4 |
+| Q3. Le repère des médecins | **Colonne de lumière rouge + repère à l'écran** : une icône au bord de l'écran (ou à l'endroit du blessé s'il est dans le champ) qui indique la direction à suivre, avec nom et distance, à la manière de Xaero's Minimap. Le repère se met à jour **tout de suite** quand le blessé se déconnecte, est relevé (médecin, garde-fou, défibrillateur, staff `/medical revive`), meurt ou change de monde. | 4 |
 | Q4. Ce que peut faire un joueur à terre | A : ramper, parler, **et se servir de son téléphone** ; rien d'autre | 1, 3 |
 | Q5. Convalescence « deux fois plus vite au lit d'hôpital » | A : **reportée au lot M6** (s'allonger au lit d'hôpital, feature 44) | 5 |
-| Q6. Ce que le stéthoscope d'un citoyen dit d'un joueur à terre | A : « **respire faiblement**, à terre, a besoin d'un médecin » (personne ne meurt, « ne respire pas » serait faux) | 7 |
+| Q6. Ce que le stéthoscope d'un citoyen dit d'un joueur à terre | A : « **respire faiblement**, à terre, a besoin d'un médecin » | 7 |
 
-Les tâches 0 et 6 partent sans réponse ; les autres tâches suivent la recommandation tant qu'aucune autre réponse
-n'est arrivée, et une réponse arrivée en cours de route se reporte sur la tâche citée avant son commit.
+Conséquences : tâche 4, ajouter le rendu du repère à l'écran (GameTests et captures : blessé hors champ, derrière soi,
+dans le champ) et les essais `leRepereDisparaitALaDeconnexion`, `leRepereDisparaitAuRelevageParLeStaff`,
+`leRepereDisparaitALaMort`. Tâche 5 : `leMedecinReleveMainVide`, `unSoinMedicalNeRelevePas`,
+`unCitoyenMainVideNeRelevePas` remplacent `leMedecinReleveParUnSoinMedical` ; `Open` ne passe pas en « relevage ».
 
 ## Choix de l'auteur (cas limites, l'option la plus simple ; contestables)
 
