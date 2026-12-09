@@ -176,6 +176,8 @@ final class TelephoneBilan {
             // Les soins à deux vrais clients (lot M1, tâche 8) : les pas communs aux deux rôles.
             case "duo-soins" -> List.of("ds-pret", "duo-protocole", "ds-depart", "ds-soin-de-a", "ds-refus-de-a",
                     "ds-bandage-de-b", "ds-interruption", "ds-fin", "ds-attente-fin-autre");
+            // Le joueur à terre à deux vrais clients (lot M2, tâche 8).
+            case "duo-aterre" -> List.of("da-pret", "duo-protocole", "da-depart", "da-fin", "da-attente-fin-autre");
             // La cagoule à deux vrais clients : les pas communs aux deux rôles (les autres comptent par leur délai).
             case "cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin");
             case "film-cagoule" -> List.of("cg-regles", "cg-pret", "cg-regard", "cg-avant", "cg-fin", "cg-film-fin");

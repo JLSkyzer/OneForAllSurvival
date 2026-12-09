@@ -308,3 +308,44 @@ de la fiche (comportement voulu d'une infobulle).
 
 Écarts : les deux mutations ont été passées ensemble (la 2e seule n'est pas isolée, mais `unCitoyenNEstPlusRefuse` dit « pris »,
 signature du tag) ; la session voisine a lancé des clients pendant ma passe avec pack, qui est restée verte.
+
+## Tâche 8 : essais réels (09/12/2026)
+
+Trois essais sur de vrais clients, sans exiger de relire les fichiers du jeu : le mode un client `-PsoinShotsReel`
+(`SoinShots`), le banc à deux clients `duo-aterre` (`TelephoneShots` + `TelephoneBilan.attendues`), l'étape E2E `E2eATerre`
+(`E2eClient`, phase `ATERRE`, `E2E_ATERRE_SEULE` ; `E2eATerreServeur` : commandes `e2eaterre` de la console).
+
+| Preuve | Résultat |
+|---|---|
+| Client réel `runClient -PsansPack -PsoinShots=frames-reel -PsoinShotsReel` (6e passage, `run/frames-reel/`) | « TOUT PASSE, 6 image(s) », 0 échec, 1280x720 et GUI 320x240. Témoins debout : coup sur le patient 34,00 -> 33,00, bloc cassé, pierre posée 16 -> 15, 8,37 blocs en 2 s. À terre : coup, casse et pierre refusés (16 -> 16), pomme sans usage, 0,69 bloc en 2 s sans sprint. Garde-fou à 20,0 s (temps réglé à 20 s) : relevé blessé et convalescent, hauteur 1,8, sprint coupé |
+| Banc `deux-clients.ps1 -Mode duo-aterre` (`09-157750`) | a : « TOUT PASSE, 2 image(s), 15 pas réussis » ; b : « TOUT PASSE, 3 image(s), 16 pas réussis ». Coup mortel du joueur d'essai : a à terre (SWIMMING), pomme refusée, balise reçue par b (« Robin ... 299 s ») ; b, médecin, défibrillateur en main : a relevé et convalescent, charge 3000 -> 2000, balise disparue du client de b (relevage réel) |
+| E2E étape seule `m2e2e-seule-09-164236`/`seule4` (`e2e-m2t8-seule4`) | premier passage « 27 PASS, 0 FAIL » (défibrillateur fabriqué à l'établi d'ingénieur et rechargé accroupi sur une source ; Dev désopé mis à terre par un joueur ; 0,71 bloc à terre contre 8,81 debout ; déconnecté douze secondes : 5923 -> 5884 tics) ; relance du serveur : « 4 PASS, 0 FAIL » (toujours à terre, 5884 -> 5722 tics ; garde-fou ; relevé) |
+| E2E passage complet `m2e2e-complet-09-165645` (`e2e-m2t8-complet`) | « 618 PASS, 0 FAIL, bilan TOUT PASSE » puis relance « 183 PASS, 0 FAIL, bilan TOUT PASSE », 0 alerte. Dans l'étape : vrai stéthoscope d'Hospitals (« breathing. » debout, « breathing faintly, down, needs a doctor. » à terre), défibrillateur sur un figurant (3000 -> 2000), `Float.MAX_VALUE` : le joueur meurt (limite connue F1), araignée (F5) : cible prise sur le figurant debout (24 tics), plus de cible ni de perte à terre pendant 25 s |
+| Non-régression `duo-soins` (M1, `09-172803`) | a « TOUT PASSE, 6 image(s), 28 pas » ; b « TOUT PASSE, 2 image(s), 19 pas » ; 0 alerte |
+| Non-régression `duo` (T4, `09-173104`) | a « TOUT PASSE, 42 image(s), 228 pas » ; b « TOUT PASSE, 21 image(s), 133 pas » ; 0 alerte |
+| GameTests sans pack (`09-174221`) | « All 1594 required tests passed » |
+| GameTests avec pack (`09-174517`) | « All 1594 required tests passed » |
+
+Images regardées : à terre (bandeau « Relevé seul dans 4:59 »), relevé après le garde-fou (« Vous vous relevez, affaibli. »),
+balise rouge de Robin vue par b (colonne, cœur, « ⚠ Robin est à terre à 2 blocs (ouest). »), choc (« Choc délivré : Robin est
+relevé. »), a relevé (ciel, effets). Les grandes surfaces blanches de l'image « relevé » à 1280x720 (mode un client) et de
+`da03-a-releve` (a, couché, regarde en l'air un joueur d'essai ou b tout près : modèle à la peau par défaut, sans texture) ne
+viennent pas du mod : un joueur du monde d'essai, vu de très près, sans skin chargée. La capture 320x240 du même relevé est
+propre. Le bandeau « temps 19 s » du mode un client montre encore 4:45 : le délai raccourci à la console ne rafraîchit pas
+l'effet vu du client ; le garde-fou, lui, joue bien à 20,0 s.
+
+Trouvailles de l'essai (test, pas de défaut du jeu) : `/effect clear` ne retire pas « Blessé », « À terre » ni
+« Convalescence » (garde E5 du lot, `MedicalEffects`) : l'essai passe par `e2eaterre apaiser`. Un joueur d'essai resté près de la
+victime recevait le clic de b (`e2eaterre ranger` l'écarte). Un défibrillateur relève sans « Blessé » (parties à 10,20, un
+cœur de plus que le plancher).
+
+Écarts au plan et points non prouvés :
+- Le garde-fou au **délai réel de 5 minutes** (« second essai sans médecin ») n'est pas joué : le mode un client le règle à 20 s,
+  l'E2E à 5 s ; le délai de 5 minutes reste prouvé par `GardeFouGameTests` seulement.
+- **Alerte perdue quand le rôle est retiré** (3 s côté client) : non rejouée en client réel (le banc retire la balise au
+  relevage, pas au retrait de rôle).
+- **Clic droit à terre** : le témoin « pomme » ne se voit pas du client debout dans le monde d'essai (usage jamais vrai, même
+  avec une pomme dorée) ; le témoin propre est la pierre posée (16 -> 15 debout, 16 -> 16 à terre) ; la pomme est gardée en
+  journal. Le **garde-fou au délai réel** et **la persistance après relance sur serveur dédié** : la relance est prouvée
+  (E2E), pas le garde-fou à 5 minutes.
+- Le banc n'a pas de 2e relevé « B met A à terre, garde-fou réel » ; remplacé par le mode un client (20 s).

@@ -371,6 +371,7 @@ public final class TelephoneShots {
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
+                        case "duo-aterre" -> composerDuoATerre(mc);
                         case "store-repli" -> composerStoreRepli(mc);
                         case "abonnement-repli" -> composerAbonnementRepli(mc);
             case "echo-repli" -> composerEchoRepli(mc);
@@ -6514,6 +6515,194 @@ public final class TelephoneShots {
         pas("ds-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("ds-attente-fin-autre", autreRole() + "_fin", 120);
     }
+
+
+    private static final ResourceLocation DEFIB_ID = new ResourceLocation("oneforallsurvival", "defibrillator");
+    private static final ResourceLocation POMME_ID = new ResourceLocation("minecraft", "apple");
+
+    /**
+     * Mode {@code duo-aterre} (lot M2, tâche 8), serveur dédié sans le pack : a (Robin, citoyen) et b (Maëlle, médecin),
+     * sans droits. Témoin : a mange une pomme debout. Le joueur d'essai de la console frappe a (1 000 points) : a est à
+     * terre, couché, et sa pomme est refusée ; le client de b reçoit sa balise (nom, position), b la voit. b, accroupi, fait
+     * un vrai clic droit avec un défibrillateur chargé : a est relevé (convalescent, blessé, plus couché), la charge de b
+     * passe de 3000 à 2000, et la balise disparaît du client de b (relevage réel). Chaque attente passe par un drapeau.
+     */
+    private static void composerDuoATerre(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("da-pret", () -> {
+            journal("duo-aterre : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("da-attente-b", "b_pret", 300);
+            pas("da-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"), E2eReseau.rcon("e2eaterre ranger"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 149 " + (z - 4) + " " + (x + 6) + " 149 " + (z + 4) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 150 " + (z - 4) + " " + (x + 6) + " 153 " + (z + 4) + " minecraft:air"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " 90 5"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomA + " minecraft:apple 4"),
+                        E2eReseau.rcon("give " + nomB + " oneforallsurvival:defibrillator{energy:3000} 1"),
+                        E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB),
+                        E2eReseau.rcon("e2eaterre faim " + nomA + " 10"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0), 15, null);
+            pas("da-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("da-attente-scene", "a_scene", 300);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "19", "accepte19", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;]"));
+        pas("da-depart", () -> {
+            Map<String, String> lu = rconLu("e2eaterre etat " + moi);
+            journal("départ : " + lu);
+            List<String> ecarts = TelephoneBilan.ecarts(lu, Map.of("aterre", "false", "vivant", "true", "op", "false",
+                    "role", DUO_A ? "citoyen" : "medecin"));
+            if (!ecarts.isEmpty()) {
+                echec("da-depart", String.join(" ; ", ecarts));
+            }
+        }, () -> attendu(0.5), 5, null);
+
+        if (DUO_A) {
+            // Témoin : debout, la pomme se mange.
+            pas("da-a-temoin", () -> {
+                tenirDuo(mc, POMME_ID);
+                mc.options.keyShift.setDown(false);
+                mc.player.setXRot(-40f); // vers le ciel : le clic ne tombe pas sur b
+                clicDroitDuo(mc);
+            }, () -> attendu(0.6), 5, null);
+            pas("da-a-temoin-lu", () -> {
+                boolean usage = mc.player.isUsingItem();
+                journal("témoin : clic droit sur une pomme debout, usage en cours " + usage);
+                // Informatif : l'usage de l'aliment ne se voit pas du client debout dans ce monde (voir le mode un client).
+                mc.gameMode.releaseUsingItem(mc.player);
+                mc.options.keyUse.setDown(false);
+            }, () -> true, 5, null);
+            // Le coup.
+            pas("da-a-coup", () -> {
+                E2eReseau.rcon("e2eaterre figurant " + AGRESSEUR_DUO + " " + (mc.player.getX() + 1.5) + " " + mc.player.getY() + " "
+                        + (mc.player.getZ() - 2.0) + " false");
+                noteServeur = E2eReseau.rcon("e2eaterre frapper " + moi + " 1000 1");
+                journal("coup mortel : " + noteServeur);
+            }, () -> mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get()) && attendu(1.0), 10, null);
+            pas("da-a-aterre", () -> {
+                Map<String, String> lu = rconLu("e2eaterre etat " + moi);
+                journal("à terre : " + lu + ", pose " + mc.player.getPose());
+                List<String> ecarts = TelephoneBilan.ecarts(lu, Map.of("aterre", "true", "vivant", "true", "effet", "true",
+                        "pose", "SWIMMING", "op", "false"));
+                if (!ecarts.isEmpty() || mc.player.getPose() != net.minecraft.world.entity.Pose.SWIMMING) {
+                    echec("da-a-aterre", String.join(" ; ", ecarts) + " ; pose " + mc.player.getPose());
+                }
+                E2eReseau.rcon("e2eaterre ranger"); // l'agresseur d'essai part : il barrerait le regard de b
+                tenirDuo(mc, POMME_ID);
+                mc.player.setXRot(-40f);
+                clicDroitDuo(mc);
+            }, () -> attendu(0.6), 5, "da00-a-a-terre");
+            pas("da-a-pomme-refusee", () -> {
+                boolean usage = mc.player.isUsingItem();
+                journal("à terre : clic droit sur une pomme, usage en cours " + usage + ", pommes " + compteDuo(mc, POMME_ID));
+                if (usage || compteDuo(mc, POMME_ID) != 4) {
+                    echec("da-a-pomme", "usage " + usage + ", pommes " + compteDuo(mc, POMME_ID));
+                }
+                mc.options.keyUse.setDown(false);
+                poser("a_aterre");
+            }, () -> true, 5, null);
+            attendreDrapeau("da-a-attente-releve", "b_releve", 240);
+            pas("da-a-releve-lu", () -> {
+                boolean aTerre = mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get());
+                boolean conv = mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.CONVALESCENT.get());
+                boolean blesse = blesseClient(mc);
+                journal("relevé par b au défibrillateur : à terre " + aTerre + ", convalescent " + conv + ", blessé " + blesse
+                        + ", pose " + mc.player.getPose());
+                // Le choc rend un cœur de plus que le plancher : au-dessus du seuil, pas de « Blessé » (mesuré : parties 10,20).
+                if (aTerre || !conv || mc.player.getBbHeight() < 1.5) {
+                    echec("da-a-releve", "à terre " + aTerre + ", convalescent " + conv + ", blessé " + blesse);
+                }
+                poser("a_releve_lu");
+            }, () -> attendu(1.0), 5, "da03-a-releve");
+        } else {
+            attendreDrapeau("da-b-attente-aterre", "a_aterre", 120);
+            pas("da-b-balise", () -> {}, () -> dev.oneforallsurvival.medical.client.DownedMarkersClient.markers().stream()
+                    .anyMatch(m -> m.name().equals(nomA)), 15, null);
+            pas("da-b-balise-lue", () -> {
+                var m = dev.oneforallsurvival.medical.client.DownedMarkersClient.markers().stream()
+                        .filter(x -> x.name().equals(nomA)).findFirst().orElseThrow();
+                journal(String.format(Locale.ROOT, "balise reçue : %s en (%.1f ; %.1f ; %.1f), %d s restantes", m.name(), m.x(),
+                        m.y(), m.z(), m.secondsLeft()));
+                if (m.secondsLeft() <= 0) {
+                    echec("da-b-balise", "temps restant " + m.secondsLeft());
+                }
+            }, () -> attendu(0.5), 5, "da01-b-balise");
+            // a a glissé de deux blocs au coup : b se place à un bloc et demi de lui (à portée du geste).
+            pas("da-b-approche", () -> journal("approche : " + E2eReseau.rcon("execute at " + nomA + " run tp " + nomB
+                    + " ~1.5 ~ ~")), () -> attendu(1.0), 5, null);
+            // a est couché : le regard de b se baisse sur le centre de sa boîte (un regard presque horizontal passerait au-dessus).
+            pas("da-b-viser", () -> {
+                if (!tenirDuo(mc, DEFIB_ID)) {
+                    echec("da-b-viser", "pas de défibrillateur dans la barre");
+                }
+                var o = lAutre(mc);
+                if (o != null) {
+                    net.minecraft.world.phys.Vec3 d = o.getBoundingBox().getCenter().subtract(mc.player.getEyePosition());
+                    double h = Math.sqrt(d.x * d.x + d.z * d.z);
+                    float lacet = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
+                    mc.player.setYRot(lacet);
+                    mc.player.setYHeadRot(lacet);
+                    mc.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, h)));
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("da-b-choc", () -> {
+                BARRES_RECUES.clear();
+                journal("b vise : " + mc.hitResult + ", tangage " + mc.player.getXRot());
+                clicDroitDuo(mc);
+            }, () -> attendu(3.0), 8, "da02-b-choc");
+            pas("da-b-relevage", () -> {
+                mc.options.keyShift.setDown(false);
+                Map<String, String> lu = rconLu("e2eaterre etat " + nomA);
+                Map<String, String> charge = rconLu("e2eaterre defib " + moi);
+                journal("après le choc : a " + lu + " ; défibrillateur de b " + charge + " ; barres d'action reçues par b "
+                        + BARRES_RECUES + " ; écran " + mc.screen);
+                List<String> ecarts = new ArrayList<>(TelephoneBilan.ecarts(lu, Map.of("aterre", "false", "vivant", "true",
+                        "convalescent", "true")));
+                ecarts.addAll(TelephoneBilan.ecarts(charge, Map.of("charge", "2000")));
+                if (!ecarts.isEmpty()) {
+                    echec("da-b-relevage", String.join(" ; ", ecarts));
+                }
+            }, () -> true, 5, null);
+            pas("da-b-balise-partie", () -> {}, () -> dev.oneforallsurvival.medical.client.DownedMarkersClient.markers().stream()
+                    .noneMatch(m -> m.name().equals(nomA)), 15, null);
+            pas("da-b-balise-partie-lue", () -> {
+                journal("balises du client de b après le relevage : " + dev.oneforallsurvival.medical.client.DownedMarkersClient
+                        .markers().size());
+                poser("b_releve");
+            }, () -> attendu(0.5), 5, "da04-b-sans-balise");
+            attendreDrapeau("da-b-attente-fin-a", "a_releve_lu", 120);
+        }
+        pas("da-fin", () -> {
+            if (DUO_A) {
+                E2eReseau.rcon("e2eaterre ranger");
+            }
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+    private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- L'App Store et ses applis à deux vrais clients (lot T5, tâche 12) -------------------------------------------------
 
