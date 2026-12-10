@@ -77,6 +77,23 @@ pansement », « une fracture garde son malus jusqu'à la consolidation », « u
 | F7 | `Level.getGameTime()` du monde principal sert de temps du monde pour la consolidation ; il ne progresse que serveur lancé ; un joueur déconnecté qui revient après N tics retrouve sa consolidation avancée de N | 5 | Un compteur de jours (`getDayTime`) |
 | F8 | Le scénario de relance du serveur d'essai conserve l'état entier d'un joueur (saignement, fracture, infection, plâtre) et le recalcule à la connexion | 1 | Sauvegarde dans le monde (`SavedData`) à la place de `PERSISTED_NBT_TAG` |
 
+### Résultats de la tâche 0 (10/12/2026) : ce qui change pour les tâches suivantes
+
+Détail et chiffres : [vérification M4](../../verifications/lot-m4.md).
+
+- **F2, tâche 2** : First Aid range ses répartitions par **`message_id`**, pas par identifiant du type. Les huit types
+  `bleeding_<partie>` (et `infection`) ont chacun leur `message_id` propre, donc leur message de mort dans les deux langues.
+  Un dégât plus grand que ce que la partie a encore **déborde** sur d'autres parties : un saignement ne retire jamais plus
+  que la vie restante de sa partie (`shouldHurt`).
+- **F6 faux pour le creeper** : une explosion répartit ses points sur les huit parties (creeper à 2 blocs : 3,0 chacune ;
+  TNT à 2 ou 3 blocs : 3,0 à 4,2). Aucun creeper ne fracture.
+- **Tâche 2, à traiter** : avec le seuil léger à 3,0, un creeper à 2 blocs ferait saigner les huit parties à la fois. La
+  tâche 2 ne retient d'une explosion qu'**une** partie (la plus touchée).
+- **F3** : la vitesse de minage n'a pas d'attribut en 1.20.1 : elle passe par `PlayerEvent.BreakSpeed`, comme « Blessé ».
+- **Tâche 7** : les pilules d'Hospitals posent déjà leurs effets (nausée, lenteur, cécité…), à côté de ceux du mod.
+- **Tâche 8** : protocole relu à « 24 » (donc 25 si rien ne l'a monté d'ici là), identifiants de paquets libres à partir
+  de 58 (à relire).
+
 ## Global Constraints
 
 - Textes joueurs en français avec accents (`fr_fr` et `en_us`) ; jamais « SolarTown ». Le serveur fait foi ; tout geste est
@@ -161,13 +178,13 @@ Valeurs de départ, **toutes réglables** (`oneforallsurvival-medical.toml`, sec
 
 | Réglage | Départ | Sens |
 |---|---|---|
-| `bleedLightPoints` / `bleedSeverePoints` | 2,0 / 3,0 | points retirés **à une partie** par un seul coup pour la faire saigner (léger, grave) ; un membre à 4 points : 50 % puis 75 % |
+| `bleedLightPoints` / `bleedSeverePoints` | 3,0 / 4,0 | points retirés **à une partie** par un seul coup pour la faire saigner (léger, grave) ; un membre à 4 points : 75 % puis tout ; recalé par la tâche 0 (2,0 / 3,0 faisait saigner grave à chaque coup de poing de zombie) |
 | `bleedInternalPoints` | 4,0 | points retirés au **torse** (6 points) qui provoquent une hémorragie interne |
 | `bleedLightSeconds` / `bleedSevereSeconds` / `bleedInternalSeconds` | 8 / 4 / 6 | intervalle entre deux pertes |
 | `bleedLossPoints` | 0,5 | points perdus à chaque intervalle (sur la partie qui saigne ; sur le torse pour l'interne) |
 | `internalSlowFactor` | 3 | un premier secours rend l'intervalle d'une hémorragie interne trois fois plus long |
-| `fractureFallPoints` / `fractureHitPoints` | 3,0 / 3,0 | points retirés à une jambe ou un pied par une chute, à un membre par un coup violent |
-| `fractureOpenPoints` / `fractureOpenChance` | 3,5 / 0,35 | coup « le plus fort » et chance de fracture ouverte |
+| `fractureFallPoints` / `fractureHitPoints` | 3,0 / 4,0 | points retirés à une jambe ou un pied par une chute, à un membre par un coup violent |
+| `fractureOpenPoints` / `fractureOpenChance` | 4,0 / 0,35 | coup « le plus fort » et chance de fracture ouverte |
 | `fractureHiddenChance` | 0,30 | part des fractures cachées |
 | `splintReduction` | 0,5 | part du malus ôtée par l'attelle |
 | `consolidationMinutes` | 60 | temps du monde entre le plâtre et la guérison (Q4) |

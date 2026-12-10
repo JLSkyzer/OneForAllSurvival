@@ -1,0 +1,76 @@
+# Lot M4 (médecin) : vérification
+
+[Plan](../superpowers/plans/2026-12-10-lot-medecin-4.md).
+
+## Preuves préalables (tâche 0, 10/12/2026)
+
+Relevés des jars relancés par un script Python (`-I`) ; faits d'exécution mesurés par une sonde GameTest jetable
+(jamais commitée), **avec le pack**, sur le serveur de GameTests : `-PwithPack`, joueurs d'essai (`JoueurDeTest`),
+monde plat. Base : `f146286`.
+
+### Faits relus dans les jars et le code
+
+| # | Résultat | Relevé |
+|---|---|---|
+| E1 | **établi** | `data/firstaid/firstaid/debuffs/` du jar 5531834 : cécité et nausée de la tête et du torse `on_hit` ; fatigue des bras (`constant`, niveaux 3, 2, 1 sous 25, 50, 75 %), lenteur des jambes et pieds (3, 2, 1 sous 33, 60, 80 %), faiblesse du torse (2, 1 sous 25, 50 %) |
+| E2 | **établi** | jar Medical Remedies 9506080 : objets, modèles et recettes `splint`, `antibiotic_pills`, `vitamin_pills` |
+| E3 | **établi** | jar Hospitals `h2fZRbSr` : `pill_1` Acetaminophen, `pill_2` Ibuprofen, `pill_11` Amoxicillin, `pill_12` Azithromycin, `pill_13` Cephalexin, `pill_18` Prednisone, `pill_19` Hydrocortisone, `pill_22` Oxycodone, `pill_23` Hydrocodone ; aucune recette de pilule (les deux seuls fichiers au nom proche sont `spilledbloodr`) |
+| E4 | **établi** | blocs `hospitals:scrub_sink` (`ScrubSinkBlock`) et `hospitals:hand_sanitiser_dispenser` (`HandSanitiserDispenserBlock`) ; aucun geste (voir F5) |
+| E5 | **établi** | sources de Forge 47.4.28 : `MobEffectEvent.Applicable` est `@HasResult`, `DENY` refuse |
+| E6 | **établi** | `DamageOrigin.classify` range « monde » toute source sans auteur joueur hors `always_lethal` ; `WoundEvents.onFirstAidDamage` la borne au plancher ; sonde : 100 points d'un type du mod laissent tête et torse au-dessus de 1, joueur vivant |
+
+### Faits mesurés
+
+| # | Résultat | Mesure et conséquence |
+|---|---|---|
+| F1 | **établi**, avec une réserve | Écart nul entre `before - after` de l'événement et le modèle sur toutes les mesures sauf au premier essai d'une explosion à 2 blocs (TNT ou creeper, un ou deux essais par passe) : l'événement y a cumulé environ le double de la perte (probablement deux événements pour une explosion ; non expliqué). La règle de la tâche 2 doit rester sans effet quand elle est rejouée (un coup ne remplace qu'un saignement plus faible). Les répartitions ne sont **pas** celles que le plan supposait (tableau ci-dessous) |
+| F2 | **établi**, avec une condition | Les huit types à répartition à une partie touchent leur partie seule (0,5 et 1 point, aussi avec une armure de diamant complète et pour deux coups dans le même tic). **Condition** : un `message_id` propre à chaque type, First Aid range les répartitions par `message_id` (avec un identifiant commun, les huit s'écrasent : « overwrites previously registered distribution » au journal, tout allait à la tête). Un dégât plus grand que ce qui reste à la partie **déborde** (10 points au bras gauche : bras à 0, torse à 1) ; une partie déjà à 0 renvoie les points sur une autre |
+| F3 | **établi**, sauf le minage | Modificateur d'attribut permanent (vitesse 0,1 puis 0,07) relu après départ et retour, gardé pendant les malus de First Aid. `Applicable` refusé : la lenteur posée par First Aid (membres à 1 point) n'apparaît plus, revient quand le refus cesse ; `addEffect` refusé pour `slowness`, `mining_fatigue`, `weakness`, `blindness`, `nausea`. Il n'existe **pas** d'attribut de vitesse de minage en 1.20.1 (`Attributes`) : `PlayerEvent.BreakSpeed` |
+| F4 | **établi** | Les neuf pilules (animation « manger », 32 tics, `alwaysEat`) déclenchent `Start` puis `Finish`, même faim pleine ; une est consommée. Hospitals y ajoute ses propres effets (nausée, lenteur, cécité, régénération…) |
+| F5 | **établi** | Main vide et bâton : `RightClickBlock` reçu sur les deux blocs, `useItemOn` rend `PASS`, bloc inchangé |
+| F6 | **établi pour les chutes et les armes, faux pour le creeper** | Chute de 4 blocs : 1 point à un pied ; 6 : 3 points à un pied ; 8 : 4 et 1 ; 12 : 4 et 4 aux pieds, 1 à une jambe. Épée de fer d'un joueur : 4 points à un membre 197 fois sur 300 ; hache : 261. Creeper à 2 blocs : 3,0 sur **chacune** des huit parties, à 3 blocs 2,0 |
+| F7 | **établi** | Joueur parti 200 tics : `getGameTime` + 200, `getDayTime` + 0 (cycle du jour coupé sur ce monde : le temps du jour ne convient pas), Nether au même temps de monde |
+| F8 | **établi** | Serveur arrêté puis relancé sur le même monde (`-PkeepWorld`, modification locale non commitée) : les trois états de `BodyWounds` (saignement avec ses champs, fracture, infection) relus à l'identique ; le plâtre n'existe pas encore |
+
+### Points retirés par coup (300 coups par cause, difficulté normale, sans armure, corps plein)
+
+Tête 4, torse 6, chaque membre et pied 4. « membre » : au moins un bras, jambe ou pied perd au moins ce nombre de points.
+
+| Cause | Parties touchées | membre ≥ 3 | membre ≥ 4 | torse ≥ 4 | tête (au plus) |
+|---|---|---|---|---|---|
+| Zombie à mains nues (3) | une, au hasard : 3,0 | 198 | 0 | 0 | 3,0 |
+| Zombie à l'épée de fer (8) | une ou deux | 264 | 264 | 63 | 3,0 |
+| Joueur, épée de fer (6) | une ou deux | 197 | 197 | 23 | 3,0 |
+| Joueur, hache de fer (9) | deux ou trois | 288 | 261 | 62 | 3,0 |
+| Flèche (6), tirée à hauteur | celle visée, surplus sur la voisine (4 + 2 ; tête 3 + torse 2 ; torse 5) | | | | 3,0 |
+| TNT à 2, 3, 4, 5 blocs | les huit : 3,3 à 4,2 ; 3,4 ; 2,75 ; 1,9 | 300 ; 300 ; 0 ; 0 | 0 | 300 à 2 blocs, 0 ensuite | 3,0 |
+| Creeper à 2, 3, 4 blocs | les huit : 3,0 ; 2,0 ; 0,13 | 300 ; 0 ; 0 | 0 | 0 | 3,0 |
+| Chute de 4, 6, 8, 12 blocs | pieds, puis jambes | 0 ; 300 ; 300 ; 300 | 0 ; 0 ; 300 ; 300 | 0 | 0 |
+
+En difficulté facile, le serveur réduit les coups des mobs (zombie nu 2,5, à l'épée 5) ; les coups d'un joueur ne
+changent pas. La difficulté du serveur de jeu n'a pas été relevée.
+
+### Réglages recalés
+
+| Réglage | Plan | Retenu | Pourquoi |
+|---|---|---|---|
+| `bleedLightPoints` | 2,0 | **3,0** | au-dessus de 3,0 la tête ne saignerait jamais (retrait au plus 3,0 par arme) |
+| `bleedSeverePoints` | 3,0 | **4,0** | à 3,0, chaque coup de poing de zombie sur un membre donnait un saignement **grave** ; 4,0 vide un membre |
+| `bleedInternalPoints` | 4,0 | 4,0 | torse : épée rarement, hache et zombie armé une fois sur cinq, flèche reçue au torse 5 points |
+| `fractureFallPoints` | 3,0 | 3,0 | 6 blocs fracturent, 4 non |
+| `fractureHitPoints` | 3,0 | **4,0** | à 3,0, un zombie à mains nues fracturait à chaque coup sur un membre |
+| `fractureOpenPoints` | 3,5 | **4,0** | aligné sur le seuil de fracture par un coup ; une chute de 6 blocs n'est jamais ouverte |
+
+Ce sont des choix d'équilibrage faits sur ces mesures, à revoir en jeu.
+
+Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire à la tâche 8).
+
+## Tâche 1 : le socle des blessures durables
+
+- JUnit (`BodyWoundsTest`, `WoundRulesTest`) : 10 essais ; vus rouges sur des souches (4 en échec), puis 10/10.
+- GameTests `BlessuresSocleGameTests` (lot `medecin_blessures`), avec le pack : 5 vus rouges sur les souches, puis 5/5 deux
+  passes de suite, la seconde après relance du serveur sur le même monde.
+- Mutations vues rouges : état non effacé à la mort (`laMortEffaceTout`), effacé au clone (`lEtatSuitLeJoueurAuClone`),
+  lecture non gardée d'un genre inconnu (`uneAncienneSauvegardeNEstPasCassee`, `uneValeurCorrompueEstIgnoree`).
+- Pour ne lancer que ces essais, l'espace de noms des tests et le filtre de Gradle ont été changés le temps des passes,
+  puis rendus. Pas de passe sans le pack ni de passe complète (fin du lot).
