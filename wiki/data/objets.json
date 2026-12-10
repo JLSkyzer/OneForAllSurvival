@@ -87,6 +87,10 @@
   "icone": "img/objets/minecraft__cauldron.png",
   "nom": "Chaudron"
  },
+ "minecraft:chain": {
+  "icone": "img/objets/minecraft__chain.png",
+  "nom": "Chaîne"
+ },
  "minecraft:chest": {
   "icone": "img/objets/minecraft__chest.png",
   "nom": "Coffre"
@@ -267,6 +271,10 @@
   "icone": "img/objets/oneforallsurvival__engineer_bench.png",
   "nom": "Établi d'ingénieur"
  },
+ "oneforallsurvival:evidence_bag": {
+  "icone": "img/objets/oneforallsurvival__evidence_bag.png",
+  "nom": "Sac de preuves"
+ },
  "oneforallsurvival:fridge": {
   "icone": "img/objets/oneforallsurvival__fridge.png",
   "nom": "Armoire frigorifique"
@@ -282,6 +290,14 @@
  "oneforallsurvival:gold_coin": {
   "icone": "img/objets/oneforallsurvival__gold_coin.png",
   "nom": "Pièce d'or"
+ },
+ "oneforallsurvival:handcuffs": {
+  "icone": "img/objets/oneforallsurvival__handcuffs.png",
+  "nom": "Menottes"
+ },
+ "oneforallsurvival:handcuffs_key": {
+  "icone": "img/objets/oneforallsurvival__handcuffs_key.png",
+  "nom": "Clé de menottes"
  },
  "oneforallsurvival:headlamp": {
   "icone": "img/objets/oneforallsurvival__headlamp.png",
@@ -338,6 +354,10 @@
  "oneforallsurvival:phone": {
   "icone": "img/objets/oneforallsurvival__phone.png",
   "nom": "Téléphone"
+ },
+ "oneforallsurvival:police_baton": {
+  "icone": "img/objets/oneforallsurvival__police_baton.png",
+  "nom": "Matraque"
  },
  "oneforallsurvival:potable_water_bottle": {
   "icone": "img/objets/oneforallsurvival__potable_water_bottle.png",

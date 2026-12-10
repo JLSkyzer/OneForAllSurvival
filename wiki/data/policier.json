@@ -1,291 +1,1022 @@
 {
+  "v": 2,
   "id": "policier",
   "title": "Policier",
-  "intro": "Il répond aux alertes, interpelle, enquête et sanctionne, sans arme létale ; le mod ne désigne jamais le coupable. Existent déjà, hors de ce chapitre : le métier de policier (donné par l'équipe), son salaire de 60 cuivres par heure (Économie › Les salaires publics) et les appels au **17** : chaque policier connecté lit l'alerte au chat, et son téléphone sonne s'il le porte chargé, hors mode avion, libre et à portée d'une antenne (Téléphone › Urgences).",
-  "diagrams": [
-    {"title": "De l'alerte à la cellule", "steps": ["Sifflet ou alarme", "Alerte avec repère", "Étourdi", "Menotté", "Escorté", "Cellule"]},
-    {"title": "De la trace au suspect", "steps": ["Tache de sang", "Lampe UV", "Écouvillon", "Heure", "Enquête", "Suspect"]},
-    {"title": "Une preuve sous scellés", "steps": ["Fouille", "Confiscation", "Sac scellé", "Chaîne de garde", "Casier"]}
-  ],
-  "cards": [
+  "tagline": "Il interpelle, menotte, escorte, fouille et tient le casier, sans arme létale. Le mod ne désigne jamais le coupable.",
+  "icon": "oneforallsurvival:handcuffs",
+  "cover": "shots/policier/cover.webp",
+  "articles": [
     {
-      "id": "metier-policier", "name": "Le métier", "kind": "role", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Interpeller, fouiller, enquêter et sanctionner, sans arme létale.",
-      "who": {"utilise": "Policier"},
-      "steps": [
-        "Nommé par l'équipe du serveur, jamais par le maire.",
-        "Réservé : menotter, escorter, fouiller, confisquer, étourdir, incarcérer.",
-        "Réservé : prélever, sceller, casier, contraventions, mandats, avis."
+      "id": "le-metier",
+      "title": "Le métier de policier",
+      "group": "Le métier",
+      "lead": "Interpeller, menotter, escorter, fouiller, saisir sous scellé, tenir le casier. Aucune arme létale.",
+      "cover": "shots/policier/equipement.webp",
+      "covers": [
+        "metier-policier"
+      ],
+      "chips": [
+        {
+          "k": "Donne le métier",
+          "v": "Équipe"
+        },
+        {
+          "k": "Fabrique le matériel",
+          "v": "Tous"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier, équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/policier/equipement.webp",
+          "alt": "Six cadres sur un mur de planches : menottes, clé de menottes, matraque, sac de preuves vide, scellé et descellé",
+          "points": [
+            {
+              "x": 8.6,
+              "y": 6.4,
+              "title": "Menottes",
+              "text": "Elles retiennent quelqu’un d’étourdi ou qui se rend."
+            },
+            {
+              "x": 40.5,
+              "y": 6.4,
+              "title": "Clé de menottes",
+              "text": "Elle ouvre toutes les menottes, dans n’importe quelle main."
+            },
+            {
+              "x": 72,
+              "y": 6.4,
+              "title": "Matraque",
+              "text": "Elle étourdit sans mettre hors de combat."
+            },
+            {
+              "x": 8.6,
+              "y": 58.2,
+              "title": "Sac de preuves",
+              "text": "Vide : il attend l’objet à sceller."
+            },
+            {
+              "x": 40.5,
+              "y": 58.2,
+              "title": "Sac scellé",
+              "text": "Numéro d’affaire et chaîne de garde."
+            },
+            {
+              "x": 72,
+              "y": 58.2,
+              "title": "Sac descellé",
+              "text": "Ouvert une fois : il ne sert plus."
+            }
+          ]
+        },
+        {
+          "type": "flow",
+          "title": "Une interpellation",
+          "nodes": [
+            {
+              "item": "oneforallsurvival:police_baton",
+              "label": "Étourdir"
+            },
+            {
+              "item": "oneforallsurvival:handcuffs",
+              "label": "Menotter"
+            },
+            {
+              "label": "Escorter"
+            },
+            {
+              "label": "Fouiller"
+            },
+            {
+              "item": "oneforallsurvival:evidence_bag",
+              "label": "Sceller"
+            },
+            {
+              "label": "Casier"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le mod ne code aucune loi : ce qui est permis ou non se décide en RP. La police n’a **aucun geste** sur un joueur à terre."
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:police_baton",
+          "title": "Matraque"
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:handcuffs",
+          "title": "Menottes"
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:handcuffs_key",
+          "title": "Clé de menottes"
+        },
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:evidence_bag",
+          "title": "Sacs de preuves (par 2)"
+        },
+        {
+          "type": "text",
+          "text": "Pour l’instant, tout se fabrique à la table de craft, par tout le monde. L’établi de policier n’est pas encore en jeu."
+        },
+        {
+          "type": "text",
+          "text": "Salaire : 60 cuivres par heure de jeu dans le métier, versé à minuit.",
+          "link": "#economie/salaires"
+        },
+        {
+          "type": "text",
+          "text": "Les appels au **17** : chaque policier connecté lit l’alerte au chat ; son téléphone sonne s’il le porte chargé et à portée d’une antenne.",
+          "link": "#telephone/urgences"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Réservé au métier de policier.",
+              "text": "Menotter, sceller, lire ou écrire un casier : réservé au métier (et à l’équipe)."
+            },
+            {
+              "msg": "Cette personne est à terre : la police n’a aucun geste sur elle, seul un médecin peut intervenir.",
+              "text": "Ni matraque, ni menottes, ni escorte, ni fouille. Appelle un médecin."
+            }
+          ]
+        }
       ],
       "staff": [
-        "Rôle existant depuis le lot 0, aujourd'hui seulement affiché.",
-        "Chaque action réservée s'inscrit au journal de police.",
-        "Un non-policier reçoit un message clair ; l'équipe garde un contournement.",
-        "Nommer un policier : `/role set <joueur> policier` (opérateur niveau 2)."
+        "Nommer un policier : `/role set <joueur> policier` (opérateur niveau 2). Jamais le maire.",
+        "Chaque geste réservé s’inscrit au journal de la police ; l’équipe (niveau 2) garde un contournement ; un faux joueur (déployeur) est refusé.",
+        "Réglages : `oneforallsurvival-police.toml` du serveur."
       ]
     },
     {
-      "id": "etabli-policier", "name": "Établi de policier", "kind": "machine", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Fabrique tout l'équipement de police ; seul un policier l'utilise.",
-      "who": {"fabrique": "Table de craft", "utilise": "Policier"},
-      "steps": [
-        "Choisir une recette : catégories, recherche, coût, temps.",
-        "File d'attente et stock liés au joueur, annulation rembourse.",
-        "Lent à la main, rapide sous courant."
+      "id": "matraque",
+      "title": "Étourdir avec la matraque",
+      "group": "Interpeller",
+      "lead": "Dans les mains d’un policier, chaque coup peut étourdir. Elle ne tue jamais.",
+      "cover": "shots/policier/matraque.webp",
+      "covers": [
+        "matraque"
       ],
-      "numbers": [{"k": "Stock", "v": "Sans limite"}],
+      "chips": [
+        {
+          "k": "Fabrique",
+          "v": "Tous"
+        },
+        {
+          "k": "Étourdit",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Dégâts",
+          "v": "1 cœur"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Frappe avec la matraque",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/matraque.webp",
+              "alt": "Robin, matraque en main, face à Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Clic gauche. Premier coup : 25 % de chance d’étourdir, puis +25 % par coup donné au même joueur dans les 10 s, jusqu’à 90 %."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "La cible est étourdie 4 secondes",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/etourdi.webp",
+              "alt": "Chez Maelle : « Vous êtes étourdi : vous ne pouvez ni frapper ni vous servir d’un objet. »"
+            },
+            {
+              "type": "text",
+              "text": "Marche très ralentie, pas de course, ni coup ni objet. Elle peut encore ouvrir une porte ou un coffre. Le lait n’y change rien."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "La cible"
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Dégâts",
+              "v": "2 points"
+            },
+            {
+              "k": "Premier coup",
+              "v": "25 %"
+            },
+            {
+              "k": "Par coup suivant",
+              "v": "+25 %"
+            },
+            {
+              "k": "Au plus",
+              "v": "90 %"
+            },
+            {
+              "k": "Fenêtre",
+              "v": "10 s"
+            },
+            {
+              "k": "Étourdi",
+              "v": "4 s"
+            }
+          ],
+          "title": "La matraque"
+        },
+        {
+          "type": "text",
+          "text": "Elle ne met jamais à terre : au plancher de vie, le coup ne blesse plus mais peut toujours étourdir."
+        },
+        {
+          "type": "text",
+          "text": "Les coups portent sur la tête et les bras. Une tête très blessée peut assombrir l’écran de la cible (First Aid)."
+        },
+        {
+          "type": "text",
+          "text": "Sur un monstre ou un animal : le coup réussi le ralentit seulement. Dans d’autres mains : un simple bâton. Combat entre joueurs coupé sur le serveur : aucun effet."
+        },
+        {
+          "type": "text",
+          "text": "Frappée jusqu’au plancher, la cible reste **Blessée** (marche lente, pas de course) jusqu’à ce que sa tête et son torse soient soignés.",
+          "link": "#medecin/blesse"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Vous êtes étourdi : vous ne pouvez ni frapper ni vous servir d’un objet.",
+              "text": "C’est toi qui viens d’être touché : attends 4 secondes."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Dégâts par le type `oneforallsurvival:police_baton`, répartis par First Aid ; vie plancher 2 points, tête et torse gardent un point.",
+        "Chaque étourdissement va au journal avec la chance tirée.",
+        "Réglables : `batonDamage`, `batonStun…`, `stunSeconds`, `batonSafeHealth`."
+      ]
+    },
+    {
+      "id": "menottes",
+      "title": "Menotter, se débattre, libérer",
+      "group": "Interpeller",
+      "lead": "On menotte un joueur étourdi ou qui accepte de se rendre. La clé, la lutte ou le temps libèrent.",
+      "cover": "shots/policier/menottes-posees.webp",
+      "covers": [
+        "menottes"
+      ],
+      "chips": [
+        {
+          "k": "Menotte",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Se rend",
+          "v": "La cible"
+        },
+        {
+          "k": "Clé",
+          "v": "Tout le monde"
+        },
+        {
+          "k": "Délai",
+          "v": "30 min"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Étourdi : clic droit, menottes en main",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/menottes-posees.webp",
+              "alt": "Le chat de Robin : « Maelle est menotté. »"
+            },
+            {
+              "type": "text",
+              "text": "À 4 blocs au plus. Une paire de menottes quitte ta main."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "Debout : demande-lui de se rendre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/demande.webp",
+              "alt": "Chez Robin : « Demande de reddition envoyée à Maelle. »"
+            },
+            {
+              "type": "text",
+              "text": "Même clic sur quelqu’un qui n’est pas étourdi : rien n’est posé, une demande lui est envoyée."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "Pour te rendre : clique [Se rendre]",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/se-rendre.webp",
+              "alt": "Chez Maelle, au chat : la demande de Robin, le lien vert [Se rendre], puis les menottes"
+            },
+            {
+              "type": "text",
+              "text": "Ouvre le chat et clique le lien dans les 30 s : tu es menotté aussitôt, si le policier est resté à 4 blocs avec des menottes."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "La cible"
+        },
+        {
+          "type": "step",
+          "title": "Menotté, tu ne peux plus te servir de tes mains",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/menottes-bandeau.webp",
+              "alt": "Chez Maelle : le bandeau « Menotté — maintenez [X] pour vous débattre »"
+            },
+            {
+              "type": "text",
+              "text": "Marche ralentie, pas de course ; impossible de frapper, utiliser, poser, casser, jeter ou échanger, pas de téléphone. Seul ton inventaire s’ouvre. Tu parles librement (chat et voix)."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "La cible"
+        },
+        {
+          "type": "step",
+          "title": "Se débattre : maintiens X",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/menottes-bandeau.webp",
+              "alt": "Chez Maelle : « Menotté — maintenez [X] pour vous débattre »"
+            },
+            {
+              "type": "text",
+              "text": "Chaque seconde maintenue : 0,5 % de chance, plus 0,5 % par minute passée menotté, 10 % au plus. Touche réglable."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "La cible"
+        },
+        {
+          "type": "step",
+          "title": "La clé : clic droit sur le menotté",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/cle.webp",
+              "alt": "Robin, la clé en main : « Maelle n’est plus menotté. »"
+            },
+            {
+              "type": "text",
+              "text": "Elle marche dans toutes les mains : une évasion aidée est possible. Les menottes reviennent à qui tient la clé ; la clé ne s’use pas."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Portée",
+              "v": "4 blocs"
+            },
+            {
+              "k": "Reddition",
+              "v": "30 s"
+            },
+            {
+              "k": "Délai",
+              "v": "30 min"
+            },
+            {
+              "k": "Lutte",
+              "v": "0,5 à 10 %"
+            }
+          ],
+          "title": "Les menottes"
+        },
+        {
+          "type": "text",
+          "text": "Les 30 minutes sont du temps **connecté** : se déconnecter ne libère pas et fige le compte. La mort libère, la mise à terre aussi."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Vous êtes menotté : vous ne pouvez rien faire de vos mains.",
+              "text": "Débats-toi, attends le délai ou demande à quelqu’un qui a une clé."
+            },
+            {
+              "msg": "Cette demande de reddition n’est plus valable.",
+              "text": "Les 30 s sont passées : le policier doit redemander."
+            },
+            {
+              "msg": "<pseudo> est trop loin pour vous menotter : rapprochez-vous.",
+              "text": "Tu as cliqué le lien à plus de 4 blocs."
+            },
+            {
+              "msg": "<pseudo> est déjà menotté.",
+              "text": "Une seule paire par personne."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Ouvertes par la lutte, le délai, l’équipe ou la mort : les menottes tombent aux pieds du joueur.",
+        "Pose et ouverture s’inscrivent au casier et au journal ; sous la cagoule, rien n’entre au casier.",
+        "Réglables : `handcuffTimeoutMinutes`, `struggle…Percent`, `surrenderSeconds`, `actionReach`.",
+        "`/police release <joueur>` (niveau 2) ouvre les menottes."
+      ]
+    },
+    {
+      "id": "escorte",
+      "title": "Escorter un menotté",
+      "group": "Interpeller",
+      "lead": "Un clic droit main vide et le menotté te suit. Une seule personne à la fois.",
+      "cover": "shots/policier/escorte.webp",
+      "covers": [
+        "escorte"
+      ],
+      "chips": [
+        {
+          "k": "Escorte",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "À la fois",
+          "v": "1"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Clic droit, main vide, debout",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/escorte.webp",
+              "alt": "Maelle, menottée, suit Robin"
+            },
+            {
+              "type": "text",
+              "text": "À 4 blocs au plus. Un second clic la relâche (elle reste menottée). Une clé dans l’autre main : le clic ouvre les menottes."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "La personne escortée est tirée vers toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/escortee.webp",
+              "alt": "Chez Maelle : Robin devant elle, bandeau « Menotté »"
+            },
+            {
+              "type": "text",
+              "text": "Elle te suit à environ 3 blocs ; une marche la retarde un instant. Bloquée à plus de 10 blocs pendant 2 s, elle est replacée près de toi."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "La cible"
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Suit à",
+              "v": "≈ 3 blocs"
+            },
+            {
+              "k": "Replacée",
+              "v": "au-delà de 10 blocs"
+            }
+          ],
+          "title": "L’escorte"
+        },
+        {
+          "type": "text",
+          "text": "Elle cesse si les menottes s’ouvrent, si l’un des deux se déconnecte, ou si le policier meurt, tombe à terre, est menotté ou perd le métier."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Vous escortez déjà quelqu’un : relâchez-le d’abord.",
+              "text": "Un seul escorté par policier."
+            },
+            {
+              "msg": "<pseudo> est déjà escorté.",
+              "text": "Un autre policier le tient."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Distances à équilibrer : `escortPullDistance` (2,5 : traction ; la personne suit environ 0,3 bloc plus loin), `escortSnapDistance` (10).",
+        "Début et fin au casier et au journal. L’escorte n’est pas gardée à un redémarrage du serveur."
+      ]
+    },
+    {
+      "id": "fouille",
+      "title": "Fouiller et confisquer",
+      "group": "Preuves",
+      "lead": "Accroupi, main vide, clic droit sur un menotté : tu vois ses affaires. Un clic les saisit sous scellé.",
+      "cover": "shots/policier/fouille.webp",
+      "covers": [
+        "fouille"
+      ],
+      "chips": [
+        {
+          "k": "Fouille",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Cible",
+          "v": "Un menotté"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Accroupi, main vide, clic droit",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/fouille.webp",
+              "alt": "L’écran « Fouille : [Citoyen] Maelle » : les objets de Maelle, ton inventaire en dessous"
+            },
+            {
+              "type": "text",
+              "text": "Sac, armure et mains, en lecture seule : on ne prend rien à la main."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "Clic sur une pile : elle est saisie",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/fouille-saisie.webp",
+              "alt": "« Saisi sous scellé. » : les diamants ont quitté Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Il te faut un sac de preuves vide dans ton inventaire. La pile entière part dans un sac scellé, chez toi."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "text",
+          "text": "Un sac déjà scellé trouvé sur la personne se saisit tel quel, sans sac vide : ta main s’ajoute à sa chaîne de garde.",
+          "link": "#policier/sac-de-preuves"
+        },
+        {
+          "type": "text",
+          "text": "L’argent (pièces et bourses) se voit mais ne se confisque pas."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Il faut un sac de preuves vide.",
+              "text": "Fabrique-en et garde-le sur toi."
+            },
+            {
+              "msg": "Pas d’argent dans un sac.",
+              "text": "Les pièces restent à leur porteur."
+            },
+            {
+              "msg": "Pas de sac dans un sac.",
+              "text": "Un objet qui contient un sac de preuves ne se saisit pas."
+            },
+            {
+              "msg": "La case a changé : regardez.",
+              "text": "La personne a bougé l’objet : vérifie et reclique."
+            },
+            {
+              "msg": "Votre inventaire est plein.",
+              "text": "Libère une case."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "La fouille se ferme si la personne s’éloigne à plus de 4 blocs, est libérée, part ou tombe à terre.",
+        "Une ligne au casier par ouverture, une par objet saisi. La personne fouillée en est prévenue."
+      ]
+    },
+    {
+      "id": "sac-de-preuves",
+      "title": "Le sac de preuves",
+      "group": "Preuves",
+      "lead": "Un numéro d’affaire, un contenu et la liste de ceux qui l’ont eu. L’ouvrir se voit pour toujours.",
+      "cover": "shots/policier/sac-infobulle.webp",
+      "covers": [
+        "sac-de-preuves"
+      ],
+      "chips": [
+        {
+          "k": "Fabrique",
+          "v": "Tous"
+        },
+        {
+          "k": "Scelle",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Descelle",
+          "v": "Tous"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Sceller : sac en main, objet dans l’autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/sac-scelle.webp",
+              "alt": "Un sac de preuves vient d’être scellé : « Scellé : affaire 2026-0002. »"
+            },
+            {
+              "type": "text",
+              "text": "Sac vide en main principale, la pile à sceller en seconde main (touche F), clic droit."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "step",
+          "title": "Lis son infobulle",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/sac-infobulle.webp",
+              "alt": "Infobulle : affaire, contenu, scellé par Robin, chaîne de garde Robin, Maelle, Robin"
+            },
+            {
+              "type": "text",
+              "text": "Chaque joueur qui a le sac dans son inventaire s’ajoute à la chaîne de garde. Un porteur à cagoule y figure sans nom."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "**Desceller** : accroupi + clic droit, par n’importe qui. Le contenu revient, le sac reste vide et marqué du nom de celui qui l’a ouvert (en rouge s’il n’est pas policier)."
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Chaîne de garde",
+              "v": "32 porteurs"
+            },
+            {
+              "k": "Affichés",
+              "v": "les 5 derniers"
+            },
+            {
+              "k": "Contenu",
+              "v": "1 pile"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Pas d’argent dans un sac de preuves.",
+              "text": "Les pièces et les bourses restent dehors."
+            },
+            {
+              "msg": "Pas de sac de preuves dans un sac de preuves.",
+              "text": "Un sac ne s’imbrique pas."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Numéro `AAAA-NNNN`, compteur du serveur. Scellé et descellement au journal.",
+        "Un sac scellé ou descellé ne s’empile pas. Chaîne réglable (`custodyMaxEntries`), le scelleur toujours gardé."
+      ]
+    },
+    {
+      "id": "casier",
+      "title": "Le casier judiciaire",
+      "group": "Preuves",
+      "lead": "Il se remplit seul à chaque geste de police. Seuls les policiers le lisent.",
+      "cover": "shots/policier/casier.webp",
+      "covers": [
+        "casier-judiciaire"
+      ],
+      "chips": [
+        {
+          "k": "Lit et écrit",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Efface",
+          "v": "Équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Lire : /police record <pseudo>",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/casier.webp",
+              "alt": "Le casier de Maelle au chat : note, saisies, fouilles, menottes, escorte"
+            },
+            {
+              "type": "text",
+              "text": "8 lignes par page, les plus récentes d’abord : `/police record <pseudo> 2`. Le joueur peut être absent. Les heures sont en UTC."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "text",
+          "text": "Ajouter une note : `/police note <pseudo> <texte>` (200 caractères au plus)."
+        },
+        {
+          "type": "step",
+          "title": "Remettre un extrait : /police extract <pseudo>",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/extrait.webp",
+              "alt": "Un livre « Extrait de casier » de Maelle, page 1 sur 4"
+            },
+            {
+              "type": "text",
+              "text": "Un livre écrit arrive dans ton inventaire : tout le monde peut le lire, le donner ou le recopier."
+            }
+          ],
+          "actor": "toi"
+        },
+        {
+          "type": "text",
+          "text": "Un joueur à cagoule : ce qu’on lui fait n’entre pas au casier. Confisque la cagoule : les gestes suivants s’y inscrivent. Une note écrite à son pseudo entre toujours."
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Lignes par joueur",
+              "v": "200"
+            },
+            {
+              "k": "Note",
+              "v": "200 caractères"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Aucun joueur connu de ce nom : <pseudo>.",
+              "text": "Le serveur ne l’a jamais vu : vérifie l’orthographe. `@p` n’est pas accepté."
+            },
+            {
+              "msg": "Aucune ligne au casier de <pseudo> sur cette page.",
+              "text": "Casier vide, ou page trop loin."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Au-delà de 200 lignes la plus ancienne part (`recordMaxLinesPerPlayer`).",
+        "Lecture, extrait et effacement vont au journal, pas au casier. Les textes gardés restent en français.",
+        "Effacer une ligne : `/police erase <pseudo> <n°>` (niveau 2)."
+      ]
+    }
+  ],
+  "planned": [
+    {
+      "id": "etabli-policier",
+      "name": "Établi de policier",
+      "what": "Fabrique tout l'équipement de police ; seul un policier l'utilise.",
+      "lot": "Lot P2",
       "staff": [
         "Recettes de police retirées de la table, du forgeron et de Create.",
         "Restent à la table : le crochet et la copie de clé.",
         "Taser, lampe UV, transmetteur et enregistreur : établi d'ingénieur.",
-        "Bureau de police récupéré : bleu nuit, gris acier, jaune."
+        "Bureau de police récupéré : bleu nuit, gris acier, jaune.",
+        "Gestes prévus : Choisir une recette : catégories, recherche, coût, temps. File d'attente et stock liés au joueur, annulation rembourse. Lent à la main, rapide sous courant.",
+        "Chiffres prévus : Stock Sans limite.",
+        "Qui : fabrique : Table de craft, utilise : Policier."
       ]
     },
     {
-      "id": "menottes", "num": 50, "name": "Menottes", "kind": "objet", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Le menotté marche lentement et parle, rien de plus.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Policier"},
-      "steps": [
-        "Menotter une cible à terre, étourdie, ou qui se rend.",
-        "Libérer avec la clé de menottes.",
-        "Le menotté peut se débattre : sa chance grandit."
-      ],
-      "flow": ["Étourdi", "Menotté", "Escorté", "Cellule"],
-      "numbers": [{"k": "Ouverture auto", "v": "30 min"}],
-      "staff": [
-        "Délai compté en temps connecté, réglable en config.",
-        "Se déconnecter ne libère pas.",
-        "Chaque menottage s'inscrit au casier et au journal."
-      ]
-    },
-    {
-      "id": "escorte", "num": 51, "name": "Escorte", "kind": "systeme", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Le menotté suit le policier, une personne à la fois.",
-      "who": {"utilise": "Policier"},
-      "steps": [
-        "Clic droit sur un menotté pour le prendre.",
-        "Second clic droit pour le lâcher.",
-        "Cesse si le policier part, meurt ou tombe."
-      ],
-      "numbers": [{"k": "Rappel", "v": "au-delà de 3 blocs"}, {"k": "Replacé", "v": "bloqué à 10 blocs"}],
-      "staff": ["Distances de départ, à équilibrer."]
-    },
-    {
-      "id": "fouille", "num": 52, "name": "Fouille", "kind": "systeme", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Voir l'inventaire d'un menotté ou d'un joueur à terre, et confisquer.",
-      "who": {"utilise": "Policier"},
-      "steps": [
-        "Ouvrir sac, armure et mains en lecture seule.",
-        "Confisquer : l'objet part dans un sac de preuves.",
-        "Fouille et confiscation s'inscrivent au casier."
-      ],
-      "staff": ["Dépend de l'état à terre du médecin (feature 38)."]
-    },
-    {
-      "id": "matraque", "num": 53, "name": "Matraque", "kind": "objet", "status": "prevu", "lot": "Lot P2",
-      "image": null,
-      "what": "Arme de mêlée qui étourdit sans jamais mettre à terre.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Policier"},
-      "steps": [
-        "Chaque coup peut étourdir, plus souvent sur un joueur déjà touché.",
-        "Dégâts faibles, sur la tête et les bras.",
-        "Hors des mains d'un policier : un simple bâton."
-      ],
-      "staff": ["Dégâts par une source normale, répartis par First Aid."]
-    },
-    {
-      "id": "taser", "num": 54, "name": "Taser bricolé", "kind": "objet", "status": "prevu", "lot": "Lot P2",
-      "image": null,
+      "id": "taser",
+      "name": "Taser bricolé",
       "what": "Arme à distance sur batterie qui étourdit sa cible.",
-      "who": {"fabrique": "Établi d'ingénieur", "utilise": "Policier uniquement"},
-      "steps": [
-        "Viser un joueur ou un mob à portée.",
-        "Chaque tir consomme une charge.",
-        "Recharger en FE, comme le poste à souder."
-      ],
-      "numbers": [{"k": "Portée", "v": "8 blocs"}],
-      "staff": ["Charge par tir et délai entre tirs non précisés.", "Déchargé, il ne fait rien."]
+      "lot": "Lot P2",
+      "num": 54,
+      "staff": [
+        "Charge par tir et délai entre tirs non précisés.",
+        "Déchargé, il ne fait rien.",
+        "Gestes prévus : Viser un joueur ou un mob à portée. Chaque tir consomme une charge. Recharger en FE, comme le poste à souder.",
+        "Chiffres prévus : Portée 8 blocs.",
+        "Qui : fabrique : Établi d'ingénieur, utilise : Policier uniquement."
+      ]
     },
     {
-      "id": "traces-de-sang", "num": 55, "name": "Traces de sang", "kind": "systeme", "status": "prevu", "lot": "Lot P4",
-      "image": null,
-      "what": "Un blessé laisse des taches invisibles : on le suit et on date les faits, jamais un nom.",
-      "who": {"fabrique": "Écouvillon : établi policier", "utilise": "Policier"},
-      "steps": [
-        "La lampe UV révèle les taches à son porteur.",
-        "L'écouvillon prélève un échantillon : son heure.",
-        "Le lien avec une personne vient de l'enquête."
-      ],
-      "flow": ["Tache", "Lampe UV", "Échantillon", "Enquête"],
-      "numbers": [{"k": "Rayon lampe UV", "v": "12 blocs"}, {"k": "Durée des taches", "v": "≈ 2 sessions"}],
-      "staff": ["Lampe UV : établi d'ingénieur, batterie FE.", "Durée des taches en config, temps du monde."]
-    },
-    {
-      "id": "sac-de-preuves", "num": 56, "name": "Sac de preuves", "kind": "objet", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Sac scellé avec numéro d'affaire et chaîne de garde ; l'ouvrir se voit.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Policier", "casse": "Tous, visiblement"},
-      "steps": [
-        "Le policier scelle une pile d'objets.",
-        "Chaque détenteur s'inscrit à la chaîne de garde.",
-        "Sortir l'objet descelle le sac pour toujours."
-      ],
-      "staff": ["Descellé par un non-policier : infobulle rouge.", "Registre des sacs plafonné."]
-    },
-    {
-      "id": "rapport-agression", "num": 57, "name": "Rapport d'agression", "kind": "systeme", "status": "prevu", "lot": "Lot P4",
-      "image": null,
-      "what": "Le serveur retient l'agresseur en secret ; le constat ne le nomme jamais.",
-      "who": {"fabrique": "Médecin, sur réquisition", "utilise": "Policier"},
-      "steps": [
-        "Le stéthoscope révèle la nature de la blessure.",
-        "Le policier requiert un constat auprès du médecin.",
-        "Constat : blessure, objet, lieu, heure."
-      ],
-      "staff": ["Seule l'équipe lit l'agresseur, pour arbitrer un litige.", "Commande non précisée."]
-    },
-    {
-      "id": "bande-scene-de-crime", "num": 58, "name": "Bande de scène de crime", "kind": "bloc", "status": "prevu", "lot": "Lot P3",
-      "image": null,
-      "what": "Ruban traversable qui note qui le franchit ou le casse.",
-      "who": {"fabrique": "Établi de policier", "pose": "Policier", "casse": "Tous, avec trace"},
-      "steps": [
-        "Poser le ruban entre deux blocs.",
-        "Chaque passage et chaque casse sont notés.",
-        "Un policier lit la liste en l'utilisant."
-      ],
-      "staff": ["Seul un policier le retire sans trace.", "Registre plafonné."]
-    },
-    {
-      "id": "casier-judiciaire", "num": 59, "name": "Casier judiciaire", "kind": "systeme", "status": "prevu", "lot": "Lot P1",
-      "image": null,
-      "what": "Chaque joueur a un casier qui se remplit seul ; seuls les policiers le lisent.",
-      "who": {"utilise": "Policier"},
-      "steps": [
-        "Rempli par menottage, fouille, amende, cellule, mandat, avis.",
-        "Le policier ajoute des notes libres.",
-        "Il peut remettre un extrait de casier."
-      ],
-      "staff": ["Seule l'équipe efface une ligne ; commande non précisée.", "Registre plafonné."]
-    },
-    {
-      "id": "carnet-contraventions", "num": 60, "name": "Carnet de contraventions", "kind": "objet", "status": "prevu", "lot": "Lot P2",
-      "image": null,
+      "id": "carnet-contraventions",
+      "name": "Carnet de contraventions",
       "what": "Dresser une amende avec un motif et un montant.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Policier"},
-      "steps": [
-        "Viser un joueur proche, choisir motif et montant.",
-        "Le contrevenant reçoit un avis ; casier : impayée.",
-        "Marquée payée après règlement en RP."
-      ],
-      "flow": ["Amende dressée", "Inventaire", "Coffre-fort", "Payée"],
+      "lot": "Lot P2",
+      "num": 60,
       "staff": [
         "Avec l'économie : prélèvement automatique, inventaire puis coffre-fort.",
         "Avec le maire : montant tiré de son barème, sauf motif libre.",
-        "Liste des motifs en config."
+        "Liste des motifs en config.",
+        "Gestes prévus : Viser un joueur proche, choisir motif et montant. Le contrevenant reçoit un avis ; casier : impayée. Marquée payée après règlement en RP.",
+        "Qui : fabrique : Établi de policier, utilise : Policier."
       ]
     },
     {
-      "id": "cellule", "num": 61, "name": "Cellule", "kind": "bloc", "status": "prevu", "lot": "Lot P2",
-      "image": null,
+      "id": "cellule",
+      "name": "Cellule",
       "what": "Une porte de cellule fermée définit une pièce où incarcérer un menotté.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Policier"},
-      "steps": [
-        "Fermer la porte : le volume clos devient cellule.",
-        "Incarcérer un menotté présent, durée sous plafond.",
-        "Fin de peine : la porte se déverrouille."
-      ],
-      "numbers": [{"k": "Plafond", "v": "30 min"}],
+      "lot": "Lot P2",
+      "num": 61,
       "staff": [
         "Peine en temps connecté : figée à la déconnexion.",
         "Le détenu ne peut casser aucune paroi.",
-        "L'équipe libère à tout moment ; commande non précisée."
+        "L'équipe libère à tout moment ; commande non précisée.",
+        "Gestes prévus : Fermer la porte : le volume clos devient cellule. Incarcérer un menotté présent, durée sous plafond. Fin de peine : la porte se déverrouille.",
+        "Chiffres prévus : Plafond 30 min.",
+        "Qui : fabrique : Établi de policier, utilise : Policier."
       ]
     },
     {
-      "id": "mandat-perquisition", "num": 62, "name": "Mandat de perquisition", "kind": "systeme", "status": "prevu", "lot": "Lot P3",
-      "image": null,
-      "what": "Ouvrir des serrures sans crochet, pour un temps limité.",
-      "who": {"fabrique": "Maire (ou équipe)", "utilise": "Policier"},
-      "steps": [
-        "Vise une zone ou les serrures d'un joueur.",
-        "Le porteur ouvre et fouille les conteneurs visés.",
-        "Le visé est prévenu à sa connexion."
-      ],
-      "numbers": [{"k": "Validité", "v": "1 session"}],
-      "staff": ["Validité en temps du monde.", "Inscrit au casier et au journal.", "Forme (objet ou non) non précisée."]
-    },
-    {
-      "id": "avis-de-recherche", "num": 63, "name": "Avis de recherche", "kind": "objet", "status": "prevu", "lot": "Lot P3",
-      "image": null,
-      "what": "Affiche murale décrivant une personne recherchée.",
-      "who": {"fabrique": "Établi de policier", "pose": "Policier"},
-      "steps": [
-        "Poser l'affiche comme un tableau.",
-        "Écrire nom, motif, description, récompense.",
-        "Clore l'affaire : toutes les affiches liées l'affichent."
-      ],
-      "staff": ["L'avis s'inscrit au casier du recherché."]
-    },
-    {
-      "id": "appel-a-l-aide", "num": 64, "name": "Appel à l'aide", "kind": "objet", "status": "prevu", "lot": "Lot P5",
-      "image": null,
-      "what": "Un sifflet alerte les policiers connectés, avec un repère.",
-      "who": {"fabrique": "Établi de policier", "utilise": "Habitants"},
-      "steps": [
-        "Un habitant souffle dans le sifflet.",
-        "Les policiers voient nom, distance et repère.",
-        "Le premier qui répond clôt l'alerte."
-      ],
-      "flow": ["Sifflet", "Alerte", "Repère", "Policier sur place"],
-      "staff": ["Chaque appel s'inscrit au journal.", "Délai entre deux appels en config."]
-    },
-    {
-      "id": "alarmes-reliees", "num": 65, "name": "Alarmes reliées", "kind": "machine", "status": "prevu", "lot": "Lot P5",
-      "image": null,
-      "what": "Un transmetteur change un signal redstone en alerte de police.",
-      "who": {"fabrique": "Établi d'ingénieur", "pose": "Propriétaire"},
-      "steps": [
-        "Le propriétaire nomme le transmetteur.",
-        "Toute source redstone le déclenche.",
-        "Sans courant, il reste muet."
-      ],
-      "staff": ["Sans usure : il ne tombe pas en panne.", "Une coupure de courant apparaît au compteur."]
-    },
-    {
-      "id": "enregistreur-de-passage", "num": 66, "name": "Enregistreur de passage", "kind": "machine", "status": "prevu", "lot": "Lot P5",
-      "image": null,
-      "what": "Machine électrique qui note qui entre dans une zone.",
-      "who": {"fabrique": "Établi d'ingénieur", "pose": "Propriétaire", "utilise": "Propriétaire et policiers"},
-      "steps": [
-        "Note chaque entrée avec l'heure.",
-        "Tête couverte : « inconnu masqué ».",
-        "Une coupure laisse un trou visible au registre."
-      ],
-      "numbers": [{"k": "Zone max", "v": "8 × 4 × 8"}],
-      "staff": ["Consomme du FE, s'use, peut tomber en panne.", "Objets masquants en config ; registre plafonné."]
-    },
-    {
-      "id": "serrures-crochetage", "num": 67, "name": "Serrures et crochetage", "kind": "objet", "status": "prevu", "lot": "Lot P3",
-      "image": null,
+      "id": "serrures-crochetage",
+      "name": "Serrures et crochetage",
       "what": "Une serrure protège un accès ; n'importe qui peut la crocheter, bruyamment.",
-      "who": {"fabrique": "Établi de policier", "pose": "Propriétaire", "casse": "Clé, mandat ou crochet"},
-      "steps": [
-        "Poser sur porte, trappe, portillon, coffre ou tonneau.",
-        "Ouvrir avec la clé ; copie : clé + pépite de fer.",
-        "Crocheter : maintenir l'action quelques secondes."
-      ],
-      "flow": ["Crochetage", "Bruit", "Ouvert", "Serrure forcée"],
-      "numbers": [{"k": "Bruit", "v": "16 blocs"}],
+      "lot": "Lot P4",
+      "num": 67,
       "staff": [
         "Crochet fabriqué sur la table de craft ; la police n'en vend pas.",
         "Une trémie ne vide pas un coffre verrouillé.",
-        "Les murs restent cassables : on protège un accès."
+        "Les murs restent cassables : on protège un accès.",
+        "Gestes prévus : Poser sur porte, trappe, portillon, coffre ou tonneau. Ouvrir avec la clé ; copie : clé + pépite de fer. Crocheter : maintenir l'action quelques secondes.",
+        "Chiffres prévus : Bruit 16 blocs.",
+        "Qui : fabrique : Établi de policier, pose : Propriétaire, casse : Clé, mandat ou crochet."
+      ]
+    },
+    {
+      "id": "bande-scene-de-crime",
+      "name": "Bande de scène de crime",
+      "what": "Ruban traversable qui note qui le franchit ou le casse.",
+      "lot": "Lot P4",
+      "num": 58,
+      "staff": [
+        "Seul un policier le retire sans trace.",
+        "Registre plafonné.",
+        "Gestes prévus : Poser le ruban entre deux blocs. Chaque passage et chaque casse sont notés. Un policier lit la liste en l'utilisant.",
+        "Qui : fabrique : Établi de policier, pose : Policier, casse : Tous, avec trace."
+      ]
+    },
+    {
+      "id": "mandat-perquisition",
+      "name": "Mandat de perquisition",
+      "what": "Ouvrir des serrures sans crochet, pour un temps limité.",
+      "lot": "Lot P4",
+      "num": 62,
+      "staff": [
+        "Validité en temps du monde.",
+        "Inscrit au casier et au journal.",
+        "Forme (objet ou non) non précisée.",
+        "Gestes prévus : Vise une zone ou les serrures d'un joueur. Le porteur ouvre et fouille les conteneurs visés. Le visé est prévenu à sa connexion.",
+        "Chiffres prévus : Validité 1 session.",
+        "Qui : fabrique : Maire (ou équipe), utilise : Policier."
+      ]
+    },
+    {
+      "id": "avis-de-recherche",
+      "name": "Avis de recherche",
+      "what": "Affiche murale décrivant une personne recherchée.",
+      "lot": "Lot P4",
+      "num": 63,
+      "staff": [
+        "L'avis s'inscrit au casier du recherché.",
+        "Gestes prévus : Poser l'affiche comme un tableau. Écrire nom, motif, description, récompense. Clore l'affaire : toutes les affiches liées l'affichent.",
+        "Qui : fabrique : Établi de policier, pose : Policier."
+      ]
+    },
+    {
+      "id": "traces-de-sang",
+      "name": "Traces de sang",
+      "what": "Un blessé laisse des taches invisibles : on le suit et on date les faits, jamais un nom.",
+      "lot": "Lot P5",
+      "num": 55,
+      "staff": [
+        "Lampe UV : établi d'ingénieur, batterie FE.",
+        "Durée des taches en config, temps du monde.",
+        "Gestes prévus : La lampe UV révèle les taches à son porteur. L'écouvillon prélève un échantillon : son heure. Le lien avec une personne vient de l'enquête.",
+        "Chiffres prévus : Rayon lampe UV 12 blocs, Durée des taches ≈ 2 sessions.",
+        "Qui : fabrique : Écouvillon : établi policier, utilise : Policier."
+      ]
+    },
+    {
+      "id": "rapport-agression",
+      "name": "Rapport d'agression",
+      "what": "Le serveur retient l'agresseur en secret ; le constat ne le nomme jamais.",
+      "lot": "Lot P5",
+      "num": 57,
+      "staff": [
+        "Seule l'équipe lit l'agresseur, pour arbitrer un litige.",
+        "Commande non précisée.",
+        "Gestes prévus : Le stéthoscope révèle la nature de la blessure. Le policier requiert un constat auprès du médecin. Constat : blessure, objet, lieu, heure.",
+        "Qui : fabrique : Médecin, sur réquisition, utilise : Policier."
+      ]
+    },
+    {
+      "id": "appel-a-l-aide",
+      "name": "Appel à l'aide",
+      "what": "Un sifflet alerte les policiers connectés, avec un repère.",
+      "lot": "Lot P6",
+      "num": 64,
+      "staff": [
+        "Chaque appel s'inscrit au journal.",
+        "Délai entre deux appels en config.",
+        "Gestes prévus : Un habitant souffle dans le sifflet. Les policiers voient nom, distance et repère. Le premier qui répond clôt l'alerte.",
+        "Qui : fabrique : Établi de policier, utilise : Habitants."
+      ]
+    },
+    {
+      "id": "alarmes-reliees",
+      "name": "Alarmes reliées",
+      "what": "Un transmetteur change un signal redstone en alerte de police.",
+      "lot": "Lot P6",
+      "num": 65,
+      "staff": [
+        "Sans usure : il ne tombe pas en panne.",
+        "Une coupure de courant apparaît au compteur.",
+        "Gestes prévus : Le propriétaire nomme le transmetteur. Toute source redstone le déclenche. Sans courant, il reste muet.",
+        "Qui : fabrique : Établi d'ingénieur, pose : Propriétaire."
+      ]
+    },
+    {
+      "id": "enregistreur-de-passage",
+      "name": "Enregistreur de passage",
+      "what": "Machine électrique qui note qui entre dans une zone.",
+      "lot": "Lot P6",
+      "num": 66,
+      "staff": [
+        "Consomme du FE, s'use, peut tomber en panne.",
+        "Objets masquants en config ; registre plafonné.",
+        "Gestes prévus : Note chaque entrée avec l'heure. Tête couverte : « inconnu masqué ». Une coupure laisse un trou visible au registre.",
+        "Chiffres prévus : Zone max 8 × 4 × 8.",
+        "Qui : fabrique : Établi d'ingénieur, pose : Propriétaire, utilise : Propriétaire et policiers."
       ]
     }
   ]

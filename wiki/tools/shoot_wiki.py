@@ -185,10 +185,10 @@ async function interactif() {
     note('ancien lien couvert (v2)', win().location.hash === '#telephone/antenne' && /Poser une antenne/i.test(txt('h1')), win().location.hash);
   });
   await essai('ancien lien de fiche (v1)', async () => {
-    doc().body.dataset.pret = '0'; win().location.hash = '#metier-policier';
+    doc().body.dataset.pret = '0'; win().location.hash = '#metier-agriculteur';
     await attendre(() => doc().body.dataset.pret === '1', 4000); await dort(100);
-    const f = doc().getElementById('metier-policier');
-    note('ancien lien de fiche (v1)', f && f.classList.contains('vise') && /policier/i.test(txt('h1')), txt('h1'));
+    const f = doc().getElementById('metier-agriculteur');
+    note('ancien lien de fiche (v1)', f && f.classList.contains('vise') && /agriculteur/i.test(txt('h1')), txt('h1'));
   });
   await essai('page inconnue', async () => {
     doc().body.dataset.pret = '0'; win().location.hash = '#nexiste-pas';
@@ -211,7 +211,7 @@ async function interactif() {
     note('touche /', doc().activeElement && doc().activeElement.id === 'q', win().location.hash);
   });
   await essai('En jeu seulement', async () => {
-    await va('#telephone');
+    await va('#policier');
     const avant = /Prévu/.test(doc().querySelector('main').textContent);
     doc().getElementById('enJeu').focus(); // un vrai clic donne le focus à la case ; click() en script, non
     await clique('#enJeu');
