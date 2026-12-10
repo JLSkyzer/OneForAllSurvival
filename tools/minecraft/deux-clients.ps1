@@ -5,6 +5,7 @@
 # Code de sortie : 0 les deux clients ont fini ; 1 refus ou échec ; 2 alerte (coupe-circuit ou mémoire) : comprendre avant de relancer.
 # Paramètres réutilisables (film à deux points de vue) : noms des joueurs, scénario (mode de TelephoneShots), positions des
 # fenêtres « x,y » dans la zone de travail du second écran (côte à côte, sans recouvrement, en 1280 x 720).
+# -LangueA : langue du client a (« en_us » pour jouer le client anglais) ; b reste en français.
 # -Plus : propriétés Gradle ajoutées aux deux clients (par exemple « -PwithVoicePhysics » pour la cagoule).
 # -DureeMin : durée annoncée dans la ligne du verrou (« fin estimée HH:mm »).
 # -LigneFile : début exact de SA ligne dans la file d'attente (par exemple « OneForAllSurvival — cagoule »), quand
@@ -13,7 +14,8 @@
 # avec sa propre ligne (marquée de son pid) et ne retire que celle-ci.
 param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
       [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40', [switch]$GarderMonde,
-      [string]$Plus = '', [string]$LigneFile = '', [int]$DureeMin = 0)
+      [string]$Plus = '', [string]$LigneFile = '', [int]$DureeMin = 0,
+      [string]$LangueA = 'fr_fr')
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
 $verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
@@ -117,7 +119,7 @@ try {
     if (-not $GarderMonde) { $aEffacer = @('run-server\deux-clients') + $aEffacer }
     foreach ($d in $aEffacer) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     $communs = '--offline --priority low -PsansPack'
-    $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 -PtelephoneShotsLangue=fr_fr $Plus"
+    $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 $Plus"
     $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=2G -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru
     $debut = Get-Date
     while (-not (Test-Rcon)) {
@@ -125,7 +127,7 @@ try {
         Start-Sleep -Seconds 3
     }
     Write-Output "Serveur prêt à $(Get-Date -Format HH:mm:ss)"
-    $a = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsRole=a -PtelephoneShotsAutre=$NomB -PfenetrePosition=$PositionA runClient --args=--username=$NomA > `"$dossier\client-a.log`" 2>&1" -WindowStyle Hidden -PassThru
+    $a = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsLangue=$LangueA -PtelephoneShotsRole=a -PtelephoneShotsAutre=$NomB -PfenetrePosition=$PositionA runClient --args=--username=$NomA > `"$dossier\client-a.log`" 2>&1" -WindowStyle Hidden -PassThru
     # Le second Gradle part une fois le premier client lancé : les deux ne recopient pas Chromium en même temps.
     $debut = Get-Date
     while (-not (Get-Banc | Where-Object Role -eq 'client-a')) {
@@ -133,7 +135,7 @@ try {
         Start-Sleep -Seconds 2
     }
     Start-Sleep -Seconds 15
-    $b = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsRole=b -PtelephoneShotsAutre=$NomA -PfenetrePosition=$PositionB -Pclient2Nom=$NomB runClient2 > `"$dossier\client-b.log`" 2>&1" -WindowStyle Hidden -PassThru
+    $b = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs $tel -PtelephoneShotsLangue=fr_fr -PtelephoneShotsRole=b -PtelephoneShotsAutre=$NomA -PfenetrePosition=$PositionB -Pclient2Nom=$NomB runClient2 > `"$dossier\client-b.log`" 2>&1" -WindowStyle Hidden -PassThru
     Write-Output "Clients lancés à $(Get-Date -Format HH:mm:ss)"
     $nCoeurs = [Environment]::ProcessorCount
     $avant = @{}

@@ -371,6 +371,7 @@ public final class TelephoneShots {
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
+                        case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
@@ -5949,6 +5950,8 @@ public final class TelephoneShots {
     private static final List<String> SONS_RECUS = new java.util.concurrent.CopyOnWriteArrayList<>();
     /** Les clés des messages de la discussion reçus (jamais leur texte), pour l'avis de retrait (mode duo-echo). */
     private static final List<String> CHAT_RECU = new java.util.concurrent.CopyOnWriteArrayList<>();
+    /** Les messages de la discussion tels qu'ils sont affichés (mode duo-mairie). */
+    private static final List<String> TEXTES_RECUS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static volatile boolean teteDuo;
     private static float teteBase;
     private static long teteDebutNs;
@@ -5970,6 +5973,12 @@ public final class TelephoneShots {
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()
                 && event.getMessage().getContents() instanceof TranslatableContents t) {
             CHAT_RECU.add(t.getKey());
+        }
+        if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
+            TEXTES_RECUS.add(event.getMessage().getString());
+            if ("duo-mairie".equals(MODE)) {
+                journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
+            }
         }
     }
 
@@ -9572,6 +9581,306 @@ public final class TelephoneShots {
     private static boolean journalVrai(String texte) {
         journal(texte);
         return true;
+    }
+
+    // --- La mairie à deux vrais clients (lot maire M1, tâche 7) -------------------------------------------------------
+
+    private static final String MAIRIE_TITRE = "Fête du port";
+    private static final String MAIRIE_TEXTE = "Rendez-vous samedi au quai.";
+    private static final String MAIRIE_MOTIF = "financer le port";
+    private static BlockPos mairieO;
+
+    private static boolean chatContient(String... morceaux) {
+        return TEXTES_RECUS.stream().anyMatch(t -> {
+            for (String m : morceaux) {
+                if (!t.contains(m)) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    /** Le point commun de l'aire, calculé de la même façon par les deux clients : loin de l'apparition (protection). */
+    private static BlockPos mairieAire() {
+        return new BlockPos(300, 150, -300);
+    }
+
+    private static long valeurMairie(Minecraft mc) {
+        long n = 0;
+        for (ItemStack s : mc.player.getInventory().items) {
+            n += dev.oneforallsurvival.economy.CoinMath.valueOf(s) + dev.oneforallsurvival.economy.Purse.total(s);
+        }
+        return n;
+    }
+
+    private static int painsMairie(Minecraft mc) {
+        return mc.player.getInventory().countItem(net.minecraft.world.item.Items.BREAD);
+    }
+
+    private static void mainVide(Minecraft mc) {
+        for (int i = 8; i >= 0; i--) {
+            if (mc.player.getInventory().getItem(i).isEmpty()) {
+                mc.player.getInventory().selected = i;
+                return;
+            }
+        }
+    }
+
+    private static void clicBloc(Minecraft mc, BlockPos pos, net.minecraft.core.Direction face) {
+        var point = net.minecraft.world.phys.Vec3.atCenterOf(pos)
+                .add(face.getStepX() * 0.5, face.getStepY() * 0.5, face.getStepZ() * 0.5);
+        mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(point, face, pos, false));
+    }
+
+    private static void clicCase(Minecraft mc, int caseMenu, int bouton) {
+        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, caseMenu, bouton,
+                net.minecraft.world.inventory.ClickType.PICKUP, mc.player);
+    }
+
+    private static int casePain(Minecraft mc) {
+        for (var s : mc.player.containerMenu.slots) {
+            if (s.container == mc.player.getInventory() && s.getContainerSlot() < 36
+                    && s.getItem().is(net.minecraft.world.item.Items.BREAD)) {
+                return s.index;
+            }
+        }
+        return -1;
+    }
+
+    private static void clicGui(Minecraft mc, int x, int y) {
+        var s = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen;
+        mc.screen.mouseClicked(s.getGuiLeft() + x, s.getGuiTop() + y, 0);
+    }
+
+    private static boolean gestionOuverte(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.economy.client.StallOwnerScreen;
+    }
+
+    private static dev.oneforallsurvival.economy.stall.StallOwnerMenu gestionEtal(Minecraft mc) {
+        return ((dev.oneforallsurvival.economy.client.StallOwnerScreen) mc.screen).getMenu();
+    }
+
+    private static void taperEcran(Minecraft mc, String texte) {
+        for (char c : texte.toCharArray()) {
+            mc.screen.charTyped(c, 0);
+        }
+    }
+
+    /** a achète un lot (4 pains, 100 cuivres) à l'étal de b par un vrai clic droit puis « Acheter ». */
+    private static void acheterMairie(Minecraft mc, String nom, BlockPos etal, long taxeAttendue, String image) {
+        long[] avant = new long[4];
+        pas(nom + "-vitrine", () -> {
+            mc.setScreen(null);
+            mainVide(mc);
+            avant[0] = valeurMairie(mc);
+            avant[1] = painsMairie(mc);
+            avant[2] = Long.parseLong(rconLu("e2emairie etat").get("tresor"));
+            avant[3] = Long.parseLong(rconLu("e2ecommerce comptes").get("sales_tax"));
+            clicBloc(mc, etal, net.minecraft.core.Direction.SOUTH);
+        }, () -> mc.screen instanceof dev.oneforallsurvival.economy.client.StallShopScreen s
+                && s.getMenu().saleAvailable(0) >= 1 && attendu(1.0), 10, image);
+        pas(nom + "-achat", () -> clicGui(mc, 8 + 154 - 42 - 2 + 21,
+                        dev.oneforallsurvival.economy.stall.StallShopMenu.LIST_Y
+                                + (dev.oneforallsurvival.economy.stall.StallShopMenu.ROW_H - 14) / 2 + 7),
+                () -> painsMairie(mc) == avant[1] + 4 && valeurMairie(mc) == avant[0] - 100 && attendu(1.0), 10, null);
+        pas(nom + "-compte", () -> {
+            long tresor = Long.parseLong(rconLu("e2emairie etat").get("tresor"));
+            long taxe = Long.parseLong(rconLu("e2ecommerce comptes").get("sales_tax")) - avant[3];
+            journal(nom + " : pains " + avant[1] + " -> " + painsMairie(mc) + ", pièces " + avant[0] + " -> "
+                    + valeurMairie(mc) + ", taxe encaissée " + taxe + ", trésor " + avant[2] + " -> " + tresor);
+            if (taxe != taxeAttendue || tresor != avant[2] + taxeAttendue) {
+                echec(nom + "-compte", "taxe " + taxe + ", trésor " + avant[2] + " -> " + tresor);
+            }
+            mc.player.closeContainer();
+        }, () -> mc.screen == null && attendu(0.5), 5, null);
+    }
+
+    /**
+     * Mode {@code duo-mairie}, serveur dédié sans le pack : a (Robin, simple citoyen, l'acheteur) et b (Maëlle, la maire
+     * et la vendeuse), sans droits. b pose et garnit son étal par de vrais clics, fixe la taxe et publie une annonce en
+     * tapant les commandes ; a les lit au chat, achète avant puis après minuit, lit le tableau, son clic droit et le
+     * registre. Chaque attente de l'autre passe par un drapeau ({@code e2etel duo}).
+     */
+    private static void composerDuoMairie(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos o = mairieAire();
+        BlockPos etal = o.offset(4, 0, 0);
+        BlockPos tableau = o.offset(10, 0, 0);
+        pas("dm-pret", () -> {
+            journal("duo-mairie : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE + ", langue "
+                    + mc.getLanguageManager().getSelected());
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("dm-attente-b", "b_pret", 300);
+            pas("dm-transfert", () -> noteServeur = String.join(" | ",
+                    E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                    E2eReseau.rcon("gamemode spectator " + nomA), E2eReseau.rcon("gamemode spectator " + nomB),
+                    E2eReseau.rcon("tp " + nomA + " " + xyz(o.offset(0, 1, 5))),
+                    E2eReseau.rcon("tp " + nomB + " " + xyz(o.offset(4, 1, 3)))),
+                    () -> mc.level.getChunkSource().hasChunk(o.getX() >> 4, o.getZ() >> 4) && attendu(4.0), 20, null);
+            pas("dm-scene", () -> {
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("fill " + xyz(o.offset(-6, -1, -4)) + " " + xyz(o.offset(14, -1, 8))
+                                + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + xyz(o.offset(-6, 0, -4)) + " " + xyz(o.offset(14, 3, 8)) + " minecraft:air"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (o.getX() + 1.5) + " 150 " + (o.getZ() + 2.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (etal.getX() + 0.5) + " 150 " + (etal.getZ() + 2.5) + " 180 40"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("eco salary set mayor 0"),
+                        E2eReseau.rcon("give " + nomB + " oneforallsurvival:market_stall"),
+                        E2eReseau.rcon("give " + nomB + " minecraft:bread 24"),
+                        E2eReseau.rcon("eco give " + nomA + " 200 argent de l'essai"),
+                        E2eReseau.rcon("e2emairie tableau " + xyz(tableau)));
+                journal("scène : " + noteServeur);
+            }, () -> valeurMairie(mc) == 200 && mc.level.getBlockState(tableau)
+                    .is(dev.oneforallsurvival.economy.EconomyRegistry.TOWN_BOARD.get()) && attendu(2.0), 20, null);
+            pas("dm-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+            pas("dm-nommer", () -> {
+                journal("nomination : " + E2eReseau.rcon("role mayor set " + nomB));
+                poser("a_nomme");
+            }, () -> chatContient(nomB, "maire") && attendu(1.5), 10, "m01-annonce-nomination");
+        } else {
+            attendreDrapeau("dm-attente-scene", "a_scene", 300);
+            attendreDrapeau("dm-attente-nomme", "a_nomme", 120);
+            pas("dm-nommee", () -> {}, () -> chatContient(moi, "maire") && attendu(1.5), 10, "m01-annonce-nomination");
+
+            // La vendeuse : son étal posé et garni par de vrais clics.
+            pas("dm-poser-etal", () -> {
+                if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", "market_stall"))) {
+                    echec("dm-poser-etal", "pas d'étal dans la barre");
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("dm-pose", () -> clicBloc(mc, etal.below(), net.minecraft.core.Direction.UP),
+                    () -> mc.level.getBlockState(etal).is(dev.oneforallsurvival.economy.EconomyRegistry.MARKET_STALL.get())
+                            && attendu(1.0), 10, null);
+            pas("dm-gestion", () -> {
+                mainVide(mc);
+                clicBloc(mc, etal, net.minecraft.core.Direction.SOUTH);
+            }, () -> gestionOuverte(mc) && attendu(0.8), 10, null);
+            pas("dm-moitie", () -> clicCase(mc, casePain(mc), 1),
+                    () -> gestionEtal(mc).getCarried().getCount() == 12 && attendu(0.5), 5, null);
+            pas("dm-au-stock", () -> clicCase(mc, dev.oneforallsurvival.economy.stall.StallOwnerMenu.STOCK_START, 0),
+                    () -> gestionEtal(mc).getCarried().isEmpty() && attendu(0.8), 5, null);
+            pas("dm-onglet-offres", () -> clicGui(mc, 8 + (160 - 3 * 2) / 4 + 2 + (160 - 3 * 2) / 8, 18 + 7),
+                    () -> gestionEtal(mc).view() == dev.oneforallsurvival.economy.stall.StallOwnerMenu.VIEW_OFFERS
+                            && attendu(0.5), 5, null);
+            int[] caseModele = new int[1];
+            pas("dm-modele", () -> {
+                clicGui(mc, dev.oneforallsurvival.economy.stall.StallOwnerMenu.STOCK_X - 1 + 9, 50 + 9);
+                caseModele[0] = casePain(mc);
+                clicCase(mc, caseModele[0], 0);
+            }, () -> !gestionEtal(mc).getCarried().isEmpty() && attendu(0.8), 5, null);
+            pas("dm-offre", () -> {
+                int y = 70 + 2 + 3;
+                clicGui(mc, 8 + 3 + 6, y);
+                mc.screen.keyPressed(GLFW.GLFW_KEY_END, 0, 0);
+                mc.screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0);
+                mc.screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE, 0, 0);
+                taperEcran(mc, "4");
+                clicGui(mc, 8 + 24 + 2 + 3 + 10, y);
+                taperEcran(mc, "100");
+                clicGui(mc, 8 + (160 - 40 - 40 - 4) + 2 + 20, 84 + 6);
+            }, () -> {
+                var be = mc.level.getBlockEntity(etal) instanceof dev.oneforallsurvival.economy.stall.MarketStallBlockEntity m
+                        ? m : null;
+                var offre = be == null ? null : be.offers().get(0);
+                return offre != null && offre.lot() == 4 && offre.price() == 100 && attendu(1.0);
+            }, 10, "m02-b-offre");
+            pas("dm-fermer-etal", () -> clicCase(mc, caseModele[0], 0), () -> attendu(0.8), 5, null);
+            pas("dm-etal-pret", () -> {
+                mc.player.closeContainer();
+                Map<String, String> lu = rconLu("e2ecommerce etal lire " + xyz(etal));
+                journal("étal de " + moi + " relu au serveur : " + lu);
+                if (!lu.getOrDefault("offres", "").contains("0:breadx4@100")) {
+                    echec("dm-etal-pret", String.valueOf(lu));
+                }
+                E2eReseau.rcon("tp " + moi + " " + (etal.getX() + 2.5) + " 150 " + (etal.getZ() + 1.5) + " 90 5");
+                poser("b_etal");
+            }, () -> mc.screen == null && attendu(1.5), 10, null);
+            pas("dm-taxe", () -> mc.player.connection.sendCommand("townhall tax sales 5 " + MAIRIE_MOTIF),
+                    () -> CHAT_RECU.contains("command.oneforallsurvival.townhall.sales_tax.set")
+                            && chatContient("5 %", MAIRIE_MOTIF) && attendu(1.5), 10, "m03-b-taxe-fixee");
+            pas("dm-taxe-fixee", () -> poser("b_taxe"), () -> true, 5, null);
+        }
+        if (DUO_A) {
+            attendreDrapeau("dm-attente-etal", "b_etal", 180);
+            attendreDrapeau("dm-attente-taxe", "b_taxe", 120);
+            pas("dm-lire-taxe", () -> E2eReseau.rcon("tp " + moi + " " + (etal.getX() + 0.5) + " 150 "
+                            + (etal.getZ() + 2.5) + " 180 30"),
+                    () -> chatContient("5 %", MAIRIE_MOTIF) && attendu(2.0), 10, "m04-a-annonce-taxe");
+            acheterMairie(mc, "dm-achat-avant", etal, 0L, "m05-a-vitrine");
+            pas("dm-minuit", () -> journal("minuit : " + E2eReseau.rcon("e2etresor horloge frontiere 3")),
+                    () -> attendu(4.0) && "5".equals(rconLu("e2emairie etat").get("taxe")), 20, null);
+            acheterMairie(mc, "dm-achat-apres", etal, 5L, "m06-a-vitrine-lendemain");
+            pas("dm-achats-finis", () -> poser("a_achats"), () -> true, 5, null);
+            attendreDrapeau("dm-attente-annonce", "b_annonce", 180);
+            pas("dm-lire-annonce", () -> {}, () -> chatContient(MAIRIE_TITRE, MAIRIE_TEXTE) && attendu(1.5), 10,
+                    "m09-a-annonce-fete");
+            pas("dm-au-tableau", () -> {
+                mainVide(mc);
+                E2eReseau.rcon("tp " + moi + " " + (tableau.getX() + 0.5) + " 150 " + (tableau.getZ() + 3.5) + " 180 -8");
+            }, () -> {
+                var s = dev.oneforallsurvival.economy.client.TownFinancesCache.get();
+                long ms = net.minecraft.Util.getMillis();
+                long dans = Math.floorMod(ms, dev.oneforallsurvival.economy.client.TownBoardRenderer.FACE_MILLIS);
+                return attendu(3.0) && s != null && MAIRIE_TITRE.equals(s.announcementTitle())
+                        && dev.oneforallsurvival.economy.client.TownBoardRenderer.announcementFace(ms)
+                        && dans > 2_000L && dans < 8_000L;
+            }, 40, "m10-a-tableau");
+            pas("dm-clic-tableau", () -> {
+                TEXTES_RECUS.clear();
+                mc.gui.getChat().clearMessages(false);
+                clicBloc(mc, tableau, net.minecraft.core.Direction.SOUTH);
+            }, () -> chatContient(MAIRIE_TITRE, MAIRIE_TEXTE) && attendu(1.5), 10, "m11-a-clic-tableau");
+            pas("dm-registre", () -> {
+                TEXTES_RECUS.clear();
+                mc.gui.getChat().clearMessages(false);
+                mc.player.connection.sendCommand("townhall log");
+            }, () -> chatContient("n° 1 ") && chatContient(MAIRIE_MOTIF) && attendu(1.5), 10, "m12-a-registre");
+            pas("dm-registre-refus", () -> {
+                TEXTES_RECUS.clear();
+                mc.gui.getChat().clearMessages(false);
+                mc.player.connection.sendCommand("townhall tax sales 1");
+            }, () -> chatContient(net.minecraft.network.chat.Component.translatable(
+                    "command.oneforallsurvival.townhall.sales_tax.denied").getString()) && attendu(1.0), 10,
+                    "m13-a-refus-taxe");
+        } else {
+            attendreDrapeau("dm-attente-achats", "a_achats", 240);
+            pas("dm-caisse", () -> {
+                Map<String, String> lu = rconLu("e2ecommerce etal lire " + xyz(etal));
+                journal("étal après les deux achats : " + lu);
+                if (!"195".equals(lu.get("caisse"))) {
+                    echec("dm-caisse", "caisse " + lu.get("caisse") + " (100 + 95 attendus)");
+                }
+                E2eReseau.rcon("tp " + moi + " " + (etal.getX() + 0.5) + " 150 " + (etal.getZ() + 2.5) + " 180 30");
+            }, () -> attendu(2.0), 10, null);
+            pas("dm-sa-caisse", () -> {
+                mainVide(mc);
+                clicBloc(mc, etal, net.minecraft.core.Direction.SOUTH);
+            }, () -> gestionOuverte(mc) && attendu(1.0), 10, "m07-b-gestion-apres");
+            pas("dm-annonce", () -> {
+                mc.player.closeContainer();
+                mc.player.connection.sendCommand("townhall announce " + MAIRIE_TITRE + " | " + MAIRIE_TEXTE);
+            }, () -> CHAT_RECU.contains("command.oneforallsurvival.townhall.announce.done")
+                    && chatContient(MAIRIE_TITRE, MAIRIE_TEXTE) && attendu(1.5), 10, "m08-b-annonce");
+            pas("dm-annonce-publiee", () -> poser("b_annonce"), () -> true, 5, null);
+        }
+        pas("dm-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("dm-attente-fin-autre", autreRole() + "_fin", 120);
     }
 
     // --- Pas -------------------------------------------------------------------------------------------------------

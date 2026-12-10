@@ -52,7 +52,158 @@ public final class ScenesMaire implements Chapitre {
         mairie(atelier);
         nommer(atelier);
         reseaux(atelier);
+        taxeVentes(atelier);
+        annonces(atelier);
+        registre(atelier);
+        alerte(atelier);
+        annonceTableau(atelier);
         tableauAnnonce(atelier);
+    }
+
+    // --- la taxe sur les ventes, les annonces, le registre, l'alerte (lot maire M1) --------------------------------
+
+    private static final String TITRE_PORT = "Fête du port";
+    private static final String TEXTE_PORT = "Rendez-vous samedi soir au ponton. La mairie offre le pain.";
+
+    /** Robin maire, retours de commande visibles, annonces remises à zéro, chat vide et pleine largeur. */
+    private static Scene sceneChat(Atelier atelier, String nom) {
+        return atelier.scene(nom)
+                .serveur("Robin maire ; aucune annonce", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    ScenesEconomie.console(lieu.serveur(), "role mayor set " + lieu.joueur().getGameProfile().getName());
+                    Announcements.get(lieu.serveur()).resetForTests();
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 3.5, 14.0))
+                .pause(500)
+                .client("chat visible", ScenesEconomie::chatVisible);
+    }
+
+    /** Un message de plus de dix lignes : tout doit rester à l'image. */
+    private static void chatHaut(net.minecraft.client.Minecraft mc) {
+        mc.options.chatHeightUnfocused().set(1.0);
+        mc.gui.getChat().clearMessages(false);
+    }
+
+    private static void rangerChat(Scene scene) {
+        scene.client("hauteur du chat rendue", mc -> mc.options.chatHeightUnfocused().set(0.4440559392460575))
+                .client("chat masqué", ScenesEconomie::chatMasque)
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.console(lieu.serveur(), "role mayor remove");
+                    Announcements.get(lieu.serveur()).resetForTests();
+                    ScenesEconomie.retours(lieu.serveur(), false);
+                    ScenesEconomie.quitterFigurants();
+                });
+    }
+
+    private static void taxeVentes(Atelier atelier) {
+        Scene scene = sceneChat(atelier, "taxe-ventes")
+                .client("/townhall tax sales 5", mc -> mc.player.connection.sendCommand(
+                        "townhall tax sales 5 financer le port"))
+                .attendre("taxe fixée", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.sales_tax.set"))
+                .attendre("annonce automatique", () -> ScenesEconomie.cle("message.oneforallsurvival.townhall.announcement"))
+                .pause(1000)
+                .prise("taxe-ventes-chat")
+                .client("chat haut, vidé", ScenesMaire::chatHaut)
+                .client("/townhall", mc -> mc.player.connection.sendCommand("townhall"))
+                .attendre("la mairie", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.title"))
+                .pause(1000)
+                .prise("townhall-chat")
+                .serveur("taxe remise à zéro", lieu -> dev.oneforallsurvival.townhall.TownTaxes.get(lieu.serveur())
+                        .resetForTests());
+        rangerChat(scene);
+    }
+
+    private static void annonces(Atelier atelier) {
+        Scene scene = sceneChat(atelier, "annonces")
+                .client("/townhall announce", mc -> mc.player.connection.sendCommand(
+                        "townhall announce " + TITRE_PORT + " | " + TEXTE_PORT))
+                .attendre("publiée", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.announce.done"))
+                .pause(1000)
+                .prise("annonce-chat")
+                .client("chat vidé", mc -> mc.gui.getChat().clearMessages(false))
+                .client("/townhall announcements", mc -> mc.player.connection.sendCommand("townhall announcements"))
+                .attendre("liste", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.announcements.header"))
+                .pause(1000)
+                .prise("annonces-liste");
+        rangerChat(scene);
+    }
+
+    private static void registre(Atelier atelier) {
+        Scene scene = sceneChat(atelier, "registre")
+                .serveur("trois décisions de Robin, maire", lieu -> {
+                    ServerPlayer robin = lieu.joueur();
+                    var source = robin.createCommandSourceStack().withSuppressedOutput();
+                    for (String c : new String[] {"townhall tax sales 5 financer le port",
+                            "power tax 5 entretien des lignes", "townhall announce " + TITRE_PORT + " | " + TEXTE_PORT}) {
+                        lieu.serveur().getCommands().performPrefixedCommand(source, c);
+                    }
+                })
+                .pause(1000)
+                .client("chat haut, vidé", ScenesMaire::chatHaut)
+                .client("chat large", mc -> mc.options.chatWidth().set(1.0))
+                .client("/townhall log", mc -> mc.player.connection.sendCommand("townhall log"))
+                .attendre("registre", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.log.header"))
+                .pause(1000)
+                .prise("registre-chat")
+                .serveur("taxes remises", lieu -> {
+                    dev.oneforallsurvival.townhall.TownTaxes.get(lieu.serveur()).resetForTests();
+                    ScenesEconomie.console(lieu.serveur(), "power tax 0");
+                });
+        rangerChat(scene);
+    }
+
+    private static void alerte(Atelier atelier) {
+        Scene scene = atelier.scene("alerte")
+                .serveur("la mairie ; Maelle, maire, au trésor", lieu -> {
+                    mairieDecor(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    ScenesEconomie.figurant(lieu, MAELLE, new Vec3(TRESOR.getX() + 0.5, 0, TRESOR.getZ() + 2.0), 180F, true);
+                    ScenesEconomie.console(lieu.serveur(), "role set " + MAELLE + " citoyen");
+                    ScenesEconomie.console(lieu.serveur(), "role mayor set " + MAELLE);
+                    ScenesEconomie.console(lieu.serveur(), "eco treasury give 1000 Fonds de la ville");
+                    Announcements.get(lieu.serveur()).resetForTests();
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 3.5, 14.0))
+                .pause(500)
+                .client("chat visible", ScenesEconomie::chatVisible)
+                .serveur("Maelle retire une émeraude (1 000 cuivres), avec un motif", lieu -> {
+                    ServerPlayer p = lieu.serveur().getPlayerList().getPlayerByName(MAELLE);
+                    BlockPos ou = lieu.p(TRESOR.getX(), 0, TRESOR.getZ());
+                    // Posé par le décor, le bloc n'est pas le trésor noté : sans cela, l'ouverture est refusée.
+                    TreasuryAccount.get(lieu.serveur())
+                            .setPosition(net.minecraft.core.GlobalPos.of(lieu.monde().dimension(), ou));
+                    boolean ouvert = dev.oneforallsurvival.economy.town.TreasuryBlock.open(p, ou);
+                    long avant = TreasuryAccount.get(lieu.serveur()).total();
+                    dev.oneforallsurvival.economy.town.TreasuryActionPacket.apply(p,
+                            new dev.oneforallsurvival.economy.town.TreasuryActionPacket(ou,
+                                    dev.oneforallsurvival.economy.CoinRequest.withdraw(
+                                            dev.oneforallsurvival.economy.Coin.EMERALD, 1), "réparation du quai"));
+                    p.closeContainer();
+                    constat("retrait : ouvert " + ouvert + ", trésor " + avant + " -> "
+                            + TreasuryAccount.get(lieu.serveur()).total());
+                })
+                .attendre("alerte reçue", () -> ScenesEconomie.cle("message.oneforallsurvival.townhall.spend_alert"))
+                .pause(1000)
+                .prise("alerte-chat");
+        rangerChat(scene);
+    }
+
+    private static void annonceTableau(Atelier atelier) {
+        atelier.scene("annonce-tableau")
+                .serveur("la mairie ; une annonce courte", lieu -> {
+                    mairieDecor(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    Announcements.get(lieu.serveur()).resetForTests();
+                    publier(lieu, TITRE_PORT, TEXTE_PORT);
+                })
+                .attendre("annonce reçue", () -> annonceRecue(TITRE_PORT))
+                .camera(new Vec3(TABLEAU.getX() + 0.5, 1.6, TABLEAU.getZ() + 3.6),
+                        new Vec3(TABLEAU.getX() + 0.5, 1.1, TABLEAU.getZ()))
+                .attendre("face « Annonce »", () -> debutDeFace(true))
+                .prise("tableau-annonce")
+                .serveur("rangement", lieu -> Announcements.get(lieu.serveur()).resetForTests());
     }
 
     // --- la face « Annonce » du tableau ---------------------------------------------------------------------------
@@ -192,7 +343,11 @@ public final class ScenesMaire implements Chapitre {
                     ScenesEconomie.console(lieu.serveur(), "role set " + MAELLE + " citoyen");
                     ScenesEconomie.console(lieu.serveur(), "role mayor set " + MAELLE);
                     constat("maire : " + dev.oneforallsurvival.role.RoleSavedData.get(lieu.serveur()).book().mayor());
+                    // La nomination s'annonce toute seule : sans ce retrait, le tableau alternerait avec la face « Annonce ».
+                    Announcements.get(lieu.serveur()).resetForTests();
                 })
+                .attendre("tableau sans annonce", () -> TownFinancesCache.get() != null
+                        && !TownFinancesCache.get().hasAnnouncement())
                 .client("noms au-dessus des têtes, rien d'autre", mc -> {
                     WikiStudio.ath(mc, true);
                     WikiStudio.elements();
