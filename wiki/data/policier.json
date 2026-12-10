@@ -102,7 +102,7 @@
         },
         {
           "type": "text",
-          "text": "Le mod ne code aucune loi : ce qui est permis ou non se décide en RP. La police n’a **aucun geste** sur un joueur à terre."
+          "text": "Le mod ne code aucune loi : ce qui est permis ou non se décide en RP. La police n’a **aucun geste** sur un joueur à terre, et un policier à terre n’en a aucun."
         },
         {
           "type": "recipe",
@@ -447,11 +447,11 @@
             },
             {
               "msg": "Cette demande de reddition n’est plus valable.",
-              "text": "Les 30 s sont passées : le policier doit redemander."
+              "text": "Les 30 s sont passées, ou le policier ne peut plus agir (à terre, menotté, plus policier) : il doit redemander."
             },
             {
               "msg": "<pseudo> est trop loin pour vous menotter : rapprochez-vous.",
-              "text": "Tu as cliqué le lien à plus de 4 blocs."
+              "text": "Tu as cliqué le lien à plus de 4 blocs, ou le policier est dans une autre dimension."
             },
             {
               "msg": "<pseudo> est déjà menotté.",

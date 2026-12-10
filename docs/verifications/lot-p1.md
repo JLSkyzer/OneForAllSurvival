@@ -533,9 +533,11 @@ interdisait tout sous-agent. Relecture faite par l'auteur seul (gestes contre le
 - Mac : non essayé. Jar de production : aucun export dans ce lot.
 - Libellés d'ouverture des menottes au casier : prouvés par GameTest, pas en capture.
 
-## Relecture du chapitre « Policier » du wiki (10/12) : défauts du code vus, non corrigés
+## Relecture du chapitre « Policier » du wiki (10/12) : défauts du code vus
 
-Lus dans le code, non rejoués en jeu.
+Lus dans le code. Les deux premiers (la reddition) sont **corrigés** le 10/12 : reproduits par `RedditionGameTests`
+(rouges avant, verts après), puis `RestraintService.outOfReach` compare les mondes avant la distance et
+`PoliceRestraints.mayAct` refuse aussi un policier à terre (menottes et matraque). Le troisième est dit dans le wiki.
 
 - `RestraintService.surrender` compare `police.distanceTo(target)` sans comparer la dimension : un policier parti au
   Nether aux mêmes coordonnées menotte encore la cible qui clique [Se rendre].

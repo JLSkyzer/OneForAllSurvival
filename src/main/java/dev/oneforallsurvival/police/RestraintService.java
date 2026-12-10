@@ -121,7 +121,7 @@ public final class RestraintService {
             police.displayClientMessage(Component.translatable(KEY + "already", name), true);
             return Outcome.ALREADY;
         }
-        if (police.distanceTo(target) > PoliceConfig.actionReach()) {
+        if (outOfReach(police, target)) {
             police.displayClientMessage(Component.translatable(KEY + "too_far", name), true);
             return Outcome.TOO_FAR;
         }
@@ -163,7 +163,7 @@ public final class RestraintService {
             target.sendSystemMessage(Component.translatable(KEY + "surrender_invalid"));
             return false;
         }
-        if (police.distanceTo(target) > PoliceConfig.actionReach()) {
+        if (outOfReach(police, target)) {
             target.sendSystemMessage(Component.translatable(KEY + "surrender_far", police.getDisplayName()));
             return false;
         }
@@ -175,6 +175,11 @@ public final class RestraintService {
         PoliceLog.gesture(police, target, PoliceAction.SURRENDERED, "reddition acceptée");
         put(police, target, cuffs, "reddition");
         return true;
+    }
+
+    /** Plus loin que la portée, ou dans une autre dimension : la distance seule ne compare pas les mondes. */
+    private static boolean outOfReach(ServerPlayer police, ServerPlayer target) {
+        return police.level() != target.level() || police.distanceTo(target) > PoliceConfig.actionReach();
     }
 
     private static ItemStack findCuffs(ServerPlayer police) {

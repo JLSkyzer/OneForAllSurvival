@@ -84,10 +84,13 @@ public final class PoliceRestraints {
 
     /**
      * La police peut-elle agir sur cette personne ? Non si elle est à terre : le geste est refusé avec un message au
-     * policier, rien n'est écrit au journal. Les gestes des tâches 3 (matraque), 4 (menottes), 6 (escorte) et 8 (fouille)
-     * passent tous par là.
+     * policier, rien n'est écrit au journal. Non plus si le policier est lui-même à terre (sans message : son écran est
+     * celui du blessé). Les gestes des tâches 3 (matraque), 4 (menottes), 6 (escorte) et 8 (fouille) passent tous par là.
      */
     public static boolean mayAct(ServerPlayer police, Player target) {
+        if (DownedService.isDowned(police)) {
+            return false;
+        }
         if (RestraintRules.policeMayAct(DownedService.isDowned(target))) {
             return true;
         }
