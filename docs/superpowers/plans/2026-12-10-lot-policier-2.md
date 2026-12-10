@@ -125,9 +125,12 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
 | F1 | Un `BenchKind` de plus ne demande que bloc, tag, mods, rôle, style, forme et textes ; menu, paquets, JEI, files et stocks suivent | 1 | liste des endroits complétée |
 | F2 | Payer l'objet facture d'une facture publique, ou son prélèvement de minuit, passe par `DebitPayee.receive` une seule fois ; `cancel` empêche les deux | 4 | garde dans le genre `fine` |
 | F3 | Une répartition First Aid au torse seul se charge pour `police_taser` | 3 | répartition par défaut, limite écrite |
-| F4 | Un `DoorBlock` en `BlockSetType.IRON` ne s'ouvre pas à la main ; la redstone s'ignore par `neighborChanged` | 5 | bloc de porte écrit à part |
+| F4 | Un `DoorBlock` en `BlockSetType.IRON` ne s'ouvre pas à la main ; la redstone s'ignore par `neighborChanged` (tâche 0 : **et** `getStateForPlacement`) | 5 | bloc de porte écrit à part |
 | F5 | Perle et chorus passent par `EntityTeleportEvent` annulable ; une explosion donne son auteur indirect à `ExplosionEvent.Detonate` | 6 | refus à l'usage de l'objet |
 | F6 | Les états `stunned` et menotté coupent déjà l'usage du taser par la garde `USE_ITEM` | 3 | contrôle dans le taser |
+
+**Verdicts (10/12, tâche 0)** : les six faits tiennent, avec trois écarts reportés aux tâches 4, 5 et 6. Détail :
+[docs/verifications/lot-p2.md](../../verifications/lot-p2.md).
 
 ---
 
@@ -220,6 +223,8 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
 - Produces : `FineService.issue(ServerPlayer officer, ServerPlayer target, String motifId, String freeLabel,
   long freeAmount) : Outcome` (`motifId` vide : motif libre ; `DONE, NOT_ALLOWED, TOO_FAR, MASKED, BAD_MOTIF,
   BAD_AMOUNT, TOO_SOON`) ; `FineService.settleByHand(ServerPlayer officer, String shortId) : boolean`.
+- **Écart de la tâche 0 (F2)** : `InvoiceRegistry.settleByHand` refuse une facture publique ; passer par
+  `InvoiceRegistry.cancel` (et écrire « payée à la main »), ou une méthode réservée au créancier public.
 
 - [ ] **Step 1 : tests rouges.** `leMontantDUnMotifVientDuBareme` (`freeAmount` ignoré ; barème changé : l'ancien
   montant vaut jusqu'à minuit) ; `leMotifLibreEstBorne` (0 et 1 001 refusés, « § » nettoyé) ;
@@ -248,6 +253,8 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
   Optional<Set<BlockPos>>` (6 voisins ; vide si plus de `max` cases) ; `CellDoorBlock.LOCKED` (propriété) ;
   `CellRules.scan(ServerLevel, BlockPos feet, BlockPos door) : Cell` avec `record Cell(Result result,
   Set<BlockPos> inside)` et `Result { OK, OPEN, TOO_BIG, DOOR_OPEN, OTHER_OPENING, DOOR_NOT_IN_WALL }`.
+- **Écart de la tâche 0 (F4)** : surcharger `neighborChanged` et `getStateForPlacement` (les deux lisent la
+  redstone dans `DoorBlock`).
 
 - [ ] **Step 1 : tests rouges.** JUnit : salle 3 x 3 x 3 close (27), trou dans le plafond (vide), 97 cases (vide),
   voisinage en diagonale non traversé. GameTests : `barreauxEtVitresFontParoi` ; `uneAutrePorteInvalide` ;
@@ -276,6 +283,9 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
   int minutes) : Outcome` (`DONE, NOT_ALLOWED, NOT_CUFFED, TOO_FAR, BAD_DURATION` ou le refus de `CellRules`) ;
   `release(ServerPlayer target, CellRelease why, @Nullable ServerPlayer by)` avec `CellRelease { SERVED, POLICE,
   STAFF, DEATH, ESCAPED, CELL_GONE }` ; `isJailed(Player)`.
+- **Écart de la tâche 0 (F5)** : une TNT allumée à la redstone n'a pas d'auteur
+  (`getIndirectSourceEntity` rend `null`) ; protéger aussi les parois d'une explosion sans auteur née dans la
+  cellule.
 
 - [ ] **Step 1 : tests rouges.** `lIncarcerationFaitTomberLesMenottesEtVerrouille` (menottes au policier ; 31 minutes
   refusées) ; `onNIncarcerePasUnJoueurLibre` ; `unDetenuNeCasseRienDeSaCellule` (parois, sol, plafond, porte ; un
