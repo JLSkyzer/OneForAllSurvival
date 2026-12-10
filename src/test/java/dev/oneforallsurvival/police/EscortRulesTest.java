@@ -10,14 +10,14 @@ class EscortRulesTest {
 
     @Test
     void presDuPolicierRienNeBouge() {
-        assertEquals(Move.NONE, EscortRules.step(2.9, 0));
-        assertEquals(Move.NONE, EscortRules.step(3.0, 0));
+        assertEquals(Move.NONE, EscortRules.step(2.4, 0));
+        assertEquals(Move.NONE, EscortRules.step(2.5, 0));
         assertEquals(Move.NONE, EscortRules.step(0.0, 0));
     }
 
     @Test
-    void auDelaDeTroisBlocsIlEstTire() {
-        assertEquals(Move.PULL, EscortRules.step(3.1, 0));
+    void auDelaDeDeuxBlocsEtDemiIlEstTire() {
+        assertEquals(Move.PULL, EscortRules.step(2.6, 0));
         assertEquals(Move.PULL, EscortRules.step(9.9, 200));
         assertEquals(Move.PULL, EscortRules.step(10.0, 200));
     }

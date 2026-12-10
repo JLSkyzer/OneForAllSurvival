@@ -24,7 +24,7 @@ public final class PoliceConfig {
     static final int DEFAULT_BATON_COMBO_SECONDS = 10;
     static final int DEFAULT_STUN_SECONDS = 4;
     static final double DEFAULT_BATON_SAFE_HEALTH = 2.0;
-    static final double DEFAULT_ESCORT_PULL_DISTANCE = 3.0;
+    static final double DEFAULT_ESCORT_PULL_DISTANCE = 2.5;
     static final double DEFAULT_ESCORT_SNAP_DISTANCE = 10.0;
     static final int DEFAULT_CUSTODY_MAX_ENTRIES = 32;
 
@@ -100,7 +100,8 @@ public final class PoliceConfig {
                 .comment("Vie sous laquelle un coup de matraque ne descend jamais (la matraque ne tue pas), en points.")
                 .defineInRange("batonSafeHealth", DEFAULT_BATON_SAFE_HEALTH, 0.5, 10.0);
         ESCORT_PULL_DISTANCE = builder
-                .comment("Distance, en blocs, au-delà de laquelle l'escorté est tiré vers le policier.")
+                .comment("Distance, en blocs, au-delà de laquelle l'escorté est tiré vers le policier. En marche il reste",
+                        "environ 0,3 bloc plus loin.")
                 .defineInRange("escortPullDistance", DEFAULT_ESCORT_PULL_DISTANCE, 1.0, 10.0);
         ESCORT_SNAP_DISTANCE = builder
                 .comment("Distance, en blocs, au-delà de laquelle (2 s de suite) l'escorté est replacé près du policier.")

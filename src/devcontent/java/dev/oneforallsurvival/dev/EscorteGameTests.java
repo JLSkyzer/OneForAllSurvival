@@ -134,7 +134,7 @@ public final class EscorteGameTests {
     // --- Suivre ----------------------------------------------------------------------------------------------------
 
     /**
-     * Au-delà de 3 blocs, un mouvement vers le policier part pour le client de l'escorté (au sol seulement) ; resté à plus
+     * Au-delà de 2,5 blocs, un mouvement vers le policier part pour le client de l'escorté (au sol seulement) ; resté à plus
      * de 10 blocs 2 s, il est replacé en moins de 3 s près de lui, sur un sol plein, jamais de l'autre côté d'un mur.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
@@ -154,7 +154,7 @@ public final class EscorteGameTests {
         EscortService.tick(serveur);
         Vec3 elan = a.c().getDeltaMovement();
         helper.assertTrue(a.c().hurtMarked && elan.z > 0.15 && elan.x < 0 && elan.y <= 0,
-                "à plus de 3 blocs : tiré vers le policier : " + elan);
+                "au-delà de 2,5 blocs : tiré vers le policier : " + elan);
 
         a.c().setOnGround(false);
         a.c().hurtMarked = false;
@@ -318,6 +318,8 @@ public final class EscorteGameTests {
             RestraintService.release(cle.c(), RestraintService.Reason.KEY, equipe.p());
             helper.assertTrue(!cle.escorte() && lignes(helper, PoliceAction.ESCORT_END, cle.c()) == 1, "à la clé");
             helper.assertTrue(dernierEtat(cle.cible()).filter(e -> !e.cuffed()).isPresent(), "client : libre");
+            String ouvertes = MenottesGameTests.casier(helper, cle.c(), PoliceAction.UNCUFF_KEY).get(0).text();
+            helper.assertTrue(ouvertes.equals("menottes ouvertes à la clé"), "le casier dit ce qui s'ouvre : " + ouvertes);
 
             RestraintService.release(equipe.c(), RestraintService.Reason.STAFF, null);
             helper.assertTrue(!equipe.escorte() && lignes(helper, PoliceAction.ESCORT_END, equipe.c()) == 1,
