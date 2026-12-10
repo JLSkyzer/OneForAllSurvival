@@ -171,6 +171,10 @@ minecraft {
                 property 'oneforallsurvival.soinShots', project.soinShots ?: 'frames-soin'
             }
             // `-PsoinShotsDossier` (avec `-PsoinShots`) : le dossier médical à l'écran (lot M3, tâche 7).
+            // `-PsoinShotsPaillasse` (avec `-PsoinShots -PwithPack`) : la paillasse à un vrai client (lot M3, tâche 8).
+            if (project.hasProperty('soinShotsPaillasse')) {
+                property 'oneforallsurvival.soinShots.paillasse', 'true'
+            }
             if (project.hasProperty('soinShotsDossier')) {
                 property 'oneforallsurvival.soinShots.dossier', 'true'
             }

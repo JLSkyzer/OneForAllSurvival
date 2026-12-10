@@ -164,6 +164,9 @@ public final class SoinShots {
     /** Mode du dossier médical (lot M3, tâche 7, {@code -PsoinShotsDossier}) : voir {@link DossierVisuels}. */
     private static final boolean DOSSIER_SHOTS = Boolean.getBoolean("oneforallsurvival.soinShots.dossier");
 
+    /** {@code -PsoinShotsPaillasse} : l'essai réel à un client du lot M3 (tâche 8), voir {@link PaillasseVisuels}. */
+    private static final boolean PAILLASSE = Boolean.getBoolean("oneforallsurvival.soinShots.paillasse");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -192,6 +195,14 @@ public final class SoinShots {
             BARRES.add((c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "")
                     + "|" + c.getString());
         }
+    }
+
+    static boolean barreOuChat(String cle) {
+        return BARRES.stream().anyMatch(b -> b.startsWith(cle + "|"));
+    }
+
+    static void effacerBarres() {
+        BARRES.clear();
     }
 
     @SubscribeEvent
@@ -389,6 +400,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (PAILLASSE) {
+            PaillasseVisuels.composer();
+            return;
+        }
         if (POLICE) {
             PoliceVisuels.composer();
             return;
