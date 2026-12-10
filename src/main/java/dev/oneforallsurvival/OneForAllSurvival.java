@@ -163,6 +163,11 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.phone.net.OperatorDay.install(dev.oneforallsurvival.phone.net.OperatorDay.SERVER);
         // Après l'électricité et le téléphone : la taxe sur les ventes du lendemain (mairie).
         dev.oneforallsurvival.townhall.TownDay.install();
+        // Annonces de la mairie : composées d'après les décisions du registre ; à la connexion après les autres avis.
+        dev.oneforallsurvival.townhall.TownHall
+                .setAutoAnnouncer(dev.oneforallsurvival.townhall.AnnouncementDelivery::afterDecision);
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOW,
+                dev.oneforallsurvival.townhall.AnnouncementDelivery::onLoggedIn);
         // Après les avis gardés (OperatorDay::onLoggedIn) : les impayés des abonnés rappelés au fondateur.
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.phone.net.PhoneBilling::onLoggedIn);
         // Lot T4, tâche 1 et 2 : les photos du téléphone (résultats des entrées-sorties publiés au tic suivant, balayage au

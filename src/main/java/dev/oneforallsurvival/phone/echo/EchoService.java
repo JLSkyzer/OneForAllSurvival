@@ -87,8 +87,12 @@ public final class EchoService {
     /** Les issues d'un « j'aime ». */
     public enum LikeOutcome { DONE, UNCHANGED, NO_SUCH_POST, TOO_FAST, SUSPENDED, REFUSED }
 
-    /** Qui publie en automatique au nom de la Mairie (le lot M4 en ajoute) : jamais compté au plafond du maire. */
-    public enum Origin { AUTOMATIC }
+    /**
+     * D'où vient une publication de la Mairie faite sans téléphone ({@link #publishOfficial}) : composée par la mairie
+     * ({@code AUTOMATIC}) ou copie d'une annonce du maire ou de l'équipe ({@code ANNOUNCEMENT}). Jamais comptée au plafond
+     * officiel d'Écho. Tout ajout à la fin.
+     */
+    public enum Origin { AUTOMATIC, ANNOUNCEMENT }
 
     private static final SocialThrottle<UUID> POSTS = new SocialThrottle<>(HOUR, MAX_THROTTLE_KEYS);
     private static final SocialThrottle<UUID> LIKES = new SocialThrottle<>(HOUR, MAX_THROTTLE_KEYS);
@@ -245,7 +249,7 @@ public final class EchoService {
     }
 
     /**
-     * Une publication automatique de la Mairie (annonces du lot M4 : taxe, suppression d'opérateur), sans joueur ni
+     * Une publication de la Mairie (annonces : taxe, suppression d'opérateur, annonce du maire), sans joueur ni
      * téléphone ni coût ; elle ne compte pas au plafond du maire. Vide si le texte est vide ou trop long.
      */
     public static Optional<UUID> publishOfficial(MinecraftServer server, String text, Origin origin) {

@@ -39,6 +39,8 @@ public final class TownRecord extends SavedData {
     private static final String NEXT_SEQ = "next";
     private static final int MAX_FIELD = 64;
     private static final int MAX_NAME = 32;
+    /** Le texte d'une annonce, gardé à la place du motif : le plus haut réglage de {@code announcementTextMax}. */
+    public static final int MAX_ANNOUNCEMENT = 500;
 
     /**
      * Une ligne. {@code subject} est le nom d'un {@link RecordSubject} (ou, pour une ligne d'une version plus récente,
@@ -55,7 +57,8 @@ public final class TownRecord extends SavedData {
             before = text(before, MAX_FIELD);
             after = text(after, MAX_FIELD);
             beneficiaryName = text(beneficiaryName, MAX_NAME);
-            reason = text(reason, EconomyLedger.MAX_REASON);
+            reason = text(reason, RecordSubject.ANNOUNCEMENT.name().equals(subject) ? MAX_ANNOUNCEMENT
+                    : EconomyLedger.MAX_REASON);
         }
 
         @Override

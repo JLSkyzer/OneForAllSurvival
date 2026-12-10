@@ -6,6 +6,7 @@ import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.EconomyCalendar;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.TreasuryAccount;
@@ -35,11 +36,15 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * {@code /townhall} : la ville en quelques lignes (tout le monde : maire, taxes en vigueur et du lendemain, solde du
  * trésor), {@code /townhall log [page]} (tout le monde : le registre public, la plus récente d'abord) et
  * {@code /townhall correct <numéro> <motif>} (l'équipe, niveau 2, seule : ajoute une ligne de correction, n'en efface
- * aucune), {@code /townhall tax sales <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, au lendemain).
+ * aucune), {@code /townhall tax sales <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, au lendemain),
+ * {@code /townhall announce <titre> | <texte>} (le maire ou l'équipe : annonce officielle) et
+ * {@code /townhall announcements} (tout le monde : les dernières annonces).
  */
 public final class TownHallCommands {
 
     private static final String KEY = "command.oneforallsurvival.townhall.";
+    /** Annonces montrées par {@code /townhall announcements}. */
+    private static final int ANNOUNCEMENTS_SHOWN = 10;
 
     /** Issue d'une correction ou d'un réglage de taxe. */
     public enum Result { DONE, NOT_ALLOWED, OUT_OF_RANGE, BAD_REASON, NO_SUCH_LINE }
@@ -60,6 +65,10 @@ public final class TownHallCommands {
                         .then(Commands.argument("numero", LongArgumentType.longArg(1L))
                                 .then(Commands.argument("motif", StringArgumentType.greedyString())
                                         .executes(TownHallCommands::correct))))
+                .then(Commands.literal("announce")
+                        .then(Commands.argument("annonce", StringArgumentType.greedyString())
+                                .executes(TownHallCommands::announce)))
+                .then(Commands.literal("announcements").executes(TownHallCommands::announcements))
                 .then(Commands.literal("tax").then(Commands.literal("sales")
                         .then(Commands.argument("pourcent", IntegerArgumentType.integer())
                                 .executes(ctx -> salesTax(ctx, ""))
@@ -87,6 +96,8 @@ public final class TownHallCommands {
         out.append("\n").append(tax("phone", phone.taxPercent(), phone.nextTaxPercent().orElse(phone.taxPercent())));
         out.append("\n").append(Component.translatable(KEY + "treasury",
                 CoinMath.format(TreasuryAccount.get(server).total())));
+        Announcements.get(server).latest().ifPresent(a -> out.append("\n").append(Component.translatable(
+                KEY + "last_announcement", Component.literal(a.title()), Component.literal(a.text()))));
         out.append("\n").append(Component.translatable(KEY + "read_log").withStyle(Style.EMPTY
                 .withColor(ChatFormatting.AQUA).withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/townhall log"))));
@@ -134,6 +145,70 @@ public final class TownHallCommands {
                 reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "sales_tax.set", percent), true);
         return Result.DONE;
+    }
+
+    // --- /townhall announce ----------------------------------------------------------------------------------------
+
+    private static int announce(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        Announcements.Outcome outcome = announce(source, Announcements.get(source.getServer()),
+                StringArgumentType.getString(ctx, "annonce"));
+        return outcome == Announcements.Outcome.PUBLISHED ? 1 : 0;
+    }
+
+    /**
+     * Publie « titre | texte » : le maire ou l'équipe ({@link PowerCommands#mayGovern}), au plafond du jour. Une annonce
+     * publiée s'inscrit au registre, puis part au chat et sur Écho. Un refus dit pourquoi à la source et n'écrit rien.
+     */
+    public static Announcements.Outcome announce(CommandSourceStack source, Announcements store, String raw) {
+        if (!PowerCommands.mayGovern(source)) {
+            return refuse(source, Announcements.Outcome.NOT_ALLOWED, Component.translatable(KEY + "announce.denied"));
+        }
+        Optional<String[]> parts = AnnouncementRules.split(raw);
+        if (parts.isEmpty()) {
+            return refuse(source, Announcements.Outcome.NO_SEPARATOR,
+                    Component.translatable(KEY + "announce.no_separator"));
+        }
+        long now = EconomyClock.now();
+        Announcements.Published published = store.publish(RecordAuthor.of(source), parts.get()[0], parts.get()[1], now);
+        if (published.announcement() == null) {
+            Component why = switch (published.outcome()) {
+                case EMPTY -> Component.translatable(KEY + "announce.empty");
+                case TOO_LONG -> Component.translatable(KEY + "announce.too_long",
+                        EconomyConfig.announcementTitleMax(), EconomyConfig.announcementTextMax());
+                case DAILY_LIMIT -> Component.translatable(KEY + "announce.daily_limit",
+                        EconomyConfig.mayorAnnouncementsPerDay());
+                default -> Component.translatable(KEY + "announce.denied");
+            };
+            return refuse(source, published.outcome(), why);
+        }
+        Announcements.Announcement a = published.announcement();
+        TownHall.decided(source, RecordSubject.ANNOUNCEMENT, a.title(), "", "", 0L, a.text());
+        AnnouncementDelivery.deliver(source.getServer(), store, a);
+        source.sendSuccess(() -> Component.translatable(KEY + "announce.done", store.manualToday(now),
+                EconomyConfig.mayorAnnouncementsPerDay()), true);
+        return Announcements.Outcome.PUBLISHED;
+    }
+
+    private static Announcements.Outcome refuse(CommandSourceStack source, Announcements.Outcome outcome,
+            Component why) {
+        source.sendFailure(why);
+        return outcome;
+    }
+
+    private static int announcements(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        List<Announcements.Announcement> recent = Announcements.get(source.getServer()).recent(ANNOUNCEMENTS_SHOWN);
+        if (recent.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(KEY + "announcements.empty"), false);
+            return 1;
+        }
+        MutableComponent out = Component.translatable(KEY + "announcements.header");
+        for (Announcements.Announcement a : recent) {
+            out.append("\n").append(Component.literal(AnnouncementTexts.line(a, EconomyCalendar.configuredZone())));
+        }
+        source.sendSuccess(() -> out, false);
+        return recent.size();
     }
 
     // --- /townhall log ---------------------------------------------------------------------------------------------

@@ -48,6 +48,11 @@ public final class EconomyConfig {
     static final int DEFAULT_TREASURY_REASON_MAX = 80;
     static final int DEFAULT_TOWN_RECORD_LINES = 5_000;
     static final long DEFAULT_TREASURY_SPEND_ALERT = 1_000L;
+    static final int DEFAULT_MAYOR_ANNOUNCEMENTS_PER_DAY = 3;
+    static final int DEFAULT_ANNOUNCEMENT_LOGIN_HOURS = 24;
+    static final int DEFAULT_ANNOUNCEMENT_TITLE_MAX = 48;
+    static final int DEFAULT_ANNOUNCEMENT_TEXT_MAX = 280;
+    static final int DEFAULT_AUTO_ANNOUNCEMENTS_PER_HOUR = 6;
     static final List<String> DEFAULT_SALARY_PER_HOUR = List.of("policier=60");
     static final long DEFAULT_MAYOR_SALARY_PER_HOUR = 0L;
     static final int DEFAULT_SALARY_MAX_HOURS_PER_DAY = 8;
@@ -95,6 +100,11 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.IntValue TREASURY_REASON_MAX;
     private static final ForgeConfigSpec.IntValue TOWN_RECORD_LINES;
     private static final ForgeConfigSpec.LongValue TREASURY_SPEND_ALERT;
+    private static final ForgeConfigSpec.IntValue MAYOR_ANNOUNCEMENTS_PER_DAY;
+    private static final ForgeConfigSpec.IntValue ANNOUNCEMENT_LOGIN_HOURS;
+    private static final ForgeConfigSpec.IntValue ANNOUNCEMENT_TITLE_MAX;
+    private static final ForgeConfigSpec.IntValue ANNOUNCEMENT_TEXT_MAX;
+    private static final ForgeConfigSpec.IntValue AUTO_ANNOUNCEMENTS_PER_HOUR;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> SALARY_PER_HOUR;
     private static final ForgeConfigSpec.LongValue MAYOR_SALARY_PER_HOUR;
     private static final ForgeConfigSpec.IntValue SALARY_MAX_HOURS_PER_DAY;
@@ -200,6 +210,22 @@ public final class EconomyConfig {
                         "moins ce montant, et une fois par jour quand le total des dépenses du jour d'un même auteur le franchit.",
                         "0 coupe l'alerte.")
                 .defineInRange("treasurySpendAlert", DEFAULT_TREASURY_SPEND_ALERT, 0L, 1_000_000_000L);
+        MAYOR_ANNOUNCEMENTS_PER_DAY = builder
+                .comment("Annonces officielles écrites par le maire ou l'équipe par jour, ensemble.")
+                .defineInRange("mayorAnnouncementsPerDay", DEFAULT_MAYOR_ANNOUNCEMENTS_PER_DAY, 0, 100);
+        ANNOUNCEMENT_LOGIN_HOURS = builder
+                .comment("Heures pendant lesquelles une annonce est montrée à la connexion de qui ne l'a pas vue (0 : jamais).")
+                .defineInRange("announcementLoginHours", DEFAULT_ANNOUNCEMENT_LOGIN_HOURS, 0, 168);
+        ANNOUNCEMENT_TITLE_MAX = builder
+                .comment("Caractères au plus du titre d'une annonce.")
+                .defineInRange("announcementTitleMax", DEFAULT_ANNOUNCEMENT_TITLE_MAX, 8, 64);
+        ANNOUNCEMENT_TEXT_MAX = builder
+                .comment("Caractères au plus du texte d'une annonce.")
+                .defineInRange("announcementTextMax", DEFAULT_ANNOUNCEMENT_TEXT_MAX, 32, 500);
+        AUTO_ANNOUNCEMENTS_PER_HOUR = builder
+                .comment("Annonces automatiques (taxes, suppressions, maire) par heure au plus ; au-delà, la décision reste au",
+                        "registre public seulement.")
+                .defineInRange("autoAnnouncementsPerHour", DEFAULT_AUTO_ANNOUNCEMENTS_PER_HOUR, 0, 100);
         SALARY_PER_HOUR = builder
                 .comment("Salaire de chaque rôle, en cuivres par heure passée connecté dans le rôle : \"<rôle>=<taux>\",",
                         "le rôle par son identifiant (ex. \"policier=60\", 60 = 1 cuivre par minute). Un rôle absent n'est",
@@ -368,6 +394,51 @@ public final class EconomyConfig {
             return SALES_TAX_MAX_PERCENT.get();
         } catch (IllegalStateException e) {
             return DEFAULT_SALES_TAX_MAX_PERCENT;
+        }
+    }
+
+    /** Annonces du maire et de l'équipe par jour (3 par défaut, de 0 à 100). */
+    public static int mayorAnnouncementsPerDay() {
+        try {
+            return MAYOR_ANNOUNCEMENTS_PER_DAY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_MAYOR_ANNOUNCEMENTS_PER_DAY;
+        }
+    }
+
+    /** Heures pendant lesquelles une annonce se montre à la connexion (24 par défaut, de 0 à 168). */
+    public static int announcementLoginHours() {
+        try {
+            return ANNOUNCEMENT_LOGIN_HOURS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANNOUNCEMENT_LOGIN_HOURS;
+        }
+    }
+
+    /** Caractères au plus d'un titre d'annonce (48 par défaut, de 8 à 64). */
+    public static int announcementTitleMax() {
+        try {
+            return ANNOUNCEMENT_TITLE_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANNOUNCEMENT_TITLE_MAX;
+        }
+    }
+
+    /** Caractères au plus d'un texte d'annonce (280 par défaut, de 32 à 500). */
+    public static int announcementTextMax() {
+        try {
+            return ANNOUNCEMENT_TEXT_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANNOUNCEMENT_TEXT_MAX;
+        }
+    }
+
+    /** Annonces automatiques par heure au plus (6 par défaut, de 0 à 100). */
+    public static int autoAnnouncementsPerHour() {
+        try {
+            return AUTO_ANNOUNCEMENTS_PER_HOUR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_AUTO_ANNOUNCEMENTS_PER_HOUR;
         }
     }
 

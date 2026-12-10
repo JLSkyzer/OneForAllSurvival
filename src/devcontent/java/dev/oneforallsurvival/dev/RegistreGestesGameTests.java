@@ -64,7 +64,7 @@ public final class RegistreGestesGameTests {
     }
 
     /** Joueurs, rôles, équipe, maire, plafonds, taxes, fournisseurs, opérateurs et trésor : tout est rendu. */
-    private static final class Essai implements AutoCloseable {
+    static final class Essai implements AutoCloseable {
         final GameTestHelper helper;
         final String sfx = suffixe();
         private final List<JoueurDeTest> joueurs = new ArrayList<>();

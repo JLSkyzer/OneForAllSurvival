@@ -1994,5 +1994,15 @@
   "command.oneforallsurvival.townhall.sales_tax.set": "Sales tax: %s %% from tomorrow (midnight).",
   "command.oneforallsurvival.townhall.sales_tax.denied": "Only the mayor and the server team set the sales tax.",
   "command.oneforallsurvival.townhall.sales_tax.range": "The sales tax ranges from 0 to %s %%.",
+  "command.oneforallsurvival.townhall.announce.denied": "Only the mayor and the server team publish announcements.",
+  "command.oneforallsurvival.townhall.announce.no_separator": "Missing \"|\" between the title and the text: /townhall announce Title | Text",
+  "command.oneforallsurvival.townhall.announce.empty": "An announcement has a title and a text: /townhall announce Title | Text",
+  "command.oneforallsurvival.townhall.announce.too_long": "Announcement too long: at most %s characters for the title, %s for the text.",
+  "command.oneforallsurvival.townhall.announce.daily_limit": "Limit reached: %s announcements a day. The next one can go out tomorrow.",
+  "command.oneforallsurvival.townhall.announce.done": "Announcement published (%s of %s today).",
+  "command.oneforallsurvival.townhall.announcements.header": "Town hall announcements (newest first):",
+  "command.oneforallsurvival.townhall.announcements.empty": "The town hall has not announced anything yet.",
+  "command.oneforallsurvival.townhall.last_announcement": "Latest announcement: %s — %s",
+  "message.oneforallsurvival.townhall.announcement": "[Town hall] %s",
   "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s"
 }

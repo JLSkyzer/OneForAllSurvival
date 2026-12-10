@@ -5,20 +5,23 @@ import dev.oneforallsurvival.role.RoleEvents;
 import dev.oneforallsurvival.role.RoleGate;
 import dev.oneforallsurvival.role.RoleSavedData;
 import dev.oneforallsurvival.role.RoleTeams;
+import dev.oneforallsurvival.townhall.Announcements;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -47,6 +50,12 @@ public final class RoleGameTests {
                 scoreboard.removePlayerTeam(team);
             }
         }
+    }
+
+    /** La nomination par commande s'annonce (mairie) : les annonces nées de ce lot ne passent pas aux suivants. */
+    @AfterBatch(batch = "roles_maire_commandes")
+    public static void oublierLesAnnonces(ServerLevel level) {
+        Announcements.get(level.getServer()).resetForTests();
     }
 
     @GameTest(template = "test/plancher", batch = "roles_prefixe")

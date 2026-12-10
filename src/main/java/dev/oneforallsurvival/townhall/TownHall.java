@@ -29,7 +29,7 @@ public final class TownHall {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final String MESSAGE = "message.oneforallsurvival.townhall.";
 
-    /** Posé par la livraison des annonces (tâche 4) ; aucun d'ici là. */
+    /** La livraison des annonces ({@link AnnouncementDelivery#afterDecision}), posée au chargement du mod. */
     private static BiConsumer<MinecraftServer, TownRecord.Entry> autoAnnouncer = (server, entry) -> {};
 
     private TownHall() {}

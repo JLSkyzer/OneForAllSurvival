@@ -1994,5 +1994,15 @@
   "command.oneforallsurvival.townhall.sales_tax.set": "Taxe sur les ventes : %s %% à partir de demain (minuit).",
   "command.oneforallsurvival.townhall.sales_tax.denied": "Seuls le maire et l'équipe du serveur fixent la taxe sur les ventes.",
   "command.oneforallsurvival.townhall.sales_tax.range": "La taxe sur les ventes va de 0 à %s %%.",
+  "command.oneforallsurvival.townhall.announce.denied": "Seuls le maire et l'équipe du serveur publient des annonces.",
+  "command.oneforallsurvival.townhall.announce.no_separator": "Il manque « | » entre le titre et le texte : /townhall announce Titre | Texte",
+  "command.oneforallsurvival.townhall.announce.empty": "Une annonce a un titre et un texte : /townhall announce Titre | Texte",
+  "command.oneforallsurvival.townhall.announce.too_long": "Annonce trop longue : %s caractères au plus pour le titre, %s pour le texte.",
+  "command.oneforallsurvival.townhall.announce.daily_limit": "Plafond atteint : %s annonces par jour. La prochaine pourra partir demain.",
+  "command.oneforallsurvival.townhall.announce.done": "Annonce publiée (%s sur %s aujourd'hui).",
+  "command.oneforallsurvival.townhall.announcements.header": "Annonces de la mairie (la plus récente d'abord) :",
+  "command.oneforallsurvival.townhall.announcements.empty": "La mairie n'a encore rien annoncé.",
+  "command.oneforallsurvival.townhall.last_announcement": "Dernière annonce : %s — %s",
+  "message.oneforallsurvival.townhall.announcement": "[Mairie] %s",
   "message.oneforallsurvival.townhall.spend_alert": "Dépense du trésor : %s par %s (%s aujourd'hui). Motif : %s"
 }
