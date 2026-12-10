@@ -221,3 +221,36 @@ regardées : bandeau entier et lisible aux trois tailles (deux lignes à 320 de 
 Non couverts : le client sans MCEF n'a montré que le téléphone de repli (la page web est un autre `Screen` du même paquet) ;
 la fermeture du viseur n'est pas jouée ; les clics d'interaction ne sont pas annulés au client (le serveur les refuse ; blocs
 fantômes F8 à vérifier) ; la lutte à deux vrais clients (tâche 11). Wiki : tâche 9.
+
+## Tâche 6 : escorte (10/12/2026)
+
+Code : `police/EscortRules` (pur : à portée, tiré, replacé ; vitesse de traction), `police/EscortService` (début et fin, tic,
+replacement), clic droit main vide dans `PoliceRestraints`, « escorté par » rempli dans `RestraintStatePacket` (paquet 51
+inchangé, aucune montée de protocole de ce fait), messages fr et en. Début et fin : lignes `ESCORT_START` et `ESCORT_END` au
+journal et au casier (sauf masqué).
+
+Règles : policier ou équipe, ni étourdi, ni menotté, ni à terre ; la cible menottée, pas à terre, à 4 blocs au plus ; un
+escorté par policier et un policier par escorté. Au-delà de 3 blocs l'escorté est tiré (mouvement envoyé à son client, fait
+F3, seulement s'il a un appui : sol, eau, échelle) ; plus de 10 blocs pendant 2 s, ou autre dimension : replacé sur un sol
+plein, deux cases libres, en vue du policier (jamais derrière un mur), dans son dos de préférence, à défaut à sa place même
+s'il a un appui, sinon on réessaie au tic suivant. Fin : second clic, menottes ouvertes (toute cause), départ de l'un des
+deux, policier mort, à terre, menotté ou sans le rôle.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `EscortRulesTest` (4), rouge d'abord (classe absente) ; paquet `police` | 41 essais, 0 échec (après rebasage sur `ada6657`) |
+| GameTests `EscorteGameTests` (lot `police_escorte`, 8) | `unSeulEscorteParPolicier`, `lEscorteSuitEtSeReplace`, `sansPlaceSureOnAttend`, `changerDeDimensionReplace`, `lEscorteSArreteSiLePolicierPartMeurtOuPerdLeRole`, `lEscorteFinitAvecLesMenottesOuLeDepartDeLEscorte`, `escorteNoteeAuCasierEtAuJournal`, `leClicMainVideEscorte` (vrai paquet `ServerboundInteractPacket`) |
+| Rouge par mutation (trois en un lancement sans pack, `10-054452`) : l'escorte survit au départ du policier ; plus de contrôle de vue au replacement ; le clic répété bascule | exactement 3 rouges attendus : `lescortesarretesilepolicierpartmeurtouperdlerole` (« le policier part : fin aussitôt »), `lescortesuitetsereplace` (« jamais de l'autre côté du mur : 300.5 / 301 »), `leclicmainvideescorte` ; mutations retirées |
+| GameTests complets sans pack, mutations retirées, main rebasé (`10-055234`) | `All 1694 required tests passed` |
+| GameTests complets avec pack (`10-060119`) | `All 1694 required tests passed` |
+
+Écarts avec le plan :
+- Ajouté : l'escorte demande d'être debout (le clic accroupi est réservé à la fouille, tâche 8) ; une clé dans l'autre main
+  garde son geste ; un clic gardé enfoncé (répété tous les 4 tics) ne compte qu'une fois (écart de 6 tics).
+- Ajouté : fin aussi quand l'escorté se déconnecte, et quand le policier est mis à terre ou menotté. Un policier étourdi
+  garde son escorté.
+- La distance de commencement est `actionReach` (4 blocs).
+
+Non couverts, dits tels quels : le mouvement vu par un vrai client (traction, marche d'un bloc, replacement, passage d'un
+portail) : banc à deux clients de la tâche 11 ; les vitesses de traction sont des valeurs de départ, non essayées en jeu.
+Wiki : tâche 9.
