@@ -6186,8 +6186,7 @@ public final class TelephoneShots {
         String moi = nomJoueur(mc);
         socleDuo(mc, moi);
         attendreDrapeau("duo-attente-configure", autreRole() + "_configure", 240);
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
         switch (MODE) {
             case "duo-echo" -> {
                 releveDuo("duo-echo-releve", "e2etel duo echo " + moi, Map.of("publications", "0", "jaime", "0",
@@ -6377,8 +6376,7 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("ds-attente-scene", "a_scene", 300);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
         // Le départ : a au plancher (Blessé connu de son client), citoyen ; b médecin ; personne n'a de droits.
         pas("ds-depart", () -> {
             Map<String, String> lu = rconLu("e2esoins parties " + moi);
@@ -6581,8 +6579,7 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("da-attente-scene", "a_scene", 300);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
         pas("da-depart", () -> {
             Map<String, String> lu = rconLu("e2eaterre etat " + moi);
             journal("départ : " + lu);
@@ -6716,6 +6713,9 @@ public final class TelephoneShots {
         }, () -> true, 5, null);
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
+    /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "25", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------
@@ -6865,8 +6865,7 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("pp-attente-scene", "a_scene", 400);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
         pas("pp-depart", () -> {
             Map<String, String> lu = rconLu("e2esoins parties " + moi);
             journal("départ : " + lu);
