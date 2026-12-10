@@ -7,6 +7,7 @@
 # fenêtres « x,y » dans la zone de travail du second écran (côte à côte, sans recouvrement, en 1280 x 720).
 # -LangueA : langue du client a (« en_us » pour jouer le client anglais) ; b reste en français.
 # -Plus : propriétés Gradle ajoutées aux deux clients (par exemple « -PwithVoicePhysics » pour la cagoule).
+# -AvecPack : serveur et clients avec le pack (par défaut sans).
 # -DureeMin : durée annoncée dans la ligne du verrou (« fin estimée HH:mm »).
 # -LigneFile : début exact de SA ligne dans la file d'attente (par exemple « OneForAllSurvival — cagoule »), quand
 # l'agent s'y est inscrit lui-même. Le script n'attend que derrière les lignes qui précèdent celle-là et ne retire
@@ -15,7 +16,7 @@
 param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin', [string]$NomB = 'Maelle',
       [string]$Mode = 'duo', [string]$PositionA = '8,40', [string]$PositionB = '1272,40', [switch]$GarderMonde,
       [string]$Plus = '', [string]$LigneFile = '', [int]$DureeMin = 0,
-      [string]$LangueA = 'fr_fr')
+      [string]$LangueA = 'fr_fr', [switch]$AvecPack)
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
 $verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
@@ -118,9 +119,10 @@ try {
     $aEffacer = @('run\frames-duo', 'run-client2\frames-duo')
     if (-not $GarderMonde) { $aEffacer = @('run-server\deux-clients') + $aEffacer }
     foreach ($d in $aEffacer) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
-    $communs = '--offline --priority low -PsansPack'
+    # -AvecPack : le pack complet des deux côtés (lot M3 : Hospitals, Medical Remedies), sans JEI.
+    $communs = '--offline --priority low ' + $(if ($AvecPack) { '-PwithPack -PsansJei' } else { '-PsansPack' })
     $tel = "-PwithMcef -PsansWebDisplays -PjvmXmx=3G -PtelephoneShots=frames-duo -PtelephoneShotsMode=$Mode -PtelephoneShotsServer=127.0.0.1 $Plus"
-    $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=2G -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru
+    $serveur = Start-Process cmd -ArgumentList "/c .\gradlew.bat $communs -PjvmXmx=$(if ($AvecPack) { '3G' } else { '2G' }) -PserverWorld=deux-clients runServer > `"$dossier\serveur.log`" 2>&1" -WindowStyle Hidden -PassThru
     $debut = Get-Date
     while (-not (Test-Rcon)) {
         if ($serveur.HasExited -or ((Get-Date) - $debut).TotalMinutes -gt 6) { throw 'serveur jamais prêt (RCON muet)' }

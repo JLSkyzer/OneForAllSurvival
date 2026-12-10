@@ -172,7 +172,7 @@ public final class PaillasseDroitsGameTests {
             helper.assertTrue(j.joueur().containerMenu == j.joueur().inventoryMenu, "aucun menu ne devait s'ouvrir, vu "
                     + j.joueur().containerMenu);
             String cles = j.composantsRecus().toString();
-            helper.assertTrue(cles.contains(RoleGate.DOCTOR_ONLY_KEY), "message de refus attendu, vu " + cles);
+            helper.assertTrue(cles.contains("message.oneforallsurvival.bench.refused.wrong_role.doctor"), "message de refus attendu, vu " + cles);
             helper.succeed();
         } finally {
             ranger(helper, j);

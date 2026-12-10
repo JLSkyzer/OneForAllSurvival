@@ -15,7 +15,9 @@ import net.minecraft.world.item.Item;
 public enum BenchKind {
 
     ENGINEER("engineer", RoleBook.ENGINEER_ROLE_ID, RoleGate.ENGINEER_ONLY_KEY, "engineer_bench", null),
-    DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, RoleGate.DOCTOR_ONLY_KEY, "doctor_bench", "bench/doctor");
+    // Au médecin, le refus de la commande : « ce soin » (celui des soins) ne dit rien devant un établi.
+    DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, "message.oneforallsurvival.bench.refused.wrong_role.doctor", "doctor_bench",
+            "bench/doctor");
 
     private final String id;
     private final String roleId;

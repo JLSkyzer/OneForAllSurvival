@@ -71,6 +71,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -374,6 +375,7 @@ public final class TelephoneShots {
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
+                        case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -6184,8 +6186,8 @@ public final class TelephoneShots {
         String moi = nomJoueur(mc);
         socleDuo(mc, moi);
         attendreDrapeau("duo-attente-configure", autreRole() + "_configure", 240);
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "23", "accepte23", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
         switch (MODE) {
             case "duo-echo" -> {
                 releveDuo("duo-echo-releve", "e2etel duo echo " + moi, Map.of("publications", "0", "jaime", "0",
@@ -6375,8 +6377,8 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("ds-attente-scene", "a_scene", 300);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "23", "accepte23", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
         // Le départ : a au plancher (Blessé connu de son client), citoyen ; b médecin ; personne n'a de droits.
         pas("ds-depart", () -> {
             Map<String, String> lu = rconLu("e2esoins parties " + moi);
@@ -6579,8 +6581,8 @@ public final class TelephoneShots {
         } else {
             attendreDrapeau("da-attente-scene", "a_scene", 300);
         }
-        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "23", "accepte23", "true", "refuses",
-                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;]"));
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
         pas("da-depart", () -> {
             Map<String, String> lu = rconLu("e2eaterre etat " + moi);
             journal("départ : " + lu);
@@ -6715,6 +6717,466 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     private static final String AGRESSEUR_DUO = "Figurant";
+
+    // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------
+
+    private static final ResourceLocation PLANCHETTE_ID = new ResourceLocation("hospitals", "clipboard");
+    private static final ResourceLocation POCHE_ID = new ResourceLocation("hospitals", "bloodbagapositive");
+    private static final ResourceLocation PLATRE_ID = new ResourceLocation("firstaid", "plaster");
+    private static final ResourceLocation COPIE_ID = new ResourceLocation("oneforallsurvival", "medical_copy");
+    private static final ResourceLocation CUIVRE_ID = new ResourceLocation("oneforallsurvival", "copper_coin");
+    /** Les paquets « ouvrir un dossier » reçus par ce client, comptés sur le fil avant tout traitement. */
+    private static final java.util.concurrent.atomic.AtomicInteger DOSSIERS_RECUS =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    private static void ecouterLesOctets(Minecraft mc) {
+        var tuyau = mc.getConnection().getConnection().channel().pipeline();
+        tuyau.addBefore("packet_handler", "essai-m3", new io.netty.channel.ChannelInboundHandlerAdapter() {
+            @Override
+            public void channelRead(io.netty.channel.ChannelHandlerContext ctx, Object message) throws Exception {
+                if (message instanceof net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket p
+                        && p.getIdentifier().equals(dev.oneforallsurvival.bench.BenchNetwork.CHANNEL_ID)) {
+                    var octets = p.getData();
+                    if (octets.isReadable()
+                            && octets.getByte(octets.readerIndex()) == dev.oneforallsurvival.bench.BenchNetwork.ID_RECORD_OPEN) {
+                        DOSSIERS_RECUS.incrementAndGet();
+                    }
+                    octets.release();
+                }
+                super.channelRead(ctx, message);
+            }
+        });
+    }
+
+    @Nullable
+    private static dev.oneforallsurvival.medical.record.client.RecordScreen ecranDossier(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.medical.record.client.RecordScreen e ? e : null;
+    }
+
+    private static String texteDossier(Minecraft mc) {
+        var e = ecranDossier(mc);
+        return e == null ? "" : e.rows().stream().map(r -> r.text()).collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private static void viserLAutre(Minecraft mc) {
+        var o = lAutre(mc);
+        if (o != null) {
+            viserPoint(mc, o.getBoundingBox().getCenter().add(0, 0.2, 0));
+        }
+    }
+
+    /** L'objet dans la barre : s'il est dans le sac, il y est amené par un vrai échange de cases. */
+    private static boolean enMain(Minecraft mc, ResourceLocation id, int caseBarre) {
+        if (tenirDuo(mc, id)) {
+            return true;
+        }
+        Item objet = ForgeRegistries.ITEMS.getValue(id);
+        for (int i = 9; i < 36; i++) {
+            if (mc.player.getInventory().getItem(i).is(objet)) {
+                mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, i, caseBarre,
+                        net.minecraft.world.inventory.ClickType.SWAP, mc.player);
+                mc.player.getInventory().selected = caseBarre;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void fermerEcran(Minecraft mc) {
+        if (mc.player.containerMenu != mc.player.inventoryMenu) {
+            mc.player.closeContainer();
+        }
+        mc.setScreen(null);
+    }
+
+    private static boolean messageRecu(String cle) {
+        return barreRecue(cle) || CHAT_RECU.contains(cle);
+    }
+
+    private static void viderMessages() {
+        BARRES_RECUES.clear();
+        CHAT_RECU.clear();
+    }
+
+    private static void cliquerElement(Minecraft mc, String id) {
+        if (!(mc.screen instanceof dev.oneforallsurvival.economy.client.TradeScreen e)) {
+            echec("echange", "écran d'échange absent : " + mc.screen);
+            return;
+        }
+        int[] p = e.elementCenter(id).orElseThrow();
+        e.mouseClicked(p[0], p[1], 0);
+    }
+
+    /**
+     * Mode {@code duo-paillasse} (lot M3, tâche 8), serveur dédié AVEC le pack ({@code deux-clients.ps1 -AvecPack}) : a
+     * (Robin, citoyen) et b (Maëlle, médecin), sans droits. b fabrique un pansement à la paillasse (clic droit sur le
+     * bloc, clics de l'écran, prise au stock) et le vend à a par l'échange du mod ; a le pose sur b ; b ouvre son dossier
+     * avec la planchette d'Hospitals et y lit le premier secours. a est refusé à la paillasse, au dossier de b (aucun
+     * paquet de dossier sur le fil) et à la poche de sang. a mis à terre puis relevé par b au défibrillateur : b lit son
+     * dossier, y écrit, lui remet une copie qu'a lit. Chaque attente de l'autre passe par un drapeau.
+     */
+    private static void composerDuoPaillasse(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] banc = new BlockPos[1];
+        pas("pp-pret", () -> {
+            journal("duo-paillasse : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            ecouterLesOctets(mc);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("pp-attente-b", "b_pret", 400);
+            pas("pp-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"), E2eReseau.rcon("e2eaterre ranger"),
+                        // Le point d'apparition au loin : sa protection refuserait le clic d'un joueur sans droits sur la paillasse.
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 5) + " 149 " + (z - 4) + " " + (x + 6) + " 149 " + (z + 4) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 5) + " 150 " + (z - 4) + " " + (x + 6) + " 153 " + (z + 4) + " minecraft:air"),
+                        E2eReseau.rcon("setblock " + (x + 4) + " 150 " + z + " oneforallsurvival:doctor_bench"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " -90 5"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomB + " hospitals:clipboard 1"),
+                        E2eReseau.rcon("give " + nomB + " oneforallsurvival:defibrillator{energy:3000} 1"),
+                        E2eReseau.rcon("give " + nomB + " minecraft:string 8"),
+                        E2eReseau.rcon("give " + nomB + " minecraft:white_wool 8"),
+                        E2eReseau.rcon("give " + nomA + " hospitals:clipboard 1"),
+                        E2eReseau.rcon("give " + nomA + " hospitals:bloodbagapositive 1"),
+                        E2eReseau.rcon("give " + nomA + " oneforallsurvival:copper_coin 20"),
+                        E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB),
+                        E2eReseau.rcon("e2esoins poser " + nomB + " LEFT_ARM 1"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0), 20, null);
+            pas("pp-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("pp-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", Map.of("version", "24", "accepte24", "true", "refuses",
+                "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;]"));
+        pas("pp-depart", () -> {
+            Map<String, String> lu = rconLu("e2esoins parties " + moi);
+            journal("départ : " + lu);
+            List<String> ecarts = TelephoneBilan.ecarts(lu, Map.of("op", "false", "role", DUO_A ? "citoyen" : "medecin"));
+            if (!ecarts.isEmpty()) {
+                echec("pp-depart", String.join(" ; ", ecarts));
+            }
+            // Le bloc de la paillasse, retrouvé autour du joueur.
+            BlockPos o = mc.player.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-6, 0, -2), o.offset(6, 0, 2))) {
+                if (BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath().equals("doctor_bench")) {
+                    banc[0] = p.immutable();
+                }
+            }
+            if (banc[0] == null) {
+                echec("pp-depart", "paillasse introuvable");
+            }
+        }, () -> attendu(1.0), 8, DUO_A ? "p00-a-scene" : null);
+
+        // 1. b fabrique le pansement à la paillasse.
+        if (!DUO_A) {
+            pas("pp-b-viser-banc", () -> {
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, banc[0].getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-b-ouvrir-banc", () -> clicDroitDuo(mc), () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchScreen
+                    && !dev.oneforallsurvival.bench.client.BenchClientState.catalog().isEmpty() && attendu(1.0), 10,
+                    "p01-b-paillasse");
+            pas("pp-b-choisir", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+                var recette = dev.oneforallsurvival.bench.client.BenchClientState.catalog().stream()
+                        .filter(r -> BuiltInRegistries.ITEM.getKey(r.result().getItem()).equals(PLATRE_ID)).findFirst()
+                        .orElseThrow();
+                journal("paillasse de b : " + dev.oneforallsurvival.bench.client.BenchClientState.catalog().size()
+                        + " recettes, commande " + recette.id());
+                e.selectById(recette.id());
+                e.setQuantity(1);
+            }, () -> attendu(0.8), 5, null);
+            pas("pp-b-fabriquer", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+                int[] p = e.hoverPoint("crafter");
+                e.mouseClicked(p[0], p[1], 0);
+            }, () -> !dev.oneforallsurvival.bench.client.BenchClientState.queue().isEmpty(), 8, "p02-b-file");
+            pas("pp-b-file-finie", () -> {}, () -> dev.oneforallsurvival.bench.client.BenchClientState.queue().isEmpty()
+                    && attendu(1.0), 120, null);
+            pas("pp-b-stock", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+                int[] p = e.hoverPoint("stock");
+                e.mouseClicked(p[0], p[1], 0);
+            }, () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchStockScreen && attendu(1.0), 8,
+                    "p03-b-stock");
+            pas("pp-b-prendre", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchStockScreen) mc.screen;
+                mc.gameMode.handleInventoryMouseClick(e.getMenu().containerId, 0, 0,
+                        net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+            }, () -> compteDuo(mc, PLATRE_ID) == 1 && attendu(1.0), 8, null);
+            pas("pp-b-fabrique", () -> {
+                fermerEcran(mc);
+                journal("b a fabriqué et pris : pansements " + compteDuo(mc, PLATRE_ID));
+                mc.player.connection.sendCommand("trade " + nomA);
+                poser("b_trade");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("pp-attente-trade", "b_trade", 240);
+            pas("pp-a-accepte", () -> mc.player.connection.sendCommand("trade accept " + nomB), () -> true, 5, null);
+        }
+
+        // 2. L'échange : le pansement de b contre dix pièces de a, chaque confirmation par son bouton.
+        pas("pp-echange-ouvert", () -> {}, () -> mc.screen instanceof dev.oneforallsurvival.economy.client.TradeScreen
+                && attendu(1.0), 20, null);
+        if (!DUO_A) {
+            pas("pp-b-offre", () -> {
+                var e = (dev.oneforallsurvival.economy.client.TradeScreen) mc.screen;
+                var objet = ForgeRegistries.ITEMS.getValue(PLATRE_ID);
+                for (var slot : e.getMenu().slots) {
+                    if (slot.index >= dev.oneforallsurvival.economy.trade.TradeMenu.INVENTORY_START && slot.getItem().is(objet)) {
+                        mc.gameMode.handleInventoryMouseClick(e.getMenu().containerId, slot.index, 0,
+                                net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                        return;
+                    }
+                }
+                echec("pp-b-offre", "pansement absent de l'échange");
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-b-offert", () -> poser("b_offert"), () -> true, 5, null);
+            attendreDrapeau("pp-attente-pieces", "a_pieces", 60);
+            pas("pp-b-confirme", () -> cliquerElement(mc, "confirm"), () -> attendu(1.5), 5, "p04-b-echange");
+            pas("pp-b-confirme-pose", () -> poser("b_confirme"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("pp-attente-offert", "b_offert", 60);
+            pas("pp-a-pieces", () -> cliquerElement(mc, "coins.copper.10"), () -> attendu(1.5), 5, null);
+            pas("pp-a-pieces-posees", () -> poser("a_pieces"), () -> true, 5, null);
+            attendreDrapeau("pp-attente-confirme", "b_confirme", 60);
+            pas("pp-a-confirme", () -> cliquerElement(mc, "confirm"), () -> attendu(1.0), 5, null);
+        }
+        pas("pp-echange-fait", () -> {}, () -> !(mc.screen instanceof dev.oneforallsurvival.economy.client.TradeScreen)
+                && attendu(1.5), 20, null);
+        pas("pp-echange-releve", () -> {
+            int platres = compteDuo(mc, PLATRE_ID);
+            int cuivre = compteDuo(mc, CUIVRE_ID);
+            journal("après l'échange : pansements " + platres + ", pièces de cuivre " + cuivre);
+            if (platres != (DUO_A ? 1 : 0) || cuivre != 10) {
+                echec("pp-echange-releve", "pansements " + platres + ", cuivre " + cuivre);
+            }
+            fermerEcran(mc);
+        }, () -> true, 5, null);
+
+        // 3. a pose sur b le pansement acheté ; b le lit à son dossier.
+        if (DUO_A) {
+            pas("pp-a-prendre-platre", () -> {
+                if (!enMain(mc, PLATRE_ID, 3)) {
+                    echec("pp-a-prendre-platre", "pas de pansement");
+                }
+            }, () -> attendu(1.0), 5, null);
+            viserDuo(mc, "pp-a-viser", PLATRE_ID);
+            pas("pp-a-clic", () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(0.5), 8, "p05-a-soin-de-b");
+            pas("pp-a-choix", () -> cliquerPartie(mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM),
+                    () -> ecranSoin(mc) == null && compteDuo(mc, PLATRE_ID) == 0 && attendu(1.5), 20, null);
+            pas("pp-a-pose", () -> {
+                mc.options.keyShift.setDown(false);
+                poser("a_pose");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("pp-attente-pose", "a_pose", 60);
+            pas("pp-b-bras", () -> {}, () -> attendu(1.0), 5, null);
+            pas("pp-b-bras-lu", () -> {
+                float bras = partieClient(mc, "LEFT_ARM");
+                journal("bras gauche de b après le pansement de a : " + bras);
+                if (!(bras > 1.01f)) {
+                    echec("pp-b-bras-lu", "bras " + bras);
+                }
+                tenirDuo(mc, PLANCHETTE_ID);
+                mc.player.setXRot(-80f);
+                viderMessages();
+            }, () -> true, 5, null);
+            pas("pp-b-ouvrir-le-sien", () -> clicDroitDuo(mc), () -> ecranDossier(mc) != null && attendu(1.0), 10,
+                    "p06-b-son-dossier");
+            pas("pp-b-son-dossier", () -> {
+                var e = ecranDossier(mc);
+                String lignes = texteDossier(mc);
+                String tout = e.rows().toString();
+                journal("dossier de b (planchette d'Hospitals) : " + tout + " ; paquets « ouvrir » reçus " + DOSSIERS_RECUS.get());
+                if (!e.page().self() || !lignes.contains("Premier secours") || !tout.contains(nomA) || DOSSIERS_RECUS.get() < 1) {
+                    echec("pp-b-son-dossier", tout + " ; paquets " + DOSSIERS_RECUS.get());
+                }
+                fermerEcran(mc);
+                poser("b_dossier");
+            }, () -> true, 5, null);
+        }
+
+        // 4. a, citoyen : paillasse, dossier de b et poche de sang, refusés.
+        if (DUO_A) {
+            attendreDrapeau("pp-attente-dossier", "b_dossier", 60);
+            pas("pp-a-viser-banc", () -> {
+                mc.player.getInventory().selected = 8;
+                E2eReseau.rcon("tp " + nomA + " " + (banc[0].getX() - 1.0) + " 150 " + (banc[0].getZ() + 0.5));
+            }, () -> attendu(1.5), 5, null);
+            pas("pp-a-viser-banc-2", () -> {
+                viderMessages();
+                viserPoint(mc, banc[0].getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-a-clic-banc", () -> clicDroitDuo(mc),
+                    () -> messageRecu(dev.oneforallsurvival.bench.BenchKind.DOCTOR.roleOnlyKey()) && attendu(1.0), 8,
+                    "p07-a-paillasse-refusee");
+            pas("pp-a-banc-refuse", () -> {
+                journal("paillasse : écran " + mc.screen + " après le refus");
+                if (mc.screen != null) {
+                    echec("pp-a-banc-refuse", "écran " + mc.screen);
+                }
+                E2eReseau.rcon("tp " + nomA + " " + (banc[0].getX() - 3.5) + " 150 " + (banc[0].getZ() + 0.5));
+            }, () -> attendu(1.5), 5, null);
+            pas("pp-a-viser-b-planchette", () -> {
+                viderMessages();
+                tenirDuo(mc, PLANCHETTE_ID);
+                viserLAutre(mc);
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-a-clic-dossier", () -> clicDroitDuo(mc),
+                    () -> messageRecu("message.oneforallsurvival.record.doctor_only") && attendu(2.0), 8,
+                    "p08-a-dossier-refuse");
+            pas("pp-a-dossier-refuse", () -> {
+                journal("dossier de b par a : écran " + mc.screen + ", paquets « ouvrir » sur le fil " + DOSSIERS_RECUS.get());
+                if (mc.screen != null || DOSSIERS_RECUS.get() != 0) {
+                    echec("pp-a-dossier-refuse", "écran " + mc.screen + ", paquets " + DOSSIERS_RECUS.get());
+                }
+                viderMessages();
+                tenirDuo(mc, POCHE_ID);
+                viserLAutre(mc);
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-a-clic-poche", () -> clicDroitDuo(mc),
+                    () -> messageRecu(dev.oneforallsurvival.role.RoleGate.DOCTOR_ONLY_KEY) && attendu(1.0), 8,
+                    "p09-a-poche-refusee");
+            pas("pp-a-poche", () -> {
+                var poche = mc.player.getMainHandItem();
+                String nom = poche.getHoverName().getString();
+                String infobulle = poche.getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                        .map(c -> c.getString()).toList().toString();
+                journal("poche de a : « " + nom + " », infobulle " + infobulle + ", reste " + poche.getCount());
+                if (poche.getCount() != 1 || (nom + infobulle).matches("(?s).*(O\\+|O-|A\\+|A-|B\\+|B-|AB).*")) {
+                    echec("pp-a-poche", nom + " " + infobulle);
+                }
+                poser("a_refus");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("pp-attente-refus", "a_refus", 120);
+        }
+
+        // 5. a mis à terre par un joueur d'essai, relevé par b au défibrillateur.
+        if (DUO_A) {
+            pas("pp-a-coup", () -> {
+                E2eReseau.rcon("e2eaterre figurant " + AGRESSEUR_DUO + " " + (mc.player.getX() - 1.0) + " " + mc.player.getY()
+                        + " " + (mc.player.getZ() - 2.0) + " false");
+                journal("coup : " + E2eReseau.rcon("e2eaterre frapper " + moi + " 1000 1"));
+            }, () -> mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get()) && attendu(1.5), 10, null);
+            pas("pp-a-aterre", () -> {
+                E2eReseau.rcon("e2eaterre ranger");
+                poser("a_aterre");
+            }, () -> true, 5, "p10-a-a-terre");
+            attendreDrapeau("pp-attente-releve", "b_releve", 200);
+            pas("pp-a-releve", () -> {
+                boolean aTerre = mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.DOWNED.get());
+                journal("a relevé : à terre " + aTerre);
+                if (aTerre) {
+                    echec("pp-a-releve", "toujours à terre");
+                }
+                poser("a_debout");
+            }, () -> attendu(1.5), 5, null);
+        } else {
+            attendreDrapeau("pp-attente-aterre", "a_aterre", 60);
+            pas("pp-b-approche", () -> journal("approche : " + E2eReseau.rcon("execute at " + nomA + " run tp " + nomB
+                    + " ~1.5 ~ ~")), () -> attendu(1.5), 5, null);
+            pas("pp-b-viser-defib", () -> {
+                tenirDuo(mc, DEFIB_ID);
+                mc.options.keyShift.setDown(true);
+                var o = lAutre(mc);
+                if (o != null) {
+                    viserPoint(mc, o.getBoundingBox().getCenter());
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-b-choc", () -> clicDroitDuo(mc), () -> attendu(3.0), 8, "p11-b-choc");
+            pas("pp-b-releve", () -> {
+                mc.options.keyShift.setDown(false);
+                Map<String, String> lu = rconLu("e2eaterre etat " + nomA);
+                journal("après le choc : " + lu);
+                List<String> ecarts = TelephoneBilan.ecarts(lu, Map.of("aterre", "false", "vivant", "true"));
+                if (!ecarts.isEmpty()) {
+                    echec("pp-b-releve", String.join(" ; ", ecarts));
+                }
+                poser("b_releve");
+            }, () -> true, 5, null);
+            attendreDrapeau("pp-attente-debout", "a_debout", 60);
+        }
+
+        // 6. b ouvre le dossier de a, y écrit, lui remet une copie ; a la lit.
+        if (!DUO_A) {
+            pas("pp-b-approche-2", () -> E2eReseau.rcon("execute at " + nomA + " run tp " + nomB + " ~2 ~ ~"),
+                    () -> attendu(1.5), 5, null);
+            pas("pp-b-viser-a", () -> {
+                tenirDuo(mc, PLANCHETTE_ID);
+                viserLAutre(mc);
+            }, () -> attendu(1.0), 5, null);
+            pas("pp-b-ouvrir-dossier-a", () -> clicDroitDuo(mc), () -> ecranDossier(mc) != null && attendu(1.0), 10, null);
+            pas("pp-b-note", () -> {
+                var e = ecranDossier(mc);
+                for (char c : "Choc reçu, à surveiller.".toCharArray()) {
+                    e.charTyped(c, 0);
+                }
+                var bouton = e.layout().add();
+                e.mouseClicked(bouton.x() + bouton.w() / 2.0, bouton.y() + bouton.h() / 2.0, 0);
+            }, () -> texteDossier(mc).contains("surveiller") && attendu(1.0), 10, "p12-b-dossier-de-a");
+            pas("pp-b-lignes", () -> {
+                var e = ecranDossier(mc);
+                String lignes = texteDossier(mc);
+                String tout = e.rows().toString();
+                journal("dossier de a lu par b : " + tout);
+                if (e.page().self() || !lignes.contains("Mis à terre") || !lignes.contains("défibrillateur")
+                        || !tout.contains(nomB) || tout.contains(AGRESSEUR_DUO)) {
+                    echec("pp-b-lignes", tout);
+                }
+                var bouton = e.layout().copy();
+                e.mouseClicked(bouton.x() + bouton.w() / 2.0, bouton.y() + bouton.h() / 2.0, 0);
+            }, () -> attendu(2.0), 8, "p13-b-copie-remise");
+            pas("pp-b-copie-posee", () -> {
+                fermerEcran(mc);
+                poser("b_copie");
+            }, () -> true, 5, null);
+            attendreDrapeau("pp-attente-copie-lue", "a_copie", 120);
+        } else {
+            attendreDrapeau("pp-attente-copie", "b_copie", 200);
+            pas("pp-a-copie", () -> {
+                if (!enMain(mc, COPIE_ID, 5)) {
+                    echec("pp-a-copie", "pas de copie dans le sac");
+                }
+                // Regard en l'air : le clic ne tombe ni sur un bloc ni sur b.
+                mc.player.setXRot(-80f);
+            }, () -> attendu(1.5), 8, null);
+            pas("pp-a-lire", () -> clicDroitDuo(mc), () -> ecranDossier(mc) != null && attendu(1.0), 10, "p14-a-copie-lue");
+            pas("pp-a-copie-lue", () -> {
+                String tout = ecranDossier(mc).rows().toString();
+                String lignes = texteDossier(mc);
+                journal("copie lue par a : " + tout + " ; paquets « ouvrir » sur le fil " + DOSSIERS_RECUS.get());
+                if (!lignes.contains("surveiller") || !lignes.contains("Mis à terre") || tout.contains(AGRESSEUR_DUO)
+                        || DOSSIERS_RECUS.get() != 0) {
+                    echec("pp-a-copie-lue", tout + " ; paquets " + DOSSIERS_RECUS.get());
+                }
+                fermerEcran(mc);
+                poser("a_copie");
+            }, () -> true, 5, null);
+        }
+        pas("pp-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("pp-attente-fin-autre", autreRole() + "_fin", 200);
+    }
 
     private static long t0Ns;
     private static long tRoleNs;
