@@ -78,6 +78,7 @@ public final class RecordText {
             case POWER_TAX -> "Taxe sur l'électricité : " + e.before() + " % → " + e.after() + " % (dès demain)";
             case PHONE_TAX -> "Taxe sur le téléphone : " + e.before() + " % → " + e.after() + " % (dès demain)";
             case WEALTH_TAX -> "Impôt sur les coffres-forts : " + e.before() + " % → " + e.after() + " % (dès demain)";
+            case FINE_SCALE -> "Barème des amendes, « " + e.target() + " » : " + change + " cuivres (dès demain)";
             case POWER_CAP -> "Plafond du prix de l'électricité : " + change + " cuivres (dès demain)";
             case PHONE_CAP -> "Plafond des tarifs du téléphone : " + change + " cuivres (dès demain)";
             case POWER_PRICE -> "Prix de l'électricité de « " + e.target() + " » : " + change + " cuivres (dès demain)";

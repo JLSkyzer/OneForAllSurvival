@@ -37,6 +37,9 @@ public final class EconomyConfig {
     static final int DEFAULT_SALES_TAX_MAX_PERCENT = 20;
     static final int DEFAULT_WEALTH_TAX_MAX_PERCENT = 5;
     static final int DEFAULT_WEALTH_TAX_EXEMPTION = 500;
+    static final long DEFAULT_FINE_MAX_AMOUNT = 5_000L;
+    static final List<String> DEFAULT_FINE_MOTIFS = List.of("tapage;Tapage;50", "degradation;Dégradation;200",
+            "vol;Vol;500", "agression;Agression;800", "refus;Refus d'obtempérer;300");
     static final int DEFAULT_STALL_MAX_OFFERS = 9;
     static final int DEFAULT_STALL_LEDGER_LINES = 200;
     static final double DEFAULT_INVOICE_MAX_DISTANCE = 5.0D;
@@ -91,6 +94,8 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.IntValue SALES_TAX_MAX_PERCENT;
     private static final ForgeConfigSpec.IntValue WEALTH_TAX_MAX_PERCENT;
     private static final ForgeConfigSpec.IntValue WEALTH_TAX_EXEMPTION;
+    private static final ForgeConfigSpec.LongValue FINE_MAX_AMOUNT;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> FINE_MOTIFS;
     private static final ForgeConfigSpec.IntValue STALL_MAX_OFFERS;
     private static final ForgeConfigSpec.IntValue STALL_LEDGER_LINES;
     private static final ForgeConfigSpec.DoubleValue INVOICE_MAX_DISTANCE;
@@ -180,6 +185,14 @@ public final class EconomyConfig {
                 .comment("Cuivres exemptés de cet impôt, par joueur : coffre-fort, pièces portées et pièces en attente "
                         + "comptés ensemble.")
                 .defineInRange("wealthTaxExemption", DEFAULT_WEALTH_TAX_EXEMPTION, 0, Integer.MAX_VALUE);
+        FINE_MAX_AMOUNT = builder
+                .comment("Montant maximal, en cuivres, d'une amende au barème que le maire règle.")
+                .defineInRange("fineMaxAmount", DEFAULT_FINE_MAX_AMOUNT, 0L, 1_000_000_000L);
+        FINE_MOTIFS = builder
+                .comment("Motifs du barème des amendes : \"identifiant;libellé;montant de départ en cuivres\" (identifiant en",
+                        "minuscules, chiffres et _, 32 motifs au plus). Le maire règle les montants en jeu (/townhall fine) ;",
+                        "un montant qu'il a fixé remplace celui d'ici. Une entrée mal écrite est ignorée avec un avertissement.")
+                .defineListAllowEmpty("fineMotifs", DEFAULT_FINE_MOTIFS, o -> o instanceof String);
         STALL_MAX_OFFERS = builder
                 .comment("Offres de vente, et offres de rachat, au plus par étal.")
                 .defineInRange("stallMaxOffers", DEFAULT_STALL_MAX_OFFERS, 1, 18);
@@ -414,6 +427,24 @@ public final class EconomyConfig {
             return WEALTH_TAX_EXEMPTION.get();
         } catch (IllegalStateException e) {
             return DEFAULT_WEALTH_TAX_EXEMPTION;
+        }
+    }
+
+    /** Montant maximal d'une amende du barème, en cuivres (5 000 par défaut). */
+    public static long fineMaxAmount() {
+        try {
+            return FINE_MAX_AMOUNT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_FINE_MAX_AMOUNT;
+        }
+    }
+
+    /** Les motifs du barème, tels qu'écrits (\"identifiant;libellé;montant\") ; les valeurs par défaut sans fichier. */
+    public static List<? extends String> fineMotifs() {
+        try {
+            return FINE_MOTIFS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_FINE_MOTIFS;
         }
     }
 

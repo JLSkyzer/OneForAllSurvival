@@ -8,7 +8,8 @@ import org.slf4j.Logger;
 
 /**
  * La clôture de minuit de la mairie, émetteur du jour {@value #KIND} du prélèvement ({@link DailyDebit}) : les taux
- * décidés la veille entrent en vigueur ({@link TownTaxes#applyNext}), puis l'impôt est prélevé ({@link TownLevy}).
+ * et le barème des amendes décidés la veille entrent en vigueur ({@link TownTaxes#applyNext},
+ * {@link TownFines#applyNext}), puis l'impôt est prélevé ({@link TownLevy}).
  * L'horloge est celle du prélèvement : un jour n'est clos qu'une fois, le rattrapage après un arrêt est borné. Fil du
  * serveur.
  */
@@ -30,6 +31,9 @@ public final class TownDay {
         if (taxes.applyNext()) {
             LOGGER.info("Mairie : cloture du {} : taxe sur les ventes a {} %, impot a {} %", day, taxes.salesPercent(),
                     taxes.wealthPercent());
+        }
+        if (TownFines.get(server).applyNext()) {
+            LOGGER.info("Mairie : cloture du {} : bareme des amendes mis a jour", day);
         }
         TownLevy.midnight(server, day, now);
     }

@@ -60,6 +60,8 @@ class RecordTextTest {
                 phrase(RecordSubject.POWER_REMOVE, "Soleil", "", "", 0, ""));
         assertEquals("Opérateur de téléphone « Aube » supprimé",
                 phrase(RecordSubject.PHONE_REMOVE, "Aube", "", "", 0, ""));
+        assertEquals("Barème des amendes, « Vol » : 500 → 800 cuivres (dès demain)",
+                phrase(RecordSubject.FINE_SCALE, "Vol", "500", "800", 0, ""));
         assertEquals("Dépense du trésor : 60 cuivres versés à Maelle",
                 phrase(RecordSubject.TREASURY_SPEND, "", "", "", 60, "Maelle"));
         assertEquals("Dépense du trésor : 1 cuivre",

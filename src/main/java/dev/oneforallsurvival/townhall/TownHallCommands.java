@@ -22,6 +22,7 @@ import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -38,6 +39,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * {@code /townhall correct <numéro> <motif>} (l'équipe, niveau 2, seule : ajoute une ligne de correction, n'en efface
  * aucune), {@code /townhall tax sales|wealth <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, impôt sur les
  * coffres-forts ; au lendemain),
+ * {@code /townhall fines} (tout le monde : le barème des amendes), {@code /townhall fine <motif> <montant> [raison]}
+ * (le maire ou l'équipe : au lendemain),
  * {@code /townhall announce <titre> | <texte>} (le maire ou l'équipe : annonce officielle) et
  * {@code /townhall announcements} (tout le monde : les dernières annonces).
  */
@@ -48,7 +51,7 @@ public final class TownHallCommands {
     private static final int ANNOUNCEMENTS_SHOWN = 10;
 
     /** Issue d'une correction ou d'un réglage de taxe. */
-    public enum Result { DONE, NOT_ALLOWED, OUT_OF_RANGE, BAD_REASON, NO_SUCH_LINE }
+    public enum Result { DONE, NOT_ALLOWED, OUT_OF_RANGE, BAD_REASON, NO_SUCH_LINE, UNKNOWN_MOTIF }
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
@@ -70,6 +73,17 @@ public final class TownHallCommands {
                         .then(Commands.argument("annonce", StringArgumentType.greedyString())
                                 .executes(TownHallCommands::announce)))
                 .then(Commands.literal("announcements").executes(TownHallCommands::announcements))
+                .then(Commands.literal("fines").executes(TownHallCommands::fines))
+                .then(Commands.literal("fine")
+                        .then(Commands.argument("infraction", StringArgumentType.word())
+                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                        TownFines.get(ctx.getSource().getServer()).motifs().stream()
+                                                .map(TownFines.Motif::id), builder))
+                                .then(Commands.argument("montant", LongArgumentType.longArg())
+                                        .executes(ctx -> fine(ctx, ""))
+                                        .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                                .executes(ctx -> fine(ctx,
+                                                        StringArgumentType.getString(ctx, "motif")))))))
                 .then(Commands.literal("tax")
                         .then(Commands.literal("sales")
                                 .then(Commands.argument("pourcent", IntegerArgumentType.integer())
@@ -192,6 +206,67 @@ public final class TownHallCommands {
         return Result.DONE;
     }
 
+    // --- /townhall fines, /townhall fine ---------------------------------------------------------------------------
+
+    private static int fines(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        List<TownFines.Motif> motifs = TownFines.get(source.getServer()).motifs();
+        if (motifs.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(KEY + "fines.empty"), false);
+            return 1;
+        }
+        MutableComponent out = Component.translatable(KEY + "fines.header");
+        for (TownFines.Motif m : motifs) {
+            Component label = Component.literal(m.label());
+            out.append("\n").append(m.next().isEmpty() || m.next().getAsLong() == m.amount()
+                    ? Component.translatable(KEY + "fines.line", label, CoinMath.format(m.amount()), m.id())
+                    : Component.translatable(KEY + "fines.line_next", label, CoinMath.format(m.amount()),
+                            CoinMath.format(m.next().getAsLong()), m.id()));
+        }
+        source.sendSuccess(() -> out, false);
+        return motifs.size();
+    }
+
+    private static int fine(CommandContext<CommandSourceStack> ctx, String reason) {
+        CommandSourceStack source = ctx.getSource();
+        Result result = setFine(source, TownFines.get(source.getServer()),
+                StringArgumentType.getString(ctx, "infraction"), LongArgumentType.getLong(ctx, "montant"), reason);
+        return result == Result.DONE ? 1 : 0;
+    }
+
+    /**
+     * Fixe le montant du lendemain d'un motif du barème et l'inscrit au registre. Le maire ou l'équipe, de 0 à
+     * {@code fineMaxAmount}, motif facultatif. Un refus n'écrit rien.
+     */
+    public static Result setFine(CommandSourceStack source, TownFines fines, String id, long amount,
+            String rawReason) {
+        if (!PowerCommands.mayGovern(source)) {
+            source.sendFailure(Component.translatable(KEY + "fine.denied"));
+            return Result.NOT_ALLOWED;
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
+        }
+        Optional<TownFines.Motif> motif = fines.motif(id);
+        if (motif.isEmpty()) {
+            source.sendFailure(Component.translatable(KEY + "fine.unknown", id));
+            return Result.UNKNOWN_MOTIF;
+        }
+        long max = EconomyConfig.fineMaxAmount();
+        if (amount < 0L || amount > max) {
+            source.sendFailure(Component.translatable(KEY + "fine.range", CoinMath.format(max)));
+            return Result.OUT_OF_RANGE;
+        }
+        long before = motif.get().next().orElse(motif.get().amount());
+        fines.setNext(id, amount);
+        TownHall.decided(source, RecordSubject.FINE_SCALE, motif.get().label(), Long.toString(before),
+                Long.toString(amount), 0L, reason.get());
+        source.sendSuccess(() -> Component.translatable(KEY + "fine.set", Component.literal(motif.get().label()),
+                CoinMath.format(amount)), true);
+        return Result.DONE;
+    }
+
     // --- /townhall announce ----------------------------------------------------------------------------------------
 
     private static int announce(CommandContext<CommandSourceStack> ctx) {
@@ -214,8 +289,17 @@ public final class TownHallCommands {
             return refuse(source, Announcements.Outcome.NO_SEPARATOR,
                     Component.translatable(KEY + "announce.no_separator"));
         }
+        return announce(source, store, parts.get()[0], parts.get()[1]);
+    }
+
+    /** Comme {@link #announce(CommandSourceStack, Announcements, String)}, titre et texte déjà séparés (bureau). */
+    public static Announcements.Outcome announce(CommandSourceStack source, Announcements store, String title,
+            String text) {
+        if (!PowerCommands.mayGovern(source)) {
+            return refuse(source, Announcements.Outcome.NOT_ALLOWED, Component.translatable(KEY + "announce.denied"));
+        }
         long now = EconomyClock.now();
-        Announcements.Published published = store.publish(RecordAuthor.of(source), parts.get()[0], parts.get()[1], now);
+        Announcements.Published published = store.publish(RecordAuthor.of(source), title, text, now);
         if (published.announcement() == null) {
             Component why = switch (published.outcome()) {
                 case EMPTY -> Component.translatable(KEY + "announce.empty");

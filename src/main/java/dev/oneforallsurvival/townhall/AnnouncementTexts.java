@@ -20,7 +20,8 @@ public final class AnnouncementTexts {
     private AnnouncementTexts() {}
 
     /**
-     * {@code {titre, texte}} de l'annonce automatique de cette décision : les taxes, la suppression d'un fournisseur ou
+     * {@code {titre, texte}} de l'annonce automatique de cette décision : les taxes, le barème des amendes, la
+     * suppression d'un fournisseur ou
      * d'un opérateur, la nomination et le retrait du maire. Vide pour tout autre sujet (et pour un sujet inconnu).
      */
     public static Optional<String[]> forDecision(TownRecord.Entry entry) {
@@ -33,6 +34,8 @@ public final class AnnouncementTexts {
             case POWER_TAX -> tax(entry, "Taxe sur l'électricité", "La taxe sur l'électricité");
             case PHONE_TAX -> tax(entry, "Taxe sur le téléphone", "La taxe sur le téléphone");
             case WEALTH_TAX -> tax(entry, "Impôt sur les coffres-forts", "L'impôt sur les coffres-forts et les pièces portées");
+            case FINE_SCALE -> of(entry, "Barème des amendes", "L'amende « " + entry.target() + " » sera de "
+                    + entry.after() + " cuivres à partir de demain (minuit).");
             case POWER_REMOVE -> of(entry, "Fournisseur d'électricité supprimé",
                     "Le fournisseur d'électricité « " + entry.target() + " » est supprimé.");
             case PHONE_REMOVE -> of(entry, "Opérateur de téléphone supprimé",

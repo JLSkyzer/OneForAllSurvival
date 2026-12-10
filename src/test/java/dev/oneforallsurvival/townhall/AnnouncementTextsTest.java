@@ -49,7 +49,7 @@ class AnnouncementTextsTest {
     void lesAutresSujetsNeSAnnoncentPas() {
         Set<RecordSubject> annonces = Set.of(RecordSubject.SALES_TAX, RecordSubject.POWER_TAX, RecordSubject.PHONE_TAX,
                 RecordSubject.POWER_REMOVE, RecordSubject.PHONE_REMOVE, RecordSubject.MAYOR_APPOINTED,
-                RecordSubject.MAYOR_REMOVED, RecordSubject.WEALTH_TAX);
+                RecordSubject.MAYOR_REMOVED, RecordSubject.WEALTH_TAX, RecordSubject.FINE_SCALE);
         for (RecordSubject subject : RecordSubject.values()) {
             assertEquals(annonces.contains(subject),
                     AnnouncementTexts.forDecision(ligne(subject, "x", "1", "")).isPresent(), subject.name());
