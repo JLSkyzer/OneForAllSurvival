@@ -215,6 +215,12 @@ minecraft {
             if (project.hasProperty('soinShotsMenotte')) {
                 property 'oneforallsurvival.soinShots.menotte', 'true'
             }
+            // `-PsoinShotsPolice` (avec `-PsoinShots`) : les visuels du policier (lot P1, tâche 10) : objets en main, à
+            // l'inventaire, au sol et sur un cadre, icône « Étourdi », écran de fouille, extrait de casier. Voir
+            // PoliceVisuels.
+            if (project.hasProperty('soinShotsPolice')) {
+                property 'oneforallsurvival.soinShots.police', 'true'
+            }
             // `-PsoinShotsReel` (avec `-PsoinShots`) : du coup au garde-fou (lot M2, tâche 8) : témoins debout (pomme, coup, bloc
             // cassé et posé), mis à terre par un joueur d'essai, mêmes gestes refusés, vitesse, temps restant, garde-fou à 20 s,
             // relevé blessé et convalescent sans sprint.

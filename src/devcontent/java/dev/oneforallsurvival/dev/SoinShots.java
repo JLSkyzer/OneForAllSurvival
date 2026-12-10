@@ -145,6 +145,9 @@ public final class SoinShots {
     /** Ce que le serveur dit de la lutte, relevé par une étape et lu par la suivante. */
     private static volatile boolean lutteServeur;
 
+    /** Mode des visuels du policier (lot P1, tâche 10, {@code -PsoinShotsPolice}) : voir {@link PoliceVisuels}. */
+    private static final boolean POLICE = Boolean.getBoolean("oneforallsurvival.soinShots.police");
+
     /** Images dessinées depuis le début du jeu, et ce qu'il faut refaire à chaque image (maintenir 20 repères). */
     private static volatile long imagesVues;
     private static volatile Runnable maintien;
@@ -158,7 +161,7 @@ public final class SoinShots {
      * Une étape : attendre {@code attente} secondes depuis la précédente, puis agir dès que {@code pret} est vrai ; au-delà
      * de {@code delai} secondes de plus, l'étape échoue sans agir.
      */
-    private record Etape(double attente, String nom, Consumer<Minecraft> action,
+    record Etape(double attente, String nom, Consumer<Minecraft> action,
             java.util.function.Predicate<Minecraft> pret, double delai) {
         Etape(double attente, String nom, Consumer<Minecraft> action) {
             this(attente, nom, action, mc -> true, 0);
@@ -193,14 +196,14 @@ public final class SoinShots {
     private static final long DEBUT_NS = System.nanoTime();
     private static final List<String> IMAGES = new ArrayList<>();
     private static final List<String> ECHECS = new ArrayList<>();
-    private static final List<Etape> ETAPES = new ArrayList<>();
+    static final List<Etape> ETAPES = new ArrayList<>();
 
     private static Phase phase = Phase.ATTENTE_TITRE;
     private static long debutPhaseNs = System.nanoTime();
     private static boolean fait;
     private static int indice;
     private static FilmCapture images;
-    private static volatile JoueurDeTest patient;
+    static volatile JoueurDeTest patient;
     private static volatile boolean termineEcrit;
 
     static {
@@ -377,6 +380,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (POLICE) {
+            PoliceVisuels.composer();
+            return;
+        }
         if (MENOTTE) {
             menotte("1280x720", 1280, 720, 2);
             menotte("320x240", 640, 480, 2);
@@ -433,7 +440,7 @@ public final class SoinShots {
     }
 
     /** Le joueur du client, côté serveur intégré. */
-    private static void surLeServeur(Minecraft mc, Consumer<ServerPlayer> action) {
+    static void surLeServeur(Minecraft mc, Consumer<ServerPlayer> action) {
         MinecraftServer serveur = mc.getSingleplayerServer();
         UUID id = mc.player.getUUID();
         serveur.execute(() -> action.accept(serveur.getPlayerList().getPlayer(id)));
@@ -1084,7 +1091,7 @@ public final class SoinShots {
     }
 
     /** Le patient d'essai loin du joueur : il ne barre plus la marche ni le regard. */
-    private static void patientLoin(Minecraft mc) {
+    static void patientLoin(Minecraft mc) {
         mc.getSingleplayerServer().execute(() -> {
             ServerPlayer p = patient.joueur();
             p.teleportTo(p.serverLevel(), 30.5, p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 30, 0), 0.5, 0f, 0f);
@@ -1092,7 +1099,7 @@ public final class SoinShots {
     }
 
     /** Le patient d'essai, debout à deux blocs devant le joueur, parties pleines, sans protection d'entrée. */
-    private static void patientEnFace(Minecraft mc) {
+    static void patientEnFace(Minecraft mc) {
         mc.getSingleplayerServer().execute(() -> {
             ServerPlayer p = patient.joueur();
             int sol = p.serverLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
@@ -2587,7 +2594,7 @@ public final class SoinShots {
     }
 
     /** Le curseur du jeu écarté du panneau (pris en compte à l'image suivante), puis le vrai clic droit. */
-    private static void clicSouris(Minecraft mc) {
+    static void clicSouris(Minecraft mc) {
         souris(mc, 2, 2);
         clic(mc);
     }
@@ -2619,7 +2626,7 @@ public final class SoinShots {
     }
 
     /** La position que le jeu croit au curseur (coordonnées d'interface), sans toucher au curseur du système. */
-    private static void souris(Minecraft mc, double gx, double gy) {
+    static void souris(Minecraft mc, double gx, double gy) {
         double f = mc.getWindow().getGuiScale();
         champ(mc.mouseHandler, "xpos", gx * f);
         champ(mc.mouseHandler, "ypos", gy * f);
@@ -2646,7 +2653,7 @@ public final class SoinShots {
         });
     }
 
-    private static void capturer(Minecraft mc, String nom, String quoi) {
+    static void capturer(Minecraft mc, String nom, String quoi) {
         var f = mc.getWindow();
         images.instantane(mc, nom);
         IMAGES.add(nom + ".png");
@@ -2654,7 +2661,7 @@ public final class SoinShots {
                 f.getHeight(), f.getGuiScaledWidth(), f.getGuiScaledHeight()));
     }
 
-    private static void echec(String nom, String detail) {
+    static void echec(String nom, String detail) {
         ECHECS.add(nom + " : " + detail);
         LOG.error("[soin-essai] FAIL {} : {}", nom, detail);
     }
@@ -2676,7 +2683,7 @@ public final class SoinShots {
         mc.stop();
     }
 
-    private static void journal(String texte) {
+    static void journal(String texte) {
         LOG.info("[soin-essai] [+{}] {}", String.format(Locale.ROOT, "%.3f s", secondes(DEBUT_NS)), texte);
     }
 

@@ -2029,7 +2029,7 @@
   "gui.oneforallsurvival.police.search.status.full": "Your inventory is full.",
   "gui.oneforallsurvival.police.search.status.money": "Money cannot go in a bag.",
   "gui.oneforallsurvival.police.search.status.bag": "No bag inside a bag.",
-  "gui.oneforallsurvival.police.search.status.no_bag": "You need an empty evidence bag.",
+  "gui.oneforallsurvival.police.search.status.no_bag": "Need an empty evidence bag.",
   "message.oneforallsurvival.police.released_key": "Your handcuffs are unlocked with the key.",
   "message.oneforallsurvival.police.released_struggle": "You broke free of your handcuffs.",
   "message.oneforallsurvival.police.released_timeout": "Your handcuffs open: the time is up.",

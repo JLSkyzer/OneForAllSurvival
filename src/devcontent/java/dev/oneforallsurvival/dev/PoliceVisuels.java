@@ -1,0 +1,543 @@
+package dev.oneforallsurvival.dev;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.datafixers.util.Pair;
+import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.economy.EconomyClock;
+import dev.oneforallsurvival.identity.IdentityRegistry;
+import dev.oneforallsurvival.police.CriminalRecords;
+import dev.oneforallsurvival.police.EvidenceBag;
+import dev.oneforallsurvival.police.PoliceAction;
+import dev.oneforallsurvival.police.PoliceRegistry;
+import dev.oneforallsurvival.police.RestraintService;
+import dev.oneforallsurvival.police.SearchMenu;
+import dev.oneforallsurvival.police.SearchService;
+import dev.oneforallsurvival.police.StunEffect;
+import dev.oneforallsurvival.police.client.SearchScreen;
+import dev.oneforallsurvival.role.RoleBook;
+import dev.oneforallsurvival.role.RoleSavedData;
+import java.io.IOException;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.lwjgl.glfw.GLFW;
+
+/**
+ * Captures des visuels du policier (lot P1, tâche 10 ; développement seulement) : {@code -PsoinShots=<dossier>
+ * -PsoinShotsPolice}. Chaque objet en main (première et troisième personne), à l'inventaire (infobulles), au sol et sur un
+ * cadre ; l'icône « Étourdi » ; l'écran de la fouille plein, après saisie, au refus de l'argent, vide et sur une personne
+ * masquée ; l'extrait de casier ouvert. À 1280 x 720 (échelle 2) puis à l'échelle 4. Le déroulé et les outils sont ceux
+ * de {@link SoinShots}.
+ */
+final class PoliceVisuels {
+
+    /** Un objet à montrer : son nom de fichier et sa pile, faite sur le serveur. */
+    private static final List<String> OBJETS =
+            List.of("menottes", "cle", "matraque", "sac-neuf", "sac-scelle", "sac-descelle");
+
+    private PoliceVisuels() {}
+
+    private static ServerPlayer joueur(Minecraft mc) {
+        return mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+    }
+
+    /** La pile de l'objet {@code i} de {@link #OBJETS}, faite sur le fil du serveur (le joueur doit être policier). */
+    private static ItemStack objet(ServerPlayer police, int i) {
+        return switch (i) {
+            case 0 -> new ItemStack(PoliceRegistry.HANDCUFFS.get());
+            case 1 -> new ItemStack(PoliceRegistry.HANDCUFFS_KEY.get());
+            case 2 -> new ItemStack(PoliceRegistry.POLICE_BATON.get());
+            case 3 -> new ItemStack(PoliceRegistry.EVIDENCE_BAG.get());
+            case 4 -> scelle(police, new ItemStack(Items.IRON_INGOT, 12), "2026-0001");
+            default -> {
+                ItemStack sac = scelle(police, new ItemStack(Items.IRON_INGOT, 12), "2026-0002");
+                EvidenceBag.unseal(sac, police, EconomyClock.now());
+                yield sac;
+            }
+        };
+    }
+
+    private static ItemStack scelle(ServerPlayer police, ItemStack contenu, String affaire) {
+        ItemStack sac = EvidenceBag.seal(new ItemStack(PoliceRegistry.EVIDENCE_BAG.get()), contenu, police, affaire,
+                EconomyClock.now());
+        if (sac.isEmpty()) {
+            SoinShots.echec("sac", "sac non scellé (rôle ?)");
+        }
+        return sac;
+    }
+
+    private static int sol(ServerLevel monde) {
+        return monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 0, 0);
+    }
+
+    private static void etape(double attente, String nom, java.util.function.Consumer<Minecraft> action) {
+        SoinShots.ETAPES.add(new SoinShots.Etape(attente, nom, action));
+    }
+
+    static void composer() {
+        passe("1280x720", 1280, 720, 2);
+        passe("echelle4", 1920, 1040, 4);
+    }
+
+    private static void passe(String t, int largeur, int hauteur, int echelle) {
+        etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            SoinShots.patientLoin(mc);
+            SoinShots.surLeServeur(mc, joueur -> {
+                RoleSavedData.get(joueur.server).book().assign(joueur.getUUID(), RoleBook.POLICE_ROLE_ID);
+                joueur.getInventory().clearContent();
+                joueur.removeAllEffects();
+                joueur.getFoodData().setFoodLevel(20);
+                joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
+            });
+        });
+        etape(1.0, t + " échelle", mc -> {
+            if ((int) mc.getWindow().getGuiScale() != echelle) {
+                SoinShots.echec(t + " échelle", "échelle réelle " + mc.getWindow().getGuiScale());
+            }
+            mc.player.getInventory().selected = 0;
+        });
+        enMain(t);
+        inventaire(t);
+        auSol(t);
+        cadres(t);
+        etourdi(t);
+        fouille(t);
+        casier(t);
+    }
+
+    private static void enMain(String t) {
+        for (int i = 0; i < OBJETS.size(); i++) {
+            int n = i;
+            String nom = OBJETS.get(i);
+            etape(0.2, t + " donner " + nom, mc -> SoinShots.surLeServeur(mc,
+                    joueur -> joueur.getInventory().setItem(0, objet(joueur, n))));
+            etape(1.2, t + " en main " + nom, mc -> {
+                if (mc.player.getMainHandItem().isEmpty()) {
+                    SoinShots.echec(t + " " + nom, "rien en main");
+                }
+                SoinShots.capturer(mc, t + "-a-main-" + nom, nom + " en main");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+            etape(0.8, t + " tenu " + nom, mc -> {
+                SoinShots.capturer(mc, t + "-b-tenu-" + nom, nom + " tenu, vu de face");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        }
+    }
+
+    private static void inventaire(String t) {
+        etape(0.3, t + " six objets", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            for (int i = 0; i < OBJETS.size(); i++) {
+                joueur.getInventory().setItem(i, objet(joueur, i));
+                joueur.getInventory().setItem(9 + i, objet(joueur, i));
+            }
+        }));
+        etape(1.0, t + " inventaire", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        etape(0.5, t + " image inventaire", mc -> SoinShots.capturer(mc, t + "-c-inventaire", "les six objets"));
+        int[] survoles = {0, 1, 2, 4, 5};
+        for (int i : survoles) {
+            etape(0.2, t + " survol " + OBJETS.get(i), mc -> survoler(mc, 9 + i));
+            etape(0.4, t + " infobulle " + OBJETS.get(i), mc -> SoinShots.capturer(mc,
+                    t + "-c-infobulle-" + OBJETS.get(i), "infobulle " + OBJETS.get(i)));
+        }
+        etape(0.2, t + " fermer l'inventaire", mc -> {
+            mc.setScreen(null);
+            SoinShots.surLeServeur(mc, joueur -> joueur.getInventory().clearContent());
+        });
+    }
+
+    /** Pose le curseur du jeu sur la case de l'inventaire du joueur de ce numéro, dans l'écran ouvert. */
+    private static void survoler(Minecraft mc, int numero) {
+        if (!(mc.screen instanceof AbstractContainerScreen<?> ecran)) {
+            SoinShots.echec("survol", "pas d'écran : " + mc.screen);
+            return;
+        }
+        Slot c = ecran.getMenu().slots.stream()
+                .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == numero)
+                .findFirst().orElseThrow();
+        SoinShots.souris(mc, ecran.getGuiLeft() + c.x + 8, ecran.getGuiTop() + c.y + 8);
+    }
+
+    private static AABB autour(Entity e) {
+        return e.getBoundingBox().inflate(8);
+    }
+
+    private static void ranger(ServerPlayer joueur) {
+        ServerLevel monde = joueur.serverLevel();
+        monde.getEntitiesOfClass(ItemEntity.class, autour(joueur)).forEach(Entity::discard);
+        monde.getEntitiesOfClass(ItemFrame.class, autour(joueur)).forEach(Entity::discard);
+        for (int x = -3; x <= 3; x++) {
+            for (int y = 0; y < 4; y++) {
+                monde.setBlockAndUpdate(new BlockPos(x, sol(monde) + y, 3), Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    private static void auSol(String t) {
+        etape(0.3, t + " au sol", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerLevel monde = joueur.serverLevel();
+            int sol = sol(monde);
+            for (int i = 0; i < OBJETS.size(); i++) {
+                // Le regard vers le sud : l'ouest (x décroissant) est à droite de l'écran.
+                ItemEntity e = new ItemEntity(monde, 1.75 - i * 0.5, sol + 0.05, 2.2, objet(joueur, i));
+                e.setDeltaMovement(Vec3.ZERO);
+                e.setPickUpDelay(32767);
+                monde.addFreshEntity(e);
+            }
+            joueur.teleportTo(monde, 0.5, sol, 0.5, 0f, 42f);
+        }));
+        etape(2.0, t + " image au sol", mc -> {
+            int vus = mc.level.getEntitiesOfClass(ItemEntity.class, autour(mc.player)).size();
+            if (vus != OBJETS.size()) {
+                SoinShots.echec(t + " au sol", "objets au sol vus par le client : " + vus);
+            }
+            SoinShots.capturer(mc, t + "-d-au-sol-1", "au sol");
+        });
+        // Les objets plats tournent : une seconde image, un quart de tour plus tard.
+        etape(1.6, t + " image au sol 2", mc -> SoinShots.capturer(mc, t + "-d-au-sol-2", "au sol, plus tard"));
+        etape(0.2, t + " ranger le sol", mc -> SoinShots.surLeServeur(mc, PoliceVisuels::ranger));
+    }
+
+    private static void cadres(String t) {
+        etape(0.5, t + " cadres", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerLevel monde = joueur.serverLevel();
+            int sol = sol(monde);
+            for (int x = -3; x <= 3; x++) {
+                for (int y = 0; y < 4; y++) {
+                    monde.setBlockAndUpdate(new BlockPos(x, sol + y, 3), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                }
+            }
+            for (int i = 0; i < OBJETS.size(); i++) {
+                ItemFrame cadre = new ItemFrame(monde, new BlockPos(1 - i % 3, sol + 2 - i / 3, 2), Direction.NORTH);
+                cadre.setItem(objet(joueur, i), false);
+                monde.addFreshEntity(cadre);
+            }
+            joueur.teleportTo(monde, 0.5, sol, 0.4, 0f, 0f);
+        }));
+        etape(2.0, t + " image cadres", mc -> SoinShots.capturer(mc, t + "-e-cadres", "sur des cadres"));
+        etape(0.2, t + " ranger les cadres", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ranger(joueur);
+            joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
+        }));
+    }
+
+    private static void etourdi(String t) {
+        etape(0.3, t + " étourdi", mc -> SoinShots.surLeServeur(mc, joueur -> StunEffect.apply(joueur, 600)));
+        etape(1.0, t + " image étourdi", mc -> {
+            SoinShots.capturer(mc, t + "-f-etourdi-hud", "étourdi, icône du HUD");
+            mc.setScreen(new InventoryScreen(mc.player));
+        });
+        etape(0.6, t + " image étourdi inventaire", mc -> {
+            SoinShots.capturer(mc, t + "-f-etourdi-inventaire", "étourdi, effet à l'inventaire");
+            mc.setScreen(null);
+            SoinShots.surLeServeur(mc, StunEffect::remove);
+        });
+    }
+
+    // --- La fouille ------------------------------------------------------------------------------------------------
+
+    private static final net.minecraft.world.item.Item[] CONTENU = {
+            Items.IRON_PICKAXE, Items.BREAD, Items.TORCH, Items.OAK_PLANKS, Items.COBBLESTONE, Items.IRON_INGOT,
+            Items.APPLE, Items.STRING, Items.COAL, Items.ARROW, Items.BOW, Items.LEATHER, Items.PAPER, Items.GLASS_BOTTLE,
+            Items.FLINT_AND_STEEL, Items.COMPASS, Items.CLOCK, Items.REDSTONE, Items.GOLD_INGOT, Items.DIAMOND};
+
+    private static void remplir(ServerPlayer police, ServerPlayer fouille) {
+        var inv = fouille.getInventory();
+        inv.clearContent();
+        for (int i = 0; i < 36; i++) {
+            var item = CONTENU[i % CONTENU.length];
+            inv.setItem(i, new ItemStack(item, item.getMaxStackSize() == 1 ? 1 : 1 + (i * 7) % 64));
+        }
+        inv.setItem(1, new ItemStack(Coin.values()[0].item(), 42));
+        inv.setItem(2, scelle(police, new ItemStack(Items.DIAMOND, 3), "2026-0099"));
+        inv.setItem(3, new ItemStack(PoliceRegistry.POLICE_BATON.get()));
+        inv.setItem(4, new ItemStack(PoliceRegistry.HANDCUFFS_KEY.get()));
+        inv.setItem(36, new ItemStack(Items.IRON_BOOTS));
+        inv.setItem(37, new ItemStack(Items.IRON_LEGGINGS));
+        inv.setItem(38, new ItemStack(Items.LEATHER_CHESTPLATE));
+        inv.setItem(39, new ItemStack(Items.IRON_HELMET));
+        inv.setItem(40, new ItemStack(Items.SHIELD));
+    }
+
+    private static void ouvrir(String t, String quoi) {
+        etape(0.8, t + " ouvrir la fouille " + quoi, mc -> SoinShots.surLeServeur(mc, joueur -> {
+            var sortie = SearchService.open(joueur, SoinShots.patient.joueur());
+            if (sortie != SearchService.Outcome.OPENED) {
+                SoinShots.echec(t + " fouille " + quoi, "ouverture : " + sortie);
+            }
+        }));
+    }
+
+    private static boolean fouilleOuverte(Minecraft mc, String t) {
+        if (mc.screen instanceof SearchScreen) {
+            return true;
+        }
+        SoinShots.echec(t + " fouille", "écran de fouille absent : " + mc.screen);
+        return false;
+    }
+
+    /** Le vrai clic gauche de l'écran sur la case {@code i} du fouillé. */
+    private static void cliquer(Minecraft mc, String t, int i) {
+        if (!fouilleOuverte(mc, t)) {
+            return;
+        }
+        SearchScreen ecran = (SearchScreen) mc.screen;
+        Slot c = ecran.getMenu().slots.get(i);
+        double x = ecran.getGuiLeft() + c.x + 8;
+        double y = ecran.getGuiTop() + c.y + 8;
+        SoinShots.souris(mc, x, y);
+        ecran.mouseClicked(x, y, 0);
+        ecran.mouseReleased(x, y, 0);
+    }
+
+    private static void statut(Minecraft mc, String t, SearchService.Outcome attendu) {
+        if (fouilleOuverte(mc, t)) {
+            var vu = ((SearchScreen) mc.screen).getMenu().status();
+            if (vu != attendu) {
+                SoinShots.echec(t + " statut", "attendu " + attendu + ", vu " + vu);
+            }
+        }
+    }
+
+    /** Aucune ligne d'état de l'écran ne doit être coupée. */
+    private static void largeurs(Minecraft mc, String t) {
+        int place = 2 * SearchMenu.SLOT_X + 9 * SearchMenu.SLOT_PITCH - 2 - 2 * SearchMenu.SLOT_X;
+        for (String cle : List.of("hint", "status.done", "status.changed", "status.full", "status.money", "status.bag",
+                "status.no_bag", "yours")) {
+            Component ligne = Component.translatable("gui.oneforallsurvival.police.search." + cle);
+            int large = mc.font.width(ligne);
+            SoinShots.journal(String.format(Locale.ROOT, "%s ligne %s : %d px sur %d « %s »", t, cle, large, place,
+                    ligne.getString()));
+            if (large > place) {
+                SoinShots.echec(t + " largeur " + cle, large + " px pour " + place);
+            }
+        }
+    }
+
+    private static void fouille(String t) {
+        etape(0.3, t + " préparer le fouillé", mc -> {
+            mc.player.getInventory().selected = 0;
+            SoinShots.patientEnFace(mc);
+        });
+        etape(1.0, t + " menotter", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerPlayer autre = SoinShots.patient.joueur();
+            joueur.getInventory().clearContent();
+            joueur.getInventory().setItem(0, new ItemStack(PoliceRegistry.HANDCUFFS.get(), 2));
+            joueur.getInventory().setItem(1, new ItemStack(PoliceRegistry.HANDCUFFS_KEY.get()));
+            joueur.getInventory().setItem(2, new ItemStack(PoliceRegistry.POLICE_BATON.get()));
+            joueur.getInventory().setItem(9, new ItemStack(PoliceRegistry.EVIDENCE_BAG.get(), 8));
+            joueur.getInventory().selected = 0;
+            remplir(joueur, autre);
+            RestraintService.release(autre, RestraintService.Reason.STAFF, null);
+            StunEffect.apply(autre, 400);
+            var sortie = RestraintService.cuff(joueur, autre, InteractionHand.MAIN_HAND);
+            StunEffect.remove(autre);
+            SoinShots.journal("pose des menottes : " + sortie);
+            if (sortie != RestraintService.Outcome.DONE) {
+                SoinShots.echec(t + " menotter", String.valueOf(sortie));
+            }
+        }));
+        ouvrir(t, "pleine");
+        etape(0.8, t + " curseur écarté", mc -> SoinShots.souris(mc, 2, 2));
+        etape(0.6, t + " image fouille pleine", mc -> {
+            fouilleOuverte(mc, t);
+            largeurs(mc, t);
+            SoinShots.capturer(mc, t + "-g-fouille-pleine", "fouille d'un inventaire plein");
+        });
+        etape(0.4, t + " confisquer", mc -> cliquer(mc, t, 5));
+        etape(1.0, t + " curseur après saisie", mc -> SoinShots.souris(mc, 2, 2));
+        etape(0.4, t + " image saisie", mc -> {
+            statut(mc, t, SearchService.Outcome.DONE);
+            SoinShots.capturer(mc, t + "-g-fouille-saisi", "après une saisie");
+        });
+        etape(0.4, t + " argent", mc -> cliquer(mc, t, 1));
+        etape(0.8, t + " curseur après argent", mc -> SoinShots.souris(mc, 2, 2));
+        etape(0.4, t + " image argent", mc -> {
+            statut(mc, t, SearchService.Outcome.MONEY);
+            SoinShots.capturer(mc, t + "-g-fouille-argent", "refus de l'argent");
+        });
+        etape(0.3, t + " survol du sac saisi", mc -> {
+            if (fouilleOuverte(mc, t)) {
+                SearchScreen ecran = (SearchScreen) mc.screen;
+                Slot c = ecran.getMenu().slots.get(2);
+                SoinShots.souris(mc, ecran.getGuiLeft() + c.x + 8, ecran.getGuiTop() + c.y + 8);
+            }
+        });
+        etape(0.5, t + " image infobulle fouille", mc -> {
+            SoinShots.capturer(mc, t + "-g-fouille-infobulle", "infobulle d'un sac scellé du fouillé");
+            mc.player.closeContainer();
+        });
+        etape(0.5, t + " vider le fouillé", mc -> SoinShots.surLeServeur(mc,
+                joueur -> SoinShots.patient.joueur().getInventory().clearContent()));
+        ouvrir(t, "vide");
+        etape(0.8, t + " curseur écarté", mc -> SoinShots.souris(mc, 2, 2));
+        etape(0.6, t + " image fouille vide", mc -> {
+            fouilleOuverte(mc, t);
+            SoinShots.capturer(mc, t + "-h-fouille-vide", "fouille d'un inventaire vide");
+            mc.player.closeContainer();
+        });
+        etape(0.5, t + " cagoule", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerPlayer autre = SoinShots.patient.joueur();
+            remplir(joueur, autre);
+            autre.getInventory().setItem(39, new ItemStack(IdentityRegistry.CAGOULE.get()));
+            // Le joueur d'essai n'a pas le tic qui diffuse son équipement : un vrai joueur le fait tout seul.
+            joueur.connection.send(new ClientboundSetEquipmentPacket(autre.getId(),
+                    List.of(Pair.of(EquipmentSlot.HEAD, autre.getItemBySlot(EquipmentSlot.HEAD)))));
+        }));
+        etape(1.0, t + " plaque masquée", mc -> {
+            Player vu = mc.level.getPlayerByUUID(SoinShots.patient.uuid());
+            if (vu == null || !vu.getItemBySlot(EquipmentSlot.HEAD).is(IdentityRegistry.CAGOULE.get())) {
+                SoinShots.echec(t + " cagoule", "le client ne voit pas la cagoule du fouillé");
+            }
+            SoinShots.capturer(mc, t + "-i-masque-plaque", "la personne masquée devant le policier, sans écran");
+        });
+        ouvrir(t, "masquée");
+        etape(0.8, t + " curseur écarté", mc -> SoinShots.souris(mc, 2, 2));
+        etape(0.6, t + " image fouille masquée", mc -> {
+            if (fouilleOuverte(mc, t)) {
+                SoinShots.journal("titre : " + mc.screen.getTitle().getString());
+            }
+            SoinShots.capturer(mc, t + "-i-fouille-masque", "fouille d'une personne masquée, chat");
+        });
+        // Le plus long titre courant : le libellé « Agriculteur » devant un pseudo de seize lettres larges.
+        etape(0.3, t + " titre long", mc -> {
+            if (fouilleOuverte(mc, t)) {
+                SearchMenu menu = ((SearchScreen) mc.screen).getMenu();
+                mc.screen = null; // sans fermer le menu : seul le titre change
+                mc.setScreen(new SearchScreen(menu, mc.player.getInventory(), Component.translatable(
+                        "gui.oneforallsurvival.police.search.title", "[Agriculteur] WWWWWWWWWWWWWWWW")));
+            }
+        });
+        etape(0.6, t + " image titre long", mc -> {
+            SoinShots.capturer(mc, t + "-i-fouille-titre-long", "titre le plus long, rétréci");
+            largeursAnglaises(mc, t);
+            mc.player.closeContainer();
+        });
+    }
+
+    /** Les mêmes lignes en anglais, lues dans le fichier de langue (le client d'essai est en français). */
+    private static void largeursAnglaises(Minecraft mc, String t) {
+        int place = 2 * SearchMenu.SLOT_X + 9 * SearchMenu.SLOT_PITCH - 2 - 2 * SearchMenu.SLOT_X;
+        try (var lu = mc.getResourceManager()
+                .openAsReader(new ResourceLocation("oneforallsurvival", "lang/en_us.json"))) {
+            JsonObject langue = JsonParser.parseReader(lu).getAsJsonObject();
+            for (var e : langue.entrySet()) {
+                if (e.getKey().startsWith("gui.oneforallsurvival.police.search.") && !e.getKey().endsWith(".title")) {
+                    int large = mc.font.width(e.getValue().getAsString());
+                    SoinShots.journal(t + " en_us " + e.getKey() + " : " + large + " px sur " + place);
+                    if (large > place) {
+                        SoinShots.echec(t + " largeur en_us " + e.getKey(), large + " px pour " + place);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            SoinShots.echec(t + " en_us", e.toString());
+        }
+    }
+
+    // --- L'extrait de casier ---------------------------------------------------------------------------------------
+
+    private static void casier(String t) {
+        etape(0.8, t + " extrait", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerPlayer autre = SoinShots.patient.joueur();
+            autre.getInventory().clearContent();
+            CriminalRecords.noteAbout(autre, PoliceAction.CONFISCATE, joueur,
+                    "Confiscation : 64 × minecraft:waxed_weathered_cut_copper_stairs — sac 2026-0042");
+            CriminalRecords.noteAbout(autre, PoliceAction.RECORD_NOTE, joueur,
+                    "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM WWWWWWWWWWWWWWWWWWWWWWWW fin");
+            CriminalRecords.noteAbout(autre, PoliceAction.RECORD_NOTE, joueur,
+                    "Vu près de la mairie à la tombée de la nuit, a refusé de répondre aux questions posées.");
+            joueur.getInventory().clearContent();
+            joueur.server.getCommands().performPrefixedCommand(joueur.createCommandSourceStack(),
+                    "police extract " + autre.getGameProfile().getName());
+        }));
+        etape(1.0, t + " livre en main", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            var inv = joueur.getInventory();
+            for (int i = 0; i < inv.getContainerSize(); i++) {
+                if (inv.getItem(i).is(Items.WRITTEN_BOOK)) {
+                    ItemStack livre = inv.removeItemNoUpdate(i);
+                    inv.setItem(0, livre);
+                    return;
+                }
+            }
+            SoinShots.echec(t + " casier", "aucun livre remis");
+        }));
+        etape(1.2, t + " ouvrir le livre", mc -> {
+            mc.player.getInventory().selected = 0;
+            SoinShots.clicSouris(mc);
+        });
+        etape(1.0, t + " image livre 1", mc -> {
+            if (!(mc.screen instanceof BookViewScreen)) {
+                SoinShots.echec(t + " casier", "livre non ouvert : " + mc.screen);
+                return;
+            }
+            lignes(mc, t);
+            SoinShots.souris(mc, 2, 2);
+            SoinShots.capturer(mc, t + "-j-extrait-1", "extrait de casier, page 1");
+        });
+        for (int p = 2; p <= 4; p++) {
+            int page = p;
+            etape(0.3, t + " tourner " + page, mc -> {
+                if (mc.screen instanceof BookViewScreen livre) {
+                    livre.keyPressed(GLFW.GLFW_KEY_PAGE_DOWN, 0, 0);
+                }
+            });
+            etape(0.5, t + " image livre " + page, mc -> SoinShots.capturer(mc, t + "-j-extrait-" + page,
+                    "extrait de casier, page " + page));
+        }
+        etape(0.3, t + " fermer le livre", mc -> {
+            mc.setScreen(null);
+            SoinShots.surLeServeur(mc, joueur -> {
+                joueur.getInventory().clearContent();
+                RestraintService.release(SoinShots.patient.joueur(), RestraintService.Reason.STAFF, null);
+                ranger(joueur);
+            });
+        });
+    }
+
+    /** Une page de livre ne montre que 14 lignes de 114 pixels : compte les lignes avec la police du jeu. */
+    private static void lignes(Minecraft mc, String t) {
+        ItemStack livre = mc.player.getMainHandItem();
+        ListTag pages = livre.getOrCreateTag().getList("pages", Tag.TAG_STRING);
+        for (int p = 0; p < pages.size(); p++) {
+            Component texte = Component.Serializer.fromJson(pages.getString(p));
+            int vues = mc.font.split(texte, 114).size();
+            int voulues = texte.getString().split("\n", -1).length;
+            SoinShots.journal(t + " page " + (p + 1) + " : " + vues + " lignes à l'écran, " + voulues + " écrites");
+            if (vues > 14) {
+                SoinShots.echec(t + " page " + (p + 1), vues + " lignes : la fin est coupée");
+            }
+        }
+    }
+}
