@@ -244,3 +244,42 @@ fichier (`lot-maire-1.md`).
 - Limite connue : en jeu, une commande tapée au chat tient en 256 caractères (code vanilla, non essayé dans un client) ;
   il reste environ 235 caractères pour « titre | texte », moins que les 280 du texte. La console n'a pas cette limite ;
   la saisie complète en jeu viendra avec le bureau du maire (lot M2).
+
+## Tâche 5 : le tableau de la mairie montre la dernière annonce (10/12/2026)
+
+- Code (`a9fe057`) : `TownFinances.Snapshot` porte la dernière annonce (titre, texte, numéro) ; `TownFinancesPacket` la borne à
+  la construction (`announcementTitleMax`, `announcementTextMax`) et ne coupe rien à la lecture ; `TownBoardRenderer` alterne
+  les faces « Trésor » et « Annonce » toutes les 10 s (horloge du client, « Trésor » seule sans annonce) ;
+  `TownBoardLayout.announcement` range le titre (1 à 3 lignes), le texte par mots (mot trop large coupé par caractères,
+  « … » si tout ne tient pas à l'échelle 0,75) et le pied « Clic droit pour lire » ; le clic droit donne en un message les
+  comptes, l'annonce entière, les trois dernières lignes du registre et « [Lire le registre] ». Point d'extension
+  `TownBoardBlockEntity.notices()` retiré (jamais rempli). Protocole « 23 ».
+- Protocole : le plan et la consigne prévoyaient « 21 ». Au rebasage, `origin/main` était à « 22 » (lot M3, dont le
+  commentaire réservait « 21 » au maire) : la valeur libre suivante est « 23 », essais et relevés du banc mis à jour
+  (`TelephoneReseauGameTests`, qui tient lieu de `unClientEnAncienProtocoleEstRefuse`, `AbonnementVuesGameTests`,
+  `PoliceReseauGameTests`, `E2eTelephone`, `E2eTelephoneServeur`, `TelephoneShots`).
+- JUnit (`./gradlew --offline test`, complet) : succès ; neufs : `TownFinancesPacketTest` 3 essais, 6 dans
+  `TownBoardLayoutTest`. Mutations vues rouges (mot jamais coupé par caractères, titre non borné au paquet) : 4 échecs
+  (3 de mise en page, 1 du paquet), sources remises.
+- GameTests neufs : `uneAnnoncePartAuxClients` (lot `tableau_mairie_annonce`), `leClicDroitDitTout`
+  (`tableau_mairie_annonce_clic`).
+- Mutations vues rouges, groupées (`build/lancements-minecraft/10-053818`, sans pack), puis sources remises : serveur qui
+  ne met pas l'annonce dans l'instantané (`uneannoncepartauxclients` : « le paquet n'est pas arrivé ») ; clic droit sans
+  l'annonce (`leclicdroitdittout` : « l'annonce entière »). Seuls ces deux essais échouaient.
+- Passe verte sans pack après rebasage (`10-054636`) : 1 688 essais, tous réussis.
+- Passe verte avec le pack (`runGameTestServer -PwithPack`, `10-055424`) : 1 688 essais, tous réussis.
+- E2E du trésor : ses relevés comparent maintenant les montants seuls (`Snapshot.accounts()`) et le début du message du
+  tableau. Non rejoué (tâche 6).
+- Vrai client (`runWikiStudio -x verifierCalquesEcran -PwikiSeul=maire:tableau-annonce`, scène neuve de `ScenesMaire`,
+  fenêtre sur l'écran de droite, coupe-circuit sans alerte), à 4 blocs, images regardées : titre de 48 caractères et texte
+  de 280, puis « Eau / Coupée. », sur les quatre orientations ; mots sans espace (48 « W » et 280 « x ») ; face « Trésor »
+  en alternance ; message du clic droit au chat. Prises avant le rebasage (le dessin du tableau n'a pas changé depuis).
+  - [quatre orientations](lot-maire-1/tableau-quatre-cotes.png) (en haut le plus long, en bas le plus court ; sud, nord,
+    est, ouest)
+  - [mots sans espace](lot-maire-1/tableau-sans-espace.png), [clic droit](lot-maire-1/tableau-clic.png)
+- Défaut trouvé à l'image et corrigé : le pied, brun clair, se lisait à peine, et plus du tout sur les côtés est et ouest
+  (faces assombries par le jeu) ; il est maintenant bleu foncé, repris en capture.
+- Écarts : `RecordText.shortLine` (au clic droit, la ligne du registre d'une annonce ne redit pas son texte) ; le tableau
+  montre la dernière annonce sans limite d'âge, annonces automatiques comprises (le plan dit « la dernière annonce ») ; le
+  clic droit joint le chat d'une annonce de 280 caractères : il remplit une bonne part du chat.
+- Non prouvé : serveur dédié et second joueur (tâche 6) ; client anglais devant le tableau ; pack côté client.
