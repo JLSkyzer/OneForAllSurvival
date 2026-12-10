@@ -71,6 +71,7 @@ final class E2eMairie {
     private static long tresorAvant;
     private static long taxesAvant;
     private static int painsAchetes;
+    private static String salaireAvant = "0";
     private static boolean enCours;
 
     private E2eMairie() {}
@@ -310,6 +311,10 @@ final class E2eMairie {
             rcon("fill " + E2eTelephone.xyz(m.offset(-8, -1, -6)) + " " + E2eTelephone.xyz(m.offset(14, -1, 8))
                     + " minecraft:stone");
             rcon("gamemode survival " + nom());
+            // Le maire de l'étape ne doit gagner aucun salaire : sa dette fausserait le rattrapage relu par la relance du
+            // trésor (le taux est compté à la seconde, un taux nul ne laisse rien).
+            salaireAvant = lire(rcon("e2emairie salaire")).get("maire");
+            rcon("eco salary set mayor 0");
             E2eTelephone.placerJoueur(m.offset(0, 0, 5), 180, 10);
             reponse = rcon("e2emairie entrer " + MAIRE + " " + E2eTelephone.xyz(m.offset(0, 0, 2)));
             reponse += rcon("e2emairie tableau " + E2eTelephone.xyz(tableau()));
@@ -441,6 +446,7 @@ final class E2eMairie {
                 && E2eTelephone.ecoule() >= 1.0, () -> "annonces " + ANNONCES, () -> {
                     Map<String, String> e = etat();
                     exiger("5".equals(e.get("demain")) && (seule ? "5" : "0").equals(e.get("taxe")), e.toString());
+                    rcon("eco salary set mayor " + salaireAvant);
                     return "chat de Dev : " + ANNONCES.get(0).replace('\n', ' ') + " ; taxe " + e.get("taxe") + ", demain "
                             + e.get("demain");
                 });
@@ -485,10 +491,16 @@ final class E2eMairie {
         }, () -> E2eTelephone.ecoule() >= 3.0 && E2eTelephone.pres(E2eTelephone.alleeA())
                 && lire(reponse).containsKey("case")
                 && mc().player.getInventory().getItem(Integer.parseInt(lire(reponse).get("case"))).is(PhoneRegistry.PHONE.get()),
-                () -> reponse, () -> {
-                    mc().player.getInventory().selected = Integer.parseInt(lire(reponse).get("case"));
-                    return reponse.replace(" FIN_E2E", "");
-                });
+                () -> reponse, () -> reponse.replace(" FIN_E2E", ""));
+        // La case tenue part au serveur au tick suivant : la carte ne se glisse qu'après.
+        pas("Écho : Dev prend le téléphone en main",
+                () -> mc().player.getInventory().selected = Integer.parseInt(lire(reponse).get("case")),
+                () -> E2eTelephone.ecoule() >= 1.0 && mc().player.getMainHandItem().is(PhoneRegistry.PHONE.get()),
+                () -> "main " + mc().player.getMainHandItem(), null);
+        // Un téléphone neuf demande d'abord son code : une carte ne se glisse que dans un téléphone déverrouillé.
+        E2eTelephone.pasD(30, "Écho : le téléphone neuf de Dev s'ouvre, son code choisi",
+                () -> reponse = rcon("e2etel photo devouvrir " + nom()),
+                () -> E2eTelephone.ecoule() >= 1.5 && "UNLOCKED".equals(lire(reponse).get("verrou")), () -> reponse, null);
         pas("Écho : Dev glisse la carte dans le téléphone", () -> reponse = rcon("e2etel store devcarte " + nom()),
                 () -> E2eTelephone.ecoule() >= 1.0 && "ACTIVE".equals(lire(reponse).get("validite")), () -> reponse, null);
         E2eTelephone.pasD(15, "Écho : Dev ferme l'inventaire", E2eTelephone::fermer, () -> E2eTelephone.ecoule() >= 0.8,

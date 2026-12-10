@@ -7,6 +7,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinRequest;
+import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.stall.MarketStallBlock;
@@ -17,6 +18,7 @@ import dev.oneforallsurvival.economy.town.TownBoardBlock;
 import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
 import dev.oneforallsurvival.economy.town.TreasuryBlock;
 import dev.oneforallsurvival.phone.echo.EchoBook;
+import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.echo.EchoPost;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
@@ -89,6 +91,7 @@ public final class E2eMairieServeur {
                 .then(Commands.literal("depense").then(Commands.argument("motif", StringArgumentType.greedyString())
                         .executes(E2eMairieServeur::depense)))
                 .then(Commands.literal("etat").executes(E2eMairieServeur::etat))
+                .then(Commands.literal("salaire").executes(ctx -> dire(ctx, "SALAIRE maire=" + EconomyConfig.mayorSalaryPerHour())))
                 .then(Commands.literal("registre").then(Commands.argument("page", IntegerArgumentType.integer(1))
                         .executes(E2eMairieServeur::registre)))
                 .then(Commands.literal("echo").executes(E2eMairieServeur::echo))
@@ -306,7 +309,10 @@ public final class E2eMairieServeur {
         for (int i = 0; i < 9 && telephone < 0; i++) {
             if (p.getInventory().getItem(i).isEmpty()) {
                 telephone = i;
-                p.getInventory().setItem(i, new ItemStack(PhoneRegistry.PHONE.get()));
+                ItemStack neuf = new ItemStack(PhoneRegistry.PHONE.get());
+                // Un téléphone neuf est vide : sans charge, il ne s'ouvre pas.
+                PhoneItem.store(neuf, 10_000);
+                p.getInventory().setItem(i, neuf);
             }
         }
         boolean mise = p.getInventory().add(SimCardItem.create(carte, mairie.name()));
