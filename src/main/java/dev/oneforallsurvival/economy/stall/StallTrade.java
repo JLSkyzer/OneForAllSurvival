@@ -4,7 +4,6 @@ import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.CommerceDelivery;
-import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.InventoryFit;
 import dev.oneforallsurvival.economy.MoneyTransfer;
@@ -13,6 +12,7 @@ import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.town.TreasuryLedger;
 import dev.oneforallsurvival.economy.stall.StallLedger.Kind;
 import dev.oneforallsurvival.economy.stall.StallLedger.Line;
+import dev.oneforallsurvival.townhall.TownTaxes;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -91,7 +91,7 @@ public final class StallTrade {
         if (!InventoryFit.fits(buyer, incoming)) {
             return StallResult.NO_ROOM;
         }
-        long tax = CommerceMath.salesTax(price, EconomyConfig.salesTaxPercent());
+        long tax = CommerceMath.salesTax(price, TownTaxes.get(buyer.server).salesPercent());
         EnumMap<Coin, Long> toCash = CoinMath.decompose(price - tax);
         for (Map.Entry<Coin, Long> entry : toCash.entrySet()) {
             if (entry.getValue() > stall.cashRoom(entry.getKey())) {

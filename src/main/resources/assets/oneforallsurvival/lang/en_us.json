@@ -1991,5 +1991,8 @@
   "command.oneforallsurvival.townhall.correct.denied": "Only the server team corrects the town hall record.",
   "command.oneforallsurvival.townhall.correct.no_such_line": "There is no line no. %s in the town hall record.",
   "command.oneforallsurvival.townhall.correct.done": "Correction written to the record (line no. %s, correcting line no. %s).",
+  "command.oneforallsurvival.townhall.sales_tax.set": "Sales tax: %s %% from tomorrow (midnight).",
+  "command.oneforallsurvival.townhall.sales_tax.denied": "Only the mayor and the server team set the sales tax.",
+  "command.oneforallsurvival.townhall.sales_tax.range": "The sales tax ranges from 0 to %s %%.",
   "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s"
 }

@@ -10,6 +10,7 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
+import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.role.RoleCommands;
@@ -34,14 +35,14 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * {@code /townhall} : la ville en quelques lignes (tout le monde : maire, taxes en vigueur et du lendemain, solde du
  * trésor), {@code /townhall log [page]} (tout le monde : le registre public, la plus récente d'abord) et
  * {@code /townhall correct <numéro> <motif>} (l'équipe, niveau 2, seule : ajoute une ligne de correction, n'en efface
- * aucune).
+ * aucune), {@code /townhall tax sales <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, au lendemain).
  */
 public final class TownHallCommands {
 
     private static final String KEY = "command.oneforallsurvival.townhall.";
 
-    /** Issue d'une correction. */
-    public enum Result { DONE, NOT_ALLOWED, BAD_REASON, NO_SUCH_LINE }
+    /** Issue d'une correction ou d'un réglage de taxe. */
+    public enum Result { DONE, NOT_ALLOWED, OUT_OF_RANGE, BAD_REASON, NO_SUCH_LINE }
 
     @SubscribeEvent
     public void onRegisterCommands(RegisterCommandsEvent event) {
@@ -58,7 +59,13 @@ public final class TownHallCommands {
                 .then(Commands.literal("correct")
                         .then(Commands.argument("numero", LongArgumentType.longArg(1L))
                                 .then(Commands.argument("motif", StringArgumentType.greedyString())
-                                        .executes(TownHallCommands::correct)))));
+                                        .executes(TownHallCommands::correct))))
+                .then(Commands.literal("tax").then(Commands.literal("sales")
+                        .then(Commands.argument("pourcent", IntegerArgumentType.integer())
+                                .executes(ctx -> salesTax(ctx, ""))
+                                .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                        .executes(ctx -> salesTax(ctx,
+                                                StringArgumentType.getString(ctx, "motif"))))))));
     }
 
     // --- /townhall -------------------------------------------------------------------------------------------------
@@ -73,8 +80,9 @@ public final class TownHallCommands {
                 : Component.translatable(KEY + "no_mayor"));
         PowerSuppliers power = PowerSuppliers.get(server);
         PhoneOperators phone = PhoneOperators.get(server);
-        int sales = EconomyConfig.salesTaxPercent();
-        out.append("\n").append(tax("sales", sales, sales));
+        TownTaxes taxes = TownTaxes.get(server);
+        out.append("\n").append(tax("sales", taxes.salesPercent(),
+                taxes.nextSalesPercent().orElse(taxes.salesPercent())));
         out.append("\n").append(tax("power", power.taxPercent(), power.nextTaxPercent().orElse(power.taxPercent())));
         out.append("\n").append(tax("phone", phone.taxPercent(), phone.nextTaxPercent().orElse(phone.taxPercent())));
         out.append("\n").append(Component.translatable(KEY + "treasury",
@@ -91,6 +99,41 @@ public final class TownHallCommands {
         return now == tomorrow
                 ? Component.translatable(KEY + "tax", name, now)
                 : Component.translatable(KEY + "tax_next", name, now, tomorrow);
+    }
+
+    // --- /townhall tax sales ---------------------------------------------------------------------------------------
+
+    private static int salesTax(CommandContext<CommandSourceStack> ctx, String reason) {
+        CommandSourceStack source = ctx.getSource();
+        Result result = setSalesTax(source, TownTaxes.get(source.getServer()),
+                IntegerArgumentType.getInteger(ctx, "pourcent"), reason);
+        return result == Result.DONE ? 1 : 0;
+    }
+
+    /**
+     * Fixe la taxe des étals du lendemain ({@code taxes}) et l'inscrit au registre. Le maire ou l'équipe
+     * ({@link PowerCommands#mayGovern}), de 0 à {@code salesTaxMaxPercent}, motif facultatif. Un refus n'écrit rien.
+     */
+    public static Result setSalesTax(CommandSourceStack source, TownTaxes taxes, int percent, String rawReason) {
+        if (!PowerCommands.mayGovern(source)) {
+            source.sendFailure(Component.translatable(KEY + "sales_tax.denied"));
+            return Result.NOT_ALLOWED;
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
+        }
+        int max = EconomyConfig.salesTaxMaxPercent();
+        if (percent < 0 || percent > max) {
+            source.sendFailure(Component.translatable(KEY + "sales_tax.range", max));
+            return Result.OUT_OF_RANGE;
+        }
+        int before = taxes.nextSalesPercent().orElse(taxes.salesPercent());
+        taxes.setNextSalesPercent(percent);
+        TownHall.decided(source, RecordSubject.SALES_TAX, "", Integer.toString(before), Integer.toString(percent), 0L,
+                reason.get());
+        source.sendSuccess(() -> Component.translatable(KEY + "sales_tax.set", percent), true);
+        return Result.DONE;
     }
 
     // --- /townhall log ---------------------------------------------------------------------------------------------

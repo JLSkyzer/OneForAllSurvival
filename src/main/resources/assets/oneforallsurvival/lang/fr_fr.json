@@ -1991,5 +1991,8 @@
   "command.oneforallsurvival.townhall.correct.denied": "Seule l'équipe du serveur corrige le registre de la mairie.",
   "command.oneforallsurvival.townhall.correct.no_such_line": "Aucune ligne n° %s au registre de la mairie.",
   "command.oneforallsurvival.townhall.correct.done": "Correction inscrite au registre (ligne n° %s, qui corrige la ligne n° %s).",
+  "command.oneforallsurvival.townhall.sales_tax.set": "Taxe sur les ventes : %s %% à partir de demain (minuit).",
+  "command.oneforallsurvival.townhall.sales_tax.denied": "Seuls le maire et l'équipe du serveur fixent la taxe sur les ventes.",
+  "command.oneforallsurvival.townhall.sales_tax.range": "La taxe sur les ventes va de 0 à %s %%.",
   "message.oneforallsurvival.townhall.spend_alert": "Dépense du trésor : %s par %s (%s aujourd'hui). Motif : %s"
 }

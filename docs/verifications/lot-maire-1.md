@@ -199,3 +199,23 @@ fichier (`lot-maire-1.md`).
   joué seul (aucun filtre d'essai trouvé dans le projet) et sa cause n'est pas établie. L'essai attend `FAULT` cinq tics
   après avoir mis l'état de la machine à 0,0001 (`UsureGameTests` 81 à 99, lot à lui seul, `usure_panne`).
 - Non prouvé : aucun client réel (cette tâche n'ajoute aucun écran ; le message d'alerte se verra au parcours de la tâche 6).
+
+## Tâche 3 : taxe sur les ventes fixée par le maire, au lendemain (10/12/2026)
+
+- Code : `townhall/TownTaxes` (donnée du monde : taxe en vigueur et du lendemain, bornée à la lecture), `townhall/TownDay`
+  (émetteur de minuit `town`, inscrit après l'électricité et le téléphone), `/townhall tax sales <pourcent> [motif]`
+  (maire ou équipe), `/townhall` montre la taxe et celle du lendemain, `StallTrade` lit `TownTaxes`,
+  `economy.salesTaxMaxPercent` (20). `salesTaxPercent` n'est plus que la valeur de départ, elle aussi bornée à ce maximum.
+- JUnit (`./gradlew --offline test`, complet) : succès ; `TownTaxesTest` 4 essais, `RecordTextTest` 7, `SpendAlertTest` 7,
+  `TownRecordTest` 12, aucun échec.
+- GameTests `TaxeVentesGameTests` : lot `maire_taxe_ventes` (4 essais) et `maire_taxe_ventes_b` (rattrapage).
+  `EtalVenteGameTests` remet `TownTaxes` à zéro autour de son lot de la taxe.
+- Mutations vues rouges dans un même passage (`build/lancements-minecraft/10-041503`, sans pack), puis sources remises :
+  - `StallTrade` qui lit encore la config : `rattrapageappliqueunefois` rouge (« 10 % de 40 cuivres au trésor, vu 0 ») ;
+  - `applyNext` appelé à chaque tic : `lataxevautaulendemainetuneseulefois` rouge (« rien n'entre avant minuit : 5 puis
+    Optional.empty »).
+  Le troisième rouge de ce passage, `azerolamachinetombeenpanne`, est celui que `d3b9bdf` corrige sur `main`.
+- Passe verte, 10/12 à 04:33, sur `d3b9bdf` plus la tâche (`runGameTestServer` sans pack,
+  `build/lancements-minecraft/10-043348`) : 1 644 essais, tous réussis, dont les 5 de `TaxeVentesGameTests`.
+- Non prouvé : pas de passe avec le pack (tâche intermédiaire, aux tâches 6 et 7) ; aucun client réel (la commande et ses
+  messages se verront au parcours de la tâche 6) ; le minuit est joué par `closeDueDays` à un instant calculé, pas attendu.

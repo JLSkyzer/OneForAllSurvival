@@ -34,6 +34,7 @@ public final class EconomyConfig {
     static final double DEFAULT_TRADE_MAX_DISTANCE = 5.0D;
     static final int DEFAULT_TRADE_REQUEST_SECONDS = 30;
     static final int DEFAULT_SALES_TAX_PERCENT = 0;
+    static final int DEFAULT_SALES_TAX_MAX_PERCENT = 20;
     static final int DEFAULT_STALL_MAX_OFFERS = 9;
     static final int DEFAULT_STALL_LEDGER_LINES = 200;
     static final double DEFAULT_INVOICE_MAX_DISTANCE = 5.0D;
@@ -80,6 +81,7 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.DoubleValue TRADE_MAX_DISTANCE;
     private static final ForgeConfigSpec.IntValue TRADE_REQUEST_SECONDS;
     private static final ForgeConfigSpec.IntValue SALES_TAX_PERCENT;
+    private static final ForgeConfigSpec.IntValue SALES_TAX_MAX_PERCENT;
     private static final ForgeConfigSpec.IntValue STALL_MAX_OFFERS;
     private static final ForgeConfigSpec.IntValue STALL_LEDGER_LINES;
     private static final ForgeConfigSpec.DoubleValue INVOICE_MAX_DISTANCE;
@@ -149,8 +151,13 @@ public final class EconomyConfig {
                 .defineInRange("tradeRequestSeconds", DEFAULT_TRADE_REQUEST_SECONDS, 5, 600);
         SALES_TAX_PERCENT = builder
                 .comment("Taxe sur les ventes aux étals, en pour cent du prix (0 = aucune), arrondie vers le bas.",
-                        "Elle va au compte du trésor ; un rachat n'est pas taxé.")
+                        "Elle va au compte du trésor ; un rachat n'est pas taxé.",
+                        "Valeur de départ seulement : une fois que le maire a fixé la taxe (/townhall tax sales), la sienne vaut.")
                 .defineInRange("salesTaxPercent", DEFAULT_SALES_TAX_PERCENT, 0, 100);
+        SALES_TAX_MAX_PERCENT = builder
+                .comment("Taxe sur les ventes maximale que le maire (ou l'équipe) peut fixer, en pour cent ; elle borne aussi",
+                        "la valeur de départ salesTaxPercent.")
+                .defineInRange("salesTaxMaxPercent", DEFAULT_SALES_TAX_MAX_PERCENT, 0, 100);
         STALL_MAX_OFFERS = builder
                 .comment("Offres de vente, et offres de rachat, au plus par étal.")
                 .defineInRange("stallMaxOffers", DEFAULT_STALL_MAX_OFFERS, 1, 18);
@@ -352,6 +359,15 @@ public final class EconomyConfig {
             return SALES_TAX_PERCENT.get();
         } catch (IllegalStateException e) {
             return DEFAULT_SALES_TAX_PERCENT;
+        }
+    }
+
+    /** Taxe sur les ventes maximale que le maire peut fixer, en pour cent (20 par défaut, de 0 à 100). */
+    public static int salesTaxMaxPercent() {
+        try {
+            return SALES_TAX_MAX_PERCENT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SALES_TAX_MAX_PERCENT;
         }
     }
 

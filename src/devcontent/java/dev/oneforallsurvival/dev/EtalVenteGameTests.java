@@ -19,6 +19,7 @@ import dev.oneforallsurvival.economy.MoneyTransfer;
 import dev.oneforallsurvival.economy.PlayerCoins;
 import dev.oneforallsurvival.economy.Purse;
 import dev.oneforallsurvival.economy.TreasuryAccount;
+import dev.oneforallsurvival.townhall.TownTaxes;
 import dev.oneforallsurvival.economy.town.TreasuryLedger;
 import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
 import dev.oneforallsurvival.economy.stall.StallActionPacket;
@@ -86,6 +87,8 @@ public final class EtalVenteGameTests {
         ForgeConfigSpec.ConfigValue<Integer> reglage = reglageTaxe();
         taxeAvant = reglage.get();
         reglage.set(10);
+        // Rien de fixé par un maire : le réglage de l'équipe vaut (valeur de départ).
+        TownTaxes.get(level.getServer()).resetForTests();
     }
 
     @AfterBatch(batch = LOT_TAXE)
@@ -94,6 +97,7 @@ public final class EtalVenteGameTests {
             reglageTaxe().set(taxeAvant);
             taxeAvant = null;
         }
+        TownTaxes.get(level.getServer()).resetForTests();
     }
 
     /** Un étal posé par {@code proprio} en A, {@code pains} pains en stock, une offre : 4 pains pour 30 cuivres. */
