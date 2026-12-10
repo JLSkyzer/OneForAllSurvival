@@ -219,3 +219,28 @@ fichier (`lot-maire-1.md`).
   `build/lancements-minecraft/10-043348`) : 1 644 essais, tous réussis, dont les 5 de `TaxeVentesGameTests`.
 - Non prouvé : pas de passe avec le pack (tâche intermédiaire, aux tâches 6 et 7) ; aucun client réel (la commande et ses
   messages se verront au parcours de la tâche 6) ; le minuit est joué par `closeDueDays` à un instant calculé, pas attendu.
+
+## Tâche 4 : annonces officielles et annonces automatiques (10/12/2026)
+
+- Code (`9fc4024`) : `townhall/Announcements` (donnée du monde : 100 gardées, « vues », plafond du jour, frein horaire),
+  `AnnouncementRules`, `AnnouncementTexts`, `AnnouncementDelivery` (chat, connexion en priorité `LOW`, Écho avec
+  `Origin.ANNOUNCEMENT` ou `AUTOMATIC`), `/townhall announce <titre> | <texte>`, `/townhall announcements`, dernière
+  annonce sur `/townhall`, réglages `mayorAnnouncementsPerDay` (3), `announcementLoginHours` (24), `announcementTitleMax`
+  (48), `announcementTextMax` (280), `autoAnnouncementsPerHour` (6). `TownRecord` garde jusqu'à 500 caractères pour la
+  ligne `ANNOUNCEMENT` (un motif reste à 200 : sans cela le texte d'une annonce aurait été coupé au registre).
+- JUnit (`./gradlew --offline test`, complet, avant la passe verte) : succès ; `AnnouncementRulesTest` 5,
+  `AnnouncementTextsTest` 5, `AnnouncementsTest` 7.
+- GameTests : `AnnoncesGameTests` (lot `maire_annonces`, 6 essais) et `AnnoncesAutoGameTests` (lot
+  `maire_annonces_auto`, 4 essais) ; `RoleGameTests` vide les annonces après son lot qui nomme un maire par commande.
+- Mutations vues rouges, groupées, puis sources remises :
+  - annonce automatique comptée au plafond du maire : `AnnouncementsTest` 2 échecs, et `changerunetaxelannonce` rouge
+    (« hors du plafond du maire ») ;
+  - connexion sans `markSeen` : `laconnexionmontrelesannoncesde24huneseulefois` rouge (« jamais deux fois »).
+  Passe rouge `build/lancements-minecraft/10-045027` (sans pack) : 1 665 essais, ces deux seuls échecs.
+- Passe verte sur le code final (`runGameTestServer` sans pack, 10/12 à 05:00, `build/lancements-minecraft/10-050022`) : 1 665
+  essais, tous réussis.
+- Non prouvé : pas de passe avec le pack (tâche intermédiaire, aux tâches 6 et 7) ; aucun client réel (mise en forme du
+  chat, `/townhall announcements` à l'écran et copie sur la page Écho se verront au parcours de la tâche 6).
+- Limite connue : en jeu, une commande tapée au chat tient en 256 caractères (code vanilla, non essayé dans un client) ;
+  il reste environ 235 caractères pour « titre | texte », moins que les 280 du texte. La console n'a pas cette limite ;
+  la saisie complète en jeu viendra avec le bureau du maire (lot M2).
