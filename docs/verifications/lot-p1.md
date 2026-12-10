@@ -285,3 +285,36 @@ part chez les clients). Journal : lignes `SEAL` et `UNSEAL`, rien au casier (auc
 
 Non couverts, dits tels quels : l'état dessiné du sac (`bag_state`, modèles, textures provisoires) et l'infobulle ne sont
 pas vus sur un vrai client (tâche 10 pour les visuels capturés, tâche 11 pour les essais réels). Wiki : tâche 9.
+
+## Tâche 8 : fouille et confiscation (10/12/2026)
+
+Code : `police/SearchService` (ouverture, refus, confiscation), `police/SearchMenu` (copie des 41 cases de la cible,
+en lecture seule), `police/client/SearchScreen` (écran provisoire, visuel final : tâche 10), menu `police_search` dans
+`PoliceRegistry`, 13 messages fr et en. Aucun paquet ni protocole : la confiscation passe par `clickMenuButton`.
+
+Règles : policier ou équipe, **accroupi, main principale vide**, clic droit sur un joueur menotté et conscient. La
+cible est prévenue, une ligne `SEARCH` est écrite. Aucun clic du menu ne déplace d'objet ; les cases du policier sont
+affichées, pas actives. Pendant la fouille, la cible ne garde rien au curseur ni dans sa grille d'artisanat (son
+inventaire se ferme). Clic sur une case : le serveur compare la case réelle à la copie vue par le policier (`CHANGED`
+sinon), refuse l'argent et les sacs de preuves, demande un sac vide et une place, écrit au casier **avant** de retirer
+l'objet (une cagoule confisquée ne fait donc pas apparaître de nom), puis remet le sac scellé. La fouille se ferme si la
+cible part, meurt, tombe à terre, s'éloigne ou n'est plus menottée.
+
+| Preuve | Résultat |
+|---|---|
+| GameTests `FouilleGameTests` (lot `police_fouille`, 8) | `laFouilleSOuvreAccroupiMainVide`, `laFouilleNeDonneRienATenir`, `confisquerMetLObjetDansUnSacScelle`, `confisquerUnObjetQuiABougeNeDupliquePas`, `policierPleinRienNeBouge`, `largentNeVaPasAuSac`, `laCibleQuiPartFermeLaFouille`, `deuxPoliciersSurLaMemeCible` |
+| Rouge 1, trois mutations en un lancement sans pack (`10-070933`) : confiscation sans comparer la case à la copie ; casier écrit après le retrait ; `SearchMenu.clicked` rendu à la classe de base | 3 rouges : `confisquerunobjetquiabougenedupliquepas` (« autre objet »), `confisquermetlobjetdansunsacscelle` (« ni sa confiscation »), `lafouillenedonnerienatenir` (arrêté par un clic qu'aucun client n'envoie : essai corrigé) |
+| Rouge 2, `clicked` seul rendu à la classe de base, essai corrigé (`10-073520`) | `lafouillenedonnerienatenir` rouge sur son assertion (« CREATIVE : rien au sol ») ; `confisquermetlobjetdansunsacscelle` rouge aussi (« les deux sacs d'une pile ont servi ») : il comptait à tout sac scellé le contenu fait par le faux client précédent, essai resserré au sac de fer |
+| GameTests complets sans pack, mutations retirées (`10-080010`) | `All 1710 required tests passed` |
+
+Écarts avec le plan :
+- Le geste est écouté dans `SearchService` (priorité haute) et non dans `PoliceRestraints` : accroupi, main vide, le clic
+  proposait sinon un échange (`/trade`).
+- Résultats en plus : `NOT_ALLOWED`, `TOO_FAR`, `NOT_CUFFED`, `BAG`, `NO_BAG`. Chaque confiscation consomme un sac vide
+  du policier.
+- Le casier note l'identifiant d'objet (`minecraft:iron_ingot`) : le serveur n'a pas la traduction française.
+- Ajoutés : curseur et grille de la cible rendus à son inventaire ; une case qui vient de changer est refusée 10 tics.
+
+Non couverts, dits tels quels : `SearchScreen` n'est pas vu sur un vrai client (tâches 10 et 11) ; GameTests avec le pack
+non relancés (tâche intermédiaire, prévus aux tâches 11 et 12) ; seules les 41 cases du jeu sont fouillées (ni Curios ni
+sac à dos) ; un sac de preuves déjà scellé, porté par la cible, ne se saisit pas (`BAG`). Wiki : tâche 9.

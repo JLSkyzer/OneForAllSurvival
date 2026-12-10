@@ -1,12 +1,16 @@
 package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.economy.MoneyStorageRules;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
@@ -41,6 +45,13 @@ public final class PoliceRegistry {
     /** « Étourdi » : posé par la matraque, retiré par le temps ou par le mod seulement ({@link PoliceRestraints}). */
     public static final RegistryObject<MobEffect> STUNNED = EFFECTS.register("stunned", StunEffect::new);
 
+    private static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(ForgeRegistries.MENU_TYPES, OneForAllSurvival.MODID);
+
+    /** La fouille : une copie en lecture seule de l'inventaire d'un menotté. */
+    public static final RegistryObject<MenuType<SearchMenu>> SEARCH_MENU = MENUS.register("police_search",
+            () -> IForgeMenuType.create((id, inventory, buf) -> SearchMenu.client(id, inventory)));
+
     private PoliceRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -51,6 +62,10 @@ public final class PoliceRegistry {
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
         EFFECTS.register(modEventBus);
+        MENUS.register(modEventBus);
+        // La copie montre les pièces du fouillé : rien n'y entre, le balayage de l'économie n'a rien à y signaler.
+        modEventBus.addListener((FMLCommonSetupEvent event) ->
+                event.enqueueWork(() -> MoneyStorageRules.register(SEARCH_MENU.get())));
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(PoliceCommands::onRegisterCommands);
         forge.addListener(PoliceRestraints::onServerTick);
@@ -66,6 +81,8 @@ public final class PoliceRegistry {
         forge.addListener(EventPriority.LOWEST, EscortService::onDeath);
         forge.addListener(PoliceRestraints::onRightClickItem);
         forge.addListener(PoliceRestraints::onRightClickBlock);
+        // Avant les autres : accroupi, main vide, sur un joueur propose sinon un échange.
+        forge.addListener(EventPriority.HIGH, SearchService::onEntityInteract);
         forge.addListener(PoliceRestraints::onEntityInteract);
         forge.addListener(PoliceRestraints::onEntityInteractSpecific);
         forge.addListener(PoliceRestraints::onLeftClickBlock);
