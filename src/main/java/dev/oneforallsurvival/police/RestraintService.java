@@ -97,6 +97,7 @@ public final class RestraintService {
     public static void reset() {
         LAST.clear();
         STRUGGLING.clear();
+        EscortService.reset();
         tickCounter = 0;
         SurrenderRequests.clear();
     }
@@ -261,6 +262,7 @@ public final class RestraintService {
         LAST.remove(target.getUUID());
         STRUGGLING.remove(target.getUUID());
         syncSpeed(target);
+        EscortService.released(target);
         sync(target);
         ItemStack cuffs = was.get().cuffs().copy();
         if (!cuffs.isEmpty()) {
@@ -304,7 +306,8 @@ public final class RestraintService {
     /** Envoie au joueur son état de contrainte (bandeau, sprint, écrans) : à la pose, à l'ouverture, à la connexion. */
     public static void sync(ServerPlayer player) {
         RestraintStatePacket state = Restraint.read(player)
-                .map(r -> new RestraintStatePacket(true, r.connectedMillis(), Optional.empty()))
+                .map(r -> new RestraintStatePacket(true, r.connectedMillis(),
+                        EscortService.escortOfCuffed(player.getUUID())))
                 .orElseGet(RestraintStatePacket::free);
         BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), state);
     }

@@ -11,13 +11,13 @@ import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkEvent;
 
 /**
- * Serveur vers client (lot P1, tâche 5) : l'état de contrainte du joueur qui le reçoit. Envoyé à la pose, à l'ouverture et à
- * la connexion d'un menotté. Le client ne s'en sert que pour afficher (bandeau, sprint coupé, écrans refermés) : le serveur
+ * Serveur vers client (lot P1, tâche 5) : l'état de contrainte du joueur qui le reçoit. Envoyé à la pose, à l'ouverture, à
+ * la connexion d'un menotté, au début et à la fin d'une escorte. Le client ne s'en sert que pour afficher (bandeau, sprint coupé, écrans refermés) : le serveur
  * reste seul à juger des gestes. Un joueur libre n'a ni compte ni escorteur. {@code toString} sans UUID.
  *
  * @param cuffed vrai si le joueur est menotté
  * @param connectedMillis temps connecté déjà passé sous menottes, à l'instant de l'envoi
- * @param escortedBy le policier qui l'escorte (tâche 6 ; vide tant que personne)
+ * @param escortedBy le policier qui l'escorte (vide tant que personne)
  */
 public record RestraintStatePacket(boolean cuffed, long connectedMillis, Optional<UUID> escortedBy) {
 

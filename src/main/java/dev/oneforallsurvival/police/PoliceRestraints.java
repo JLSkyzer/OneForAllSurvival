@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
@@ -203,7 +204,21 @@ public final class PoliceRestraints {
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (refusesEntity(event.getEntity(), event.getItemStack())) {
             refuse(event);
+        } else if (escorts(event)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.CONSUME);
         }
+    }
+
+    /**
+     * Le clic droit main vide, debout, sur un menotté commence ou termine l'escorte ({@link EscortService}). Accroupi, le
+     * clic est laissé à la fouille ; une clé dans l'autre main garde la sienne (ouvrir les menottes).
+     */
+    private static boolean escorts(PlayerInteractEvent.EntityInteract event) {
+        return event.getHand() == InteractionHand.MAIN_HAND && event.getItemStack().isEmpty()
+                && event.getEntity() instanceof ServerPlayer police && event.getTarget() instanceof ServerPlayer target
+                && !police.isShiftKeyDown() && !police.getOffhandItem().is(PoliceRegistry.HANDCUFFS_KEY.get())
+                && EscortService.click(police, target);
     }
 
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {

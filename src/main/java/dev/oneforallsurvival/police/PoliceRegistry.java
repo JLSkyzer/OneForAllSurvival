@@ -61,6 +61,9 @@ public final class PoliceRegistry {
         // En dernier : un coup mortel qui met à terre est annulé avant d'arriver ici, les menottes tombent alors par la règle à terre.
         forge.addListener(EventPriority.LOWEST, RestraintService::onDeath);
         forge.addListener(RestraintService::onServerStopped);
+        forge.addListener(EscortService::onServerTick);
+        forge.addListener(EscortService::onLoggedOut);
+        forge.addListener(EventPriority.LOWEST, EscortService::onDeath);
         forge.addListener(PoliceRestraints::onRightClickItem);
         forge.addListener(PoliceRestraints::onRightClickBlock);
         forge.addListener(PoliceRestraints::onEntityInteract);
