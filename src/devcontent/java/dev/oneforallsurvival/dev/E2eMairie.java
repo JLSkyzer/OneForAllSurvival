@@ -1,0 +1,601 @@
+package dev.oneforallsurvival.dev;
+
+import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.EconomyRegistry;
+import dev.oneforallsurvival.economy.Purse;
+import dev.oneforallsurvival.economy.client.StallShopScreen;
+import dev.oneforallsurvival.economy.client.TownBoardRenderer;
+import dev.oneforallsurvival.economy.client.TownFinancesCache;
+import dev.oneforallsurvival.economy.stall.StallShopMenu;
+import dev.oneforallsurvival.phone.PhoneRegistry;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * L'essai de bout en bout de la mairie (lot maire M1, tâche 6), sur serveur dédié avec le pack. Le maire est un joueur
+ * simulé ({@code Maire}, voir {@link E2eMairieServeur}), Dev est le vrai client : il lit les annonces au chat, au tableau
+ * et sur Écho (la page), achète à l'étal du maire, reçoit l'alerte de dépense et lit le registre public.
+ *
+ * <p>Les pas passent par le moteur de l'étape du téléphone ({@link E2eTelephone#pas}), pour que les gestes de la page
+ * d'Écho ({@link E2eEcosysteme#toucher}) soient les mêmes.
+ *
+ * <p>Deux modes. Au passage complet, l'étape est jouée après le trésor : elle ne joue aucun minuit (les jours de paie et
+ * de facturation du trésor seraient clos avant l'arrêt), reprend le trésor déjà posé, laisse son total à zéro et réécrit
+ * les références que la relance du trésor, de la monnaie et du commerce relisent. Jouée seule
+ * ({@code E2E_MAIRIE_SEULE}), elle pose son trésor, joue le minuit (taxe de 5 %) et écrit l'horloge de sa relance dans
+ * {@code run-e2e/e2e-mairie.txt}.
+ */
+final class E2eMairie {
+
+    private static final String FICHIER = "e2e-mairie.txt";
+    private static final String MAIRE = "Maire";
+    private static final String ABSENT = "Absent";
+    private static final String TARD = "Tard";
+    private static final String TITRE = "Fête du port";
+    private static final String TEXTE = "Rendez-vous samedi au quai.";
+    private static final String MOTIF_TAXE = "financer le port";
+    private static final String MOTIF_DEPENSE = "réparation du quai";
+    private static final String TAXE_TITRE = "Taxe sur les ventes";
+    private static final long PRIX = 100L;
+    private static final long DEUX_JOURS_MIN = 2L * 24 * 60;
+
+    /** Les annonces reçues par Dev au chat : titre et texte. */
+    private static final List<String> ANNONCES = new ArrayList<>();
+    private static final List<String> ALERTES = new ArrayList<>();
+    private static final List<String> LIGNES = new ArrayList<>();
+
+    private static BlockPos depart;
+    private static BlockPos m;
+    private static GameType modeAvant;
+    private static String reponse = "";
+    private static long valeurAvant;
+    private static int painAvant;
+    private static long tresorAvant;
+    private static long taxesAvant;
+    private static int painsAchetes;
+    private static boolean enCours;
+
+    private E2eMairie() {}
+
+    static void recevoir(Component message) {
+        if (message.getContents() instanceof TranslatableContents t) {
+            if (E2eMairieServeur.ANNONCE.equals(t.getKey())) {
+                ANNONCES.add(message.getString());
+            } else if (t.getKey().endsWith("townhall.spend_alert")) {
+                ALERTES.add(message.getString());
+            }
+        }
+        for (String ligne : message.getString().split("\n")) {
+            if (ligne.startsWith("n° ")) {
+                LIGNES.add(ligne);
+            }
+        }
+    }
+
+    static void rangerAvantArret(Minecraft minecraft) {
+        if (!enCours || minecraft.player == null) {
+            return;
+        }
+        enCours = false;
+        rcon("op " + minecraft.player.getGameProfile().getName());
+    }
+
+    // ================================================================================================
+    // Outils
+    // ================================================================================================
+
+    private static Minecraft mc() {
+        return E2eTelephone.mc;
+    }
+
+    private static String rcon(String commande) {
+        return E2eTelephone.rcon(commande);
+    }
+
+    private static String nom() {
+        return mc().player.getGameProfile().getName();
+    }
+
+    private static Map<String, String> lire(String texte) {
+        return E2eTelephone.lire(texte);
+    }
+
+    private static Map<String, String> etat() {
+        return lire(rcon("e2emairie etat"));
+    }
+
+    private static long nombre(Map<String, String> m, String cle) {
+        return Long.parseLong(m.get(cle));
+    }
+
+    private static void exiger(boolean vrai, String sinon) {
+        if (!vrai) {
+            throw new IllegalStateException(sinon);
+        }
+    }
+
+    private static long annoncesAvec(String... morceaux) {
+        return ANNONCES.stream().filter(a -> {
+            for (String morceau : morceaux) {
+                if (!a.contains(morceau)) {
+                    return false;
+                }
+            }
+            return true;
+        }).count();
+    }
+
+    private static BlockPos etal() {
+        return m.offset(4, 0, 0);
+    }
+
+    private static BlockPos tableau() {
+        return m.offset(10, 0, 0);
+    }
+
+    private static long valeur() {
+        long n = 0;
+        for (ItemStack s : mc().player.getInventory().items) {
+            n += CoinMath.valueOf(s) + Purse.total(s);
+        }
+        return n;
+    }
+
+    private static int pains() {
+        int n = 0;
+        for (ItemStack s : mc().player.getInventory().items) {
+            if (s.is(Items.BREAD)) {
+                n += s.getCount();
+            }
+        }
+        return n;
+    }
+
+    private static long taxeEncaissee() {
+        return nombre(lire(rcon("e2ecommerce comptes")), "sales_tax");
+    }
+
+    private static Path fichier() {
+        return mc().gameDirectory.toPath().resolve(FICHIER);
+    }
+
+    private static Map<String, String> lireFichier() {
+        Map<String, String> lu = new LinkedHashMap<>();
+        try {
+            for (String l : Files.readAllLines(fichier(), StandardCharsets.UTF_8)) {
+                int i = l.indexOf('=');
+                lu.put(l.substring(0, i), l.substring(i + 1));
+            }
+        } catch (IOException e) {
+            throw new IllegalStateException("fichier de l'etape illisible : " + fichier(), e);
+        }
+        return lu;
+    }
+
+    /** Le registre public du serveur, toutes pages, la ligne la plus récente d'abord. */
+    private static List<String> registreServeur() {
+        List<String> out = new ArrayList<>();
+        int pages = 1;
+        for (int p = 1; p <= pages; p++) {
+            String r = rcon("e2emairie registre " + p).replace(" FIN_E2E", "");
+            int barre = r.indexOf('|');
+            pages = Integer.parseInt(lire(r.substring(0, barre)).get("pages"));
+            for (String ligne : r.substring(barre + 1).split("\\|\\|")) {
+                if (!ligne.isBlank()) {
+                    out.add(ligne.trim());
+                }
+            }
+        }
+        return out;
+    }
+
+    // ================================================================================================
+    // Gestes communs aux deux passages
+    // ================================================================================================
+
+    private static void preparer(String quand) {
+        pas(quand + "Mairie : Dev au-dessus de l'aire de l'étape", () -> {
+            E2eTelephone.fermer();
+            enCours = true;
+            modeAvant = mc().gameMode.getPlayerMode();
+            if (depart == null) {
+                depart = mc().player.blockPosition();
+                m = new BlockPos(depart.getX() + 300, 150, depart.getZ() - 300);
+            }
+            rcon("gamemode spectator " + nom());
+            rcon("tp " + nom() + " " + (m.getX() + 0.5) + " " + (m.getY() + 1) + " " + (m.getZ() + 3.5));
+        }, () -> E2eTelephone.ecoule() >= 4.0 && mc().level.getChunkSource().hasChunk(m.getX() >> 4, m.getZ() >> 4)
+                && mc().level.getChunkSource().hasChunk((m.getX() + 12) >> 4, m.getZ() >> 4),
+                () -> "chunks non recus, joueur en " + mc().player.blockPosition(), () -> "aire en " + m.toShortString());
+    }
+
+    /** Dev se met devant l'étal du maire avec {@code PRIX} cuivres, ouvre la vitrine d'un clic droit et achète un lot. */
+    private static void acheter(String quand, long taxeAttendue) {
+        pas(quand + "Dev, devant l'étal du maire, simple citoyen (l'équipe y ouvre la gestion), reçoit 100 cuivres", () -> {
+            E2eTelephone.fermer();
+            E2eTelephone.placerJoueur(etal().south(2), 180, 30);
+            valeurAvant = valeur();
+            painAvant = pains();
+            rcon("eco give " + nom() + " " + PRIX + " essai de la mairie");
+            rcon("deop " + nom());
+        }, () -> E2eTelephone.ecoule() >= 1.5 && E2eTelephone.pres(etal().south(2)) && valeur() == valeurAvant + PRIX
+                && !mc().player.hasPermissions(2) && mc().level.getBlockState(etal()).is(EconomyRegistry.MARKET_STALL.get()),
+                () -> "valeur " + valeur() + ", bloc " + mc().level.getBlockState(etal()), null);
+        pas(quand + "Dev ouvre la vitrine par un clic droit réel (main vide)", () -> {
+            for (int i = 8; i >= 0; i--) {
+                if (mc().player.getInventory().getItem(i).isEmpty()) {
+                    mc().player.getInventory().selected = i;
+                    break;
+                }
+            }
+            valeurAvant = valeur();
+            tresorAvant = nombre(etat(), "tresor");
+            taxesAvant = taxeEncaissee();
+            Vec3 point = Vec3.atCenterOf(etal()).add(0, 0, 0.5);
+            mc().gameMode.useItemOn(mc().player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(point, Direction.SOUTH, etal(), false));
+        }, () -> mc().screen instanceof StallShopScreen s && s.getMenu().saleAvailable(0) >= 1 && E2eTelephone.ecoule() >= 0.8,
+                () -> "écran " + mc().screen, null);
+        pas(quand + "Dev clique « Acheter » : 4 pains pour 100 cuivres, taxe attendue " + taxeAttendue, () -> {
+            StallShopScreen s = (StallShopScreen) mc().screen;
+            s.mouseClicked(s.getGuiLeft() + 8 + 154 - 42 - 2 + 21,
+                    s.getGuiTop() + StallShopMenu.LIST_Y + (StallShopMenu.ROW_H - 14) / 2 + 7, 0);
+        }, () -> pains() == painAvant + 4 && valeur() == valeurAvant - PRIX && E2eTelephone.ecoule() >= 1.0,
+                () -> "pains " + pains() + " (avant " + painAvant + "), valeur " + valeur() + " (avant " + valeurAvant + ")", () -> {
+                    painsAchetes += 4;
+                    long tresor = nombre(etat(), "tresor");
+                    long taxe = taxeEncaissee() - taxesAvant;
+                    exiger(taxe == taxeAttendue, "taxe encaissee " + taxe + " au lieu de " + taxeAttendue);
+                    // Aucun salaire dû à ce moment (le trésor les a réglés, ou la taxe est nulle) : rien ne repart du trésor.
+                    exiger(tresor == tresorAvant + taxeAttendue, "tresor " + tresorAvant + " -> " + tresor);
+                    E2eTelephone.fermer();
+                    rcon("op " + nom());
+                    return "achat de 4 pains à " + PRIX + " cuivres : taxe encaissée " + taxe + ", trésor " + tresorAvant + " -> " + tresor;
+                });
+    }
+
+    private static void finir(String quand) {
+        pas(quand + "Mairie : les pains de l'étape retirés, les joueurs simulés sortent, Dev rentre", () -> {
+            E2eTelephone.fermer();
+            if (painsAchetes > 0) {
+                rcon("clear " + nom() + " minecraft:bread " + painsAchetes);
+            }
+            painsAchetes = 0;
+            rcon("e2emairie quitter " + MAIRE);
+            rcon("e2emairie quitter " + ABSENT);
+            rcon("e2emairie quitter " + TARD);
+            rcon("gamemode " + modeAvant.getName() + " " + nom());
+            rcon("tp " + nom() + " " + (depart.getX() + 0.5) + " " + depart.getY() + " " + (depart.getZ() + 0.5));
+        }, () -> E2eTelephone.ecoule() >= 1.5 && E2eTelephone.pres(depart) && mc().player.hasPermissions(2),
+                () -> "joueur en " + mc().player.blockPosition(), () -> {
+                    enCours = false;
+                    return "Dev rentre, opérateur, mode " + modeAvant.getName();
+                });
+    }
+
+    private static void pas(String legende, Runnable action, java.util.function.BooleanSupplier pret,
+            java.util.function.Supplier<String> echec, java.util.function.Supplier<String> succes) {
+        E2eTelephone.pas(legende, action, pret, echec, succes);
+    }
+
+    // ================================================================================================
+    // Premier passage
+    // ================================================================================================
+
+    /**
+     * @param seule étape jouée seule : minuit joué, pas de références du passage complet à réécrire
+     * @param page  l'étape du téléphone a posé l'antenne « Mairie » : Écho est lu dans la page
+     */
+    static void premierePhase(boolean seule, boolean page) {
+        preparer("");
+        pas("Mairie : dalle posée, le maire (joueur simulé) entre, le tableau est posé", () -> {
+            rcon("fill " + E2eTelephone.xyz(m.offset(-8, -1, -6)) + " " + E2eTelephone.xyz(m.offset(14, -1, 8))
+                    + " minecraft:stone");
+            rcon("gamemode survival " + nom());
+            E2eTelephone.placerJoueur(m.offset(0, 0, 5), 180, 10);
+            reponse = rcon("e2emairie entrer " + MAIRE + " " + E2eTelephone.xyz(m.offset(0, 0, 2)));
+            reponse += rcon("e2emairie tableau " + E2eTelephone.xyz(tableau()));
+        }, () -> E2eTelephone.ecoule() >= 2.0 && E2eTelephone.pres(m.offset(0, 0, 5))
+                && mc().level.getBlockState(tableau()).is(EconomyRegistry.TOWN_BOARD.get()),
+                () -> reponse, () -> {
+                    Map<String, String> e = etat();
+                    exiger("0".equals(e.get("taxe")) && "0".equals(e.get("demain")), "une taxe est deja la : " + e);
+                    VU_ETAT.clear();
+                    VU_ETAT.putAll(e);
+                    return "départ : taxe 0, " + e.get("lignes") + " ligne(s) au registre, trésor " + e.get("tresor");
+                });
+        pas("1. L'équipe nomme Maire (/role mayor set, RCON) : annonce automatique au chat de Dev, une ligne au registre", () -> {
+            ANNONCES.clear();
+            rcon("role mayor set " + MAIRE);
+        }, () -> annoncesAvec("Un nouveau maire", MAIRE) == 1 && E2eTelephone.ecoule() >= 1.0,
+                () -> "annonces " + ANNONCES, () -> {
+                    Map<String, String> e = etat();
+                    long ajoutees = nombre(e, "lignes") - nombre(VU_ETAT, "lignes");
+                    exiger(ajoutees == 1, ajoutees + " lignes ajoutees");
+                    return "chat de Dev : " + ANNONCES.get(0).replace('\n', ' ') + " ; registre +1";
+                });
+        pas("Le trésor de la ville : celui du passage, sinon le maire le pose", () -> reponse = rcon(
+                "e2emairie tresor " + E2eTelephone.xyz(m.offset(-4, 0, 0))),
+                () -> E2eTelephone.ecoule() >= 1.0, () -> reponse, () -> {
+                    exiger(!"aucune".equals(lire(reponse).get("position")), reponse);
+                    return reponse.replace(" FIN_E2E", "");
+                });
+        pas("Le maire pose son étal : 4 pains pour 100 cuivres, 12 pains au stock", () -> reponse = rcon(
+                "e2emairie etal " + E2eTelephone.xyz(etal())),
+                () -> E2eTelephone.ecoule() >= 1.0, () -> reponse, () -> {
+                    exiger("12".equals(lire(reponse).get("stock")) && "DONE".equals(lire(reponse).get("offre")), reponse);
+                    return reponse.replace(" FIN_E2E", "");
+                });
+        pas("2. Le maire : /townhall tax sales 5 « financer le port » : annonce automatique, taxe de demain à 5 %", () -> {
+            ANNONCES.clear();
+            reponse = rcon("e2emairie commande " + MAIRE + " townhall tax sales 5 " + MOTIF_TAXE);
+        }, () -> annoncesAvec(TAXE_TITRE, "5 %", MOTIF_TAXE) == 1 && E2eTelephone.ecoule() >= 1.0,
+                () -> reponse + " ; annonces " + ANNONCES, () -> {
+                    Map<String, String> e = etat();
+                    exiger("0".equals(e.get("taxe")) && "5".equals(e.get("demain")), e.toString());
+                    return "chat de Dev : " + ANNONCES.get(0).replace('\n', ' ') + " ; taxe du jour 0, demain 5";
+                });
+        acheter("2. Le même jour : ", 0L);
+        if (seule) {
+            pas("3. Minuit (horloge de l'essai, e2etresor horloge frontiere) : la taxe de 5 % entre en vigueur",
+                    () -> reponse = rcon("e2etresor horloge frontiere 3"),
+                    () -> E2eTelephone.ecoule() >= 4.0 && "5".equals(etat().get("taxe")), () -> reponse + " ; " + etat(),
+                    () -> "taxe en vigueur " + etat().get("taxe") + " %");
+            acheter("3. Le lendemain : ", 5L);
+        }
+        pas("4. Le maire publie « " + TITRE + " » (/townhall announce) : Dev la lit au chat", () -> {
+            ANNONCES.clear();
+            reponse = rcon("e2emairie commande " + MAIRE + " townhall announce " + TITRE + " | " + TEXTE);
+        }, () -> annoncesAvec(TITRE, TEXTE) == 1 && E2eTelephone.ecoule() >= 1.0,
+                () -> reponse + " ; annonces " + ANNONCES, () -> "chat de Dev : " + ANNONCES.get(0).replace('\n', ' '));
+        pas("4. Absent (joueur simulé, hors ligne à la publication) se connecte : il reçoit l'annonce", () -> reponse =
+                rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2))),
+                () -> E2eTelephone.ecoule() >= 1.5, () -> reponse, () -> {
+                    exiger(compte(reponse, TITRE) == 1, reponse);
+                    return reponse.replace(" FIN_E2E", "");
+                });
+        pas("4. Absent se déconnecte puis revient : elle n'est pas redite", () -> {
+            rcon("e2emairie quitter " + ABSENT);
+            reponse = rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+        }, () -> E2eTelephone.ecoule() >= 1.5, () -> reponse, () -> {
+            exiger(compte(reponse, TITRE) == 0 && reponse.contains("nom=" + ABSENT), reponse);
+            rcon("e2emairie quitter " + ABSENT);
+            return reponse.replace(" FIN_E2E", "");
+        });
+        E2eTelephone.pasD(40, "4. Le tableau de la mairie montre la face « Annonce » (capture)", () ->
+                E2eTelephone.placerJoueur(tableau().south(3), 180, -8),
+                () -> {
+                    var s = TownFinancesCache.get();
+                    long ms = Util.getMillis();
+                    long dansLaFace = Math.floorMod(ms, TownBoardRenderer.FACE_MILLIS);
+                    return E2eTelephone.ecoule() >= 3.0 && E2eTelephone.pres(tableau().south(3)) && s != null
+                            && TITRE.equals(s.announcementTitle()) && TownBoardRenderer.announcementFace(ms)
+                            && dansLaFace > 2_000L && dansLaFace < 8_000L;
+                }, () -> "reçu " + TownFinancesCache.get(),
+                () -> "tableau, annonce « " + TownFinancesCache.get().announcementTitle() + " » ; capture "
+                        + E2eTelephone.capturer("mairie_tableau_annonce"));
+        pas("5. Le maire retire 1000 cuivres du trésor (vrai paquet), motif « " + MOTIF_DEPENSE + " » : Dev, opérateur, est alerté",
+                () -> {
+                    ALERTES.clear();
+                    VU_ETAT.clear();
+                    VU_ETAT.putAll(etat());
+                    reponse = rcon("e2emairie depense " + MOTIF_DEPENSE);
+                }, () -> ALERTES.size() == 1 && E2eTelephone.ecoule() >= 1.0, () -> reponse + " ; alertes " + ALERTES, () -> {
+                    Map<String, String> r = lire(reponse);
+                    exiger("true".equals(r.get("ouvert")) && "1000".equals(r.get("credite"))
+                            && r.get("avant").equals(r.get("apres")), reponse);
+                    exiger(ALERTES.get(0).contains(MAIRE) && ALERTES.get(0).contains(MOTIF_DEPENSE), ALERTES.get(0));
+                    List<String> lignes = registreServeur();
+                    exiger(lignes.stream().filter(l -> l.contains(MOTIF_DEPENSE) && l.contains(MAIRE)).count() == 1,
+                            "registre : " + lignes);
+                    return "alerte : " + ALERTES.get(0) + " ; registre : "
+                            + lignes.stream().filter(l -> l.contains(MOTIF_DEPENSE)).findFirst().orElse("") + " ; " + reponse
+                            .replace(" FIN_E2E", "");
+                });
+        pas("6. Dev, simple citoyen (deop), lit /townhall log : toutes les lignes, dans l'ordre", () -> {
+            rcon("deop " + nom());
+            LIGNES.clear();
+        }, () -> E2eTelephone.ecoule() >= 1.0 && !mc().player.hasPermissions(2), () -> "encore operateur", null);
+        pas("6. Dev tape /townhall log, page par page", () -> {
+            LIGNES.clear();
+            int pages = (registreServeur().size() + 7) / 8;
+            for (int p = 1; p <= pages; p++) {
+                mc().player.connection.sendCommand("townhall log " + p);
+            }
+        }, () -> E2eTelephone.ecoule() >= 2.0 && LIGNES.size() == registreServeur().size(),
+                () -> "lues " + LIGNES.size() + " sur " + registreServeur().size(), () -> {
+                    List<String> serveur = registreServeur();
+                    exiger(LIGNES.equals(serveur), "lu " + LIGNES + " ; serveur " + serveur);
+                    for (int i = 0; i < serveur.size(); i++) {
+                        exiger(serveur.get(i).startsWith("n° " + (serveur.size() - i) + " "), "numero " + serveur.get(i));
+                    }
+                    for (String attendu : new String[] {MOTIF_TAXE, TITRE, MOTIF_DEPENSE}) {
+                        exiger(serveur.stream().anyMatch(l -> l.contains(attendu)), "absent du registre : " + attendu);
+                    }
+                    rcon("op " + nom());
+                    return serveur.size() + " ligne(s) lues par un citoyen, numérotées de " + serveur.size()
+                            + " à 1 sans trou, identiques au serveur";
+                });
+        pas("6. L'équipe retire le mandat (/role mayor remove) : annonce ; la taxe de 5 % reste", () -> {
+            ANNONCES.clear();
+            rcon("role mayor remove");
+        }, () -> mc().player.hasPermissions(2) && annoncesAvec("Fin de mandat du maire", MAIRE) == 1
+                && E2eTelephone.ecoule() >= 1.0, () -> "annonces " + ANNONCES, () -> {
+                    Map<String, String> e = etat();
+                    exiger("5".equals(e.get("demain")) && (seule ? "5" : "0").equals(e.get("taxe")), e.toString());
+                    return "chat de Dev : " + ANNONCES.get(0).replace('\n', ' ') + " ; taxe " + e.get("taxe") + ", demain "
+                            + e.get("demain");
+                });
+        pas("Écho (serveur) : les annonces sont des publications officielles de la Mairie", () -> reponse = rcon("e2emairie echo"),
+                () -> E2eTelephone.ecoule() >= 0.5, () -> reponse, () -> {
+                    for (String attendu : new String[] {"Un nouveau maire — ", TAXE_TITRE + " — ", TITRE + " — " + TEXTE,
+                            "Fin de mandat du maire — "}) {
+                        exiger(reponse.contains(attendu), "absent d'Echo : " + attendu + " ; " + reponse);
+                    }
+                    return "les quatre annonces de l'étape sont sur Écho";
+                });
+        if (page) {
+            echoDansLaPage();
+        }
+        finir("");
+        if (seule) {
+            noter();
+        } else {
+            reecrire();
+        }
+    }
+
+    private static final Map<String, String> VU_ETAT = new LinkedHashMap<>();
+
+    private static int compte(String reponseEntree, String titre) {
+        String liste = lire(reponseEntree).getOrDefault("annonces", "[]");
+        int n = 0;
+        for (String t : liste.substring(1, liste.length() - 1).split(";")) {
+            if (t.equals(titre.replace(' ', '_'))) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Dev, à l'antenne « Mairie » de l'étape du téléphone, ouvre Écho et lit les annonces de la mairie dans la page. */
+    private static void echoDansLaPage() {
+        pas("Écho : Dev, à l'antenne Mairie, reçoit un téléphone avec sa carte (aucune carte nouvelle)", () -> {
+            E2eTelephone.fermer();
+            E2eTelephone.placerJoueur(E2eTelephone.alleeA(), 90, 20);
+            reponse = rcon("e2emairie telephone " + nom());
+        }, () -> E2eTelephone.ecoule() >= 3.0 && E2eTelephone.pres(E2eTelephone.alleeA())
+                && lire(reponse).containsKey("case")
+                && mc().player.getInventory().getItem(Integer.parseInt(lire(reponse).get("case"))).is(PhoneRegistry.PHONE.get()),
+                () -> reponse, () -> {
+                    mc().player.getInventory().selected = Integer.parseInt(lire(reponse).get("case"));
+                    return reponse.replace(" FIN_E2E", "");
+                });
+        pas("Écho : Dev glisse la carte dans le téléphone", () -> reponse = rcon("e2etel store devcarte " + nom()),
+                () -> E2eTelephone.ecoule() >= 1.0 && "ACTIVE".equals(lire(reponse).get("validite")), () -> reponse, null);
+        E2eTelephone.pasD(15, "Écho : Dev ferme l'inventaire", E2eTelephone::fermer, () -> E2eTelephone.ecoule() >= 0.8,
+                () -> "écran " + mc().screen, null);
+        E2eTelephone.pasD(30, "Écho : le téléphone de Dev s'ouvre, avec du réseau",
+                () -> reponse = rcon("e2etel photo devouvrir " + nom()),
+                () -> E2eTelephone.ecoule() >= 1.5 && E2eEcosysteme.telephoneOuvert()
+                        && (E2eEcosysteme.web() == null || E2eEcosysteme.web().pageReady()),
+                () -> reponse + " ; écran " + mc().screen, () -> {
+                    exiger(E2eEcosysteme.web() != null, "client sans MCEF : la page d'Echo ne peut pas etre lue");
+                    return "page ouverte";
+                });
+        E2eEcosysteme.toucher("Écho : Dev touche l'icône d'Écho", "app-echo", "ec-new");
+        E2eEcosysteme.dansLaPage("Écho : la page montre les annonces de la mairie, comptes vérifiés",
+                "(function(){var a=Array.prototype.slice.call(document.querySelectorAll('#ec-list .ec-post'))"
+                        + ".filter(function(p){return !!p.querySelector('.ec-check');});return{t:a.map(function(p){"
+                        + "return p.querySelector('.ec-text').textContent;}).join(' || ')};})()",
+                x -> {
+                    String t = x.get("t").getAsString();
+                    return t.contains(TAXE_TITRE + " — ") && t.contains(TITRE + " — " + TEXTE) && t.contains("Un nouveau maire — ")
+                            && t.contains("Fin de mandat du maire — ");
+                }, "mairie_echo");
+        pas("Écho : Dev ferme le téléphone ; le téléphone et la carte de l'étape lui sont retirés", () -> {
+            E2eTelephone.fermer();
+            rcon("clear " + nom() + " oneforallsurvival:phone");
+            rcon("clear " + nom() + " oneforallsurvival:sim_card");
+        }, () -> E2eTelephone.ecoule() >= 1.0, () -> "", null);
+    }
+
+    /** Étape seule : ce que la relance relit, et son horloge. */
+    private static void noter() {
+        pas("Mairie : état d'avant l'arrêt écrit", () -> {
+            Map<String, String> e = etat();
+            long relance = Long.parseLong(lire(rcon("e2etresor horloge")).get("minutes")) + DEUX_JOURS_MIN;
+            List<String> lignes = new ArrayList<>();
+            lignes.add("origine=" + E2eTelephone.xyz(m));
+            lignes.add("depart=" + E2eTelephone.xyz(depart));
+            lignes.add("relance=" + relance);
+            lignes.add("registre=" + String.join(" || ", registreServeur()));
+            lignes.add("annonces=" + e.get("annonces"));
+            try {
+                Files.write(fichier(), lignes, StandardCharsets.UTF_8);
+            } catch (IOException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }, () -> E2eTelephone.ecoule() >= 1.0, () -> "", () -> "écrit dans " + FICHIER + " ; -Pe2eHorloge="
+                + lireFichier().get("relance"));
+    }
+
+    /** Passage complet : les références des relances d'avant, que l'étape a changées, puis les siennes. */
+    private static void reecrire() {
+        pas("Mairie : références de relance réécrites (monnaie, commerce, trésor)", () -> {
+            Minecraft minecraft = mc();
+            String stats = rcon("eco stats").trim().replace('\n', '|');
+            String ledger = rcon("eco ledger").split("\n")[0].trim();
+            long coffre = E2eTresor.renoterAvantArret(minecraft);
+            E2eCommerce.noterStatsAvantArret(minecraft, stats);
+            E2eMonnaie.noterCoffreAvantArret(minecraft, coffre, stats, ledger);
+            reponse = stats;
+        }, () -> E2eTelephone.ecoule() >= 1.0, () -> "", () -> {
+            exiger("0".equals(etat().get("tresor")), "le tresor n'est pas vide : " + etat());
+            return "références réécrites : " + reponse;
+        });
+        noter();
+    }
+
+    // ================================================================================================
+    // Relance
+    // ================================================================================================
+
+    static void relancePhase() {
+        pas("Relance (mairie) : état d'avant l'arrêt relu : registre entier, taxe de 5 % en vigueur", () -> {
+            E2eTelephone.fermer();
+        }, () -> E2eTelephone.ecoule() >= 1.0, () -> "", () -> {
+            Map<String, String> lu = lireFichier();
+            m = position(lu.get("origine"));
+            depart = mc().player.blockPosition();
+            List<String> registre = registreServeur();
+            String[] avant = lu.get("registre").split(" \\|\\| ");
+            for (String ligne : avant) {
+                exiger(registre.contains(ligne), "ligne perdue : " + ligne + " ; registre " + registre);
+            }
+            Map<String, String> e = etat();
+            exiger("5".equals(e.get("taxe")), "taxe " + e);
+            for (String titre : new String[] {TITRE, TAXE_TITRE}) {
+                exiger(e.get("annonces").contains(titre.replace(' ', '_')), "annonce perdue : " + titre + " ; " + e);
+            }
+            return avant.length + " ligne(s) du registre relues à l'identique (numéros et motifs) sur " + registre.size()
+                    + " ; taxe en vigueur 5 %";
+        });
+        preparer("Relance : ");
+        pas("Relance (mairie) : Tard, qui n'a jamais rien lu, se connecte : les annonces de plus de 24 h ne sont pas redites",
+                () -> {
+                    rcon("gamemode survival " + nom());
+                    E2eTelephone.placerJoueur(m.offset(0, 0, 5), 180, 10);
+                    reponse = rcon("e2emairie entrer " + TARD + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+                }, () -> E2eTelephone.ecoule() >= 2.0 && E2eTelephone.pres(m.offset(0, 0, 5)), () -> reponse, () -> {
+                    exiger(reponse.contains("nom=" + TARD) && compte(reponse, TITRE) == 0 && compte(reponse, TAXE_TITRE) == 0,
+                            reponse);
+                    return reponse.replace(" FIN_E2E", "");
+                });
+        acheter("Relance (mairie) : ", 5L);
+        finir("Relance : ");
+    }
+
+    private static BlockPos position(String xyz) {
+        String[] t = xyz.split(" ");
+        return new BlockPos(Integer.parseInt(t[0]), Integer.parseInt(t[1]), Integer.parseInt(t[2]));
+    }
+}

@@ -59,6 +59,7 @@ public final class E2eClient {
     private static final boolean SEULE_TELEPHONE = System.getenv("E2E_TELEPHONE_SEUL") != null;
     private static final boolean SEULE_SOINS = System.getenv("E2E_SOINS_SEULE") != null;
     private static final boolean SEULE_ATERRE = System.getenv("E2E_ATERRE_SEULE") != null;
+    private static final boolean SEULE_MAIRIE = System.getenv("E2E_MAIRIE_SEULE") != null;
     private static final int COPIES = 2;
     /**
      * Une connexion réussie prend environ 8 s avec le pack (7,5 à 10,5 s sur 11 relevés du 2026-11-06, de la
@@ -67,7 +68,7 @@ public final class E2eClient {
     private static final double DIAGNOSTIC_CONNEXION_S = 17;
 
     private enum Phase { TITRE, CONNEXION, CATALOGUE, PROVISIONS, POSER, OUVRIR, COMMANDER, STOCK, OUVRIR_STOCK, PRENDRE,
-        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, LAMPE_ARRET,
+        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, MAIRIE, LAMPE_ARRET,
         LAMPE_RELANCE, ARRET, FIN,
         DEPART, DEPART_SORTIE, DEPART_RETOUR }
 
@@ -143,6 +144,7 @@ public final class E2eClient {
             case TRESOR -> E2eTresor.legende();
             case ELECTRICITE -> E2eElectricite.legende();
             case TELEPHONE -> E2eTelephone.legende();
+            case MAIRIE -> E2eTelephone.legende();
             case DEPART -> "Somme de départ : 500 cuivres à la première connexion, rien de plus après la reconnexion";
             case DEPART_SORTIE, DEPART_RETOUR -> "Le client se déconnecte puis se reconnecte au serveur dédié";
             case SOINS -> "Lot M1 : Dev sans droits tombe, reste blessé, se reconnecte ; stimpack refusé, médecin simulé";
@@ -257,6 +259,7 @@ public final class E2eClient {
             E2eTresor.recevoir(event.getMessage());
             E2eElectricite.recevoir(event.getMessage());
             E2eTelephone.recevoir(event.getMessage());
+            E2eMairie.recevoir(event.getMessage());
         }
     }
 
@@ -335,7 +338,7 @@ public final class E2eClient {
         // La réparation a ses propres délais, pas par pas.
         if (phase != Phase.TITRE && phase != Phase.FIN && phase != Phase.ARRET && phase != Phase.REPARATION && phase != Phase.VIVRES
                 && phase != Phase.RESEAU && phase != Phase.PROTECTION && phase != Phase.VILLE && phase != Phase.EXPLORATION
-                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.DEPART_RETOUR && secondes() > 180) {
+                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.MAIRIE && phase != Phase.DEPART_RETOUR && secondes() > 180) {
             fail("delai depasse en phase " + phase);
         }
     }
@@ -409,7 +412,7 @@ public final class E2eClient {
                 }
                 // Le catalogue doit arriver a la connexion, sans qu'aucun etabli n'ait ete ouvert.
                 if (!BenchClientState.catalog().isEmpty()) {
-                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE)) {
+                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE || SEULE_MAIRIE)) {
                         // L'étape jouée seule (téléphone ou lot 5) n'a pas joué le lot E1 : e2e-monnaie.txt est celui d'un
                         // autre monde, la somme de départ ne se relit pas ici (elle l'est au passage complet).
                         LOG.info("[e2e] relance d'une etape seule : somme de depart non relue (lot E1 non joue)");
@@ -423,7 +426,16 @@ public final class E2eClient {
                         passer(Phase.DEPART);
                         return;
                     }
-                    if (SEULE_ATERRE) {
+                    if (SEULE_MAIRIE) {
+                        // L'étape de la mairie seule (variable d'environnement E2E_MAIRIE_SEULE), au premier passage (avec le
+                        // minuit) et à la relance.
+                        if (RELANCE) {
+                            E2eMairie.relancePhase();
+                        } else {
+                            E2eMairie.premierePhase(true, false);
+                        }
+                        passer(Phase.MAIRIE);
+                    } else if (SEULE_ATERRE) {
                         // L'étape du joueur à terre seule (variable d'environnement E2E_ATERRE_SEULE) : Dev finit le premier
                         // passage à terre, la relance le relit à terre puis le garde-fou le relève.
                         if (RELANCE) {
@@ -881,7 +893,9 @@ public final class E2eClient {
             case QUETES -> {
                 if (E2eQuetes.avancer(mc) && phase == Phase.QUETES) {
                     if (RELANCE) {
-                        passer(Phase.ARRET);
+                        // La mairie en dernier à la relance : son achat taxé vient après tous les contrôles exacts.
+                        E2eMairie.relancePhase();
+                        passer(Phase.MAIRIE);
                     } else {
                         // Le téléphone (T2) après les quêtes et juste avant le trésor : il note le tarif du lendemain avant
                         // que le trésor n'avance l'horloge de deux minuits (le tarif entre en vigueur au démarrage de la relance).
@@ -896,6 +910,17 @@ public final class E2eClient {
                         // Le butin en dernier à la relance : ses nouvelles pièces viennent après tous les contrôles exacts.
                         E2eButin.relance();
                         passer(Phase.BUTIN);
+                    } else {
+                        // La mairie juste après le trésor, dont elle reprend le bloc ; elle ne joue aucun minuit.
+                        E2eMairie.premierePhase(false, !SEULE_MONNAIE);
+                        passer(Phase.MAIRIE);
+                    }
+                }
+            }
+            case MAIRIE -> {
+                if (E2eTelephone.avancer(mc) && phase == Phase.MAIRIE) {
+                    if (RELANCE || SEULE_MAIRIE) {
+                        passer(Phase.ARRET);
                     } else {
                         // L'électricité (E6) après le trésor : les deux minuits de l'horloge du trésor factureraient sinon le jour de
                         // l'essai avant l'arrêt ; ils tombent ainsi au démarrage de la relance (scénario d'acceptation).
@@ -984,6 +1009,7 @@ public final class E2eClient {
                         // D'abord : le joueur doit être opérateur pour que les commandes de rangement et /stop passent.
                         // Le lot 6 d'abord : après un échec sous la douche, le joueur n'est plus opérateur, et un joueur qui n'est
                         // pas opérateur est expulsé « pour spam » dès qu'il envoie une dizaine de commandes d'affilée.
+                        E2eMairie.rangerAvantArret(mc);
                         E2eATerre.rangerAvantArret(mc);
                         E2eSoins.rangerAvantArret(mc);
                         E2eVille.rangerAvantArret(mc);

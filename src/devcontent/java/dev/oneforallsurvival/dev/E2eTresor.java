@@ -1221,6 +1221,26 @@ final class E2eTresor {
     // Après un arrêt et une relance du serveur (-Pe2eHorloge : deux jours de plus)
     // ================================================================================================
 
+    /**
+     * L'étape de la mairie, jouée après celle-ci, bouge le trésor : son total et son registre d'avant l'arrêt sont
+     * réécrits dans {@code e2e-tresor.txt}. Rend le coffre-fort de Dev noté (elle n'y touche pas).
+     */
+    static long renoterAvantArret(Minecraft minecraft) {
+        mc = minecraft;
+        Map<String, String> lu = lireFichier();
+        Map<String, String> t = tresorServeur();
+        lu.put("tresor", t.get("position") + " " + t.get("total"));
+        lu.put("registre", String.join(" || ", registre(0)));
+        List<String> lignes = new ArrayList<>();
+        lu.forEach((k, v) -> lignes.add(k + "=" + v));
+        try {
+            Files.write(fichier(), lignes, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return Long.parseLong(lu.get("coffre"));
+    }
+
     private static Map<String, String> lireFichier() {
         Map<String, String> lu = new LinkedHashMap<>();
         try {

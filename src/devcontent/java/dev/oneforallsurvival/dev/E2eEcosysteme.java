@@ -374,7 +374,9 @@ final class E2eEcosysteme {
                 });
         toucher(quand + "Page : Dev touche l'icône d'Écho", "app-echo", "ec-new");
         dansLaPage(quand + "Page : Écho montre la publication de Photographe, sa vignette chargée (480 px au plus)",
-                "(function(){var a=Array.prototype.slice.call(document.querySelectorAll('#ec-list .ec-post'));"
+                // Les publications des joueurs seulement : les annonces de la mairie (compte vérifié) sont aussi au fil.
+                "(function(){var a=Array.prototype.slice.call(document.querySelectorAll('#ec-list .ec-post'))"
+                        + ".filter(function(p){return !p.querySelector('.ec-check');});"
                         + "var i=document.querySelector('#ec-list .ec-photo img');return{n:a.length,"
                         + "auteur:a.some(function(p){return p.querySelector('.ec-name').textContent==='" + PHOTOGRAPHE + "';}),"
                         + "texte:a.some(function(p){return p.querySelector('.ec-text').textContent.indexOf('Essai e2e " + PUBLIEE

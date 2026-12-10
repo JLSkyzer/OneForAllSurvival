@@ -241,7 +241,11 @@ final class E2eEcosystemeBoutServeur {
         String auteur = arg(ctx, "auteur");
         UUID id = publication(serveur, code).map(EchoPost::id).orElse(null);
         PhoneEchoStatePacket.Post vue = page.posts().stream().filter(v -> v.id().equals(id)).findFirst().orElse(null);
-        String base = "ECHO_PAGE issue=" + page.issue() + " n=" + page.posts().size() + " nonVues=" + page.unread()
+        // {@code n} compte les publications des joueurs : la mairie publie d'elle-même (nomination d'un maire, taxes), ses
+        // publications vérifiées sont comptées à part.
+        long officielles = page.posts().stream().filter(PhoneEchoStatePacket.Post::verified).count();
+        String base = "ECHO_PAGE issue=" + page.issue() + " n=" + (page.posts().size() - officielles) + " officielles="
+                + officielles + " nonVues=" + page.unread()
                 + " presente=" + (vue != null);
         if (vue == null) {
             return dire(ctx, base);
