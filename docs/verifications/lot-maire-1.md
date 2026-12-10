@@ -283,3 +283,29 @@ fichier (`lot-maire-1.md`).
   montre la dernière annonce sans limite d'âge, annonces automatiques comprises (le plan dit « la dernière annonce ») ; le
   clic droit joint le chat d'une annonce de 280 caractères : il remplit une bonne part du chat.
 - Non prouvé : serveur dédié et second joueur (tâche 6) ; client anglais devant le tableau ; pack côté client.
+
+## Tâche 6 : bout en bout de la mairie sur serveur dédié avec le pack (10/12/2026)
+
+- Étape neuve `E2eMairie` (commandes `e2emairie`, `E2eMairieServeur`), jouée seule (`E2E_MAIRIE_SEULE=1`) ou dans le passage
+  complet, entre le trésor et l'électricité, puis rejouée après un redémarrage (`-Pe2eHorloge` du passage précédent).
+- Prouvé par un serveur dédié et un vrai client : nomination (chat, une ligne au registre) ; taxe à 5 % annoncée (chat, Écho)
+  et achat du même jour à 0 ; passé minuit (étape seule), achat taxé à 5 % et trésor crédité ; annonce manuelle lue au chat,
+  au tableau (image) et sur Écho, reçue une fois par un joueur absent à sa connexion ; retrait de 1 000 cuivres par le vrai
+  paquet, alerte à l'opérateur et motif au registre ; `/townhall log` lu par un simple citoyen, comparé ligne à ligne ; fin
+  de mandat annoncée, la taxe reste ; après redémarrage, registre relu à l'identique, taxe 5 % appliquée à un achat, et un
+  nouveau joueur ne reçoit pas les annonces de plus de 24 h.
+- Étape seule, code final (`mairie-seule-10-100732`) : premier passage 25 PASS, 0 FAIL ; relance 6 PASS, 0 FAIL.
+- Passage complet (`mairie-complet-10-092543`, `-PwithPack -PwithMcef -PsansWebDisplays`) : premier passage 640 PASS,
+  0 FAIL ; relance 188 PASS, 0 FAIL. Il rejoue l'essai du trésor modifié à la tâche 5.
+- GameTests après rebasage (jusqu'à `1e4975f`, police tâches 6 et 7, M3) : 1 733 requis réussis sans pack (`10-103211`) et
+  avec le pack (`10-104231`).
+- Images : [tableau](lot-maire-1/e2e-tableau.png), [Écho](lot-maire-1/e2e-echo.png).
+- Ce que les passes précédentes ont trouvé (défauts des essais, pas du mod) : un opérateur ouvre la gestion de l'étal
+  d'autrui ; un téléphone neuf est déchargé et verrouillé ; le maire de l'essai accumulait un salaire aux taux laissés par
+  l'essai du trésor ; les relevés d'Écho comptaient les annonces de la mairie comme des publications de joueurs ; ces
+  annonces repoussent la photo d'Écho sous le bas de l'écran, où sa vignette n'est pas demandée (comportement voulu).
+- Écarts : Dev achète à l'étal du maire au lieu de vendre ; minuit n'est passé que dans l'étape seule ; Écho n'est lu dans la
+  page qu'au passage complet (relevé serveur dans l'étape seule) ; pas de mutation rouge propre au bout en bout (les
+  comportements ont les leurs aux tâches 1 à 5) ; la dépense crédite le trésor puis retire dans la même commande ; le
+  salaire de maire est mis à 0 pendant l'étape puis rendu.
+- Non prouvé : deux vrais clients côte à côte (le second joueur est simulé) ; client anglais.
