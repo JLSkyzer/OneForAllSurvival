@@ -157,3 +157,35 @@ Constats :
   (« FAULT attendu, vu RUNNING »), déjà relevé par le lot Maire et par le lot T2 ; aucun lien avec la matraque.
 - Non vus, dits tels quels : la cadence de plusieurs coups à deux clients et l'effet sur un vrai client (tâche 11) ; l'icône de
   l'effet posé par une vraie matraque en jeu (tâche 10).
+
+## Tâche 4 : menottes, clé, reddition, délai et se débattre, serveur (10/12/2026)
+
+Code : `police/Restraint` (état au playerdata, `PlayerPersisted/oneforallsurvival_restraint`), `police/RestraintService` (pose,
+reddition, ouverture, lutte, temps connecté, lenteur de 60 %), `police/HandcuffsItem` et `police/HandcuffKeyItem` (clic droit
+sur un joueur), `police/SurrenderRequests`, `police/PoliceLog` (journal toujours ; casier sauf joueur sous cagoule),
+`/police surrender <code>` (ouverte à tous), `/police release` branchée, refus de `/trade` pour un menotté. `PoliceRestraints`
+lit désormais la vraie source des menottes (`useCuffs(null)` la rend après un essai). Paquets client et touche : tâche 5.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `RestraintRulesTest` (+3 : chance de lutte, tirage, délai) et paquet `police` | verts |
+| Premier lancement GameTests sans pack (`10-034022`) | 3 rouges : l'usure connue, et deux essais faux de ma part (comptage d'objets après les avoir écrasés en main ; `/police release @a[...]` refusé par `EntityArgument.player`), corrigés dans les essais, pas dans le code |
+| GameTests sans pack (`10-035203`), 1637 essais | 1636 verts ; seul rouge `UsureGameTests.azerolamachinetombeenpanne`, connu et hors périmètre |
+| `MenottesGameTests` (lot `police_menottes`, 8) | `onNeMenottePasUnJoueurDeboutQuiNeSEstPasRendu`, `unEtourdiSeMenotte`, `unJoueurQuiSeRendSeMenotte`, `unMenotteNeSeSertDeRien`, `laCleRendLesMenottesAQuiLaTient` (inclut un citoyen sans rôle), `seDebattreFinitParLibererAvecUnAleaInjecte`, `laMortLibereEtLesMenottesTombent`, `lesMenottesDUnCitoyenNeFontRien` |
+| `MenottesTempsGameTests` (lot `police_menottes_temps`, 3) | `leDelaiSeCompteEnTempsConnecteEtSurvitALaRelecture` (playerdata lu sur le disque, vraie reconnexion), `seDeconnecterMenotteNeLiberePas`, `chaqueLiberationLaisseSaLigne` |
+| Rouge par mutation (trois en un lancement) | `10-041206`, mutations : compte qui avance hors ligne, reddition acceptée par un autre joueur, jet refusé sans rendre la pile. Rouges attendus et seuls (hors usure connue) : `unjetrefuserendlobjet`, `unmenottenesesertderien`, `unjoueurquiserendsemenotte` (« un autre joueur ne peut pas accepter »), `sedeconnectermenotteneliberepas` (8 min au lieu de 5), `ledelaisecompteentempsconnecteetsurvitalarelecture` (21 min au lieu de 20 min 1 s) ; mutations retirées ensuite |
+| GameTests avec pack | `All 1650 required tests passed` (`10-042919`), sur main rebasé (`979adc5` du maire et `d3b9bdf` qui corrige l'essai d'usure) |
+
+Écarts avec le plan :
+- Pas de JUnit « aller-retour NBT » de `Restraint` : une pile d'objet demande les registres du jeu, absents en JUnit ;
+  l'aller-retour avec pile renommée est prouvé en GameTest (fichier playerdata relu).
+- Les deux essais de la clé sont réunis (limite de 8 par lot) ; la mort est appelée par `onDeath` avec un événement
+  fabriqué (le vrai coup mortel met à terre, règle déjà prouvée à la tâche 2).
+- La phrase au menotté nomme la touche par `Component.keybind("key.oneforallsurvival.struggle")` : tant que la tâche 5 n'a
+  pas inscrit la touche, elle afficherait la clé brute.
+- La ligne de casier est écrite dès cette tâche, avec la règle du masqué (la tâche 9 la lira et la complétera).
+- Menottes ouvertes à la clé par un joueur à l'inventaire plein : elles tombent à ses pieds.
+
+Non couverts, dits tels quels : le client (état menotté, touche de lutte, sprint, écrans ouverts par le client comme le
+téléphone MCEF : tâche 5) ; le clic droit réel par un vrai client sur un autre joueur (tâche 11) ; aucun bloc fantôme
+à confirmer au client réel (fait F8).
