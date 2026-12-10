@@ -6,6 +6,7 @@ import dev.oneforallsurvival.police.RestraintRules.Level;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -50,6 +51,7 @@ public final class PoliceRestraints {
 
     private static final Map<UUID, Long> LAST_MESSAGE = new HashMap<>();
     private static Cuffs cuffs = RestraintService.CUFFS;
+    private static BooleanSupplier localCuffs = () -> false;
     private static boolean legitimate;
 
     private PoliceRestraints() {}
@@ -61,9 +63,18 @@ public final class PoliceRestraints {
         cuffs = source == null ? RestraintService.CUFFS : source;
     }
 
-    /** Le degré de contrainte du joueur : menotté avant étourdi. Le client ne connaît que l'étourdi. */
+    /**
+     * Côté client : le joueur local est-il menotté, d'après le serveur ({@code client.RestraintClient}). Sans cela le
+     * client jouerait d'avance un geste que le serveur refuse (casque enfilé, perle ou seau partis chez lui seul).
+     */
+    public static void useLocalCuffs(BooleanSupplier source) {
+        localCuffs = source;
+    }
+
+    /** Le degré de contrainte du joueur : menotté avant étourdi, des deux côtés. */
     public static Level level(Player player) {
-        boolean cuffed = player instanceof ServerPlayer && cuffs.isCuffed(player);
+        boolean cuffed = player instanceof ServerPlayer ? cuffs.isCuffed(player)
+                : player.isLocalPlayer() && localCuffs.getAsBoolean();
         return RestraintRules.levelOf(cuffed, StunEffect.isStunned(player));
     }
 
@@ -135,7 +146,7 @@ public final class PoliceRestraints {
     /** Un menotté tombé à terre : menottes ouvertes, une ligne au journal (auteur et cible : lui-même). */
     private static void releaseDowned(ServerPlayer player) {
         if (cuffs.release(player)) {
-            PoliceLog.gesture(player, player, PoliceAction.UNCUFF_DOWNED, "mis à terre");
+            PoliceLog.gesture(player, player, PoliceAction.UNCUFF_DOWNED, "menottes ouvertes : à terre");
             player.displayClientMessage(Component.translatable(KEY + "released_downed"), false);
         }
     }

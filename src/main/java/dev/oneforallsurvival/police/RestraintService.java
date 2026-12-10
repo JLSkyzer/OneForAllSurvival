@@ -202,7 +202,8 @@ public final class RestraintService {
         target.setSprinting(false);
         syncSpeed(target);
         sync(target);
-        PoliceLog.gesture(police, target, PoliceAction.CUFF, how);
+        // La ligne du casier ne montre que ce détail : il dit le geste, puis ce qui l'a permis.
+        PoliceLog.gesture(police, target, PoliceAction.CUFF, "menotté (" + how + ")");
         target.sendSystemMessage(Component.translatable(KEY + "cuffed_you", police.getDisplayName(),
                 Component.keybind(STRUGGLE_KEY)));
         police.sendSystemMessage(Component.translatable(KEY + "cuffed_other", PoliceLog.visibleName(target)));
@@ -229,11 +230,11 @@ public final class RestraintService {
         };
         ServerPlayer author = by != null ? by : target;
         PoliceLog.gesture(author, target, action, switch (reason) {
-            case KEY -> "ouvertes à la clé";
-            case STRUGGLE -> "ouvertes en se débattant";
-            case TIMEOUT -> "ouvertes au délai";
-            case DEATH -> "ouvertes par la mort";
-            case STAFF -> "ouvertes par l'équipe";
+            case KEY -> "menottes ouvertes à la clé";
+            case STRUGGLE -> "menottes ouvertes en se débattant";
+            case TIMEOUT -> "menottes ouvertes au délai";
+            case DEATH -> "menottes ouvertes par la mort";
+            case STAFF -> "menottes ouvertes par l'équipe";
         });
         if (reason != Reason.DEATH) {
             target.sendSystemMessage(Component.translatable(KEY + "released_" + reason.name().toLowerCase(java.util.Locale.ROOT)));

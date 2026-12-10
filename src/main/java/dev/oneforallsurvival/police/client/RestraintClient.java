@@ -5,6 +5,7 @@ import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.phone.client.PhoneClient;
 import dev.oneforallsurvival.phone.client.camera.CameraClient;
 import dev.oneforallsurvival.police.PoliceRegistry;
+import dev.oneforallsurvival.police.PoliceRestraints;
 import dev.oneforallsurvival.police.RestraintStatePacket;
 import dev.oneforallsurvival.police.StrugglePacket;
 import net.minecraft.client.Minecraft;
@@ -42,6 +43,10 @@ public final class RestraintClient {
 
     private static RestraintStatePacket state = RestraintStatePacket.free();
     private static final StrugglePulse PULSE = new StrugglePulse();
+
+    static {
+        PoliceRestraints.useLocalCuffs(RestraintClient::isCuffed);
+    }
 
     private RestraintClient() {}
 

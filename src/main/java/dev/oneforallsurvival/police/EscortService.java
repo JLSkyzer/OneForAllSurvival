@@ -116,7 +116,7 @@ public final class EscortService {
         }
         Escort mine = ESCORTS.get(police.getUUID());
         if (mine != null && mine.target.getUUID().equals(cuffed.getUUID())) {
-            end(police.getUUID(), "relâché par le policier");
+            end(police.getUUID(), "lâché par le policier");
             return Outcome.STOPPED;
         }
         if (!PoliceRestraints.mayAct(police, cuffed)) {
@@ -166,7 +166,7 @@ public final class EscortService {
         ServerPlayer target = Optional.ofNullable(server.getPlayerList().getPlayer(escort.target.getUUID()))
                 .orElse(escort.target);
         RestraintService.sync(target);
-        PoliceLog.gesture(police, target, PoliceAction.ESCORT_END, detail);
+        PoliceLog.gesture(police, target, PoliceAction.ESCORT_END, "fin d'escorte (" + detail + ")");
         police.sendSystemMessage(Component.translatable(KEY + "escort_ended", PoliceLog.visibleName(target)));
         target.sendSystemMessage(Component.translatable(KEY + "escort_ended_you", police.getDisplayName()));
     }

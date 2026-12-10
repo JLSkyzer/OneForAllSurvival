@@ -356,6 +356,8 @@ public final class EscorteGameTests {
             helper.assertTrue(lignes(helper, PoliceAction.ESCORT_END, a.c()) == 1
                     && MenottesGameTests.casier(helper, a.c(), PoliceAction.ESCORT_END).size() == 1,
                     "fin au journal et au casier");
+            String fin = MenottesGameTests.casier(helper, a.c(), PoliceAction.ESCORT_END).get(0).text();
+            helper.assertTrue(fin.startsWith("fin d'escorte"), "le casier dit que c'est l'escorte qui finit : " + fin);
         } finally {
             s.ranger();
         }

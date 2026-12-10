@@ -1,0 +1,209 @@
+package dev.oneforallsurvival.dev;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.oneforallsurvival.phone.PhoneService;
+import dev.oneforallsurvival.police.BatonItem;
+import dev.oneforallsurvival.police.CriminalRecords;
+import dev.oneforallsurvival.police.EscortService;
+import dev.oneforallsurvival.police.EvidenceBag;
+import dev.oneforallsurvival.police.PoliceJournal;
+import dev.oneforallsurvival.police.PoliceRegistry;
+import dev.oneforallsurvival.police.Restraint;
+import dev.oneforallsurvival.police.RestraintService;
+import dev.oneforallsurvival.police.StunEffect;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Les relevés de la police pour les essais réels (lot P1, tâche 11 : banc à deux clients et bout en bout), par la console
+ * du serveur ({@code /e2epolice}) : l'état de contrainte, l'inventaire case par case, le casier, le journal, les sacs de
+ * preuves, les objets au sol, un bloc. Deux commandes agissent sur les tirages d'essai : {@code lutte} (se débattre) et
+ * {@code matraque} (étourdir). Réponses en {@code clé=valeur}, sans espace dans les valeurs.
+ */
+@Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class E2ePoliceServeur {
+
+    private E2ePoliceServeur() {}
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        d.register(Commands.literal("e2epolice").requires(s -> s.hasPermission(4))
+                .then(parNom("etat", E2ePoliceServeur::etat))
+                .then(parNom("inv", E2ePoliceServeur::inventaire))
+                .then(parNom("casier", E2ePoliceServeur::casier))
+                .then(parNom("journal", E2ePoliceServeur::journal))
+                .then(parNom("sacs", E2ePoliceServeur::sacs))
+                .then(parNom("sol", E2ePoliceServeur::sol))
+                .then(parNom("resync", E2ePoliceServeur::resync))
+                .then(Commands.literal("bloc").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(E2ePoliceServeur::bloc)))
+                .then(Commands.literal("lutte")
+                        .then(Commands.argument("tirage", DoubleArgumentType.doubleArg(0, 100)).executes(ctx -> {
+                            double v = DoubleArgumentType.getDouble(ctx, "tirage");
+                            RestraintService.useRoll(() -> v);
+                            return dire(ctx, "POLICE_LUTTE tirage=" + v);
+                        })))
+                .then(Commands.literal("matraque")
+                        .then(Commands.argument("tirage", DoubleArgumentType.doubleArg(0, 99)).executes(ctx -> {
+                            int v = (int) DoubleArgumentType.getDouble(ctx, "tirage");
+                            BatonItem.useRoll(() -> v);
+                            return dire(ctx, "POLICE_MATRAQUE tirage=" + v);
+                        })))
+                .then(Commands.literal("libre").executes(ctx -> {
+                    RestraintService.useRoll(null);
+                    BatonItem.useRoll(null);
+                    return dire(ctx, "POLICE_LIBRE ok=true");
+                })));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> parNom(String nom,
+            com.mojang.brigadier.Command<CommandSourceStack> action) {
+        return Commands.literal(nom).then(Commands.argument("nom", StringArgumentType.word()).executes(action));
+    }
+
+    private static int dire(CommandContext<CommandSourceStack> ctx, String texte) {
+        ctx.getSource().sendSuccess(() -> Component.literal(texte), false);
+        return 1;
+    }
+
+    private static ServerPlayer joueur(CommandContext<CommandSourceStack> ctx) {
+        return ctx.getSource().getServer().getPlayerList()
+                .getPlayerByName(StringArgumentType.getString(ctx, "nom"));
+    }
+
+    private static String id(ItemStack s) {
+        return BuiltInRegistries.ITEM.getKey(s.getItem()).toString();
+    }
+
+    private static String liste(List<String> l) {
+        return "[" + String.join(";", l) + "]";
+    }
+
+    /** « case:objet*nombre » de chaque case remplie (0 à 40), dans l'ordre. */
+    static String cases(Inventory inv) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.isEmpty()) {
+                out.add(i + ":" + id(s) + "*" + s.getCount());
+            }
+        }
+        return liste(out);
+    }
+
+    private static int etat(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_ETAT absent=true");
+        }
+        String escorte = EscortService.escortOfCuffed(p.getUUID())
+                .map(u -> nomDe(p.server, u)).orElse("-");
+        return dire(ctx, String.format(Locale.ROOT,
+                "POLICE_ETAT absent=false menotte=%s compte=%d lutte=%s etourdi=%s escorte=%s x=%.2f y=%.2f z=%.2f "
+                        + "vie=%.2f faim=%d tel=%s ecran=%s", Restraint.isCuffed(p),
+                Restraint.read(p).map(Restraint::connectedMillis).orElse(-1L), RestraintService.isStruggling(p),
+                StunEffect.isStunned(p), escorte, p.getX(), p.getY(), p.getZ(), p.getHealth(),
+                p.getFoodData().getFoodLevel(),
+                PhoneService.session(p.getUUID()).map(s -> Integer.toString(s.id())).orElse("-"),
+                p.containerMenu == p.inventoryMenu ? "-" : p.containerMenu.getClass().getSimpleName()));
+    }
+
+    private static String nomDe(MinecraftServer server, UUID id) {
+        ServerPlayer p = server.getPlayerList().getPlayer(id);
+        return p == null ? "?" : p.getGameProfile().getName();
+    }
+
+    private static int inventaire(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        return dire(ctx, p == null ? "POLICE_INV absent=true" : "POLICE_INV cases=" + cases(p.getInventory()));
+    }
+
+    private static int casier(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        String nom = StringArgumentType.getString(ctx, "nom");
+        ServerPlayer p = joueur(ctx);
+        CriminalRecords records = CriminalRecords.get(server);
+        UUID who = p != null ? p.getUUID()
+                : records.find(nom).map(com.mojang.authlib.GameProfile::getId).orElse(null);
+        List<String> lignes = who == null ? List.of()
+                : records.lines(who).stream().map(l -> l.action().name()).collect(Collectors.toList());
+        return dire(ctx, "POLICE_CASIER n=" + lignes.size() + " lignes=" + liste(lignes));
+    }
+
+    private static int journal(CommandContext<CommandSourceStack> ctx) {
+        String nom = StringArgumentType.getString(ctx, "nom");
+        List<String> lignes = PoliceJournal.get(ctx.getSource().getServer()).all().stream()
+                .filter(e -> e.authorName().equals(nom) || e.targetName().equals(nom))
+                .map(e -> e.action().name()).collect(Collectors.toList());
+        return dire(ctx, "POLICE_JOURNAL n=" + lignes.size() + " lignes=" + liste(lignes));
+    }
+
+    /** Chaque sac de preuves scellé du joueur : « affaire/nombre*objet/porteur>porteur ». */
+    private static int sacs(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_SACS absent=true");
+        }
+        List<String> out = new ArrayList<>();
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(PoliceRegistry.EVIDENCE_BAG.get()) && EvidenceBag.isSealed(s)) {
+                out.add(EvidenceBag.caseNumber(s) + "/" + EvidenceBag.contentCount(s) + "*" + EvidenceBag.contentName(s).getString().replace(' ', '_')
+                        + "/" + EvidenceBag.custody(s).stream().map(EvidenceBag.Custody::name)
+                        .collect(Collectors.joining(">")));
+            }
+        }
+        return dire(ctx, "POLICE_SACS n=" + out.size() + " sacs=" + liste(out));
+    }
+
+    /** Rend au client son inventaire tel que le serveur le tient (entre deux gestes jugés à part). */
+    private static int resync(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p != null) {
+            p.containerMenu.sendAllDataToRemote();
+        }
+        return dire(ctx, "POLICE_RESYNC ok=" + (p != null));
+    }
+
+    private static int sol(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_SOL absent=true");
+        }
+        AABB box = p.getBoundingBox().inflate(6);
+        List<String> out = p.serverLevel().getEntitiesOfClass(ItemEntity.class, box).stream()
+                .map(e -> id(e.getItem()) + "*" + e.getItem().getCount()).sorted().collect(Collectors.toList());
+        return dire(ctx, "POLICE_SOL n=" + out.size() + " objets=" + liste(out));
+    }
+
+    private static int bloc(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        BlockPos pos = BlockPosArgument.getLoadedBlockPos(ctx, "pos");
+        return dire(ctx, "POLICE_BLOC b="
+                + BlockStateParser.serialize(ctx.getSource().getLevel().getBlockState(pos)));
+    }
+}

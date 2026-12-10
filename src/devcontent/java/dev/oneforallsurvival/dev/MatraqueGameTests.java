@@ -138,6 +138,38 @@ public final class MatraqueGameTests {
         helper.succeed();
     }
 
+    /**
+     * Au plancher (tête à 1 point : plus aucun dégât possible), le coup étourdit quand même : le plancher protège la vie,
+     * pas l'arrestation. Un second coup dans la demi-seconde ne retire rien et ne retente pas l'étourdissement.
+     */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void auPlancherLaMatraqueEtourditEncore(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            BatonItem.forgetHits();
+            BatonItem.useRoll(() -> 0);
+            ServerPlayer p = policier(s, "mt_sol", 2.5, 2.5);
+            ServerPlayer cible = citoyen(s, "mt_sol_c", 3.5, 2.5);
+            FirstAidBody.set(cible, EnumPlayerPart.HEAD, 1f);
+            cible.doTick();
+            float avant = BlesseGameTests.somme(cible);
+            coup(helper, p, cible);
+            String detail = BlesseGameTests.corps(cible);
+            helper.assertTrue(Math.abs(BlesseGameTests.somme(cible) - avant) < EPS, "au plancher, aucun dégât : " + detail);
+            helper.assertTrue(etourdi(cible), "au plancher, le coup étourdit : " + detail);
+            helper.assertTrue(lignesStun(helper, p, cible).size() == 1, "une ligne STUN");
+            StunEffect.remove(cible);
+            BlesseGameTests.avecJcJ(helper, () -> {
+                p.attack(cible);
+                return true;
+            });
+            helper.assertTrue(!etourdi(cible), "dans la demi-seconde, pas de second tirage");
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
     /** Un citoyen avec une matraque : un bâton. Cent coups (tirage gagnant partout) : aucun étourdissement, aucune lenteur. */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void laMatraqueDUnCitoyenNEtourditPas(GameTestHelper helper) {

@@ -370,6 +370,7 @@ public final class TelephoneShots {
                         case "facetime-perf" -> composerFaceTime(mc, true);
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
+                        case "duo-police" -> composerDuoPolice(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
@@ -7022,6 +7023,866 @@ public final class TelephoneShots {
             poser(ROLE + "_fin");
         }, () -> true, 5, null);
         attendreDrapeau("dr-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Police (lot P1, tâche 11) -----------------------------------------------------------------------------------
+
+    private static final int DP_MARCHE = 30;
+    private static final String DP_NOTE = "Contrôle au ponton, sans incident.";
+    private static final List<String> DP_CASIER = List.of("CUFF", "ESCORT_START", "ESCORT_END", "SEARCH", "CONFISCATE",
+            "SEARCH", "CONFISCATE", "RECORD_NOTE", "UNCUFF_STRUGGLE", "SURRENDER_ASKED", "SURRENDERED", "CUFF",
+            "UNCUFF_KEY");
+    private static long dpDernierNs;
+    private static int dpMenottesAvant;
+    private static double dpEcartMax;
+    private static long dpCompteAvant;
+    private static float dpVieAvant;
+    private static int dpFaimAvant;
+    private static String dpDepart = "";
+    private static BlockPos dpOrigine = BlockPos.ZERO;
+
+    private static ResourceLocation dpMod(String chemin) {
+        return new ResourceLocation("oneforallsurvival", chemin);
+    }
+
+    private static ResourceLocation dpMc(String chemin) {
+        return new ResourceLocation("minecraft", chemin);
+    }
+
+    private static Map<String, String> dpEtat(String joueur) {
+        return rconLu("e2epolice etat " + joueur);
+    }
+
+    /** Sélectionne la case de la barre qui tient cet objet ; l'absence est un échec du pas. */
+    private static void dpTenir(Minecraft mc, String nom, ResourceLocation id) {
+        if (!tenirDuo(mc, id)) {
+            echec(nom, "pas de " + id + " dans la barre : " + E2ePoliceServeur.cases(mc.player.getInventory()));
+        }
+    }
+
+    /** Lève le regard loin de tout joueur et de tout bloc proche. */
+    private static void dpRegardLibre(Minecraft mc) {
+        mc.player.setXRot(-80f);
+    }
+
+    /** Un relevé de l'état d'un joueur comparé au serveur. */
+    private static void dpReleve(String nom, String joueur, Map<String, String> attendu, @Nullable String image) {
+        pas(nom, () -> {
+            Map<String, String> lu = dpEtat(joueur);
+            journal(nom + " : " + lu);
+            List<String> ecarts = TelephoneBilan.ecarts(lu, attendu);
+            if (!ecarts.isEmpty()) {
+                echec(nom, String.join(" ; ", ecarts));
+            }
+        }, () -> attendu(0.6), 5, image);
+    }
+
+    private static long dpNombre(Map<String, String> m, String cle) {
+        return (long) dpReel(m, cle);
+    }
+
+    private static double dpReel(Map<String, String> m, String cle) {
+        try {
+            return Double.parseDouble(m.getOrDefault(cle, "-1"));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /** Aucun bloc ni objet fantôme : ce que ce client voit (41 cases, blocs donnés) est ce que le serveur a. */
+    private static void dpSansFantome(String nom, Minecraft mc, String moi, @Nullable String image, int... blocs) {
+        pas(nom, () -> {
+            List<String> ecarts = new ArrayList<>();
+            String serveur = rconLu("e2epolice inv " + moi).getOrDefault("cases", "?");
+            String client = E2ePoliceServeur.cases(mc.player.getInventory());
+            if (!serveur.equals(client)) {
+                ecarts.add("inventaire : client " + client + ", serveur " + serveur);
+            }
+            if (!dpTotaux(serveur).equals(dpTotaux(dpDepart))) {
+                ecarts.add("objets partis ou apparus au serveur : " + serveur + ", au départ " + dpDepart);
+            }
+            for (int i = 0; i < blocs.length; i += 3) {
+                BlockPos p = dpOrigine.offset(blocs[i], blocs[i + 1], blocs[i + 2]);
+                String s = rconLu("e2epolice bloc " + xyz(p)).getOrDefault("b", "?");
+                String c = net.minecraft.commands.arguments.blocks.BlockStateParser.serialize(mc.level.getBlockState(p));
+                if (!s.equals(c)) {
+                    ecarts.add("bloc " + xyz(p) + " : client " + c + ", serveur " + s);
+                }
+            }
+            if (mc.screen != null) {
+                ecarts.add("écran ouvert : " + mc.screen.getClass().getSimpleName());
+            }
+            journal(nom + " : client " + client);
+            if (!ecarts.isEmpty()) {
+                // Noté sans arrêter le scénario : chaque geste est jugé à part, le bilan les compte tous.
+                dpDefauts.add(nom + " : " + String.join(" ; ", ecarts));
+                journal("DÉFAUT " + dpDefauts.get(dpDefauts.size() - 1));
+                // Le geste suivant repart d'un inventaire remis au client par le serveur.
+                E2eReseau.rcon("e2epolice resync " + moi);
+            }
+        }, () -> attendu(0.8), 5, image);
+    }
+
+    /** « case:objet*nombre » ramené à un total par objet. */
+    private static Map<String, Integer> dpTotaux(String cases) {
+        Map<String, Integer> out = new java.util.TreeMap<>();
+        for (String c : liste(cases)) {
+            int deux = c.indexOf(':');
+            int fois = c.lastIndexOf('*');
+            if (deux > 0 && fois > deux) {
+                out.merge(c.substring(deux + 1, fois), Integer.parseInt(c.substring(fois + 1).strip()), Integer::sum);
+            }
+        }
+        return out;
+    }
+
+    /** Un geste du menotté, puis une seconde et demie pour que le serveur réponde. */
+    private static void dpGeste(String nom, Runnable action) {
+        pas(nom, action, () -> attendu(1.5), 6, null);
+    }
+
+    /** a frappe b à la matraque (vrais clics) jusqu'à l'étourdir ; {@code menotter} enchaîne alors les menottes. */
+    private static void dpFrapper(Minecraft mc, String nom, String nomB, boolean menotter) {
+        pas(nom, () -> dpDernierNs = 0, () -> {
+            viserLAutreAuCentre(mc);
+            var autre = lAutre(mc);
+            mc.options.keyUp.setDown(autre != null && mc.player.distanceTo(autre) > 2.2f);
+            if (System.nanoTime() - dpDernierNs < 700_000_000L) {
+                return false;
+            }
+            dpDernierNs = System.nanoTime();
+            Map<String, String> e = dpEtat(nomB);
+            if (menotter && "true".equals(e.get("menotte"))) {
+                mc.options.keyUp.setDown(false);
+                return true;
+            }
+            if ("true".equals(e.get("etourdi"))) {
+                if (!menotter) {
+                    mc.options.keyUp.setDown(false);
+                    return true;
+                }
+                dpTenir(mc, nom, dpMod("handcuffs"));
+                clicDroitDuo(mc);
+            } else {
+                dpTenir(mc, nom, dpMod("police_baton"));
+                attaquerDuo(mc);
+                journal(nom + " : coup de matraque, b " + e);
+            }
+            return false;
+        }, 30, null);
+    }
+
+    /** Un vrai clic sur une case de l'écran de fouille. */
+    private static void dpCliquerCase(Minecraft mc, String nom, int index) {
+        if (!(mc.screen instanceof dev.oneforallsurvival.police.client.SearchScreen e)) {
+            echec(nom, "écran de fouille absent : " + mc.screen);
+            return;
+        }
+        if (index < 0) {
+            echec(nom, "objet absent de la fouille");
+            return;
+        }
+        var slot = e.getMenu().slots.get(index);
+        double x = e.getGuiLeft() + slot.x + 8;
+        double y = e.getGuiTop() + slot.y + 8;
+        e.mouseClicked(x, y, 0);
+        e.mouseReleased(x, y, 0);
+    }
+
+    private static int dpCaseFouille(Minecraft mc, net.minecraft.world.item.Item objet) {
+        if (mc.screen instanceof dev.oneforallsurvival.police.client.SearchScreen e) {
+            for (int i = 0; i < dev.oneforallsurvival.police.SearchMenu.TARGET_SLOTS; i++) {
+                if (e.getMenu().slots.get(i).getItem().is(objet)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static boolean dpFouilleDit(Minecraft mc, dev.oneforallsurvival.police.SearchService.Outcome attendu) {
+        return mc.screen instanceof dev.oneforallsurvival.police.client.SearchScreen e
+                && e.getMenu().status() == attendu;
+    }
+
+    /** Pose la souris du client sur un point de l'écran (pour une infobulle), sans toucher à la souris du poste. */
+    private static void dpSouris(Minecraft mc, double x, double y) {
+        double f = mc.getWindow().getGuiScale();
+        try {
+            Field fx = net.minecraftforge.fml.util.ObfuscationReflectionHelper
+                    .findField(net.minecraft.client.MouseHandler.class, "f_91507_");
+            Field fy = net.minecraftforge.fml.util.ObfuscationReflectionHelper
+                    .findField(net.minecraft.client.MouseHandler.class, "f_91508_");
+            fx.setDouble(mc.mouseHandler, x * f);
+            fy.setDouble(mc.mouseHandler, y * f);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void dpLangue(Minecraft mc, String langue) {
+        mc.getLanguageManager().setSelected(langue);
+        mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+    }
+
+    /** A : fouille accroupi, main vide, par un vrai clic droit sur b. */
+    private static void dpFouiller(Minecraft mc, String nom, @Nullable String image) {
+        pas(nom + "-viser", () -> {
+            mc.player.getInventory().selected = 8;
+            mc.options.keyShift.setDown(true);
+        }, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas(nom, () -> clicDroitDuo(mc),
+                () -> mc.screen instanceof dev.oneforallsurvival.police.client.SearchScreen && attendu(1.5), 10, image);
+    }
+
+    private static final List<String> dpDefauts = new ArrayList<>();
+
+    /**
+     * Mode {@code duo-police} (lot P1, tâche 11), serveur dédié sans le pack : a (policier) et b (citoyenne), sans
+     * droits. Matraque jusqu'à l'étourdissement, menottes posées alors que b tient le viseur de son téléphone, gestes
+     * d'une personne menottée (aucun bloc ni objet fantôme), escorte de 30 blocs avec une marche, fouille sans puis avec
+     * un sac vide, sac scellé à la main puis saisi, casier, extrait, déconnexion de b, lutte à la touche, reddition par
+     * le lien du chat et clé. Chaque relevé est lu au serveur ; chaque attente passe par un drapeau.
+     */
+    private static void composerDuoPolice(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("dp-pret", () -> {
+            journal("duo-police : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            dpScene(mc, nomA, nomB);
+        } else {
+            attendreDrapeau("dp-attente-scene", "a_scene", 400);
+        }
+        pas("dp-origine", () -> {
+            Map<String, String> o = rconLu("e2etel duo drapeaux");
+            String cle = o.keySet().stream().filter(k -> k.startsWith("origine_")).findFirst().orElse(null);
+            if (cle == null) {
+                echec("dp-origine", "origine non publiée : " + o);
+                return;
+            }
+            String[] p = cle.split("_");
+            dpOrigine = new BlockPos(Integer.parseInt(p[1].replace("m", "-")), 150,
+                    Integer.parseInt(p[2].replace("m", "-")));
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            dpPolicier(mc, nomA, nomB);
+        } else {
+            dpCitoyenne(mc, nomA, nomB);
+        }
+        pas("dp-fin", () -> {
+            if (DUO_A) {
+                E2eReseau.rcon("e2epolice libre");
+            }
+            if (!dpDefauts.isEmpty()) {
+                echec("dp-fin", dpDefauts.size() + " défaut(s) : " + String.join(" | ", dpDefauts));
+            }
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("dp-attente-fin-autre", autreRole() + "_fin", 300);
+    }
+
+    /** La scène (a) : une piste de 50 blocs avec une marche, de quoi toucher à tout pour b, les rôles et les objets. */
+    private static void dpScene(Minecraft mc, String nomA, String nomB) {
+        attendreDrapeau("dp-attente-b", "b_pret", 300);
+        pas("dp-scene", () -> {
+            BlockPos o = mc.player.blockPosition();
+            int x = o.getX();
+            int z = o.getZ();
+            String sol = " 149 ";
+            List<String> commandes = new ArrayList<>(List.of("deop " + nomA, "deop " + nomB, "difficulty easy",
+                    "setworldspawn " + (x + 3000) + " 150 " + (z + 3000), "gamerule doMobSpawning false",
+                    "gamerule doDaylightCycle false", "time set noon", "weather clear", "e2epolice libre",
+                    "fill " + (x - 6) + sol + (z - 6) + " " + (x + 46) + sol + (z + 6) + " minecraft:smooth_stone",
+                    "fill " + (x - 6) + " 150 " + (z - 6) + " " + (x + 46) + " 156 " + (z + 6) + " minecraft:air",
+                    "fill " + (x + 18) + " 150 " + (z - 6) + " " + (x + 46) + " 150 " + (z + 6) + " minecraft:stone_bricks",
+                    "setblock " + (x + 2) + " 150 " + (z + 3) + " minecraft:chest",
+                    "setblock " + (x + 3) + " 150 " + (z + 3) + " minecraft:oak_door[half=lower,facing=south]",
+                    "setblock " + (x + 3) + " 151 " + (z + 3) + " minecraft:oak_door[half=upper,facing=south]",
+                    "setblock " + (x + 1) + " 150 " + (z + 3) + " minecraft:lever[face=floor]",
+                    "setblock " + (x + 2) + " 150 " + (z - 2) + " minecraft:torch",
+                    "gamemode survival " + nomA, "gamemode survival " + nomB, "role set " + nomA + " policier",
+                    "role set " + nomB + " citoyen", "clear " + nomA, "clear " + nomB,
+                    "give " + nomA + " oneforallsurvival:police_baton 1",
+                    "give " + nomA + " oneforallsurvival:handcuffs 1",
+                    "give " + nomA + " oneforallsurvival:handcuffs_key 1", "give " + nomA + " minecraft:iron_ingot 5"));
+            String[] barre = {"minecraft:ender_pearl 4", "minecraft:iron_helmet 1", "minecraft:dirt 16",
+                    "minecraft:water_bucket 1", "minecraft:bread 8", "minecraft:diamond 3", "", "minecraft:snowball 8"};
+            for (int i = 0; i < barre.length; i++) {
+                if (!barre[i].isEmpty()) {
+                    commandes.add("item replace entity " + nomB + " hotbar." + i + " with " + barre[i]);
+                }
+            }
+            commandes.addAll(List.of("e2etel photo devtel " + nomB + " - 0",
+                    "tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5",
+                    "tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " 90 5", "e2eaterre faim " + nomB + " 10"));
+            for (String c : commandes) {
+                journal("scène : " + c + " -> " + E2eReseau.rcon(c));
+            }
+            poser("origine_" + Integer.toString(x).replace('-', 'm') + "_" + Integer.toString(z).replace('-', 'm'));
+        }, () -> attendu(3.0), 20, null);
+        pas("dp-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+    }
+
+    private static void dpPolicier(Minecraft mc, String nomA, String nomB) {
+        // 1. Un premier étourdissement : b ne peut ni frapper ni manger.
+        attendreDrapeau("dp-a-attente-telephone", "b_telephone", 400);
+        dpFrapper(mc, "dp-a-etourdir", nomB, false);
+        pas("dp-a-etourdi", () -> poser("a_etourdi"), () -> true, 5, "p01-a-matraque");
+        // 2. b tient son viseur : un second étourdissement, puis les menottes.
+        attendreDrapeau("dp-a-attente-viseur", "b_viseur", 200);
+        pas("dp-a-pause", () -> {}, () -> attendu(5.0), 8, null);
+        dpFrapper(mc, "dp-a-menotter", nomB, true);
+        dpReleve("dp-a-menotte-releve", nomB, Map.of("menotte", "true"), "p03-a-menottes-posees");
+        pas("dp-a-places", () -> {
+            mc.options.keyUp.setDown(false);
+            double z = dpOrigine.getZ() + 0.5;
+            E2eReseau.rcon("tp " + nomB + " " + (dpOrigine.getX() + 2.5) + " 150 " + z + " 90 5");
+            E2eReseau.rcon("tp " + nomA + " " + (dpOrigine.getX() + 0.5) + " 150 " + z + " -90 5");
+        }, () -> attendu(1.5), 5, null);
+        pas("dp-a-menotte", () -> poser("a_menotte"), () -> true, 5, null);
+        // 3. Escorte, après les gestes de b.
+        attendreDrapeau("dp-a-attente-contraintes", "b_contraintes", 300);
+        pas("dp-a-escorte-place", () -> {
+            int x = dpOrigine.getX();
+            double z = dpOrigine.getZ() + 0.5;
+            E2eReseau.rcon("setblock " + (x + 2) + " 150 " + (dpOrigine.getZ() - 2) + " minecraft:air");
+            E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + z + " -90 5");
+            E2eReseau.rcon("tp " + nomA + " " + (x + 4.5) + " 150 " + z + " 90 5");
+            mc.player.getInventory().selected = 8;
+        }, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(2.0);
+        }, 8, null);
+        pas("dp-a-escorte", () -> clicDroitDuo(mc), () -> nomA.equals(dpEtat(nomB).get("escorte")), 8, null);
+        pas("dp-a-escorte-debut", () -> poser("a_escorte"), () -> true, 5, null);
+        pas("dp-a-marche", () -> {
+            dpEcartMax = 0;
+            dpDernierNs = 0;
+            mc.options.keyUp.setDown(true);
+        }, () -> {
+            mc.player.setYRot(-90f);
+            mc.player.setYHeadRot(-90f);
+            mc.player.setXRot(5f);
+            double avance = mc.player.getX() - dpOrigine.getX();
+            mc.options.keyJump.setDown(avance > 16.8 && avance < 18.0);
+            if (System.nanoTime() - dpDernierNs > 400_000_000L) {
+                dpDernierNs = System.nanoTime();
+                Map<String, String> a = dpEtat(nomA);
+                Map<String, String> b = dpEtat(nomB);
+                double d = Math.hypot(dpReel(a, "x") - dpReel(b, "x"), dpReel(a, "z") - dpReel(b, "z"));
+                dpEcartMax = Math.max(dpEcartMax, d);
+                journal(String.format(java.util.Locale.ROOT, "escorte : a x=%s y=%s, b x=%s y=%s, écart %.2f",
+                        a.get("x"), a.get("y"), b.get("x"), b.get("y"), d));
+            }
+            return avance >= 4.5 + DP_MARCHE;
+        }, 30, null);
+        pas("dp-a-marche-fin", () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keyJump.setDown(false);
+        }, () -> attendu(2.5), 6, null);
+        pas("dp-a-marche-lue", () -> {
+            Map<String, String> b = dpEtat(nomB);
+            double d = Math.hypot(mc.player.getX() - dpReel(b, "x"), mc.player.getZ() - dpReel(b, "z"));
+            String lu = String.format(java.util.Locale.ROOT,
+                    "escorte de %d blocs : écart maximal %.2f en marche, %.2f à l'arrêt, b x=%s y=%s", DP_MARCHE,
+                    dpEcartMax, d, b.get("x"), b.get("y"));
+            journal(lu);
+            if (d > 3.0 || dpEcartMax > 6.0 || dpReel(b, "y") < 150.9) {
+                dpDefauts.add(lu);
+            }
+            poser("a_marche");
+        }, () -> true, 5, null);
+        pas("dp-a-retourner", () -> {}, () -> {
+            regarderLAutre(mc);
+            mc.player.setXRot(15f);
+            return attendu(1.0);
+        }, 5, "p07-a-escorte-vue");
+        pas("dp-a-loin", () -> E2eReseau.rcon("tp " + nomA + " " + (dpOrigine.getX() + 8.5) + " 150 "
+                + (dpOrigine.getZ() + 0.5) + " -90 5"), () -> attendu(4.0), 8, null);
+        pas("dp-a-replace", () -> {
+            Map<String, String> b = dpEtat(nomB);
+            double d = Math.hypot(mc.player.getX() - dpReel(b, "x"), mc.player.getZ() - dpReel(b, "z"));
+            String lu = String.format(java.util.Locale.ROOT, "policier déplacé loin : b à %.2f blocs, y=%s", d, b.get("y"));
+            journal(lu);
+            if (d > 3.3 || dpReel(b, "y") > 150.1) {
+                dpDefauts.add(lu);
+            }
+        }, () -> true, 5, null);
+        pas("dp-a-relacher-viser", () -> mc.player.getInventory().selected = 8, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 5, null);
+        pas("dp-a-relacher", () -> clicDroitDuo(mc), () -> "-".equals(dpEtat(nomB).get("escorte")), 8, null);
+        // 4. La fouille : sans sac vide d'abord (message en anglais), puis la saisie.
+        pas("dp-a-fouille-place", () -> {
+            int x = dpOrigine.getX();
+            double z = dpOrigine.getZ() + 0.5;
+            E2eReseau.rcon("tp " + nomB + " " + (x + 10.5) + " 150 " + z + " 90 5");
+            E2eReseau.rcon("tp " + nomA + " " + (x + 8.5) + " 150 " + z + " -90 5");
+        }, () -> attendu(2.0), 8, null);
+        pas("dp-a-attend-b", () -> poser("a_fouille"), () -> true, 5, null);
+        dpFouiller(mc, "dp-a-fouille", "p08-a-fouille");
+        pas("dp-a-anglais-langue", () -> dpLangue(mc, "en_us"), () -> attendu(0.5), 5, null);
+        pas("dp-a-anglais", () -> dpCliquerCase(mc, "dp-a-anglais",
+                dpCaseFouille(mc, net.minecraft.world.item.Items.DIAMOND)),
+                () -> dpFouilleDit(mc, dev.oneforallsurvival.police.SearchService.Outcome.NO_BAG) && attendu(1.5), 10,
+                "p09-a-fouille-sans-sac-en");
+        pas("dp-a-anglais-lu", () -> {
+            String lu = Component.translatable("gui.oneforallsurvival.police.search.status.no_bag").getString();
+            journal("message anglais affiché : " + lu);
+            if (!"Need an empty evidence bag.".equals(lu)) {
+                dpDefauts.add("message anglais : " + lu);
+            }
+            dpLangue(mc, LANGUE.trim());
+            E2eReseau.rcon("give " + nomA + " oneforallsurvival:evidence_bag 3");
+        }, () -> attendu(2.0), 8, null);
+        pas("dp-a-confisquer", () -> dpCliquerCase(mc, "dp-a-confisquer",
+                dpCaseFouille(mc, net.minecraft.world.item.Items.DIAMOND)),
+                () -> dpFouilleDit(mc, dev.oneforallsurvival.police.SearchService.Outcome.DONE) && attendu(2.0), 10,
+                "p10-a-confisque");
+        pas("dp-a-confisque", () -> {
+            Map<String, String> r = rconLu("e2epolice sacs " + nomA);
+            journal("sacs de a après la saisie : " + r);
+            if (!r.getOrDefault("sacs", "").contains("/3*Diamond/" + nomA)) {
+                echec("dp-a-confisque", "pas de sac de 3 diamants chez a : " + r);
+            }
+            poser("a_confisque");
+        }, () -> true, 5, null);
+        echap(mc, "dp-a-fouille-fin");
+        // 5. Un sac scellé à la main, jeté au pied de b qui le ramasse, puis saisi tel quel.
+        pas("dp-a-debout", () -> {
+            mc.options.keyShift.setDown(false);
+            dpRegardLibre(mc);
+            dpTenir(mc, "dp-a-debout", dpMc("iron_ingot"));
+        }, () -> attendu(0.8), 5, null);
+        pas("dp-a-seconde-main", () -> clicDeLiaison(mc.options.keySwapOffhand),
+                () -> mc.player.getOffhandItem().is(net.minecraft.world.item.Items.IRON_INGOT) && attendu(0.5), 6, null);
+        pas("dp-a-sceller-viser", () -> {
+            for (int i = 0; i < 9; i++) {
+                var s = mc.player.getInventory().getItem(i);
+                if (s.is(dev.oneforallsurvival.police.PoliceRegistry.EVIDENCE_BAG.get())
+                        && !dev.oneforallsurvival.police.EvidenceBag.isSealed(s)) {
+                    mc.player.getInventory().selected = i;
+                }
+            }
+        }, () -> attendu(0.6), 5, null);
+        pas("dp-a-sceller", () -> clicDroitDuo(mc),
+                () -> rconLu("e2epolice sacs " + nomA).getOrDefault("sacs", "").contains("*Iron_Ingot/") && attendu(1.0),
+                8, "p11-a-sac-scelle");
+        pas("dp-a-en-main", () -> {
+            for (int i = 0; i < 9; i++) {
+                var s = mc.player.getInventory().getItem(i);
+                if (dev.oneforallsurvival.police.EvidenceBag.isSealed(s)
+                        && "Iron_Ingot".equals(dev.oneforallsurvival.police.EvidenceBag.contentName(s).getString()
+                                .replace(' ', '_'))) {
+                    mc.player.getInventory().selected = i;
+                    return;
+                }
+            }
+            if (dev.oneforallsurvival.police.EvidenceBag.isSealed(mc.player.getOffhandItem())) {
+                clicDeLiaison(mc.options.keySwapOffhand);
+            }
+        }, () -> dev.oneforallsurvival.police.EvidenceBag.isSealed(mc.player.getMainHandItem()) && attendu(0.5), 6, null);
+        pas("dp-a-jeter-place", () -> E2eReseau.rcon("tp " + nomB + " " + (dpOrigine.getX() + 9.3) + " 150 "
+                + (dpOrigine.getZ() + 0.5) + " 90 5"), () -> {
+            mc.player.setXRot(75f);
+            return attendu(1.5);
+        }, 6, null);
+        pas("dp-a-jeter", () -> {
+            clicDeLiaison(mc.options.keyDrop);
+            mc.tell(() -> E2eReseau.rcon("tp " + nomA + " " + (dpOrigine.getX() + 6.5) + " 150 "
+                    + (dpOrigine.getZ() + 0.5) + " -90 5"));
+        },
+                () -> rconLu("e2epolice sacs " + nomB).getOrDefault("sacs", "").contains("*Iron_Ingot/"), 10, null);
+        pas("dp-a-ramasse", () -> E2eReseau.rcon("tp " + nomB + " " + (dpOrigine.getX() + 10.5) + " 150 "
+                + (dpOrigine.getZ() + 0.5) + " 90 5"), () -> attendu(2.0), 6, null);
+        pas("dp-a-ramasse-lu", () -> {
+            Map<String, String> r = rconLu("e2epolice sacs " + nomB);
+            journal("sacs de b après le ramassage : " + r);
+            if (!r.getOrDefault("sacs", "").contains("/" + nomA + ">" + nomB)) {
+                dpDefauts.add("chaîne de garde au ramassage : " + r);
+            }
+        }, () -> true, 5, null);
+        pas("dp-a-revient", () -> E2eReseau.rcon("tp " + nomA + " " + (dpOrigine.getX() + 8.5) + " 150 "
+                + (dpOrigine.getZ() + 0.5) + " -90 5"), () -> attendu(2.0), 6, null);
+        dpFouiller(mc, "dp-a-fouille-sac", null);
+        pas("dp-a-saisir-sac", () -> {
+            int c = dpCaseFouille(mc, dev.oneforallsurvival.police.PoliceRegistry.EVIDENCE_BAG.get());
+            if (c < 0) {
+                echec("dp-a-saisir-sac", "aucun sac dans la fouille");
+            } else {
+                dpCliquerCase(mc, "dp-a-saisir-sac", c);
+            }
+        }, () -> dpFouilleDit(mc, dev.oneforallsurvival.police.SearchService.Outcome.DONE) && attendu(2.0), 10,
+                "p12-a-sac-saisi");
+        pas("dp-a-sac-saisi", () -> {
+            Map<String, String> r = rconLu("e2epolice sacs " + nomA);
+            journal("sacs de a après la saisie du sac : " + r);
+            if (!r.getOrDefault("sacs", "").contains("*Iron_Ingot/" + nomA + ">" + nomB + ">" + nomA)) {
+                dpDefauts.add("chaîne de garde après saisie : " + r);
+            }
+        }, () -> true, 5, null);
+        echap(mc, "dp-a-sac-fin");
+        pas("dp-a-inventaire", () -> {
+            mc.options.keyShift.setDown(false);
+            clicDeLiaison(mc.options.keyInventory);
+        }, () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && attendu(0.5), 8, null);
+        pas("dp-a-infobulle", () -> {
+            var e = (net.minecraft.client.gui.screens.inventory.InventoryScreen) mc.screen;
+            for (var slot : e.getMenu().slots) {
+                var s = slot.getItem();
+                if (dev.oneforallsurvival.police.EvidenceBag.isSealed(s)
+                        && dev.oneforallsurvival.police.EvidenceBag.custody(s).size() >= 3) {
+                    dpSouris(mc, e.getGuiLeft() + slot.x + 8, e.getGuiTop() + slot.y + 8);
+                    return;
+                }
+            }
+            dpDefauts.add("aucun sac à la chaîne de trois porteurs à l'inventaire de a");
+        }, () -> attendu(1.0), 5, "p13-a-infobulle-sac");
+        echap(mc, "dp-a-inventaire-fin");
+        // 6. Casier, note, extrait.
+        pas("dp-a-note", () -> {
+            mc.gui.getChat().clearMessages(false);
+            mc.player.connection.sendCommand("police note " + nomB + " " + DP_NOTE);
+        }, () -> attendu(1.0), 5, null);
+        pas("dp-a-casier", () -> mc.player.connection.sendCommand("police record " + nomB), () -> attendu(1.5), 5,
+                null);
+        pas("dp-a-casier-ouvert", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")),
+                () -> attendu(1.0), 5, "p14-a-casier");
+        echap(mc, "dp-a-casier-fin");
+        pas("dp-a-extrait", () -> mc.player.connection.sendCommand("police extract " + nomB),
+                () -> tenirDuo(mc, dpMc("written_book")) && attendu(1.0), 8, null);
+        pas("dp-a-livre", () -> {
+            dpRegardLibre(mc);
+            clicDroitDuo(mc);
+        }, () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen && attendu(1.0), 8,
+                "p15-a-extrait");
+        echap(mc, "dp-a-livre-fin");
+        // 7. b se déconnecte et revient, se débat, puis se rend.
+        pas("dp-a-casier-pose", () -> poser("a_casier"), () -> true, 5, null);
+        attendreDrapeau("dp-a-attente-libre", "b_libre", 400);
+        pas("dp-a-menottes-neuves", () -> {
+            int x = dpOrigine.getX();
+            double z = dpOrigine.getZ() + 0.5;
+            E2eReseau.rcon("clear " + nomB + " oneforallsurvival:handcuffs");
+            E2eReseau.rcon("give " + nomA + " oneforallsurvival:handcuffs 1");
+            E2eReseau.rcon("tp " + nomB + " " + (x + 10.5) + " 150 " + z + " 90 5");
+            E2eReseau.rcon("tp " + nomA + " " + (x + 8.5) + " 150 " + z + " -90 5");
+        }, () -> attendu(2.0), 8, null);
+        pas("dp-a-demander-viser", () -> dpTenir(mc, "dp-a-demander-viser", dpMod("handcuffs")), () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas("dp-a-demander", () -> clicDroitDuo(mc), () -> attendu(0.8), 5, "p19-a-demande");
+        pas("dp-a-demande", () -> poser("a_demande"), () -> true, 5, null);
+        attendreDrapeau("dp-a-attente-rendu", "b_rendu", 40);
+        pas("dp-a-cle-viser", () -> dpTenir(mc, "dp-a-cle-viser", dpMod("handcuffs_key")), () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas("dp-a-cle-avant", () -> dpMenottesAvant = compteDuo(mc, dpMod("handcuffs")), () -> true, 5, null);
+        pas("dp-a-cle", () -> clicDroitDuo(mc), () -> "false".equals(dpEtat(nomB).get("menotte")) && attendu(1.0), 8,
+                "p21-a-cle");
+        pas("dp-a-cle-lu", () -> {
+            journal("menottes de a : " + dpMenottesAvant + " avant la clé, " + compteDuo(mc, dpMod("handcuffs")) + " après");
+            if (compteDuo(mc, dpMod("handcuffs")) != dpMenottesAvant + 1) {
+                dpDefauts.add("menottes ouvertes à la clé non revenues à a : "
+                        + E2ePoliceServeur.cases(mc.player.getInventory()));
+            }
+            poser("a_cle");
+        }, () -> true, 5, null);
+        pas("dp-a-registres", () -> {
+            Map<String, String> casier = rconLu("e2epolice casier " + nomB);
+            Map<String, String> registre = rconLu("e2epolice journal " + nomB);
+            journal("casier de b : " + casier);
+            journal("journal de b : " + registre);
+            if (!liste(casier.get("lignes")).equals(DP_CASIER)) {
+                dpDefauts.add("casier " + casier.get("lignes") + ", attendu " + DP_CASIER);
+            }
+            List<String> manque = new ArrayList<>(DP_CASIER);
+            manque.removeAll(liste(registre.get("lignes")));
+            if (!manque.isEmpty() || !liste(registre.get("lignes")).contains("STUN")) {
+                dpDefauts.add("au journal manquent " + manque + " ; " + registre);
+            }
+        }, () -> true, 5, null);
+    }
+
+    private static void dpCitoyenne(Minecraft mc, String nomA, String nomB) {
+        // 0. b règle son téléphone par de vrais clics (le viseur servira sous les menottes).
+        pas("dp-b-case-tel", () -> dpTenir(mc, "dp-b-case-tel", dpMod("phone")), () -> attendu(0.5), 5, null);
+        ouvrir(mc, "dp-b-tel-neuf", Lock.SETUP, null);
+        assistantJusquAuFond(mc, "dp-b-assistant", "aube", false);
+        assistantVersLeCode(mc, "dp-b-assistant", false);
+        cliquerCode(mc, "dp-b-choix", CODE);
+        pas("dp-b-confirmation", () -> stable(mc, "key-0"), () -> taper(mc, CODE), () -> etat(Lock.UNLOCKED), 10, null);
+        toutEstPret(mc, "dp-b-assistant", "aube", null);
+        echap(mc, "dp-b-tel-echap");
+        // 1. Étourdie : ni coup, ni repas.
+        pas("dp-b-pain", () -> {
+            dpTenir(mc, "dp-b-pain", dpMc("bread"));
+            poser("b_telephone");
+        }, () -> true, 5, null);
+        pas("dp-b-attente-etourdie", () -> {}, () -> {
+            if (!mc.player.hasEffect(dev.oneforallsurvival.police.PoliceRegistry.STUNNED.get())) {
+                return false;
+            }
+            dpVieAvant = (float) dpReel(dpEtat(nomA), "vie");
+            dpFaimAvant = (int) dpNombre(dpEtat(nomB), "faim");
+            return true;
+        }, 60, null);
+        pas("dp-b-essaie", () -> {
+            viserLAutreAuCentre(mc);
+            attaquerDuo(mc);
+            mc.options.keyUse.setDown(true);
+            clicDroitDuo(mc);
+        }, () -> attendu(1.2), 5, "p00-b-etourdie");
+        pas("dp-b-essaie-lu", () -> {
+            boolean mange = mc.player.isUsingItem();
+            mc.options.keyUse.setDown(false);
+            Map<String, String> a = dpEtat(nomA);
+            Map<String, String> b = dpEtat(nomB);
+            int pains = compteDuo(mc, dpMc("bread"));
+            String lu = "étourdie : a vie " + a.get("vie") + " (avant " + dpVieAvant + "), b " + b
+                    + ", mange au client " + mange + ", pains " + pains;
+            journal(lu);
+            if (mange || (float) dpReel(a, "vie") < dpVieAvant || dpNombre(b, "faim") != dpFaimAvant || pains != 8) {
+                dpDefauts.add(lu);
+            }
+        }, () -> true, 5, null);
+        pas("dp-b-remise", () -> {}, () -> !mc.player.hasEffect(dev.oneforallsurvival.police.PoliceRegistry.STUNNED.get())
+                && attendu(1.0), 15, null);
+        // 2. Le viseur ouvert quand les menottes arrivent.
+        attendreDrapeau("dp-b-attente-a", "a_etourdi", 60);
+        pas("dp-b-reprend-tel", () -> dpTenir(mc, "dp-b-reprend-tel", dpMod("phone")), () -> attendu(0.5), 5, null);
+        ouvrirEtDeverrouiller(mc, "dp-b-viseur", "app-camera", null);
+        pas("dp-b-appareil", () -> stable(mc, "app-camera"), () -> cliquer(mc, "app-camera"),
+                () -> mc.screen == null && CameraClient.active() && attendu(1.0), 10, "p02-b-viseur");
+        pas("dp-b-viseur-pret", () -> poser("b_viseur"), () -> true, 5, null);
+        pas("dp-b-menottee", () -> {}, () -> dev.oneforallsurvival.police.client.RestraintClient.isCuffed(), 90, null);
+        pas("dp-b-menottee-lue", () -> {}, () -> attendu(1.5), 5, "p04-b-menottee");
+        pas("dp-b-viseur-ferme", () -> {
+            Map<String, String> b = dpEtat(nomB);
+            journal("menottée : viseur actif " + CameraClient.active() + ", écran " + mc.screen + ", serveur " + b);
+            if (CameraClient.active() || mc.screen != null || !"-".equals(b.get("tel"))) {
+                dpDefauts.add("viseur " + CameraClient.active() + ", écran " + mc.screen + ", " + b);
+            }
+        }, () -> true, 5, null);
+        // 3. Menottée : rien ne part des mains, aucun bloc ni objet fantôme chez b.
+        attendreDrapeau("dp-b-attente-menotte", "a_menotte", 60);
+        pas("dp-b-depart", () -> dpDepart = rconLu("e2epolice inv " + nomB).getOrDefault("cases", ""),
+                () -> true, 5, null);
+        dpGeste("dp-b-jet", () -> {
+            dpTenir(mc, "dp-b-jet", dpMc("ender_pearl"));
+            dpRegardLibre(mc);
+            clicDeLiaison(mc.options.keyDrop);
+        });
+        dpSansFantome("dp-b-jet-lu", mc, nomB, "p05-b-apres-jet");
+        dpGeste("dp-b-jet-seul", () -> {
+            dpTenir(mc, "dp-b-jet-seul", dpMc("iron_helmet"));
+            clicDeLiaison(mc.options.keyDrop);
+        });
+        dpSansFantome("dp-b-jet-seul-lu", mc, nomB, null);
+        dpGeste("dp-b-echange", () -> {
+            dpTenir(mc, "dp-b-echange", dpMc("ender_pearl"));
+            clicDeLiaison(mc.options.keySwapOffhand);
+        });
+        dpSansFantome("dp-b-echange-lu", mc, nomB, null);
+        dpGeste("dp-b-coffre", () -> {
+            mc.player.getInventory().selected = 8;
+            viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(2, 0, 3)));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-coffre-lu", mc, nomB, null, 2, 0, 3);
+        dpGeste("dp-b-porte", () -> {
+            viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(3, 0, 3)));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-porte-lu", mc, nomB, null, 3, 0, 3, 3, 1, 3);
+        dpGeste("dp-b-levier", () -> {
+            viserPoint(mc, Vec3.atLowerCornerOf(dpOrigine.offset(1, 0, 3)).add(0.5, 0.15, 0.5));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-levier-lu", mc, nomB, null, 1, 0, 3);
+        dpGeste("dp-b-pose", () -> {
+            dpTenir(mc, "dp-b-pose", dpMc("dirt"));
+            viserPoint(mc, Vec3.atLowerCornerOf(dpOrigine.offset(2, -1, 2)).add(0.5, 1.0, 0.5));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-pose-lu", mc, nomB, null, 2, 0, 2);
+        dpGeste("dp-b-seau", () -> {
+            dpTenir(mc, "dp-b-seau", dpMc("water_bucket"));
+            viserPoint(mc, Vec3.atLowerCornerOf(dpOrigine.offset(2, -1, 2)).add(0.5, 1.0, 0.5));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-seau-lu", mc, nomB, null, 2, 0, 2);
+        dpGeste("dp-b-casque", () -> {
+            dpTenir(mc, "dp-b-casque", dpMc("iron_helmet"));
+            dpRegardLibre(mc);
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-casque-lu", mc, nomB, "p06-b-apres-casque");
+        dpGeste("dp-b-perle", () -> {
+            dpTenir(mc, "dp-b-perle", dpMc("ender_pearl"));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-perle-lu", mc, nomB, null);
+        dpGeste("dp-b-boule", () -> {
+            dpTenir(mc, "dp-b-boule", dpMc("snowball"));
+            clicDroitDuo(mc);
+        });
+        dpSansFantome("dp-b-boule-lu", mc, nomB, null);
+        pas("dp-b-repas", () -> {
+            dpTenir(mc, "dp-b-repas", dpMc("bread"));
+            dpRegardLibre(mc);
+            mc.options.keyUse.setDown(true);
+            clicDroitDuo(mc);
+        }, () -> attendu(2.5), 5, null);
+        pas("dp-b-repas-fin", () -> mc.options.keyUse.setDown(false), () -> attendu(0.8), 5, null);
+        dpSansFantome("dp-b-repas-lu", mc, nomB, null);
+        dpGeste("dp-b-casse", () -> {
+            mc.player.getInventory().selected = 8;
+            viserPoint(mc, Vec3.atLowerCornerOf(dpOrigine.offset(2, 0, -2)).add(0.5, 0.35, 0.5));
+            attaquerDuo(mc);
+        });
+        dpSansFantome("dp-b-casse-lu", mc, nomB, null, 2, 0, -2);
+        pas("dp-b-inventaire", () -> clicDeLiaison(mc.options.keyInventory),
+                () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && attendu(0.8), 8,
+                null);
+        dpGeste("dp-b-glisser-dehors", () -> {
+            var e = (net.minecraft.client.gui.screens.inventory.InventoryScreen) mc.screen;
+            // La case 38 du menu d'inventaire est la troisième de la barre (la terre) ; puis un clic hors du cadre.
+            var slot = e.getMenu().slots.get(38);
+            double x = e.getGuiLeft() + slot.x + 8;
+            double y = e.getGuiTop() + slot.y + 8;
+            e.mouseClicked(x, y, 0);
+            e.mouseReleased(x, y, 0);
+            e.mouseClicked(4, 4, 0);
+            e.mouseReleased(4, 4, 0);
+        });
+        echap(mc, "dp-b-inventaire-fin");
+        pas("dp-b-glisser-attente", () -> {}, () -> attendu(1.5), 4, null);
+        dpSansFantome("dp-b-glisser-lu", mc, nomB, null);
+        pas("dp-b-contraintes", () -> poser("b_contraintes"), () -> true, 5, null);
+        // 4. Escortée.
+        attendreDrapeau("dp-b-attente-escorte", "a_escorte", 60);
+        pas("dp-b-escortee", () -> {}, () -> mc.player.getX() - dpOrigine.getX() > 12.0, 30, "p06b-b-escortee");
+        attendreDrapeau("dp-b-attente-marche", "a_marche", 60);
+        // 5. Fouillée, un objet saisi, un sac ramassé puis saisi.
+        attendreDrapeau("dp-b-attente-confisque", "a_confisque", 120);
+        pas("dp-b-confisquee", () -> {}, () -> attendu(1.5), 5, "p10b-b-confisquee");
+        pas("dp-b-sans-diamants", () -> {
+            if (compteDuo(mc, dpMc("diamond")) != 0) {
+                dpDefauts.add("diamants encore chez b : " + E2ePoliceServeur.cases(mc.player.getInventory()));
+            }
+        }, () -> true, 5, null);
+        // 6. Déconnexion, puis retour : toujours menottée, le compte n'a pas couru hors ligne.
+        attendreDrapeau("dp-b-attente-casier", "a_casier", 200);
+        pas("dp-b-avant", () -> {
+            Map<String, String> b = dpEtat(nomB);
+            dpCompteAvant = dpNombre(b, "compte");
+            journal("avant la déconnexion : " + b);
+        }, () -> true, 5, null);
+        pas("dp-b-depart-jeu", () -> {
+            horsLigneVoulu = true;
+            mc.tell(() -> {
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                }
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.setScreen(new TitleScreen());
+            });
+        }, () -> mc.level == null && attendu(25.0), 40, null);
+        pas("dp-b-reconnexion", () -> {
+            dpDernierNs = System.nanoTime();
+            mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(SERVEUR),
+                    new ServerData("Lost Island (essai du téléphone)", SERVEUR, false), false));
+        }, () -> mc.player != null && mc.level != null && mc.screen == null && mc.levelRenderer.hasRenderedAllChunks()
+                && dev.oneforallsurvival.police.client.RestraintClient.isCuffed() && attendu(3.0), 90, "p16-b-reconnectee");
+        pas("dp-b-revenue", () -> {
+            horsLigneVoulu = false;
+            Map<String, String> b = dpEtat(nomB);
+            long ecoule = (System.nanoTime() - dpDernierNs) / 1_000_000L;
+            long delta = dpNombre(b, "compte") - dpCompteAvant;
+            String lu = "compte avant " + dpCompteAvant + " ms, après " + b.get("compte") + " ms : +" + delta
+                    + " ms ; reconnexion en " + ecoule + " ms, 25 s passées hors ligne";
+            journal(lu + " ; " + b);
+            if (!"true".equals(b.get("menotte")) || delta < 0 || delta > ecoule + 2500) {
+                dpDefauts.add("menottée " + b.get("menotte") + ", " + lu);
+            }
+        }, () -> true, 5, null);
+        // 7. Se débattre : jamais tant que le tirage l'interdit, puis libre.
+        pas("dp-b-lutte-interdite", () -> {
+            E2eReseau.rcon("e2epolice lutte 100");
+            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_X,
+                    GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_X), GLFW.GLFW_PRESS, 0);
+        }, () -> attendu(5.0), 8, "p17-b-se-debat");
+        dpReleve("dp-b-lutte-sans-succes", nomB, Map.of("menotte", "true", "lutte", "true"), null);
+        pas("dp-b-lutte", () -> E2eReseau.rcon("e2epolice lutte 0"),
+                () -> !dev.oneforallsurvival.police.client.RestraintClient.isCuffed(), 6, null);
+        pas("dp-b-relache", () -> {
+            mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), GLFW.GLFW_KEY_X,
+                    GLFW.glfwGetKeyScancode(GLFW.GLFW_KEY_X), GLFW.GLFW_RELEASE, 0);
+            E2eReseau.rcon("e2epolice libre");
+        }, () -> attendu(1.5), 5, "p18-b-liberee");
+        pas("dp-b-libre-lu", () -> {
+            Map<String, String> sol = rconLu("e2epolice sol " + nomB);
+            int sur = compteDuo(mc, dpMod("handcuffs"));
+            Map<String, String> a = dpEtat(nomA);
+            String chezA = rconLu("e2epolice inv " + nomA).getOrDefault("cases", "");
+            Map<String, String> b = dpEtat(nomB);
+            // Les menottes tombent aux pieds : au sol, reprises par b, ou ramassées par a s'il est à portée. Une seule.
+            int enTout = sur + dpTotaux(chezA).getOrDefault("oneforallsurvival:handcuffs", 0)
+                    + (sol.getOrDefault("objets", "").contains("handcuffs*1") ? 1 : 0);
+            String lu = "libérée en se débattant : au sol " + sol.get("objets") + ", chez b " + sur + ", chez a " + chezA
+                    + " ; a en " + a.get("x") + " " + a.get("z") + ", b en " + b.get("x") + " " + b.get("z");
+            journal(lu);
+            if (enTout != 1) {
+                dpDefauts.add(enTout + " paire(s) de menottes après la lutte : " + lu);
+            }
+            poser("b_libre");
+        }, () -> true, 5, null);
+        // 8. Se rendre par le lien du chat.
+        attendreDrapeau("dp-b-attente-demande", "a_demande", 60);
+        pas("dp-b-chat", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")), () -> attendu(1.0), 5,
+                "p20-b-demande");
+        pas("dp-b-se-rendre", () -> {
+            var chat = mc.gui.getChat();
+            for (int y = mc.getWindow().getGuiScaledHeight() - 20; y > 20; y--) {
+                for (int x = 2; x < 340; x += 2) {
+                    var style = chat.getClickedComponentStyleAt(x, y);
+                    if (style != null && style.getClickEvent() != null
+                            && style.getClickEvent().getValue().startsWith("/police surrender")) {
+                        journal("lien « Se rendre » cliqué en " + x + " " + y);
+                        mc.screen.mouseClicked(x, y, 0);
+                        return;
+                    }
+                }
+            }
+            echec("dp-b-se-rendre", "lien « Se rendre » introuvable au chat");
+        }, () -> dev.oneforallsurvival.police.client.RestraintClient.isCuffed() && attendu(1.0), 8, null);
+        pas("dp-b-chat-ferme", () -> {
+            if (mc.screen != null) {
+                mc.setScreen(null);
+            }
+        }, () -> attendu(0.8), 5, null);
+        pas("dp-b-rendue", () -> poser("b_rendu"), () -> true, 5, null);
+        attendreDrapeau("dp-b-attente-cle", "a_cle", 60);
+        pas("dp-b-libre-a-la-cle", () -> {
+            if (dev.oneforallsurvival.police.client.RestraintClient.isCuffed()) {
+                dpDefauts.add("toujours menottée après la clé");
+            }
+        }, () -> attendu(0.5), 5, "p22-b-liberee-a-la-cle");
     }
 
     // --- Rejeu à deux clients des points de M2 non prouvés (lot M2, tâche 11) ---------------------------------------------

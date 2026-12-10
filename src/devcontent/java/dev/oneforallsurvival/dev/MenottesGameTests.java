@@ -196,6 +196,8 @@ public final class MenottesGameTests {
                     && lignes(helper, PoliceAction.CUFF, p).get(0).author().equals(police.uuid()),
                     "une ligne au journal, signée du policier");
             helper.assertTrue(casier(helper, p, PoliceAction.CUFF).size() == 1, "une ligne au casier");
+            String pose = casier(helper, p, PoliceAction.CUFF).get(0).text();
+            helper.assertTrue(pose.equals("menotté (étourdi)"), "le casier dit la pose des menottes : " + pose);
             // Déjà menotté : refus, rien ne repart de la main.
             Outcome encore = RestraintService.cuff(police.joueur(), p, InteractionHand.MAIN_HAND);
             helper.assertTrue(encore == Outcome.ALREADY && police.joueur().getMainHandItem().getCount() == 2,

@@ -104,16 +104,13 @@ public final class BatonItem extends Item {
             damage = BatonRules.damageForLimbs(target.getHealth(), BatonFirstAid.weakestCriticalLimb(player), amount,
                     safe, BatonFirstAid.LIMB_MARGIN);
         }
-        boolean hurt = false;
-        if (damage > 0) {
-            DamageSource source = new DamageSource(attacker.serverLevel().registryAccess()
-                    .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), attacker);
-            hurt = target.hurt(source, damage);
-        }
+        DamageSource source = new DamageSource(attacker.serverLevel().registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DAMAGE_TYPE), attacker);
+        boolean hurt = damage > 0 ? target.hurt(source, damage) : lands(target, source);
         attacker.serverLevel().playSound(null, target.getX(), target.getY(), target.getZ(),
                 SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 1.0f);
         if (!hurt || !target.isAlive()) {
-            return true; // protégé (intouchable, plancher atteint) ou déjà frappé à l'instant : rien d'autre
+            return true; // protégé (intouchable) ou déjà frappé à l'instant : rien d'autre
         }
         int percent = BatonRules.stunPercent(recentHits(attacker, target));
         if (!BatonRules.stuns(roll.getAsInt(), percent)) {
@@ -126,6 +123,19 @@ public final class BatonItem extends Item {
         } else {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, MOB_SLOWNESS_AMPLIFIER));
         }
+        return true;
+    }
+
+    /**
+     * Au plancher, le coup ne retire plus rien mais porte : il peut étourdir (le plancher protège la vie, pas
+     * l'arrestation). Faux sur une cible intouchable ou frappée depuis moins d'une demi-seconde, comme un coup qui blesse.
+     */
+    private static boolean lands(LivingEntity target, DamageSource source) {
+        if (target.isInvulnerableTo(source) || target.invulnerableTime > 10
+                || target instanceof Player player && player.getAbilities().invulnerable) {
+            return false;
+        }
+        target.invulnerableTime = 20;
         return true;
     }
 
