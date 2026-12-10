@@ -45,6 +45,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue CONVALESCENCE_SECONDS;
     private static final ForgeConfigSpec.DoubleValue CONVALESCENT_SPEED;
     private static final ForgeConfigSpec.DoubleValue CONVALESCENT_MINING;
+    private static final ForgeConfigSpec.ConfigValue<String> CANONICAL_BLOOD_TYPE;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -112,6 +113,10 @@ public final class MedicalConfig {
         CONVALESCENT_MINING = builder
                 .comment("Vitesse de minage d'un convalescent, en fraction ajoutée (-0,15 : 15 % plus lent).")
                 .defineInRange("convalescentMining", DEFAULT_CONVALESCENT_MINING, -0.9, 0.0);
+        CANONICAL_BLOOD_TYPE = builder
+                .comment("Groupe sanguin donné à tout le monde par le mod (Hospitals). Il n'est montré nulle part :",
+                        "le changer ne change rien en jeu.")
+                .defineInList("canonicalBloodType", BloodNeutralRules.CANONICAL, BloodNeutralRules.TYPES);
         builder.pop();
         SPEC = builder.build();
     }
@@ -226,6 +231,15 @@ public final class MedicalConfig {
             return CONVALESCENCE_SECONDS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_CONVALESCENCE_SECONDS;
+        }
+    }
+
+    /** Le groupe sanguin de tout le monde. */
+    public static String canonicalBloodType() {
+        try {
+            return CANONICAL_BLOOD_TYPE.get();
+        } catch (IllegalStateException e) {
+            return BloodNeutralRules.CANONICAL;
         }
     }
 

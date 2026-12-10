@@ -144,6 +144,12 @@ public final class SoinShots {
     private static final boolean MENOTTE = Boolean.getBoolean("oneforallsurvival.soinShots.menotte");
     /** Ce que le serveur dit de la lutte, relevé par une étape et lu par la suivante. */
     private static volatile boolean lutteServeur;
+    /**
+     * Mode du sang neutre (lot M3, tâche 5, {@code -PsoinShotsSang}, avec le pack) : noms et infobulles des poches et des
+     * seringues lus sur le vrai client en français et en anglais, survol à l'écran, manuel d'hématologie, perfusion d'une
+     * poche d'un autre groupe, prélèvement sur soi et sur un autre joueur, testeur.
+     */
+    private static final boolean SANG = Boolean.getBoolean("oneforallsurvival.soinShots.sang");
 
     /** Mode des visuels du policier (lot P1, tâche 10, {@code -PsoinShotsPolice}) : voir {@link PoliceVisuels}. */
     private static final boolean POLICE = Boolean.getBoolean("oneforallsurvival.soinShots.police");
@@ -382,6 +388,11 @@ public final class SoinShots {
     private static void composer() {
         if (POLICE) {
             PoliceVisuels.composer();
+            return;
+        }
+        if (SANG) {
+            sang("1280x720", 1280, 720, 2);
+            sang("320x240", 640, 480, 2);
             return;
         }
         if (MENOTTE) {
@@ -2640,6 +2651,223 @@ public final class SoinShots {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    // --- Le sang sans groupe (lot M3, tâche 5) ---------------------------------------------------------------------
+
+    private static final String[] GROUPES = {"o", "a", "b", "ab"};
+    private static final java.util.regex.Pattern GROUPE_SANGUIN = java.util.regex.Pattern.compile(
+            "(?<![\\p{L}\\p{N}'])(AB|A|B|O)\\s?([+]|-(?![\\p{L}])|(?![\\p{L}\\p{N}'+-]))");
+
+    private static List<String> poches() {
+        List<String> out = new ArrayList<>();
+        for (String g : GROUPES) {
+            out.add("bloodbag" + g + "positive");
+            out.add("bloodbag" + g + "negative");
+        }
+        return out;
+    }
+
+    private static List<String> seringues() {
+        List<String> out = new ArrayList<>();
+        for (String g : GROUPES) {
+            out.add("syringe_blood_" + g + "_positive");
+            out.add("syringe_blood_" + g + "_negative");
+        }
+        return out;
+    }
+
+    private static net.minecraft.world.item.Item hospitals(String nom) {
+        return ForgeRegistries.ITEMS.getValue(new ResourceLocation("hospitals", nom));
+    }
+
+    private static void langue(Minecraft mc, String code) {
+        mc.options.advancedItemTooltips = false;
+        mc.getLanguageManager().setSelected(code);
+        mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+    }
+
+    /** Les noms et les infobulles tels que le client les écrit, au journal ; un groupe qui y paraît est un échec. */
+    private static void relever(Minecraft mc, String cas) {
+        List<String> objets = new ArrayList<>(poches());
+        objets.addAll(seringues());
+        objets.addAll(List.of("iv_kit", "empty_syringe", "blood_type_tester", "bloodbagused", "bloodbagempty",
+                "syringe_blood_mixed", "mixed_blood_bucket", "textbookblood_101"));
+        for (String nom : objets) {
+            List<String> lignes = new ItemStack(hospitals(nom))
+                    .getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.Default.NORMAL).stream()
+                    .map(Component::getString).toList();
+            journal(cas + " infobulle " + nom + " : " + String.join(" | ", lignes));
+            if (lignes.stream().anyMatch(l -> GROUPE_SANGUIN.matcher(l).find())) {
+                echec(cas, nom + " montre un groupe : " + lignes);
+            }
+        }
+        journal(cas + " groupe dans la variable du client : " + dev.oneforallsurvival.medical.HospitalsBlood
+                .type(mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID())).orElse("(aucun)"));
+    }
+
+    /** Le curseur du jeu sur la case de cet inventaire (indices du menu d'inventaire). */
+    private static void survolerCase(Minecraft mc, int indice, String cas) {
+        if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> ecran)) {
+            echec(cas, "écran d'inventaire absent : " + mc.screen);
+            return;
+        }
+        var caseJeu = ecran.getMenu().slots.get(indice);
+        souris(mc, ecran.getGuiLeft() + caseJeu.x + 8, ecran.getGuiTop() + caseJeu.y + 8);
+    }
+
+    private static void garnir(Minecraft mc) {
+        MinecraftServer serveur = mc.getSingleplayerServer();
+        UUID moi = mc.player.getUUID();
+        surLeServeur(mc, joueur -> {
+            dev.oneforallsurvival.role.RoleSavedData.get(serveur).book().assign(moi,
+                    dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID);
+            var inventaire = joueur.getInventory();
+            inventaire.clearContent();
+            joueur.removeAllEffects();
+            for (PartState p : FirstAidBody.parts(joueur)) {
+                FirstAidBody.set(joueur, p.part(), p.max());
+            }
+            List<String> sacs = poches();
+            List<String> tubes = seringues();
+            for (int i = 0; i < 8; i++) {
+                inventaire.setItem(9 + i, new ItemStack(hospitals(sacs.get(i))));
+                inventaire.setItem(18 + i, new ItemStack(hospitals(tubes.get(i))));
+            }
+            inventaire.setItem(0, new ItemStack(hospitals("textbookblood_101")));
+            inventaire.setItem(1, new ItemStack(hospitals("iv_kit")));
+            inventaire.setItem(2, new ItemStack(hospitals("empty_syringe"), 4));
+            inventaire.setItem(3, new ItemStack(hospitals("blood_type_tester")));
+            inventaire.setItem(27, new ItemStack(hospitals("bloodbagempty")));
+            inventaire.setItem(28, new ItemStack(hospitals("bloodbagused")));
+            inventaire.setItem(29, new ItemStack(hospitals("syringe_blood_mixed")));
+            inventaire.setItem(30, new ItemStack(hospitals("mixed_blood_bucket")));
+        });
+    }
+
+    private static void tenir(Minecraft mc, int caseBarre) {
+        mc.player.getInventory().selected = caseBarre;
+    }
+
+    private static int compteClient(Minecraft mc, String nom) {
+        return mc.player.getInventory().countItem(hospitals(nom));
+    }
+
+    private static void sang(String t, int largeur, int hauteur, int echelle) {
+        ETAPES.add(new Etape(1.0, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            langue(mc, "fr_fr");
+            journal("paquets choisis : " + mc.getResourcePackRepository().getSelectedIds());
+            journal("pile de hospitals:lang/en_us.json : " + mc.getResourceManager()
+                    .getResourceStack(new ResourceLocation("hospitals", "lang/en_us.json")).stream()
+                    .map(net.minecraft.server.packs.resources.Resource::sourcePackId).toList());
+            garnir(mc);
+        }));
+        ETAPES.add(new Etape(2.0, t + " inventaire", mc -> {
+            relever(mc, t + " fr");
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+        }));
+        // Poches A+ (case 11) et AB- (case 16), seringue B+ (case 22), kit, seringue vide, testeur, manuel.
+        int[] cases = {11, 16, 22, 37, 38, 39, 36};
+        String[] noms = {"poche-a", "poche-ab", "seringue", "kit", "seringue-vide", "testeur", "manuel"};
+        for (int i = 0; i < cases.length; i++) {
+            int indice = cases[i];
+            String nom = noms[i];
+            ETAPES.add(new Etape(0.5, t + " survol " + nom, mc -> survolerCase(mc, indice, t + " " + nom)));
+            ETAPES.add(new Etape(0.6, t + " capture " + nom,
+                    mc -> capturer(mc, t + "-fr-" + nom, "infobulle " + nom + " en français")));
+        }
+        ETAPES.add(new Etape(0.5, t + " anglais", mc -> {
+            langue(mc, "en_us");
+            relever(mc, t + " en");
+            survolerCase(mc, 11, t + " en");
+        }));
+        ETAPES.add(new Etape(0.8, t + " capture anglais",
+                mc -> capturer(mc, t + "-en-poche-a", "infobulle d'une poche en anglais")));
+        ETAPES.add(new Etape(0.5, t + " manuel", mc -> {
+            langue(mc, "fr_fr");
+            mc.player.closeContainer();
+            tenir(mc, 0);
+        }));
+        ETAPES.add(new Etape(0.5, t + " ouvrir le manuel", SoinShots::clic));
+        ETAPES.add(new Etape(1.5, t + " capture manuel", mc -> {
+            if (mc.screen == null || !mc.screen.getClass().getName().contains("Textbookblood")) {
+                echec(t + " manuel", "manuel non ouvert : " + mc.screen);
+            }
+            capturer(mc, t + "-fr-page", "manuel d'hématologie");
+        }));
+        // Perfusion : blessé, et seules des poches d'autres groupes.
+        ETAPES.add(new Etape(0.5, t + " blessure", mc -> {
+            if (mc.screen != null) {
+                mc.player.closeContainer();
+            }
+            tenir(mc, 1);
+            surLeServeur(mc, joueur -> {
+                var inventaire = joueur.getInventory();
+                for (int i = 9; i < 36; i++) {
+                    inventaire.setItem(i, ItemStack.EMPTY);
+                }
+                inventaire.setItem(9, new ItemStack(hospitals("bloodbagapositive")));
+                dev.oneforallsurvival.medical.HospitalsBlood.setType(joueur, "B+");
+                FirstAidBody.set(joueur, EnumPlayerPart.LEFT_ARM, 1f);
+                FirstAidBody.set(joueur, EnumPlayerPart.RIGHT_LEG, 1f);
+            });
+        }));
+        ETAPES.add(new Etape(2.0, t + " perfusion", SoinShots::clic));
+        ETAPES.add(new Etape(1.5, t + " après perfusion", mc -> {
+            var effets = mc.player.getActiveEffects().stream()
+                    .map(e -> String.valueOf(ForgeRegistries.MOB_EFFECTS.getKey(e.getEffect()))).toList();
+            journal(t + " perfusion : poche A+ " + compteClient(mc, "bloodbagapositive") + ", usagée "
+                    + compteClient(mc, "bloodbagused") + ", effets " + effets);
+            if (compteClient(mc, "bloodbagapositive") != 0 || compteClient(mc, "bloodbagused") != 1
+                    || !effets.contains("minecraft:regeneration") || effets.contains("minecraft:slowness")
+                    || effets.contains("minecraft:weakness")) {
+                echec(t + " perfusion", "poche non consommée comme une poche compatible : " + effets);
+            }
+            capturer(mc, t + "-fr-perfusion", "après la perfusion d'une poche A+");
+        }));
+        // Prélèvements : sur soi, puis sur un autre joueur.
+        ETAPES.add(new Etape(0.5, t + " seringue sur soi", mc -> tenir(mc, 2)));
+        ETAPES.add(new Etape(0.5, t + " clic seringue", SoinShots::clic));
+        ETAPES.add(new Etape(1.5, t + " seringue obtenue", mc -> {
+            if (compteClient(mc, "syringe_blood_o_negative") != 1) {
+                echec(t + " sur soi", "seringue commune absente");
+            }
+            surLeServeur(mc, joueur -> {
+                dev.oneforallsurvival.medical.HospitalsBlood.setType(patient.joueur(), "AB+");
+                patient.joueur().teleportTo(joueur.getX(), joueur.getY(), joueur.getZ() + 1.5);
+            });
+        }));
+        ETAPES.add(new Etape(2.0, t + " seringue sur un autre", mc -> {
+            var autre = mc.level.players().stream()
+                    .filter(p -> p.getGameProfile().getName().equals(PATIENT)).findFirst().orElse(null);
+            if (autre == null) {
+                echec(t + " sur un autre", "patient absent du client");
+                return;
+            }
+            mc.gameMode.attack(mc.player, autre);
+        }));
+        ETAPES.add(new Etape(1.5, t + " deuxième seringue", mc -> {
+            int communes = compteClient(mc, "syringe_blood_o_negative");
+            int autres = seringues().stream().filter(n -> !n.equals("syringe_blood_o_negative"))
+                    .mapToInt(n -> compteClient(mc, n)).sum();
+            journal(t + " seringues : communes " + communes + ", d'un autre groupe " + autres);
+            if (communes != 2 || autres != 0) {
+                echec(t + " sur un autre", "communes " + communes + ", autres " + autres);
+            }
+            tenir(mc, 3);
+        }));
+        ETAPES.add(new Etape(0.5, t + " testeur", SoinShots::clic));
+        ETAPES.add(new Etape(1.0, t + " capture testeur",
+                mc -> capturer(mc, t + "-fr-testeur-refus", "testeur : aucun groupe, message au chat")));
+        ETAPES.add(new Etape(0.5, t + " inventaire après", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.8, t + " capture inventaire", mc -> {
+            capturer(mc, t + "-fr-inventaire", "seringues prélevées et poche usagée");
+            mc.player.closeContainer();
+        }));
     }
 
     // --- Outils ----------------------------------------------------------------------------------------------------

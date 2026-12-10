@@ -434,3 +434,44 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
 - La structure de pharmacie déjà générée sur une carte reste en place.
 - L'ordre `AFTER` n'est prouvé qu'en développement (comme en tâche 0), pas avec le jar de service.
 - Pas d'essai sur un vrai client de l'alambic (tâche 8). Le wiki est la tâche 10.
+
+## Tâche 5 : le groupe sanguin n'existe plus (10/12/2026)
+
+### Ce qui est fait
+
+- Tout le monde porte le même groupe (`canonicalBloodType`, « O- » par défaut), écrit à la connexion, au clone, à la
+  réapparition, au changement de dimension et juste avant le kit de perfusion et la seringue (`medical/BloodNeutral`).
+  Seul `medical/HospitalsBlood` nomme les classes d'Hospitals ; Hospitals est `compileOnly`, jamais requis.
+- Le kit de perfusion ne cherche que la poche exacte de la table : une poche de l'inventaire (la plus grosse pile)
+  devient la poche commune juste avant son geste.
+- Le testeur et la commande `/blood` (y compris derrière `/execute`) répondent « les groupes sanguins n'existent pas ».
+- Côté client, un paquet de ressources intégré et obligatoire (`resourcepacks/sang_neutre`, `Pack.Position.TOP`) donne
+  des noms et des infobulles sans groupe (français et anglais), des poches redessinées (**les huit textures
+  d'Hospitals portaient le groupe écrit sur l'étiquette**, ce que le plan ne voyait pas) et une page « Le sang » à la
+  place de « Blood Mechanics » dans le manuel d'hématologie. Images : `tools/gen_textures_sang.py`.
+
+### Preuves
+
+- **Paquet intégré, sur un vrai client** (`runClient -PwithPack -PsoinShots -PsoinShotsSang`) : pile de
+  `hospitals:lang/en_us.json` = `[hospitals, oneforallsurvival_sang_neutre]` (le nôtre au-dessus). Les 16 noms et les
+  infobulles relevés au journal en français et en anglais ne montrent aucun groupe ; bilan « TOUT PASSE », 24 images
+  regardées, en 1280 x 720 et en GUI 320 x 240. Perfusion d'une poche A+ par un joueur mis à « B+ » : consommée, rendue
+  usagée, régénération sans lenteur ni faiblesse. Seringues sur soi et sur un autre joueur (mis à « AB+ ») : deux
+  seringues identiques. Le verdict F1 est donc levé : le paquet intégré en tête marche.
+- **Rouge vu d'abord** (écouteurs retirés, « O+ » remis dans un nom, texture `bloodbagtype3` retirée) : 7 essais
+  `sang_neutre` sur 8 en échec (dont le groupe tiré au hasard à la première connexion : B+, puis AB+). Le huitième,
+  la réserve du médecin, décrit un comportement existant. L'essai du kit échouait alors sur son montage (joueur jamais
+  blessé) et n'a pas été revu rouge après correction ; son assertion « une poche devient commune » ne peut passer que
+  par notre écouteur.
+- JUnit complet vert, dont `BloodNeutralRulesTest` (5).
+- GameTests complets sur la base rebasée : **1750 verts avec le pack** (dont `sang_neutre` 8 et
+  `laTransfusionEstUniverselle`, les huit poches), puis la passe **sans le pack** verte elle aussi (1750 essais).
+
+### Limites
+
+- La page du manuel est en français pour toutes les langues (c'est une image). Le titre du manuel et ses autres pages
+  restent en anglais, comme tout Hospitals ; le manuel de chimie dit « (Any Type) » sans montrer de groupe.
+- La purificatrice d'Hospitals tire encore une poche d'un groupe au hasard : même nom et même image, mais les piles
+  d'identifiants différents ne s'empilent pas, jusqu'à ce que le kit les prenne.
+- Un autre paquet de ressources que le joueur placerait au-dessus pourrait remontrer les noms d'Hospitals.
+- Le wiki est la tâche 10.

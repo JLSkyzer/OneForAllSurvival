@@ -59,6 +59,15 @@ public final class MedicalRegistry {
         forge.addListener(CareGate::onEntityInteract);
         forge.addListener(CareGate::onAttackEntity);
         forge.addListener(CareGate::onLoggedOut);
+        // Lot M3, tâche 5 : le groupe sanguin n'existe pas. LOW : après la réserve du médecin ; LOWEST : après Hospitals.
+        forge.addListener(EventPriority.LOW, BloodNeutral::onRightClickItem);
+        forge.addListener(EventPriority.LOW, BloodNeutral::onAttackEntity);
+        forge.addListener(EventPriority.LOWEST, BloodNeutral::onLoggedIn);
+        forge.addListener(EventPriority.LOWEST, BloodNeutral::onClone);
+        forge.addListener(EventPriority.LOWEST, BloodNeutral::onRespawn);
+        forge.addListener(EventPriority.LOWEST, BloodNeutral::onChangedDimension);
+        forge.addListener(BloodNeutral::onCommand);
+        modEventBus.addListener(BloodNeutral::onAddPackFinders);
         forge.addListener(TreatmentService::onServerTick);
         // Après tout autre écouteur : un coup annulé ailleurs n'interrompt pas le soin.
         forge.addListener(EventPriority.LOWEST, TreatmentService::onLivingAttack);

@@ -170,6 +170,10 @@ minecraft {
             if (project.hasProperty('soinShots')) {
                 property 'oneforallsurvival.soinShots', project.soinShots ?: 'frames-soin'
             }
+            // `-PsoinShotsSang` (avec `-PsoinShots -PwithPack`) : le sang sans groupe (lot M3, tâche 5).
+            if (project.hasProperty('soinShotsSang')) {
+                property 'oneforallsurvival.soinShots.sang', 'true'
+            }
             // `-PsoinShotsBandage` (avec `-PsoinShots`) : le bandage de fortune (lot M1, tâche 5) au lieu du déroulé
             // de l'écran de soin.
             if (project.hasProperty('soinShotsBandage')) {
@@ -797,6 +801,10 @@ dependencies {
     // l'execution n'en a besoin qu'avec `-PwithMcef` (plus bas). Nomme dans client/web/mcef/ seulement
     // (McefIsolationTest).
     compileOnly fg.deobf("maven.modrinth:mcef:${mcef_version}")
+
+    // Hospitals (lot M3, tâche 5) : la variable du groupe sanguin, nommée dans medical/HospitalsBlood seulement.
+    // Compilation seulement : le mod ne l'exige pas, et le pack le charge plus bas.
+    compileOnly fg.deobf("maven.modrinth:hospitals:${hospitals_version}")
 
     // Processeur d'annotations des mixins : écrit la refmap du mod.
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'

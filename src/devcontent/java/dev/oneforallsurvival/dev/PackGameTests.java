@@ -2231,4 +2231,48 @@ public final class PackGameTests {
                 "la morphine est sortie : " + support.getItem(0));
         helper.succeed();
     }
+
+    /** Lot M3, tâche 5 : le kit de perfusion d'Hospitals prend chacune des huit poches, sans aucun malus. */
+    @GameTest(template = "test/plancher", batch = "pack_sang")
+    public static void laTransfusionEstUniverselle(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("hospitals")) {
+            helper.succeed();
+            return;
+        }
+        try {
+            JoueurDeTest joueur = SoinsReservesGameTests.joueur(helper, "pk_sang",
+                    dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID, new net.minecraft.world.phys.Vec3(1.5, 1, 1.5));
+            net.minecraft.server.level.ServerPlayer p = joueur.joueur();
+            Item usagee = ForgeRegistries.ITEMS.getValue(new ResourceLocation("hospitals", "bloodbagused"));
+            for (String type : dev.oneforallsurvival.medical.BloodNeutralRules.TYPES) {
+                Item poche = ForgeRegistries.ITEMS.getValue(
+                        new ResourceLocation(dev.oneforallsurvival.medical.BloodNeutralRules.bagId(type)));
+                p.getInventory().clearContent();
+                p.removeAllEffects();
+                p.getCooldowns().removeCooldown(ForgeRegistries.ITEMS.getValue(
+                        new ResourceLocation("hospitals", "iv_kit")));
+                SoinsReservesGameTests.enMain(p, SoinsReservesGameTests.pile(
+                        new ResourceLocation("hospitals", "iv_kit"), 1));
+                p.getInventory().setItem(5, new ItemStack(poche));
+                dev.oneforallsurvival.medical.FirstAidBody.set(p,
+                        ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM, 1f);
+                dev.oneforallsurvival.medical.FirstAidBody.set(p,
+                        ichttt.mods.firstaid.api.enums.EnumPlayerPart.RIGHT_LEG, 1f);
+                for (int i = 0; i < 40 && p.getHealth() >= p.getMaxHealth(); i++) {
+                    p.doTick();
+                }
+                helper.assertTrue(p.getHealth() < p.getMaxHealth(), type + " : vie encore pleine");
+                SoinsReservesGameTests.utiliser(p);
+                helper.assertTrue(p.getInventory().countItem(poche) == 0 && p.getInventory().countItem(usagee) == 1,
+                        type + " : poche non consommée " + p.getInventory().items);
+                helper.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)
+                                && !p.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                                && !p.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS),
+                        type + " : " + p.getActiveEffects());
+            }
+            helper.succeed();
+        } finally {
+            SoinsReservesGameTests.ranger();
+        }
+    }
 }
