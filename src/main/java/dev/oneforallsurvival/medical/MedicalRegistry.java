@@ -85,6 +85,11 @@ public final class MedicalRegistry {
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);
+        forge.addListener(WoundsService::onServerTick);
+        forge.addListener(WoundsService::onLoggedIn);
+        forge.addListener(WoundsService::onChangedDimension);
+        forge.addListener(WoundsService::onClone);
+        forge.addListener(EventPriority.LOWEST, WoundsService::onLivingDeath);
         forge.addListener(DownedService::onServerTick);
         forge.addListener(DownedService::onLoggedIn);
         forge.addListener(DownedService::onLivingDeath);

@@ -459,6 +459,8 @@
   "command.oneforallsurvival.medical.traces.finished": "[%s] %s a frappé %s à terre, %s coup(s) (%s) avec %s, en %s (%s %s %s)",
   "command.oneforallsurvival.medical.revive.done": "%s se relève.",
   "command.oneforallsurvival.medical.revive.not_downed": "%s n'est pas à terre.",
+  "command.oneforallsurvival.medical.cure.done": "%s : %s blessure(s) guérie(s).",
+  "command.oneforallsurvival.medical.cure.none": "%s n'a aucune blessure de ce genre.",
   "block.oneforallsurvival.lighthouse": "Phare",
   "message.oneforallsurvival.lighthouse.needs_sky": "Le phare doit voir le ciel, à %s blocs au moins au-dessus de la mer",
   "block.oneforallsurvival.buried_cache": "Cache enfouie",

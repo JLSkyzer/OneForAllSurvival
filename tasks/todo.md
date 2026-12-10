@@ -86,7 +86,7 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 - [ ] **Policier P1** : réserve par rôle, journal, casier, état étourdi, matraque, fouille, menottes. [Plan](../docs/superpowers/plans/2026-12-05-lot-policier-1.md) prêt, questions répondues.
 - [x] **Maire M1** (livré le 10/12) : registre public, taxe des ventes fixée par le maire, annonces (chat, connexion, tableau, Écho), alerte de dépense. [Plan](../docs/superpowers/plans/2026-12-05-lot-maire-1.md), [vérification](../docs/verifications/lot-maire-1.md) ; wiki à jour. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), vrai minuit, archive du registre, pack complet sur le mini PC, Mac. Suite : Maire M2 (bureau du maire).
 - [ ] **Médecin M3** : établi par métier et paillasse, groupe sanguin, nettoyage du pack, dossier médical (49).
-- [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34).
+- [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34). [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-4.md) : tâches 0 (preuves) et 1 (socle, `/medical cure`) faites le 10/12, voir [la vérification](../docs/verifications/lot-m4.md) ; reste 2 à 11.
 - [ ] **Un film par métier** (demande du 09/12), comme celui du téléphone : le médecin à la fin de ses lots enchaînés (M4), puis policier, maire, chacun à la fin de ses lots.
 ### Calendrier jusqu'au 19/12 (objectif de Killian : tout le médecin M1 à M6, Policier P1, Maire M1)
 

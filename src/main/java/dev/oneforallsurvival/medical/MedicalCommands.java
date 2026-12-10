@@ -3,6 +3,7 @@ package dev.oneforallsurvival.medical;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.oneforallsurvival.medical.record.MedicalRecords;
@@ -13,6 +14,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -26,7 +28,8 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 /**
  * {@code /medical} (niveau 2, l'équipe seule) : {@code traces [joueur]} lit le registre caché des mises à terre et des
  * achèvements ({@link AssaultTraces}), {@code revive <joueur>} relève un joueur à terre comme le garde-fou,
- * {@code record <joueur>} lit le dossier médical d'un joueur, présent ou non.
+ * {@code record <joueur>} lit le dossier médical d'un joueur, présent ou non, {@code cure <joueur>
+ * [saignement|fracture|infection|tout]} guérit les blessures durables (lot M4).
  */
 public final class MedicalCommands {
 
@@ -57,6 +60,13 @@ public final class MedicalCommands {
                             return SharedSuggestionProvider.suggest(names.stream().distinct(), builder);
                         })
                         .executes(ctx -> record(ctx, StringArgumentType.getString(ctx, "joueur")))));
+        var cure = Commands.argument("joueur", EntityArgument.player())
+                .executes(ctx -> cure(ctx, wound -> true));
+        cure.then(cureKind("saignement", WoundKind.Family.BLEEDING));
+        cure.then(cureKind("fracture", WoundKind.Family.FRACTURE));
+        cure.then(cureKind("infection", WoundKind.Family.INFECTION));
+        cure.then(Commands.literal("tout").executes(ctx -> cure(ctx, wound -> true)));
+        root.then(Commands.literal("cure").then(cure));
         dispatcher.register(root);
     }
 
@@ -127,6 +137,23 @@ public final class MedicalCommands {
         }
         ctx.getSource().sendSuccess(() -> Component.translatable(KEY + "revive.done", patient.getDisplayName()), true);
         return 1;
+    }
+
+    private static LiteralArgumentBuilder<CommandSourceStack> cureKind(String word, WoundKind.Family family) {
+        return Commands.literal(word).executes(ctx -> cure(ctx, wound -> wound.kind().family() == family));
+    }
+
+    private static int cure(CommandContext<CommandSourceStack> ctx, Predicate<Wound> filter)
+            throws CommandSyntaxException {
+        ServerPlayer patient = EntityArgument.getPlayer(ctx, "joueur");
+        int cured = WoundsService.cure(patient, filter);
+        if (cured == 0) {
+            ctx.getSource().sendFailure(Component.translatable(KEY + "cure.none", patient.getDisplayName()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(
+                () -> Component.translatable(KEY + "cure.done", patient.getDisplayName(), cured), true);
+        return cured;
     }
 
     private static String name(MinecraftServer server, UUID id) {

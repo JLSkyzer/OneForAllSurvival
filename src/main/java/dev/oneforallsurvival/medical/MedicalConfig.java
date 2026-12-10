@@ -3,8 +3,9 @@ package dev.oneforallsurvival.medical;
 import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * Réglages du médecin. Fichier SERVER ({@code oneforallsurvival-medical.toml}), section {@code medical}. Les lecteurs
- * retombent sur les valeurs par défaut tant que le fichier n'est pas chargé.
+ * Réglages du médecin. Fichier SERVER ({@code oneforallsurvival-medical.toml}), sections {@code medical} et {@code
+ * wounds} (blessures durables, lot M4). Les lecteurs retombent sur les valeurs par défaut tant que le fichier n'est pas
+ * chargé.
  */
 public final class MedicalConfig {
 
@@ -52,6 +53,35 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue CONVALESCENT_SPEED;
     private static final ForgeConfigSpec.DoubleValue CONVALESCENT_MINING;
     private static final ForgeConfigSpec.ConfigValue<String> CANONICAL_BLOOD_TYPE;
+    private static final ForgeConfigSpec.DoubleValue BLEED_LIGHT_POINTS;
+    private static final ForgeConfigSpec.DoubleValue BLEED_SEVERE_POINTS;
+    private static final ForgeConfigSpec.DoubleValue BLEED_INTERNAL_POINTS;
+    private static final ForgeConfigSpec.IntValue BLEED_LIGHT_SECONDS;
+    private static final ForgeConfigSpec.IntValue BLEED_SEVERE_SECONDS;
+    private static final ForgeConfigSpec.IntValue BLEED_INTERNAL_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue BLEED_LOSS_POINTS;
+    private static final ForgeConfigSpec.IntValue INTERNAL_SLOW_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue FRACTURE_FALL_POINTS;
+    private static final ForgeConfigSpec.DoubleValue FRACTURE_HIT_POINTS;
+    private static final ForgeConfigSpec.DoubleValue FRACTURE_OPEN_POINTS;
+    private static final ForgeConfigSpec.DoubleValue FRACTURE_OPEN_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue FRACTURE_HIDDEN_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue SPLINT_REDUCTION;
+    private static final ForgeConfigSpec.IntValue CONSOLIDATION_MINUTES;
+    private static final ForgeConfigSpec.IntValue CORTICOID_BONUS_MINUTES;
+    private static final ForgeConfigSpec.IntValue CORTICOID_MAX_DOSES;
+    private static final ForgeConfigSpec.IntValue INFECTION_CHECK_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue INFECTION_BASE_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue INFECTION_DIRTY_HANDS_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue INFECTION_DIRTY_INSTRUMENT_FACTOR;
+    private static final ForgeConfigSpec.IntValue INFECTION_LOCAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue INFECTION_FEVER_MINUTES;
+    private static final ForgeConfigSpec.IntValue ANTIBIOTIC_DOSES;
+    private static final ForgeConfigSpec.IntValue DOSE_GAP_SECONDS;
+    private static final ForgeConfigSpec.IntValue CLEAN_HANDS_MINUTES;
+    private static final ForgeConfigSpec.IntValue PAINKILLER_SECONDS;
+    private static final ForgeConfigSpec.IntValue OPIOID_SECONDS;
+    private static final ForgeConfigSpec.IntValue PILL_REPEAT_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -133,6 +163,95 @@ public final class MedicalConfig {
                 .comment("Groupe sanguin donné à tout le monde par le mod (Hospitals). Il n'est montré nulle part :",
                         "le changer ne change rien en jeu.")
                 .defineInList("canonicalBloodType", BloodNeutralRules.CANONICAL, BloodNeutralRules.TYPES);
+        builder.pop();
+        builder.comment("Médecin : blessures durables (saignement, fracture, infection) et médicaments.").push("wounds");
+        BLEED_LIGHT_POINTS = builder
+                .comment("Points retirés à une partie par un seul coup pour la faire saigner (saignement léger).")
+                .defineInRange("bleedLightPoints", 3.0, 0.5, 20.0);
+        BLEED_SEVERE_POINTS = builder
+                .comment("Points retirés à un membre par un seul coup pour un saignement grave.")
+                .defineInRange("bleedSeverePoints", 4.0, 0.5, 20.0);
+        BLEED_INTERNAL_POINTS = builder
+                .comment("Points retirés au torse par un seul coup pour une hémorragie interne.")
+                .defineInRange("bleedInternalPoints", 4.0, 0.5, 20.0);
+        BLEED_LIGHT_SECONDS = builder
+                .comment("Secondes entre deux pertes d'un saignement léger.")
+                .defineInRange("bleedLightSeconds", 8, 1, 600);
+        BLEED_SEVERE_SECONDS = builder
+                .comment("Secondes entre deux pertes d'un saignement grave.")
+                .defineInRange("bleedSevereSeconds", 4, 1, 600);
+        BLEED_INTERNAL_SECONDS = builder
+                .comment("Secondes entre deux pertes d'une hémorragie interne.")
+                .defineInRange("bleedInternalSeconds", 6, 1, 600);
+        BLEED_LOSS_POINTS = builder
+                .comment("Points perdus à chaque intervalle.")
+                .defineInRange("bleedLossPoints", 0.5, 0.1, 4.0);
+        INTERNAL_SLOW_FACTOR = builder
+                .comment("Facteur d'allongement de l'intervalle d'une hémorragie interne après un premier secours.")
+                .defineInRange("internalSlowFactor", 3, 1, 20);
+        FRACTURE_FALL_POINTS = builder
+                .comment("Points retirés à une jambe ou un pied par une chute pour le fracturer.")
+                .defineInRange("fractureFallPoints", 3.0, 0.5, 20.0);
+        FRACTURE_HIT_POINTS = builder
+                .comment("Points retirés à un membre par un coup violent pour le fracturer.")
+                .defineInRange("fractureHitPoints", 4.0, 0.5, 20.0);
+        FRACTURE_OPEN_POINTS = builder
+                .comment("Points à partir desquels une fracture peut être ouverte.")
+                .defineInRange("fractureOpenPoints", 4.0, 0.5, 20.0);
+        FRACTURE_OPEN_CHANCE = builder
+                .comment("Chance d'une fracture ouverte au-delà de fractureOpenPoints.")
+                .defineInRange("fractureOpenChance", 0.35, 0.0, 1.0);
+        FRACTURE_HIDDEN_CHANCE = builder
+                .comment("Part des fractures cachées.")
+                .defineInRange("fractureHiddenChance", 0.3, 0.0, 1.0);
+        SPLINT_REDUCTION = builder
+                .comment("Part du malus de fracture ôtée par l'attelle.")
+                .defineInRange("splintReduction", 0.5, 0.0, 1.0);
+        CONSOLIDATION_MINUTES = builder
+                .comment("Temps du monde entre le plâtre et la guérison, en minutes.")
+                .defineInRange("consolidationMinutes", 60, 1, 1440);
+        CORTICOID_BONUS_MINUTES = builder
+                .comment("Minutes ôtées au temps de consolidation restant par dose de corticoïde.")
+                .defineInRange("corticoidBonusMinutes", 6, 0, 1440);
+        CORTICOID_MAX_DOSES = builder
+                .comment("Doses de corticoïde comptées par fracture.")
+                .defineInRange("corticoidMaxDoses", 3, 0, 20);
+        INFECTION_CHECK_SECONDS = builder
+                .comment("Secondes entre deux contrôles d'une plaie ouverte.")
+                .defineInRange("infectionCheckSeconds", 60, 1, 3600);
+        INFECTION_BASE_CHANCE = builder
+                .comment("Chance d'infection de base à chaque contrôle.")
+                .defineInRange("infectionBaseChance", 0.02, 0.0, 1.0);
+        INFECTION_DIRTY_HANDS_FACTOR = builder
+                .comment("Multiplicateur du risque quand le soignant a les mains sales.")
+                .defineInRange("infectionDirtyHandsFactor", 3.0, 1.0, 100.0);
+        INFECTION_DIRTY_INSTRUMENT_FACTOR = builder
+                .comment("Multiplicateur du risque avec un instrument sale.")
+                .defineInRange("infectionDirtyInstrumentFactor", 5.0, 1.0, 100.0);
+        INFECTION_LOCAL_MINUTES = builder
+                .comment("Minutes connecté avant qu'une infection locale devienne une fièvre.")
+                .defineInRange("infectionLocalMinutes", 20, 1, 1440);
+        INFECTION_FEVER_MINUTES = builder
+                .comment("Minutes connecté avant qu'une fièvre devienne une infection grave.")
+                .defineInRange("infectionFeverMinutes", 20, 1, 1440);
+        ANTIBIOTIC_DOSES = builder
+                .comment("Doses d'une famille d'antibiotiques pour guérir une infection locale ou fiévreuse.")
+                .defineInRange("antibioticDoses", 3, 1, 20);
+        DOSE_GAP_SECONDS = builder
+                .comment("Écart minimal entre deux doses comptées, en secondes.")
+                .defineInRange("doseGapSeconds", 120, 0, 3600);
+        CLEAN_HANDS_MINUTES = builder
+                .comment("Durée des mains propres après un lavage, en minutes.")
+                .defineInRange("cleanHandsMinutes", 5, 1, 120);
+        PAINKILLER_SECONDS = builder
+                .comment("Secondes de suspension des malus par un antalgique.")
+                .defineInRange("painkillerSeconds", 90, 1, 3600);
+        OPIOID_SECONDS = builder
+                .comment("Secondes de suspension des malus par un opioïde.")
+                .defineInRange("opioidSeconds", 240, 1, 3600);
+        PILL_REPEAT_SECONDS = builder
+                .comment("Écart sous lequel la même famille de pilules ne fait rien de plus et donne la nausée.")
+                .defineInRange("pillRepeatSeconds", 120, 0, 3600);
         builder.pop();
         SPEC = builder.build();
     }
@@ -294,6 +413,159 @@ public final class MedicalConfig {
     /** Vitesse de minage ajoutée d'un convalescent (négative). */
     public static float convalescentMining() {
         return read(CONVALESCENT_MINING, DEFAULT_CONVALESCENT_MINING);
+    }
+
+    /** Points retirés à une partie par un seul coup pour la faire saigner (saignement léger). */
+    public static float bleedLightPoints() {
+        return read(BLEED_LIGHT_POINTS, 3.0);
+    }
+
+    /** Points retirés à un membre par un seul coup pour un saignement grave. */
+    public static float bleedSeverePoints() {
+        return read(BLEED_SEVERE_POINTS, 4.0);
+    }
+
+    /** Points retirés au torse par un seul coup pour une hémorragie interne. */
+    public static float bleedInternalPoints() {
+        return read(BLEED_INTERNAL_POINTS, 4.0);
+    }
+
+    /** Secondes entre deux pertes d'un saignement léger. */
+    public static int bleedLightSeconds() {
+        return read(BLEED_LIGHT_SECONDS, 8);
+    }
+
+    /** Secondes entre deux pertes d'un saignement grave. */
+    public static int bleedSevereSeconds() {
+        return read(BLEED_SEVERE_SECONDS, 4);
+    }
+
+    /** Secondes entre deux pertes d'une hémorragie interne. */
+    public static int bleedInternalSeconds() {
+        return read(BLEED_INTERNAL_SECONDS, 6);
+    }
+
+    /** Points perdus à chaque intervalle. */
+    public static float bleedLossPoints() {
+        return read(BLEED_LOSS_POINTS, 0.5);
+    }
+
+    /** Facteur d'allongement de l'intervalle d'une hémorragie interne après un premier secours. */
+    public static int internalSlowFactor() {
+        return read(INTERNAL_SLOW_FACTOR, 3);
+    }
+
+    /** Points retirés à une jambe ou un pied par une chute pour le fracturer. */
+    public static float fractureFallPoints() {
+        return read(FRACTURE_FALL_POINTS, 3.0);
+    }
+
+    /** Points retirés à un membre par un coup violent pour le fracturer. */
+    public static float fractureHitPoints() {
+        return read(FRACTURE_HIT_POINTS, 4.0);
+    }
+
+    /** Points à partir desquels une fracture peut être ouverte. */
+    public static float fractureOpenPoints() {
+        return read(FRACTURE_OPEN_POINTS, 4.0);
+    }
+
+    /** Chance d'une fracture ouverte au-delà de fractureOpenPoints. */
+    public static float fractureOpenChance() {
+        return read(FRACTURE_OPEN_CHANCE, 0.35);
+    }
+
+    /** Part des fractures cachées. */
+    public static float fractureHiddenChance() {
+        return read(FRACTURE_HIDDEN_CHANCE, 0.3);
+    }
+
+    /** Part du malus de fracture ôtée par l'attelle. */
+    public static float splintReduction() {
+        return read(SPLINT_REDUCTION, 0.5);
+    }
+
+    /** Temps du monde entre le plâtre et la guérison, en minutes. */
+    public static int consolidationMinutes() {
+        return read(CONSOLIDATION_MINUTES, 60);
+    }
+
+    /** Minutes ôtées au temps de consolidation restant par dose de corticoïde. */
+    public static int corticoidBonusMinutes() {
+        return read(CORTICOID_BONUS_MINUTES, 6);
+    }
+
+    /** Doses de corticoïde comptées par fracture. */
+    public static int corticoidMaxDoses() {
+        return read(CORTICOID_MAX_DOSES, 3);
+    }
+
+    /** Secondes entre deux contrôles d'une plaie ouverte. */
+    public static int infectionCheckSeconds() {
+        return read(INFECTION_CHECK_SECONDS, 60);
+    }
+
+    /** Chance d'infection de base à chaque contrôle. */
+    public static float infectionBaseChance() {
+        return read(INFECTION_BASE_CHANCE, 0.02);
+    }
+
+    /** Multiplicateur du risque quand le soignant a les mains sales. */
+    public static float infectionDirtyHandsFactor() {
+        return read(INFECTION_DIRTY_HANDS_FACTOR, 3.0);
+    }
+
+    /** Multiplicateur du risque avec un instrument sale. */
+    public static float infectionDirtyInstrumentFactor() {
+        return read(INFECTION_DIRTY_INSTRUMENT_FACTOR, 5.0);
+    }
+
+    /** Minutes connecté avant qu'une infection locale devienne une fièvre. */
+    public static int infectionLocalMinutes() {
+        return read(INFECTION_LOCAL_MINUTES, 20);
+    }
+
+    /** Minutes connecté avant qu'une fièvre devienne une infection grave. */
+    public static int infectionFeverMinutes() {
+        return read(INFECTION_FEVER_MINUTES, 20);
+    }
+
+    /** Doses d'une famille d'antibiotiques pour guérir une infection locale ou fiévreuse. */
+    public static int antibioticDoses() {
+        return read(ANTIBIOTIC_DOSES, 3);
+    }
+
+    /** Écart minimal entre deux doses comptées, en secondes. */
+    public static int doseGapSeconds() {
+        return read(DOSE_GAP_SECONDS, 120);
+    }
+
+    /** Durée des mains propres après un lavage, en minutes. */
+    public static int cleanHandsMinutes() {
+        return read(CLEAN_HANDS_MINUTES, 5);
+    }
+
+    /** Secondes de suspension des malus par un antalgique. */
+    public static int painkillerSeconds() {
+        return read(PAINKILLER_SECONDS, 90);
+    }
+
+    /** Secondes de suspension des malus par un opioïde. */
+    public static int opioidSeconds() {
+        return read(OPIOID_SECONDS, 240);
+    }
+
+    /** Écart sous lequel la même famille de pilules ne fait rien de plus et donne la nausée. */
+    public static int pillRepeatSeconds() {
+        return read(PILL_REPEAT_SECONDS, 120);
+    }
+
+    private static int read(ForgeConfigSpec.IntValue value, int fallback) {
+        try {
+            return value.get();
+        } catch (IllegalStateException e) {
+            return fallback;
+        }
     }
 
     private static float read(ForgeConfigSpec.DoubleValue value, double fallback) {

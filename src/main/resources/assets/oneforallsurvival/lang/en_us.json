@@ -459,6 +459,8 @@
   "command.oneforallsurvival.medical.traces.finished": "[%s] %s struck %s while down, %s hit(s) (%s) with %s, in %s (%s %s %s)",
   "command.oneforallsurvival.medical.revive.done": "%s gets back up.",
   "command.oneforallsurvival.medical.revive.not_downed": "%s is not down.",
+  "command.oneforallsurvival.medical.cure.done": "%s: %s injury(ies) healed.",
+  "command.oneforallsurvival.medical.cure.none": "%s has no injury of that kind.",
   "block.oneforallsurvival.lighthouse": "Lighthouse",
   "message.oneforallsurvival.lighthouse.needs_sky": "The lighthouse must see the sky, at least %s blocks above sea level",
   "block.oneforallsurvival.buried_cache": "Buried Cache",
