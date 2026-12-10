@@ -711,6 +711,8 @@
   "message.oneforallsurvival.trade.cancelled.server_stop": "Trade with %s cancelled: server stopping. Everyone got back what they had put in.",
   "message.oneforallsurvival.trade.cancelled.levy": "Trade with %s cancelled: the town tax is being collected. Everyone got back what they had put in.",
   "message.oneforallsurvival.townhall.levy": "Town tax: %s collected (%s %%).",
+  "message.oneforallsurvival.townhall.paid": "The town hall pays you %s: %s",
+  "message.oneforallsurvival.townhall.paid_sent": "%s paid to %s.",
   "message.oneforallsurvival.safe.levies.title": "Latest town tax collections (%s):",
   "message.oneforallsurvival.safe.levies.line": "  %s: %s",
   "message.oneforallsurvival.safe.levies.none": "The town tax has not collected anything from this safe yet.",

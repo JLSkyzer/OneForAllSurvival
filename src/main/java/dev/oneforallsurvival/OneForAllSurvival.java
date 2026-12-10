@@ -166,6 +166,8 @@ public final class OneForAllSurvival {
         // Les jours d'impôt manqués se règlent avant toute livraison à la connexion (sinon l'attente serait imposée deux fois).
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST,
                 dev.oneforallsurvival.townhall.TownLevy::onPlayerLoggedIn);
+        // Les versements du bureau reçus par un absent : dits à sa connexion.
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.townhall.desk.TownPaymentNotices::onLoggedIn);
         // Annonces de la mairie : composées d'après les décisions du registre ; à la connexion après les autres avis.
         dev.oneforallsurvival.townhall.TownHall
                 .setAutoAnnouncer(dev.oneforallsurvival.townhall.AnnouncementDelivery::afterDecision);

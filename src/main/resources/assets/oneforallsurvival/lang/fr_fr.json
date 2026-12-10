@@ -711,6 +711,8 @@
   "message.oneforallsurvival.trade.cancelled.server_stop": "Échange avec %s annulé : arrêt du serveur. Chacun a récupéré ce qu'il avait posé.",
   "message.oneforallsurvival.trade.cancelled.levy": "Échange avec %s annulé : l'impôt de la ville se prélève. Chacun a récupéré ce qu'il avait posé.",
   "message.oneforallsurvival.townhall.levy": "Impôt de la ville : %s prélevés (%s %%).",
+  "message.oneforallsurvival.townhall.paid": "La mairie vous verse %s : %s",
+  "message.oneforallsurvival.townhall.paid_sent": "%s versés à %s.",
   "message.oneforallsurvival.safe.levies.title": "Derniers prélèvements de l'impôt de la ville (%s) :",
   "message.oneforallsurvival.safe.levies.line": "  %s : %s",
   "message.oneforallsurvival.safe.levies.none": "L'impôt de la ville n'a encore rien prélevé à ce coffre-fort.",
