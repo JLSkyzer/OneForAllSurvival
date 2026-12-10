@@ -50,7 +50,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     /** Les onglets montrés, dans l'ordre de la barre. */
     private static final List<DeskTab> TABS = List.of(DeskTab.values());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.ROOT);
-    private static final int MOVE_H = 10;
+    /** Un mouvement tient sur deux lignes : sa nature, puis son montant. */
+    private static final int MOVE_H = 20;
     private static final int LINE_H = 10;
 
     /** Un bouton du bureau : sa boîte à l'écran, son libellé, et ce qu'il fait. */
@@ -698,10 +699,10 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         for (int i = 0; i < room && scroll + i < treasury.moves().size(); i++) {
             TownDeskView.Move move = treasury.moves().get(scroll + i);
             boolean out = out(move.kind());
-            Component text = Component.literal(out ? "-" : "+").append(CoinMath.format(move.amount()))
-                    .append(" ").append(kind(move.kind()));
-            DeskDraw.fitted(g, font, text, box.x() + 3, box.y() + 2 + i * MOVE_H, box.w() - 9,
-                    out ? BenchTheme.TEXT_BAD : BenchTheme.TEXT_OK);
+            int y = box.y() + 2 + i * MOVE_H;
+            DeskDraw.fitted(g, font, kind(move.kind()), box.x() + 3, y, box.w() - 9, BenchTheme.TEXT);
+            DeskDraw.fitted(g, font, Component.literal(out ? "-" : "+").append(CoinMath.format(move.amount())),
+                    box.x() + 3, y + 9, box.w() - 9, out ? BenchTheme.TEXT_BAD : BenchTheme.TEXT_OK);
         }
         scrollMark(g, box, treasury.moves().size(), room);
     }
@@ -836,7 +837,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             }
         }
         if (tab == DeskTab.TREASURY && treasury != null && at("moves").contains(mx, my)) {
-            int index = scroll + (int) ((my - at("moves").y() - 2) / MOVE_H);
+            int line = (int) ((my - at("moves").y() - 2) / MOVE_H);
+            int index = line < at("moves").h() / MOVE_H ? scroll + line : -1;
             if (index >= 0 && index < treasury.moves().size()) {
                 g.renderComponentTooltip(font, moveTooltip(treasury.moves().get(index)), mx, my);
             }

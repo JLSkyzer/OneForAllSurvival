@@ -43,6 +43,11 @@ final class BureauVisuels {
     }
 
     static void composer() {
+        // En français, la langue la plus longue (en mémoire seulement).
+        etape(0.5, "langue", mc -> {
+            mc.getLanguageManager().setSelected("fr_fr");
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+        });
         passe("1280x720", 1280, 720, 2, true);
         passe("320x240", 640, 480, 2, false);
         passe("echelle4", 1920, 1040, 4, false);
@@ -142,6 +147,11 @@ final class BureauVisuels {
     }
 
     private static void clic(Minecraft mc, String t, String id) {
+        clic(mc, t, id, 0);
+    }
+
+    /** {@code bouton} 1 : clic droit (retrait d'une coupure). */
+    private static void clic(Minecraft mc, String t, String id, int bouton) {
         TownHallScreen s = bureau(mc, t);
         if (s == null) {
             return;
@@ -151,8 +161,8 @@ final class BureauVisuels {
             SoinShots.echec(t + " " + id, "élément absent");
             return;
         }
-        s.mouseClicked(c.get()[0], c.get()[1], 0);
-        s.mouseReleased(c.get()[0], c.get()[1], 0);
+        s.mouseClicked(c.get()[0], c.get()[1], bouton);
+        s.mouseReleased(c.get()[0], c.get()[1], bouton);
         SoinShots.souris(mc, 2, 2);
     }
 
@@ -217,7 +227,7 @@ final class BureauVisuels {
         etape(0.3, t + " verser", mc -> clic(mc, t, "pay"));
         etape(0.8, t + " début du nom", mc -> {
             if (mc.screen instanceof DeskFormScreen f) {
-                f.write("name", "S");
+                f.write("name", "I");
             } else {
                 SoinShots.echec(t + " verser", "pas de saisie : " + mc.screen);
             }
@@ -256,10 +266,14 @@ final class BureauVisuels {
                 SoinShots.echec(t + " versement", "trésor " + avant[0] + " -> " + apres);
             }
         });
-        etape(0.3, t + " motif du retrait", mc -> clic(mc, t, "row.gold.10"));
+        etape(0.3, t + " motif du retrait", mc -> clic(mc, t, "row.gold.10", 1));
         image(t, "e-retrait-motif", "le retrait demande son motif");
         etape(0.3, t + " annuler le motif", mc -> {
-            mc.screen.onClose();
+            if (mc.screen instanceof dev.oneforallsurvival.economy.client.TreasuryReasonScreen s) {
+                s.onClose();
+            } else {
+                SoinShots.echec(t + " retrait", "pas de demande de motif : " + mc.screen);
+            }
         });
     }
 
