@@ -6,9 +6,13 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.CoinRequest;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.EconomyRegistry;
+import dev.oneforallsurvival.economy.HeldGoods;
+import dev.oneforallsurvival.economy.PlayerCoins;
+import dev.oneforallsurvival.economy.SafeAccounts;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.stall.MarketStallBlock;
 import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
@@ -26,6 +30,7 @@ import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimCardItem;
 import dev.oneforallsurvival.townhall.Announcements;
 import dev.oneforallsurvival.townhall.RecordText;
+import dev.oneforallsurvival.townhall.TownFines;
 import dev.oneforallsurvival.townhall.TownRecord;
 import dev.oneforallsurvival.townhall.TownTaxes;
 import java.util.HashMap;
@@ -95,6 +100,14 @@ public final class E2eMairieServeur {
                 .then(Commands.literal("registre").then(Commands.argument("page", IntegerArgumentType.integer(1))
                         .executes(E2eMairieServeur::registre)))
                 .then(Commands.literal("echo").executes(E2eMairieServeur::echo))
+                .then(Commands.literal("bureau").then(Commands.argument("nom", StringArgumentType.word())
+                        .executes(E2eMairieServeur::bureau)))
+                .then(Commands.literal("frein").executes(ctx -> {
+                    Announcements.get(ctx.getSource().getServer()).resetAutoBrakeForTests();
+                    return dire(ctx, "FREIN remis");
+                }))
+                .then(Commands.literal("operateur").then(Commands.argument("nom", StringArgumentType.word())
+                        .executes(E2eMairieServeur::operateur)))
                 .then(Commands.literal("telephone").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eMairieServeur::telephone))));
     }
@@ -277,6 +290,30 @@ public final class E2eMairieServeur {
         return dire(ctx, "ETAT tresor=" + t.total() + " taxe=" + taxes.salesPercent() + " demain="
                 + taxes.nextSalesPercent().orElse(taxes.salesPercent()) + " lignes=" + TownRecord.get(serveur).lastSeq()
                 + " annonces=[" + annonces + "]");
+    }
+
+    /** L'impôt, le trésor et tout l'argent d'un joueur, présent ou non (lot M2). */
+    private static int bureau(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        TownTaxes taxes = TownTaxes.get(serveur);
+        ServerPlayer p = serveur.getPlayerList().getPlayerByName(nom(ctx));
+        UUID uuid = p != null ? p.getUUID() : E2eTresorServeur.uuidDe(nom(ctx));
+        long porte = p == null ? 0L : CoinMath.valueOf(PlayerCoins.held(p));
+        long coffre = SafeAccounts.get(serveur).total(uuid);
+        long attente = CoinMath.valueOf(HeldGoods.get(serveur).pendingFor(uuid).coins());
+        var amende = TownFines.get(serveur).motifs().get(0);
+        return dire(ctx, "BUREAU present=" + (p != null) + " porte=" + porte + " coffre=" + coffre + " attente=" + attente
+                + " tresor=" + TreasuryAccount.get(serveur).total() + " impot=" + taxes.wealthPercent() + " impotDemain="
+                + taxes.nextWealthPercent().orElse(taxes.wealthPercent()) + " taxe=" + taxes.salesPercent()
+                + " demain=" + taxes.nextSalesPercent().orElse(taxes.salesPercent()) + " amende=" + amende.amount() + " amendeDemain="
+                + amende.next().orElse(amende.amount()));
+    }
+
+    /** Un opérateur : s'il existe, son fondateur et ses forfaits (lot M2). */
+    private static int operateur(CommandContext<CommandSourceStack> ctx) {
+        var o = PhoneOperators.get(ctx.getSource().getServer()).byName(nom(ctx)).orElse(null);
+        return dire(ctx, o == null ? "OPERATEUR existe=false" : "OPERATEUR existe=true fondateur=" + o.founderName()
+                + " tarif=" + o.tariff() + " tarifDemain=" + (o.nextTariff() != null ? o.nextTariff() : o.tariff()));
     }
 
     /** Une page du registre public (la plus récente d'abord), telle que {@code /townhall log} l'écrit. */

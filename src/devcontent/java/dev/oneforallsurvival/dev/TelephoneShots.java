@@ -374,6 +374,7 @@ public final class TelephoneShots {
                         case "duo-police" -> composerDuoPolice(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
+                        case "duo-bureau" -> composerDuoBureau(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
@@ -5979,7 +5980,7 @@ public final class TelephoneShots {
         }
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
-            if ("duo-mairie".equals(MODE)) {
+            if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -11203,6 +11204,398 @@ public final class TelephoneShots {
         }
         pas("dm-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("dm-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Le bureau du maire à deux vrais clients (lot maire M2, tâche 7) -----------------------------------------------
+
+    private static final String BUREAU_OPERATEUR = "Ondes";
+    private static final String BUREAU_MOTIF = "payer le ponton";
+    /** 280 caractères exactement : la borne d'une annonce. */
+    private static final String BUREAU_TEXTE = "Assemblée ce samedi au pied du phare. "
+            .repeat(8).substring(0, 276) + "FIN.";
+
+    private static dev.oneforallsurvival.townhall.client.TownHallScreen bureauOuvert(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.townhall.client.TownHallScreen s ? s : null;
+    }
+
+    private static boolean element(Minecraft mc, String id) {
+        var s = bureauOuvert(mc);
+        return s != null && s.elementCenter(id).isPresent();
+    }
+
+    /** Un vrai clic sur un élément de l'écran du bureau (ou d'un écran de coffre). */
+    private static void clicElement(Minecraft mc, String id) {
+        var s = (dev.oneforallsurvival.economy.client.CoinAccountScreen<?>) mc.screen;
+        var c = s.elementCenter(id).orElseThrow();
+        s.mouseClicked(c[0], c[1], 0);
+        s.mouseReleased(c[0], c[1], 0);
+    }
+
+    /** Écrit les champs de la saisie ouverte puis clique « Confirmer ». */
+    private static void saisir(Minecraft mc, String... champs) {
+        if (!(mc.screen instanceof dev.oneforallsurvival.townhall.client.DeskFormScreen f)) {
+            throw new IllegalStateException("pas de saisie à l'écran : " + mc.screen);
+        }
+        for (int i = 0; i < champs.length; i += 2) {
+            f.write(champs[i], champs[i + 1]);
+        }
+        int[] c = f.buttonCenter("confirm");
+        f.mouseClicked(c[0], c[1], 0);
+    }
+
+    private static boolean saisie(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.townhall.client.DeskFormScreen;
+    }
+
+    private static boolean confirmation(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen;
+    }
+
+    private static void accepterConfirmation(Minecraft mc) {
+        var c = (dev.oneforallsurvival.townhall.client.DeskConfirmScreen) mc.screen;
+        int[] ok = c.buttonCenter("confirm");
+        c.mouseClicked(ok[0], ok[1], 0);
+    }
+
+    private static Map<String, String> etatBureau(String nom) {
+        return rconLu("e2emairie bureau " + nom);
+    }
+
+    private static long nombre(Map<String, String> lu, String cle) {
+        return Long.parseLong(lu.getOrDefault(cle, "-1"));
+    }
+
+    private static void viderChat(Minecraft mc) {
+        TEXTES_RECUS.clear();
+        CHAT_RECU.clear();
+        mc.gui.getChat().clearMessages(false);
+    }
+
+    /**
+     * Mode {@code duo-bureau}, serveur dédié sans le pack : a (Robin, citoyen, client anglais) et b (Maëlle, la maire),
+     * sans droits. Tous les gestes du maire passent par son écran, avec de vrais clics : taxes, forfait et responsable
+     * d'un opérateur puis sa suppression en deux temps, versement à a présent puis absent (vraie déconnexion), annonce de
+     * 280 caractères ; a lit, se voit refuser le bureau, met des pièces dans son coffre, paie l'impôt à minuit et lit le
+     * tableau et le registre ; l'équipe retire le grade et l'écran de b se ferme. Chaque attente de l'autre passe par un
+     * drapeau ({@code e2etel duo}).
+     */
+    private static void composerDuoBureau(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos o = mairieAire();
+        BlockPos bureau = o.offset(4, 0, 0);
+        BlockPos tableau = o.offset(10, 0, 0);
+        BlockPos coffre = o.offset(-2, 0, 0);
+        BlockPos antenne = o.offset(-5, 0, -2);
+        pas("db-pret", () -> {
+            journal("duo-bureau : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE + ", langue "
+                    + mc.getLanguageManager().getSelected());
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            bureauCitoyen(mc, moi, nomB, o, bureau, tableau, coffre, antenne);
+        } else {
+            bureauMaire(mc, moi, nomA, o, bureau);
+        }
+        pas("db-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("db-attente-fin-autre", autreRole() + "_fin", 300);
+    }
+
+    private static void bureauMaire(Minecraft mc, String moi, String nomA, BlockPos o, BlockPos bureau) {
+        attendreDrapeau("db-b-attente-scene", "a_scene", 400);
+        pas("db-b-poser", () -> {
+            if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", "treasury"))) {
+                echec("db-b-poser", "pas de bureau dans la barre");
+            }
+            mc.player.setYRot(180f);
+            mc.player.setYHeadRot(180f);
+        }, () -> attendu(1.5), 5, null);
+        pas("db-b-pose", () -> clicBloc(mc, bureau.below(), net.minecraft.core.Direction.UP),
+                () -> mc.level.getBlockState(bureau).is(dev.oneforallsurvival.economy.EconomyRegistry.TREASURY.get())
+                        && attendu(1.5), 10, "n00-b-bureau-pose");
+        pas("db-b-ouvrir", () -> {
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.SOUTH);
+        }, () -> bureauOuvert(mc) != null && attendu(1.5), 10, "n01-b-bureau");
+
+        // 1. Les taux, à l'onglet Taxes (impôt : réglage 4 ; ventes : réglage 1).
+        pas("db-b-onglet-taxes", () -> clicElement(mc, "tab.taxes"), () -> element(mc, "change.3") && attendu(0.8), 10,
+                "n02-b-taxes");
+        pas("db-b-impot", () -> clicElement(mc, "change.3"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-impot-saisi", () -> saisir(mc, "value", "2", "reason", BUREAU_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, "n03-b-impot-confirmation");
+        pas("db-b-impot-fixe", () -> accepterConfirmation(mc),
+                () -> "2".equals(etatBureau(moi).get("impotDemain")) && element(mc, "change.0") && attendu(0.8), 10, null);
+        pas("db-b-ventes", () -> clicElement(mc, "change.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-ventes-saisi", () -> saisir(mc, "value", "5", "reason", BUREAU_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, null);
+        pas("db-b-ventes-fixe", () -> accepterConfirmation(mc),
+                () -> "5".equals(etatBureau(moi).get("demain")) && attendu(1.0), 10, "n04-b-taux-de-demain");
+        pas("db-b-taxes-faites", () -> poser("b_taxes"), () -> true, 5, null);
+
+        // 2. L'opérateur de a : forfait, responsable (b puis a de nouveau), suppression en deux temps.
+        attendreDrapeau("db-b-attente-ondes", "a_ondes", 200);
+        pas("db-b-onglet-reseaux", () -> clicElement(mc, "tab.networks"),
+                () -> element(mc, "remove.0") && attendu(1.0), 10, "n05-b-reseaux");
+        pas("db-b-forfait", () -> clicElement(mc, "price.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-forfait-fixe", () -> saisir(mc, "value", "7", "reason", BUREAU_MOTIF),
+                () -> "7".equals(rconLu("e2emairie operateur " + BUREAU_OPERATEUR).get("tarifDemain")) && attendu(1.5), 10,
+                "n06-b-forfait-de-demain");
+        pas("db-b-responsable", () -> clicElement(mc, "owner.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-responsable-fixe", () -> saisir(mc, "name", moi, "reason", BUREAU_MOTIF),
+                () -> moi.equals(rconLu("e2emairie operateur " + BUREAU_OPERATEUR).get("fondateur")) && attendu(1.5), 10,
+                "n07-b-responsable-change");
+        pas("db-b-responsable-retour", () -> clicElement(mc, "owner.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-responsable-rendu", () -> saisir(mc, "name", nomA, "reason", BUREAU_MOTIF),
+                () -> nomA.equals(rconLu("e2emairie operateur " + BUREAU_OPERATEUR).get("fondateur")) && attendu(1.5), 10,
+                null);
+        pas("db-b-supprimer", () -> clicElement(mc, "remove.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("db-b-supprimer-motif", () -> saisir(mc, "reason", BUREAU_MOTIF), () -> confirmation(mc) && attendu(1.0), 10,
+                "n08-b-suppression-confirmation");
+        pas("db-b-supprime", () -> accepterConfirmation(mc),
+                () -> "false".equals(rconLu("e2emairie operateur " + BUREAU_OPERATEUR).get("existe")) && attendu(1.5), 10,
+                "n09-b-supprime");
+        pas("db-b-supprime-pose", () -> poser("b_supprime"), () -> true, 5, null);
+
+        // 3. Le versement : à a présent (500), puis absent (100).
+        attendreDrapeau("db-b-attente-prevenu", "a_prevenu", 120);
+        pas("db-b-onglet-tresor", () -> clicElement(mc, "tab.treasury"), () -> element(mc, "pay") && attendu(1.0), 10,
+                null);
+        verser(mc, "db-b-verse", nomA, "500", () -> nombre(etatBureau(nomA), "porte") == 500L, "n10-b-verse");
+        pas("db-b-verse-pose", () -> poser("b_verse"), () -> true, 5, null);
+        attendreDrapeau("db-b-attente-parti", "a_parti", 120);
+        pas("db-b-a-absent", () -> {}, () -> "false".equals(etatBureau(nomA).get("present")) && attendu(1.0), 30, null);
+        verser(mc, "db-b-verse2", nomA, "100", () -> nombre(etatBureau(nomA), "attente") == 100L, "n11-b-verse-absent");
+        pas("db-b-verse2-pose", () -> poser("b_verse2"), () -> true, 5, null);
+
+        // 4. Minuit : a a rempli son coffre et ses poches.
+        attendreDrapeau("db-b-attente-coffre", "a_coffre", 300);
+        long[] avant = new long[3];
+        pas("db-b-minuit", () -> {
+            Map<String, String> lu = etatBureau(nomA);
+            avant[0] = nombre(lu, "porte") + nombre(lu, "coffre") + nombre(lu, "attente");
+            avant[1] = nombre(lu, "tresor");
+            avant[2] = (avant[0] - 500L) * 2L / 100L;
+            journal("avant minuit : " + lu + ", impôt attendu " + avant[2]);
+            journal("minuit : " + E2eReseau.rcon("e2etresor horloge frontiere 3"));
+        }, () -> "2".equals(etatBureau(nomA).get("impot")) && attendu(4.0), 30, null);
+        pas("db-b-impot-releve", () -> {
+            Map<String, String> lu = etatBureau(nomA);
+            long total = nombre(lu, "porte") + nombre(lu, "coffre") + nombre(lu, "attente");
+            long tresor = nombre(lu, "tresor");
+            journal("après minuit : " + lu + " ; a " + avant[0] + " -> " + total + ", trésor " + avant[1] + " -> " + tresor);
+            if (avant[2] <= 0L || total != avant[0] - avant[2] || tresor != avant[1] + avant[2]
+                    || !"5".equals(lu.get("taxe"))) {
+                echec("db-b-impot-releve", "impôt attendu " + avant[2] + " : " + lu);
+            }
+            poser("b_minuit");
+        }, () -> true, 5, null);
+        // Minuit referme tout écran ouvert (le prélèvement ramasse les pièces du curseur) : le bureau se rouvre.
+        pas("db-b-rouvrir", () -> {
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.SOUTH);
+        }, () -> bureauOuvert(mc) != null && attendu(1.5), 10, null);
+        pas("db-b-mouvements", () -> {
+            clicElement(mc, "tab.record");
+            clicElement(mc, "tab.treasury");
+        }, () -> element(mc, "pay") && attendu(1.5), 10, "n12-b-tresor-apres-impot");
+
+        // 5. L'annonce de 280 caractères.
+        pas("db-b-onglet-annonces", () -> clicElement(mc, "tab.announcements"),
+                () -> element(mc, "publish") && attendu(0.8), 10, null);
+        pas("db-b-annonce-saisie", () -> {
+            var s = bureauOuvert(mc);
+            s.mouseClicked(s.getGuiLeft() + 40, s.getGuiTop() + 35, 0);
+            taperEcran(mc, MAIRIE_TITRE);
+            s.mouseClicked(s.getGuiLeft() + 40, s.getGuiTop() + 70, 0);
+            taperEcran(mc, BUREAU_TEXTE);
+        }, () -> attendu(1.0), 5, "n13-b-annonce-saisie");
+        pas("db-b-annonce", () -> clicElement(mc, "publish"),
+                () -> rconLu("e2emairie etat").getOrDefault("annonces", "")
+                        .contains(MAIRIE_TITRE.replace(' ', '_')) && attendu(1.5), 10, "n14-b-annonce-publiee");
+        pas("db-b-annonce-pose", () -> poser("b_annonce"), () -> true, 5, null);
+
+        // 6. L'équipe retire le grade, l'écran resté ouvert se ferme, le bureau ne s'ouvre plus.
+        attendreDrapeau("db-b-attente-lu", "a_lu", 200);
+        pas("db-b-ouvert-avant", () -> {
+            if (bureauOuvert(mc) == null) {
+                echec("db-b-ouvert-avant", "le bureau devait être resté ouvert : " + mc.screen);
+            }
+        }, () -> true, 5, null);
+        pas("db-b-grade-retire", () -> journal("grade : " + E2eReseau.rcon("role mayor remove")),
+                () -> mc.screen == null && attendu(1.5), 10, "n20-b-ecran-ferme");
+        pas("db-b-refus", () -> {
+            BARRES_RECUES.clear();
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.SOUTH);
+        }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
+                "n21-b-refus");
+    }
+
+    /** Un versement par l'écran : « Verser à un joueur », saisie, confirmation, puis la preuve au serveur. */
+    private static void verser(Minecraft mc, String nom, String beneficiaire, String montant, BooleanSupplier recu,
+            String image) {
+        pas(nom + "-ouvrir", () -> clicElement(mc, "pay"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas(nom + "-saisie", () -> saisir(mc, "name", beneficiaire, "amount", montant, "reason", BUREAU_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, null);
+        pas(nom, () -> accepterConfirmation(mc), () -> recu.getAsBoolean() && attendu(1.5), 10, image);
+    }
+
+    private static void bureauCitoyen(Minecraft mc, String moi, String nomB, BlockPos o, BlockPos bureau,
+            BlockPos tableau, BlockPos coffre, BlockPos antenne) {
+        attendreDrapeau("db-a-attente-b", "b_pret", 300);
+        pas("db-a-transfert", () -> noteServeur = String.join(" | ",
+                E2eReseau.rcon("deop " + moi), E2eReseau.rcon("deop " + nomB),
+                E2eReseau.rcon("gamemode spectator " + moi), E2eReseau.rcon("gamemode spectator " + nomB),
+                E2eReseau.rcon("tp " + moi + " " + xyz(o.offset(0, 1, 5))),
+                E2eReseau.rcon("tp " + nomB + " " + xyz(o.offset(4, 1, 3)))),
+                () -> mc.level.getChunkSource().hasChunk(o.getX() >> 4, o.getZ() >> 4) && attendu(4.0), 20, null);
+        pas("db-a-scene", () -> {
+            noteServeur = String.join(" | ",
+                    E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                    E2eReseau.rcon("time set noon"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                    E2eReseau.rcon("weather clear"),
+                    E2eReseau.rcon("fill " + xyz(o.offset(-8, -1, -4)) + " " + xyz(o.offset(14, -1, 8))
+                            + " minecraft:smooth_stone"),
+                    E2eReseau.rcon("fill " + xyz(o.offset(-8, 0, -4)) + " " + xyz(o.offset(14, 3, 8)) + " minecraft:air"),
+                    E2eReseau.rcon("gamemode survival " + moi), E2eReseau.rcon("gamemode survival " + nomB),
+                    E2eReseau.rcon("tp " + moi + " " + (o.getX() + 1.5) + " 150 " + (o.getZ() + 2.5) + " -90 10"),
+                    E2eReseau.rcon("tp " + nomB + " " + (bureau.getX() + 0.5) + " 150 " + (bureau.getZ() + 2.5) + " 180 35"),
+                    E2eReseau.rcon("role set " + moi + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                    E2eReseau.rcon("clear " + moi), E2eReseau.rcon("clear " + nomB),
+                    E2eReseau.rcon("eco salary set mayor 0"),
+                    E2eReseau.rcon("give " + nomB + " oneforallsurvival:treasury"),
+                    E2eReseau.rcon("eco treasury give 5000 fonds de l'essai"),
+                    E2eReseau.rcon("e2emairie tableau " + xyz(tableau)),
+                    E2eReseau.rcon("role mayor set " + nomB));
+            journal("scène : " + noteServeur);
+        }, () -> mc.level.getBlockState(tableau).is(dev.oneforallsurvival.economy.EconomyRegistry.TOWN_BOARD.get())
+                && attendu(2.0), 20, null);
+        pas("db-a-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+
+        // 1. L'annonce des taux, en anglais autour d'un texte enregistré en français.
+        attendreDrapeau("db-a-attente-taxes", "b_taxes", 200);
+        pas("db-a-lire-taxes", () -> {}, () -> chatContient("2 %", BUREAU_MOTIF) && chatContient("5 %", BUREAU_MOTIF)
+                && attendu(1.5), 10, "n04-a-annonces-taux");
+
+        // 2. a fonde son opérateur (console : la saisie du nom à l'antenne a son propre essai).
+        pas("db-a-fonder", () -> journal("opérateur : " + E2eReseau.rcon("e2etel fonder " + moi + " " + xyz(antenne)
+                        + " " + BUREAU_OPERATEUR)),
+                () -> "true".equals(rconLu("e2emairie operateur " + BUREAU_OPERATEUR).get("existe")) && attendu(1.0), 20,
+                null);
+        pas("db-a-fonde", () -> {
+            viderChat(mc);
+            poser("a_ondes");
+        }, () -> true, 5, null);
+        attendreDrapeau("db-a-attente-supprime", "b_supprime", 200);
+        pas("db-a-prevenu", () -> {}, () -> CHAT_RECU.contains("message.oneforallsurvival.operator.removed_founder")
+                && chatContient(BUREAU_OPERATEUR, BUREAU_MOTIF) && attendu(1.5), 10, "n09-a-prevenu");
+        pas("db-a-prevenu-pose", () -> {
+            viderChat(mc);
+            poser("a_prevenu");
+        }, () -> true, 5, null);
+
+        // 3. Les versements : présent, puis absent (vraie déconnexion et vrai retour).
+        attendreDrapeau("db-a-attente-verse", "b_verse", 120);
+        pas("db-a-recu", () -> {}, () -> CHAT_RECU.contains("message.oneforallsurvival.townhall.paid")
+                && valeurMairie(mc) == 500L && attendu(1.5), 10, "n10-a-recu");
+        pas("db-a-depart", () -> {
+            horsLigneVoulu = true;
+            poser("a_parti");
+            mc.tell(() -> {
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                }
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.setScreen(new TitleScreen());
+            });
+        }, () -> mc.level == null && attendu(2.0), 20, null);
+        attendreDrapeau("db-a-attente-verse2", "b_verse2", 120);
+        pas("db-a-reconnexion", () -> mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc,
+                ServerAddress.parseString(SERVEUR), new ServerData("Lost Island (essai du téléphone)", SERVEUR, false),
+                false)),
+                () -> mc.player != null && mc.level != null && mc.screen == null && mc.levelRenderer.hasRenderedAllChunks()
+                        && attendu(4.0), 90, null);
+        pas("db-a-revenu", () -> horsLigneVoulu = false, () -> true, 1, null);
+        pas("db-a-pieces-recues", () -> {}, () -> valeurMairie(mc) == 600L && attendu(1.0), 10, "n11-a-recu-au-retour");
+
+        // 4. Le bureau est refusé à a.
+        pas("db-a-devant", () -> E2eReseau.rcon("tp " + moi + " " + (bureau.getX() + 0.5) + " 150 "
+                + (bureau.getZ() + 2.5) + " 180 35"), () -> attendu(2.0), 5, "n15-a-devant-le-bureau");
+        pas("db-a-refus", () -> {
+            BARRES_RECUES.clear();
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.SOUTH);
+        }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
+                "n16-a-refus");
+
+        // 5. Le coffre-fort (posé et rempli par de vrais clics), des pièces en poche, puis minuit.
+        pas("db-a-coffre-place", () -> {
+            E2eReseau.rcon("give " + moi + " oneforallsurvival:safe");
+            E2eReseau.rcon("tp " + moi + " " + (coffre.getX() + 0.5) + " 150 " + (coffre.getZ() + 2.5) + " 180 35");
+        }, () -> attendu(2.0), 8, null);
+        pas("db-a-coffre-tenu", () -> {
+            if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", "safe"))) {
+                echec("db-a-coffre-tenu", "pas de coffre-fort dans la barre");
+            }
+        }, () -> attendu(1.0), 5, null);
+        pas("db-a-coffre-pose", () -> clicBloc(mc, coffre.below(), net.minecraft.core.Direction.UP),
+                () -> mc.level.getBlockState(coffre).is(dev.oneforallsurvival.economy.EconomyRegistry.SAFE.get())
+                        && attendu(1.0), 10, null);
+        pas("db-a-coffre-ouvert", () -> {
+            mainVide(mc);
+            clicBloc(mc, coffre, net.minecraft.core.Direction.SOUTH);
+        }, () -> mc.screen instanceof dev.oneforallsurvival.economy.client.SafeScreen && attendu(1.0), 10, null);
+        pas("db-a-depot", () -> clicElement(mc, "deposit_all"),
+                () -> nombre(etatBureau(moi), "coffre") == 600L && attendu(1.0), 10, "n17-a-coffre");
+        pas("db-a-poches", () -> {
+            mc.player.closeContainer();
+            E2eReseau.rcon("eco give " + moi + " 2000 argent de l'essai");
+        }, () -> valeurMairie(mc) == 2000L && mc.screen == null && attendu(1.0), 10, null);
+        pas("db-a-coffre-pret", () -> {
+            viderChat(mc);
+            poser("a_coffre");
+        }, () -> true, 5, null);
+        attendreDrapeau("db-a-attente-minuit", "b_minuit", 120);
+        pas("db-a-impot", () -> {}, () -> CHAT_RECU.contains("message.oneforallsurvival.townhall.levy")
+                && attendu(1.5), 10, "n12-a-impot");
+
+        // 6. L'annonce au tableau, tout le registre.
+        attendreDrapeau("db-a-attente-annonce", "b_annonce", 200);
+        pas("db-a-au-tableau", () -> {
+            mainVide(mc);
+            E2eReseau.rcon("tp " + moi + " " + (tableau.getX() + 0.5) + " 150 " + (tableau.getZ() + 3.5) + " 180 -8");
+        }, () -> attendu(3.0), 10, "n18-a-devant-le-tableau");
+        pas("db-a-clic-tableau", () -> {
+            viderChat(mc);
+            clicBloc(mc, tableau, net.minecraft.core.Direction.SOUTH);
+        }, () -> chatContient(MAIRIE_TITRE) && chatContient("FIN.") && attendu(1.5), 10, "n18b-a-annonce-au-tableau");
+        pas("db-a-registre-1", () -> {
+            viderChat(mc);
+            mc.player.connection.sendCommand("townhall log");
+        }, () -> chatContient("n° ") && attendu(1.5), 10, "n19-a-registre-1");
+        List<String> registre = new ArrayList<>();
+        pas("db-a-registre-2", () -> {
+            registre.addAll(TEXTES_RECUS);
+            viderChat(mc);
+            mc.player.connection.sendCommand("townhall log 2");
+        }, () -> chatContient("n° 1 ") && attendu(1.5), 10, "n19b-a-registre-2");
+        pas("db-a-registre-lu", () -> {
+            registre.addAll(TEXTES_RECUS);
+            String tout = String.join("\n", registre);
+            journal("registre lu par a : " + tout.replace('\n', '/'));
+            for (String attendu : List.of(BUREAU_MOTIF, BUREAU_OPERATEUR, moi, "500", MAIRIE_TITRE)) {
+                if (!tout.contains(attendu)) {
+                    echec("db-a-registre-lu", "au registre manque « " + attendu + " »");
+                }
+            }
+            poser("a_lu");
+        }, () -> true, 5, null);
     }
 
     // --- Pas -------------------------------------------------------------------------------------------------------

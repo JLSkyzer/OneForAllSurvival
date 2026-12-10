@@ -180,6 +180,8 @@ final class TelephoneBilan {
             // Le joueur à terre à deux vrais clients (lot M2, tâche 8).
             // La mairie à deux vrais clients (lot maire M1, tâche 7) : les pas communs aux deux rôles.
             case "duo-mairie" -> List.of("dm-pret", "dm-fin", "dm-attente-fin-autre");
+            // Le bureau du maire à deux vrais clients (lot maire M2, tâche 7).
+            case "duo-bureau" -> List.of("db-pret", "db-fin", "db-attente-fin-autre");
             case "duo-aterre" -> List.of("da-pret", "duo-protocole", "da-depart", "da-fin", "da-attente-fin-autre");
             // Les cas limites du joueur à terre et le garde-fou au délai réel (lot M2, tâche 11).
             case "duo-paillasse" -> List.of("pp-pret", "duo-protocole", "pp-depart", "pp-echange-releve", "pp-fin",

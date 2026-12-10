@@ -181,6 +181,12 @@ public final class Announcements extends SavedData {
         return out;
     }
 
+    /** Essais seulement : le frein des annonces automatiques remis à zéro, les annonces gardées. */
+    public void resetAutoBrakeForTests() {
+        autoTimes.clear();
+        setDirty();
+    }
+
     /** Essais seulement : plus aucune annonce, les deux freins remis à zéro. */
     public void resetForTests() {
         kept.clear();
