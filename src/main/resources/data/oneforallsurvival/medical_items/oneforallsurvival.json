@@ -1,5 +1,5 @@
 {
   "items": {
-    "oneforallsurvival:makeshift_bandage": {"heal": 2, "use_ticks": 60, "cap": 0.5, "own_flow": true}
+    "oneforallsurvival:makeshift_bandage": {"treats": ["bleed_light"], "heal": 2, "use_ticks": 60, "cap": 0.5, "own_flow": true}
   }
 }

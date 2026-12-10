@@ -2257,5 +2257,15 @@
   "death.attack.oneforallsurvival.bleeding_right_foot": "%1$s s'est vidé de son sang",
   "message.oneforallsurvival.bleed_light.begin": "Vous saignez %s. Un pansement ou un bandage l'arrête.",
   "message.oneforallsurvival.bleed_severe.begin": "Vous saignez beaucoup %s. Posez un garrot ou faites-vous soigner par un médecin.",
-  "message.oneforallsurvival.bleed_internal.begin": "Hémorragie interne %s. Un pansement la ralentit seulement : voyez un médecin."
+  "message.oneforallsurvival.bleed_internal.begin": "Hémorragie interne %s. Un pansement la ralentit seulement : voyez un médecin.",
+  "effect.oneforallsurvival.bleeding": "Saignement",
+  "effect.oneforallsurvival.tourniquet": "Garrot",
+  "message.oneforallsurvival.care.severe_bleeding": "Ça saigne beaucoup %s : il faut d'abord un garrot ou un médecin.",
+  "message.oneforallsurvival.care.tourniquet_limb": "Un garrot ne se pose que sur un bras, une jambe ou un pied.",
+  "message.oneforallsurvival.care.done_stopped": "Saignement arrêté : %s.",
+  "message.oneforallsurvival.care.done_slowed": "Hémorragie ralentie : %s.",
+  "message.oneforallsurvival.care.done_tourniquet": "Garrot posé : %s.",
+  "message.oneforallsurvival.bleeding.stopped": "Le saignement %s est arrêté.",
+  "message.oneforallsurvival.bleeding.slowed": "L'hémorragie %s est ralentie, pas arrêtée.",
+  "message.oneforallsurvival.bleeding.tourniquet": "Un garrot arrête le sang %s. Le membre reste gêné tant qu'un médecin ne l'a pas soigné."
 }

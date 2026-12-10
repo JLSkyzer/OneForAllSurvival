@@ -32,7 +32,7 @@ public final class WoundsService {
 
     /** Remet les vues d'après l'état (effets, ralentissements), perdues à la connexion, au clone, à la dimension. */
     static void refresh(ServerPlayer player) {
-        // Les genres viennent ici (tâches 2 à 6).
+        WoundViews.refresh(player);
     }
 
     public static void onServerTick(TickEvent.ServerTickEvent event) {

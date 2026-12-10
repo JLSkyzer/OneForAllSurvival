@@ -47,6 +47,10 @@ public final class MedicalRegistry {
     public static final RegistryObject<MobEffect> CONVALESCENT =
             EFFECTS.register("convalescent", ConvalescentEffect::new);
 
+    /** « Saignement » et « Garrot » (36) : vues des blessures durables, posées et retirées par {@link WoundViews}. */
+    public static final RegistryObject<MobEffect> BLEEDING = EFFECTS.register("bleeding", BleedingEffect::new);
+    public static final RegistryObject<MobEffect> TOURNIQUET = EFFECTS.register("tourniquet", TourniquetEffect::new);
+
     private MedicalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -84,6 +88,8 @@ public final class MedicalRegistry {
         forge.addListener(EventPriority.LOWEST, WoundEvents::onFirstAidDamage);
         // Après le plancher (même priorité, inscrit ensuite) : le saignement lit ce que le coup a vraiment retiré.
         forge.addListener(EventPriority.LOWEST, BleedingService::onFirstAidDamage);
+        forge.addListener(FractureMalus::onAddReloadListener);
+        forge.addListener(WoundViews::onBreakSpeed);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);

@@ -107,10 +107,25 @@ public final class FirstAidBody {
             AbstractPartHealer healer = part.activeHealer;
             if (healer != null) {
                 out.add(new ActiveHealer(new PartState(p, part.currentHealth, part.getMaxHealth()), healer,
-                        healer.stack));
+                        kept(healer.stack)));
             }
         }
         return out;
+    }
+
+    /**
+     * La pile qu'un pansement garde est celle de la main elle-même : posé le dernier exemplaire, elle est vide et ne dit
+     * plus son objet (le plafond des premiers secours ne s'appliquait alors plus). Copie d'un exemplaire de cet objet.
+     */
+    private static ItemStack kept(ItemStack stack) {
+        if (!stack.isEmpty() || stack == ItemStack.EMPTY) {
+            return stack;
+        }
+        int count = stack.getCount();
+        stack.setCount(1);
+        ItemStack one = stack.copy();
+        stack.setCount(count);
+        return one;
     }
 
     /** Arrête le pansement en cours sur cette partie (fait F5 : il ne revient pas). */

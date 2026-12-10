@@ -1,6 +1,6 @@
 {
   "items": {
-    "hospitals:tourniquet": {},
+    "hospitals:tourniquet": {"use_ticks": 40, "own_flow": true, "treats": ["tourniquet"]},
     "hospitals:empty_syringe": {},
     "hospitals:iv_kit": {},
     "hospitals:bloodbagopositive": {},

@@ -1,7 +1,7 @@
 {
   "items": {
-    "firstaid:bandage": {"heal": 4, "use_ticks": 50},
-    "firstaid:plaster": {"heal": 2, "use_ticks": 60},
+    "firstaid:bandage": {"treats": ["bleed_light"], "heal": 4, "use_ticks": 50},
+    "firstaid:plaster": {"treats": ["bleed_light"], "heal": 2, "use_ticks": 60},
     "firstaid:morphine": {}
   }
 }

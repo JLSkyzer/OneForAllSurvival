@@ -164,8 +164,10 @@ public final class SaignementGameTests {
 
             remettre(p);
             avant = vies(p);
+            // 3,9 et pas plus : un coup d'un joueur mortel (la tête a 4 points) met à terre, et un joueur à terre ne
+            // saigne pas ; First Aid choisit la partie au hasard.
             helper.assertTrue(BlesseGameTests.avecJcJ(helper,
-                    () -> BlesseGameTests.frapper(p, p.damageSources().playerAttack(autre), 8f)), "l'épée porte");
+                    () -> BlesseGameTests.frapper(p, p.damageSources().playerAttack(autre), 3.9f)), "l'épée porte");
             verifier(helper, p, avant, "épée d'un joueur");
 
             remettre(p);

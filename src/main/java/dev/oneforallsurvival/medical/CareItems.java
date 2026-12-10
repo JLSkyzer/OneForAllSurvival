@@ -39,7 +39,8 @@ import org.slf4j.Logger;
  *
  * <p>Format d'un fichier : {@code {"items": {"<objet>": {"heal": 12, "use_ticks": 30, "cap": 0.5, "own_flow": true,
  * "effects": [{"effect": "minecraft:speed", "ticks": 1200, "amplifier": 0}], "clears": ["minecraft:slowness"],
- * "returns": "marbledsfirstaid:syringe"}}}}} ({@code returns} : objet rendu après usage, tâche 4).
+ * "returns": "marbledsfirstaid:syringe", "treats": ["bleed_light"]}}}}} ({@code returns} : objet rendu après usage, tâche
+ * 4 ; {@code treats} : blessures durables traitées, {@link CareTreat}, lot M4).
  * Tous les champs sont facultatifs ; un champ inconnu, une valeur hors bornes ou un objet nommé dans deux fichiers rend
  * le chargement invalide, et la table précédente reste en service (vide au premier chargement).
  */
@@ -65,7 +66,7 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
     static final int MAX_AMPLIFIER = 9;
 
     private static final Set<String> ITEM_FIELDS = Set.of("heal", "use_ticks", "cap", "own_flow", "effects", "clears",
-            "returns");
+            "returns", "treats");
     private static final Set<String> EFFECT_FIELDS = Set.of("effect", "ticks", "amplifier");
 
     /**
@@ -73,9 +74,10 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
      * secours vient alors du réglage {@link MedicalConfig#firstAidCap()}.
      */
     record Values(float heal, int useTicks, float cap, List<CareItem.EffectGrant> effects,
-            List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns) {
+            List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns, Set<CareTreat> treats) {
 
-        static final Values NONE = new Values(0f, DEFAULT_USE_TICKS, Float.NaN, List.of(), List.of(), false, null);
+        static final Values NONE = new Values(0f, DEFAULT_USE_TICKS, Float.NaN, List.of(), List.of(), false, null,
+                Set.of());
     }
 
     private static volatile Map<ResourceLocation, Values> loaded = Map.of();
@@ -113,7 +115,7 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
         float cap = level.get() == CareLevel.MEDICAL ? 1f
                 : Float.isNaN(v.cap()) ? MedicalConfig.firstAidCap() : v.cap();
         return Optional.of(new CareItem(id, level.get(), v.heal(), v.useTicks(), cap, v.effects(), v.clears(),
-                v.ownFlow(), v.returns()));
+                v.ownFlow(), v.returns(), v.treats()));
     }
 
     /**
@@ -247,7 +249,15 @@ public final class CareItems extends SimpleJsonResourceReloadListener {
             }
             returns = id(p.getAsString(), at + " : returns");
         }
-        return new Values(heal, useTicks, cap, List.copyOf(effects), List.copyOf(clears), ownFlow, returns);
+        Set<CareTreat> treats = java.util.EnumSet.noneOf(CareTreat.class);
+        for (JsonElement e : array(json, "treats", at)) {
+            if (!(e instanceof JsonPrimitive p) || !p.isString() || CareTreat.named(p.getAsString()).isEmpty()) {
+                throw new IllegalArgumentException(at + " : treats attend des soins de blessures connus, reçu " + e);
+            }
+            treats.add(CareTreat.named(p.getAsString()).orElseThrow());
+        }
+        return new Values(heal, useTicks, cap, List.copyOf(effects), List.copyOf(clears), ownFlow, returns,
+                Set.copyOf(treats));
     }
 
     private static CareItem.EffectGrant effect(JsonObject json, String at) {

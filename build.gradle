@@ -187,6 +187,10 @@ minecraft {
             if (project.hasProperty('soinShotsBandage')) {
                 property 'oneforallsurvival.soinShots.bandage', 'true'
             }
+            // `-PsoinShotsSaignement` (avec `-PsoinShots`) : les icônes « Saignement » et « Garrot » (lot M4, tâche 3).
+            if (project.hasProperty('soinShotsSaignement')) {
+                property 'oneforallsurvival.soinShots.saignement', 'true'
+            }
             // `-PsoinShotsBlesse` (avec `-PsoinShots`) : le blessé au plancher (lot M1, tâche 6) : pas d'écran de mort,
             // effet « Blessé », sprint coupé, HUD et inventaire.
             if (project.hasProperty('soinShotsBlesse')) {

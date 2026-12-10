@@ -158,7 +158,13 @@ public final class TreatmentService {
         CareItem care = item.get();
         List<PartState> parts = FirstAidBody.parts(patient);
         send(healer, new CarePackets.Open(patient.getUUID(), patient.getGameProfile().getName(), parts, care.item(),
-                hand, care.useTicks(), care.choosesPart(), blocked(parts, care)));
+                hand, care.useTicks(), care.choosesPart(), blocked(healer, patient, parts, care)));
+        // Une partie grisée ne se clique pas : celui qui ne sait pas quoi faire d'un saignement grave l'apprend ici.
+        for (PartState s : parts) {
+            if ("severe_bleeding".equals(refusal(healer, patient, s, care))) {
+                tell(healer, "severe_bleeding", BleedingService.at(s.part()));
+            }
+        }
         if (!care.choosesPart() && !choose(healer, patient.getUUID(), WHOLE_BODY_PART, hand, care.item())) {
             send(healer, new CarePackets.Progress(patient.getUUID(), WHOLE_BODY_PART, CarePackets.Status.REFUSED, 0,
                     0));
@@ -166,19 +172,39 @@ public final class TreatmentService {
         return true;
     }
 
-    /** Les parties auxquelles ce soin n'apporterait rien, un bit par partie ({@link CareRules#brings}). */
-    static int blocked(List<PartState> parts, CareItem care) {
+    /** Les parties auxquelles ce soin n'apporterait rien, un bit par partie ({@link #refusal}). */
+    private static int blocked(ServerPlayer healer, ServerPlayer patient, List<PartState> parts, CareItem care) {
         int mask = 0;
         for (PartState s : parts) {
-            if (!brings(s, care)) {
+            if (refusal(healer, patient, s, care) != null) {
                 mask |= 1 << s.part().ordinal();
             }
         }
         return mask;
     }
 
-    private static boolean brings(PartState s, CareItem care) {
-        return CareRules.brings(s.current(), s.max(), care.heal(), care.capFraction(), care.level(), care.hasEffects());
+    /**
+     * Pourquoi ce soin ne se fait pas sur cette partie, ou nul s'il lui apporte quelque chose : il traite sa blessure, ou
+     * remonte sa vie ou donne un effet ({@link CareRules#brings}). Une partie qui saigne gravement ne remonte pas tant
+     * que le saignement n'est pas arrêté.
+     */
+    @Nullable
+    private static String refusal(ServerPlayer healer, ServerPlayer patient, PartState s, CareItem care) {
+        BleedingRules.TreatResult treated = BleedingService.would(patient, s.part(), care,
+                RoleGate.canDoDoctorWork(healer));
+        if (treated == BleedingRules.TreatResult.REFUSED) {
+            return "tourniquet_limb";
+        }
+        boolean stops = treated == BleedingRules.TreatResult.STOPPED
+                || treated == BleedingRules.TreatResult.TOURNIQUET;
+        if (!stops && care.heal() > 0f && BleedingService.severeOpen(patient, s.part())) {
+            return "severe_bleeding";
+        }
+        if (treated != BleedingRules.TreatResult.NOTHING) {
+            return null;
+        }
+        return CareRules.brings(s.current(), s.max(), care.heal(), care.capFraction(), care.level(), care.hasEffects())
+                ? null : "no_need";
     }
 
     // --- Choix -------------------------------------------------------------------------------------------------
@@ -237,8 +263,9 @@ public final class TreatmentService {
             tell(healer, "refused");
             return false;
         }
-        if (!brings(state.get(), care)) {
-            tell(healer, "no_need");
+        String useless = refusal(healer, patient, state.get(), care);
+        if (useless != null) {
+            tell(healer, useless, BleedingService.at(target));
             return false;
         }
         Treatment t = new Treatment(patientId, target, hand, stack, care.useTicks(), healer.position(),
@@ -445,6 +472,16 @@ public final class TreatmentService {
         }
         CareItem care = CareItems.get(t.stack).orElseThrow();
         PartState state = FirstAidBody.part(patient, t.part).orElseThrow();
+        // La blessure a pu changer pendant le geste : un objet qui la traite ne part pas pour rien.
+        String useless = care.treats().isEmpty() && !BleedingService.severeOpen(patient, t.part) ? null
+                : refusal(healer, patient, state, care);
+        if (useless != null) {
+            tell(healer, useless, BleedingService.at(t.part));
+            send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.REFUSED, 0, 0));
+            return;
+        }
+        BleedingRules.TreatResult treated = BleedingService.treat(patient, t.part, care,
+                RoleGate.canDoDoctorWork(healer));
         float after = CareRules.healed(state.current(), state.max(), care.heal(), care.capFraction(), care.level());
         FirstAidBody.healTo(patient, t.part, after);
         for (CareItem.EffectGrant grant : care.effects()) {
@@ -465,8 +502,14 @@ public final class TreatmentService {
                 care.level(), care.item(), t.whole ? null : t.part.name().toLowerCase(Locale.ROOT)));
         send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.DONE, t.total, t.total));
         MedicalSounds.careDone(patient);
+        String done = switch (treated) {
+            case STOPPED -> "done_stopped";
+            case SLOWED -> "done_slowed";
+            case TOURNIQUET -> "done_tourniquet";
+            default -> "done";
+        };
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
-                : Component.translatable(KEY + "done", partName(t.part)), true);
+                : Component.translatable(KEY + done, partName(t.part)), true);
     }
 
     /**
@@ -571,6 +614,9 @@ public final class TreatmentService {
                 continue;
             }
             PartState s = h.part();
+            if (!dressing(player, s.part(), h, item.get())) {
+                continue;
+            }
             float start = HEALER_START.computeIfAbsent(h.handle(), k -> s.current());
             float ceiling = s.max() * item.get().capFraction();
             if (s.current() >= ceiling) {
@@ -581,6 +627,33 @@ public final class TreatmentService {
                 FirstAidBody.stopHealer(player, s.part());
             }
         }
+    }
+
+    /**
+     * Un pansement posé par l'écran de First Aid : à sa pose il traite le saignement de la partie comme un soin ciblé.
+     * Sur un saignement grave qu'il n'arrête pas, il est retiré (et l'objet rendu s'il venait d'être posé).
+     *
+     * @return faux si le pansement a été retiré
+     */
+    private static boolean dressing(ServerPlayer player, EnumPlayerPart part, FirstAidBody.ActiveHealer healer,
+            CareItem item) {
+        boolean fresh = !HEALER_START.containsKey(healer.handle());
+        boolean doctor = RoleGate.canDoDoctorWork(player);
+        BleedingRules.TreatResult treated = BleedingService.would(player, part, item, doctor);
+        if (BleedingService.severeOpen(player, part) && treated != BleedingRules.TreatResult.STOPPED) {
+            FirstAidBody.stopHealer(player, part);
+            if (fresh) {
+                if (!player.getAbilities().instabuild) {
+                    player.getInventory().placeItemBackInInventory(new ItemStack(healer.stack().getItem()));
+                }
+                tell(player, "severe_bleeding", BleedingService.at(part));
+            }
+            return false;
+        }
+        if (fresh) {
+            BleedingService.treat(player, part, item, doctor);
+        }
+        return true;
     }
 
     // --- Lecture ---------------------------------------------------------------------------------------------------
@@ -631,8 +704,8 @@ public final class TreatmentService {
                 : Component.translatable(KEY + "progress", partName(t.part), percent), true);
     }
 
-    private static void tell(ServerPlayer player, String what) {
-        player.sendSystemMessage(Component.translatable(KEY + what));
+    private static void tell(ServerPlayer player, String what, Object... args) {
+        player.sendSystemMessage(Component.translatable(KEY + what, args));
     }
 
     private static void send(ServerPlayer player, Object packet) {

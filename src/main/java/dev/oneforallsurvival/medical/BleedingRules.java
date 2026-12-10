@@ -2,6 +2,8 @@ package dev.oneforallsurvival.medical;
 
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.Optional;
+import java.util.Set;
+import javax.annotation.Nullable;
 
 /**
  * Les règles pures du saignement (lot M4, tâche 2) : quel coup fait saigner quelle partie, à quel rythme, et combien de
@@ -28,7 +30,38 @@ public final class BleedingRules {
     public record Intervals(int lightSeconds, int severeSeconds, int internalSeconds, int slowFactor) {
     }
 
+    /** Ce qu'un soin fait au saignement d'une partie. */
+    public enum TreatResult { NOTHING, STOPPED, SLOWED, TOURNIQUET, REFUSED }
+
     private BleedingRules() {}
+
+    /**
+     * Ce que ferait ce soin. Un saignement léger s'arrête avec tout objet qui arrête un saignement ; un grave ne
+     * s'arrête que par un soin de médecin, ou se garrotte sur un membre ; une hémorragie interne est seulement ralentie
+     * (elle ne se guérit que par l'opération). Un garrot ne se pose ni sur la tête ni sur le torse.
+     *
+     * @param kind        le saignement de la partie, ou nul
+     * @param doctorCare  le soin vaut celui d'un médecin (objet médical, ou soignant médecin)
+     */
+    public static TreatResult treat(@Nullable WoundKind kind, boolean tourniquet, boolean slowed, boolean limb,
+            Set<CareTreat> treats, boolean doctorCare) {
+        boolean ties = treats.contains(CareTreat.TOURNIQUET);
+        if (ties && !limb) {
+            return TreatResult.REFUSED;
+        }
+        if (kind == null) {
+            return TreatResult.NOTHING;
+        }
+        boolean light = treats.contains(CareTreat.BLEED_LIGHT);
+        boolean severe = treats.contains(CareTreat.BLEED_SEVERE);
+        return switch (kind) {
+            case BLEED_LIGHT -> light || severe ? TreatResult.STOPPED : TreatResult.NOTHING;
+            case BLEED_SEVERE -> severe && doctorCare ? TreatResult.STOPPED
+                    : ties && !tourniquet ? TreatResult.TOURNIQUET : TreatResult.NOTHING;
+            case BLEED_INTERNAL -> (light || severe) && !slowed ? TreatResult.SLOWED : TreatResult.NOTHING;
+            default -> TreatResult.NOTHING;
+        };
+    }
 
     /**
      * Le saignement que laisse un coup qui retire {@code removed} points à cette partie. Rien si la cause n'est pas

@@ -1,0 +1,10 @@
+{
+  "parts": {
+    "left_arm": {"break_speed": -0.5, "attack_speed": -0.2},
+    "right_arm": {"break_speed": -0.5, "attack_speed": -0.2},
+    "left_leg": {"movement_speed": -0.3},
+    "right_leg": {"movement_speed": -0.3},
+    "left_foot": {"movement_speed": -0.3},
+    "right_foot": {"movement_speed": -0.3}
+  }
+}

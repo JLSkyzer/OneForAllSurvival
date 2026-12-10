@@ -20,13 +20,16 @@ import net.minecraft.resources.ResourceLocation;
  *                    que le joueur regarde accroupi) ; faux si l'objet garde son geste à lui (écran de First Aid sur
  *                    soi, fiole bue, gestes d'Hospitals)
  * @param returns     l'objet rendu au soignant après un usage (seringue vide, flacon), ou nul (tâche 4)
+ * @param treats      les blessures durables que l'objet traite (lot M4), vide pour un soin de vie seule
  */
 public record CareItem(ResourceLocation item, CareLevel level, float heal, int useTicks, float capFraction,
-        List<EffectGrant> effects, List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns) {
+        List<EffectGrant> effects, List<ResourceLocation> clears, boolean ownFlow, @Nullable ResourceLocation returns,
+        java.util.Set<CareTreat> treats) {
 
     public CareItem {
         effects = List.copyOf(effects);
         clears = List.copyOf(clears);
+        treats = java.util.Set.copyOf(treats);
     }
 
     /** Un effet donné : identifiant, durée en tics, niveau (0 = I). */
@@ -35,9 +38,12 @@ public record CareItem(ResourceLocation item, CareLevel level, float heal, int u
         return !effects.isEmpty() || !clears.isEmpty();
     }
 
-    /** Un soin chiffré fait choisir une partie ; un objet à effets seuls (collyre, adrénaline) agit sur tout le corps. */
+    /**
+     * Un soin chiffré, ou qui traite une blessure d'une partie, fait choisir une partie ; un objet à effets seuls
+     * (collyre) agit sur tout le corps.
+     */
     public boolean choosesPart() {
-        return heal > 0f;
+        return heal > 0f || !treats.isEmpty();
     }
 
     public record EffectGrant(ResourceLocation effect, int ticks, int amplifier) {

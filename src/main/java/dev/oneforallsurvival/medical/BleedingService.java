@@ -107,6 +107,54 @@ public final class BleedingService {
         WoundsService.refresh(player);
     }
 
+    /** Le saignement grave de cette partie coule-t-il encore (sans garrot) ? Aucun soin de vie ne la remonte alors. */
+    public static boolean severeOpen(ServerPlayer patient, EnumPlayerPart part) {
+        return find(patient, part).filter(w -> w.kind() == WoundKind.BLEED_SEVERE
+                && (w.b() & BleedingRules.TOURNIQUET) == 0).isPresent();
+    }
+
+    private static Optional<Wound> find(ServerPlayer patient, EnumPlayerPart part) {
+        return WoundRules.find(BodyWounds.get(patient), part, WoundKind.Family.BLEEDING);
+    }
+
+    /** Ce que ferait ce soin au saignement de cette partie, sans rien changer. */
+    public static BleedingRules.TreatResult would(ServerPlayer patient, EnumPlayerPart part, CareItem care,
+            boolean byDoctor) {
+        Optional<Wound> wound = find(patient, part);
+        int flags = wound.map(Wound::b).orElse(0);
+        return BleedingRules.treat(wound.map(Wound::kind).orElse(null), (flags & BleedingRules.TOURNIQUET) != 0,
+                (flags & BleedingRules.SLOWED) != 0,
+                part != EnumPlayerPart.HEAD && part != EnumPlayerPart.BODY, care.treats(),
+                byDoctor || care.level() == CareLevel.MEDICAL);
+    }
+
+    /**
+     * Applique le soin au saignement de cette partie : arrêté (le garrot part avec lui), ralenti ou garrotté. Le patient
+     * est prévenu.
+     */
+    public static BleedingRules.TreatResult treat(ServerPlayer patient, EnumPlayerPart part, CareItem care,
+            boolean byDoctor) {
+        BleedingRules.TreatResult result = would(patient, part, care, byDoctor);
+        switch (result) {
+            case STOPPED -> BodyWounds.remove(patient,
+                    w -> w.part() == part && w.kind().family() == WoundKind.Family.BLEEDING);
+            case SLOWED -> flag(patient, part, BleedingRules.SLOWED);
+            case TOURNIQUET -> flag(patient, part, BleedingRules.TOURNIQUET);
+            default -> {
+                return result;
+            }
+        }
+        patient.sendSystemMessage(Component.translatable(
+                "message.oneforallsurvival.bleeding." + result.name().toLowerCase(Locale.ROOT), at(part)));
+        WoundsService.refresh(patient);
+        return result;
+    }
+
+    private static void flag(ServerPlayer patient, EnumPlayerPart part, int flag) {
+        Wound w = find(patient, part).orElseThrow();
+        BodyWounds.replace(patient, new Wound(part, w.kind(), w.sinceGameTime(), w.a(), w.b() | flag));
+    }
+
     /** « à la tête », « au bras gauche »… */
     static Component at(EnumPlayerPart part) {
         return Component.translatable("oneforallsurvival.care.part_at." + part.name().toLowerCase(Locale.ROOT));

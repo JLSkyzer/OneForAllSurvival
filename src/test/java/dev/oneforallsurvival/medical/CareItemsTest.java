@@ -178,4 +178,28 @@ class CareItemsTest {
         assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(entree("\"returns\": 3"))));
         assertThrows(IllegalArgumentException.class, () -> CareItems.parse(fichier(entree("\"returns\": \"syringe\""))));
     }
+
+    /** Lot M4 : les blessures traitées ({@code treats}), facultatives, par leur nom ; un nom inconnu est refusé. */
+    @Test
+    void lesBlessuresTraiteesSeLisent() throws IOException {
+        assertEquals(java.util.Set.of(CareTreat.BLEED_LIGHT, CareTreat.TOURNIQUET), CareItems.parse(fichier(entree(
+                "\"treats\": [\"bleed_light\", \"tourniquet\"]"))).get(BANDAGES).treats());
+        assertTrue(CareItems.parse(fichier(entree(""))).get(BANDAGES).treats().isEmpty(), "absent : rien");
+        for (String faux : new String[] {"[\"bleed\"]", "[\"BLEED_LIGHT\"]", "[3]", "\"bleed_light\""}) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> CareItems.parse(fichier(entree("\"treats\": " + faux))), faux);
+        }
+        Map<ResourceLocation, JsonElement> livres = new LinkedHashMap<>();
+        try (Stream<Path> files = Files.list(SHIPPED)) {
+            for (Path f : files.sorted().toList()) {
+                livres.put(new ResourceLocation("oneforallsurvival", f.getFileName().toString().replace(".json", "")),
+                        JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)));
+            }
+        }
+        var table = CareItems.parse(livres);
+        assertEquals(java.util.Set.of(CareTreat.TOURNIQUET),
+                table.get(new ResourceLocation("hospitals", "tourniquet")).treats());
+        assertEquals(java.util.Set.of(CareTreat.BLEED_LIGHT),
+                table.get(new ResourceLocation("firstaid", "bandage")).treats(), "un pansement n'arrête que le léger");
+    }
 }

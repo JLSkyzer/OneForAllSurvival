@@ -2257,5 +2257,15 @@
   "death.attack.oneforallsurvival.bleeding_right_foot": "%1$s bled out",
   "message.oneforallsurvival.bleed_light.begin": "You are bleeding %s. A plaster or a bandage stops it.",
   "message.oneforallsurvival.bleed_severe.begin": "You are bleeding badly %s. Use a tourniquet or see a Doctor.",
-  "message.oneforallsurvival.bleed_internal.begin": "Internal bleeding %s. A bandage only slows it: see a Doctor."
+  "message.oneforallsurvival.bleed_internal.begin": "Internal bleeding %s. A bandage only slows it: see a Doctor.",
+  "effect.oneforallsurvival.bleeding": "Bleeding",
+  "effect.oneforallsurvival.tourniquet": "Tourniquet",
+  "message.oneforallsurvival.care.severe_bleeding": "Heavy bleeding %s: it needs a tourniquet or a Doctor first.",
+  "message.oneforallsurvival.care.tourniquet_limb": "A tourniquet only goes on an arm, a leg or a foot.",
+  "message.oneforallsurvival.care.done_stopped": "Bleeding stopped: %s.",
+  "message.oneforallsurvival.care.done_slowed": "Bleeding slowed: %s.",
+  "message.oneforallsurvival.care.done_tourniquet": "Tourniquet applied: %s.",
+  "message.oneforallsurvival.bleeding.stopped": "The bleeding %s has stopped.",
+  "message.oneforallsurvival.bleeding.slowed": "The bleeding %s is slowed, not stopped.",
+  "message.oneforallsurvival.bleeding.tourniquet": "A tourniquet stops the blood %s. The limb stays hampered until a Doctor treats it."
 }

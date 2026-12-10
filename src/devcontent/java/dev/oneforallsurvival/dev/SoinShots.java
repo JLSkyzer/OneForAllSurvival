@@ -87,6 +87,7 @@ public final class SoinShots {
      * (touche maintenue), icône dans le HUD et dans l'inventaire.
      */
     private static final boolean BLESSE = Boolean.getBoolean("oneforallsurvival.soinShots.blesse");
+    private static final boolean SAIGNEMENT = Boolean.getBoolean("oneforallsurvival.soinShots.saignement");
 
     /**
      * Mode d'acceptation du blessé (tâche 8, {@code -PsoinShotsAcceptation}) : témoins de marche et de sprint, chute de
@@ -455,6 +456,11 @@ public final class SoinShots {
             acceptation();
             return;
         }
+        if (SAIGNEMENT) {
+            saignement("1280x720", 1280, 720, 2);
+            saignement("320x240", 640, 480, 2);
+            return;
+        }
         if (BLESSE) {
             blesse("1280x720", 1280, 720, 2);
             blesse("320x240", 640, 480, 2);
@@ -494,6 +500,47 @@ public final class SoinShots {
 
     private static boolean blesseConnu(Minecraft mc) {
         return mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get());
+    }
+
+    /**
+     * Les icônes « Saignement » et « Garrot » (lot M4, tâche 3) : un bras saigne, une jambe est sous garrot ; HUD, puis
+     * chaque icône survolée dans l'inventaire.
+     */
+    private static void saignement(String t, int largeur, int hauteur, int echelle) {
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            surLeServeur(mc, joueur -> {
+                joueur.removeAllEffects();
+                dev.oneforallsurvival.medical.BodyWounds.clear(joueur);
+                SaignementGameTests.saigne(joueur, ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM,
+                        dev.oneforallsurvival.medical.WoundKind.BLEED_LIGHT);
+                dev.oneforallsurvival.medical.BodyWounds.add(joueur, new dev.oneforallsurvival.medical.Wound(
+                        ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_LEG,
+                        dev.oneforallsurvival.medical.WoundKind.BLEED_SEVERE, 0L, 0,
+                        dev.oneforallsurvival.medical.BleedingRules.TOURNIQUET));
+                dev.oneforallsurvival.medical.WoundsService.onChangedDimension(
+                        new net.minecraftforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent(joueur,
+                                joueur.level().dimension(), joueur.level().dimension()));
+            });
+        }));
+        ETAPES.add(new Etape(1.5, t + " HUD", mc -> capturer(mc, t + "-saignement-hud", "icônes au HUD")));
+        ETAPES.add(new Etape(0.5, t + " inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        for (int i = 0; i < 2; i++) {
+            int rang = i;
+            ETAPES.add(new Etape(0.5, t + " survoler l'effet " + rang, mc -> {
+                if (mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen e) {
+                    souris(mc, e.getGuiLeft() + 176 + 2 + 16, e.getGuiTop() + 16 + 33 * rang);
+                } else {
+                    echec(t + " inventaire", "inventaire absent : " + mc.screen);
+                }
+            }));
+            ETAPES.add(new Etape(0.5, t + " image " + rang,
+                    mc -> capturer(mc, t + "-saignement-inventaire-" + rang, "inventaire, effet survolé " + rang)));
+        }
+        ETAPES.add(new Etape(0.2, t + " fermer", mc -> mc.setScreen(null)));
     }
 
     /** Le blessé : témoin de sprint, chute mortelle, pas d'écran de mort, effet, sprint coupé, HUD, inventaire. */
