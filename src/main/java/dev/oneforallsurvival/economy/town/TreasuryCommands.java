@@ -23,6 +23,9 @@ import dev.oneforallsurvival.economy.town.TreasuryLedger.Kind;
 import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleGate;
 import dev.oneforallsurvival.role.RoleSavedData;
+import dev.oneforallsurvival.townhall.RecordAuthor;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Map;
@@ -211,6 +214,8 @@ public final class TreasuryCommands {
         UUID author = authorOf(source);
         account.credit(coins, Kind.INJECTION, author, source.getTextName(), reason);
         EconomyLedger.get(source.getServer()).created(MoneySource.STAFF, amount, author, GLOBAL_REASON + reason);
+        TownHall.decided(source.getServer(), RecordAuthor.staff(source), RecordSubject.TREASURY_INJECT, "", "", "",
+                amount, reason);
         source.sendSuccess(() -> Component.translatable("command.oneforallsurvival.eco.treasury.give.success",
                 CoinMath.format(amount), reason), true);
         return 1;
@@ -235,6 +240,8 @@ public final class TreasuryCommands {
         account.note(new TreasuryLedger.Line(System.currentTimeMillis(), author, source.getTextName(), Kind.STAFF_TAKE,
                 amount, reason));
         EconomyLedger.get(source.getServer()).destroyed(MoneySink.STAFF, amount, author, GLOBAL_REASON + reason);
+        TownHall.decided(source.getServer(), RecordAuthor.staff(source), RecordSubject.TREASURY_TAKE, "", "", "",
+                amount, reason);
         source.sendSuccess(() -> Component.translatable("command.oneforallsurvival.eco.treasury.take.success",
                 CoinMath.format(amount), reason), true);
         return 1;

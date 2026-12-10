@@ -50,6 +50,9 @@ import dev.oneforallsurvival.phone.net.SimRequest;
 import dev.oneforallsurvival.repair.RepairRegistry;
 import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleSavedData;
+import dev.oneforallsurvival.townhall.RecordAuthor;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownRecord;
 import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -1113,8 +1116,15 @@ public final class PanneauOperateurGameTests {
         e.geste(maire, vue.session(), OperatorActionPacket.Action.ISSUE_ANONYMOUS, "", 0L);
         helper.assertTrue(e.registre().cardsOf(op.id()).size() == 1, "aucune carte émise par le maire");
         long tarif = Math.min(5L, e.registre().nextTariffCap().orElse(e.registre().tariffCap()));
+        long dernierRegistre = TownRecord.get(e.serveur()).lastSeq();
         OperatorView apres = e.geste(maire, vue.session(), OperatorActionPacket.Action.SET_TARIFF, "", tarif);
         helper.assertTrue(Long.valueOf(tarif).equals(e.op(op).nextTariff()), "le maire règle le tarif de demain");
+        TownRecord.Entry decision = TownRecord.get(e.serveur()).latest(1).get(0);
+        helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == dernierRegistre + 1
+                && decision.subject().equals(RecordSubject.PHONE_TARIFF.name()) && decision.target().equals(op.name())
+                && decision.before().equals("0") && decision.after().equals(Long.toString(tarif))
+                && decision.reason().isEmpty() && decision.author().kind() == RecordAuthor.Kind.MAYOR,
+                "le tarif réglé par le maire au panneau est une décision du registre : " + decision);
         helper.assertTrue(apres != null && Long.valueOf(tarif).equals(apres.nextTariff()), "la vue suit : " + apres);
         e.fermer();
         helper.succeed();
@@ -1217,7 +1227,10 @@ public final class PanneauOperateurGameTests {
         helper.assertTrue(tarif > 0L, "un plafond nul : rien à essayer");
         OperatorView vue = e.ouvrir(f, A);
         helper.assertTrue(vue.rights().tariff() && vue.tariff() == 0L && vue.nextTariff() == null, "départ : " + vue);
+        long dernierRegistre = TownRecord.get(e.serveur()).lastSeq();
         OperatorView apres = e.geste(f, vue.session(), OperatorActionPacket.Action.SET_TARIFF, "", tarif);
+        helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == dernierRegistre,
+                "le fondateur qui règle son propre tarif n'est pas une décision de la ville : rien au registre");
         helper.assertTrue(e.op(op).tariff() == 0L && Long.valueOf(tarif).equals(e.op(op).nextTariff()),
                 "à 14 h : le tarif du jour ne change pas, celui de demain est noté");
         helper.assertTrue(apres != null && apres.tariff() == 0L && Long.valueOf(tarif).equals(apres.nextTariff()),

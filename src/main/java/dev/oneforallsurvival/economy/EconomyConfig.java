@@ -46,6 +46,7 @@ public final class EconomyConfig {
     static final int DEFAULT_TREASURY_LEDGER_LINES = 1_000;
     static final int DEFAULT_TREASURY_REASON_MAX = 80;
     static final int DEFAULT_TOWN_RECORD_LINES = 5_000;
+    static final long DEFAULT_TREASURY_SPEND_ALERT = 1_000L;
     static final List<String> DEFAULT_SALARY_PER_HOUR = List.of("policier=60");
     static final long DEFAULT_MAYOR_SALARY_PER_HOUR = 0L;
     static final int DEFAULT_SALARY_MAX_HOURS_PER_DAY = 8;
@@ -91,6 +92,7 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.IntValue TREASURY_LEDGER_LINES;
     private static final ForgeConfigSpec.IntValue TREASURY_REASON_MAX;
     private static final ForgeConfigSpec.IntValue TOWN_RECORD_LINES;
+    private static final ForgeConfigSpec.LongValue TREASURY_SPEND_ALERT;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> SALARY_PER_HOUR;
     private static final ForgeConfigSpec.LongValue MAYOR_SALARY_PER_HOUR;
     private static final ForgeConfigSpec.IntValue SALARY_MAX_HOURS_PER_DAY;
@@ -186,6 +188,11 @@ public final class EconomyConfig {
                 .comment("Lignes du registre public des décisions de la mairie gardées en jeu ; au-delà, les plus anciennes",
                         "passent au fichier registre-mairie.txt du dossier oneforallsurvival du monde (jamais effacées).")
                 .defineInRange("townRecordLines", DEFAULT_TOWN_RECORD_LINES, 10, 100_000);
+        TREASURY_SPEND_ALERT = builder
+                .comment("Seuil d'alerte d'une dépense du trésor, en cuivres : l'équipe connectée est prévenue d'une dépense d'au",
+                        "moins ce montant, et une fois par jour quand le total des dépenses du jour d'un même auteur le franchit.",
+                        "0 coupe l'alerte.")
+                .defineInRange("treasurySpendAlert", DEFAULT_TREASURY_SPEND_ALERT, 0L, 1_000_000_000L);
         SALARY_PER_HOUR = builder
                 .comment("Salaire de chaque rôle, en cuivres par heure passée connecté dans le rôle : \"<rôle>=<taux>\",",
                         "le rôle par son identifiant (ex. \"policier=60\", 60 = 1 cuivre par minute). Un rôle absent n'est",
@@ -435,6 +442,15 @@ public final class EconomyConfig {
             return TOWN_RECORD_LINES.get();
         } catch (IllegalStateException e) {
             return DEFAULT_TOWN_RECORD_LINES;
+        }
+    }
+
+    /** Seuil d'alerte d'une dépense du trésor, en cuivres (1 000 par défaut, 0 = coupée). */
+    public static long treasurySpendAlert() {
+        try {
+            return TREASURY_SPEND_ALERT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_TREASURY_SPEND_ALERT;
         }
     }
 

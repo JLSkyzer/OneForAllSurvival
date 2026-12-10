@@ -10,6 +10,9 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
+import dev.oneforallsurvival.townhall.RecordAuthor;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -67,7 +70,9 @@ public final class RoleCommands {
                 .executes(RoleCommands::showMayor)
                 .then(Commands.literal("set").requires(s -> s.hasPermission(2))
                         .then(Commands.argument("joueur", GameProfileArgument.gameProfile())
-                                .executes(RoleCommands::setMayor)))
+                                .executes(ctx -> setMayor(ctx, ""))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> setMayor(ctx, StringArgumentType.getString(ctx, "reason"))))))
                 .then(Commands.literal("remove").requires(s -> s.hasPermission(2))
                         .executes(RoleCommands::removeMayor)));
         dispatcher.register(root);
@@ -236,7 +241,7 @@ public final class RoleCommands {
     }
 
     /** Nomme le maire ; l'ancien perd le statut, et le message le dit à l'équipe du serveur. */
-    private static int setMayor(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+    private static int setMayor(CommandContext<CommandSourceStack> ctx, String rawReason) throws CommandSyntaxException {
         GameProfile profile = singleProfile(ctx);
         if (profile == null) {
             return 0;
@@ -246,9 +251,16 @@ public final class RoleCommands {
         if (data.book().isMayor(profile.getId())) {
             return fail(ctx, Component.translatable("command.oneforallsurvival.role.mayor.already", profile.getName()));
         }
+        Optional<String> reason = TownHall.reasonOrRefuse(ctx.getSource(), rawReason);
+        if (reason.isEmpty()) {
+            return 0;
+        }
+        RecordAuthor author = RecordAuthor.of(ctx.getSource());
         Optional<UUID> previous = data.book().appointMayor(profile.getId());
         data.setDirty();
         RoleEvents.refreshAll(server);
+        TownHall.decided(server, author, RecordSubject.MAYOR_APPOINTED, profile.getName(),
+                previous.map(old -> playerName(server, old)).orElse(""), profile.getName(), 0L, reason.get());
         Component message = previous
                 .map(old -> (Component) Component.translatable("command.oneforallsurvival.role.mayor.replaced",
                         profile.getName(), playerName(server, old)))
@@ -260,6 +272,7 @@ public final class RoleCommands {
     private static int removeMayor(CommandContext<CommandSourceStack> ctx) {
         MinecraftServer server = ctx.getSource().getServer();
         RoleSavedData data = RoleSavedData.get(server);
+        RecordAuthor author = RecordAuthor.of(ctx.getSource());
         Optional<UUID> removed = data.book().removeMayor();
         if (removed.isEmpty()) {
             return fail(ctx, Component.translatable("command.oneforallsurvival.role.mayor.none_to_remove"));
@@ -267,6 +280,7 @@ public final class RoleCommands {
         data.setDirty();
         RoleEvents.refreshAll(server);
         String name = playerName(server, removed.get());
+        TownHall.decided(server, author, RecordSubject.MAYOR_REMOVED, name, name, "", 0L, "");
         ctx.getSource().sendSuccess(
                 () -> Component.translatable("command.oneforallsurvival.role.mayor.removed", name), true);
         return 1;

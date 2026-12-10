@@ -11,6 +11,7 @@ import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.MoneyTransfer;
 import dev.oneforallsurvival.economy.SafeBlock;
 import dev.oneforallsurvival.economy.TreasuryAccount;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -140,6 +141,9 @@ public record TreasuryActionPacket(BlockPos pos, CoinRequest request, String rea
         if (delta < 0L) {
             account.note(new TreasuryLedger.Line(now, player.getUUID(), name, TreasuryLedger.Kind.SPEND, -delta, reason));
             global.transferred(MoneyTransfer.TREASURY_SPEND, -delta, player.getUUID(), name + " : " + reason);
+            // La dépense est publique : une ligne du registre de la mairie (bénéficiaire : celui qui retire), et
+            // l'alerte de l'équipe au-delà du seuil.
+            TownHall.spent(player, -delta, player.getUUID(), name, reason);
         } else {
             account.note(new TreasuryLedger.Line(now, player.getUUID(), name, TreasuryLedger.Kind.DEPOSIT, delta, ""));
             global.transferred(MoneyTransfer.TREASURY_DEPOSIT, delta, player.getUUID(), name + " : dépôt au trésor");

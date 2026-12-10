@@ -173,3 +173,29 @@ fichier (`lot-maire-1.md`).
   (tâche intermédiaire : essais ciblés seulement ; les passes complètes sont aux tâches 6 et 7).
 - Non fait à cette tâche : la ligne « dernière annonce » de `/townhall` (tâche 4) ; la taxe sur les ventes y est lue dans la
   configuration (`TownTaxes` arrive à la tâche 3).
+
+## Tâche 2 : les gestes du maire s'inscrivent au registre, alerte de dépense (09 et 10/12/2026)
+
+- Code : `townhall/TownHall` (façade `decided` et `spent`, motif facultatif, écouteur des annonces vide jusqu'à la tâche 4),
+  `townhall/SpendAlert` (règle pure), `economy.treasurySpendAlert` (1 000 cuivres, 0 = coupée), motif facultatif sur
+  `/power cap|tax|set|owner`, `/operator cap|tax|set tariff|owner` et `/role mayor set`, lignes écrites aussi par
+  `power|operator remove confirm`, `/role mayor remove`, `/eco treasury give|take`, le retrait au trésor et les deux panneaux
+  de tarif (maire ou équipe qui n'est pas le fondateur).
+- JUnit (`./gradlew --offline test --tests 'dev.oneforallsurvival.townhall.*'`, après rebasage sur `5b9ab4b`) :
+  `SpendAlertTest` 7, `RecordTextTest` 7, `TownRecordTest` 12, aucun échec.
+- GameTests : `RegistreGestesGameTests` (lots `maire_gestes`, `maire_gestes_b`) et `AlerteDepenseGameTests` (lots
+  `maire_alerte` à `maire_alerte_4`, un par essai : le trésor est unique).
+- Passe complète sans pack après rebasage, 10/12 à 03:44 (`build/lancements-minecraft/10-034409`) : 1 639 essais, un seul
+  échec, `azerolamachinetombeenpanne`.
+- Passe complète avec le pack (`runGameTestServer -PwithPack`), 10/12 à 03:54 (`10-035404`, 60 fichiers de mods contre 19
+  sans le pack) : 1 639 essais, le même seul échec.
+- Mutations vues rouges, puis sources remises :
+  - ligne écrite avant le contrôle de borne dans `PowerCommands.setTax` : `unrefusnecritrien` rouge (passe `09-233636`,
+    « 0 % → -1 % » inscrit) ;
+  - `spentToday` qui compte tous les auteurs : `SpendAlertTest.leTotalDuJourNeCompteQueSonAuteurEtQueLesDepenses` rouge ;
+  - plus d'alerte pour la dépense découpée : 2 essais de `SpendAlertTest` rouges (sur 6 à ce moment).
+- `UsureGameTests.azerolamachinetombeenpanne` (« FAULT attendu, vu RUNNING ») : rouge dans toutes les passes complètes finies
+  jouées dans cette copie les 09 et 10/12, dont celle de la tâche 1 ; son code n'est pas touché par les tâches 1 et 2. Il n'a pas été
+  joué seul (aucun filtre d'essai trouvé dans le projet) et sa cause n'est pas établie. L'essai attend `FAULT` cinq tics
+  après avoir mis l'état de la machine à 0,0001 (`UsureGameTests` 81 à 99, lot à lui seul, `usure_panne`).
+- Non prouvé : aucun client réel (cette tâche n'ajoute aucun écran ; le message d'alerte se verra au parcours de la tâche 6).

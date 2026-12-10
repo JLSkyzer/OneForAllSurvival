@@ -4,6 +4,9 @@ import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.phone.PhoneConfig;
+import dev.oneforallsurvival.role.RoleGate;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -210,6 +213,7 @@ public final class OperatorActions {
             return notAllowed(player);
         }
         long max = Math.min(PhoneConfig.phoneTariffMax(), registry.nextTariffCap().orElse(registry.tariffCap()));
+        long before = op.nextTariff() != null ? op.nextTariff() : op.tariff();
         if (value < 0L || value > max || !registry.setNextTariff(op.id(), value)) {
             tell(player, Component.translatable(MESSAGE + "tariff_above_cap", CoinMath.format(max)));
             return Result.REFUSED;
@@ -217,6 +221,11 @@ public final class OperatorActions {
         tell(player, Component.translatable(MESSAGE + "tariff_set", CoinMath.format(value)));
         LOGGER.info("Telephone : {} fixe le tarif de {} a {} cuivres pour demain", player.getGameProfile().getName(),
                 op.name(), value);
+        // Le maire ou l'équipe qui règle le tarif d'un autre opérateur décide pour la ville ; le fondateur, non.
+        if (RoleGate.canDoMayorWork(player) && !op.founder().equals(player.getUUID())) {
+            TownHall.decided(player, RecordSubject.PHONE_TARIFF, op.name(), Long.toString(before),
+                    Long.toString(value), 0L, "");
+        }
         return Result.DONE;
     }
 

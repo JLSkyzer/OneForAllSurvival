@@ -1973,5 +1973,6 @@
   "command.oneforallsurvival.townhall.bad_reason": "Reason refused: it must not be empty, hold a line break or a section sign, or exceed %s characters.",
   "command.oneforallsurvival.townhall.correct.denied": "Only the server team corrects the town hall record.",
   "command.oneforallsurvival.townhall.correct.no_such_line": "There is no line no. %s in the town hall record.",
-  "command.oneforallsurvival.townhall.correct.done": "Correction written to the record (line no. %s, correcting line no. %s)."
+  "command.oneforallsurvival.townhall.correct.done": "Correction written to the record (line no. %s, correcting line no. %s).",
+  "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s"
 }

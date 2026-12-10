@@ -17,6 +17,8 @@ import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.phone.PhoneConfig;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -92,7 +94,7 @@ public final class OperatorCommands {
 
     /** Issue d'un geste. */
     public enum Result { DONE, REQUESTED, NOT_ALLOWED, UNKNOWN_OPERATOR, OUT_OF_RANGE, ABOVE_CAP, UNKNOWN_PLAYER,
-        HAS_OPERATOR, NO_REQUEST, EXPIRED, TILL_REFUSED, REASON_REQUIRED }
+        HAS_OPERATOR, NO_REQUEST, EXPIRED, TILL_REFUSED, REASON_REQUIRED, BAD_REASON }
 
     /** Une suppression demandée, qui attend sa confirmation (non sauvegardée : un redémarrage l'oublie). */
     private record PendingRemoval(String operatorId, String reason, long until) {}
@@ -211,22 +213,40 @@ public final class OperatorCommands {
                                         IntegerArgumentType.getInteger(ctx, "page")))))
                 .then(Commands.literal("cap").then(Commands.argument("copper", LongArgumentType.longArg())
                         .executes(ctx -> code(setCap(ctx.getSource(), registry(ctx),
-                                LongArgumentType.getLong(ctx, "copper"))))))
+                                LongArgumentType.getLong(ctx, "copper"), "")))
+                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .executes(ctx -> code(setCap(ctx.getSource(), registry(ctx),
+                                        LongArgumentType.getLong(ctx, "copper"),
+                                        StringArgumentType.getString(ctx, "reason")))))))
                 .then(Commands.literal("tax").then(Commands.argument("percent", IntegerArgumentType.integer())
                         .executes(ctx -> code(setTax(ctx.getSource(), registry(ctx),
-                                IntegerArgumentType.getInteger(ctx, "percent"))))))
+                                IntegerArgumentType.getInteger(ctx, "percent"), "")))
+                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .executes(ctx -> code(setTax(ctx.getSource(), registry(ctx),
+                                        IntegerArgumentType.getInteger(ctx, "percent"),
+                                        StringArgumentType.getString(ctx, "reason")))))))
                 .then(Commands.literal("set").then(Commands.argument("operator", StringArgumentType.string())
                         .suggests(OPERATORS)
                         .then(Commands.literal("tariff").then(Commands.argument("copper", LongArgumentType.longArg())
                                 .executes(ctx -> code(setTariff(ctx.getSource(), registry(ctx),
                                         StringArgumentType.getString(ctx, "operator"),
-                                        LongArgumentType.getLong(ctx, "copper"))))))))
+                                        LongArgumentType.getLong(ctx, "copper"), "")))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> code(setTariff(ctx.getSource(), registry(ctx),
+                                                StringArgumentType.getString(ctx, "operator"),
+                                                LongArgumentType.getLong(ctx, "copper"),
+                                                StringArgumentType.getString(ctx, "reason")))))))))
                 .then(Commands.literal("owner").then(Commands.argument("operator", StringArgumentType.string())
                         .suggests(OPERATORS)
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .executes(ctx -> code(setOwner(ctx.getSource(), registry(ctx),
                                         StringArgumentType.getString(ctx, "operator"),
-                                        StringArgumentType.getString(ctx, "player")))))))
+                                        StringArgumentType.getString(ctx, "player"), "")))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> code(setOwner(ctx.getSource(), registry(ctx),
+                                                StringArgumentType.getString(ctx, "operator"),
+                                                StringArgumentType.getString(ctx, "player"),
+                                                StringArgumentType.getString(ctx, "reason"))))))))
                 .then(Commands.literal("remove").then(Commands.argument("operator", StringArgumentType.string())
                         .suggests(OPERATORS)
                         .then(Commands.argument("reason", StringArgumentType.greedyString())
@@ -348,17 +368,29 @@ public final class OperatorCommands {
      * tout de suite (à sa connexion s'il est absent).
      */
     public static Result setCap(CommandSourceStack source, PhoneOperators registry, long cap) {
+        return setCap(source, registry, cap, "");
+    }
+
+    /** Comme {@link #setCap(CommandSourceStack, PhoneOperators, long)}, avec le motif facultatif du registre public. */
+    public static Result setCap(CommandSourceStack source, PhoneOperators registry, long cap, String rawReason) {
         if (!PowerCommands.mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         long max = PhoneConfig.phoneTariffMax();
         if (cap < 0L || cap > max) {
             return fail(source, Result.OUT_OF_RANGE, Component.translatable(KEY + "cap_out_of_range",
                     CoinMath.format(max)));
         }
+        long beforeCap = registry.nextTariffCap().orElse(registry.tariffCap());
         registry.setNextTariffCap(cap);
         note(source, EconomyLedger.KIND_PHONE_CAP, cap, "plafond des tarifs du téléphone : " + cap
                 + " cuivres par jour, dès demain");
+        TownHall.decided(source, RecordSubject.PHONE_CAP, "", Long.toString(beforeCap), Long.toString(cap), 0L,
+                reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "cap_set", CoinMath.format(cap)), true);
         MinecraftServer server = source.getServer();
         for (PhoneOperator op : registry.all()) {
@@ -376,15 +408,27 @@ public final class OperatorCommands {
      * jamais un fondateur) ; celle du jour ne bouge pas.
      */
     public static Result setTax(CommandSourceStack source, PhoneOperators registry, int percent) {
+        return setTax(source, registry, percent, "");
+    }
+
+    /** Comme {@link #setTax(CommandSourceStack, PhoneOperators, int)}, avec le motif facultatif du registre public. */
+    public static Result setTax(CommandSourceStack source, PhoneOperators registry, int percent, String rawReason) {
         if (!PowerCommands.mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         if (checkTax(percent) != Result.DONE) {
             return fail(source, Result.OUT_OF_RANGE, Component.translatable(KEY + "tax_out_of_range",
                     PhoneConfig.phoneTaxMaxPercent()));
         }
+        int beforeTax = registry.nextTaxPercent().orElse(registry.taxPercent());
         registry.setNextTaxPercent(percent);
         note(source, EconomyLedger.KIND_PHONE_TAX, 0L, "taxe sur le téléphone : " + percent + " % dès demain");
+        TownHall.decided(source, RecordSubject.PHONE_TAX, "", Integer.toString(beforeTax), Integer.toString(percent),
+                0L, reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "tax_set", percent), true);
         return Result.DONE;
     }
@@ -394,8 +438,18 @@ public final class OperatorCommands {
      * ({@link #nextCap}) ; le tarif du jour ne bouge pas. Le fondateur est prévenu (à sa connexion s'il est absent).
      */
     public static Result setTariff(CommandSourceStack source, PhoneOperators registry, String name, long value) {
+        return setTariff(source, registry, name, value, "");
+    }
+
+    /** Comme {@link #setTariff(CommandSourceStack, PhoneOperators, String, long)}, avec le motif facultatif. */
+    public static Result setTariff(CommandSourceStack source, PhoneOperators registry, String name, long value,
+            String rawReason) {
         if (!PowerCommands.mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         Optional<PhoneOperator> found = find(source, registry, name);
         if (found.isEmpty()) {
@@ -403,11 +457,14 @@ public final class OperatorCommands {
         }
         PhoneOperator op = found.get();
         long max = nextCap(registry);
+        long beforeTariff = op.nextTariff() != null ? op.nextTariff() : op.tariff();
         if (value < 0L || value > max || !registry.setNextTariff(op.id(), value)) {
             return fail(source, Result.ABOVE_CAP, Component.translatable(KEY + "set_above_cap", CoinMath.format(max)));
         }
         note(source, EconomyLedger.KIND_PHONE_TARIFF, value, op.name() + " : tarif " + value
                 + " cuivres par jour dès demain");
+        TownHall.decided(source, RecordSubject.PHONE_TARIFF, op.name(), Long.toString(beforeTariff),
+                Long.toString(value), 0L, reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "tariff_set", op.name(), CoinMath.format(value)), true);
         OperatorActions.notify(source.getServer(), registry, op.founder(), Component.translatable(
                 MESSAGE + "tariff_by_mayor", op.name(), CoinMath.format(value)));
@@ -425,8 +482,18 @@ public final class OperatorCommands {
      * s'ils sont absents).
      */
     public static Result setOwner(CommandSourceStack source, PhoneOperators registry, String name, String playerName) {
+        return setOwner(source, registry, name, playerName, "");
+    }
+
+    /** Comme {@link #setOwner(CommandSourceStack, PhoneOperators, String, String)}, avec le motif facultatif. */
+    public static Result setOwner(CommandSourceStack source, PhoneOperators registry, String name, String playerName,
+            String rawReason) {
         if (!PowerCommands.mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         Optional<PhoneOperator> found = find(source, registry, name);
         if (found.isEmpty()) {
@@ -448,6 +515,7 @@ public final class OperatorCommands {
         }
         OperatorPanels.closeOperator(server, op.id(), op.founder());
         note(source, EconomyLedger.KIND_PHONE_OWNER, 0L, op.name() + " : " + op.founderName() + " -> " + heirName);
+        TownHall.decided(source, RecordSubject.PHONE_OWNER, op.name(), op.founderName(), heirName, 0L, reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "owner_set", op.name(), heirName), true);
         OperatorActions.notify(server, registry, op.founder(), Component.translatable(MESSAGE + "owner_lost", op.name(),
                 heirName));
@@ -540,6 +608,7 @@ public final class OperatorCommands {
         }
         PENDING.remove(key);
         Removal r = done.get();
+        TownHall.decided(source, RecordSubject.PHONE_REMOVE, op.get().name(), "", "", r.till(), pending.reason());
         source.sendSuccess(() -> Component.translatable(KEY + "removed", op.get().name(), r.cards(), r.antennas(),
                 r.requests(), CoinMath.format(r.till())), true);
         return Result.DONE;

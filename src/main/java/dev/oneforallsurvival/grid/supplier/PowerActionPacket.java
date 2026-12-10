@@ -4,6 +4,9 @@ import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.grid.GridRegistry;
+import dev.oneforallsurvival.role.RoleGate;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -253,6 +256,14 @@ public record PowerActionPacket(int action, BlockPos pos, @Nullable UUID meter, 
         return !PowerRules.isClientOf(player, supplier, registry) && PowerRules.mayManage(player, supplier);
     }
 
+    /**
+     * Un tarif réglé au panneau est une décision de la ville quand c'est le maire ou l'équipe qui le règle, et pas le
+     * fondateur lui-même (qui fixe le tarif de son propre fournisseur : ce n'est pas une règle commune).
+     */
+    static boolean isTownDecision(ServerPlayer player, PowerSupplier supplier) {
+        return RoleGate.canDoMayorWork(player) && !supplier.founder().equals(player.getUUID());
+    }
+
     /** Le plafond qui bornera le prix du lendemain : celui du lendemain s'il a changé aujourd'hui. */
     static long nextCap(PowerSuppliers registry) {
         return registry.nextPriceCap().orElse(registry.priceCap());
@@ -275,6 +286,10 @@ public record PowerActionPacket(int action, BlockPos pos, @Nullable UUID meter, 
                 EconomyConfig.powerPriceUnitFe()));
         LOGGER.info("Electricite : {} fixe le prix de {} a {} pour demain", player.getGameProfile().getName(),
                 supplier.name(), price);
+        if (isTownDecision(player, supplier)) {
+            TownHall.decided(player, RecordSubject.POWER_PRICE, supplier.name(), Long.toString(before),
+                    Long.toString(price), 0L, "");
+        }
         if (price != before) {
             announceTariff(player.server, registry, supplier.id());
         }
@@ -297,6 +312,10 @@ public record PowerActionPacket(int action, BlockPos pos, @Nullable UUID meter, 
         tell(player, Component.translatable(MESSAGE + "subscription_set", CoinMath.format(subscription)));
         LOGGER.info("Electricite : {} fixe l'abonnement de {} a {} pour demain", player.getGameProfile().getName(),
                 supplier.name(), subscription);
+        if (isTownDecision(player, supplier)) {
+            TownHall.decided(player, RecordSubject.POWER_SUBSCRIPTION, supplier.name(), Long.toString(before),
+                    Long.toString(subscription), 0L, "");
+        }
         if (subscription != before) {
             announceTariff(player.server, registry, supplier.id());
         }

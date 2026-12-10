@@ -18,6 +18,8 @@ import dev.oneforallsurvival.economy.EconomyLedger;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Invoice;
 import dev.oneforallsurvival.role.RoleGate;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownHall;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -91,7 +93,7 @@ public final class PowerCommands {
 
     /** Issue d'un geste du maire ou de l'équipe. */
     public enum Result { DONE, REQUESTED, NOT_ALLOWED, UNKNOWN_SUPPLIER, OUT_OF_RANGE, ABOVE_CAP, UNKNOWN_PLAYER,
-        HAS_SUPPLIER, NO_REQUEST, EXPIRED }
+        HAS_SUPPLIER, NO_REQUEST, EXPIRED, BAD_REASON }
 
     /** Une suppression demandée, qui attend sa confirmation (non sauvegardée : un redémarrage l'oublie). */
     private record PendingRemoval(String supplierId, String reason, long until) {}
@@ -135,26 +137,49 @@ public final class PowerCommands {
                                         IntegerArgumentType.getInteger(ctx, "page")))))
                 .then(Commands.literal("cap").then(Commands.argument("copper", LongArgumentType.longArg())
                         .executes(ctx -> code(setCap(ctx.getSource(), server(ctx),
-                                LongArgumentType.getLong(ctx, "copper"))))))
+                                LongArgumentType.getLong(ctx, "copper"), "")))
+                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .executes(ctx -> code(setCap(ctx.getSource(), server(ctx),
+                                        LongArgumentType.getLong(ctx, "copper"),
+                                        StringArgumentType.getString(ctx, "reason")))))))
                 .then(Commands.literal("tax").then(Commands.argument("percent", IntegerArgumentType.integer())
                         .executes(ctx -> code(setTax(ctx.getSource(), server(ctx),
-                                IntegerArgumentType.getInteger(ctx, "percent"))))))
+                                IntegerArgumentType.getInteger(ctx, "percent"), "")))
+                        .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                .executes(ctx -> code(setTax(ctx.getSource(), server(ctx),
+                                        IntegerArgumentType.getInteger(ctx, "percent"),
+                                        StringArgumentType.getString(ctx, "reason")))))))
                 .then(Commands.literal("set").then(Commands.argument("supplier", StringArgumentType.string())
                         .suggests(SUPPLIERS)
                         .then(Commands.literal("price").then(Commands.argument("value", LongArgumentType.longArg())
                                 .executes(ctx -> code(setTariff(ctx.getSource(), server(ctx),
                                         StringArgumentType.getString(ctx, "supplier"), true,
-                                        LongArgumentType.getLong(ctx, "value"))))))
+                                        LongArgumentType.getLong(ctx, "value"), "")))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> code(setTariff(ctx.getSource(), server(ctx),
+                                                StringArgumentType.getString(ctx, "supplier"), true,
+                                                LongArgumentType.getLong(ctx, "value"),
+                                                StringArgumentType.getString(ctx, "reason")))))))
                         .then(Commands.literal("subscription").then(Commands.argument("value", LongArgumentType.longArg())
                                 .executes(ctx -> code(setTariff(ctx.getSource(), server(ctx),
                                         StringArgumentType.getString(ctx, "supplier"), false,
-                                        LongArgumentType.getLong(ctx, "value"))))))))
+                                        LongArgumentType.getLong(ctx, "value"), "")))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> code(setTariff(ctx.getSource(), server(ctx),
+                                                StringArgumentType.getString(ctx, "supplier"), false,
+                                                LongArgumentType.getLong(ctx, "value"),
+                                                StringArgumentType.getString(ctx, "reason")))))))))
                 .then(Commands.literal("owner").then(Commands.argument("supplier", StringArgumentType.string())
                         .suggests(SUPPLIERS)
                         .then(Commands.argument("player", StringArgumentType.word())
                                 .executes(ctx -> code(setOwner(ctx.getSource(), server(ctx),
                                         StringArgumentType.getString(ctx, "supplier"),
-                                        StringArgumentType.getString(ctx, "player")))))))
+                                        StringArgumentType.getString(ctx, "player"), "")))
+                                .then(Commands.argument("reason", StringArgumentType.greedyString())
+                                        .executes(ctx -> code(setOwner(ctx.getSource(), server(ctx),
+                                                StringArgumentType.getString(ctx, "supplier"),
+                                                StringArgumentType.getString(ctx, "player"),
+                                                StringArgumentType.getString(ctx, "reason"))))))))
                 .then(Commands.literal("remove").then(Commands.argument("supplier", StringArgumentType.string())
                         .suggests(SUPPLIERS)
                         .then(Commands.argument("reason", StringArgumentType.greedyString())
@@ -299,17 +324,29 @@ public final class PowerCommands {
 
     /** {@code /power cap} : le plafond du prix, au lendemain ; un fondateur au-dessus est prévenu tout de suite. */
     public static Result setCap(CommandSourceStack source, PowerSuppliers registry, long cap) {
+        return setCap(source, registry, cap, "");
+    }
+
+    /** Comme {@link #setCap(CommandSourceStack, PowerSuppliers, long)}, avec le motif facultatif du registre public. */
+    public static Result setCap(CommandSourceStack source, PowerSuppliers registry, long cap, String rawReason) {
         if (!mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         if (cap < 0L || cap > MAX_CAP) {
             return fail(source, Result.OUT_OF_RANGE, Component.translatable(KEY + "cap_out_of_range",
                     CoinMath.format(MAX_CAP)));
         }
         long unit = EconomyConfig.powerPriceUnitFe();
+        long before = registry.nextPriceCap().orElse(registry.priceCap());
         registry.setNextPriceCap(cap);
         note(source, EconomyLedger.KIND_POWER_CAP, cap,
                 "plafond de l'électricité : " + cap + " cuivres par " + unit + " FE, dès demain");
+        TownHall.decided(source, RecordSubject.POWER_CAP, "", Long.toString(before), Long.toString(cap), 0L,
+                reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "cap_set", CoinMath.format(cap), unit), true);
         MinecraftServer server = source.getServer();
         for (PowerSupplier supplier : registry.all()) {
@@ -324,15 +361,27 @@ public final class PowerCommands {
 
     /** {@code /power tax} : la taxe sur l'électricité, de 0 à {@code powerTaxMaxPercent}, au lendemain. */
     public static Result setTax(CommandSourceStack source, PowerSuppliers registry, int percent) {
+        return setTax(source, registry, percent, "");
+    }
+
+    /** Comme {@link #setTax(CommandSourceStack, PowerSuppliers, int)}, avec le motif facultatif du registre public. */
+    public static Result setTax(CommandSourceStack source, PowerSuppliers registry, int percent, String rawReason) {
         if (!mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         int max = EconomyConfig.powerTaxMaxPercent();
         if (percent < 0 || percent > max) {
             return fail(source, Result.OUT_OF_RANGE, Component.translatable(KEY + "tax_above_max", max));
         }
+        int before = registry.nextTaxPercent().orElse(registry.taxPercent());
         registry.setNextTaxPercent(percent);
         note(source, EconomyLedger.KIND_POWER_TAX, 0L, "taxe sur l'électricité : " + percent + " % dès demain");
+        TownHall.decided(source, RecordSubject.POWER_TAX, "", Integer.toString(before), Integer.toString(percent), 0L,
+                reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "tax_set", percent), true);
         return Result.DONE;
     }
@@ -385,8 +434,18 @@ public final class PowerCommands {
      */
     public static Result setTariff(CommandSourceStack source, PowerSuppliers registry, String name, boolean price,
             long value) {
+        return setTariff(source, registry, name, price, value, "");
+    }
+
+    /** Comme {@link #setTariff(CommandSourceStack, PowerSuppliers, String, boolean, long)}, avec le motif facultatif. */
+    public static Result setTariff(CommandSourceStack source, PowerSuppliers registry, String name, boolean price,
+            long value, String rawReason) {
         if (!mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         Optional<PowerSupplier> found = find(source, registry, name);
         if (found.isEmpty()) {
@@ -405,6 +464,8 @@ public final class PowerCommands {
             registry.setNextPrice(supplier.id(), value);
             note(source, EconomyLedger.KIND_POWER_PRICE, value,
                     supplier.name() + " : prix " + value + " cuivres par " + unit + " FE dès demain");
+            TownHall.decided(source, RecordSubject.POWER_PRICE, supplier.name(), Long.toString(before),
+                    Long.toString(value), 0L, reason.get());
             source.sendSuccess(() -> Component.translatable(KEY + "price_set", supplier.name(), CoinMath.format(value),
                     unit), true);
         } else {
@@ -417,6 +478,8 @@ public final class PowerCommands {
             registry.setNextSubscription(supplier.id(), value);
             note(source, EconomyLedger.KIND_POWER_SUBSCRIPTION, value,
                     supplier.name() + " : abonnement " + value + " cuivres par jour dès demain");
+            TownHall.decided(source, RecordSubject.POWER_SUBSCRIPTION, supplier.name(), Long.toString(before),
+                    Long.toString(value), 0L, reason.get());
             source.sendSuccess(() -> Component.translatable(KEY + "subscription_set", supplier.name(),
                     CoinMath.format(value)), true);
         }
@@ -436,8 +499,18 @@ public final class PowerCommands {
      * joueur). Caisse, poste et clients le suivent. L'ancien et le nouveau fondateur sont prévenus.
      */
     public static Result setOwner(CommandSourceStack source, PowerSuppliers registry, String name, String playerName) {
+        return setOwner(source, registry, name, playerName, "");
+    }
+
+    /** Comme {@link #setOwner(CommandSourceStack, PowerSuppliers, String, String)}, avec le motif facultatif. */
+    public static Result setOwner(CommandSourceStack source, PowerSuppliers registry, String name, String playerName,
+            String rawReason) {
         if (!mayGovern(source)) {
             return denied(source);
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
         }
         Optional<PowerSupplier> found = find(source, registry, name);
         if (found.isEmpty()) {
@@ -460,6 +533,8 @@ public final class PowerCommands {
         }
         note(source, EconomyLedger.KIND_POWER_OWNER, 0L,
                 supplier.name() + " : " + supplier.founderName() + " -> " + heirName);
+        TownHall.decided(source, RecordSubject.POWER_OWNER, supplier.name(), supplier.founderName(), heirName, 0L,
+                reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "owner_set", supplier.name(), heirName), true);
         PowerPairing.tell(server, registry, supplier.founder(), Component.translatable(MESSAGE + "owner_lost",
                 supplier.name(), heirName));
@@ -534,6 +609,8 @@ public final class PowerCommands {
         }
         Removal done = remove(source.getServer(), registry, invoices, supplier.get(), pending.reason(), author(source),
                 author(source) == null ? source.getTextName() : null, now);
+        TownHall.decided(source, RecordSubject.POWER_REMOVE, supplier.get().name(), "", "", done.till(),
+                pending.reason());
         source.sendSuccess(() -> Component.translatable(KEY + "removed", supplier.get().name(), done.clients(),
                 done.cancelled(), CoinMath.format(done.cancelledTotal()), CoinMath.format(done.till())), true);
         return Result.DONE;

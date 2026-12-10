@@ -32,6 +32,9 @@ import dev.oneforallsurvival.machine.InlineEnergyBlock;
 import dev.oneforallsurvival.machine.InlineEnergyBlockEntity;
 import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleSavedData;
+import dev.oneforallsurvival.townhall.RecordAuthor;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.TownRecord;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -397,8 +400,11 @@ public final class MaireElectriciteGameTests {
             helper.assertTrue(panneau(fondateur.joueur(), PowerActionPacket.price(poste, 6L))
                     == PowerActionPacket.Result.REFUSED, "panneau : 6 au-dessus du plafond de 5, refusé");
             helper.assertTrue(e.lire(s).nextPrice() == null, "panneau : rien n'est noté");
+            long dernierRegistre = TownRecord.get(e.serveur()).lastSeq();
             helper.assertTrue(panneau(fondateur.joueur(), PowerActionPacket.price(poste, 5L))
                     == PowerActionPacket.Result.DONE && e.lire(s).nextPrice() == 5L, "panneau : le plafond pile passe");
+            helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == dernierRegistre,
+                    "le fondateur qui règle son propre tarif n'est pas une décision de la ville : rien au registre");
 
             maire.clesRecues();
             helper.assertTrue(e.commande(maire, "power set " + q(s) + " price 6") == 0,
@@ -411,6 +417,15 @@ public final class MaireElectriciteGameTests {
             helper.assertTrue(e.commande(maire, "power set " + q(s) + " subscription "
                     + (EconomyConfig.powerMaxSubscription() + 1L)) == 0, "abonnement au-dessus du maximum : refusé");
             helper.assertTrue(e.commande(maire, "power set " + q(s) + " price -1") == 0, "prix négatif : refusé");
+            // Le maire (qui n'est pas client) règle le tarif au panneau : une décision de la ville, sans motif.
+            long avantPanneau = TownRecord.get(e.serveur()).lastSeq();
+            helper.assertTrue(panneau(maire.joueur(), PowerActionPacket.price(poste, 2L))
+                    == PowerActionPacket.Result.DONE, "panneau : le maire fixe le prix à 2");
+            TownRecord.Entry tete = TownRecord.get(e.serveur()).latest(1).get(0);
+            helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == avantPanneau + 1
+                    && tete.subject().equals(RecordSubject.POWER_PRICE.name()) && tete.target().equals(s.name())
+                    && tete.before().equals("4") && tete.after().equals("2") && tete.reason().isEmpty()
+                    && tete.author().kind() == RecordAuthor.Kind.MAYOR, "ligne du panneau : " + tete);
             helper.succeed();
         }
     }
