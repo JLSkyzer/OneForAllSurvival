@@ -123,6 +123,7 @@ final class DetailPane extends BenchPane {
     @Override
     void render(GuiGraphics g, int mx, int my) {
         style().well(g, x, y, w, h);
+        style().sheet(g, x, y, w, h);
         BenchRecipe recipe = screen.selected();
         if (recipe == null) {
             drawEmpty(g);
@@ -164,6 +165,8 @@ final class DetailPane extends BenchPane {
                     y + 39, colors().heading(), false);
             style().rule(g, x + PAD, y + 50, w - PAD * 2);
         }
+        // Sous la dernière ligne et au-dessus des boutons, jamais derrière un chiffre.
+        style().seal(g, x, w, y + ingY() + Math.min(ingRows, lines.size()) * ING_ROW, ctlY);
         renderIngredients(g, mx, my, quantity, tick);
 
         // Quantité et bouton.
@@ -178,6 +181,7 @@ final class DetailPane extends BenchPane {
             g.drawString(font, line, x + (w - font.width(line)) / 2, ty, colors().textDim(), false);
             ty += 10;
         }
+        style().seal(g, x, w, ty, y + h - 2);
     }
 
     private static String modLabel(BenchRecipe recipe) {

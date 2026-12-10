@@ -1,134 +1,150 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "oneforallsurvival:block/engineer_bench_wood",
-    "wood": "oneforallsurvival:block/engineer_bench_wood",
-    "frame": "oneforallsurvival:block/engineer_bench_frame",
-    "panel": "oneforallsurvival:block/engineer_bench_panel",
-    "iron": "oneforallsurvival:block/engineer_bench_iron",
-    "brass": "oneforallsurvival:block/engineer_bench_brass",
-    "coil": "oneforallsurvival:block/engineer_bench_coil",
-    "cable": "oneforallsurvival:block/engineer_bench_cable",
+    "particle": "oneforallsurvival:block/police_bench_paint",
+    "paint": "oneforallsurvival:block/police_bench_paint",
+    "drawer": "oneforallsurvival:block/police_bench_drawer",
+    "top": "oneforallsurvival:block/police_bench_top",
+    "tape": "oneforallsurvival:block/police_bench_tape",
+    "cork": "oneforallsurvival:block/police_bench_cork",
+    "wood": "oneforallsurvival:block/police_bench_wood",
+    "navy": "oneforallsurvival:block/police_bench_binder_navy",
+    "kraft": "oneforallsurvival:block/police_bench_binder_kraft",
+    "yellow": "oneforallsurvival:block/police_bench_binder_yellow",
+    "pad": "oneforallsurvival:block/police_bench_pad",
+    "paper": "oneforallsurvival:block/police_bench_paper",
     "lamp": "oneforallsurvival:block/engineer_bench_lamp_on"
   },
   "elements": [
     {
-      "name": "pied_gauche",
+      "name": "caisson",
       "from": [
         0,
         0,
-        0
+        2
       ],
       "to": [
-        3,
-        2,
-        16
+        5,
+        10,
+        15
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#drawer"
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "up": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "down": {
-          "texture": "#frame"
+          "texture": "#paint"
         }
       }
     },
     {
-      "name": "pied_droit",
+      "name": "pied_avant",
       "from": [
         13,
         0,
-        0
+        2
       ],
       "to": [
-        16,
-        2,
-        16
+        15,
+        10,
+        4
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "up": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "down": {
-          "texture": "#frame"
+          "texture": "#paint"
         }
       }
     },
     {
-      "name": "jambe_gauche",
-      "from": [
-        0,
-        2,
-        4
-      ],
-      "to": [
-        3,
-        9,
-        12
-      ],
-      "faces": {
-        "north": {
-          "texture": "#frame"
-        },
-        "south": {
-          "texture": "#frame"
-        },
-        "east": {
-          "texture": "#frame"
-        },
-        "west": {
-          "texture": "#frame"
-        }
-      }
-    },
-    {
-      "name": "jambe_droite",
+      "name": "pied_arriere",
       "from": [
         13,
-        2,
-        4
+        0,
+        13
       ],
       "to": [
-        16,
-        9,
-        12
+        15,
+        10,
+        15
       ],
       "faces": {
         "north": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "south": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "east": {
-          "texture": "#frame"
+          "texture": "#paint"
         },
         "west": {
-          "texture": "#frame"
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "name": "voile_de_fond",
+      "from": [
+        5,
+        3,
+        14
+      ],
+      "to": [
+        13,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
         }
       }
     },
@@ -136,17 +152,62 @@
       "name": "plateau",
       "from": [
         0,
-        9,
-        1
+        10,
+        0
       ],
       "to": [
         16,
         12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tape",
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "name": "liege",
+      "from": [
+        0,
+        12,
         15
       ],
+      "to": [
+        11,
+        16,
+        16
+      ],
       "faces": {
         "north": {
-          "texture": "#wood"
+          "texture": "#cork",
+          "uv": [
+            0,
+            0,
+            11,
+            4
+          ]
         },
         "south": {
           "texture": "#wood"
@@ -166,338 +227,44 @@
       }
     },
     {
-      "name": "etagere",
-      "from": [
-        3,
-        3,
-        3
-      ],
-      "to": [
-        13,
-        4,
-        13
-      ],
-      "faces": {
-        "north": {
-          "texture": "#wood"
-        },
-        "south": {
-          "texture": "#wood"
-        },
-        "east": {
-          "texture": "#wood"
-        },
-        "west": {
-          "texture": "#wood"
-        },
-        "up": {
-          "texture": "#wood"
-        },
-        "down": {
-          "texture": "#wood"
-        }
-      }
-    },
-    {
-      "name": "bobine_centre",
-      "from": [
-        4,
-        4,
-        6
-      ],
-      "to": [
-        12,
-        8,
-        10
-      ],
-      "faces": {
-        "north": {
-          "texture": "#coil"
-        },
-        "south": {
-          "texture": "#coil"
-        },
-        "east": {
-          "texture": "#coil"
-        },
-        "west": {
-          "texture": "#coil"
-        },
-        "up": {
-          "texture": "#coil"
-        }
-      }
-    },
-    {
-      "name": "bobine_nord",
-      "from": [
-        6,
-        4,
-        4
-      ],
-      "to": [
-        10,
-        8,
-        6
-      ],
-      "faces": {
-        "north": {
-          "texture": "#coil"
-        },
-        "east": {
-          "texture": "#coil"
-        },
-        "west": {
-          "texture": "#coil"
-        },
-        "up": {
-          "texture": "#coil"
-        }
-      }
-    },
-    {
-      "name": "bobine_sud",
-      "from": [
-        6,
-        4,
-        10
-      ],
-      "to": [
-        10,
-        8,
-        12
-      ],
-      "faces": {
-        "south": {
-          "texture": "#coil"
-        },
-        "east": {
-          "texture": "#coil"
-        },
-        "west": {
-          "texture": "#coil"
-        },
-        "up": {
-          "texture": "#coil"
-        }
-      }
-    },
-    {
-      "name": "panneau",
+      "name": "classeur_bleu",
       "from": [
         1,
         12,
-        2
-      ],
-      "to": [
-        10,
-        13,
         9
       ],
-      "faces": {
-        "north": {
-          "texture": "#panel"
-        },
-        "south": {
-          "texture": "#panel"
-        },
-        "east": {
-          "texture": "#panel"
-        },
-        "west": {
-          "texture": "#panel"
-        },
-        "up": {
-          "texture": "#panel"
-        }
-      }
-    },
-    {
-      "name": "etau_socle",
-      "from": [
-        11,
-        12,
-        2
-      ],
       "to": [
-        15,
-        13,
-        8
+        3,
+        15.5,
+        14
       ],
       "faces": {
         "north": {
-          "texture": "#iron"
+          "texture": "#navy"
         },
         "south": {
-          "texture": "#iron"
+          "texture": "#navy"
         },
         "east": {
-          "texture": "#iron"
+          "texture": "#navy"
         },
         "west": {
-          "texture": "#iron"
+          "texture": "#navy"
         },
         "up": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "etau_mors_fixe",
-      "from": [
-        11,
-        13,
-        2
-      ],
-      "to": [
-        15,
-        15,
-        4
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "etau_mors_mobile",
-      "from": [
-        11,
-        13,
-        5
-      ],
-      "to": [
-        15,
-        15,
-        7
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "etau_vis",
-      "from": [
-        12.5,
-        13.5,
-        7
-      ],
-      "to": [
-        13.5,
-        14.5,
-        9
-      ],
-      "faces": {
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
+          "texture": "#navy"
         },
         "down": {
-          "texture": "#iron"
+          "texture": "#navy"
         }
       }
     },
     {
-      "name": "etau_manche",
+      "name": "classeur_kraft",
       "from": [
-        11,
-        13.5,
-        9
-      ],
-      "to": [
-        15,
-        14.5,
-        10
-      ],
-      "faces": {
-        "north": {
-          "texture": "#iron"
-        },
-        "south": {
-          "texture": "#iron"
-        },
-        "east": {
-          "texture": "#iron"
-        },
-        "west": {
-          "texture": "#iron"
-        },
-        "up": {
-          "texture": "#iron"
-        },
-        "down": {
-          "texture": "#iron"
-        }
-      }
-    },
-    {
-      "name": "lampe_socle",
-      "from": [
-        1,
+        3,
         12,
-        10
-      ],
-      "to": [
-        6,
-        13,
-        15
-      ],
-      "faces": {
-        "north": {
-          "texture": "#brass"
-        },
-        "south": {
-          "texture": "#brass"
-        },
-        "east": {
-          "texture": "#brass"
-        },
-        "west": {
-          "texture": "#brass"
-        },
-        "up": {
-          "texture": "#brass"
-        }
-      }
-    },
-    {
-      "name": "lampe_ampoule",
-      "from": [
-        2,
-        13,
-        11
+        9
       ],
       "to": [
         5,
@@ -506,12 +273,354 @@
       ],
       "faces": {
         "north": {
+          "texture": "#kraft"
+        },
+        "south": {
+          "texture": "#kraft"
+        },
+        "east": {
+          "texture": "#kraft"
+        },
+        "west": {
+          "texture": "#kraft"
+        },
+        "up": {
+          "texture": "#kraft"
+        },
+        "down": {
+          "texture": "#kraft"
+        }
+      }
+    },
+    {
+      "name": "classeur_jaune",
+      "from": [
+        5,
+        12,
+        9
+      ],
+      "to": [
+        6.5,
+        14,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#yellow"
+        },
+        "south": {
+          "texture": "#yellow"
+        },
+        "east": {
+          "texture": "#yellow"
+        },
+        "west": {
+          "texture": "#yellow"
+        },
+        "up": {
+          "texture": "#yellow"
+        },
+        "down": {
+          "texture": "#yellow"
+        }
+      }
+    },
+    {
+      "name": "encreur",
+      "from": [
+        9,
+        12,
+        3
+      ],
+      "to": [
+        13,
+        12.75,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#pad",
+          "uv": [
+            8,
+            2,
+            14,
+            8
+          ]
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "name": "tampon_semelle",
+      "from": [
+        10,
+        12.75,
+        3.75
+      ],
+      "to": [
+        12,
+        13.5,
+        5.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "name": "tampon_col",
+      "from": [
+        10.5,
+        13.5,
+        4.25
+      ],
+      "to": [
+        11.5,
+        15,
+        5.25
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "name": "tampon_pommeau",
+      "from": [
+        10,
+        15,
+        3.75
+      ],
+      "to": [
+        12,
+        16,
+        5.75
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "name": "formulaire",
+      "from": [
+        3.5,
+        12,
+        2
+      ],
+      "to": [
+        8.5,
+        12.25,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper",
+          "uv": [
+            3,
+            1,
+            8,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "name": "lampe_socle",
+      "from": [
+        12,
+        12,
+        10
+      ],
+      "to": [
+        15,
+        12.75,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "name": "lampe_bras",
+      "from": [
+        13,
+        12.75,
+        11.5
+      ],
+      "to": [
+        14,
+        15,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#top"
+        },
+        "south": {
+          "texture": "#top"
+        },
+        "east": {
+          "texture": "#top"
+        },
+        "west": {
+          "texture": "#top"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#top"
+        }
+      }
+    },
+    {
+      "name": "lampe_abat",
+      "from": [
+        11.5,
+        15,
+        8.5
+      ],
+      "to": [
+        14.5,
+        16,
+        12.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint"
+        },
+        "south": {
+          "texture": "#paint"
+        },
+        "east": {
+          "texture": "#paint"
+        },
+        "west": {
+          "texture": "#paint"
+        },
+        "up": {
+          "texture": "#paint"
+        },
+        "down": {
+          "texture": "#paint"
+        }
+      }
+    },
+    {
+      "name": "lampe_ampoule",
+      "from": [
+        12,
+        14,
+        9
+      ],
+      "to": [
+        14,
+        15,
+        11
+      ],
+      "faces": {
+        "north": {
           "texture": "#lamp",
           "uv": [
             0,
             0,
-            3,
-            3
+            2,
+            2
           ]
         },
         "south": {
@@ -519,8 +628,8 @@
           "uv": [
             0,
             0,
-            3,
-            3
+            2,
+            2
           ]
         },
         "east": {
@@ -528,8 +637,8 @@
           "uv": [
             0,
             0,
-            3,
-            3
+            2,
+            2
           ]
         },
         "west": {
@@ -537,8 +646,8 @@
           "uv": [
             0,
             0,
-            3,
-            3
+            2,
+            2
           ]
         },
         "up": {
@@ -546,8 +655,17 @@
           "uv": [
             0,
             0,
-            3,
-            3
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#lamp",
+          "uv": [
+            0,
+            0,
+            2,
+            2
           ]
         }
       },
@@ -555,66 +673,6 @@
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
-      }
-    },
-    {
-      "name": "lampe_chapeau",
-      "from": [
-        2.5,
-        15,
-        11.5
-      ],
-      "to": [
-        4.5,
-        16,
-        13.5
-      ],
-      "faces": {
-        "north": {
-          "texture": "#brass"
-        },
-        "south": {
-          "texture": "#brass"
-        },
-        "east": {
-          "texture": "#brass"
-        },
-        "west": {
-          "texture": "#brass"
-        },
-        "up": {
-          "texture": "#brass"
-        }
-      }
-    },
-    {
-      "name": "fil",
-      "from": [
-        3,
-        8,
-        15
-      ],
-      "to": [
-        4,
-        13,
-        16
-      ],
-      "faces": {
-        "south": {
-          "texture": "#cable"
-        },
-        "east": {
-          "texture": "#cable"
-        },
-        "west": {
-          "texture": "#cable"
-        },
-        "up": {
-          "texture": "#cable"
-        },
-        "down": {
-          "texture": "#cable"
-        }
       }
     }
   ]

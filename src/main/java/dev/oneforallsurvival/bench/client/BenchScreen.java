@@ -359,6 +359,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         style.plate(g, leftPos, topPos, imageWidth, imageHeight);
         style.rivets(g, leftPos, topPos, imageWidth, imageHeight);
         renderTitleBar(g, mx, my);
+        style.tape(g, leftPos + FRAME, topPos + FRAME + TITLE_H, imageWidth - FRAME * 2);
 
         categories.render(g, mx, my);
         renderSearch(g, mx, my);

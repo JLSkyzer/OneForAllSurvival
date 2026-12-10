@@ -83,6 +83,8 @@ final class QueuePane extends BenchPane {
     @Override
     void render(GuiGraphics g, int mx, int my) {
         style().well(g, x, y, w, h);
+        style().queueBoard(g, x, y, w, h);
+        style().note(g, x + 3, y + 2, w - 6, 11);
         List<QueuePacket.Row> queue = BenchClientState.queue();
         scroll.model.setSize(Math.max(0, queue.size() - 1), rows);
 
@@ -98,10 +100,12 @@ final class QueuePane extends BenchPane {
 
         if (queue.isEmpty()) {
             String none = Component.translatable("gui.oneforallsurvival.bench.queue.empty").getString();
-            g.drawString(font, BenchTheme.ellipsize(font, none, w - 16), x + 8, contentY() + 18, colors().textDim(),
-                    false);
+            String shown = BenchTheme.ellipsize(font, none, w - 16);
+            style().note(g, x + 5, contentY() + 15, font.width(shown) + 6, 13);
+            g.drawString(font, shown, x + 8, contentY() + 18, colors().textDim(), false);
             return;
         }
+        style().note(g, x + 2, contentY() - 1, headW() + 4, rows * ROW + 1);
         renderHead(g, mx, my, queue.get(0));
         g.fill(x + 4 + headW() + 3, contentY(), x + 4 + headW() + 4, contentY() + rows * ROW, colors().separator());
         renderWaiting(g, mx, my, queue);

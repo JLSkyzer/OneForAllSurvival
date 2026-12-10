@@ -10,8 +10,8 @@ import net.minecraft.resources.ResourceLocation;
 /**
  * L'habillage de l'écran d'un établi : ses sept textures de {@code textures/gui} et ses couleurs. L'ingénieur
  * reprend à l'identique le décor de {@link BenchTheme} (tôle d'avion et laiton) ; le médecin a le sien (carrelage
- * blanc, inox, papier d'ordonnance, vert d'eau, croix rouge). La disposition des panneaux ne change pas d'un métier
- * à l'autre.
+ * blanc, inox, papier d'ordonnance, vert d'eau, croix rouge), le policier le sien (tôle bleu nuit rivetée, papier
+ * kraft, liège, bande jaune). La disposition des panneaux ne change pas d'un métier à l'autre.
  */
 public final class BenchStyle {
 
@@ -44,8 +44,12 @@ public final class BenchStyle {
             int searchText, // le champ dessine toujours une ombre : un texte foncé y bave
             int searchHint) {}
 
-    /** Comment les lignes sont posées : de simples bandes, ou les fiches, tiroirs et étiquettes du médecin. */
-    private final boolean furnished;
+    /** Comment les lignes sont posées : simples bandes, fiches et tiroirs du médecin, papiers du policier. */
+    private enum Decor {
+        PLATE, CLINIC, BUREAU
+    }
+
+    private final Decor decor;
     private final Colors colors;
     private final ResourceLocation tilePlate;
     private final ResourceLocation tileWell;
@@ -54,6 +58,7 @@ public final class BenchStyle {
     private final ResourceLocation rivetSprite;
     private final ResourceLocation slotSprite;
     private final ResourceLocation buttonSprite;
+    private final ResourceLocation tileCork;
 
     /** Côté du cadre : coins de 5 pixels, arêtes de 6 répétées. */
     private static final int CORNER = 5;
@@ -68,7 +73,21 @@ public final class BenchStyle {
     static final int LABEL = 0xFFFFFFFF;
     static final int LABEL_BAND = 0xFF5FBFAE;
 
-    public static final BenchStyle ENGINEER = new BenchStyle("bench", false, new Colors(
+    // --- Les chemises, feuilles, formulaire et fiches du policier ---
+    static final int FOLDER = 0xFFE3C585;
+    static final int FOLDER_HOVER = 0xFFEED49A;
+    static final int FOLDER_EDGE = 0xFFA8864C;
+    static final int SHEET = 0xFFFBF4DF;
+    static final int SHEET_HOVER = 0xFFFFFBEF;
+    static final int FORM = 0xFFFAF6EA;
+    static final int FORM_LINE = 0xFFC7BFA8;
+    static final int STAMP = 0xFFE6C6C0;
+    static final int INDEX_CARD = 0xFFFFFDF5;
+    static final int PIN = 0xFFC22A22;
+    static final int TAPE = 0xFFF2C318;
+    static final int TAPE_DARK = 0xFF17181C;
+
+    public static final BenchStyle ENGINEER = new BenchStyle("bench", Decor.PLATE, new Colors(
             BenchTheme.BRASS_LIGHT, BenchTheme.BRASS, BenchTheme.TEXT, BenchTheme.TEXT_DIM, BenchTheme.TEXT_OK,
             BenchTheme.TEXT_BAD, BenchTheme.TEXT_ON_BRASS, BenchTheme.TEXT_DISABLED, BenchTheme.BRASS_LIGHT,
             0xFFFFFFFF, true, BenchTheme.BRASS, BenchTheme.BRASS_LIGHT, BenchTheme.BRASS_DARK, BenchTheme.METAL_DARK,
@@ -76,7 +95,7 @@ public final class BenchStyle {
             BenchTheme.WELL, BenchTheme.WELL_EDGE, BenchTheme.WELL_LIP, 0x40FFE9B0,
             0, BenchTheme.TEXT, BenchTheme.TEXT_DIM));
 
-    public static final BenchStyle DOCTOR = new BenchStyle("doctor_bench", true, new Colors(
+    public static final BenchStyle DOCTOR = new BenchStyle("doctor_bench", Decor.CLINIC, new Colors(
             0xFF0B454E, 0xFF0F5F68, 0xFF1C2A2F, 0xFF42545A, 0xFF1A6332,
             0xFFA61F18, 0xFF06302F, 0xFF66777B, 0xFF0B454E,
             0xFF06242A, false, 0xFFC22A22, 0xFFD4F4EC, 0xFF2F8C80, 0xFFFFFFFF,
@@ -84,8 +103,16 @@ public final class BenchStyle {
             0xFFF7F5EC, 0xFF7F9694, 0xFFFFFFFF, 0x40FFFFFF,
             0xFF0F5F68, 0xFFFFFFFF, 0xFFD0E8E4));
 
-    private BenchStyle(String prefix, boolean furnished, Colors colors) {
-        this.furnished = furnished;
+    public static final BenchStyle POLICE = new BenchStyle("police_bench", Decor.BUREAU, new Colors(
+            0xFF12213D, 0xFF12213D, 0xFF1A1F2A, 0xFF3F3426, 0xFF17461C,
+            0xFF7E100C, 0xFF101C36, 0xFF5E636C, 0xFF0E1A33,
+            0xFF0E1A33, false, 0xFF1B3A6B, 0xFFFFF0A8, 0xFF8A6A1E, 0xFFF3E3C0,
+            0xFF2A2F3A, 0xFFA88B5C, 0xFFF4E6C4, 0xFFF6D65C,
+            0xFFCBAA77, 0xFF7A5C33, 0xFFF1E2C0, 0x40FFFFFF,
+            0xFF1B2A44, 0xFFFFFFFF, 0xFFC8D4EC));
+
+    private BenchStyle(String prefix, Decor decor, Colors colors) {
+        this.decor = decor;
         this.colors = colors;
         this.tilePlate = gui(prefix + "_metal");
         this.tileWell = gui(prefix + "_well");
@@ -94,6 +121,7 @@ public final class BenchStyle {
         this.rivetSprite = gui(prefix + "_rivet");
         this.slotSprite = gui(prefix + "_slot");
         this.buttonSprite = gui(prefix + "_button");
+        this.tileCork = decor == Decor.BUREAU ? gui(prefix + "_cork") : null;
     }
 
     private static ResourceLocation gui(String name) {
@@ -103,10 +131,15 @@ public final class BenchStyle {
     /** L'habillage de l'établi de ce métier. */
     public static BenchStyle of(BenchKind kind) {
         return switch (kind) {
-            // Le policier porte l'habillage de l'ingénieur en attendant le sien (lot P2, tâche 2).
-            case ENGINEER, POLICE -> ENGINEER;
+            case ENGINEER -> ENGINEER;
             case DOCTOR -> DOCTOR;
+            case POLICE -> POLICE;
         };
+    }
+
+    /** Les fonds de papier du policier posés par-dessus la piste (feuilles, chemises, formulaire, fiches). */
+    static java.util.List<Integer> policePapers() {
+        return java.util.List.of(FOLDER, FOLDER_HOVER, SHEET, SHEET_HOVER, FORM, STAMP, INDEX_CARD);
     }
 
     public Colors colors() {
@@ -160,7 +193,7 @@ public final class BenchStyle {
         g.blit(slotSprite, x, y, 0, 0F, 0F, 18, 18, 18, 18);
     }
 
-    /** Un rivet (ingénieur) ou une petite croix rouge (médecin) de 4 pixels. */
+    /** Un rivet (ingénieur, policier) ou une petite croix rouge (médecin) de 4 pixels. */
     public void rivet(GuiGraphics g, int x, int y) {
         RenderSystem.enableBlend();
         g.blit(rivetSprite, x - 1, y - 1, 0, 0F, 0F, 4, 4, 4, 4);
@@ -247,42 +280,127 @@ public final class BenchStyle {
         g.fill(x, top + height - 1, x + w, top + height, colors.shade());
     }
 
-    /** Un onglet de la colonne de gauche : chez le médecin, une fiche cartonnée. */
+    /** Un onglet de la colonne de gauche : fiche cartonnée du médecin, chemise de dossier du policier. */
     public void tabRow(GuiGraphics g, int x, int y, int w, int h, boolean selected, boolean hovered) {
-        if (!furnished) {
-            band(g, x, y, w, h, selected, hovered);
-            return;
-        }
-        g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? CARD_HOVER : CARD);
-        g.fill(x, y + h - 2, x + w, y + h - 1, CARD_EDGE);
-        if (selected) {
-            g.fill(x, y, x + 2, y + h - 1, colors.marker());
-        }
-    }
-
-    /** Une ligne de la liste des recettes : chez le médecin, la façade d'un tiroir à médicaments. */
-    public void listRow(GuiGraphics g, int x, int y, int w, int h, boolean selected, boolean hovered) {
-        if (!furnished) {
-            band(g, x, y, w, h, selected, hovered);
-            return;
-        }
-        g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? colors.rowHover() : DRAWER);
-        g.fill(x, y + h - 1, x + w, y + h, DRAWER_GAP);
-        if (selected) {
-            g.fill(x, y, x + 2, y + h - 1, colors.marker());
-        }
-    }
-
-    /** Une fabrication en attente : chez le médecin, l'étiquette d'un flacon. */
-    public void queueRow(GuiGraphics g, int x, int y, int w, int h, boolean hovered) {
-        if (!furnished) {
-            if (hovered) {
-                g.fill(x, y, x + w, y + h, colors.rowHover());
+        switch (decor) {
+            case PLATE -> band(g, x, y, w, h, selected, hovered);
+            case CLINIC -> {
+                g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? CARD_HOVER : CARD);
+                g.fill(x, y + h - 2, x + w, y + h - 1, CARD_EDGE);
+                marker(g, x, y, h, selected);
             }
+            case BUREAU -> {
+                int fill = selected ? colors.rowSelected() : hovered ? FOLDER_HOVER : FOLDER;
+                // La languette de la chemise, puis la chemise.
+                g.fill(x + w - 20, y, x + w - 5, y + 1, fill);
+                g.fill(x, y + 1, x + w, y + h - 1, fill);
+                g.fill(x, y + h - 2, x + w, y + h - 1, FOLDER_EDGE);
+                marker(g, x, y + 1, h - 1, selected);
+            }
+        }
+    }
+
+    /** Une ligne de la liste des recettes : tiroir à médicaments du médecin, feuille du dossier du policier. */
+    public void listRow(GuiGraphics g, int x, int y, int w, int h, boolean selected, boolean hovered) {
+        switch (decor) {
+            case PLATE -> band(g, x, y, w, h, selected, hovered);
+            case CLINIC -> {
+                g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? colors.rowHover() : DRAWER);
+                g.fill(x, y + h - 1, x + w, y + h, DRAWER_GAP);
+                marker(g, x, y, h, selected);
+            }
+            case BUREAU -> {
+                g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? SHEET_HOVER : SHEET);
+                g.fill(x, y + h - 2, x + w, y + h - 1, FORM_LINE);
+                marker(g, x, y, h, selected);
+            }
+        }
+    }
+
+    private void marker(GuiGraphics g, int x, int y, int h, boolean selected) {
+        if (selected) {
+            g.fill(x, y, x + 2, y + h - 1, colors.marker());
+        }
+    }
+
+    /** Une fabrication en attente : étiquette de flacon du médecin, fiche punaisée du policier. */
+    public void queueRow(GuiGraphics g, int x, int y, int w, int h, boolean hovered) {
+        switch (decor) {
+            case PLATE -> {
+                if (hovered) {
+                    g.fill(x, y, x + w, y + h, colors.rowHover());
+                }
+            }
+            case CLINIC -> {
+                g.fill(x, y, x + w, y + h - 1, hovered ? colors.rowHover() : LABEL);
+                g.fill(x - 2, y, x, y + h - 1, LABEL_BAND);
+            }
+            case BUREAU -> {
+                g.fill(x - 2, y, x + w, y + h - 1, hovered ? colors.rowHover() : INDEX_CARD);
+                // La punaise.
+                g.fill(x - 3, y + 1, x - 1, y + 3, PIN);
+            }
+        }
+    }
+
+    /** Sur la piste du détail : le formulaire tamponné du policier. Rien pour les autres métiers. */
+    public void sheet(GuiGraphics g, int x, int y, int w, int h) {
+        if (decor != Decor.BUREAU) {
             return;
         }
-        g.fill(x, y, x + w, y + h - 1, hovered ? colors.rowHover() : LABEL);
-        g.fill(x - 2, y, x, y + h - 1, LABEL_BAND);
+        g.fill(x + 2, y + 2, x + w - 2, y + h - 2, FORM);
+        // La marge rouge pâle et le trou du classeur.
+        g.fill(x + 4, y + 2, x + 5, y + h - 2, STAMP);
+    }
+
+    /** Le cachet du formulaire, dans la place que le texte laisse libre entre {@code top} et {@code bottom} : sinon rien. */
+    public void seal(GuiGraphics g, int x, int w, int top, int bottom) {
+        int radius = Math.min(10, (bottom - top - 3) / 2);
+        if (decor != Decor.BUREAU || radius < 7) {
+            return;
+        }
+        stamp(g, x + w - 14 - radius, (top + bottom) / 2, radius);
+    }
+
+    /** Le cachet rond : un anneau et ses deux barres, d'une encre pâle pour ne pas gêner la lecture. */
+    private static void stamp(GuiGraphics g, int cx, int cy, int radius) {
+        for (int dy = -radius; dy <= radius; dy++) {
+            for (int dx = -radius; dx <= radius; dx++) {
+                double distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance <= radius && distance > radius - 1.6) {
+                    g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, STAMP);
+                }
+            }
+        }
+        g.fill(cx - radius + 3, cy - 3, cx + radius - 2, cy - 2, STAMP);
+        g.fill(cx - radius + 3, cy + 3, cx + radius - 2, cy + 4, STAMP);
+    }
+
+    /** La bande de scène de crime sous le titre du policier. */
+    public void tape(GuiGraphics g, int x, int y, int w) {
+        if (decor != Decor.BUREAU) {
+            return;
+        }
+        g.fill(x, y, x + w, y + 2, TAPE);
+        for (int px = 0; px < w; px += 6) {
+            g.fill(x + px, y, x + Math.min(w, px + 3), y + 1, TAPE_DARK);
+            g.fill(x + Math.min(w, px + 1), y + 1, x + Math.min(w, px + 4), y + 2, TAPE_DARK);
+        }
+    }
+
+    /** Le fond de la file : le panneau de liège du policier. Rien pour les autres métiers. */
+    public void queueBoard(GuiGraphics g, int x, int y, int w, int h) {
+        if (decor == Decor.BUREAU) {
+            tile(g, tileCork, x + 1, y + 1, w - 2, h - 2);
+        }
+    }
+
+    /** Un papier punaisé sur le liège, sous un texte de la file. Rien pour les autres métiers. */
+    public void note(GuiGraphics g, int x, int y, int w, int h) {
+        if (decor == Decor.BUREAU) {
+            g.fill(x, y, x + w, y + h, FORM);
+            g.fill(x, y + h, x + w, y + h + 1, 0x60000000);
+        }
     }
 
     /** La bande sobre d'une ligne choisie ou survolée. */

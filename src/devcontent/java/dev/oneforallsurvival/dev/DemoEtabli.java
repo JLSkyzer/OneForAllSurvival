@@ -1,6 +1,9 @@
 package dev.oneforallsurvival.dev;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import dev.oneforallsurvival.police.PoliceRegistry;
+import dev.oneforallsurvival.police.PoliceConfig;
+import dev.oneforallsurvival.machine.ItemBattery;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchRecipe;
@@ -67,7 +70,8 @@ import org.apache.logging.log4j.Logger;
  * vrai clic droit du bloc, puis joue un scénario avec de vraies commandes (client vers serveur) et écrit
  * une image par état dans {@code etabli-captures}. Activé par {@code -Doneforallsurvival.demo.etabli} ;
  * {@code -Doneforallsurvival.demo.etabli.metier=doctor} joue le même scénario à la paillasse du médecin (monde et
- * sous-dossier à part).
+ * sous-dossier à part), {@code =police} au bureau du policier (catalogue court : les recettes sont nommées), avec en
+ * plus le bureau adossé à un mur sur ses quatre côtés.
  */
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class DemoEtabli {
@@ -78,7 +82,8 @@ public final class DemoEtabli {
             System.getProperty("oneforallsurvival.demo.etabli.metier", "engineer"));
     private static final String MONDE = METIER == BenchKind.ENGINEER ? "demo_etabli" : "demo_etabli_" + METIER.id();
     /** Le mod qui domine le catalogue de ce métier : l'onglet filmé et la moitié de la file. */
-    private static final String MOD_PRINCIPAL = METIER == BenchKind.DOCTOR ? "hospitals" : "create";
+    private static final String MOD_PRINCIPAL = METIER == BenchKind.DOCTOR ? "hospitals"
+            : METIER == BenchKind.POLICE ? "oneforallsurvival" : "create";
     /** Échelle GUI demandée (3 par défaut ; Minecraft la plafonne à 3 en 1280 x 720). */
     private static final int ECHELLE = Integer.getInteger("oneforallsurvival.demo.etabli.echelle", 3);
     /** Impose l'échelle même au-delà du plafond de Minecraft (qui garde 320 x 240 au moins) : pour tester le plus serré. */
@@ -102,6 +107,9 @@ public final class DemoEtabli {
     private static BlockPos banc;
     /** Les quatre établis d'exposition, un par état de machine, dans l'ordre de {@link #ETATS}. */
     private static final BlockPos[] vitrines = new BlockPos[4];
+    /** Les bureaux adossés au mur du policier, dans l'ordre de {@link #ADOSSES}. */
+    private static final BlockPos[] adosses = new BlockPos[4];
+    private static final Direction[] ADOSSES = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
     private static final MachineState[] ETATS = {MachineState.STOPPED, MachineState.RUNNING, MachineState.NO_POWER,
         MachineState.FAULT};
     private static volatile boolean preparationFaite;
@@ -307,6 +315,19 @@ public final class DemoEtabli {
             }
         }
 
+        if (METIER == BenchKind.POLICE) {
+            // Un massif de briques de 3 x 3 x 2 et un bureau contre chacune de ses faces, le dos au mur.
+            BlockPos centre = new BlockPos(banc.getX(), y, banc.getZ() + 18);
+            for (BlockPos p : BlockPos.betweenClosed(centre.offset(-1, 0, -1), centre.offset(1, 1, 1))) {
+                monde.setBlock(p, net.minecraft.world.level.block.Blocks.STONE_BRICKS.defaultBlockState(), 3);
+            }
+            for (int i = 0; i < ADOSSES.length; i++) {
+                adosses[i] = centre.relative(ADOSSES[i], 2);
+                monde.setBlock(adosses[i], BenchRegistry.block(METIER).defaultBlockState()
+                        .setValue(JobBenchBlock.FACING, ADOSSES[i]), 3);
+            }
+        }
+
         List<BenchRecipe> toutes = new ArrayList<>(BenchCatalog.current().recipes(METIER));
         toutes.sort(Comparator.comparing(r -> r.id().toString()));
         List<BenchRecipe> create = toutes.stream().filter(r -> mod(r).equals(MOD_PRINCIPAL)).toList();
@@ -318,10 +339,18 @@ public final class DemoEtabli {
                 && r != manque).findFirst().orElse(base.get(1));
         etiquette = base.stream().filter(r -> avecEtiquette(r) && distincts(r) <= 3 && r != manque && r != payable)
                 .findFirst().orElse(null);
+        if (METIER == BenchKind.POLICE) {
+            // Quatre recettes seulement : choisies par leur nom.
+            payable = nommee(toutes, "handcuffs");
+            manque = nommee(toutes, "police_baton");
+            etiquette = null;
+            POUR_LA_FILE.add(nommee(toutes, "handcuffs_key"));
+            POUR_LA_FILE.add(nommee(toutes, "evidence_bag"));
+        }
         Set<String> vus = new HashSet<>();
         vus.add(payable.result().getItem().toString());
         for (BenchRecipe r : toutes) {
-            if (POUR_LA_FILE.size() >= 4) {
+            if (METIER == BenchKind.POLICE || POUR_LA_FILE.size() >= 4) {
                 break;
             }
             if (distincts(r) <= 2 && r.ingredients().size() <= 3 && sansEtiquette(r) && r != payable && r != manque
@@ -343,6 +372,11 @@ public final class DemoEtabli {
             donner(joueur, etiquette, 1, 1);
         }
         preparationFaite = true;
+    }
+
+    private static BenchRecipe nommee(List<BenchRecipe> recettes, String nom) {
+        return recettes.stream().filter(r -> r.id().getPath().equals(nom)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("recette absente du catalogue : " + nom));
     }
 
     /** Donne {@code fois} exemplaires du coût, sans les {@code sauf} derniers ingrédients distincts. */
@@ -422,8 +456,11 @@ public final class DemoEtabli {
 
     /** Pose le joueur (créatif, en vol) à {@code d} de l'établi {@code i} et le tourne vers lui. */
     private static void regarder(Minecraft mc, int i, Vec3 d, boolean nuit) {
+        regarder(mc, vitrines[i], d, nuit);
+    }
+
+    private static void regarder(Minecraft mc, BlockPos b, Vec3 d, boolean nuit) {
         MinecraftServer serveur = mc.getSingleplayerServer();
-        BlockPos b = vitrines[i];
         Vec3 cible = new Vec3(b.getX() + 0.5, b.getY() + 0.45, b.getZ() + 0.5);
         Vec3 oeil = cible.add(d);
         double dx = cible.x - oeil.x;
@@ -465,6 +502,18 @@ public final class DemoEtabli {
         vue(mc, "bloc_arret_jour_dessus.png", 0, new Vec3(-0.2, 1.5, 0.7), false);
         vue(mc, "bloc_arret_jour_loin.png", 0, new Vec3(-2.2, 1.2, 2.9), false);
         vue(mc, "bloc_marche_nuit_loin.png", 1, new Vec3(-2.2, 1.2, 2.9), true);
+        if (METIER == BenchKind.POLICE) {
+            // Le bureau adossé, vu de trois quarts : le devant et un côté collés au mur doivent se tenir.
+            for (int i = 0; i < ADOSSES.length; i++) {
+                int k = i;
+                Direction devant = ADOSSES[i];
+                Direction cote = devant.getClockWise();
+                Vec3 d = new Vec3(devant.getStepX() * 1.5 + cote.getStepX() * 0.8, 0.8,
+                        devant.getStepZ() * 1.5 + cote.getStepZ() * 0.8);
+                etape("vue mur " + devant.getName(), () -> regarder(mc, adosses[k], d, false), () -> true, 1800,
+                        "visuels/mur_" + devant.getName() + ".png");
+            }
+        }
         etape("vue objet en main", () -> {
             MinecraftServer serveur = mc.getSingleplayerServer();
             mc.options.hideGui = false;
@@ -493,6 +542,30 @@ public final class DemoEtabli {
                 joueur.teleportTo(serveur.overworld(), banc.getX() - 1.5, banc.getY(), banc.getZ() + 0.5, -90F, 0F);
             });
         }, () -> true, 600, null);
+        if (METIER == BenchKind.POLICE) {
+            taser(mc);
+        }
+    }
+
+    /** Le taser bricolé tel que le joueur le voit : en main, puis dans son inventaire avec sa jauge et son infobulle. */
+    private static void taser(Minecraft mc) {
+        etape("taser en main", () -> {
+            MinecraftServer serveur = mc.getSingleplayerServer();
+            serveur.execute(() -> {
+                ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
+                ItemStack taser = new ItemStack(PoliceRegistry.TASER.get());
+                ItemBattery.store(taser, 4000, PoliceConfig.taserCapacity());
+                joueur.getInventory().setItem(joueur.getInventory().selected, taser);
+            });
+        }, () -> true, 1500, "visuels/taser_main.png");
+        etape("taser inventaire", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(
+                mc.player)), () -> true, 600, null);
+        etape("survol taser", () -> {
+            var ecran = (net.minecraft.client.gui.screens.inventory.InventoryScreen) mc.screen;
+            var slot = ecran.getMenu().slots.get(36 + mc.player.getInventory().selected);
+            souris(mc, ecran.getGuiLeft() + slot.x + 8, ecran.getGuiTop() + slot.y + 8);
+        }, () -> true, 800, "visuels/taser_infobulle.png");
+        etape("taser fermer", () -> mc.setScreen(null), () -> true, 300, null);
     }
 
     private static void construireScenario(Minecraft mc) {
@@ -502,6 +575,14 @@ public final class DemoEtabli {
         // Mots de recherche tirés des noms réels, pour que la recherche donne des résultats quelle que soit la langue.
         etape("ouvrir", () -> ouvrirLeBanc(mc),
                 () -> ecran(mc) != null && !BenchClientState.catalog().isEmpty(), 3000, "01_liste.png");
+        etape("stock vide", () -> {
+            int[] p = ecran(mc).hoverPoint("stock");
+            mc.screen.mouseClicked(p[0], p[1], 0);
+        }, () -> stock(mc) != null, 1200, "01b_stock_vide.png");
+        etape("stock vide retour", () -> {
+            int[] p = stock(mc).backPoint();
+            mc.screen.mouseClicked(p[0], p[1], 0);
+        }, () -> ecran(mc) != null, 900, null);
         etape("recherche", () -> {
             // Un mot tiré du nom réel du résultat : la recherche trouve toujours quelque chose, dans toute langue.
             String nom = BenchClientState.normalize(BenchClientState.displayName(clientDe(payable)));
@@ -545,7 +626,8 @@ public final class DemoEtabli {
             }, () -> true, 400, null);
         }
         etape("file", () -> LOG.info("[demo] inventaire de {} : {} avant commande, {} après", temoin, avant[0],
-                compter(mc, temoin)), () -> BenchClientState.queue().size() >= 8, 1500, "07_file.png");
+                compter(mc, temoin)), () -> BenchClientState.queue().size() >= (METIER == BenchKind.POLICE ? 3 : 8), 1500,
+                "07_file.png");
 
         // Survol : infobulles de la liste et du bouton grisé.
         etape("survol liste", () -> {
@@ -681,7 +763,8 @@ public final class DemoEtabli {
             List<Object> voulus = new ArrayList<>();
             voulus.add(types.get(METIER));
             for (BenchKind autre : BenchKind.values()) {
-                if (autre != METIER) {
+                // Au policier, sa catégorie seule : JEI ouvre sinon la première dans son ordre à lui.
+                if (autre != METIER && METIER != BenchKind.POLICE) {
                     voulus.add(types.get(autre));
                 }
             }
@@ -706,10 +789,15 @@ public final class DemoEtabli {
     }
 
     private static long debutAction;
+    private static long debutAttente;
 
-    /** Vrai pendant les étapes « vue » : le bloc est regardé dans le monde, sans écran. */
+    /** Vrai pendant les étapes « vue » et celles du taser, qui se passent de l'écran de l'établi. */
     private static boolean enMonde() {
-        return indexEtape >= 0 && indexEtape < ETAPES.size() && ETAPES.get(indexEtape).nom().startsWith("vue");
+        if (indexEtape < 0 || indexEtape >= ETAPES.size()) {
+            return false;
+        }
+        String nom = ETAPES.get(indexEtape).nom();
+        return nom.startsWith("vue") || nom.contains("taser");
     }
 
     private static void jouer(Minecraft mc) throws IOException {
@@ -740,8 +828,15 @@ public final class DemoEtabli {
         }
         if (!actionFaite) {
             if (!e.nom().equals("ouvrir") && !enMonde() && ecran(mc) == null && stock(mc) == null) {
+                // Borné aussi : une étape qui attend un écran qui ne viendra pas figeait le client, verrou tenu.
+                if (debutAttente == 0) {
+                    debutAttente = maintenant;
+                } else if (maintenant - debutAttente > 30_000_000_000L) {
+                    throw new IllegalStateException("écran jamais rouvert avant l'étape : " + e.nom());
+                }
                 return; // attend que l'écran soit rouvert
             }
+            debutAttente = 0;
             LOG.info("[demo] étape : {}", e.nom());
             if (!e.nom().startsWith("survol")) {
                 souris(mc, 1, 1); // le curseur réel traînerait une infobulle dans l'image

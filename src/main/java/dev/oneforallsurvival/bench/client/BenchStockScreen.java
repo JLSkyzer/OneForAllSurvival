@@ -122,6 +122,7 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
         style.plate(g, leftPos, topPos, imageWidth, imageHeight);
         style.rivets(g, leftPos, topPos, imageWidth, imageHeight);
+        style.tape(g, leftPos + FRAME, topPos + FRAME + TITLE_H, imageWidth - FRAME * 2);
 
         String name = BenchTheme.ellipsize(font, title.getString(), WIDTH - FRAME * 2 - BACK_W - 12);
         g.drawString(font, name, leftPos + FRAME + 3, topPos + FRAME + 3, style.colors().title(), false);
@@ -153,9 +154,11 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
         if (total == 0) {
             String empty = BenchTheme.ellipsize(font,
                     Component.translatable("gui.oneforallsurvival.bench.stock.empty").getString(), gridW - 8);
-            g.drawString(font, empty, leftPos + BenchStockMenu.SLOT_X + (gridW - font.width(empty)) / 2,
-                    topPos + BenchStockMenu.GRID_Y + BenchStockMenu.ROWS * BenchStockMenu.SLOT_PITCH / 2 - 4,
-                    style.colors().textDim(), false);
+            int emptyX = leftPos + BenchStockMenu.SLOT_X + (gridW - font.width(empty)) / 2;
+            int emptyY = topPos + BenchStockMenu.GRID_Y + BenchStockMenu.ROWS * BenchStockMenu.SLOT_PITCH / 2 - 4;
+            // Le papier du policier sous la phrase : les cases claires la rendaient pénible à lire.
+            style.note(g, emptyX - 4, emptyY - 3, font.width(empty) + 8, 14);
+            g.drawString(font, empty, emptyX, emptyY, style.colors().textDim(), false);
         }
     }
 

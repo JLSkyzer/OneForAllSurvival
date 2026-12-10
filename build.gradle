@@ -412,7 +412,13 @@ minecraft {
             }
             jvmArgs '-Xmx3G'
             // `-PetabliPetit` : fenêtre de 960 x 720, soit 320 x 240 pixels d'interface à l'échelle 3.
-            if (project.hasProperty('etabliPetit')) {
+            // `-PetabliEchelle4` : grande interface, échelle 4 dans une fenêtre de 1600 x 1000 (400 x 250).
+            if (project.hasProperty('etabliEchelle4')) {
+                property 'oneforallsurvival.demo.etabli.echelle', '4'
+                property 'oneforallsurvival.demo.etabli.sous', 'echelle4'
+                property 'oneforallsurvival.demo.etabli.forcer', 'true'
+                args '--width', '1600', '--height', '1000'
+            } else if (project.hasProperty('etabliPetit')) {
                 property 'oneforallsurvival.demo.etabli.sous', 'gui320x240'
                 property 'oneforallsurvival.demo.etabli.forcer', 'true'
                 args '--width', '960', '--height', '720'
