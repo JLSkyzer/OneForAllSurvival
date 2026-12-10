@@ -154,6 +154,9 @@ public final class SoinShots {
     /** Mode des visuels du policier (lot P1, tâche 10, {@code -PsoinShotsPolice}) : voir {@link PoliceVisuels}. */
     private static final boolean POLICE = Boolean.getBoolean("oneforallsurvival.soinShots.police");
 
+    /** Mode des images du bureau du maire (lot maire M2, {@code -PsoinShotsBureau}) : voir {@link BureauVisuels}. */
+    private static final boolean BUREAU = Boolean.getBoolean("oneforallsurvival.soinShots.bureau");
+
     /** Images dessinées depuis le début du jeu, et ce qu'il faut refaire à chaque image (maintenir 20 repères). */
     private static volatile long imagesVues;
     private static volatile Runnable maintien;
@@ -402,6 +405,10 @@ public final class SoinShots {
     private static void composer() {
         if (PAILLASSE) {
             PaillasseVisuels.composer();
+            return;
+        }
+        if (BUREAU) {
+            BureauVisuels.composer();
             return;
         }
         if (POLICE) {

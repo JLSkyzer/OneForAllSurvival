@@ -33,7 +33,6 @@ import dev.oneforallsurvival.economy.client.StallOwnerScreen;
 import dev.oneforallsurvival.economy.client.StallShopScreen;
 import dev.oneforallsurvival.economy.client.TradeScreen;
 import dev.oneforallsurvival.economy.client.TreasuryReasonScreen;
-import dev.oneforallsurvival.economy.client.TreasuryScreen;
 import dev.oneforallsurvival.economy.invoice.InvoiceService;
 import dev.oneforallsurvival.economy.quest.QuestRef;
 import dev.oneforallsurvival.economy.quest.QuestSyncPacket;
@@ -68,6 +67,7 @@ import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.repair.RepairRegistry;
 import dev.oneforallsurvival.role.RoleEvents;
 import dev.oneforallsurvival.role.RoleSavedData;
+import dev.oneforallsurvival.townhall.client.TownHallScreen;
 import java.lang.reflect.Field;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -753,7 +753,7 @@ public final class ScenesEconomie implements Chapitre {
                 .repereBloc("tableau", TABLEAU.east().east(), 0.3, 1.05, 0.9)
                 .prise("tresor-hero")
                 .regarder(TRESOR, new Vec3(0.0, 0.8, 2.3))
-                .ouvrirBloc(TRESOR, Direction.SOUTH, TreasuryScreen.class)
+                .ouvrirBloc(TRESOR, Direction.SOUTH, TownHallScreen.class)
                 .pause(500)
                 .client("dépôt d'une pièce d'or", mc -> cliquerElement(mc, "row.gold.1"))
                 .attendre("1 or au trésor", () -> totalEcran() == 100)
@@ -777,7 +777,7 @@ public final class ScenesEconomie implements Chapitre {
                     double[] b = fenetreMotif(mc, 10 + 47, 24 + 14 + 11 + 16 + 12 + 8);
                     mc.screen.mouseClicked(b[0], b[1], 0);
                 })
-                .attendre("retrait fait", () -> Minecraft.getInstance().screen instanceof TreasuryScreen && totalEcran() == 100)
+                .attendre("retrait fait", () -> Minecraft.getInstance().screen instanceof TownHallScreen && totalEcran() == 100)
                 .fermer()
                 .pause(1500)
                 .camera(new Vec3(2.5, 1.55, 2.4), new Vec3(2.5, 1.05, -0.9))
@@ -1883,7 +1883,7 @@ public final class ScenesEconomie implements Chapitre {
     }
 
     private static long totalEcran() {
-        return Minecraft.getInstance().screen instanceof TreasuryScreen t ? t.getMenu().total() : -1;
+        return Minecraft.getInstance().screen instanceof TownHallScreen t ? t.getMenu().total() : -1;
     }
 
     @Nullable

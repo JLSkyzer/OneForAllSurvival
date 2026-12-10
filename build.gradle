@@ -227,6 +227,11 @@ minecraft {
             if (project.hasProperty('soinShotsMenotte')) {
                 property 'oneforallsurvival.soinShots.menotte', 'true'
             }
+            // `-PsoinShotsBureau` (avec `-PsoinShots`) : les images du bureau du maire (lot maire M2). Voir
+            // BureauVisuels.
+            if (project.hasProperty('soinShotsBureau')) {
+                property 'oneforallsurvival.soinShots.bureau', 'true'
+            }
             // `-PsoinShotsPolice` (avec `-PsoinShots`) : les visuels du policier (lot P1, tâche 10) : objets en main, à
             // l'inventaire, au sol et sur un cadre, icône « Étourdi », écran de fouille, extrait de casier. Voir
             // PoliceVisuels.

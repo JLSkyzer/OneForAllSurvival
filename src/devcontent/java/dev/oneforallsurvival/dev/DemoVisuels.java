@@ -1989,7 +1989,7 @@ public final class DemoVisuels {
     private static BlockPos zoneTresor;
     private static volatile boolean tresorPose;
     /** L'écran du trésor ouvert, d'où partent les fenêtres du motif. */
-    private static dev.oneforallsurvival.economy.client.TreasuryScreen ecranTresor;
+    private static dev.oneforallsurvival.townhall.client.TownHallScreen ecranTresor;
 
     /** Les coupures du trésor de la démonstration : cuivre, argent, or, émeraude, rubis (le compte le plus long, 9 999). */
     private static final long[] TRESOR_PIECES = {37, 12, 8, 3, 9_999};
@@ -2059,17 +2059,18 @@ public final class DemoVisuels {
                 joueur.teleportTo(monde, t.getX() + 0.5, t.getY(), t.getZ() + 3.5, 0F, 20F);
                 dev.oneforallsurvival.economy.town.TreasuryBlock.open(joueur, t);
             });
-        }, () -> mc.screen instanceof dev.oneforallsurvival.economy.client.TreasuryScreen, 1500, "tresor_ecran.png");
+        }, () -> mc.screen instanceof dev.oneforallsurvival.townhall.client.TownHallScreen, 1500, "tresor_ecran.png");
         bulle(mc, "row.gold.10", "tresor_ecran_bulle_retrait.png");
         etape("tresor motif plein", () -> {
-            ecranTresor = (dev.oneforallsurvival.economy.client.TreasuryScreen) mc.screen;
-            mc.setScreen(new dev.oneforallsurvival.economy.client.TreasuryReasonScreen(ecranTresor,
+            ecranTresor = (dev.oneforallsurvival.townhall.client.TownHallScreen) mc.screen;
+            mc.setScreen(new dev.oneforallsurvival.economy.client.TreasuryReasonScreen(ecranTresor.getMenu(), ecranTresor,
+                    (demande, motif) -> {},
                     new dev.oneforallsurvival.economy.CoinRequest(dev.oneforallsurvival.economy.CoinRequest.WITHDRAW,
                             Coin.RUBY.ordinal(), 64, false), MOTIF_LONG));
         }, () -> mc.screen instanceof dev.oneforallsurvival.economy.client.TreasuryReasonScreen, 1000,
                 "tresor_motif_plein.png");
         etape("tresor motif vide", () -> mc.setScreen(new dev.oneforallsurvival.economy.client.TreasuryReasonScreen(
-                        ecranTresor, new dev.oneforallsurvival.economy.CoinRequest(
+                        ecranTresor.getMenu(), ecranTresor, (demande, motif) -> {}, new dev.oneforallsurvival.economy.CoinRequest(
                                 dev.oneforallsurvival.economy.CoinRequest.WITHDRAW, Coin.EMERALD.ordinal(), 1, false), "")),
                 () -> mc.screen instanceof dev.oneforallsurvival.economy.client.TreasuryReasonScreen, 1000,
                 "tresor_motif_vide.png");

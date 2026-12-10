@@ -29,7 +29,6 @@ import dev.oneforallsurvival.economy.client.StallShopScreen;
 import dev.oneforallsurvival.economy.client.TownFinancesCache;
 import dev.oneforallsurvival.economy.client.TradeScreen;
 import dev.oneforallsurvival.economy.client.TreasuryReasonScreen;
-import dev.oneforallsurvival.economy.client.TreasuryScreen;
 import dev.oneforallsurvival.economy.invoice.InvoiceItem;
 import dev.oneforallsurvival.economy.invoice.InvoicePayPacket;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
@@ -57,6 +56,7 @@ import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.grid.supplier.client.PowerPanelLayout;
 import dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen;
 import dev.oneforallsurvival.repair.RepairRegistry;
+import dev.oneforallsurvival.townhall.client.TownHallScreen;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -1251,11 +1251,11 @@ public final class FilmEconomie {
             placerCurseur(320, 300);
         }, () -> true);
         plan("tresor-ouvre", "Clic droit : la caisse de la ville, ouverte par le maire", () -> clicDroit(mc, tresor(), Direction.SOUTH),
-                () -> mc.screen instanceof TreasuryScreen, 700);
+                () -> mc.screen instanceof TownHallScreen, 700);
         for (int i = 1; i <= 2; i++) {
             int n = i;
             clic("depot-" + n, "Il y dépose deux pièces d'or", () -> centreElement(mc, "row.gold.1"), 0,
-                    () -> ((TreasuryScreen) mc.screen).getMenu().total() == 100L * n, n == 2 ? 700 : 150);
+                    () -> ((TownHallScreen) mc.screen).getMenu().total() == 100L * n, n == 2 ? 700 : 150);
         }
         clic("depense", "Une dépense : clic droit, la fenêtre du motif s'ouvre", () -> centreElement(mc, "row.gold.1"), 1,
                 () -> mc.screen instanceof TreasuryReasonScreen, 600);
@@ -1272,7 +1272,7 @@ public final class FilmEconomie {
             int largeur = champStatique(s, "BUTTON_W");
             int hauteur = champStatique(s, "BUTTON_H");
             return new int[] {gauche + pad + largeur / 2, haut + boutonsY + hauteur / 2};
-        }, 0, () -> mc.screen instanceof TreasuryScreen t && t.getMenu().total() == 100, 1300);
+        }, 0, () -> mc.screen instanceof TownHallScreen t && t.getMenu().total() == 100, 1300);
         prep("tresor-ferme", () -> fermerEcran(mc), () -> mc.screen == null);
 
         // Le tableau de la mairie.

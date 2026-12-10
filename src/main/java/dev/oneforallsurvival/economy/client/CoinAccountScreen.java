@@ -39,27 +39,27 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
 
     protected static final String GUI = "gui.oneforallsurvival.coins.";
 
-    static final int MAIN_W = 176;
-    static final int HEIGHT = 232;
-    static final int PAD = 8;
-    static final int TOTAL_Y = 18;
-    static final int ROWS_Y = 30;
-    static final int ROW_H = 18;
-    static final int ROW_BUTTON_W = 22;
-    static final int ROW_BUTTON_H = 14;
-    static final int ROW_BUTTON_GAP = 2;
-    static final int FOOT_Y = ROWS_Y + 5 * ROW_H + 3;
-    static final int FOOT_W = (MAIN_W - 2 * PAD - 4) / 2;
-    static final int FOOT_H = 14;
-    static final int INVENTORY_LABEL_Y = CoinAccountMenu.INVENTORY_Y - 10;
+    protected static final int MAIN_W = 176;
+    protected static final int HEIGHT = 232;
+    protected static final int PAD = 8;
+    protected static final int TOTAL_Y = 18;
+    protected static final int ROWS_Y = 30;
+    protected static final int ROW_H = 18;
+    protected static final int ROW_BUTTON_W = 22;
+    protected static final int ROW_BUTTON_H = 14;
+    protected static final int ROW_BUTTON_GAP = 2;
+    protected static final int FOOT_Y = ROWS_Y + 5 * ROW_H + 3;
+    protected static final int FOOT_W = (MAIN_W - 2 * PAD - 4) / 2;
+    protected static final int FOOT_H = 14;
+    protected static final int INVENTORY_LABEL_Y = CoinAccountMenu.INVENTORY_Y - 10;
     /** Le panneau « Change », accolé à droite du cadre principal. */
-    static final int PANEL_X = MAIN_W + 2;
-    static final int PANEL_W = 134;
-    static final int PANEL_H = 98;
-    static final int CHANGE_Y = 20;
-    static final int CHANGE_W = 61;
-    static final int CHANGE_H = 16;
-    static final int CHANGE_ROW = 18;
+    protected static final int PANEL_X = MAIN_W + 2;
+    protected static final int PANEL_W = 134;
+    protected static final int PANEL_H = 98;
+    protected static final int CHANGE_Y = 20;
+    protected static final int CHANGE_W = 61;
+    protected static final int CHANGE_H = 16;
+    protected static final int CHANGE_ROW = 18;
 
     /** Ce qu'un élément dessine dans son bouton. */
     @FunctionalInterface
@@ -107,15 +107,15 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
     }
 
     /** La coupure de la ligne {@code row} : la plus grande en haut. */
-    static Coin coinOfRow(int row) {
+    protected static Coin coinOfRow(int row) {
         return Coin.values()[Coin.values().length - 1 - row];
     }
 
-    private int rowY(int row) {
+    protected int rowY(int row) {
         return topPos + ROWS_Y + row * ROW_H;
     }
 
-    private int rowButtonX(int index, int count) {
+    protected int rowButtonX(int index, int count) {
         int first = leftPos + MAIN_W - PAD - 2 - count * ROW_BUTTON_W - (count - 1) * ROW_BUTTON_GAP;
         return first + index * (ROW_BUTTON_W + ROW_BUTTON_GAP);
     }
@@ -170,6 +170,11 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
         return null;
     }
 
+    /** De combien le panneau « Change » descend sous le haut du cadre (le bureau du maire y met ses onglets). */
+    protected int changeShift() {
+        return 0;
+    }
+
     /** Tous les éléments de l'écran, à leur place : la même liste sert au rendu et aux clics. */
     protected List<Element> elements() {
         List<Element> out = new ArrayList<>();
@@ -217,7 +222,7 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
         for (int row = 0; row < Coin.values().length - 1; row++) {
             Coin upper = coinOfRow(row);
             Coin lower = Coin.values()[upper.ordinal() - 1];
-            int y = topPos + CHANGE_Y + row * CHANGE_ROW;
+            int y = topPos + changeShift() + CHANGE_Y + row * CHANGE_ROW;
             boolean rate = CoinMath.atPar(upper, Coin::value);
             String breakWhy = noTake != null ? noTake : !rate ? "rate"
                     : CoinMath.maxBreaks(counts, upper, Coin::value, CoinStore.MAX_PER_COIN) > 0L ? null
@@ -272,7 +277,7 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
                 e.active(), primary);
     }
 
-    private Optional<Element> elementAt(double mx, double my) {
+    protected Optional<Element> elementAt(double mx, double my) {
         for (Element element : elements()) {
             if (element.contains(mx, my)) {
                 return Optional.of(element);
@@ -352,6 +357,11 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
         BenchTheme.rivets(g, leftPos + PANEL_X, topPos, PANEL_W, PANEL_H);
         BenchTheme.rule(g, leftPos + PANEL_X + 5, topPos + 15, PANEL_W - 10);
         BenchTheme.rule(g, leftPos + PAD, topPos + 15, MAIN_W - 2 * PAD);
+        renderContents(g, mx, my);
+    }
+
+    /** Les lignes des coupures, les cases et les boutons, sans le cadre (le bureau du maire a le sien). */
+    protected void renderContents(GuiGraphics g, int mx, int my) {
         BenchTheme.well(g, leftPos + PAD, topPos + ROWS_Y - 1, MAIN_W - 2 * PAD, Coin.values().length * ROW_H + 1);
         int textRight = rowButtonX(0, CoinRequest.amounts().length) - 2;
         for (int row = 0; row < Coin.values().length; row++) {
@@ -363,6 +373,9 @@ public abstract class CoinAccountScreen<M extends CoinAccountMenu> extends Abstr
             fitted(g, text, x, rowY(row) + 5, textRight - x, count > 0 ? BenchTheme.TEXT : BenchTheme.TEXT_DIM);
         }
         for (Slot slot : menu.slots) {
+            if (!slot.isActive()) {
+                continue;
+            }
             BenchTheme.slot(g, leftPos + slot.x - 1, topPos + slot.y - 1);
         }
         for (Element element : elements()) {

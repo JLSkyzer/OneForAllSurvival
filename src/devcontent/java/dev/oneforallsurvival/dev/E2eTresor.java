@@ -8,9 +8,9 @@ import dev.oneforallsurvival.economy.SafeMenu;
 import dev.oneforallsurvival.economy.client.CoinAccountScreen;
 import dev.oneforallsurvival.economy.client.TownFinancesCache;
 import dev.oneforallsurvival.economy.client.TreasuryReasonScreen;
-import dev.oneforallsurvival.economy.client.TreasuryScreen;
 import dev.oneforallsurvival.economy.town.TownFinances;
 import dev.oneforallsurvival.economy.town.TreasuryMenu;
+import dev.oneforallsurvival.townhall.client.TownHallScreen;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -752,7 +752,7 @@ final class E2eTresor {
         pas("Dev, maire non opérateur, ouvre le trésor par un vrai clic droit", () -> {
             tenirVide();
             clic(tresor(), Direction.SOUTH);
-        }, () -> ecranOuvert(TreasuryMenu.class) && mc.screen instanceof TreasuryScreen && ecoule() >= 1.0, () -> "ecran " + mc.screen,
+        }, () -> ecranOuvert(TreasuryMenu.class) && mc.screen instanceof TownHallScreen && ecoule() >= 1.0, () -> "ecran " + mc.screen,
                 () -> "ecran du tresor ouvert par le maire (non operateur) : " + menuPieces().total() + " cuivres, "
                         + menuPieces().count(Coin.GOLD) + " or");
         for (int i = 1; i <= 2; i++) {
@@ -776,7 +776,7 @@ final class E2eTresor {
                 throw new IllegalStateException("motif saisi : " + motifSaisi(s));
             }
             confirmerMotif(s);
-        }, () -> mc.screen instanceof TreasuryScreen && menuPieces().total() == totalAvantClic - 100 && pieces(Coin.GOLD) == 1
+        }, () -> mc.screen instanceof TownHallScreen && menuPieces().total() == totalAvantClic - 100 && pieces(Coin.GOLD) == 1
                 && ecoule() >= 0.5, () -> "ecran " + mc.screen + ", or porte " + pieces(Coin.GOLD),
                 () -> "depense confirmee : l'ecran du tresor montre " + menuPieces().total() + " cuivres, Dev porte " + pieces(Coin.GOLD) + " or");
         pas("Il referme ; /treasury log (en son nom) montre la pose, l'injection, les dépôts et la dépense avec son motif", () -> {
@@ -918,7 +918,7 @@ final class E2eTresor {
         pas("Le maire rouvre le trésor", () -> {
             tenirVide();
             clic(tresor(), Direction.SOUTH);
-        }, () -> mc.screen instanceof TreasuryScreen && ecoule() >= 1.0, () -> "ecran " + mc.screen,
+        }, () -> mc.screen instanceof TownHallScreen && ecoule() >= 1.0, () -> "ecran " + mc.screen,
                 () -> "tresor ouvert : " + menuPieces().total() + " cuivres a depenser");
         pasD(120, "Le maire dépense le reste du trésor, retrait par retrait, motif tapé à chaque fois", () -> {
             etatBoucle = 0;
@@ -929,7 +929,7 @@ final class E2eTresor {
         }, () -> {
             long maintenant = System.nanoTime();
             if (etatBoucle == 0) {
-                if (!(mc.screen instanceof TreasuryScreen)) {
+                if (!(mc.screen instanceof TownHallScreen)) {
                     return false;
                 }
                 long total = menuPieces().total();
@@ -967,7 +967,7 @@ final class E2eTresor {
                 }
                 return false;
             }
-            if (mc.screen instanceof TreasuryScreen && menuPieces().total() < totalAvantClic) {
+            if (mc.screen instanceof TownHallScreen && menuPieces().total() < totalAvantClic) {
                 depenses++;
                 etatBoucle = 0;
                 clicNs = maintenant;
@@ -975,7 +975,7 @@ final class E2eTresor {
                 throw new IllegalStateException("retrait sans effet : " + menuPieces().total());
             }
             return false;
-        }, () -> "ecran " + mc.screen + ", tresor " + (mc.screen instanceof TreasuryScreen ? menuPieces().total() : -1),
+        }, () -> "ecran " + mc.screen + ", tresor " + (mc.screen instanceof TownHallScreen ? menuPieces().total() : -1),
                 () -> {
                     List<String> lignes = registre(registreAvantMinuit + 7);
                     if (lignes.size() != depenses || lignes.stream().anyMatch(l -> !"SPEND".equals(genre(l)) || !"Dev".equals(acteur(l)))

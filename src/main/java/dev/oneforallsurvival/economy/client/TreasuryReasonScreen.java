@@ -4,6 +4,8 @@ import dev.oneforallsurvival.bench.client.BenchTheme;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinRequest;
 import dev.oneforallsurvival.economy.EconomyConfig;
+import dev.oneforallsurvival.economy.town.TreasuryMenu;
+import java.util.function.BiConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -35,16 +37,25 @@ public final class TreasuryReasonScreen extends Screen {
     private static final int BUTTONS_Y = FIELD_Y + FIELD_H + 12;
     private static final int PANEL_H = BUTTONS_Y + BUTTON_H + PAD;
 
-    private final TreasuryScreen parent;
+    private final TreasuryMenu menu;
+    private final Screen parent;
+    private final BiConsumer<CoinRequest, String> confirmed;
     private final CoinRequest request;
     private final String initial;
     private EditBox reason;
     private int left;
     private int top;
 
-    public TreasuryReasonScreen(TreasuryScreen parent, CoinRequest request, String initial) {
+    /**
+     * @param parent l'écran du bureau, où l'on revient
+     * @param confirmed reçoit la demande et son motif une fois « Confirmer » cliqué
+     */
+    public TreasuryReasonScreen(TreasuryMenu menu, Screen parent, BiConsumer<CoinRequest, String> confirmed,
+            CoinRequest request, String initial) {
         super(Component.translatable(GUI + "title"));
+        this.menu = menu;
         this.parent = parent;
+        this.confirmed = confirmed;
         this.request = request;
         this.initial = initial;
     }
@@ -80,7 +91,7 @@ public final class TreasuryReasonScreen extends Screen {
 
     private void confirm() {
         if (valid()) {
-            parent.sendWithReason(request, reason.getValue().strip());
+            confirmed.accept(request, reason.getValue().strip());
             onClose();
         }
     }
@@ -128,7 +139,7 @@ public final class TreasuryReasonScreen extends Screen {
     public void tick() {
         reason.tick();
         // Le serveur a fermé ou remplacé l'écran du trésor (trésor déplacé, droit perdu) : plus rien à confirmer.
-        if (minecraft != null && minecraft.player != null && minecraft.player.containerMenu != parent.getMenu()) {
+        if (minecraft != null && minecraft.player != null && minecraft.player.containerMenu != menu) {
             minecraft.setScreen(null);
         }
     }

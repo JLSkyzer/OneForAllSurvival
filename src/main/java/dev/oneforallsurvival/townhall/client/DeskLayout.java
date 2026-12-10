@@ -1,0 +1,91 @@
+package dev.oneforallsurvival.townhall.client;
+
+import dev.oneforallsurvival.townhall.desk.DeskTab;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * La mise en page du bureau du maire, sans rien du jeu (testée) : un cadre de {@value #W} x {@value #H}, qui tient dans
+ * la plus petite interface (320 x 240), et pour chaque onglet les boîtes de ce qu'il montre, en coordonnées du cadre.
+ * L'écran dessine et clique d'après ces mêmes boîtes.
+ */
+public final class DeskLayout {
+
+    public static final int W = 312;
+    public static final int H = 232;
+    public static final int TAB_Y = 3;
+    public static final int TAB_H = 13;
+    private static final int TAB_GAP = 2;
+    private static final int TAB_MARGIN = 4;
+
+    public record Box(String id, int x, int y, int w, int h) {
+        public boolean contains(double px, double py) {
+            return px >= x && px < x + w && py >= y && py < y + h;
+        }
+
+        public boolean overlaps(Box o) {
+            return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
+        }
+
+        /** La même boîte, en coordonnées d'écran. */
+        public Box at(int left, int top) {
+            return new Box(id, left + x, top + y, w, h);
+        }
+    }
+
+    private DeskLayout() {}
+
+    /** L'onglet {@code index} d'une barre de {@code count}. */
+    public static Box tab(int index, int count) {
+        int width = (W - 2 * TAB_MARGIN - (count - 1) * TAB_GAP) / count;
+        return new Box("tab." + index, TAB_MARGIN + index * (width + TAB_GAP), TAB_Y, width, TAB_H);
+    }
+
+    /** Les boîtes du contenu d'un onglet (sans la barre d'onglets). */
+    public static List<Box> boxes(DeskTab tab) {
+        List<Box> out = new ArrayList<>();
+        switch (tab) {
+            case TREASURY -> {
+                out.add(new Box("total", 8, 18, 160, 9));
+                out.add(new Box("rows", 8, 29, 160, 91));
+                out.add(new Box("foot", 8, 123, 160, 14));
+                out.add(new Box("inventory.label", 8, 141, 160, 9));
+                out.add(new Box("inventory", 7, 150, 162, 77));
+                out.add(new Box("change", 180, 20, 128, 90));
+                out.add(new Box("status", 182, 113, 126, 9));
+                out.add(new Box("owed", 182, 124, 126, 9));
+                out.add(new Box("moves.title", 182, 136, 126, 9));
+                out.add(new Box("moves", 182, 146, 126, 62));
+                out.add(new Box("pay", 182, 211, 126, 16));
+            }
+            case ANNOUNCEMENTS -> {
+                out.add(new Box("title.label", 8, 19, 296, 9));
+                out.add(new Box("title.field", 8, 29, 296, 14));
+                out.add(new Box("text.label", 8, 46, 296, 9));
+                out.add(new Box("text.field", 8, 56, 288, 44));
+                // Le compteur du champ de texte, que le jeu dessine sous lui.
+                out.add(new Box("text.counter", 232, 102, 64, 11));
+                out.add(new Box("left", 8, 118, 192, 9));
+                out.add(new Box("publish", 208, 115, 96, 16));
+                out.add(new Box("status", 8, 134, 296, 9));
+                out.add(new Box("notes.title", 8, 145, 296, 9));
+                out.add(new Box("notes", 8, 156, 296, 70));
+            }
+            case RECORD -> {
+                out.add(new Box("lines", 8, 19, 296, 189));
+                out.add(new Box("prev", 8, 211, 84, 16));
+                out.add(new Box("page", 96, 215, 120, 9));
+                out.add(new Box("next", 220, 211, 84, 16));
+            }
+            default -> {
+            }
+        }
+        return out;
+    }
+
+    /** La boîte {@code id} d'un onglet. */
+    public static Box box(DeskTab tab, String id) {
+        return boxes(tab).stream().filter(b -> b.id().equals(id)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(tab + " : pas de boîte " + id));
+    }
+}

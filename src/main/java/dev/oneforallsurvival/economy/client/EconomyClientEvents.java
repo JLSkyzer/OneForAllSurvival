@@ -2,6 +2,7 @@ package dev.oneforallsurvival.economy.client;
 
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.economy.EconomyRegistry;
+import dev.oneforallsurvival.townhall.client.TownHallScreen;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -35,7 +36,7 @@ public final class EconomyClientEvents {
                 MenuScreens.register(EconomyRegistry.STALL_OWNER_MENU.get(), StallOwnerScreen::new);
                 MenuScreens.register(EconomyRegistry.STALL_CASH_MENU.get(), StallCashScreen::new);
                 MenuScreens.register(EconomyRegistry.STALL_SHOP_MENU.get(), StallShopScreen::new);
-                MenuScreens.register(EconomyRegistry.TREASURY_MENU.get(), TreasuryScreen::new);
+                MenuScreens.register(EconomyRegistry.TREASURY_MENU.get(), TownHallScreen::new);
             });
         }
     }

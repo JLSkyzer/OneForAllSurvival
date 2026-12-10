@@ -37,6 +37,8 @@ public abstract class CoinAccountMenu extends AbstractContainerMenu {
     private final int[] parts = new int[Coin.values().length * PARTS];
     private final Inventory playerInventory;
     private final int lockedSlot;
+    /** Côté client : faux hors de l'onglet Trésor du bureau ; les cases ne se dessinent ni ne se cliquent. */
+    private boolean inventoryShown = true;
 
     /**
      * @param lockedSlot une case de l'inventaire qu'on ne peut ni prendre ni remplir pendant l'écran (la bourse
@@ -60,11 +62,26 @@ public abstract class CoinAccountMenu extends AbstractContainerMenu {
         }
     }
 
-    private static Slot slot(Inventory inventory, int index, int x, int y, int lockedSlot) {
+    /** Côté client seulement : cache les 36 cases ({@code Slot#isActive}), ou les rend. */
+    public void showInventory(boolean shown) {
+        inventoryShown = shown;
+    }
+
+    private Slot slot(Inventory inventory, int index, int x, int y, int lockedSlot) {
         if (index != lockedSlot) {
-            return new Slot(inventory, index, x, y);
+            return new Slot(inventory, index, x, y) {
+                @Override
+                public boolean isActive() {
+                    return inventoryShown;
+                }
+            };
         }
         return new Slot(inventory, index, x, y) {
+            @Override
+            public boolean isActive() {
+                return inventoryShown;
+            }
+
             @Override
             public boolean mayPickup(Player player) {
                 return false;
