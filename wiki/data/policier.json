@@ -11,7 +11,7 @@
       "title": "Le métier de policier",
       "group": "Le métier",
       "lead": "Interpeller, menotter, escorter, fouiller, saisir sous scellé, tenir le casier. Aucune arme létale.",
-      "cover": "shots/policier/equipement.webp",
+      "cover": "shots/policier/metier.webp",
       "covers": [
         "metier-policier"
       ],
@@ -135,7 +135,7 @@
         },
         {
           "type": "text",
-          "text": "Les appels au **17** : chaque policier connecté lit l’alerte au chat ; son téléphone sonne s’il le porte chargé et à portée d’une antenne.",
+          "text": "Les appels au **17** : chaque policier connecté lit l’alerte au chat ; son téléphone sonne s’il le porte chargé, hors mode avion, libre et à portée d’une antenne.",
           "link": "#telephone/urgences"
         },
         {
@@ -155,7 +155,7 @@
       ],
       "staff": [
         "Nommer un policier : `/role set <joueur> policier` (opérateur niveau 2). Jamais le maire.",
-        "Chaque geste réservé s’inscrit au journal de la police ; l’équipe (niveau 2) garde un contournement ; un faux joueur (déployeur) est refusé.",
+        "Chaque geste réservé s’inscrit au journal de la police, lu par `/police journal [joueur] [page]` (niveau 2) ; l’équipe (niveau 2) garde un contournement ; un faux joueur (déployeur) est refusé.",
         "Réglages : `oneforallsurvival-police.toml` du serveur."
       ]
     },
@@ -256,7 +256,7 @@
         },
         {
           "type": "text",
-          "text": "Sur un monstre ou un animal : le coup réussi le ralentit seulement. Dans d’autres mains : un simple bâton. Combat entre joueurs coupé sur le serveur : aucun effet."
+          "text": "Sur un monstre ou un animal : mêmes dégâts (jamais sous 1 cœur), et « étourdir » ne fait que le ralentir. Dans d’autres mains : un simple bâton. Combat entre joueurs coupé sur le serveur : aucun effet."
         },
         {
           "type": "text",
@@ -277,7 +277,7 @@
       "staff": [
         "Dégâts par le type `oneforallsurvival:police_baton`, répartis par First Aid ; vie plancher 2 points, tête et torse gardent un point.",
         "Chaque étourdissement va au journal avec la chance tirée.",
-        "Réglables : `batonDamage`, `batonStun…`, `stunSeconds`, `batonSafeHealth`."
+        "Réglables : `batonDamage`, `batonStun…`, `batonComboSeconds`, `stunSeconds`, `batonSafeHealth`."
       ]
     },
     {
@@ -319,7 +319,7 @@
             },
             {
               "type": "text",
-              "text": "À 4 blocs au plus. Une paire de menottes quitte ta main."
+              "text": "De près, à portée de main (environ 3 blocs). Une paire de menottes quitte ta main."
             }
           ],
           "actor": "toi"
@@ -411,7 +411,11 @@
           "type": "numbers",
           "list": [
             {
-              "k": "Portée",
+              "k": "Clic droit",
+              "v": "≈ 3 blocs"
+            },
+            {
+              "k": "Lien [Se rendre]",
               "v": "4 blocs"
             },
             {
@@ -459,7 +463,7 @@
       "staff": [
         "Ouvertes par la lutte, le délai, l’équipe ou la mort : les menottes tombent aux pieds du joueur.",
         "Pose et ouverture s’inscrivent au casier et au journal ; sous la cagoule, rien n’entre au casier.",
-        "Réglables : `handcuffTimeoutMinutes`, `struggle…Percent`, `surrenderSeconds`, `actionReach`.",
+        "Réglables : `handcuffTimeoutMinutes`, `struggle…Percent`, `surrenderSeconds`, `actionReach` (4 ; un clic reste limité à la portée du jeu, 3 blocs).",
         "`/police release <joueur>` (niveau 2) ouvre les menottes."
       ]
     },
@@ -494,7 +498,7 @@
             },
             {
               "type": "text",
-              "text": "À 4 blocs au plus. Un second clic la relâche (elle reste menottée). Une clé dans l’autre main : le clic ouvre les menottes."
+              "text": "À portée de main (environ 3 blocs). Un second clic la relâche (elle reste menottée). Une clé dans l’autre main : le clic ouvre les menottes."
             }
           ],
           "actor": "toi"
@@ -747,7 +751,7 @@
       "id": "casier",
       "title": "Le casier judiciaire",
       "group": "Preuves",
-      "lead": "Il se remplit seul à chaque geste de police. Seuls les policiers le lisent.",
+      "lead": "Il se remplit seul : menottes, escorte, fouille, saisie. Seuls les policiers le lisent.",
       "cover": "shots/policier/casier.webp",
       "covers": [
         "casier-judiciaire"
@@ -969,12 +973,12 @@
     {
       "id": "rapport-agression",
       "name": "Rapport d'agression",
-      "what": "Le serveur retient l'agresseur en secret ; le constat ne le nomme jamais.",
+      "what": "Le constat que le policier demande au médecin ; il ne nomme jamais l'agresseur.",
       "lot": "Lot P5",
       "num": 57,
       "staff": [
-        "Seule l'équipe lit l'agresseur, pour arbitrer un litige.",
-        "Commande non précisée.",
+        "Déjà en jeu (médecin) : le serveur retient l'agresseur dans un registre caché.",
+        "Seule l'équipe lit l'agresseur, pour arbitrer un litige : `/medical traces [joueur]`.",
         "Gestes prévus : Le stéthoscope révèle la nature de la blessure. Le policier requiert un constat auprès du médecin. Constat : blessure, objet, lieu, heure.",
         "Qui : fabrique : Médecin, sur réquisition, utilise : Policier."
       ]

@@ -532,3 +532,13 @@ interdisait tout sous-agent. Relecture faite par l'auteur seul (gestes contre le
 - Équilibre (chances d'étourdissement, lutte, délai) : non vécu par des joueurs.
 - Mac : non essayé. Jar de production : aucun export dans ce lot.
 - Libellés d'ouverture des menottes au casier : prouvés par GameTest, pas en capture.
+
+## Relecture du chapitre « Policier » du wiki (10/12) : défauts du code vus, non corrigés
+
+Lus dans le code, non rejoués en jeu.
+
+- `RestraintService.surrender` compare `police.distanceTo(target)` sans comparer la dimension : un policier parti au
+  Nether aux mêmes coordonnées menotte encore la cible qui clique [Se rendre].
+- Même méthode : un policier tombé à terre après sa demande menotte quand même (seule la cible à terre est refusée).
+- `actionReach` (4) ne règle pas la portée d'un clic droit sur un joueur : le jeu la limite à `forge.entity_reach` (3).
+  Seuls le lien [Se rendre] et la fouille ouverte vont jusqu'à 4 blocs.
