@@ -82,7 +82,10 @@ public final class UsureGameTests {
     public static void aZeroLaMachineTombeEnPanne(GameTestHelper helper) {
         TestMachineBlockEntity be = poser(helper);
         FaultType annoncee = be.nextFault();
-        be.etat(0.0001);
+        // Un seul tick d'usure doit suffire, quelle que soit la durée de vie réglée (lifetimeHours : 72 h par défaut = 1,9e-5
+        // point par tick, doublé en milieu côtier ; 0,0001 en demandait six et ne passait que selon le fichier de
+        // configuration du dossier de lancement). Au plus long réglage (100000 h) un tick use 1,4e-8 : 1e-9 reste plus bas.
+        be.etat(1.0E-9);
         remplir(be);
         int[] reserve = new int[1];
         helper.runAfterDelay(5, () -> {
