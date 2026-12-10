@@ -189,3 +189,35 @@ lit désormais la vraie source des menottes (`useCuffs(null)` la rend après un 
 Non couverts, dits tels quels : le client (état menotté, touche de lutte, sprint, écrans ouverts par le client comme le
 téléphone MCEF : tâche 5) ; le clic droit réel par un vrai client sur un autre joueur (tâche 11) ; aucun bloc fantôme
 à confirmer au client réel (fait F8).
+
+## Tâche 5 : client (état, sprint, touche « se débattre », protocole 20) (10/12/2026)
+
+Code : `police/RestraintStatePacket` (51, serveur vers client : menotté, temps connecté, escorté par), `police/StrugglePacket`
+(52, client vers serveur : tenue ou relâchée), `police/client/RestraintClient` (bandeau, sprint coupé, écrans refermés, envoi de
+la touche), `PoliceKeys` (touche X, réglable), `StrugglePulse` et `RestraintBannerLayout` (purs). `RestraintService` envoie
+l'état à la pose, à l'ouverture et à la connexion d'un menotté, et relâche la touche après 2 s sans nouvelle. Protocole « 20 ».
+Le client ne décide rien : le serveur ignore la touche d'un joueur libre.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit paquet `police` (dont `RestraintStatePacketTest` 4, `StrugglePacketTest` 1, `StrugglePulseTest` 2, `RestraintBannerLayoutTest` 3) | 37 verts |
+| Rouge JUnit par mutation (répétition de la touche retirée, bornes du paquet retirées, seuil du bandeau) | les 3 essais attendus, seuls ; mutations retirées |
+| GameTests sans pack (`10-044819`) | `All 1654 required tests passed` (avant la fermeture du viseur et le rebasage) |
+| GameTests avec pack (`10-045625`) | `All 1659 required tests passed`, sur le commit rebasé, `PoliceReseauGameTests` compris (`unClientEn19EstRefuse` et trois autres) |
+| Rouge GameTests par mutation (`10-050614` : protocole « 19 », état non envoyé à l'ouverture, touche sans expiration, touche d'un joueur libre acceptée) | 6 rouges attendus, seuls ; mutations retirées |
+| Client réel, solo, `-PsoinShotsMenotte` (`10-052826`) | `TOUT PASSE`, 9 images : 1280×720, 320×240 (échelle 2) et échelle 4, bandeau, inventaire permis, libération |
+
+Constaté au client réel : sprint avant les menottes, plus de sprint après (touches tenues 1,5 s) ; le téléphone ouvert se
+referme à la pose ; la vraie touche X (par `KeyboardHandler.keyPress`) est reçue au-delà de 3,5 s, tombe au relâchement, reste
+inerte sous le chat ; J (quêtes) n'ouvre rien ; l'inventaire reste permis ; la lutte libère et le bandeau disparaît. Images
+regardées : bandeau entier et lisible aux trois tailles (deux lignes à 320 de large), au-dessus du chat plein et des effets.
+
+Écarts avec le plan :
+- Ajouté : les écrans interdits (téléphone, quêtes, contenants) et le viseur de l'appareil photo sont refermés au client.
+- Le paquet d'état part à la pose, à l'ouverture et à la connexion, pas chaque seconde ; « escorté par » reste vide
+  (tâche 6).
+- Les chaînes de protocole des bancs E2E et de `TelephoneShots` sont à jour et compilent ; ces bancs n'ont pas été rejoués.
+
+Non couverts : le client sans MCEF n'a montré que le téléphone de repli (la page web est un autre `Screen` du même paquet) ;
+la fermeture du viseur n'est pas jouée ; les clics d'interaction ne sont pas annulés au client (le serveur les refuse ; blocs
+fantômes F8 à vérifier) ; la lutte à deux vrais clients (tâche 11). Wiki : tâche 9.

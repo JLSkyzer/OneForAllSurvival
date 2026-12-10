@@ -607,7 +607,15 @@ public final class SoinShots {
             courir(mc, false);
         }));
         // 2. Le téléphone ouvert avant les menottes.
-        ETAPES.add(new Etape(0.8, t + " téléphone en main", mc -> preparerSoi(mc, TELEPHONE, 0f)));
+        ETAPES.add(new Etape(0.8, t + " téléphone en main", mc -> {
+            preparerSoi(mc, TELEPHONE, 0f);
+            // Un seul téléphone et chargé : batterie vide, le serveur refuse l'ouverture.
+            surLeServeur(mc, joueur -> {
+                ItemStack telephone = new ItemStack(ForgeRegistries.ITEMS.getValue(TELEPHONE));
+                dev.oneforallsurvival.phone.PhoneItem.store(telephone, dev.oneforallsurvival.phone.PhoneConfig.capacity());
+                joueur.getInventory().setItem(0, telephone);
+            });
+        }));
         ETAPES.add(new Etape(1.0, t + " ouvrir le téléphone", SoinShots::clicSouris));
         ETAPES.add(new Etape(2.5, t + " téléphone ouvert", mc -> {
             journal("avant les menottes, écran : " + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()));
