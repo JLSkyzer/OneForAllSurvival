@@ -103,6 +103,7 @@ public final class DevBlocks {
             helper.register(new ResourceLocation("oneforallsurvival", "test_effect"), new TestCareItem(true));
             // Lot M2, tâche 7 : un stéthoscope d'essai (le tag oneforallsurvival:stethoscopes le range avec le vrai).
             helper.register(new ResourceLocation("oneforallsurvival", "test_stethoscope"), new Item(new Item.Properties().stacksTo(1)));
+            helper.register(new ResourceLocation("oneforallsurvival", "test_record_tool"), new Item(new Item.Properties().stacksTo(1)));
         });
     }
 

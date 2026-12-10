@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.medical;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.medical.record.MedicalCopyItem;
+import dev.oneforallsurvival.medical.record.RecordService;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.Item;
@@ -28,6 +30,10 @@ public final class MedicalRegistry {
     public static final RegistryObject<Item> DEFIBRILLATOR = ITEMS.register("defibrillator",
             () -> new DefibrillatorItem(new Item.Properties().stacksTo(1)));
 
+    /** La copie d'un dossier médical, que le médecin remet au patient (49). */
+    public static final RegistryObject<Item> MEDICAL_COPY = ITEMS.register("medical_copy",
+            () -> new MedicalCopyItem(new Item.Properties().stacksTo(1)));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -45,7 +51,7 @@ public final class MedicalRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(MAKESHIFT_BANDAGE, DEFIBRILLATOR);
+        return List.of(MAKESHIFT_BANDAGE, DEFIBRILLATOR, MEDICAL_COPY);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -102,6 +108,9 @@ public final class MedicalRegistry {
         forge.addListener(StethoscopeService::onEntityInteract);
         forge.addListener(StethoscopeService::onRightClickItem);
         forge.addListener(StethoscopeService::onLoggedOut);
+        forge.addListener(RecordService::onEntityInteract);
+        forge.addListener(RecordService::onRightClickItem);
+        forge.addListener(RecordService::onLoggedOut);
         forge.addListener(BrewingGate::onContainerOpen);
         // Après tout autre écouteur : les échanges ajoutés par Hospitals sont déjà là.
         forge.addListener(EventPriority.LOWEST, PharmacyCleanup::onVillagerTrades);

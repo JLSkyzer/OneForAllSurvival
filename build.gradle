@@ -170,6 +170,10 @@ minecraft {
             if (project.hasProperty('soinShots')) {
                 property 'oneforallsurvival.soinShots', project.soinShots ?: 'frames-soin'
             }
+            // `-PsoinShotsDossier` (avec `-PsoinShots`) : le dossier médical à l'écran (lot M3, tâche 7).
+            if (project.hasProperty('soinShotsDossier')) {
+                property 'oneforallsurvival.soinShots.dossier', 'true'
+            }
             // `-PsoinShotsSang` (avec `-PsoinShots -PwithPack`) : le sang sans groupe (lot M3, tâche 5).
             if (project.hasProperty('soinShotsSang')) {
                 property 'oneforallsurvival.soinShots.sang', 'true'

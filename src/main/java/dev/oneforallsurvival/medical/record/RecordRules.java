@@ -67,6 +67,11 @@ public final class RecordRules {
         return out.toString().strip();
     }
 
+    /** Vrai si le geste de {@code last} est trop récent à {@code now} ; une horloge qui recule ne bloque pas. */
+    public static boolean tooSoon(@Nullable Long last, long now, long delay) {
+        return last != null && now - last >= 0 && now - last < delay;
+    }
+
     /** Le genre de la ligne d'un soin, d'après son niveau (question M3-Q1 : les premiers secours entrent au dossier). */
     public static RecordKind kindOf(CareLevel level) {
         return level == CareLevel.FIRST_AID ? RecordKind.FIRST_AID : RecordKind.CARE;

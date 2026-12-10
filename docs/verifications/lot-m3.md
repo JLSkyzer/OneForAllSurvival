@@ -508,3 +508,34 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
   l'écran de First Aid, morphine bue sur soi, gestes d'Hospitals (kit de perfusion, seringue).
 - Un soignant sous cagoule n'est pas nommé (« inconnu masqué »), comme au casier de la police.
 - Le dossier d'un patient masqué est tenu comme les autres : l'écran de la tâche 7 ne devra pas montrer son nom.
+
+## Tâche 7 : le dossier médical, l'ouvrir, y écrire, en remettre une copie (10/12/2026)
+
+### Ce qui est fait
+
+- Un médecin qui tient une planchette ou une chemise (tag `oneforallsurvival:record_tools`) ouvre le dossier du patient
+  d'un clic droit sur lui, le sien d'un clic droit en l'air ou accroupi. Écran au style du médecin : lignes récentes
+  d'abord, cinquante par page, note à écrire, copie à remettre.
+- Le serveur refait tous les contrôles à chaque geste (rôle, à terre, outil en main, patient en ligne, 3 blocs et ligne
+  de vue, dossier ouvert par ce médecin) et borne la cadence (note : 1 par seconde ; copie : 1 par demi-minute et par
+  patient). Le patient ne reçoit rien.
+- Objet `medical_copy` : copie figée (`recordCopyLines` lignes), lisible par n'importe qui d'un clic droit. Inventaire
+  plein : posée aux pieds du patient, réservée à lui. Dossier vide : pas de copie.
+- Patient masqué : son nom ne voyage ni à l'écran ni sur la copie. L'auteur des lignes n'est envoyé qu'en nom.
+- Réseau : protocole 24, messages 53 à 57.
+
+### Preuves
+
+- JUnit `dev.oneforallsurvival.medical.*` vert, dont `RecordPacketsTest` et `RecordLayoutTest` (écran de 320 x 240).
+- GameTests ciblés sans le pack. Rouge : les 13 essais `dossier_usage` échouent contre des coquilles. Vert : 52 sur 53
+  (`dossier_usage`, `dossier_usage_copie`, `dossier_registre`, protocole), le seul échec étant une assertion fausse de
+  l'essai de la copie, corrigée puis vue verte. Mutations (un citoyen reçoit la page, note non bornée, patient servi) :
+  5 échecs attendus, mutations retirées.
+- Captures client `-PsoinShotsDossier` en 1280 x 720 et 320 x 240, en anglais puis en français (dossier vide, plein, page 2, note longue, copie lue,
+  refus à un citoyen). Les premières ont montré l'indication de saisie sous le curseur et une infobulle sur une flèche grisée : corrigées, revues.
+
+### Limites
+
+- Aucune planchette d'Hospitals réelle essayée : un objet de test porte le même tag.
+- Pas de banc à deux clients (tâche 8) ; les lignes de protocole des essais E2E sont à jour mais non rejouées.
+- Pas de wiki (tâche 10), pas de passe complète (fin du lot).

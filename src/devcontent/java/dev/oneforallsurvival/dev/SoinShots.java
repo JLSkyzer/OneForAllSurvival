@@ -161,6 +161,9 @@ public final class SoinShots {
     private static volatile double yHaut = -1e9;
     private static volatile double yBas = 1e9;
 
+    /** Mode du dossier médical (lot M3, tâche 7, {@code -PsoinShotsDossier}) : voir {@link DossierVisuels}. */
+    private static final boolean DOSSIER_SHOTS = Boolean.getBoolean("oneforallsurvival.soinShots.dossier");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -388,6 +391,10 @@ public final class SoinShots {
     private static void composer() {
         if (POLICE) {
             PoliceVisuels.composer();
+            return;
+        }
+        if (DOSSIER_SHOTS) {
+            DossierVisuels.composer();
             return;
         }
         if (SANG) {

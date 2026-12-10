@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "hospitals:clipboard", "required": false},
+    {"id": "hospitals:folder", "required": false},
+    {"id": "#oneforallsurvival:test_record_tools", "required": false}
+  ]
+}

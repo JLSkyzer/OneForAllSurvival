@@ -63,8 +63,8 @@ public final class PoliceReseauGameTests {
             serveur.setAccessible(true);
             helper.assertTrue(!(Boolean) client.invoke(instance, "19") && !(Boolean) serveur.invoke(instance, "19"),
                     "le protocole « 19 » doit être refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "23") && (Boolean) serveur.invoke(instance, "23"),
-                    "le protocole « 23 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "24") && (Boolean) serveur.invoke(instance, "24"),
+                    "le protocole « 24 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

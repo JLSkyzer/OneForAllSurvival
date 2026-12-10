@@ -299,7 +299,7 @@ public final class CareGate {
 
     /** Même calcul que {@code EntityUtils.getLookedAtEntity} de Medical Remedies 1.3.0.0 (relu par {@code javap}). */
     @Nullable
-    static Entity lookedAt(Player player, double reach) {
+    public static Entity lookedAt(Player player, double reach) {
         Vec3 eye = player.getEyePosition(1f);
         Vec3 look = player.getLookAngle().scale(reach);
         AABB box = player.getBoundingBox().expandTowards(look).inflate(1, 1, 1);

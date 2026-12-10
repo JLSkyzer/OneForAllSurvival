@@ -39,7 +39,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 23 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 24 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -47,6 +47,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 24 » depuis le dossier médical à l'écran (lot M3, tâche 7 : paquets 53 à 57 ; le « 22 » du lot ne suffit plus,
+     * le « 23 » ayant été pris entre-temps par le lot maire) ;
      * « 23 » depuis la dernière annonce au tableau de la mairie (métier de maire, lot M1, tâche 5 : le paquet des
      * comptes de la ville la porte ; le « 21 » qui lui était réservé n'a jamais été publié) ;
      * « 22 » depuis les établis par métier (lot M3, tâche 2, une seule montée pour le lot : le métier dans les paquets du
@@ -68,7 +70,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "23";
+    private static final String PROTOCOL = "24";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -154,6 +156,12 @@ public final class BenchNetwork {
     /** Lot P1, tâche 5 : l'état de contrainte (serveur vers client) et la touche « se débattre » (client vers serveur). */
     public static final int ID_RESTRAINT_STATE = 51;
     public static final int ID_STRUGGLE = 52;
+    /** Lot M3, tâche 7 : le dossier médical à l'écran du médecin (deux envois) et ses gestes (trois). */
+    public static final int ID_RECORD_OPEN = 53;
+    public static final int ID_RECORD_NOTICE = 54;
+    public static final int ID_RECORD_ADD_NOTE = 55;
+    public static final int ID_RECORD_GIVE_COPY = 56;
+    public static final int ID_RECORD_ASK_PAGE = 57;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -383,6 +391,31 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.StrugglePacket::encode)
                 .decoder(dev.oneforallsurvival.police.StrugglePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.StrugglePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.Open.class, ID_RECORD_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.Open::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.Open::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.Open::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.Notice.class, ID_RECORD_NOTICE,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.Notice::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.Notice::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.Notice::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.AddNote.class, ID_RECORD_ADD_NOTE,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy.class, ID_RECORD_GIVE_COPY,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.AskPage.class, ID_RECORD_ASK_PAGE,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.AskPage::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.AskPage::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.AskPage::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

@@ -1185,12 +1185,12 @@ public final class E2eTelephoneServeur {
             client.setAccessible(true);
             serveur.setAccessible(true);
             StringBuilder refuses = new StringBuilder();
-            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22"}) {
+            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"}) {
                 refuses.append(ancien).append(':').append(!(Boolean) client.invoke(instance, ancien) && !(Boolean) serveur.invoke(instance, ancien))
                         .append(';');
             }
-            return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte23="
-                    + ((Boolean) client.invoke(instance, "23") && (Boolean) serveur.invoke(instance, "23")));
+            return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte24="
+                    + ((Boolean) client.invoke(instance, "24") && (Boolean) serveur.invoke(instance, "24")));
         } catch (ReflectiveOperationException e) {
             return dire(ctx, "PROTOCOLE illisible=" + nettoyer(String.valueOf(e)));
         }

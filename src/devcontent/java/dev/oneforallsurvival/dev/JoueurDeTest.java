@@ -84,6 +84,9 @@ public final class JoueurDeTest {
     /** Les listes de repères des joueurs à terre reçues (lot M2, tâche 4), dans l'ordre, décodées comme le client les lit. */
     private final List<dev.oneforallsurvival.medical.DownedMarkersPacket> reperes = new ArrayList<>();
     private final List<dev.oneforallsurvival.medical.DiagnosisPacket> diagnostics = new ArrayList<>();
+    /** Les pages de dossier médical et leurs avis (lot M3, tâche 7), décodés depuis les octets réellement envoyés. */
+    private final List<dev.oneforallsurvival.medical.record.RecordPackets.Open> dossiers = new ArrayList<>();
+    private final List<dev.oneforallsurvival.medical.record.RecordPackets.Notice> avisDossier = new ArrayList<>();
     /** Les octets des états d'Ombre, tels qu'envoyés (sans le numéro du message) : l'anonymat s'y cherche. */
     private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
@@ -342,6 +345,10 @@ public final class JoueurDeTest {
                     contraintes.add(dev.oneforallsurvival.police.RestraintStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DIAGNOSIS) {
                     diagnostics.add(dev.oneforallsurvival.medical.DiagnosisPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_RECORD_OPEN) {
+                    dossiers.add(dev.oneforallsurvival.medical.record.RecordPackets.Open.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_RECORD_NOTICE) {
+                    avisDossier.add(dev.oneforallsurvival.medical.record.RecordPackets.Notice.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
                     reprises.add(dev.oneforallsurvival.medical.CarePackets.Takeover.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
@@ -457,6 +464,22 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.DiagnosisPacket> out = new ArrayList<>(diagnostics);
         diagnostics.clear();
+        return out;
+    }
+
+    /** Les pages de dossier reçues depuis le dernier appel, retirées. */
+    public List<dev.oneforallsurvival.medical.record.RecordPackets.Open> dossiersRecus() {
+        lire();
+        List<dev.oneforallsurvival.medical.record.RecordPackets.Open> out = new ArrayList<>(dossiers);
+        dossiers.clear();
+        return out;
+    }
+
+    /** Les avis de dossier reçus depuis le dernier appel (leurs clés), retirés. */
+    public List<String> avisDossierRecus() {
+        lire();
+        List<String> out = avisDossier.stream().map(a -> a.key()).toList();
+        avisDossier.clear();
         return out;
     }
 
