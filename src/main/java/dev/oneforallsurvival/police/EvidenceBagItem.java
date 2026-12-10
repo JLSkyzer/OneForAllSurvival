@@ -129,7 +129,7 @@ public final class EvidenceBagItem extends Item {
     }
 
     /** Dans l'inventaire, sinon aux pieds du joueur. En créatif, {@code add} sur un inventaire plein détruirait. */
-    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+    static void giveOrDrop(ServerPlayer player, ItemStack stack) {
         if (!player.getAbilities().instabuild || player.getInventory().getFreeSlot() >= 0) {
             player.getInventory().add(stack);
         }

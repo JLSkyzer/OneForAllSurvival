@@ -1,17 +1,22 @@
 package dev.oneforallsurvival.police;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import dev.oneforallsurvival.economy.EconomyClock;
+import dev.oneforallsurvival.identity.NameVisibility;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.slf4j.Logger;
 
@@ -33,9 +38,13 @@ public final class CriminalRecords extends SavedData {
     }
 
     static final String KEY = "oneforallsurvival_criminal_records";
+    /** L'auteur d'une ligne écrite sous cagoule : ni identifiant ni nom (le journal de l'équipe garde le vrai). */
+    static final UUID NOBODY = new UUID(0L, 0L);
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private final Map<UUID, List<Line>> records = new LinkedHashMap<>();
+    /** Le dernier nom connu de chaque personne qui a un casier : il se lit absente, même oubliée du cache des profils. */
+    private final Map<UUID, String> names = new LinkedHashMap<>();
     private final Map<Integer, Integer> caseCounters = new TreeMap<>();
     private long nextSeq = 1;
 
@@ -46,6 +55,44 @@ public final class CriminalRecords extends SavedData {
     }
 
     // --- Écriture --------------------------------------------------------------------------------------------------
+
+    /**
+     * La ligne d'un geste sur une personne présente. Faux, sans rien écrire, si elle cache son nom (cagoule) au moment du
+     * geste : le mod ne désigne pas un masqué (règle du lot P1, question 4).
+     */
+    public static boolean noteAbout(ServerPlayer target, PoliceAction action, ServerPlayer author, String text) {
+        if (NameVisibility.hidesName(target)) {
+            return false;
+        }
+        CriminalRecords records = get(target.server);
+        records.remember(target.getUUID(), target.getGameProfile().getName());
+        records.add(target.getUUID(), draft(author, action, text));
+        return true;
+    }
+
+    /** La ligne que {@code author} écrit à l'heure de l'économie, sans son nom s'il le cache. */
+    static Line draft(ServerPlayer author, PoliceAction action, String text) {
+        boolean masked = NameVisibility.hidesName(author);
+        return new Line(0L, EconomyClock.now(), action, masked ? NOBODY : author.getUUID(),
+                masked ? "" : author.getGameProfile().getName(), text);
+    }
+
+    /** Retient le nom de cette personne, pour la retrouver par {@link #find}. */
+    public void remember(UUID person, String name) {
+        if (!name.equals(names.put(person, name))) {
+            setDirty();
+        }
+    }
+
+    /** La personne de ce nom qui a un casier (sans égard à la casse), avec le nom retenu. */
+    public Optional<GameProfile> find(String name) {
+        for (Map.Entry<UUID, String> one : names.entrySet()) {
+            if (one.getValue().equalsIgnoreCase(name) && records.containsKey(one.getKey())) {
+                return Optional.of(new GameProfile(one.getKey(), one.getValue()));
+            }
+        }
+        return Optional.empty();
+    }
 
     /**
      * Ajoute une ligne au casier de {@code person} ; son numéro est donné ici (celui de {@code draft} est ignoré) et ne
@@ -102,6 +149,7 @@ public final class CriminalRecords extends SavedData {
         for (Map.Entry<UUID, List<Line>> person : records.entrySet()) {
             CompoundTag one = new CompoundTag();
             one.putUUID("id", person.getKey());
+            one.putString("name", names.getOrDefault(person.getKey(), ""));
             ListTag lines = new ListTag();
             for (Line l : person.getValue()) {
                 CompoundTag line = new CompoundTag();
@@ -152,6 +200,9 @@ public final class CriminalRecords extends SavedData {
             }
             if (!own.isEmpty()) {
                 out.records.put(one.getUUID("id"), own);
+                if (!one.getString("name").isEmpty()) {
+                    out.names.put(one.getUUID("id"), one.getString("name"));
+                }
             }
         }
         for (Tag rawYear : tag.getList("cases", Tag.TAG_COMPOUND)) {

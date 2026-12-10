@@ -44,6 +44,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class FouilleGameTests {
 
     private static final String LOT = "police_fouille";
+    private static final String LOT_SAC = "police_fouille_sac";
 
     private FouilleGameTests() {}
 
@@ -52,6 +53,11 @@ public final class FouilleGameTests {
         EscortService.reset();
         RestraintService.reset();
         SoinsGameTests.apres(level);
+    }
+
+    @AfterBatch(batch = LOT_SAC)
+    public static void apresSac(ServerLevel level) {
+        apres(level);
     }
 
     /** Un policier et un menotté, côte à côte. */
@@ -427,6 +433,55 @@ public final class FouilleGameTests {
             s.ranger();
             throw e;
         }
+    }
+
+    /**
+     * Un sac déjà scellé porté par la cible se saisit tel quel : aucun sac vide consommé, la chaîne de garde gagne le
+     * policier, une ligne au casier ; inventaire plein, rien ne bouge.
+     */
+    @GameTest(template = "test/plancher", batch = LOT_SAC)
+    public static void unSacScelleSeSaisitTelQuel(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            Paire a = paire(helper, s, "fo_s", 2.5, 2.5);
+            JoueurDeTest scelleur = MenottesGameTests.joueur(s, "fo_ss", RoleBook.POLICE_ROLE_ID, 4.5, 2.5);
+            ItemStack sac = EvidenceBag.seal(sacs(1), fer(3), scelleur.joueur(), "2026-9001", 1L);
+            helper.assertTrue(EvidenceBag.isSealed(sac), "départ : scellé");
+            a.c().getInventory().setItem(12, sac);
+            a.c().getInventory().tick();
+            helper.assertTrue(EvidenceBag.custody(sac).size() == 2, "départ : chez la cible");
+            ouvrir(helper, a);
+
+            Inventory police = a.p().getInventory();
+            for (int i = 0; i < police.items.size(); i++) {
+                police.items.set(i, new ItemStack(Items.DIRT, 64));
+            }
+            helper.assertTrue(confisquer(a.police(), 12) == Outcome.FULL && a.c().getInventory().getItem(12) == sac,
+                    "plein : rien ne bouge");
+            police.items.set(20, ItemStack.EMPTY);
+            police.offhand.set(0, sacs(2));
+            Outcome sortie = confisquer(a.police(), 12);
+            helper.assertTrue(sortie == Outcome.DONE, "saisi : " + sortie);
+            ItemStack saisi = police.items.get(20);
+            helper.assertTrue(a.c().getInventory().getItem(12).isEmpty() && EvidenceBag.isSealed(saisi)
+                    && EvidenceBag.caseNumber(saisi).equals("2026-9001") && EvidenceBag.contentCount(saisi) == 3,
+                    "le même sac, toujours scellé : " + saisi);
+            helper.assertTrue(police.offhand.get(0).getCount() == 2, "aucun sac vide consommé");
+            List<EvidenceBag.Custody> chaine = EvidenceBag.custody(saisi);
+            helper.assertTrue(chaine.size() == 3 && chaine.get(0).holder().equals(scelleur.uuid())
+                    && chaine.get(1).holder().equals(a.c().getUUID())
+                    && chaine.get(2).holder().equals(a.p().getUUID()), "chaîne de garde : " + chaine.size());
+            helper.assertTrue(casier(helper, a.c(), PoliceAction.CONFISCATE,
+                    "Saisie du sac scellé 2026-9001 : 3 × minecraft:iron_ingot"), "ligne au casier");
+            a.police().composantsRecus();
+            CasierGameTests.tape(a.police(), 0, "police record " + CasierGameTests.pseudo(a.c()));
+            String vu = a.police().composantsRecus().toString();
+            helper.assertTrue(vu.contains("item.minecraft.iron_ingot") && !vu.contains("minecraft:iron_ingot"),
+                    "à la lecture, le nom traduit : " + vu);
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
     }
 
     /** Deux policiers voient le même objet : un seul le confisque. */

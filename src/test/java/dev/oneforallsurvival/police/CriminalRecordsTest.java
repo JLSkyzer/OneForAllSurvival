@@ -82,6 +82,19 @@ class CriminalRecordsTest {
     }
 
     @Test
+    void leNomSeRetrouveSansEgardALaCasseEtSurvit() {
+        CriminalRecords casiers = new CriminalRecords();
+        casiers.remember(ALICE, "Alice");
+        assertTrue(casiers.find("alice").isEmpty(), "sans casier, le nom ne sert à rien");
+        CriminalRecords.Line l = casiers.add(ALICE, ligne("a1"), 10);
+        CriminalRecords relu = CriminalRecords.load(casiers.save(new CompoundTag()));
+        assertEquals(ALICE, relu.find("ALICE").orElseThrow().getId());
+        assertEquals("Alice", relu.find("alice").orElseThrow().getName());
+        assertTrue(relu.erase(ALICE, l.seq()));
+        assertTrue(relu.find("Alice").isEmpty(), "casier vidé");
+    }
+
+    @Test
     void uneActionInconnueEstIgnoreeSansCasserLeReste() {
         CriminalRecords casiers = new CriminalRecords();
         casiers.add(ALICE, ligne("a1"), 10);

@@ -24,7 +24,7 @@ import net.minecraftforge.network.NetworkHooks;
  * La fouille d'un menotté (lot P1, tâche 8) : lecture seule de son sac, de son armure et de ses mains
  * ({@link SearchMenu}), et la confiscation d'une case dans un sac de preuves scellé. La confiscation relit la case du
  * fouillé et la compare à ce que le policier voyait ; elle prend un sac vide à l'inventaire du policier : aucun objet
- * n'est créé ni détruit. L'argent n'entre pas dans un sac.
+ * n'est créé ni détruit. L'argent n'entre pas dans un sac. Un sac déjà scellé se saisit tel quel.
  *
  * <p>Fil du serveur seulement.
  */
@@ -134,6 +134,9 @@ public final class SearchService {
         if (content.isEmpty() || !ItemStack.matches(content, seen)) {
             return Outcome.CHANGED;
         }
+        if (EvidenceBag.isSealed(content)) {
+            return seizeBag(police, target, slot, content);
+        }
         EvidenceBag.Refusal money = EvidenceBag.refusal(new ItemStack(PoliceRegistry.EVIDENCE_BAG.get()), content);
         if (money == EvidenceBag.Refusal.MONEY) {
             return Outcome.MONEY;
@@ -181,6 +184,28 @@ public final class SearchService {
         }
         police.sendSystemMessage(Component.translatable(MESSAGE + "seized", count, what, caseNumber));
         target.sendSystemMessage(Component.translatable(MESSAGE + "seized_you", police.getDisplayName(), count, what));
+        sound(target, SoundEvents.ARMOR_EQUIP_GENERIC);
+        return Outcome.DONE;
+    }
+
+    /**
+     * Un sac de preuves déjà scellé se saisit tel quel : aucun sac vide consommé, la pile change de porteur, le policier
+     * entre dans sa chaîne de garde.
+     */
+    private static Outcome seizeBag(ServerPlayer police, ServerPlayer target, int slot, ItemStack bag) {
+        Inventory mine = police.getInventory();
+        int free = mine.getFreeSlot();
+        if (free < 0) {
+            return Outcome.FULL;
+        }
+        String caseNumber = EvidenceBag.caseNumber(bag);
+        PoliceLog.gesture(police, target, PoliceAction.CONFISCATE, "Saisie du sac scellé " + caseNumber + " : "
+                + EvidenceBag.contentCount(bag) + " × " + EvidenceBag.contentId(bag));
+        target.getInventory().setItem(slot, ItemStack.EMPTY);
+        mine.setItem(free, bag);
+        EvidenceBag.noteHolder(bag, police, EconomyClock.now());
+        police.sendSystemMessage(Component.translatable(MESSAGE + "seized_bag", caseNumber));
+        target.sendSystemMessage(Component.translatable(MESSAGE + "seized_bag_you", police.getDisplayName(), caseNumber));
         sound(target, SoundEvents.ARMOR_EQUIP_GENERIC);
         return Outcome.DONE;
     }

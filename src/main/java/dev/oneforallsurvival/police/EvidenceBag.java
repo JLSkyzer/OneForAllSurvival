@@ -110,6 +110,12 @@ public final class EvidenceBag {
         return data == null ? 0 : data.getInt(COUNT);
     }
 
+    /** L'identifiant de l'objet d'un sac encore scellé (vide sinon). */
+    static String contentId(ItemStack bag) {
+        CompoundTag data = data(bag);
+        return data == null ? "" : data.getCompound(CONTENT).getString("id");
+    }
+
     /** Le nom de l'objet scellé, traduit chez celui qui le lit. */
     public static Component contentName(ItemStack bag) {
         CompoundTag data = data(bag);

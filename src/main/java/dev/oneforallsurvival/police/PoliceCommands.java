@@ -3,33 +3,49 @@ package dev.oneforallsurvival.police;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.oneforallsurvival.economy.EconomyClock;
+import dev.oneforallsurvival.grid.supplier.PowerPairing;
+import dev.oneforallsurvival.phone.message.MessageRules;
+import dev.oneforallsurvival.role.RoleGate;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /police} : {@code journal [joueur] [page]} lit le journal de la police (niveau 2, l'équipe seule),
- * {@code release <joueur>} ouvre les menottes d'un joueur.
+ * {@code /police}. Au métier (ou à l'équipe) : {@code record <joueur> [page]} lit un casier,
+ * {@code note <joueur> <texte>} y écrit, {@code extract <joueur>} en remet un extrait (livre écrit). À l'équipe seule
+ * (niveau 2) : {@code erase <joueur> <n°>}, {@code journal [joueur] [page]}, {@code release <joueur>}.
+ *
+ * <p>Un casier se désigne par un pseudo, présent ou non, jamais par un sélecteur : {@code @p} désignerait un masqué.
  */
 public final class PoliceCommands {
 
     private static final String KEY = "command.oneforallsurvival.police.";
     private static final DateTimeFormatter TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT).withZone(ZoneOffset.UTC);
+    private static final int RECORD_PAGE = 8;
+    private static final int NOTE_MAX = 200;
 
     private PoliceCommands() {}
 
@@ -46,12 +62,147 @@ public final class PoliceCommands {
                         .then(Commands.argument("page", IntegerArgumentType.integer(1))
                                 .executes(ctx -> journal(ctx, GameProfileArgument.getGameProfiles(ctx, "joueur"),
                                         IntegerArgumentType.getInteger(ctx, "page"))))));
+        root.then(Commands.literal("record").then(name()
+                .executes(ctx -> read(ctx, 1))
+                .then(Commands.argument("page", IntegerArgumentType.integer(1))
+                        .executes(ctx -> read(ctx, IntegerArgumentType.getInteger(ctx, "page"))))));
+        root.then(Commands.literal("note").then(name()
+                .then(Commands.argument("texte", StringArgumentType.greedyString()).executes(PoliceCommands::note))));
+        root.then(Commands.literal("extract").then(name().executes(PoliceCommands::extract)));
+        root.then(Commands.literal("erase").requires(s -> s.hasPermission(2)).then(name()
+                .then(Commands.argument("numero", LongArgumentType.longArg(1)).executes(PoliceCommands::erase))));
         root.then(Commands.literal("surrender").requires(s -> s.getEntity() instanceof ServerPlayer)
                 .then(Commands.argument("code", StringArgumentType.word()).executes(PoliceCommands::surrender)));
         root.then(Commands.literal("release").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(PoliceCommands::release)));
         dispatcher.register(root);
     }
+
+    // --- Le casier -------------------------------------------------------------------------------------------------
+
+    private static RequiredArgumentBuilder<CommandSourceStack, String> name() {
+        return Commands.argument("joueur", StringArgumentType.word())
+                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                        ctx.getSource().getOnlinePlayerNames(), builder));
+    }
+
+    /** Le métier ou l'équipe ; un refus est dit au joueur. Sans joueur (console), le niveau 2. */
+    private static boolean allowed(CommandSourceStack source) {
+        ServerPlayer player = source.getPlayer();
+        return player != null ? RoleGate.requirePolice(player) : source.hasPermission(2);
+    }
+
+    /** La personne de ce pseudo : connectée, au cache des profils, ou retenue par le casier. Aucune requête réseau. */
+    @Nullable
+    private static GameProfile subject(CommandContext<CommandSourceStack> ctx) {
+        String name = StringArgumentType.getString(ctx, "joueur");
+        MinecraftServer server = ctx.getSource().getServer();
+        GameProfile found = PowerPairing.knownPlayer(server, name)
+                .or(() -> CriminalRecords.get(server).find(name)).orElse(null);
+        if (found == null) {
+            ctx.getSource().sendFailure(Component.translatable(KEY + "unknown", name));
+        }
+        return found;
+    }
+
+    private static int read(CommandContext<CommandSourceStack> ctx, int page) {
+        CommandSourceStack source = ctx.getSource();
+        if (!allowed(source)) {
+            return 0;
+        }
+        GameProfile who = subject(ctx);
+        if (who == null) {
+            return 0;
+        }
+        List<CriminalRecords.Line> lines = new ArrayList<>(
+                CriminalRecords.get(source.getServer()).lines(who.getId()));
+        Collections.reverse(lines);
+        int total = lines.size();
+        int pages = Math.max(1, (total + RECORD_PAGE - 1) / RECORD_PAGE);
+        PoliceJournal.record(source, who.getId(), who.getName(), PoliceAction.RECORD_READ, "page " + page);
+        if (page > pages || total == 0) {
+            source.sendSuccess(() -> Component.translatable(KEY + "record.none", who.getName()), false);
+            return 1;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "record.header", who.getName(), total, page, pages), false);
+        int from = (page - 1) * RECORD_PAGE;
+        for (CriminalRecords.Line l : lines.subList(from, Math.min(total, from + RECORD_PAGE))) {
+            Component line = Component.translatable(KEY + "record.line", l.seq(),
+                    TIME.format(Instant.ofEpochMilli(l.time())), PoliceText.detail(l.action(), l.text()),
+                    PoliceText.author(l));
+            source.sendSuccess(() -> line, false);
+        }
+        return 1;
+    }
+
+    private static int note(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerPlayer police = source.getPlayerOrException();
+        if (!allowed(source)) {
+            return 0;
+        }
+        GameProfile who = subject(ctx);
+        if (who == null) {
+            return 0;
+        }
+        String text = MessageRules.clean(StringArgumentType.getString(ctx, "texte"), NOTE_MAX).orElse("");
+        if (text.isEmpty()) {
+            source.sendFailure(Component.translatable(KEY + "note.bad", NOTE_MAX));
+            return 0;
+        }
+        // Désigné par son pseudo, masqué ou non : refuser dirait au policier qu'il porte une cagoule en ce moment.
+        CriminalRecords records = CriminalRecords.get(source.getServer());
+        records.remember(who.getId(), who.getName());
+        records.add(who.getId(), CriminalRecords.draft(police, PoliceAction.RECORD_NOTE, text));
+        PoliceJournal.record(source, who.getId(), who.getName(), PoliceAction.RECORD_NOTE, text);
+        source.sendSuccess(() -> Component.translatable(KEY + "note.done", who.getName()), false);
+        return 1;
+    }
+
+    private static int extract(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerPlayer police = source.getPlayerOrException();
+        if (!allowed(source)) {
+            return 0;
+        }
+        GameProfile who = subject(ctx);
+        if (who == null) {
+            return 0;
+        }
+        ItemStack book = extract(who.getName(), CriminalRecords.get(source.getServer()).lines(who.getId()),
+                EconomyClock.now());
+        EvidenceBagItem.giveOrDrop(police, book);
+        PoliceJournal.record(source, who.getId(), who.getName(), PoliceAction.RECORD_EXTRACT, "extrait remis");
+        source.sendSuccess(() -> Component.translatable(KEY + "extract.done", who.getName()), false);
+        return 1;
+    }
+
+    /** Le livre écrit « Extrait de casier » de ces lignes ({@link RecordExtract}), les plus récentes d'abord. */
+    public static ItemStack extract(String name, List<CriminalRecords.Line> lines, long now) {
+        return RecordExtract.book(name, lines, now);
+    }
+
+    private static int erase(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        GameProfile who = subject(ctx);
+        if (who == null) {
+            return 0;
+        }
+        long seq = LongArgumentType.getLong(ctx, "numero");
+        CriminalRecords records = CriminalRecords.get(source.getServer());
+        CriminalRecords.Line line = records.lines(who.getId()).stream().filter(l -> l.seq() == seq).findFirst()
+                .orElse(null);
+        if (line == null || !records.erase(who.getId(), seq)) {
+            source.sendFailure(Component.translatable(KEY + "erase.none", seq, who.getName()));
+            return 0;
+        }
+        PoliceJournal.record(source, who.getId(), who.getName(), PoliceAction.RECORD_ERASE,
+                "ligne #" + seq + " (" + line.action().name().toLowerCase(Locale.ROOT) + ")");
+        source.sendSuccess(() -> Component.translatable(KEY + "erase.done", seq, who.getName()), true);
+        return 1;
+    }
+
+    // --- Le journal ------------------------------------------------------------------------------------------------
 
     private static int journal(CommandContext<CommandSourceStack> ctx, @Nullable Collection<GameProfile> who,
             int page) {
@@ -70,7 +221,8 @@ public final class PoliceCommands {
         for (PoliceJournal.Entry e : lines) {
             Component line = Component.translatable(KEY + "journal.line", e.seq(), TIME.format(Instant.ofEpochMilli(e.time())),
                     e.action().name().toLowerCase(Locale.ROOT), e.authorName(),
-                    e.targetName().isEmpty() ? "-" : e.targetName(), e.dimension(), e.x(), e.y(), e.z(), e.detail());
+                    e.targetName().isEmpty() ? "-" : e.targetName(), e.dimension(), e.x(), e.y(), e.z(),
+                    PoliceText.detail(e.action(), e.detail()));
             source.sendSuccess(() -> line, false);
         }
         return lines.size();

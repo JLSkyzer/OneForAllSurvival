@@ -2,9 +2,19 @@ package dev.oneforallsurvival.dev;
 
 import com.mojang.authlib.GameProfile;
 import dev.oneforallsurvival.bench.BenchCatalog;
+import dev.oneforallsurvival.medical.DownedState;
+import dev.oneforallsurvival.medical.MedicalEffects;
+import dev.oneforallsurvival.medical.MedicalRegistry;
+import dev.oneforallsurvival.police.BatonItem;
+import dev.oneforallsurvival.police.CriminalRecords;
+import dev.oneforallsurvival.police.EscortService;
 import dev.oneforallsurvival.police.PoliceAction;
 import dev.oneforallsurvival.police.PoliceJournal;
 import dev.oneforallsurvival.police.PoliceRegistry;
+import dev.oneforallsurvival.police.Restraint;
+import dev.oneforallsurvival.police.RestraintService;
+import dev.oneforallsurvival.police.SearchService;
+import dev.oneforallsurvival.police.StunEffect;
 import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleGate;
 import dev.oneforallsurvival.role.RoleSavedData;
@@ -19,7 +29,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.ServerOpListEntry;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -34,7 +46,7 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Le socle du lot P1 (tâche 1) : la réserve du policier (rôle ou équipe, jamais un faux joueur), le matériel qui reste sur
- * la table de craft, les commandes {@code /police} réservées à l'équipe.
+ * la table de craft, les commandes {@code /police} réservées à l'équipe, et une ligne au journal pour chaque geste du lot.
  */
 @GameTestHolder("oneforallsurvival")
 @PrefixGameTestTemplate(false)
@@ -51,6 +63,110 @@ public final class PoliceSocleGameTests {
     @AfterBatch(batch = LOT)
     public static void apres(ServerLevel level) {
         ranger();
+        EscortService.reset();
+        RestraintService.reset();
+        BatonItem.useRoll(null);
+        BatonItem.forgetHits();
+        SoinsGameTests.apres(level);
+    }
+
+    /**
+     * Review Focus 4 : chaque {@link PoliceAction}, réussie par le service ou la commande qui la produit, laisse au journal
+     * une ligne qui porte ce policier ou cette cible. Une action ajoutée sans geste ici rend l'essai rouge.
+     */
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 300)
+    public static void chaqueGesteLaisseUneLigneAuJournal(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        MinecraftServer serveur = helper.getLevel().getServer();
+        JoueurDeTest police = MenottesGameTests.joueur(s, "ps_gp", RoleBook.POLICE_ROLE_ID, 2.5, 2.5);
+        JoueurDeTest cible = MenottesGameTests.joueur(s, "ps_gc", RoleBook.DEFAULT_ROLE_ID, 3.5, 2.5);
+        ServerPlayer p = police.joueur();
+        ServerPlayer c = cible.joueur();
+        String nom = c.getGameProfile().getName();
+        try {
+            // Matraque.
+            BatonItem.forgetHits();
+            BatonItem.useRoll(() -> 0);
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(PoliceRegistry.POLICE_BATON.get()));
+            BlesseGameTests.sansProtectionDEntree(c);
+            c.invulnerableTime = 0;
+            helper.assertTrue(BlesseGameTests.avecJcJ(helper, () -> BatonItem.hit(p, c)) && StunEffect.isStunned(c),
+                    "étourdi");
+            BatonItem.useRoll(null);
+            StunEffect.remove(c);
+            // Reddition.
+            p.getInventory().clearContent();
+            MenottesGameTests.enMain(p, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
+            cible.composantsRecus();
+            helper.assertTrue(RestraintService.cuff(p, c, InteractionHand.MAIN_HAND) == RestraintService.Outcome.ASKED,
+                    "demandée");
+            String lien = cible.composantsRecus().stream().flatMap(m -> JoueurDeTest.commandes(m).stream())
+                    .filter(x -> x.startsWith("/police surrender "))
+                    .findFirst().orElse("");
+            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(cible, 0), lien) == 1,
+                    "acceptée : " + lien);
+            // Escorte, fouille, saisie.
+            p.getInventory().clearContent();
+            helper.assertTrue(EscortService.toggle(p, c) == EscortService.Outcome.STARTED
+                    && EscortService.toggle(p, c) == EscortService.Outcome.STOPPED, "escorte");
+            c.getInventory().setItem(10, new ItemStack(Items.STICK, 2));
+            p.getInventory().setItem(20, new ItemStack(PoliceRegistry.EVIDENCE_BAG.get()));
+            helper.assertTrue(SearchService.open(p, c) == SearchService.Outcome.OPENED, "fouille");
+            helper.assertTrue(SearchService.confiscate(p, c.getUUID(), 10, new ItemStack(Items.STICK, 2))
+                    == SearchService.Outcome.DONE, "saisie");
+            p.closeContainer();
+            // Sceller puis desceller à la main.
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PoliceRegistry.EVIDENCE_BAG.get()));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.APPLE));
+            SoinsReservesGameTests.utiliser(p);
+            p.setShiftKeyDown(true);
+            SoinsReservesGameTests.utiliser(p);
+            p.setShiftKeyDown(false);
+            // Les cinq façons d'ouvrir des menottes que le service connaît.
+            for (RestraintService.Reason raison : RestraintService.Reason.values()) {
+                if (!Restraint.isCuffed(c)) {
+                    MenottesGameTests.menotterUnEtourdi(p, c, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
+                }
+                helper.assertTrue(RestraintService.release(c, raison, raison == RestraintService.Reason.KEY ? p : null),
+                        "ouvertes : " + raison);
+            }
+            // Le casier.
+            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(police, 0),
+                    "police note " + nom + " vu") == 1, "note");
+            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(police, 0),
+                    "police record " + nom) == 1, "lecture");
+            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(police, 0),
+                    "police extract " + nom) == 1, "extrait");
+            long numero = CriminalRecords.get(serveur).lines(c.getUUID()).get(0).seq();
+            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(police, 2),
+                    "police erase " + nom + " " + numero) == 1, "effacement");
+            // Le dernier : mis à terre, le serveur ouvre les menottes à son prochain tic.
+            MenottesGameTests.menotterUnEtourdi(p, c, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
+            DownedState.put(c, new DownedState(6000, helper.getLevel().getGameTime()));
+        } catch (RuntimeException e) {
+            s.ranger();
+            throw e;
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(!Restraint.isCuffed(c), "menottes ouvertes à terre"))
+                .thenExecute(() -> {
+                    try {
+                        List<PoliceJournal.Entry> lignes = PoliceJournal.get(serveur).all().stream()
+                                .filter(e -> police.uuid().equals(e.author()) || cible.uuid().equals(e.author())
+                                        || cible.uuid().equals(e.target()))
+                                .toList();
+                        List<PoliceAction> sans = java.util.Arrays.stream(PoliceAction.values())
+                                .filter(a -> lignes.stream().noneMatch(e -> e.action() == a)).toList();
+                        helper.assertTrue(sans.isEmpty(), "gestes sans ligne au journal : " + sans);
+                    } finally {
+                        DownedState.clear(c);
+                        MedicalEffects.remove(c, MedicalRegistry.DOWNED.get());
+                        c.setForcedPose(null);
+                        s.ranger();
+                    }
+                })
+                .thenSucceed();
     }
 
     private static void ranger() {

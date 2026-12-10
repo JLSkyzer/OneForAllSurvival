@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -55,11 +57,29 @@ public final class PoliceJournal extends SavedData {
      * trouve l'auteur. Aucun filtre ici : l'appelant a déjà vérifié que le geste a réussi.
      */
     public static Entry record(ServerPlayer author, @Nullable ServerPlayer target, PoliceAction action, String detail) {
+        return record(author, target == null ? null : target.getUUID(),
+                target == null ? "" : target.getGameProfile().getName(), action, detail);
+    }
+
+    private static Entry record(ServerPlayer author, @Nullable UUID target, String targetName, PoliceAction action,
+            String detail) {
         PoliceJournal journal = get(author.server);
-        return journal.add(EconomyClock.now(), action, author.getUUID(), author.getGameProfile().getName(),
-                target == null ? null : target.getUUID(), target == null ? "" : target.getGameProfile().getName(),
-                author.level().dimension().location().toString(), author.getBlockX(), author.getBlockY(),
+        return journal.add(EconomyClock.now(), action, author.getUUID(), author.getGameProfile().getName(), target,
+                targetName, author.level().dimension().location().toString(), author.getBlockX(), author.getBlockY(),
                 author.getBlockZ(), detail);
+    }
+
+    /** Un geste fait par une commande sur une personne peut-être absente ; l'auteur peut être la console. */
+    public static Entry record(CommandSourceStack source, UUID target, String targetName, PoliceAction action,
+            String detail) {
+        ServerPlayer player = source.getPlayer();
+        if (player != null) {
+            return record(player, target, targetName, action, detail);
+        }
+        BlockPos at = BlockPos.containing(source.getPosition());
+        return get(source.getServer()).add(EconomyClock.now(), action, CriminalRecords.NOBODY, source.getTextName(),
+                target, targetName, source.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ(),
+                detail);
     }
 
     public Entry add(long time, PoliceAction action, UUID author, String authorName, @Nullable UUID target,
