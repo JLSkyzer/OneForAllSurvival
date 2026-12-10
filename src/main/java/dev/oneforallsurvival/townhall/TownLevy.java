@@ -88,7 +88,7 @@ public final class TownLevy {
                 }
                 EnumMap<Coin, Long> carried = online == null ? null : PlayerCoins.held(online);
                 long base = sum(value(carried), sum(value(held.pendingCoins(payer)), safes.total(payer)));
-                taken = take(server, payer, online, carried, true, WealthTax.due(value(carried), exemption, percent) + WealthTax.due(base - value(carried), exemption, percent)); // MUTATION
+                taken = take(server, payer, online, carried, true, WealthTax.due(base, exemption, percent));
                 if (online == null) {
                     data.base(entry, payer, base, taken);
                 }

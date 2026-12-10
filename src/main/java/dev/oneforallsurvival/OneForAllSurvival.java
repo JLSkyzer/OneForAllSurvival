@@ -164,7 +164,7 @@ public final class OneForAllSurvival {
         // Après l'électricité et le téléphone : la taxe sur les ventes du lendemain (mairie).
         dev.oneforallsurvival.townhall.TownDay.install();
         // Les jours d'impôt manqués se règlent avant toute livraison à la connexion (sinon l'attente serait imposée deux fois).
-        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, /* MUTATION */
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST,
                 dev.oneforallsurvival.townhall.TownLevy::onPlayerLoggedIn);
         // Annonces de la mairie : composées d'après les décisions du registre ; à la connexion après les autres avis.
         dev.oneforallsurvival.townhall.TownHall

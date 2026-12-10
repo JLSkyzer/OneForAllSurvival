@@ -15,7 +15,7 @@ public final class WealthTax {
         }
         long over = total - exemption;
         // En deux parts : « over * percent » déborderait pour les très grandes sommes.
-        return over / 100L * percent + (over % 100L * percent + 99L) / 100L; // MUTATION
+        return over / 100L * percent + over % 100L * percent / 100L;
     }
 
     /**
