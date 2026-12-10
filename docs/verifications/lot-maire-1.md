@@ -222,7 +222,7 @@ fichier (`lot-maire-1.md`).
 
 ## Tâche 4 : annonces officielles et annonces automatiques (10/12/2026)
 
-- Code (`9fc4024`) : `townhall/Announcements` (donnée du monde : 100 gardées, « vues », plafond du jour, frein horaire),
+- Code (`1ee5e0c`) : `townhall/Announcements` (donnée du monde : 100 gardées, « vues », plafond du jour, frein horaire),
   `AnnouncementRules`, `AnnouncementTexts`, `AnnouncementDelivery` (chat, connexion en priorité `LOW`, Écho avec
   `Origin.ANNOUNCEMENT` ou `AUTOMATIC`), `/townhall announce <titre> | <texte>`, `/townhall announcements`, dernière
   annonce sur `/townhall`, réglages `mayorAnnouncementsPerDay` (3), `announcementLoginHours` (24), `announcementTitleMax`
