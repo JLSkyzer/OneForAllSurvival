@@ -461,3 +461,74 @@ Relevés de l'étape seule `10-134640`, tels quels :
 - F5 (sprint coupé) : non rejoué pour un menotté dans ce banc (prouvé au client réel aux lots M1 et M2 par le même mixin).
 - Eau, échelle, portail pendant une escorte : non joués à deux clients.
 - Changements visibles à reporter au wiki (tâche 12) : étourdissement possible au plancher, textes du casier.
+
+## Tâche 12 : vérification, wiki, liste d'essais (10/12/2026)
+
+### Escorte : écart avec le plan corrigé en partie
+
+La traction part désormais à 2,5 blocs (`escortPullDistance`, au lieu de 3) : en marche, la personne suit 0,3 bloc plus
+loin que le seuil. Banc `duo-police` `10-161617` (deux vrais clients, 13 images et 75 pas côté policier, 12 et 96 côté
+citoyenne, « TOUT PASSE » aux deux) :
+
+| Relevé | Avant (`10-131240`) | Après |
+|---|---|---|
+| Sol plat, en marche | 3 à 3,3 blocs | 2,6 à 2,8 blocs |
+| Franchissement d'une marche (maximum) | 5,32 | 4,97 (sous 3 blocs en 2 s environ) |
+| À l'arrêt | 2,48 | 2,02 |
+
+La marche reste un écart : l'escorté n'est tiré que lorsqu'il a un appui (un mouvement envoyé en l'air le ferait
+planer). Écrit dans les essais de Killian.
+
+### Casier : assertions jouées en rouge, textes revus en capture
+
+Mutations (retirées avant tout commit) : détail du casier ramené à `étourdi`, `ouvertes à la clé` et sans « fin
+d'escorte ». GameTests sans le pack `10-155230` : **3 échecs, les trois attendus** : `unetourdisemenotte` (« le casier
+dit la pose des menottes : étourdi »), `escortenoteeaucasieretaujournal` (« lâché par le policier »),
+`lescortefinitaveclesmenottesouledepartdelescorte` (« ouvertes à la clé », assertion ajoutée à cette tâche).
+Capture `p14-a-casier` regardée : « menotté (étourdi) », « escorte commencée », « fin d'escorte (lâché par le
+policier) » ; `p15-a-extrait` : première page du livre. Les libellés d'ouverture des menottes ne sont pas à l'image
+(posés après la prise), seulement prouvés par le GameTest.
+
+### Revue critique des captures
+
+- Après assez de coups, la cible reçoit « Vous êtes blessé » (tête au plancher, règle du lot Médecin M1) et First Aid
+  assombrit son écran. Conforme au code ; écrit au wiki et soumis à Killian, non changé.
+- La première prise du banc de cette tâche a échoué (`10-160745`) : `art/loading-screen/assets`, hors dépôt, manquait
+  dans la copie de travail (recopié le temps des essais, retiré ensuite).
+
+### Comptes finaux, arbre rebasé sur `3113919` (Médecin M4 tâche 1 comprise)
+
+| Passage | Résultat |
+|---|---|
+| JUnit, `test --rerun` | 2492 essais (253 classes), 0 échec, 0 ignoré |
+| GameTests avec le pack, `10-170922` | « All 1804 required tests passed » |
+| GameTests sans le pack, `10-172252` | « All 1804 required tests passed » |
+
+Le banc à deux clients de cette tâche (`10-161617`) et le bout en bout de la tâche 11 (`10-150904`) datent d'avant ce
+rebasage ; le bout en bout n'a pas été rejoué après le passage du seuil d'escorte à 2,5.
+
+### Wiki
+
+Chapitre Policier réécrit au format 2 : sept pages (métier, matraque, menottes, escorte, fouille, sac de preuves,
+casier), 17 captures du banc `10-161617`, 13 cartes « Prévu » (lots P2 à P6), une action à l'accueil. Chiffres relus
+dans `PoliceConfig`. `check_wiki.py` et `--versions` : 0 erreur, 0 avertissement ; `shoot_wiki.py` : 201 pages,
+0 défaut ; `--essai-interactif` : 0 défaut, après avoir déplacé deux essais de `shoot_wiki.py` qui visaient une
+ancienne fiche du chapitre Policier (désormais sur Agriculteur) et ses cartes « Prévu » (désormais sur la page
+Policier). Défauts de la relecture corrigés : accents graves visibles dans trois titres d'étape, cadre vide à l'étape
+« Se débattre ».
+
+**Relecture indépendante non faite** : le plan et `docs/wiki-instructions.md` la demandent, la consigne de la tâche
+interdisait tout sous-agent. Relecture faite par l'auteur seul (gestes contre le code, images contre légendes).
+
+### Choix et réponses de Killian
+
+- 09/12 : aucun geste de police sur un joueur à terre ; un menotté mis à terre est libéré.
+- Questions 9 et 10 : sans réponse, la recommandation reste appliquée.
+
+### Non prouvé et limites
+
+- L'établi de police manque jusqu'au lot P2 : tout se fabrique à la table, par tous.
+- L'état à terre vu par la police reste limité au refus des gestes jusqu'au lot P5.
+- Équilibre (chances d'étourdissement, lutte, délai) : non vécu par des joueurs.
+- Mac : non essayé. Jar de production : aucun export dans ce lot.
+- Libellés d'ouverture des menottes au casier : prouvés par GameTest, pas en capture.

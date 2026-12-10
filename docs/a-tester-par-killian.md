@@ -375,6 +375,50 @@ Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-1
 
 - **Aucun jar** : l'export attend ton accord. Bureau du maire, impôt sur les coffres-forts, appli Mairie : lots M2 à M4.
 
+## Police (lot P1) : code du 10/12, pas encore dans un jar
+
+Ce que fait le lot : la **matraque** étourdit (25 % au premier coup, +25 % par coup dans les 10 s, au plus 90 %, 4 s) sans mettre hors de combat ; les
+**menottes** se posent sur un étourdi ou sur quelqu'un qui clique **[Se rendre]** ; la **clé** les ouvre dans toutes les mains, on peut se **débattre** (X), elles
+tombent seules après 30 min **connectées**, à la mort et à la mise à terre ; l'**escorte** (clic droit main vide) ; la **fouille** (accroupi, main vide) et la
+**saisie sous scellé** ; le **sac de preuves** et sa chaîne de garde ; le **casier** (`/police record | note | extract`). Recettes sur la table de craft pour tous.
+Nommer un policier : `/role set <pseudo> policier`. Équipe : `/police journal`, `/police release`, `/police erase`. Protocole **20** et plus.
+Plan : `docs/superpowers/plans/2026-12-05-lot-policier-1.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests et JUnit** : voir [la vérification](verifications/lot-p1.md), sections « Tâche 11 » et « Tâche 12 ».
+- [x] **Deux vrais clients, serveur dédié** (`duo-police`) : étourdissement, menottes viseur ouvert, aucun objet fantôme chez le menotté, escorte de 30 blocs
+  avec une marche, fouille (aussi en client anglais), saisie sous scellé, chaîne de garde, casier, extrait, reconnexion toujours menotté, lutte, reddition, clé.
+- [x] **Serveur dédié avec le pack, joueur sans droits** : matraque sous First Aid (le figurant vit), menottes relues après relance du serveur, compte figé hors ligne.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Interpeller un vrai joueur qui fuit et se défend** : l'étourdissement de 4 s laisse-t-il le temps de menotter ? 25 / 50 / 75 / 90 % : trop, pas assez ?
+- [ ] **Blessé après la matraque** : une fois la tête au plancher, la cible garde l'effet « Blessé » (marche lente, pas de course) jusqu'à ce qu'elle soit soignée.
+  La matraque ne met pas à terre, mais laisse cette trace : voulu ?
+- [ ] **Après plusieurs coups à la tête**, First Aid assombrit l'écran de la cible (vu au banc) : acceptable, ou la matraque ne doit-elle viser que les bras ?
+- [ ] **Escorte** : la personne suit à moins de 3 blocs en marche. **Au franchissement d'une marche elle prend un retard d'un instant** (jusqu'à environ 5 blocs),
+  car elle n'est tirée que lorsqu'elle touche le sol : le plan disait « moins de 3 blocs » en tout temps. Gênant ? Essaie aussi escalier, eau, échelle, portail du
+  Nether, course du policier (non joués à deux clients).
+- [ ] **Se débattre** (0,5 % + 0,5 % par minute, 10 % au plus, à chaque seconde) et les **30 minutes** : les bons chiffres ? Le délai n'a pas été vécu en entier.
+- [ ] **La mort libère** : se faire tuer pour sortir des menottes, est-ce acceptable ?
+- [ ] **Cagoule** : menotter, fouiller un joueur masqué (« Inconnu masqué », rien au casier), confisquer la cagoule, puis vérifier le casier.
+- [ ] **Sprint d'un menotté** : touche maintenue et double appui sans effet (non rejoué pour un menotté).
+- [ ] **Matériel** : les six visuels à ton écran avec tes ombres ; fabrication des quatre recettes en survie.
+- [ ] **Casier et extrait** : lisibles à ton échelle d'interface ? Les heures sont en UTC (pas l'heure de la France) : est-ce acceptable ?
+- [ ] **Le pack complet sur le mini PC** et **Mac** : jamais lancés.
+
+### C. Limites connues, laissées
+
+- Aucun geste de police sur un joueur à terre (ta réponse du 09/12). Établi de policier, taser, contraventions et cellule : lot P2.
+- La police ne fabrique rien de particulier : tout le monde peut faire menottes, clé, matraque et sacs (ils ne servent, sauf la clé, qu'au métier).
+- Une escorte ne survit pas à un redémarrage du serveur ni à une déconnexion (les menottes, si).
+- Le livre d'extrait et le casier sont en français, même en client anglais (noms d'objets traduits).
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord ; le pack et le launcher du mini PC ne sont pas touchés.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
