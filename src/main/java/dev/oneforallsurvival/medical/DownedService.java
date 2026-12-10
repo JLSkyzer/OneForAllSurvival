@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.medical;
 
+import dev.oneforallsurvival.medical.record.MedicalRecords;
+import dev.oneforallsurvival.medical.record.RecordText;
 import dev.oneforallsurvival.phone.PhoneItem;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
@@ -124,6 +126,8 @@ public final class DownedService {
         if (by != null) {
             AssaultTraces.get(victim.server).record(trace(AssaultTraces.Kind.DOWNED, victim, by, source, since));
         }
+        // Au dossier : « mis à terre », sans auteur ; le nom de l'agresseur ne vit qu'au registre caché.
+        MedicalRecords.write(victim, RecordText.downed(RecordText.Stamp.now(victim.server)));
         victim.stopUsingItem();
         victim.stopRiding();
         victim.setSprinting(false);
@@ -187,6 +191,11 @@ public final class DownedService {
      * @return faux si le joueur n'était pas à terre
      */
     public static boolean revive(ServerPlayer patient, Revival how) {
+        return revive(patient, how, null);
+    }
+
+    /** Comme {@link #revive(ServerPlayer, Revival)} ; {@code by} est le médecin dont le dossier retient le nom. */
+    public static boolean revive(ServerPlayer patient, Revival how, @Nullable ServerPlayer by) {
         if (!isDowned(patient)) {
             return false;
         }
@@ -216,6 +225,9 @@ public final class DownedService {
             }
         }
         giveConvalescence(patient);
+        RecordText.Author author = RecordText.Author.of(by);
+        MedicalRecords.write(patient,
+                RecordText.revived(RecordText.Stamp.now(patient.server), how, author.id(), author.name()));
         patient.displayClientMessage(Component.translatable(KEY + "revived"), true);
         MedicalSounds.revived(patient);
         WoundEvents.update(patient);

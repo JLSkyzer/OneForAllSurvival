@@ -2068,5 +2068,19 @@
   "message.oneforallsurvival.townhall.announcement": "[Town hall] %s",
   "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s",
   "message.oneforallsurvival.brewing.doctor_only": "Only a doctor can brew this remedy.",
-  "message.oneforallsurvival.blood.none": "There are no blood types: any blood bag suits any patient."
+  "message.oneforallsurvival.blood.none": "There are no blood types: any blood bag suits any patient.",
+  "command.oneforallsurvival.medical.record.none": "%s's file is empty.",
+  "command.oneforallsurvival.medical.record.header": "%s's medical file: %s line(s), most recent first:",
+  "command.oneforallsurvival.medical.record.line": "[day %s, %s] %s",
+  "command.oneforallsurvival.medical.record.line_by": "[day %s, %s] %s (%s)",
+  "record.oneforallsurvival.care": "Treatment: %s (%s)",
+  "record.oneforallsurvival.care_whole": "Treatment: %s",
+  "record.oneforallsurvival.first_aid": "First aid: %s (%s)",
+  "record.oneforallsurvival.first_aid_whole": "First aid: %s",
+  "record.oneforallsurvival.downed": "Knocked down",
+  "record.oneforallsurvival.revived.guard": "Got up without a doctor, after the wait",
+  "record.oneforallsurvival.revived.doctor": "Revived by a doctor",
+  "record.oneforallsurvival.revived.defibrillator": "Revived with the defibrillator",
+  "record.oneforallsurvival.revived.staff": "Revived by staff",
+  "record.oneforallsurvival.note": "Note: %s"
 }

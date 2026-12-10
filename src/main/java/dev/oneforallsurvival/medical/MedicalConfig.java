@@ -21,6 +21,9 @@ public final class MedicalConfig {
     static final int DEFAULT_DEFIB_USE_TICKS = 20;
     static final int DEFAULT_DEFIB_COOLDOWN_SECONDS = 10;
     static final int DEFAULT_ASSAULT_TRACE_MAX = 500;
+    static final int DEFAULT_RECORD_MAX_LINES = 200;
+    static final int DEFAULT_RECORD_NOTE_MAX = 200;
+    static final int DEFAULT_RECORD_COPY_LINES = 30;
     static final int DEFAULT_DOCTOR_REVIVE_SECONDS = 10;
     static final int DEFAULT_CONVALESCENCE_SECONDS = 300;
     static final double DEFAULT_CONVALESCENT_SPEED = -0.10;
@@ -41,6 +44,9 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue DEFIB_USE_TICKS;
     private static final ForgeConfigSpec.IntValue DEFIB_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue ASSAULT_TRACE_MAX;
+    private static final ForgeConfigSpec.IntValue RECORD_MAX_LINES;
+    private static final ForgeConfigSpec.IntValue RECORD_NOTE_MAX;
+    private static final ForgeConfigSpec.IntValue RECORD_COPY_LINES;
     private static final ForgeConfigSpec.IntValue DOCTOR_REVIVE_SECONDS;
     private static final ForgeConfigSpec.IntValue CONVALESCENCE_SECONDS;
     private static final ForgeConfigSpec.DoubleValue CONVALESCENT_SPEED;
@@ -98,6 +104,16 @@ public final class MedicalConfig {
                 .comment("Lignes que garde le registre caché des mises à terre et des achèvements (lu par /medical",
                         "traces, niveau 2) ; les plus anciennes partent au-delà.")
                 .defineInRange("assaultTraceMax", DEFAULT_ASSAULT_TRACE_MAX, 10, 10000);
+        RECORD_MAX_LINES = builder
+                .comment("Lignes que garde le dossier médical d'un joueur ; les plus anciennes partent au-delà, les",
+                        "notes des médecins en dernier.")
+                .defineInRange("recordMaxLines", DEFAULT_RECORD_MAX_LINES, 10, 2000);
+        RECORD_NOTE_MAX = builder
+                .comment("Longueur d'une note de médecin au dossier, en caractères.")
+                .defineInRange("recordNoteMax", DEFAULT_RECORD_NOTE_MAX, 10, 500);
+        RECORD_COPY_LINES = builder
+                .comment("Lignes (les plus récentes) que porte la copie d'un dossier remise au patient.")
+                .defineInRange("recordCopyLines", DEFAULT_RECORD_COPY_LINES, 1, 200);
         DOCTOR_REVIVE_SECONDS = builder
                 .comment("Durée du relevage d'un joueur à terre par un médecin (accroupi, main vide, clic droit sur le",
                         "joueur à terre), en secondes. Interrompu comme un soin : bouger, un coup, trop de distance.")
@@ -213,6 +229,33 @@ public final class MedicalConfig {
             return ASSAULT_TRACE_MAX.get();
         } catch (IllegalStateException e) {
             return DEFAULT_ASSAULT_TRACE_MAX;
+        }
+    }
+
+    /** Lignes gardées par un dossier médical. */
+    public static int recordMaxLines() {
+        try {
+            return RECORD_MAX_LINES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_RECORD_MAX_LINES;
+        }
+    }
+
+    /** Longueur d'une note de médecin. */
+    public static int recordNoteMax() {
+        try {
+            return RECORD_NOTE_MAX.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_RECORD_NOTE_MAX;
+        }
+    }
+
+    /** Lignes portées par la copie d'un dossier. */
+    public static int recordCopyLines() {
+        try {
+            return RECORD_COPY_LINES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_RECORD_COPY_LINES;
         }
     }
 

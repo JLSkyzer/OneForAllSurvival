@@ -2068,5 +2068,19 @@
   "message.oneforallsurvival.townhall.announcement": "[Mairie] %s",
   "message.oneforallsurvival.townhall.spend_alert": "Dépense du trésor : %s par %s (%s aujourd'hui). Motif : %s",
   "message.oneforallsurvival.brewing.doctor_only": "Seul un médecin peut distiller ce soin.",
-  "message.oneforallsurvival.blood.none": "Les groupes sanguins n'existent pas : toute poche convient à tout patient."
+  "message.oneforallsurvival.blood.none": "Les groupes sanguins n'existent pas : toute poche convient à tout patient.",
+  "command.oneforallsurvival.medical.record.none": "Le dossier de %s est vide.",
+  "command.oneforallsurvival.medical.record.header": "Dossier de %s : %s ligne(s), les plus récentes d'abord :",
+  "command.oneforallsurvival.medical.record.line": "[jour %s, %s] %s",
+  "command.oneforallsurvival.medical.record.line_by": "[jour %s, %s] %s (%s)",
+  "record.oneforallsurvival.care": "Soin : %s (%s)",
+  "record.oneforallsurvival.care_whole": "Soin : %s",
+  "record.oneforallsurvival.first_aid": "Premier secours : %s (%s)",
+  "record.oneforallsurvival.first_aid_whole": "Premier secours : %s",
+  "record.oneforallsurvival.downed": "Mis à terre",
+  "record.oneforallsurvival.revived.guard": "Relevé sans médecin, après l'attente",
+  "record.oneforallsurvival.revived.doctor": "Relevé par un médecin",
+  "record.oneforallsurvival.revived.defibrillator": "Relevé au défibrillateur",
+  "record.oneforallsurvival.revived.staff": "Relevé par l'équipe",
+  "record.oneforallsurvival.note": "Note : %s"
 }

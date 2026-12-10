@@ -2,14 +2,20 @@ package dev.oneforallsurvival.medical;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.oneforallsurvival.medical.record.MedicalRecords;
+import dev.oneforallsurvival.medical.record.RecordLine;
+import dev.oneforallsurvival.medical.record.RecordText;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
@@ -19,7 +25,8 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 
 /**
  * {@code /medical} (niveau 2, l'équipe seule) : {@code traces [joueur]} lit le registre caché des mises à terre et des
- * achèvements ({@link AssaultTraces}), {@code revive <joueur>} relève un joueur à terre comme le garde-fou.
+ * achèvements ({@link AssaultTraces}), {@code revive <joueur>} relève un joueur à terre comme le garde-fou,
+ * {@code record <joueur>} lit le dossier médical d'un joueur, présent ou non.
  */
 public final class MedicalCommands {
 
@@ -41,6 +48,15 @@ public final class MedicalCommands {
                         .executes(ctx -> traces(ctx, GameProfileArgument.getGameProfiles(ctx, "joueur")))));
         root.then(Commands.literal("revive")
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(MedicalCommands::revive)));
+        root.then(Commands.literal("record")
+                .then(Commands.argument("joueur", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            List<String> names = new ArrayList<>(
+                                    MedicalRecords.get(ctx.getSource().getServer()).names());
+                            names.addAll(ctx.getSource().getOnlinePlayerNames());
+                            return SharedSuggestionProvider.suggest(names.stream().distinct(), builder);
+                        })
+                        .executes(ctx -> record(ctx, StringArgumentType.getString(ctx, "joueur")))));
         dispatcher.register(root);
     }
 
@@ -72,6 +88,32 @@ public final class MedicalCommands {
                     : Component.translatable(KEY + "traces.finished", t.gameTime(), name(server, t.aggressor()),
                             name(server, t.victim()), t.hits(), t.damageType(), t.item(), where,
                             t.pos().getX(), t.pos().getY(), t.pos().getZ());
+            source.sendSuccess(() -> line, false);
+        }
+        return total;
+    }
+
+    /** Les dernières lignes d'un dossier : par le nom d'un joueur présent, ou le dernier nom connu d'un absent. */
+    private static int record(CommandContext<CommandSourceStack> ctx, String name) {
+        CommandSourceStack source = ctx.getSource();
+        MinecraftServer server = source.getServer();
+        MedicalRecords records = MedicalRecords.get(server);
+        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
+        Optional<UUID> patient = online != null ? Optional.of(online.getUUID()) : records.find(name);
+        List<RecordLine> lines = patient.map(records::lines).orElse(List.of());
+        if (lines.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(KEY + "record.none", name), false);
+            return 0;
+        }
+        int total = lines.size();
+        source.sendSuccess(() -> Component.translatable(KEY + "record.header", name, total), false);
+        for (int i = total - 1; i >= Math.max(0, total - SHOWN); i--) {
+            RecordLine l = lines.get(i);
+            long day = RecordText.day(l.dayTime());
+            String date = RecordText.date(l.epochMillis());
+            Component line = RecordText.author(l)
+                    .map(by -> Component.translatable(KEY + "record.line_by", day, date, RecordText.text(l), by))
+                    .orElseGet(() -> Component.translatable(KEY + "record.line", day, date, RecordText.text(l)));
             source.sendSuccess(() -> line, false);
         }
         return total;

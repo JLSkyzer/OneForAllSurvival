@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.medical;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.medical.record.MedicalRecords;
+import dev.oneforallsurvival.medical.record.RecordText;
 import dev.oneforallsurvival.role.RoleGate;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.ArrayList;
@@ -436,7 +438,7 @@ public final class TreatmentService {
             return;
         }
         if (t.revive) {
-            if (DownedService.revive(patient, DownedService.Revival.DOCTOR)) {
+            if (DownedService.revive(patient, DownedService.Revival.DOCTOR, healer)) {
                 healer.displayClientMessage(Component.translatable(KEY + "done_revive", patient.getDisplayName()), true);
             }
             return;
@@ -458,6 +460,9 @@ public final class TreatmentService {
             }
         }
         consume(healer, t, care);
+        RecordText.Author author = RecordText.Author.of(healer);
+        MedicalRecords.write(patient, RecordText.care(RecordText.Stamp.now(healer.server), author.id(), author.name(),
+                care.level(), care.item(), t.whole ? null : t.part.name().toLowerCase(Locale.ROOT)));
         send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.DONE, t.total, t.total));
         MedicalSounds.careDone(patient);
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
@@ -479,7 +484,7 @@ public final class TreatmentService {
             DefibrillatorItem.spendShock(t.stack);
         }
         healer.getCooldowns().addCooldown(t.stack.getItem(), MedicalConfig.defibCooldownSeconds() * 20);
-        if (DownedService.revive(patient, DownedService.Revival.DEFIBRILLATOR)) {
+        if (DownedService.revive(patient, DownedService.Revival.DEFIBRILLATOR, healer)) {
             MedicalSounds.shock(patient);
             healer.displayClientMessage(Component.translatable(KEY + "done_defib", patient.getDisplayName()), true);
         }

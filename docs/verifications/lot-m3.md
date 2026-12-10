@@ -475,3 +475,36 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
   d'identifiants différents ne s'empilent pas, jusqu'à ce que le kit les prenne.
 - Un autre paquet de ressources que le joueur placerait au-dessus pourrait remontrer les noms d'Hospitals.
 - Le wiki est la tâche 10.
+
+## Tâche 6 : le dossier médical se remplit tout seul (10/12/2026)
+
+### Ce qui est fait
+
+- `medical/record` : `MedicalRecords` (`SavedData` du monde principal, une seule porte d'écriture `append`, `addNote`),
+  `RecordLine`, `RecordKind`, `RecordRules` (plafond, note nettoyée, qui lit, premier secours ou soin), `RecordText`
+  (clés et arguments, aucune phrase en dur).
+- Alimentation : fin d'un soin par `TreatmentService` (soin ou premier secours, objet, partie), `DownedService.knockDown`
+  (« mis à terre », sans auteur), `DownedService.revive` (garde-fou, médecin, défibrillateur, équipe ; seuls les deux
+  soignants signent).
+- Question M3-Q1, recommandation A appliquée : les premiers secours d'un citoyen sont écrits, à son nom.
+- Équipe : `/medical record <joueur>` (niveau 2), joueur présent ou absent (dernier nom connu), vingt lignes au plus.
+- Réglages `recordMaxLines` 200, `recordNoteMax` 200, `recordCopyLines` 30 (`oneforallsurvival-medical.toml`).
+
+### Preuves
+
+- JUnit `dev.oneforallsurvival.medical.*` vert, dont `RecordRulesTest` (8) et `MedicalRecordsTest` (8). Mutations vues
+  rouges (plafond ignoré, auteur écrit dans la ligne « à terre », premier secours écrit comme un soin) : 8 échecs.
+- GameTests ciblés sans le pack (espace de noms provisoire `m3essai`). Rouge : les 8 essais `dossier_registre` échouent,
+  chacun sur sa mutation (soin non écrit, agresseur dans la ligne « à terre », relevage non écrit, plafond ignoré, nom
+  non relu, note non nettoyée, absent introuvable par la commande). Vert : 47 sur 47 (`dossier_registre` et les classes
+  de ce que la tâche touche : à terre, convalescence, défibrillateur, soins, relevage).
+- Relance du serveur d'essai (`runServer`, sonde jetable retirée avant le commit) : un dossier écrit au premier
+  démarrage est relu au second.
+- Pas de passe complète (elle est pour la fin du lot).
+
+### Limites
+
+- Les gestes qui ne passent pas par le soin ciblé du mod ne sont pas écrits : pansement de First Aid posé sur soi par
+  l'écran de First Aid, morphine bue sur soi, gestes d'Hospitals (kit de perfusion, seringue).
+- Un soignant sous cagoule n'est pas nommé (« inconnu masqué »), comme au casier de la police.
+- Le dossier d'un patient masqué est tenu comme les autres : l'écran de la tâche 7 ne devra pas montrer son nom.
