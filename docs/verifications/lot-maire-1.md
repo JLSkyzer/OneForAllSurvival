@@ -309,3 +309,55 @@ fichier (`lot-maire-1.md`).
   comportements ont les leurs aux tâches 1 à 5) ; la dépense crédite le trésor puis retire dans la même commande ; le
   salaire de maire est mis à 0 pendant l'étape puis rendu.
 - Non prouvé : deux vrais clients côte à côte (le second joueur est simulé) ; client anglais.
+
+## Tâche 7 : vérification de fin de lot, deux vrais clients, wiki (10/12/2026)
+
+### Réponses de Killian
+
+Recommandations retenues pour les 13 questions du lot (05/12/2026), appliquées aux tâches 1 à 6 : registre lu par tous, équipe sans nom, motif facultatif des commandes, taxe
+au lendemain de 0 à 20 %, annonces à 3 par jour montrées 24 h à la connexion, annonces automatiques bornées à 6 par heure, alerte à 1 000 cuivres sans blocage.
+
+### Deux vrais clients (`tools/minecraft/deux-clients.ps1 -Mode duo-mairie -LangueA en_us`)
+
+Serveur dédié (sans le pack) et deux clients : Robin, citoyen, **en client anglais** ; Maelle, maire, en client français. Par de vrais clics et de vraies commandes :
+Maelle pose son étal, y met 12 pains, offre 4 pains pour 100 cuivres et tape `/townhall tax sales 5 financer le port` ; Robin lit l'annonce, achète le jour même
+(taxe encaissée 0, trésor 0), puis après minuit (taxe 5, trésor 0 → 5) ; la caisse de l'étal montre 195 à Maelle ; elle publie « Fête du port », que Robin lit au
+chat, sur la face « Annonce » du tableau (« Right-click to read »), par clic droit et dans `/townhall log` ; sa commande de taxe est refusée.
+
+- Côté client anglais : entêtes traduits (« [Town hall] », « Latest decisions », « Town hall record, page 1 of 1 »), textes enregistrés en français, comme prévu.
+- Résultat : « TOUT PASSE » des deux côtés (`10-123831-deux-clients` : a 9 images et 25 pas, b 5 images et 23 pas, coupe-circuit sans alerte). La passe d'avant
+  (`10-111134`) avait un seul échec, dans l'essai : le refus est envoyé par `sendFailure`, qui l'enveloppe, et la clé de traduction ne se lit plus.
+- Images dans `run/frames-duo/` et `run-client2/frames-duo/` (non suivies par git), regardées.
+- Limites : minuit est forcé par `e2etresor horloge frontiere 3` ; la nomination et l'horloge passent par la console ; sans le pack.
+
+### Wiki
+
+- Chapitre Maire : articles neufs « La taxe sur les ventes », « Les annonces », « Le registre public » ; « Le trésor et le tableau » (alerte de dépense, face
+  « Annonce », clic droit) ; réseaux (motif facultatif, annonces automatiques) ; « Prévu » renommé en lots M2 à M4 et lot du policier. Économie (étal : taxe fixée par
+  le maire) et téléphone (Écho : annonces de la mairie) mis à jour.
+- La capture « mairie » créait une annonce automatique (nomination) que le tableau affichait : la scène vide les annonces après la nomination et attend la face « Trésor ».
+- Défauts trouvés aux images et corrigés : l'alerte n'était pas jouée (le trésor posé par le décor n'était pas le trésor « noté » : ouverture refusée) ; `/townhall` et
+  `/townhall log` dépassaient les dix lignes du chat (chat agrandi pour ces deux captures) ; recadrages des commandes de nomination et de réseau, que les annonces
+  automatiques allongent désormais.
+- Atelier du chapitre : 24 images, 0 échec (`10-121751`). `check_wiki.py` : 0 erreur, 0 avertissement ; `shoot_wiki.py` sur les pages touchées : 18 pages, 0 défaut.
+  `shoot_wiki.py --essai-interactif` : 4 défauts « En jeu seulement : Prévu avant : false » sur le chapitre Téléphone, **identiques sur `HEAD` sans mes changements**
+  (essai périmé, pas touché).
+- **Écart : pas de relecture par un second agent** (aucun sous-agent permis à cette tâche) ; messages et chiffres relus par moi dans le code et les fichiers de langue.
+
+### Essais
+
+- JUnit complet, `./gradlew --offline test --rerun` (`> Task :test` exécuté) : 2 438 essais, 1 ignoré, 0 échec.
+- GameTests sur l'arbre final (`2469708` et les changements de la tâche) : sans pack 1 741 requis réussis (`10-122207`), avec le pack 1 741 requis réussis
+  (`10-124120`).
+- E2E sur serveur dédié avec le pack : celui de la tâche 6 (640 PASS, 0 FAIL ; relance 188 PASS), non rejoué (aucun code du mod changé à la tâche 7).
+- Mutations vues rouges : celles des tâches 1 à 5, ci-dessus ; la tâche 7 n'ajoute que des essais et du wiki.
+
+### Non prouvé et limites
+
+- Un vrai minuit n'a jamais été attendu (horloge injectée partout).
+- L'archive du registre (`registre-mairie.txt`) n'a jamais été relue en jeu.
+- L'alerte de dépense n'est pas gardée pour les membres de l'équipe hors ligne.
+- Les annonces et le registre restent en français pour un client anglais.
+- À deux vrais clients : sans le pack ; l'alerte de dépense, Écho et l'annonce à un absent n'y sont pas rejoués (tâche 6, second joueur simulé).
+- Mac, pack complet sur le mini PC : jamais lancés. Aucun jar exporté.
+

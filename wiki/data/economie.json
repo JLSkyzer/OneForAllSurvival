@@ -892,7 +892,7 @@
           "list": [
             {
               "k": "Taxe sur les ventes",
-              "v": "0 % au départ"
+              "v": "0 à 20 %, par le maire"
             },
             {
               "k": "Étals par joueur",
@@ -913,6 +913,11 @@
           ]
         },
         {
+          "type": "text",
+          "text": "La taxe sur les ventes est retenue sur ta recette : le maire la fixe, au lendemain.",
+          "link": "#maire/taxe-ventes"
+        },
+        {
           "type": "problems",
           "list": [
             {
@@ -931,7 +936,7 @@
         }
       ],
       "staff": [
-        "Taxe : salesTaxPercent (0 à 100 %, arrondie vers le bas, jamais sur un rachat) ; elle va au trésor de la ville.",
+        "Taxe : fixée par le maire ou l'équipe (/townhall tax sales, 0 à 20 % : salesTaxMaxPercent), au lendemain ; salesTaxPercent (0) n'est que la valeur de départ. Arrondie vers le bas, jamais sur un rachat ; elle va au trésor de la ville.",
         "Seuls le propriétaire et l'équipe retirent marchandise et recettes. L'équipe qui retire de la caisse d'un autre, ou qui y dépose, est notée au registre global (un transfert) et au registre de l'étal.",
         "Il ne se casse que vide, par le propriétaire ou l'équipe (aucun outil exigé) ; il résiste aux explosions, au Wither, au dragon et aux pistons.",
         "Les entonnoirs et automatismes peuvent garnir le stock, jamais le vider ni toucher la caisse ; l'argent est refusé au stock.",

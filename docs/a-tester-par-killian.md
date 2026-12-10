@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 09/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 10/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -339,6 +339,41 @@ la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche co
 ### D. Pas encore fait
 
 - **Aucun jar** : l'export attend ton accord ; il serait au protocole **19**, avec un `LISEZ-MOI.md`.
+
+## Mairie (lot M1) : code des 09 et 10/12, pas encore dans un jar
+
+Ce que fait le lot : chaque décision du maire (ou de l'équipe qui le remplace) s'inscrit au **registre public** (`/townhall log`), que tout le monde lit
+et que personne n'efface. Le maire fixe la **taxe sur les ventes** des étals (`/townhall tax sales <0 à 20> [motif]`, au minuit suivant), publie des
+**annonces** (`/townhall announce Titre | Texte`, 3 par jour) lues au chat, à la connexion pendant 24 h, sur le tableau de la mairie et sur Écho, et les
+changements de taxe, suppressions de réseau et nominations s'annoncent seuls. Une dépense du trésor à partir de 1 000 cuivres prévient l'équipe connectée.
+Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-12-05-lot-maire-1.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests et JUnit** : voir [la vérification](verifications/lot-maire-1.md) pour les comptes.
+- [x] **Serveur dédié avec le pack** (étape `MAIRIE`, un vrai client et un second joueur simulé) : nomination, taxe du lendemain, annonce reçue par un
+  absent, alerte, registre relu après redémarrage.
+- [x] **Deux vrais clients** (`duo-mairie`) : un citoyen en client anglais achète à l'étal du maire avant et après minuit, lit son annonce au chat, au tableau
+  et au registre, et se voit refuser la taxe.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Un vrai minuit** sur le mini PC : taxe fixée le soir, achat le lendemain taxé, ligne au registre, annonce encore montrée à qui se connecte.
+- [ ] **Alerte de dépense** : un membre de l'équipe connecté la voit quand le maire sort 1 000 cuivres ou plus. Un membre absent ne la verra jamais : est-ce assez ?
+- [ ] **Tableau de la mairie** : la face « Annonce » alterne toutes les 10 s ; est-ce le bon rythme, lisible de ta place habituelle, avec tes ombres ?
+- [ ] **Écrire une annonce au chat** : la commande tient en 256 caractères (environ 235 pour le titre et le texte). Assez, en attendant le bureau du maire (M2) ?
+- [ ] **Client anglais** : « [Town hall] » puis le texte en français (les textes enregistrés restent en français).
+- [ ] **Le pack complet sur le mini PC** et **Mac** : jamais lancés.
+
+### C. Limites connues, laissées
+
+- L'archive du registre (au-delà de 5 000 lignes, `<monde>/oneforallsurvival/registre-mairie.txt`) n'a jamais été relue en jeu.
+- L'alerte de dépense n'est pas gardée pour les membres de l'équipe hors ligne.
+- La copie Écho d'une annonce longue perd sa fin (280 caractères pour « titre — texte »).
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord. Bureau du maire, impôt sur les coffres-forts, appli Mairie : lots M2 à M4.
 
 ## Export
 

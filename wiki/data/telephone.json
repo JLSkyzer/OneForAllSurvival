@@ -778,6 +778,7 @@
       {"type": "text", "text": "**Supprimer la tienne** : « Supprimer » sous la publication, puis confirme « Supprimer la publication ? » : « Elle disparaîtra pour tout le monde. » Il faut du réseau."}]},
     {"type": "step", "title": "Le compte « Mairie »", "actor": "autre", "actorLabel": "Le maire ou l'équipe", "blocks": [
       {"type": "text", "text": "Eux seuls voient l'interrupteur **Publier comme Mairie**. La publication sort sous « Mairie », avec la marque de compte vérifié. 3 par jour pour toute la ville ; en supprimer une ne rend pas la place."},
+      {"type": "text", "text": "Les annonces de la mairie paraissent aussi sous ce compte, sans compter dans ces 3.", "link": "#maire/annonces"},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-echo-comme-mairie.webp", "alt": "La rédaction du maire : l'interrupteur Publier comme Mairie allumé", "caption": "L'interrupteur"},
         {"img": "shots/telephone/tel-echo-mairie.webp", "alt": "Le fil : une publication signée Mairie avec la marque de compte vérifié", "caption": "Chez les autres"}]}]},

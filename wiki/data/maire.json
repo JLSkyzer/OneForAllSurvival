@@ -2,7 +2,7 @@
   "v": 2,
   "id": "maire",
   "title": "Maire",
-  "tagline": "Élu en RP puis nommé par l'équipe, le maire tient le trésor de la ville et encadre les prix de l'électricité et du téléphone ; ses dépenses et ses commandes sont notées aux registres.",
+  "tagline": "Élu en RP puis nommé par l'équipe, le maire tient le trésor de la ville, règle les taxes, publie des annonces et encadre les prix des réseaux ; chaque décision est notée au registre public.",
   "icon": "oneforallsurvival:treasury",
   "cover": "shots/maire/cover.webp",
   "articles": [
@@ -19,7 +19,7 @@
          "alt": "Maelle devant la mairie de pierre, « [Maire] [Citoyen] Maelle » au-dessus de sa tête ; à côté, le tableau de la mairie et le trésor, deux lanternes",
          "points": [
            {"x": 64.8, "y": 72, "title": "La maire", "text": "Au-dessus de sa tête : [Maire], puis son métier, ici [Citoyen]."},
-           {"at": "tableau", "title": "Le tableau de la mairie", "text": "Le solde du trésor et les salaires dus, pour tous."},
+           {"at": "tableau", "title": "Le tableau de la mairie", "text": "Le solde du trésor, les salaires dus et la dernière annonce, pour tous."},
            {"at": "tresor", "title": "Le trésor", "text": "La caisse de la ville : le maire et l'équipe l'ouvrent."}
          ]},
         {"type": "step", "title": "Son nom", "blocks": [
@@ -28,10 +28,11 @@
           {"type": "shot", "img": "shots/maire/liste-maire.webp", "alt": "Le haut de la liste des joueurs : bandeau « Maire de l'île », Dev, Agriculteur, 42 ms"}
         ]},
         {"type": "step", "title": "Le nommer", "blocks": [
-          {"type": "shot", "img": "shots/maire/nommer-chat.webp", "alt": "Le chat : « Aucun maire n'est nommé… », « Maelle est désormais maire », « Maire : Maelle », « Robin est désormais maire, à la place de Maelle »"},
+          {"type": "shot", "img": "shots/maire/nommer-chat.webp", "alt": "Le chat : « Aucun maire n'est nommé… », l'annonce « [Mairie] Un nouveau maire », « Maelle est désormais maire », « Maire : Maelle », « Robin est désormais maire, à la place de Maelle »"},
           {"type": "text", "text": "`/role mayor set <pseudo>` (équipe) : nomme le maire ; l'ancien perd le statut, son métier ne change pas. `/role mayor remove` le retire. `/role mayor` : tout le monde peut demander qui l'est."}
         ]},
-        {"type": "text", "text": "Ce qu'il fait déjà : ouvrir le trésor et motiver ses dépenses, poser le tableau de la mairie, encadrer les prix des réseaux.", "link": "#maire/tresor"},
+        {"type": "text", "text": "Ce qu'il fait : le trésor et ses dépenses motivées, le tableau de la mairie, la taxe sur les ventes, les annonces, les prix des réseaux.", "link": "#maire/tresor"},
+        {"type": "text", "text": "Chaque décision s'inscrit au registre public, que tout le monde lit.", "link": "#maire/registre-public"},
         {"type": "text", "text": "Absent, tout tourne seul (salaires, prélèvements). Sans maire, l'équipe fait ses gestes ; tout autre joueur est refusé avec un message clair."},
         {"type": "numbers", "list": [{"k": "Maires", "v": "un seul à la fois"}, {"k": "Mandat", "v": "sans durée"}, {"k": "Salaire", "v": "0 par défaut"}]},
         {"type": "problems", "list": [
@@ -52,9 +53,9 @@
       "id": "tresor",
       "title": "Le trésor et le tableau",
       "group": "La caisse de la ville",
-      "lead": "Le maire ouvre le trésor, dépense avec un motif noté au registre, et pose le tableau qui montre à tous le solde de la ville.",
+      "lead": "Le maire ouvre le trésor, dépense avec un motif noté aux registres, et pose le tableau qui montre à tous le solde de la ville et la dernière annonce.",
       "cover": "shots/economie/tresor-hero.webp",
-      "covers": ["tresor-depenses", "tableau-de-la-mairie", "deplacer-blocs-mairie"],
+      "covers": ["tresor-depenses", "tableau-de-la-mairie", "deplacer-blocs-mairie", "alerte-depense"],
       "chips": [{"k": "Ouvre", "v": "Maire, équipe"}, {"k": "Lit le tableau", "v": "Tous"}, {"k": "Déplace", "v": "Maire, équipe, ingénieur outillé"}],
       "blocks": [
         {"type": "step", "title": "Dépenser, avec un motif", "actor": "toi", "actorLabel": "Le maire", "blocks": [
@@ -63,18 +64,27 @@
         ]},
         {"type": "step", "title": "Relire le registre", "actor": "toi", "actorLabel": "Le maire", "blocks": [
           {"type": "shot", "img": "shots/economie/tresor-registre.webp", "alt": "Le chat après /treasury log : le registre du trésor, dépôts, dépense « Lanternes de la place », trésor posé"},
-          {"type": "text", "text": "`/treasury log [page]` (maire, équipe). Les salaires tombent seuls à minuit, sans lui."}
+          {"type": "text", "text": "`/treasury log [page]` (maire, équipe). Les salaires tombent seuls à minuit, sans lui. La dépense s'inscrit aussi au registre public, lu par tous."}
+        ]},
+        {"type": "step", "title": "Une grosse dépense prévient l'équipe", "blocks": [
+          {"type": "shot", "img": "shots/maire/alerte-chat.webp", "alt": "Le chat de l'équipe : « Dépense du trésor : 1 émeraude par Maelle (1 émeraude aujourd'hui). Motif : réparation du quai »"},
+          {"type": "text", "text": "À partir de 1 000 cuivres (1 émeraude) en une fois, ou quand les dépenses du jour d'une même personne franchissent ce seuil, l'équipe connectée est prévenue. Rien n'est bloqué."}
         ]},
         {"type": "step", "title": "Le tableau de la mairie", "blocks": [
           {"type": "shot", "img": "shots/economie/tresor-tableau.webp", "alt": "Le tableau de la mairie : « Trésor de la ville », « Solde : 1 or », « Aucun salaire dû »"},
           {"type": "text", "text": "`/treasury board` en donne un au maire ou à l'équipe (un seul tant qu'on en porte un). Il se pose sur ses pieds : 3 blocs de large sur 2 de haut, libres face à soi."}
+        ]},
+        {"type": "step", "title": "Deux faces, et le clic droit", "blocks": [
+          {"type": "shot", "img": "shots/maire/tableau-annonce.webp", "alt": "Le tableau de la mairie sur sa face « Annonce » : « Fête du port », « Rendez-vous samedi soir au ponton. La mairie offre le pain. », « Clic droit pour lire »"},
+          {"type": "text", "text": "Dès qu'une annonce existe, il alterne toutes les 10 secondes entre le trésor et la dernière annonce."},
+          {"type": "text", "text": "Clic droit : au chat, les comptes, l'annonce entière, les trois dernières décisions et « [Lire le registre] »."}
         ]},
         {"type": "step", "title": "Déplacer le trésor ou le tableau", "blocks": [
           {"type": "shot", "img": "shots/maire/mairie.webp", "alt": "Le trésor et le tableau de la mairie contre le mur de la mairie, Maelle à côté"},
           {"type": "text", "text": "Le maire ou l'équipe le cassent et le reposent ; le trésor garde contenu et registre. Un ingénieur aussi (tableau : depuis le 28/11) : outil de maintenance dans une main, bloc dans l'autre. En créatif, accroupi."}
         ]},
         {"type": "text", "text": "Le détail (écran, change, registre, salaires) est dans l'Économie.", "link": "#economie/tresor"},
-        {"type": "numbers", "list": [{"k": "Trésors", "v": "un seul"}, {"k": "Motif d'une dépense", "v": "80 caractères"}, {"k": "Tableau", "v": "3 × 2 blocs"}]},
+        {"type": "numbers", "list": [{"k": "Trésors", "v": "un seul"}, {"k": "Motif d'une dépense", "v": "80 caractères"}, {"k": "Alerte à l'équipe", "v": "dès 1 000 cuivres"}, {"k": "Tableau", "v": "3 × 2 blocs"}]},
         {"type": "problems", "list": [
           {"msg": "Seuls le maire, l'équipe et un ingénieur muni de l'outil de maintenance posent un tableau de la mairie", "text": "Pose refusée à tout autre joueur, et à l'ingénieur sans son outil : tableau dans une main, outil de maintenance dans l'autre (F : seconde main)."},
           {"msg": "Seuls le maire, l'équipe et un ingénieur muni de l'outil de maintenance déplacent le tableau de la mairie", "text": "Refus de casse. L'ingénieur doit tenir son outil de maintenance ; il casse le tableau puis le repose ailleurs, tableau dans une main et outil dans l'autre."},
@@ -84,10 +94,11 @@
       ],
       "staff": [
         "Entrées : taxes, factures publiques, dépôts, injection de l'équipe (/eco treasury give). Amendes et impôt : lots du policier et du maire.",
-        "Un détournement reste possible, mais il se voit : chaque retrait est noté avec son motif et son auteur. Prévu : l'alerte de l'équipe au-delà d'un seuil réglable.",
-        "Tableau : vient de l'économie (feature 73) ; il n'affiche pas encore le registre public ni les annonces (prévus, lot M1 et M4). Il se déplace comme le trésor.",
+        "Un détournement reste possible, mais il se voit : chaque retrait est noté avec son motif et son auteur, au registre du trésor et au registre public.",
+        "Alerte : treasurySpendAlert (1 000 cuivres, 0 = coupée) ; aux membres de l'équipe connectés (niveau 2) et au journal du serveur. Un absent ne la reçoit pas à son retour. Alerte, pas blocage.",
+        "Tableau : vient de l'économie (feature 73) ; depuis le lot maire M1 il montre aussi la dernière annonce (automatique comprise, sans limite d'âge). Il se déplace comme le trésor.",
         "Déplacer : le trésor, maire, équipe ou ingénieur avec son outil de maintenance (lot T2), qui ne le repose que s'il n'existe plus ; le tableau, l'ingénieur outillé le casse et, depuis la mise à jour du 28/11, le repose (TownBlockRules.mayPlaceBoard : maire, équipe, ingénieur outillé ; avant : maire et équipe seulement). Un tableau neuf (/treasury board) reste au maire et à l'équipe (mayGiveBoard). Piège créatif : casser accroupi, sans rien lâcher ; reposer depuis l'onglet créatif. Même règle que pour le trésor (économie, feature 73).",
-        "Images : celles de l'Économie (Robin maire, trésor et tableau posés à la mairie de l'atelier)."
+        "Images : celles de l'Économie (Robin maire, trésor et tableau posés à la mairie de l'atelier) ; l'alerte et la face « Annonce » : atelier de la mairie, Maelle est un joueur simulé."
       ]
     },
     {
@@ -100,7 +111,7 @@
       "chips": [{"k": "Utilise", "v": "Maire, équipe"}, {"k": "Prix et taxe", "v": "Au lendemain"}],
       "blocks": [
         {"type": "step", "title": "L'électricité : voir, plafonner, taxer", "blocks": [
-          {"type": "shot", "img": "shots/maire/reseaux-power.webp", "alt": "Le chat : « Fournisseurs d'électricité : 1 », Courant de la Baie de Lucas, prix et abonnement d'aujourd'hui et de demain ; « Plafond du prix de l'électricité : 1 argent 5 cuivres par 100000 FE » ; « Taxe sur l'électricité : 5 % »"},
+          {"type": "shot", "img": "shots/maire/reseaux-power.webp", "alt": "Le chat : « Fournisseurs d'électricité : 1 », Courant de la Baie de Lucas, prix et abonnement d'aujourd'hui et de demain ; « Plafond du prix de l'électricité : 1 argent 5 cuivres par 100000 FE » ; l'annonce « [Mairie] Taxe sur l'électricité » et « Taxe sur l'électricité : 5 % »"},
           {"type": "text", "text": "`/power suppliers` : fondateur, clients, prix. `/power cap <cuivres>` plafonne le prix, `/power tax <pour cent>` fixe la taxe versée au trésor, au lendemain ; un prix plus haut est ramené au plafond à minuit."}
         ]},
         {"type": "step", "title": "Le téléphone : voir, plafonner", "blocks": [
@@ -114,10 +125,12 @@
           {"type": "text", "text": "Supprimer : `/power remove <nom> <motif>` (ou `/operator remove`), puis clic sur « [Confirmer la suppression] », qui écrit `… confirm` dans le chat : Entrée dans les 60 s. Irréversible, effet immédiat."},
           {"type": "text", "text": "Un nom avec des espaces s'écrit entre guillemets : `/power remove \"Courant de la Baie\" Prix abusifs`."}
         ]},
+        {"type": "text", "text": "Un motif peut suivre `/power cap` ou `tax`, `set`, `owner`, et pareil pour `/operator`. Sans lui, le registre public écrit « (sans motif) ».", "link": "#maire/registre-public"},
+        {"type": "text", "text": "Une taxe changée ou un réseau supprimé s'annonce tout seul à toute l'île.", "link": "#maire/annonces"},
         {"type": "text", "text": "Le maire ouvre aussi le panneau d'un poste ou d'une antenne de n'importe qui, et agit sur les compteurs jumelés, sauf son propre raccordement ; la caisse reste au fondateur."},
         {"type": "text", "text": "Ce que ça change pour un fournisseur d'électricité.", "link": "#economie/fournisseur"},
         {"type": "text", "text": "Et pour un opérateur du téléphone.", "link": "#telephone/operateur"},
-        {"type": "numbers", "list": [{"k": "Taxe sur l'électricité", "v": "0 à 20 %"}, {"k": "Taxe sur le téléphone", "v": "0 à 20 %"}, {"k": "Plafond par défaut", "v": "20 cuivres par 100 000 FE"}, {"k": "Confirmer une suppression", "v": "60 s"}, {"k": "Motif", "v": "100 caractères"}]},
+        {"type": "numbers", "list": [{"k": "Taxe sur l'électricité", "v": "0 à 20 %"}, {"k": "Taxe sur le téléphone", "v": "0 à 20 %"}, {"k": "Plafond par défaut", "v": "20 cuivres par 100 000 FE"}, {"k": "Confirmer une suppression", "v": "60 s"}, {"k": "Motif d'une suppression", "v": "100 caractères"}]},
         {"type": "problems", "list": [
           {"msg": "Seuls le maire et l'équipe du serveur font ce geste.", "text": "Ni un citoyen, ni un ingénieur, ni le fondateur lui-même."},
           {"msg": "Taxe refusée : de 0 à 20 %.", "text": "Hors des bornes réglées par l'équipe : même message pour la taxe du téléphone."},
@@ -125,33 +138,333 @@
         ]}
       ],
       "staff": [
-        "Chaque commande acceptée laisse une ligne au registre de l'économie (/eco ledger), avec son auteur ; ce n'est pas encore le registre public (lot M1). Plafond, taxe et tarifs : au lendemain ; changement de fondateur et suppression : immédiats (PowerCommands.setOwner, confirmRemove ; OperatorCommands).",
-        "Suppression d'un fournisseur : clients détachés, prévenus et coupés ; factures dues annulées ; caisse versée au fondateur (jamais détruite). D'un opérateur : cartes désactivées, antennes arrêtées, caisse au fondateur. Fondateur et clients prévenus ; l'annonce automatique viendra avec les annonces.",
+        "Chaque commande acceptée laisse une ligne au registre de l'économie (/eco ledger, avec le nom) et au registre public (l'équipe y paraît sans nom). Un tarif fixé au panneau par le maire ou l'équipe, qui n'est pas le fondateur, aussi. Plafond, taxe et tarifs : au lendemain ; changement de fondateur et suppression : immédiats (PowerCommands.setOwner, confirmRemove ; OperatorCommands).",
+        "Suppression d'un fournisseur : clients détachés, prévenus et coupés ; factures dues annulées ; caisse versée au fondateur (jamais détruite). D'un opérateur : cartes désactivées, antennes arrêtées, caisse au fondateur. Fondateur et clients prévenus, et toute l'île par une annonce automatique.",
         "Bornes en config : powerTaxMaxPercent (20), powerDefaultPriceCap (20 par powerPriceUnitFe = 100 000 FE), powerMaxSubscription (50), phoneTariffMax ; hors bornes, refusé. Calendrier réel, avec rattrapage au démarrage.",
         "Il peut ouvrir ou casser antenne et poste, agir sur compteur et disjoncteur jumelés (sauf les siens) ; jamais retirer d'une caisse. Un nom avec des espaces s'écrit entre guillemets.",
-        "Taxe des ventes aux étals : réglée par l'équipe (salesTaxPercent, 0 % par défaut), pas encore par le maire. Barème des amendes : lot du policier.",
+        "Motif facultatif d'une commande : mêmes règles qu'une dépense (80 caractères, treasuryReasonMax). Barème des amendes : lot du policier.",
         "Images : Robin est opérateur et maire ; Lucas et Maelle sont des joueurs simulés (fournisseur et opérateur fondés par le vrai chemin)."
+      ]
+    },
+    {
+      "id": "taxe-ventes",
+      "title": "La taxe sur les ventes",
+      "group": "Les décisions",
+      "lead": "Le maire fixe la part de chaque vente d'étal qui va au trésor, de 0 à 20 %, à partir du lendemain.",
+      "cover": "shots/maire/taxe-ventes-chat.webp",
+      "chips": [
+        {
+          "k": "Fixe",
+          "v": "Maire, équipe"
+        },
+        {
+          "k": "Paie",
+          "v": "Le vendeur"
+        },
+        {
+          "k": "Effet",
+          "v": "À minuit"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "La fixer",
+          "actor": "toi",
+          "actorLabel": "Le maire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/maire/taxe-ventes-chat.webp",
+              "alt": "Le chat après /townhall tax sales 5 : « Taxe sur les ventes : 5 % à partir de demain (minuit). » et l'annonce « [Mairie] Taxe sur les ventes »"
+            },
+            {
+              "type": "text",
+              "text": "`/townhall tax sales <pourcent> [motif]`. Le motif est facultatif ; la taxe s'inscrit au registre public et s'annonce toute seule à toute l'île."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "La consulter",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/maire/townhall-chat.webp",
+              "alt": "Le chat après /townhall : le maire, les trois taxes dont « Taxe sur les ventes : 0 % (demain : 5 %) », le trésor, la dernière annonce et « [Lire le registre] »"
+            },
+            {
+              "type": "text",
+              "text": "`/townhall`, pour tout le monde : le maire, les taxes (et celles de demain), le trésor, la dernière annonce."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Une vente paie la taxe en vigueur au moment où elle se fait. Elle est retenue sur le prix : le vendeur reçoit le reste, l'acheteur paie le prix affiché.",
+          "link": "#economie/etal"
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Taxe",
+              "v": "0 à 20 %"
+            },
+            {
+              "k": "Au départ",
+              "v": "0 %"
+            },
+            {
+              "k": "Effet",
+              "v": "au minuit suivant"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "list": [
+            {
+              "msg": "Seuls le maire et l'équipe du serveur fixent la taxe sur les ventes.",
+              "text": "Tu n'es ni maire ni de l'équipe."
+            },
+            {
+              "msg": "La taxe sur les ventes va de 0 à 20 %.",
+              "text": "Hors des bornes : rien ne change."
+            },
+            {
+              "msg": "Motif refusé : il ne doit être ni vide, ni porter de saut de ligne ou de « § », ni dépasser 80 caractères.",
+              "text": "Raccourcis le motif."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Borne en config : salesTaxMaxPercent (20). salesTaxPercent (0) n'est que la valeur de départ : dès que le maire ou l'équipe l'a fixée par la commande, c'est elle qui vaut.",
+        "Changement au minuit de la paie, avec rattrapage au démarrage. Images : Robin, opérateur et maire."
+      ]
+    },
+    {
+      "id": "annonces",
+      "title": "Les annonces",
+      "group": "Les décisions",
+      "lead": "La mairie parle à toute l'île : au chat, à la connexion des absents pendant 24 h, sur le tableau de la mairie et sur Écho.",
+      "cover": "shots/maire/tableau-annonce.webp",
+      "covers": [
+        "annonces-officielles"
+      ],
+      "chips": [
+        {
+          "k": "Publie",
+          "v": "Maire, équipe"
+        },
+        {
+          "k": "Lit",
+          "v": "Tous"
+        },
+        {
+          "k": "Par jour",
+          "v": "3"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Publier",
+          "actor": "toi",
+          "actorLabel": "Le maire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/maire/annonce-chat.webp",
+              "alt": "Le chat : « [Mairie] Fête du port », « Rendez-vous samedi soir au ponton. La mairie offre le pain. », puis « Annonce publiée (1 sur 3 aujourd'hui). »"
+            },
+            {
+              "type": "text",
+              "text": "`/townhall announce Titre | Texte`. Le trait « | » sépare les deux. Titre : 48 caractères ; texte : 280."
+            },
+            {
+              "type": "text",
+              "text": "Au chat, une commande tient en 256 caractères : il reste environ 235 pour le titre et le texte."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Les relire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/maire/annonces-liste.webp",
+              "alt": "Le chat après /townhall announcements : « Annonces de la mairie (la plus récente d'abord) : », la date, Maire Robin, « Fête du port » et son texte"
+            },
+            {
+              "type": "text",
+              "text": "`/townhall announcements` : les dix dernières, pour tout le monde. Celles de moins de 24 h que tu n'as pas vues s'affichent à ta connexion, une seule fois."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Elles partent aussi sur Écho, par le compte « Mairie ».",
+          "link": "#telephone/echo"
+        },
+        {
+          "type": "text",
+          "text": "S'annoncent tout seuls : un changement de taxe, la suppression d'un fournisseur ou d'un opérateur, la nomination et le retrait du maire. Six par heure au plus."
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "Par jour",
+              "v": "3"
+            },
+            {
+              "k": "À la connexion",
+              "v": "pendant 24 h"
+            },
+            {
+              "k": "Titre",
+              "v": "48 caractères"
+            },
+            {
+              "k": "Texte",
+              "v": "280 caractères"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "list": [
+            {
+              "msg": "Il manque « | » entre le titre et le texte : /townhall announce Titre | Texte",
+              "text": "Ajoute le trait entre les deux."
+            },
+            {
+              "msg": "Une annonce a un titre et un texte : /townhall announce Titre | Texte",
+              "text": "L'un des deux est vide."
+            },
+            {
+              "msg": "Annonce trop longue : 48 caractères au plus pour le titre, 280 pour le texte.",
+              "text": "Raccourcis ; rien n'est coupé à ta place."
+            },
+            {
+              "msg": "Plafond atteint : 3 annonces par jour. La prochaine pourra partir demain.",
+              "text": "Les annonces automatiques ne comptent pas."
+            },
+            {
+              "msg": "Seuls le maire et l'équipe du serveur publient des annonces.",
+              "text": "Tu n'es ni maire ni de l'équipe."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Limite par jour réglable en config (mayorAnnouncementsPerDay, 3), commune au maire et à l'équipe. Aussi : announcementLoginHours (24), announcementTitleMax (48), announcementTextMax (280), autoAnnouncementsPerHour (6) ; au-delà, la décision reste au registre seulement.",
+        "Compte Écho officiel « Mairie », marqué vérifié. « Publier comme Mairie » depuis le téléphone reste à part (ni annonce ni ligne du registre). La copie Écho est coupée à echoMaxText (280) : titre et texte longs y perdent leur fin.",
+        "Textes enregistrés en français : un client anglais lit « [Town hall] » puis le texte français. Images : Robin opérateur et maire."
+      ]
+    },
+    {
+      "id": "registre-public",
+      "title": "Le registre public",
+      "group": "Les décisions",
+      "lead": "Toutes les décisions de la mairie, datées, signées et motivées. Tout le monde les lit, personne ne les efface.",
+      "cover": "shots/maire/registre-chat.webp",
+      "covers": [
+        "registre-public"
+      ],
+      "chips": [
+        {
+          "k": "Lit",
+          "v": "Tous"
+        },
+        {
+          "k": "Efface",
+          "v": "Personne"
+        },
+        {
+          "k": "Corrige",
+          "v": "Équipe, par une ligne en plus"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Le lire",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/maire/registre-chat.webp",
+              "alt": "Le chat après /townhall log : « Registre de la mairie, page 1 sur … », des lignes numérotées avec date, auteur, décision (taxes, annonce) et motif"
+            },
+            {
+              "type": "text",
+              "text": "`/townhall log [page]`, ou « [Lire le registre] » après un clic droit sur le tableau de la mairie. Huit lignes par page, la plus récente d'abord."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Y entrent : taxes, plafonds, tarifs fixés par le maire, fondateurs changés, suppressions, dépenses du trésor, ajouts et retraits de l'équipe, nomination et retrait du maire, annonces, corrections."
+        },
+        {
+          "type": "text",
+          "text": "Le maire est nommé par son pseudo ; quand l'équipe agit à sa place, la ligne dit « Équipe du serveur ». Sans motif, elle dit « (sans motif) »."
+        },
+        {
+          "type": "text",
+          "text": "Une ligne fausse ne s'efface pas : l'équipe en ajoute une qui la corrige."
+        },
+        {
+          "type": "numbers",
+          "list": [
+            {
+              "k": "En jeu",
+              "v": "5 000 dernières lignes"
+            },
+            {
+              "k": "Par page",
+              "v": "8"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "list": [
+            {
+              "msg": "Le registre de la mairie est encore vide.",
+              "text": "Aucune décision n'a encore été prise."
+            },
+            {
+              "msg": "Il n'y a pas de page 9 : le registre en compte 1.",
+              "text": "Demande une page plus petite."
+            },
+            {
+              "msg": "Seule l'équipe du serveur corrige le registre de la mairie.",
+              "text": "Réponse à `/townhall correct` pour tout autre joueur, maire compris."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Seule l'équipe corrige une ligne, et la correction est notée : /townhall correct <numéro> <motif> (motif obligatoire).",
+        "townRecordLines (5 000) : au-delà, les plus anciennes passent dans <monde>/oneforallsurvival/registre-mairie.txt, jamais réécrit. Le registre du trésor (/treasury log) et celui de l'économie (/eco ledger) restent à part.",
+        "Les gestes physiques du maire (antenne, poste, compteur, disjoncteur) n'y entrent pas : ils se voient sur place. Dépôts au trésor non plus."
       ]
     }
   ],
   "planned": [
-    {"id": "bureau-du-maire", "num": 102, "name": "Bureau du maire", "lot": "Lot M1",
-     "what": "Bloc unique à la mairie, posé par l'équipe, utilisé par le maire et l'équipe ; six onglets : trésor (sortir des pièces, verser à un joueur), taxes, réseaux, annonces, registre, mandats de perquisition pour la police. Il se casse et se repose ailleurs sans perdre ses réglages. Aujourd'hui existent seulement le bloc du trésor et les commandes /power et /operator.",
-     "staff": ["Chaque décision exige un motif court.", "Décision lourde : confirmation demandée.", "Seul endroit où sortir des pièces du trésor, avec le bloc du trésor.", "Interface Minecraft classique, sans téléphone."]},
-    {"id": "registre-public", "num": 103, "name": "Registre public", "lot": "Lot M1",
-     "what": "Toutes les décisions du maire, lisibles par tous, jamais effacées : date, maire, décision, avant, après, motif. Lu au tableau de la mairie ou dans l'appli ; les habitants contestent en RP.",
-     "staff": ["Seule l'équipe corrige une ligne, et la correction est notée.", "Commande de correction non précisée.", "Aujourd'hui : registre du trésor (/treasury log, maire et équipe) et registre de l'économie (/eco ledger, équipe)."]},
-    {"id": "alerte-depense", "name": "Alerte des grosses dépenses", "lot": "Lot M1",
-     "what": "Au-delà d'un seuil réglable, une dépense du trésor prévient l'équipe."},
-    {"id": "taxe-ventes-amendes", "num": 105, "name": "Taxe des ventes et barème des amendes", "lot": "Lot M2",
-     "what": "Le maire règle la taxe sur les ventes des étals et le montant de chaque motif d'amende, dans des bornes, au lendemain avec une annonce.",
-     "staff": ["Aujourd'hui la taxe des étals est dans la config de l'équipe (salesTaxPercent, 0 %).", "Les amendes viendront avec le policier."]},
-    {"id": "impot-coffres-forts", "num": 106, "name": "Impôt sur les coffres-forts", "lot": "Lot M2",
+    {"id": "bureau-du-maire", "num": 102, "name": "Bureau du maire", "lot": "Lot M2",
+     "what": "Le trésor devient le bureau du maire : un seul bloc, avec des onglets pour le trésor (verser à un joueur), les taxes, les réseaux, les annonces et le registre. Aujourd'hui tout cela se fait au trésor et par les commandes.",
+     "staff": ["Chaque décision y exigera un motif court.", "Décision lourde : confirmation demandée.", "Seul endroit où sortir des pièces du trésor.", "Interface Minecraft classique, sans téléphone ; les mandats de perquisition viendront avec la police."]},
+    {"id": "taxe-ventes-amendes", "num": 105, "name": "Barème des amendes", "lot": "Lot du policier",
+     "what": "Le maire fixera le montant de chaque motif d'amende, dans des bornes, au lendemain avec une annonce.",
+     "staff": ["La taxe sur les ventes, elle, est en jeu.", "Les amendes viendront avec le policier."]},
+    {"id": "impot-coffres-forts", "num": 106, "name": "Impôt sur les coffres-forts", "lot": "Lot M3",
      "what": "Le maire fixe un taux (0 à 5 %) : chaque nuit, ce pourcentage des pièces de chaque joueur, coffre-fort et pièces portées, part au trésor ; les 500 premiers cuivres ne sont pas imposés ; l'imposé est prévenu.",
      "staff": ["Déconnecté à minuit : ses pièces portées paient à la connexion.", "Étals, trésor et caisses ne sont pas imposés.", "L'équipe peut abaisser le maximum en config."]},
-    {"id": "annonces-officielles", "num": 108, "name": "Annonces officielles", "lot": "Lot M4",
-     "what": "Une annonce courte (titre et texte), publiée au tableau, en notification et sur Écho ; taxes et suppressions publient la leur seules. 3 par jour au plus, rappel à la connexion pendant 24 h.",
-     "staff": ["Limite par jour réglable en config.", "Compte Écho officiel « Mairie », marqué vérifié."]},
     {"id": "appli-mairie", "num": 109, "name": "Appli Mairie", "lot": "Lot M4",
      "what": "Le bureau du maire dans le téléphone, sans jamais sortir de pièces : elle s'installe seule chez le maire ; les citoyens en ont une version en lecture seule sur l'App Store.",
      "staff": ["Disparaît quand le maire perd le grade.", "Refuse toute dépense ; tourne via MCEF."]}
