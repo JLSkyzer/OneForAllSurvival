@@ -539,3 +539,36 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
 - Aucune planchette d'Hospitals réelle essayée : un objet de test porte le même tag.
 - Pas de banc à deux clients (tâche 8) ; les lignes de protocole des essais E2E sont à jour mais non rejouées.
 - Pas de wiki (tâche 10), pas de passe complète (fin du lot).
+
+## Tâche 8 : essais réels (10/12/2026)
+
+### Ce qui est fait
+
+- Essai à un client (`-PsoinShots -PsoinShotsPaillasse`, `PaillasseVisuels`) : tout par les gestes du jeu.
+- Banc à deux clients `duo-paillasse` (`deux-clients.ps1 -Mode duo-paillasse -AvecPack`) : b médecin fabrique et vend, a
+  citoyen achète, pose, est refusé, tombe, est relevé et lit sa copie.
+- Étape de bout en bout `E2E_PAILLASSE_SEULE` (`E2ePaillasse`, `E2ePaillasseServeur`), placée après la police au
+  passage complet ; relue à la relance, atelier d'ingénieur remis au format d'avant les métiers (champ `kind` retiré
+  du fichier, pas produit par un ancien jar).
+- Corrigés au passage : le refus de la paillasse disait « Seul un médecin sait faire ce soin. » (il lit désormais « Seul
+  un Médecin peut utiliser la paillasse. ») ; les bancs `duo`, `duo-soins`, `duo-aterre` attendaient le protocole 23.
+
+### Preuves
+
+- Un client : « bilan : TOUT PASSE, 16 image(s) ». 121 recettes ; vitesse 1,00 à la main, 4,00 sous courant ;
+  annulation au bouton, matières rendues ; établi d'ingénieur refusé au médecin ; poche « Poche de sang » sans groupe ;
+  dossier ouvert avec la vraie planchette et la vraie chemise d'Hospitals, note, copie remise et lue ; sol d'Hospitals
+  assemblé à la table de craft ; alambic : le citoyen n'obtient rien en 25 s et lit le refus, le médecin obtient le
+  `marbledsfirstaid:tonic`.
+- E2E étape seule (`e2e-m3t8-seule`) : premier passage 18 PASS, 0 FAIL ; relance 4 PASS, 0 FAIL ; « TOUT PASSE ».
+  File avancée Dev déconnecté (stock 0 puis 2 trousses sur 20) ; après la relance : 20 trousses, 4 fenêtres chez
+  l'ingénieur, 1 note.
+- Banc `duo-paillasse` : « TOUT PASSE », 41 pas par client ; b lit le premier secours d'a à son dossier, a reçoit
+  zéro paquet de dossier (relevé sur le fil), lit sa copie sans le nom de l'agresseur. Rejeux de non-régression
+  `duo` (228 et 133 pas), `duo-soins` (28 et 19), `duo-aterre` (15 et 16) : « TOUT PASSE ».
+- JUnit : 2505 essais, aucun échec. GameTests sans le pack et avec le pack : « All 1805 required tests passed » (dont
+  les sept de `medecin_stethoscope`).
+
+### Limites
+
+- Aucun cas avec le jar de service (développement seulement).
