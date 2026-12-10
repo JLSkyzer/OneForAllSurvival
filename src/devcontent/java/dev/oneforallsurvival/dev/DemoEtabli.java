@@ -636,6 +636,44 @@ public final class DemoEtabli {
             int[] p = stock(mc).backPoint();
             mc.screen.mouseClicked(p[0], p[1], 0);
         }, () -> ecran(mc) != null, 1500, "16_retour.png");
+
+        // JEI : la catégorie de ce métier ouverte, celle de l'autre en onglet voisin.
+        etape("jei", () -> {
+            fermer(mc);
+            montrerDansJei(mc);
+        }, () -> mc.screen != null && mc.screen.getClass().getName().contains("jei"), 1500, "17_jei.png");
+    }
+
+    private static void fermer(Minecraft mc) {
+        mc.player.closeContainer();
+        mc.setScreen(null);
+    }
+
+    /** JEI n'est pas une dépendance de compilation de {@code devcontent} : tout passe par réflexion. */
+    private static void montrerDansJei(Minecraft mc) {
+        try {
+            Class<?> plugin = Class.forName("dev.oneforallsurvival.bench.compat.BenchJeiPlugin");
+            var champRuntime = plugin.getDeclaredField("runtime");
+            champRuntime.setAccessible(true);
+            var champTypes = plugin.getDeclaredField("TYPES");
+            champTypes.setAccessible(true);
+            Object jei = champRuntime.get(null);
+            if (jei == null) {
+                throw new IllegalStateException("JEI n'a pas démarré");
+            }
+            java.util.Map<?, ?> types = (java.util.Map<?, ?>) champTypes.get(null);
+            List<Object> voulus = new ArrayList<>();
+            voulus.add(types.get(METIER));
+            for (BenchKind autre : BenchKind.values()) {
+                if (autre != METIER) {
+                    voulus.add(types.get(autre));
+                }
+            }
+            Object gui = Class.forName("mezz.jei.api.runtime.IJeiRuntime").getMethod("getRecipesGui").invoke(jei);
+            Class.forName("mezz.jei.api.runtime.IRecipesGui").getMethod("showTypes", List.class).invoke(gui, voulus);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static BenchRecipe clientDe(BenchRecipe serveur) {

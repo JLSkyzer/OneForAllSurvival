@@ -346,3 +346,12 @@ paillasse n'existe pas encore (tâches 2 à 4). Ne pas livrer de jar entre-temps
 
 La paillasse porte pour l'instant les modèles de l'établi d'ingénieur (provisoire jusqu'à la tâche 3), n'a ni recette ni
 place dans l'onglet créatif, et quelques textes d'écran y disent encore « établi ». Pas de jar avant la tâche 4.
+
+**Sur un vrai client** (`runDemoEtabli -PwithPack -PetabliMetier=doctor`, fenêtre sur le second écran, souris laissée
+libre, captures regardées) : paillasse à 255 recettes (Hospitals 236, Medical Remedies 16, First Aid 3), commande,
+file alimentée, refus « Il vous manque des ingrédients. », annulation, « Stock de la paillasse », retour ; catégorie
+JEI « Paillasse de médecin » à 85 pages de 3 recettes, celle de l'établi en onglet voisin. Le même scénario à l'établi
+d'ingénieur (1160 recettes) passe sans erreur.
+
+Un piège rencontré : un `options.txt` copié avec `chatVisibility:2` (chat masqué) fait que le serveur n'envoie pas le
+message de refus, et la démo bloque à l'étape « refus ».
