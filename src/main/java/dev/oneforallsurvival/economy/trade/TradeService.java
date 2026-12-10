@@ -108,6 +108,9 @@ public final class TradeService {
         if (from.getUUID().equals(to.getUUID())) {
             return RequestResult.SELF;
         }
+        if (cuffed(from) || cuffed(to)) {
+            return RequestResult.BUSY; // des menottes ne laissent aucun écran à ouvrir (lot P1)
+        }
         if (SESSIONS.containsKey(from.getUUID()) || SESSIONS.containsKey(to.getUUID())) {
             return RequestResult.BUSY;
         }
@@ -137,8 +140,15 @@ public final class TradeService {
         return RequestResult.SENT;
     }
 
+    private static boolean cuffed(ServerPlayer player) {
+        return dev.oneforallsurvival.police.PoliceRestraints.level(player) == dev.oneforallsurvival.police.RestraintRules.Level.CUFFED;
+    }
+
     /** {@code to} accepte la demande de {@code from} : la fenêtre s'ouvre chez les deux. */
     public static RequestResult accept(ServerPlayer to, ServerPlayer from) {
+        if (cuffed(from) || cuffed(to)) {
+            return RequestResult.BUSY;
+        }
         Map<UUID, Long> mine = REQUESTS.get(to.getUUID());
         Long at = mine == null ? null : mine.get(from.getUUID());
         if (at == null) {

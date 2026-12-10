@@ -51,6 +51,31 @@ public final class RestraintRules {
         return !targetDowned;
     }
 
+    /**
+     * La chance (en %) de s'ouvrir les menottes en une seconde de lutte : {@code base} plus {@code perMinute} par minute
+     * connectée sous menottes, plafonnée à {@code max}. Relâcher ne remet rien à zéro : le compte est celui des menottes.
+     */
+    public static double strugglePercent(long connectedMillis, double base, double perMinute, double max) {
+        double minutes = Math.max(0L, connectedMillis) / 60_000.0;
+        return Math.min(max, base + perMinute * minutes);
+    }
+
+    /** {@link #strugglePercent(long, double, double, double)} avec les réglages du serveur. */
+    public static double strugglePercent(long connectedMillis) {
+        return strugglePercent(connectedMillis, PoliceConfig.struggleBasePercent(),
+                PoliceConfig.strugglePercentPerMinute(), PoliceConfig.struggleMaxPercent());
+    }
+
+    /** Le tirage (0 inclus à 100 exclu) ouvre-t-il les menottes à cette chance ? */
+    public static boolean struggles(double roll, double percent) {
+        return roll < percent;
+    }
+
+    /** Les menottes s'ouvrent seules quand le temps connecté atteint le délai (29:59 non, 30:00 oui). */
+    public static boolean timedOut(long connectedMillis, int timeoutMinutes) {
+        return connectedMillis >= timeoutMinutes * 60_000L;
+    }
+
     /** Un menotté mis à terre est libéré aussitôt : le médecin doit pouvoir le soigner. */
     public static boolean releasesWhenDowned(Level level, boolean downed) {
         return downed && level == Level.CUFFED;

@@ -3,6 +3,7 @@ package dev.oneforallsurvival.police;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import java.time.Instant;
@@ -21,7 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /police} (niveau 2, l'équipe seule) : {@code journal [joueur] [page]} lit le journal de la police,
+ * {@code /police} : {@code journal [joueur] [page]} lit le journal de la police (niveau 2, l'équipe seule),
  * {@code release <joueur>} ouvre les menottes d'un joueur.
  */
 public final class PoliceCommands {
@@ -37,15 +38,17 @@ public final class PoliceCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        var root = Commands.literal("police").requires(s -> s.hasPermission(2));
-        root.then(Commands.literal("journal")
+        var root = Commands.literal("police");
+        root.then(Commands.literal("journal").requires(s -> s.hasPermission(2))
                 .executes(ctx -> journal(ctx, null, 1))
                 .then(Commands.argument("joueur", GameProfileArgument.gameProfile())
                         .executes(ctx -> journal(ctx, GameProfileArgument.getGameProfiles(ctx, "joueur"), 1))
                         .then(Commands.argument("page", IntegerArgumentType.integer(1))
                                 .executes(ctx -> journal(ctx, GameProfileArgument.getGameProfiles(ctx, "joueur"),
                                         IntegerArgumentType.getInteger(ctx, "page"))))));
-        root.then(Commands.literal("release")
+        root.then(Commands.literal("surrender").requires(s -> s.getEntity() instanceof ServerPlayer)
+                .then(Commands.argument("code", StringArgumentType.word()).executes(PoliceCommands::surrender)));
+        root.then(Commands.literal("release").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(PoliceCommands::release)));
         dispatcher.register(root);
     }
@@ -75,8 +78,17 @@ public final class PoliceCommands {
 
     private static int release(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "joueur");
-        // Les menottes n'existent pas encore (tâche 4 du lot) : tant qu'aucun joueur ne peut être menotté, rien à ouvrir.
-        ctx.getSource().sendFailure(Component.translatable(KEY + "release.not_cuffed", target.getDisplayName()));
-        return 0;
+        ServerPlayer by = ctx.getSource().getPlayer();
+        if (!RestraintService.release(target, RestraintService.Reason.STAFF, by)) {
+            ctx.getSource().sendFailure(Component.translatable(KEY + "release.not_cuffed", target.getDisplayName()));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(KEY + "release.done", target.getDisplayName()), true);
+        return 1;
+    }
+
+    private static int surrender(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        return RestraintService.surrender(player, StringArgumentType.getString(ctx, "code")) ? 1 : 0;
     }
 }

@@ -68,4 +68,32 @@ class RestraintRulesTest {
         assertFalse(RestraintRules.releasesWhenDowned(Level.STUNNED, true));
         assertFalse(RestraintRules.releasesWhenDowned(Level.FREE, true));
     }
+
+    private static final double EPS = 1e-9;
+
+    @Test
+    void laChanceDeSeDebattreMonteAvecLeTempsConnecteEtPlafonne() {
+        assertEquals(0.5, RestraintRules.strugglePercent(0L, 0.5, 0.5, 10.0), EPS, "0 min");
+        assertEquals(5.5, RestraintRules.strugglePercent(10 * 60_000L, 0.5, 0.5, 10.0), EPS, "10 min");
+        assertEquals(10.0, RestraintRules.strugglePercent(60 * 60_000L, 0.5, 0.5, 10.0), EPS, "60 min : plafond");
+        assertEquals(0.5, RestraintRules.strugglePercent(-5L, 0.5, 0.5, 10.0), EPS, "jamais sous la base");
+        // Les réglages par défaut du serveur (config non chargée en JUnit) donnent les mêmes valeurs.
+        assertEquals(5.5, RestraintRules.strugglePercent(10 * 60_000L), EPS);
+    }
+
+    @Test
+    void unTirageSousLaChanceOuvre() {
+        assertTrue(RestraintRules.struggles(0.0, 0.5));
+        assertTrue(RestraintRules.struggles(0.49, 0.5));
+        assertFalse(RestraintRules.struggles(0.5, 0.5));
+        assertFalse(RestraintRules.struggles(99.9, 10.0));
+    }
+
+    @Test
+    void lesMenottesSOuvrentAuDelaiExactEnTempsConnecte() {
+        assertFalse(RestraintRules.timedOut(30 * 60_000L - 1_000L, 30), "29:59");
+        assertTrue(RestraintRules.timedOut(30 * 60_000L, 30), "30:00");
+        assertTrue(RestraintRules.timedOut(31 * 60_000L, 30));
+        assertFalse(RestraintRules.timedOut(0L, 30));
+    }
 }

@@ -28,8 +28,8 @@ import net.minecraftforge.eventbus.api.Event;
 /**
  * La règle commune des contraintes (lot P1) : les écouteurs du serveur qui appliquent {@link RestraintRules} au joueur
  * étourdi ou menotté, et la règle du joueur à terre (la police n'a aucun geste sur lui ; un menotté mis à terre est
- * libéré). Les menottes elles-mêmes arrivent à la tâche 4 par {@link #useCuffs} : tant qu'aucune source n'est branchée,
- * personne n'est menotté.
+ * libéré). Les menottes elles-mêmes sont celles de {@link RestraintService} ({@link #useCuffs} branche une source d'essai à
+ * leur place).
  *
  * <p>Un jet refusé rend la pile au joueur (annuler {@code ItemTossEvent} la perdrait : fait E1/F6 du lot P1). Les gestes
  * refusés se disent à la barre d'action, au plus une fois par seconde.
@@ -44,32 +44,20 @@ public final class PoliceRestraints {
         boolean release(ServerPlayer player);
     }
 
-    private static final Cuffs NO_CUFFS = new Cuffs() {
-        @Override
-        public boolean isCuffed(Player player) {
-            return false;
-        }
-
-        @Override
-        public boolean release(ServerPlayer player) {
-            return false;
-        }
-    };
-
     static final String KEY = "message.oneforallsurvival.police.";
     private static final int MESSAGE_GAP_TICKS = 20;
 
     private static final Map<UUID, Long> LAST_MESSAGE = new HashMap<>();
-    private static Cuffs cuffs = NO_CUFFS;
+    private static Cuffs cuffs = RestraintService.CUFFS;
     private static boolean legitimate;
 
     private PoliceRestraints() {}
 
     // --- Lecture ---------------------------------------------------------------------------------------------------
 
-    /** Branche la source des menottes ; {@code null} la retire (plus personne n'est menotté). */
+    /** Branche une autre source de menottes (essais) ; {@code null} rend celle du mod ({@link RestraintService}). */
     public static void useCuffs(Cuffs source) {
-        cuffs = source == null ? NO_CUFFS : source;
+        cuffs = source == null ? RestraintService.CUFFS : source;
     }
 
     /** Le degré de contrainte du joueur : menotté avant étourdi. Le client ne connaît que l'étourdi. */
@@ -146,7 +134,7 @@ public final class PoliceRestraints {
     /** Un menotté tombé à terre : menottes ouvertes, une ligne au journal (auteur et cible : lui-même). */
     private static void releaseDowned(ServerPlayer player) {
         if (cuffs.release(player)) {
-            PoliceJournal.record(player, player, PoliceAction.UNCUFF_DOWNED, "mis à terre");
+            PoliceLog.gesture(player, player, PoliceAction.UNCUFF_DOWNED, "mis à terre");
             player.displayClientMessage(Component.translatable(KEY + "released_downed"), false);
         }
     }

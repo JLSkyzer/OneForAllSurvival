@@ -22,11 +22,11 @@ public final class PoliceRegistry {
             DeferredRegister.create(ForgeRegistries.ITEMS, OneForAllSurvival.MODID);
 
     public static final RegistryObject<Item> HANDCUFFS =
-            ITEMS.register("handcuffs", () -> new Item(new Item.Properties().stacksTo(16)));
+            ITEMS.register("handcuffs", () -> new HandcuffsItem(new Item.Properties().stacksTo(16)));
 
     /** La clé ouvre toutes les menottes, dans toutes les mains. */
     public static final RegistryObject<Item> HANDCUFFS_KEY =
-            ITEMS.register("handcuffs_key", () -> new Item(new Item.Properties().stacksTo(16)));
+            ITEMS.register("handcuffs_key", () -> new HandcuffKeyItem(new Item.Properties().stacksTo(16)));
 
     public static final RegistryObject<Item> POLICE_BATON =
             ITEMS.register("police_baton", () -> new BatonItem(new Item.Properties().stacksTo(1)));
@@ -55,6 +55,12 @@ public final class PoliceRegistry {
         forge.addListener(PoliceCommands::onRegisterCommands);
         forge.addListener(PoliceRestraints::onServerTick);
         forge.addListener(PoliceRestraints::onLoggedOut);
+        forge.addListener(RestraintService::onServerTick);
+        forge.addListener(RestraintService::onLoggedIn);
+        forge.addListener(RestraintService::onLoggedOut);
+        // En dernier : un coup mortel qui met à terre est annulé avant d'arriver ici, les menottes tombent alors par la règle à terre.
+        forge.addListener(EventPriority.LOWEST, RestraintService::onDeath);
+        forge.addListener(RestraintService::onServerStopped);
         forge.addListener(PoliceRestraints::onRightClickItem);
         forge.addListener(PoliceRestraints::onRightClickBlock);
         forge.addListener(PoliceRestraints::onEntityInteract);
