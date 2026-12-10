@@ -87,7 +87,8 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
    combat entre joueurs coupé. Attendu : jamais au travers d'un bloc plein, délai par joueur, aucune charge créée. Test :
    `TaserGameTests.niAuTraversNiEnRafale` (tâche 3).
 4. **Identité masquée révélée** : amende ou incarcération d'un cagoulé. Attendu : amende refusée (question 1) ; peine
-   possible, sans ligne au casier ni nom aux messages. Test : `CelluleGameTests.unMasqueNEstPasNomme` (tâches 4 et 6).
+   possible, sans ligne au casier ni nom aux messages. Tests : `ContraventionGameTests.unMasqueNEstPasVerbalise`
+   (tâche 4), `CelluleGameTests.unMasqueNEstPasNomme` (tâche 6).
 5. **Évasion et piège** : perle, fruit de chorus, TNT du détenu, seau, seconde porte, bateau, complice qui perce ; et
    un citoyen non détenu enfermé derrière une porte verrouillée. Attendu : le détenu ne sort pas seul par ses gestes,
    un complice le peut (évasion notée) ; le citoyen peut casser une paroi. Test :
