@@ -75,6 +75,12 @@ avant la tâche 2** (ils touchent `BenchNetwork`, `OneForAllSurvival`, `lang/*.j
 
 ## Faits à prouver avant de s'appuyer dessus (tâche 0)
 
+**Prouvés le 10/12, voir [lot-m3.md](../../verifications/lot-m3.md)** : F2, F4 à F8 établis ; **F3 faux** (aucun bloc de banque
+de sang) ; **F1 vrai pour les données, faux pour les ressources du client** : les noms neutres de la tâche 5 passent par
+un paquet de ressources intégré au mod, placé au-dessus (`AddPackFindersEvent`, `Pack.Position.TOP`), et non par
+`assets/hospitals/lang` dans le mod. Corrections reportées plus bas : 237 recettes pour 228 résultats ; l'alambic annulé recommence sans fin (tâche 4) ;
+le livre `textbookblood_101` montre une image qui explique les groupes (tâche 5) ; question Q3 (16 recettes de décor).
+
 | # | Fait supposé | Tâches | Si faux |
 |---|---|---|---|
 | F1 | Avec `[[dependencies]] ordering="AFTER"` sur `hospitals`, `marbledsfirstaid` (facultatifs), **nos fichiers de langue et de données remplacent** ceux de ces mods au même chemin (`assets/hospitals/lang/en_us.json` : clés de noms de poches ; `data/hospitals/worldgen/...`) dans le pack complet | 4, 5 | Les noms neutres passent par un **paquet de ressources** ajouté au pack (côté pack, signalé) ou par `getName` interposé ; la structure par une `StructureSet` vidée via événement |
@@ -84,7 +90,7 @@ avant la tâche 2** (ils touchent `BenchNetwork`, `OneForAllSurvival`, `lang/*.j
 | F5 | Les échanges du villageois d'Hospitals (métier `hospitals:pharmacist` ou équivalent, relevé au journal du jeu) se vident par `VillagerTradesEvent` | 4 | Config du mod d'Hospitals ; à défaut, métier retiré du pack (signalé) |
 | F6 | Une recette de table dont le **résultat** est `minecraft:white_wool` (`cloth_to_wool`) reste sur la table (`isManaged` juge le résultat) : un citoyen peut défaire un tissu en laine | 4 | Retirée par une surcharge `hidden` |
 | F7 | Un `JoueurDeTest` de rôle `medecin` ouvre la paillasse sans erreur de menu (la classe de menu générique accepte deux `MenuType`) | 2 | Un menu par métier (sous-classes minces) |
-| F8 | La répartition exacte « bloc avec fonction / décor » : liste des 237 résultats classés par un script et relue bloc par bloc (voir tâche 4) | 4 | — |
+| F8 | La répartition exacte « bloc avec fonction / décor » : liste des 228 résultats (237 recettes) classés par un script et relue bloc par bloc (voir tâche 4) | 4 | — |
 
 ## Global Constraints
 
@@ -186,7 +192,8 @@ applique la recommandation** ; ces réponses font autorité sur tout texte du pl
   `computer_chip` d'Hospitals (§7), `doctor_spawn_egg`, `nurse_spawn_egg` (créatif seulement), `blood_type_tester` (le
   testeur de groupe n'a plus de sens). Les écrans d'ordinateur de radiographie et de scanner restent au décor.
 - **Alambic : résultat bloqué.** Pour un non-médecin, une distillation dont le résultat porte le tag de réserve ne se produit
-  pas (la sortie reste vide, message au dernier joueur qui a ouvert le support) ; le médecin l'obtient. Le dernier joueur qui
+  pas (la sortie reste vide, message au dernier joueur qui a ouvert le support) **et ne recommence pas** (F4 : annulée telle
+  quelle, elle repart sans fin et brûle le carburant) ; le médecin l'obtient. Le dernier joueur qui
   a ouvert le support est relu au tic de fin de distillation (F4).
 - **Guérison par le sommeil de First Aid** (§7) : **reportée à M6** avec la feature 44. La baisser avant que le lit d'hôpital
   soigne retirerait aux blessés une des rares voies de guérison (échec du cahier §2).
@@ -229,7 +236,7 @@ applique la recommandation** ; ces réponses font autorité sur tout texte du pl
 
 - [ ] **Step 1 :** recopier E1 à E7 dans `lot-m3.md` avec leur source, en relançant chaque relevé (les nombres 237, 227, 9,
   1, 161, 8, 17, 0 doivent ressortir).
-- [ ] **Step 2 :** F8 : classer les 237 résultats d'Hospitals en **fonction** ou **décor** par le script (nom d'objet, présence
+- [ ] **Step 2 :** F8 : classer les 228 résultats d'Hospitals en **fonction** ou **décor** par le script (nom d'objet, présence
   d'un `BlockItem`, regroupement par familles : sols `vinyl_floor_*`, murs `plastered_wall_*`, carrelages `labtiles_*`, etc.),
   produire deux listes (`medecin.txt`, `decor.txt`), les relire une à une selon la règle des « Choix de l'auteur » et les
   copier dans `lot-m3.md`. Cette liste fait foi pour la tâche 4.
@@ -368,6 +375,8 @@ protocole écrit avec la valeur effective. **Estimation :** 7 à 10 h.
 - Create : `data/oneforallsurvival/tags/items/table_decor.json` (liste de la tâche 0, entrées `"required": false`),
   `data/oneforallsurvival/bench_overrides/hospitals_<objet>.json` (un fichier par objet retiré : `phone`, `tablet`, `computer`,
   `computer_chip`, `doctor_spawn_egg`, `nurse_spawn_egg`, `blood_type_tester`, plus `cloth_to_wool` si F6 le demande),
+  `data/hospitals/recipes/*.json` (les 16 recettes de décor de la question Q3 : vitre à la place de `computer`, poudre de
+  redstone à la place de `computer_chip`),
   `medical/BrewingGate.java` (alambic), `medical/PharmacyCleanup.java` (échanges du villageois et structure, selon F5)
 - Modify : `bench/BenchCatalog.java` (`stays` lit `table_decor`), `src/main/resources/META-INF/mods.toml` (dépendances
   facultatives `hospitals` et `marbledsfirstaid` en `ordering="AFTER"` si F1 le confirme), `medical/MedicalRegistry.java`
@@ -382,7 +391,7 @@ protocole écrit avec la valeur effective. **Estimation :** 7 à 10 h.
 - [ ] **Step 1 : GameTests rouges** : sans pack (objets d'essai de `doctorMods`, `table_decor`, `bench/doctor`) : `uneRecetteDHospitalsQuitteLaTable`,
   `leDecorResteSurLaTable`, `leTagDuMedecinTranche`, `lesRecettesRetireesNeSontNiAuCatalogueNiAFTable`,
   `unAssembleurMecaniqueNeVoitPlusLaRecette`, `lIngenieurNeVoitPasLesRecettesDuMedecin`. **Avec le pack** (`PackGameTests`) :
-  `aucuneRecetteDuMedecinNeResteSurLaTable` (237 d'Hospitals + 17 de Medical Remedies + 3 de First Aid : chacune au catalogue
+  `aucuneRecetteDuMedecinNeResteSurLaTable` (236 de table d'Hospitals + 17 de Medical Remedies + 3 de First Aid : chacune au catalogue
   de la paillasse, au décor, ou retirée ; effectifs écrits dans le message), `laPaillasseListeLesPremiersSecours` (`firstaid:bandage`,
   `marbledsfirstaid:bandages`, `marbledsfirstaid:splint`, `hospitals:tourniquet`), `aucuneRecetteDeMelangeurNeFabriqueUnSoin`
   (aucune `create:mixing` dont un résultat est de `marbledsfirstaid` : garde pour E3), `leBandageDeFortuneResteSurLaTable`.
@@ -403,8 +412,8 @@ le pack. **Estimation :** 6 à 9 h.
 
 **Files :**
 - Create : `medical/BloodNeutral.java` (règles et écouteurs), `medical/HospitalsBlood.java` (**seul** fichier qui nomme
-  Hospitals, derrière `ModList.isLoaded("hospitals")`), `assets/hospitals/lang/en_us.json` et `fr_fr.json` **ou** équivalent
-  retenu par F1 (clés de noms et d'infobulles des poches, seringues et du testeur)
+  Hospitals, derrière `ModList.isLoaded("hospitals")`), un paquet de ressources intégré au mod (`AddPackFindersEvent`,
+  `Pack.Position.TOP`) portant `assets/hospitals/lang/en_us.json` et `fr_fr.json` (F1 : dans `assets/` du mod ils sont ignorés) (clés de noms et d'infobulles des poches, seringues et du testeur)
 - Modify : `build.gradle` (Hospitals en `compileOnly` si F2 le demande, avec la même coordonnée que le `runtimeOnly`),
   `medical/MedicalRegistry.java`, `data/oneforallsurvival/medical_items/hospitals.json` (poches et seringues de sang : même
   niveau de soin, sans groupe), `lang/*.json`
@@ -418,7 +427,7 @@ le pack. **Estimation :** 6 à 9 h.
 - [ ] **Step 1 : GameTests rouges** (avec Hospitals) : `chaqueJoueurALeMemeGroupe` (connexion, clone, réapparition),
   `leKitDePerfusionAcceptTouteLaPoche` (poche d'un autre groupe : le kit marche, la poche est consommée, rien d'autre),
   `uneSeringueDePrelevementNePorteAucunGroupe`, `leTesteurNAffichePasDeGroupe` (retiré : refusé sans message de groupe),
-  `lEcranDeLaBanqueDeSangEstFerme` (F3), `aucunNomNiInfobulleNeDitUnGroupe` (liste des 8 poches, 8 seringues : texte rendu sans
+  `leLivreDuSangNeDitAucunGroupe` (F3 faux : pas de banque ; image `bm_medium.png` du livre remplacée ou recette retirée), `aucunNomNiInfobulleNeDitUnGroupe` (liste des 8 poches, 8 seringues : texte rendu sans
   `+`, `-`, `A`, `B`, `AB`, `O` isolés), `unNonMedecinResteRefuse` (M1 inchangé).
 - [ ] **Step 2 :** implémenter selon le verdict de F2 (variable écrite + poche ramenée au groupe canonique **avant** le geste
   d'Hospitals ; sinon geste annulé et refait par le mod, tâche 5 bis écrite dans le rapport) ; noms neutres selon F1.

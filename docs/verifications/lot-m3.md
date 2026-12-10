@@ -1,0 +1,299 @@
+# Lot M3 (médecin) : vérification
+
+Plan : [lot M3](../superpowers/plans/2026-12-10-lot-medecin-3.md). Ce document se complète à chaque tâche.
+
+## Preuves préalables (tâche 0, 10/12/2026)
+
+Sources : le jar d'Hospitals `h2fZRbSr` (brut et mappé), Medical Remedies 1.3.0.0 (fichier 9506080) et First Aid 1.1
+(5531834) du cache Gradle, lus par Python (`-I`) et `javap`, et une sonde jetable (`SondeM3GameTests` avec le pack et
+`SondeM3Client` sur un vrai client), retirée avant le commit avec tout ce qu'elle posait.
+
+### E1 à E7 relus
+
+| # | Verdict | Relecture |
+|---|---|---|
+| E1 | **Établi, avec une correction** | `data/hospitals/recipes` : **237 recettes** (227 `crafting_shaped`, 9 `crafting_shapeless`, 1 `smelting` : `stainless_steel`), pour **228 résultats distincts** (six objets ont plusieurs recettes) ; le plan écrivait « 237 résultats ». Tag `hospitals:pills` : 45 objets dont `creative_pill`, aucun n'a de recette. Au `RecipeManager` du pack : 236 de table et 1 de cuisson. |
+| E2 | **Établi** | `javap -p` des 161 classes de `net.derpymeow.hospitals.block` : 8 seulement ont `use` ou une entité (`CentrifugeBlock`, `IDCardScannerBlock`, `PurifierBlock`, `RoomFlagsBlock`, `RoomFlags2` à `5`). |
+| E3 | **Établi** | Medical Remedies : 17 recettes de table (16 résultats `marbledsfirstaid`, dont `splint`, `antibiotic_pills`, `vitamin_pills` ; `cloth_to_wool` donne `minecraft:white_wool`), aucune `create:mixing` (0 fichier `create`), 10 appels `BrewingRecipeRegistry.addRecipe`. First Aid : 3 recettes (`bandage`, `plaster`, `morphine`). |
+| E4 | **Établi, avec deux corrections** | Lisent `blood_type` : `BgettypeProcedure`, `BloodTypeTesterPunched`/`Rightclicked`, `BtypesetProcedure`, les deux `EmptySyringe…HitWithItem`, `IVKitRightclickedProcedure`, `RandomBloodTypeOnFirstJoinProcedure`, `BloodCommand` (`/blood type get` et `set`). **`SelfbloodcomparebagrightclickProcedure` est vide** (constructeur seul). Noms par groupe en `en_us` seulement. **`blood_bank_gui` n'est qu'une texture orpheline** et des clés de langue : voir F3. Surface **absente du plan** : le livre `textbookblood_101` affiche l'image `textures/screens/bm_medium.png`, qui explique les groupes (« permanent blood type », testeur, sang compatible ou non). |
+| E5 | **Établi** | `ClipboardItem` et `FolderItem` : `extends Item`, constructeur seul ; `StethoscopeItem` : `appendHoverText` seul ; recettes `clipboardr`, `folderr`, `stethr` présentes. |
+| E6 | **Établi** | Aucun dossier `data/oneforallsurvival/bench_overrides` dans `src/main/resources`, aucun tag de décor sous `tags/items`. |
+| E7 | **Établi** | `lot-m1.md`, E8 : `BenchCatalog.stays` = `ALWAYS_ON_TABLE`, `tableAllowed`, tag `table_only` ; une config existante garde ses valeurs. |
+
+### F1 à F8
+
+| # | Verdict | Ce qui a été vu |
+|---|---|---|
+| F1 | **Établi pour les données, faux pour les ressources du client** | Avec le pack, côté serveur, nos fichiers de données remplacent ceux d'Hospitals (`worldgen/structure_set/pharmacy.json` : ensemble `hospitals:pharmacy` à 0 structure ; `recipes/xxr.json` : lue à la vitre et à la redstone ; pile : jar d'Hospitals puis le mod), avec ou sans `ordering="AFTER"` (déclaré quand même en tâche 4 : sans lui rien ne garantit l'ordre). **Sur un vrai client l'ordre est inverse** : pile de `hospitals:lang/en_us.json` = `[mod, jar d'Hospitals]`, l'écran titre lit « Blood Bag O- » malgré `AFTER` et notre fichier. **Conséquence** (tâche 5) : noms, infobulles et image du livre neutres par un **paquet de ressources intégré au mod**, obligatoire et placé au-dessus (`AddPackFindersEvent`, `Pack.Position.TOP`) ; à prouver sur un client en tâche 5. Vu en développement ; l'ordre dans le jar de service n'a pas été essayé. |
+| F2 | **Établi** | Voir le verdict ci-dessous. `compileOnly fg.deobf("maven.modrinth:hospitals:…")` compile une classe de `src/main` qui nomme `HospitalsModVariables` **sans** le pack. Le kit rend `PASS` même quand il agit (ne pas se fier au résultat du geste) et ne fait rien à pleine vie (« You're Already Full Health ») ; avec First Aid la vie vanilla suit bien les parties (un coup : 20 → 10,6). |
+| F3 | **Faux** | Aucun objet, bloc ni menu d'Hospitals ne contient « bank » (registres lus en jeu ; menus : centrifugeuse, purificateur, cinq livres) : `blood_bank_gui` est une image orpheline. **Conséquence** : rien à fermer, l'essai `lEcranDeLaBanqueDeSangEstFerme` disparaît ; à la place, la tâche 5 traite l'image du livre `textbookblood_101` (E4). |
+| F4 | **Établi, avec un piège** | `PlayerContainerEvent.Open` donne le `BrewingStandMenu`, d'où le support est relié à son entité ; `PotionBrewEvent.Pre` annulé bloque la sortie. Témoin : sans annulation la morphine sort et l'ingrédient part. **Piège** : annulé, l'ingrédient reste et le support **recommence sans fin**, une unité de carburant par essai (3 annulations en 1 250 tics, carburant 20 → 15). La tâche 4 doit aussi arrêter la relance (sortir l'ingrédient ou ne pas démarrer, par mixin). |
+| F5 | **Établi** | `hospitals:pharmacist` : avant vidage, niveau 1 : 3 offres, 2 : 8, 3 : 8, 4 : 6, 5 : 20 (journal) ; vidées à `VillagerTradesEvent` en priorité `LOWEST`, un villageois de ce métier n'a aucune offre. |
+| F6 | **Établi** | Seule recette des trois mods à résultat vanilla : `marbledsfirstaid:cloth_to_wool` donne `minecraft:white_wool`, jugée sur le résultat donc laissée à la table. La tâche 4 la cache. |
+| F7 | **Établi** | Un `JoueurDeTest` de rôle `medecin` ouvre une même classe de menu sous les deux types enregistrés (`engineer_bench`, `bench_stock`). |
+| F8 | **Établi** | Classement ci-dessous : 98 à la paillasse, 123 au décor, 7 retirés. |
+
+**Verdict F2 (une phrase) :** le mod ramène toute poche à `bloodbagonegative` et écrit `blood_type = O-` avant le geste, ce qui suffit à faire marcher le kit d'Hospitals sans le refaire (essai : poche O- sur patient O- ou AB+ : poche consommée et régénération ; poche A+ non ramenée sur O- : consommée avec lenteur et faiblesse, sans soin).
+
+### F8 : classement des 228 résultats d'Hospitals (la liste fait foi pour la tâche 4)
+
+Règle des « Choix de l'auteur » du plan : à la paillasse, tout objet qui n'est pas un bloc (hors matières et retirés) et
+les blocs qui servent une fonction du cahier du médecin ; au décor, tous les autres blocs et les deux matières
+(`stainless_steel`, `unprocessed_steel`, que demandent 52 blocs de décor). Classement par script (`BlockItem` ou non,
+liste des blocs à fonction), relu nom par nom.
+
+**Médecin (98) :**
+
+anaesthetic_machine
+, analytical_balance
+, bedpan
+, bedside_head_unit
+, bloodbagempty
+, bottle_filling_machine
+, calender
+, capsule_filling_machine
+, centrifuge
+, clipboard
+, compounding_isolator
+, empty_syringe
+, folder
+, forceps
+, hand_sanitiser_dispenser
+, heart_rate_monitor
+, hospital_bed
+, idcardvarient_1
+, idcardvarient_2
+, idcardvarient_3
+, iv_stand
+, largemedkit
+, mask_helmet
+, mug
+, operating_table
+, patientwristband
+, pen
+, percussionhammer
+, pill_bottle_10
+, pill_bottle_13
+, pill_bottle_14
+, pill_bottle_15
+, pill_bottle_16
+, pill_bottle_17
+, pill_bottle_18
+, pill_bottle_19
+, pill_bottle_22
+, pill_bottle_23
+, pill_bottle_24
+, pill_bottle_25
+, pill_bottle_26
+, pill_bottle_27
+, pill_bottle_28
+, pill_bottle_29
+, pill_bottle_30
+, pill_bottle_31
+, pill_bottle_32
+, pill_bottle_33
+, pill_bottle_34
+, pill_bottle_35
+, pill_bottle_36
+, pill_bottle_37
+, pill_bottle_38
+, pill_bottle_39
+, pill_bottle_40
+, pill_bottle_41
+, pill_bottle_42
+, pill_bottle_43
+, pill_bottle_5
+, pill_bottle_8
+, pillbottle_0
+, pillbottle_1
+, pillbottle_11
+, pillbottle_12
+, pillbottle_2
+, pillbottle_20
+, pillbottle_21
+, pillbottle_3
+, pillbottle_4
+, pillbottle_6
+, pillbottle_7
+, pillbottle_9
+, purifier
+, refridgerated_centrifuge
+, retractor
+, scalpel
+, scrub_sink
+, scrubs_boots
+, scrubs_chestplate
+, scrubs_helmet
+, scrubs_leggings
+, small_medkit
+, stethoscope
+, stickynote
+, surgical_instruments
+, surgical_lamp
+, surgicalmarker
+, surgicalscissors
+, textbookbasic_101
+, textbookblood_101
+, textbookchem_101
+, textbookpill_101
+, textbooksteel_101
+, tourniquet
+, x_ray_machine
+, xray_bucky_stand
+, xray_light_box_blank
+, xray_light_box_chest
+
+**Décor, tag `table_decor` (123) :**
+
+babybluextiles
+, block_of_stainless_steel
+, blue_desk_tray
+, boringflooring
+, brick_beige
+, brick_dark
+, brick_grey
+, brick_red
+, cardboard_box
+, chair
+, cladding_stone_effect
+, classic_floortiles
+, cleaning_trolley
+, computer_ct_scan_viewer
+, computer_screen_2_ct_scan_viewer
+, computer_screen_2_xray_viewer
+, computer_x_ray_viewer
+, decorative_divide
+, do_not_enter_sign
+, doorsign
+, drinks_fridge
+, epos_cashier_system
+, fetal_monitoring_workstation
+, fire_exit_sign_ceiling_mounted
+, fire_exit_sign_wall_mounted
+, fire_extinguisher
+, high_gloss_flooring
+, id_card_scanner
+, illuminated_pharmacy_sign
+, institutionalwalltile
+, laboratory_fridge
+, labtiles_1
+, labtiles_2
+, labtiles_3
+, labtiles_4
+, largedarktiles
+, largelightbluetiles
+, life_support_syringe_pumps
+, light_block
+, medical_cross
+, medical_gas_alarm_panel
+, medical_gas_ceiling_mounted
+, medication_drawers
+, mini_tiles
+, office_desk
+, office_desk_phone
+, office_desk_with_back
+, office_printer
+, office_wall_phone
+, operating_room_control_panel
+, paper_stack
+, patient_informaiton_point
+, pharmacy_counter
+, pharmacy_counter_stocked
+, pharmacy_counterwith_logo
+, plastered_wall_beige
+, plastered_wall_blue
+, plastered_wall_green
+, plastered_wall_grey
+, plastered_wall_lime
+, plastered_wall_sky_blue
+, plastered_wall_white
+, prescription_basket
+, prescription_basket_empty
+, prescription_shelf
+, rack_shelves_linen
+, rack_shelving_empty
+, red_desk_tray
+, roll_cage_storage
+, room_flags
+, shattered_wall_tiles
+, smooth_concrete
+, spilledblood
+, stainless_steel
+, sterile_work_counter_with_shelf
+, sterile_worktop
+, store_shelf_empty
+, store_shelf_stocked
+, strippedoakwallpanels
+, strippedsprucewallpanels
+, surgical_instrument_trolley
+, surgical_refridgerated_cabinet
+, surgical_trolley
+, surgical_workstation
+, surgical_worktop_table
+, suspended_ceiling
+, ultrasound
+, unprocessed_steel
+, ventilation
+, vinyl_floor_aqua_type_1
+, vinyl_floor_aqua_type_2
+, vinyl_floor_beige_type_2
+, vinyl_floor_blue_type_1
+, vinyl_floor_blue_type_2
+, vinyl_floor_green_type_1
+, vinyl_floor_grey
+, vinyl_floor_grey_type_1
+, vinyl_floor_grey_type_2
+, vinyl_floor_light_blue_type_1
+, vinyl_floor_red_type_1
+, vinyl_floor_salmon_type_2
+, vinyl_floor_white_type_1
+, vinyl_wall_aqua_type_2
+, vinyl_wall_beige_type_2
+, vinyl_wall_blue_type_2
+, vinyl_wall_green_type_1
+, vinyl_wall_grey_type_1
+, vinyl_wall_grey_type_2
+, vinyl_wall_light_blue_type_1
+, vinyl_wall_red_type_1
+, vinyl_wall_salmon_type_2
+, vinyl_wall_white_type_1
+, wall_storage_tubs_red
+, wall_storage_tubs_yellow
+, ward_resus_trolley
+, ward_storage_drawers
+, warning
+, waste_bin_clinical_waste
+, waste_bin_domestic_waste
+, wet_floor_sign
+, worktop
+, worktop_with_shelf
+, x_ray_light
+
+**Retirés pour tout le monde (7) :**
+
+blood_type_tester
+, computer
+, computer_chip
+, doctor_spawn_egg
+, nurse_spawn_egg
+, phone
+, tablet
+
+### Écarts et points à signaler
+
+- **16 blocs de décor exigent l'ordinateur ou la puce**, dont la recette est retirée (§7) : `computer_ct_scan_viewer`,
+  `computer_screen_2_ct_scan_viewer`, `computer_screen_2_xray_viewer`, `computer_x_ray_viewer`, `epos_cashier_system`,
+  `fetal_monitoring_workstation`, `id_card_scanner`, `life_support_syringe_pumps`, `medical_gas_alarm_panel`,
+  `office_desk_phone`, `office_printer`, `office_wall_phone`, `operating_room_control_panel`,
+  `patient_informaiton_point`, `surgical_workstation`, `ultrasound`. Question Q3 : la recommandation (vitre à la place de
+  l'ordinateur, poudre de redstone à la place de la puce) est appliquée en tâche 4.
+- `spilledblood` (décor) demande une poche de sang ou un seau de sang mélangé : accepté tel quel.
+- La lampe d'opération et les négatoscopes restent à la paillasse (liste explicite du plan M3), alors que l'inventaire du
+  plan M5 range la lampe et les négatoscopes imprimés au décor.
+
+### Référence pour la tâche 1 (catalogue de l'ingénieur avant le lot)
+
+Avec le pack, au commit `5b9ab4b` : « Etabli : 1160 recettes visibles au catalogue, 3 recettes speciales laissees sur la
+table » et « recettes par mod du resultat {create=933, create_new_age=34, createaddition=25,
+light_bulb_addon_create_crafts_and__addions=133, oneforallsurvival=35} ». Identifiants, durées et nombres d'ingrédients de
+ces 1160 recettes relevés par la sonde (comparés après la tâche 1).
