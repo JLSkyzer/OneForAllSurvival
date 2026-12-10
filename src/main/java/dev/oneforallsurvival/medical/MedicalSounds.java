@@ -22,7 +22,14 @@ public final class MedicalSounds {
     /** Le tissu qu'on serre, à la fin d'un soin. */
     static final SoundEvent CARE_DONE = SoundEvents.ARMOR_EQUIP_LEATHER;
 
+    /** Une goutte, toutes les trois pertes d'un saignement. */
+    static final SoundEvent BLOOD_DROP = SoundEvents.POINTED_DRIPSTONE_DRIP_WATER;
+
     private MedicalSounds() {}
+
+    public static void bloodDrop(ServerPlayer patient) {
+        play(patient, BLOOD_DROP, 0.8f, 0.7f);
+    }
 
     public static void downed(ServerPlayer patient) {
         play(patient, DOWNED, 1.0f, 0.8f);

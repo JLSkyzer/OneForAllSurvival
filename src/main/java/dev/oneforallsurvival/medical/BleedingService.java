@@ -1,0 +1,188 @@
+package dev.oneforallsurvival.medical;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.WeakHashMap;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+
+/**
+ * L'hémorragie (lot M4, features 36 et 35) : un coup assez fort d'une cause listée fait saigner la partie touchée, qui
+ * perd ensuite de la vie à intervalle régulier par sa propre source de dégâts (répartition First Aid à une partie). Le
+ * saignement ne progresse que joueur connecté, ni à terre ni mort, et s'arrête au plancher des blessés : il ne tue
+ * jamais et ne met jamais à terre. Les gouttes de sang sont posées par le serveur, visibles de tous.
+ */
+public final class BleedingService {
+
+    /** Les causes qui font saigner : arme, projectile, attaque d'un mob, explosion. */
+    public static final TagKey<DamageType> CAUSES =
+            TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(OneForAllSurvival.MODID, "bleeding_causes"));
+    /** Les dégâts des blessures elles-mêmes : ils n'interrompent pas un soin. */
+    public static final TagKey<DamageType> WOUND_DAMAGE =
+            TagKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(OneForAllSurvival.MODID, "wound_damage"));
+
+    /** Une goutte tous les tant de tics (deux fois plus souvent quand le saignement est grave ou interne). */
+    private static final int DROPS_EVERY = 20;
+    private static final DustParticleOptions BLOOD = new DustParticleOptions(new Vector3f(0.55f, 0.02f, 0.02f), 1.0f);
+
+    /** Le tic de la dernière explosion qui a fait saigner chaque joueur : un dégât rejoué ne fait rien de plus. */
+    private static final Map<ServerPlayer, Long> LAST_EXPLOSION = new WeakHashMap<>();
+
+    private BleedingService() {}
+
+    public static ResourceKey<DamageType> damageType(EnumPlayerPart part) {
+        return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(OneForAllSurvival.MODID,
+                "bleeding_" + part.name().toLowerCase(Locale.ROOT)));
+    }
+
+    static BleedingRules.Thresholds thresholds() {
+        return new BleedingRules.Thresholds(MedicalConfig.bleedLightPoints(), MedicalConfig.bleedSeverePoints(),
+                MedicalConfig.bleedInternalPoints());
+    }
+
+    static BleedingRules.Intervals intervals() {
+        return new BleedingRules.Intervals(MedicalConfig.bleedLightSeconds(), MedicalConfig.bleedSevereSeconds(),
+                MedicalConfig.bleedInternalSeconds(), MedicalConfig.internalSlowFactor());
+    }
+
+    /**
+     * Après le plancher du monde (même priorité, inscrit après {@link WoundEvents}) : ce que ce coup a réellement retiré
+     * à chaque partie. Un joueur à terre, ou que ce coup vient de mettre à terre, ne saigne pas.
+     */
+    public static void onFirstAidDamage(FirstAidLivingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getSource().is(CAUSES)
+                || DownedService.isDowned(player)) {
+            return;
+        }
+        float[] removed = FirstAidBody.removed(event);
+        EnumPlayerPart[] parts = EnumPlayerPart.VALUES;
+        if (event.getSource().is(DamageTypeTags.IS_EXPLOSION)) {
+            // Une explosion répartit sur les huit parties : seule la plus touchée saigne, une fois par tic (F1).
+            long now = player.serverLevel().getGameTime();
+            int most = BleedingRules.mostHit(removed, player.getRandom().nextDouble());
+            if (most < 0 || Long.valueOf(now).equals(LAST_EXPLOSION.get(player))
+                    || BleedingRules.classify(parts[most], removed[most], true, thresholds()).isEmpty()) {
+                return;
+            }
+            LAST_EXPLOSION.put(player, now);
+            inflict(player, parts[most], BleedingRules.classify(parts[most], removed[most], true, thresholds()).get());
+            return;
+        }
+        for (int i = 0; i < parts.length; i++) {
+            Optional<WoundKind> kind = BleedingRules.classify(parts[i], removed[i], true, thresholds());
+            if (kind.isPresent()) {
+                inflict(player, parts[i], kind.get());
+            }
+        }
+    }
+
+    /** Pose le saignement, ou remplace un plus faible ; prévient le joueur, une fois par saignement. */
+    private static void inflict(ServerPlayer player, EnumPlayerPart part, WoundKind kind) {
+        Wound wound = Wound.of(part, kind, player.serverLevel().getGameTime());
+        Optional<Wound> old = WoundRules.find(BodyWounds.get(player), part, WoundKind.Family.BLEEDING);
+        if (old.isEmpty()) {
+            BodyWounds.add(player, wound);
+        } else if (BleedingRules.replaces(kind, old.get().kind(), (old.get().b() & BleedingRules.TOURNIQUET) != 0)) {
+            BodyWounds.replace(player, wound);
+        } else {
+            return;
+        }
+        player.sendSystemMessage(Component.translatable(
+                "message.oneforallsurvival." + kind.name().toLowerCase(Locale.ROOT) + ".begin", at(part)));
+        WoundsService.refresh(player);
+    }
+
+    /** « à la tête », « au bras gauche »… */
+    static Component at(EnumPlayerPart part) {
+        return Component.translatable("oneforallsurvival.care.part_at." + part.name().toLowerCase(Locale.ROOT));
+    }
+
+    /** Un tic d'un joueur connecté : chaque saignement avance, perd du sang à son intervalle et laisse des gouttes. */
+    public static void tick(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator() || DownedService.isDowned(player)) {
+            return;
+        }
+        for (Wound wound : BodyWounds.get(player)) {
+            if (wound.kind().family() != WoundKind.Family.BLEEDING || (wound.b() & BleedingRules.TOURNIQUET) != 0) {
+                continue;
+            }
+            Wound next = new Wound(wound.part(), wound.kind(), wound.sinceGameTime(), wound.a() + 1, wound.b());
+            BodyWounds.replace(player, next);
+            int interval = BleedingRules.intervalTicks(next.kind(), (next.b() & BleedingRules.SLOWED) != 0,
+                    intervals());
+            if (next.a() % interval == 0) {
+                lose(player, next.part());
+                if (next.a() % (3 * interval) == 0) {
+                    MedicalSounds.bloodDrop(player);
+                }
+            }
+            if (next.a() % (next.kind() == WoundKind.BLEED_LIGHT ? DROPS_EVERY : DROPS_EVERY / 2) == 0) {
+                drops(player, next.part());
+            }
+        }
+    }
+
+    /** Une perte de sang sur cette partie, si elle en a encore à perdre au-dessus du plancher. */
+    private static void lose(ServerPlayer player, EnumPlayerPart part) {
+        List<PartState> parts = FirstAidBody.parts(player);
+        if (parts.isEmpty()) {
+            return;
+        }
+        float[] current = new float[parts.size()];
+        int[] max = new int[parts.size()];
+        int sumMax = 0;
+        for (int i = 0; i < current.length; i++) {
+            current[i] = parts.get(i).current();
+            max[i] = parts.get(i).max();
+            sumMax += max[i];
+        }
+        float amount = BleedingRules.loss(current, max, FirstAidBody.index(part),
+                WoundEvents.floorPoints(player, sumMax), MedicalConfig.criticalLimbFloor(),
+                MedicalConfig.bleedLossPoints());
+        if (amount <= 0f) {
+            return;
+        }
+        DamageSource source = new DamageSource(player.level().registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(part)));
+        // Une goutte de sang ne protège pas du coup suivant : le délai d'invincibilité est rendu tel qu'il était.
+        int invulnerable = player.invulnerableTime;
+        player.hurt(source, amount);
+        player.invulnerableTime = invulnerable;
+    }
+
+    /** Quelques gouttes à la hauteur de la partie, du bon côté du corps. */
+    private static void drops(ServerPlayer player, EnumPlayerPart part) {
+        double yaw = Math.toRadians(player.yBodyRot);
+        Vec3 left = new Vec3(Math.cos(yaw), 0, Math.sin(yaw));
+        double side = switch (part) {
+            case LEFT_ARM -> 0.38;
+            case RIGHT_ARM -> -0.38;
+            case LEFT_LEG, LEFT_FOOT -> 0.14;
+            case RIGHT_LEG, RIGHT_FOOT -> -0.14;
+            case HEAD, BODY -> 0;
+        };
+        double height = switch (part) {
+            case HEAD -> 1.65;
+            case BODY, LEFT_ARM, RIGHT_ARM -> 1.15;
+            case LEFT_LEG, RIGHT_LEG -> 0.6;
+            case LEFT_FOOT, RIGHT_FOOT -> 0.12;
+        };
+        Vec3 at = player.position().add(left.scale(side)).add(0, height * player.getBbHeight() / 1.8, 0);
+        player.serverLevel().sendParticles(BLOOD, at.x, at.y, at.z, 3, 0.08, 0.06, 0.08, 0.0);
+    }
+}

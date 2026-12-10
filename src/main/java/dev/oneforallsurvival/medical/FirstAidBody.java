@@ -137,6 +137,17 @@ public final class FirstAidBody {
         throw new IllegalArgumentException(String.valueOf(which));
     }
 
+    /** Les points que ce dégât retire à chaque partie, tel que le modèle d'après est à cet instant. */
+    public static float[] removed(FirstAidLivingDamageEvent event) {
+        EnumPlayerPart[] all = EnumPlayerPart.VALUES;
+        float[] out = new float[all.length];
+        for (int i = 0; i < all.length; i++) {
+            out[i] = Math.max(0f, event.getBeforeDamage().getFromEnum(all[i]).currentHealth
+                    - event.getAfterDamage().getFromEnum(all[i]).currentHealth);
+        }
+        return out;
+    }
+
     /** Une règle qui reçoit les parties d'avant et d'après un dégât, et leurs maximums, et rend les parties voulues. */
     @FunctionalInterface
     public interface DamageRule {

@@ -524,7 +524,9 @@ public final class TreatmentService {
 
     /** Un coup reçu par un soignant ou un patient interrompt le soin. */
     public static void onLivingAttack(LivingAttackEvent event) {
-        if (event.isCanceled() || RUNNING.isEmpty() || !(event.getEntity() instanceof ServerPlayer hit)) {
+        // La perte de sang n'est pas un coup : sans cette exception un blessé qui saigne ne pourrait jamais être soigné.
+        if (event.isCanceled() || RUNNING.isEmpty() || !(event.getEntity() instanceof ServerPlayer hit)
+                || event.getSource().is(BleedingService.WOUND_DAMAGE)) {
             return;
         }
         stopInvolving(hit);

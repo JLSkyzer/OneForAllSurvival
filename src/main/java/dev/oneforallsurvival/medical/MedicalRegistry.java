@@ -82,6 +82,8 @@ public final class MedicalRegistry {
         forge.addListener(EventPriority.LOWEST, DownedService::onFirstAidDamage);
         // Après tout autre écouteur : le plancher voit le dégât tel que les autres mods l'ont laissé.
         forge.addListener(EventPriority.LOWEST, WoundEvents::onFirstAidDamage);
+        // Après le plancher (même priorité, inscrit ensuite) : le saignement lit ce que le coup a vraiment retiré.
+        forge.addListener(EventPriority.LOWEST, BleedingService::onFirstAidDamage);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);

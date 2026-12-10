@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "oneforallsurvival:electric_fence"
+    "oneforallsurvival:electric_fence",
+    "#oneforallsurvival:wound_damage"
   ]
 }

@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "oneforallsurvival:test_cut_head",
+    "oneforallsurvival:test_cut_body",
+    "oneforallsurvival:test_cut_left_arm",
+    "oneforallsurvival:test_cut_right_arm",
+    "oneforallsurvival:test_cut_left_leg",
+    "oneforallsurvival:test_cut_right_leg",
+    "oneforallsurvival:test_cut_left_foot",
+    "oneforallsurvival:test_cut_right_foot"
+  ]
+}

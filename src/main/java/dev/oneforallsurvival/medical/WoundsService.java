@@ -27,11 +27,11 @@ public final class WoundsService {
 
     /** Un tic d'un joueur connecté qui porte des blessures. */
     private static void tick(ServerPlayer player, List<Wound> wounds) {
-        // Les genres viennent ici (tâches 2 à 6).
+        BleedingService.tick(player);
     }
 
     /** Remet les vues d'après l'état (effets, ralentissements), perdues à la connexion, au clone, à la dimension. */
-    private static void refresh(ServerPlayer player) {
+    static void refresh(ServerPlayer player) {
         // Les genres viennent ici (tâches 2 à 6).
     }
 

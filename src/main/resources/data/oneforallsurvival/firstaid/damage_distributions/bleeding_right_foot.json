@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:bleeding_right_foot"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "feet": [
+        "right_foot"
+      ]
+    }
+  }
+}

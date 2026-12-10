@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:bleeding_right_arm"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "chest": [
+        "right_arm"
+      ]
+    }
+  }
+}

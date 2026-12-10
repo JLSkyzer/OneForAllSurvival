@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:test_cut_head"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "head": [
+        "head"
+      ]
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:test_cut_right_leg"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "legs": [
+        "right_leg"
+      ]
+    }
+  }
+}

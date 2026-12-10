@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "oneforallsurvival:bleeding_head",
+    "oneforallsurvival:bleeding_body",
+    "oneforallsurvival:bleeding_left_arm",
+    "oneforallsurvival:bleeding_right_arm",
+    "oneforallsurvival:bleeding_left_leg",
+    "oneforallsurvival:bleeding_right_leg",
+    "oneforallsurvival:bleeding_left_foot",
+    "oneforallsurvival:bleeding_right_foot"
+  ]
+}

@@ -106,6 +106,8 @@ public final class JoueurDeTest {
     private final List<Packet<?>> menus = new ArrayList<>();
     /** Les paquets d'équipement d'autres entités (main, armure) reçus, dans l'ordre (tâche 15 du lot T2). */
     private final List<ClientboundSetEquipmentPacket> equipements = new ArrayList<>();
+    /** Les paquets de particules reçus (gouttes de sang, lot M4), dans l'ordre. */
+    private final List<net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket> particules = new ArrayList<>();
     /** Les paquets qui nomment des joueurs (liste des joueurs, chat de joueur, chat déguisé, mort), dans l'ordre (cagoule). */
     private final List<Packet<?>> paquetsNoms = new ArrayList<>();
     /** Les fragments du catalogue que l'entrée en jeu elle-même a envoyés, avant qu'on ne les oublie. */
@@ -287,6 +289,8 @@ public final class JoueurDeTest {
                 || message instanceof net.minecraft.network.protocol.game.ClientboundDisguisedChatPacket
                 || message instanceof net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket) {
             paquetsNoms.add((Packet<?>) message);
+        } else if (message instanceof net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket p) {
+            particules.add(p);
         } else if (message instanceof ClientboundSoundPacket son) {
             sons.add(son.getPitch());
             sonsNommes.add(son.getSound().unwrapKey().map(k -> k.location().toString()).orElse("?"));
@@ -535,6 +539,14 @@ public final class JoueurDeTest {
         lire();
         List<ClientboundSetEquipmentPacket> out = new ArrayList<>(equipements);
         equipements.clear();
+        return out;
+    }
+
+    /** Les particules reçues depuis le dernier appel, retirées. */
+    public List<net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket> particulesRecues() {
+        lire();
+        var out = new ArrayList<>(particules);
+        particules.clear();
         return out;
     }
 
