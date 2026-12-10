@@ -350,3 +350,31 @@ Choix et écarts :
 
 Non couverts : le livre et les messages ne sont pas vus sur un vrai client (largeur réelle des lignes comprise : la mise
 en page compte au plus large, sans la table de caractères du jeu) ; wiki (tâche 12 du plan).
+
+## Tâche 10 : visuels finaux (10/12/2026)
+
+Textures dessinées par `tools/gen_textures_p1.py` : menottes (fer martelé, deux anneaux et chaîne), clé (fer, ruban
+jaune), matraque (bois à deux cercles de fer, poignée de cuir), sac de preuves en kraft à bande jaune (neuf ouvert,
+scellé au cachet rouge, descellé déchiré et barré), icône « Étourdi ». Les modèles ne changent pas (`item/generated`,
+matraque en `item/handheld`). `SearchScreen` passe aux couleurs du métier (bleu nuit, acier, ruban jaune, écusson), cases
+aux mêmes places.
+
+Captures : `runClient -PsoinShots=frames-police -PsoinShotsPolice` (`PoliceVisuels`), à 1280 x 720 (échelle 2) et à
+1920 x 1040 (échelle 4), sans le pack, fenêtre sur le second écran, curseur laissé en place. Chaque objet en main, tenu
+vu de face, à l'inventaire avec infobulle, au sol et sur un cadre ; étourdi (HUD et inventaire) ; fouille pleine, après
+une saisie, refus de l'argent, infobulle d'un sac, vide, personne masquée ; extrait de casier ouvert.
+
+| Passage | Résultat |
+|---|---|
+| `10-104741` | 66 images, 4 FAIL : « L'argent ne va pas dans un sac. » et « Un sac n'entre pas dans un sac. » font 164 px pour 160, donc coupés à l'écran |
+| `10-110848`, textes raccourcis | 70 images, 2 FAIL : en anglais « You need an empty evidence bag. » fait 166 px pour 160 |
+| Texte anglais raccourci ensuite | « Need an empty evidence bag. » : 144 px **calculés**, non rejoués en jeu |
+| JUnit `police` | 57 essais, 0 échec |
+
+Corrigé au passage :
+- le titre « Fouille : <métier> <pseudo> » débordait presque avec « [Citoyen] » et un pseudo de 14 lettres : il rétrécit
+  pour tenir (vu avec « [Agriculteur] » et seize « W ») ;
+- extrait de casier : aucune page ne dépasse les 14 lignes du livre (comptées avec la police du jeu, au plus 13).
+
+Non couverts : GameTests non relancés (aucun code serveur touché ; passes complètes aux tâches 11 et 12) ; captures sans
+le pack ; joueur d'essai en face, pas un second client (banc à la tâche 11) ; wiki (tâche 12).
