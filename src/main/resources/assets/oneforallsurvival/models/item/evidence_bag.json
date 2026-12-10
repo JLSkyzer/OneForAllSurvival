@@ -2,5 +2,19 @@
   "parent": "item/generated",
   "textures": {
     "layer0": "oneforallsurvival:item/evidence_bag"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "oneforallsurvival:bag_state": 0.5
+      },
+      "model": "oneforallsurvival:item/evidence_bag_sealed"
+    },
+    {
+      "predicate": {
+        "oneforallsurvival:bag_state": 1.0
+      },
+      "model": "oneforallsurvival:item/evidence_bag_unsealed"
+    }
+  ]
 }

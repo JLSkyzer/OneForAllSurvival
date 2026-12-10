@@ -33,7 +33,7 @@ public final class PoliceRegistry {
 
     /** Le sac de preuves vide ; scellé, il devient un objet à part qui ne s'empile pas. */
     public static final RegistryObject<Item> EVIDENCE_BAG =
-            ITEMS.register("evidence_bag", () -> new Item(new Item.Properties().stacksTo(16)));
+            ITEMS.register("evidence_bag", () -> new EvidenceBagItem(new Item.Properties().stacksTo(16)));
 
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
@@ -73,6 +73,8 @@ public final class PoliceRegistry {
         // Après la règle des contraintes : un étourdi ou un menotté, dont le coup est annulé, ne frappe pas à la matraque.
         forge.addListener(EventPriority.LOW, BatonItem::onAttackEntity);
         forge.addListener(BatonItem::onLoggedOut);
+        // Après la règle des contraintes aussi : un étourdi ou un menotté ne scelle ni ne descelle rien.
+        forge.addListener(EventPriority.LOW, EvidenceBagItem::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockBreak);
         forge.addListener(PoliceRestraints::onBlockPlace);
         forge.addListener(PoliceRestraints::onUseItemStart);
