@@ -135,6 +135,16 @@ public final class SoinShots {
      * relevage et à la déconnexion ; puis images par seconde sans et avec 20 repères (F10).
      */
     private static final boolean REPERE = Boolean.getBoolean("oneforallsurvival.soinShots.repere");
+    /**
+     * Mode du menotté (lot P1, tâche 5, {@code -PsoinShotsMenotte}) : le joueur du client, téléphone ouvert, est menotté par le
+     * patient d'essai devenu policier (vrai chemin du serveur) : bandeau, téléphone refermé, sprint coupé, touche « se
+     * débattre » frappée par {@code KeyboardHandler.keyPress} (maintenue au-delà de 2 s, relâchée, inerte sous le chat),
+     * quêtes refusées, inventaire permis, puis libéré par la lutte.
+     */
+    private static final boolean MENOTTE = Boolean.getBoolean("oneforallsurvival.soinShots.menotte");
+    /** Ce que le serveur dit de la lutte, relevé par une étape et lu par la suivante. */
+    private static volatile boolean lutteServeur;
+
     /** Images dessinées depuis le début du jeu, et ce qu'il faut refaire à chaque image (maintenir 20 repères). */
     private static volatile long imagesVues;
     private static volatile Runnable maintien;
@@ -367,6 +377,12 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (MENOTTE) {
+            menotte("1280x720", 1280, 720, 2);
+            menotte("320x240", 640, 480, 2);
+            menotte("echelle4", 1920, 1040, 4);
+            return;
+        }
         if (REPERE) {
             repere("1280x720", 1280, 720, 2);
             repere("320x240", 640, 480, 2);
@@ -525,6 +541,176 @@ public final class SoinShots {
         ETAPES.add(new Etape(0.5, t + " image inventaire", mc -> {
             capturer(mc, t + "-l-blesse-inventaire", "inventaire avec l'effet Blessé");
             mc.setScreen(null);
+        }));
+    }
+
+    // --- Le menotté (lot P1, tâche 5) -------------------------------------------------------------------------------
+
+    private static void touche(Minecraft mc, int code, int action) {
+        mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), code, org.lwjgl.glfw.GLFW.glfwGetKeyScancode(code), action, 0);
+    }
+
+    private static void releverLaLutte(Minecraft mc) {
+        surLeServeur(mc, joueur -> lutteServeur = dev.oneforallsurvival.police.RestraintService.isStruggling(joueur));
+    }
+
+    private static void attendreLutte(String nom, boolean voulue, String quoi) {
+        ETAPES.add(new Etape(0.5, nom + " relevé", SoinShots::releverLaLutte));
+        ETAPES.add(new Etape(0.5, nom, mc -> {
+            journal(quoi + " : le serveur dit lutte = " + lutteServeur);
+            if (lutteServeur != voulue) {
+                echec(nom, "lutte au serveur " + lutteServeur + ", voulue " + voulue);
+            }
+        }));
+    }
+
+    private static void menotte(String t, int largeur, int hauteur, int echelle) {
+        double[] depart = new double[2];
+        int x = org.lwjgl.glfw.GLFW.GLFW_KEY_X;
+        int appui = org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        int relache = org.lwjgl.glfw.GLFW.GLFW_RELEASE;
+        ETAPES.add(new Etape(0.5, t + " fenêtre", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            patientEnFace(mc);
+            surLeServeur(mc, joueur -> {
+                dev.oneforallsurvival.police.RestraintService.release(joueur,
+                        dev.oneforallsurvival.police.RestraintService.Reason.STAFF, null);
+                dev.oneforallsurvival.police.RestraintService.useRoll(() -> 99.9);
+                joueur.getInventory().clearContent();
+                joueur.removeAllEffects();
+                joueur.getFoodData().setFoodLevel(20);
+                for (PartState p : FirstAidBody.parts(joueur)) {
+                    FirstAidBody.set(joueur, p.part(), p.max());
+                }
+                dev.oneforallsurvival.role.RoleSavedData.get(joueur.server).book().assign(patient.uuid(),
+                        dev.oneforallsurvival.role.RoleBook.POLICE_ROLE_ID);
+                // HUD chargé (leçon du 2026-12-09) : chat plein et icônes d'effets à droite.
+                joueur.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.LUCK, 2400));
+                joueur.addEffect(new net.minecraft.world.effect.MobEffectInstance(
+                        net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE, 2400));
+                for (int i = 1; i <= 12; i++) {
+                    joueur.sendSystemMessage(Component.literal("Ligne de chat " + i + " : la ville parle encore."));
+                }
+            });
+        }));
+        // 1. Témoin : libre, le joueur sprinte avec les mêmes touches.
+        ETAPES.add(new Etape(1.0, t + " témoin sprint", mc -> courir(mc, true)));
+        ETAPES.add(new Etape(0.8, t + " témoin vu", mc -> {
+            if (!mc.player.isSprinting()) {
+                echec(t + " témoin", "le joueur libre ne sprinte pas : le contrôle ne prouverait rien");
+            }
+            journal("témoin libre : sprint " + mc.player.isSprinting() + ", menotté "
+                    + dev.oneforallsurvival.police.client.RestraintClient.isCuffed());
+            courir(mc, false);
+        }));
+        // 2. Le téléphone ouvert avant les menottes.
+        ETAPES.add(new Etape(0.8, t + " téléphone en main", mc -> preparerSoi(mc, TELEPHONE, 0f)));
+        ETAPES.add(new Etape(1.0, t + " ouvrir le téléphone", SoinShots::clicSouris));
+        ETAPES.add(new Etape(2.5, t + " téléphone ouvert", mc -> {
+            journal("avant les menottes, écran : " + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()));
+            if (mc.screen == null) {
+                echec(t + " téléphone", "le téléphone ne s'est pas ouvert : sa fermeture ne prouverait rien");
+            }
+            surLeServeur(mc, joueur -> {
+                patient.joueur().getInventory().setItem(patient.joueur().getInventory().selected,
+                        new ItemStack(dev.oneforallsurvival.police.PoliceRegistry.HANDCUFFS.get()));
+                dev.oneforallsurvival.police.StunEffect.apply(joueur, 400);
+                var sortie = dev.oneforallsurvival.police.RestraintService.cuff(patient.joueur(), joueur,
+                        net.minecraft.world.InteractionHand.MAIN_HAND);
+                dev.oneforallsurvival.police.StunEffect.remove(joueur);
+                journal("pose des menottes : " + sortie);
+            });
+        }));
+        ETAPES.add(new Etape(1.5, t + " bandeau", mc -> {
+            boolean menotte = dev.oneforallsurvival.police.client.RestraintClient.isCuffed();
+            journal("après la pose : client menotté " + menotte + ", écran "
+                    + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()));
+            if (!menotte) {
+                echec(t + " bandeau", "le client ne se sait pas menotté");
+            }
+            if (mc.screen != null) {
+                echec(t + " téléphone", "écran resté ouvert : " + mc.screen.getClass().getName());
+            }
+            capturer(mc, t + "-a-bandeau", "menotté : bandeau, chat plein, effets");
+        }));
+        // 3. Sprint coupé, marche possible.
+        ETAPES.add(new Etape(0.5, t + " sprint menotté", mc -> {
+            depart[0] = mc.player.getX();
+            depart[1] = mc.player.getZ();
+            viser(mc, 90f, 0f);
+            courir(mc, true);
+        }));
+        ETAPES.add(new Etape(1.5, t + " sprint coupé", mc -> {
+            double fait = Math.hypot(mc.player.getX() - depart[0], mc.player.getZ() - depart[1]);
+            journal(String.format(Locale.ROOT, "menotté, touches maintenues 1,5 s : sprint %s, %.2f blocs",
+                    mc.player.isSprinting(), fait));
+            if (mc.player.isSprinting()) {
+                echec(t + " sprint", "le menotté sprinte");
+            }
+            if (fait < 0.5) {
+                echec(t + " sprint", "le joueur n'a pas avancé : " + fait);
+            }
+            courir(mc, false);
+            viser(mc, 0f, 0f);
+        }));
+        // 4. La vraie touche, maintenue plus de 2 s (le client la redit), puis relâchée.
+        ETAPES.add(new Etape(0.5, t + " appui sur X", mc -> touche(mc, x, appui)));
+        attendreLutte(t + " lutte tôt", true, "X depuis 0,5 s");
+        ETAPES.add(new Etape(2.5, t + " lutte longue", mc -> journal("X toujours tenue")));
+        attendreLutte(t + " lutte après 3,5 s", true, "X depuis 3,5 s, au-delà du silence de 2 s");
+        ETAPES.add(new Etape(0.2, t + " relâcher X", mc -> touche(mc, x, relache)));
+        attendreLutte(t + " relâchée", false, "X relâchée");
+        // 5. Sous le chat, la touche ne compte pas.
+        ETAPES.add(new Etape(0.5, t + " chat", mc -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(""))));
+        ETAPES.add(new Etape(0.5, t + " X dans le chat", mc -> touche(mc, x, appui)));
+        attendreLutte(t + " chat sans lutte", false, "X tapée dans le chat");
+        ETAPES.add(new Etape(0.2, t + " fermer le chat", mc -> {
+            touche(mc, x, relache);
+            if (!(mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen)) {
+                echec(t + " chat", "le chat n'est pas resté ouvert : " + mc.screen);
+            }
+            mc.setScreen(null);
+        }));
+        // 6. Les quêtes (écran ouvert par une touche, côté client) sont refusées ; l'inventaire reste permis.
+        ETAPES.add(new Etape(0.5, t + " J", mc -> touche(mc, org.lwjgl.glfw.GLFW.GLFW_KEY_J, appui)));
+        ETAPES.add(new Etape(0.3, t + " J relâchée", mc -> touche(mc, org.lwjgl.glfw.GLFW.GLFW_KEY_J, relache)));
+        ETAPES.add(new Etape(0.7, t + " quêtes refusées", mc -> {
+            journal("après J : écran " + (mc.screen == null ? "aucun" : mc.screen.getClass().getSimpleName()));
+            if (mc.screen != null) {
+                echec(t + " quêtes", "écran ouvert : " + mc.screen.getClass().getName());
+                mc.setScreen(null);
+            }
+        }));
+        ETAPES.add(new Etape(0.5, t + " inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player))));
+        ETAPES.add(new Etape(0.8, t + " inventaire permis", mc -> {
+            if (!(mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)) {
+                echec(t + " inventaire", "l'inventaire est refusé : " + mc.screen);
+            }
+            capturer(mc, t + "-b-inventaire", "menotté, inventaire ouvert");
+            mc.setScreen(null);
+        }));
+        // 7. La lutte finit par libérer : tirage heureux, touche tenue.
+        ETAPES.add(new Etape(0.5, t + " tirage heureux", mc -> {
+            surLeServeur(mc, joueur -> dev.oneforallsurvival.police.RestraintService.useRoll(() -> 0.0));
+            touche(mc, x, appui);
+        }));
+        ETAPES.add(new Etape(2.5, t + " libéré", mc -> {
+            touche(mc, x, relache);
+            boolean menotte = dev.oneforallsurvival.police.client.RestraintClient.isCuffed();
+            journal("après la lutte : client menotté " + menotte);
+            if (menotte) {
+                echec(t + " libéré", "le client se croit encore menotté");
+            }
+            capturer(mc, t + "-c-libere", "libéré : plus de bandeau");
+            surLeServeur(mc, joueur -> {
+                dev.oneforallsurvival.police.RestraintService.useRoll(null);
+                joueur.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                        joueur.getBoundingBox().inflate(12)).forEach(net.minecraft.world.entity.Entity::discard);
+            });
         }));
     }
 

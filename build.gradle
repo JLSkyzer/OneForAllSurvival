@@ -210,6 +210,11 @@ minecraft {
             if (project.hasProperty('soinShotsATerre')) {
                 property 'oneforallsurvival.soinShots.aterre', 'true'
             }
+            // `-PsoinShotsMenotte` (avec `-PsoinShots`) : le menotté (lot P1, tâche 5) : bandeau, téléphone refermé, sprint
+            // coupé, touche « se débattre » au clavier, quêtes refusées, inventaire permis, libération.
+            if (project.hasProperty('soinShotsMenotte')) {
+                property 'oneforallsurvival.soinShots.menotte', 'true'
+            }
             // `-PsoinShotsReel` (avec `-PsoinShots`) : du coup au garde-fou (lot M2, tâche 8) : témoins debout (pomme, coup, bloc
             // cassé et posé), mis à terre par un joueur d'essai, mêmes gestes refusés, vitesse, temps restant, garde-fou à 20 s,
             // relevé blessé et convalescent sans sprint.

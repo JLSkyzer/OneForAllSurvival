@@ -1,11 +1,10 @@
 package dev.oneforallsurvival.police;
 
+import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.role.RoleGate;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
 import java.util.function.LongSupplier;
@@ -27,6 +26,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Les menottes (lot P1) : poser, demander la reddition, ouvrir (clé, lutte, délai, mort, équipe) et compter le temps.
@@ -58,8 +58,10 @@ public final class RestraintService {
 
     /** Par joueur menotté : l'instant jusqu'où son temps est compté. */
     private static final Map<UUID, Long> LAST = new HashMap<>();
-    /** Les menotté qui maintiennent la touche de lutte. */
-    private static final Set<UUID> STRUGGLING = new HashSet<>();
+    /** Les menottés qui maintiennent la touche de lutte : le tic du serveur de la dernière fois qu'ils l'ont dit. */
+    private static final Map<UUID, Integer> STRUGGLING = new HashMap<>();
+    /** Sans nouvelle depuis plus de tics que cela (2 s), la touche est tenue pour relâchée. */
+    public static final int STRUGGLE_TIMEOUT_TICKS = 40;
     private static LongSupplier clock = System::currentTimeMillis;
     private static DoubleSupplier roll = () -> java.util.concurrent.ThreadLocalRandom.current().nextDouble(100.0);
     private static int tickCounter;
@@ -198,6 +200,7 @@ public final class RestraintService {
         LAST.put(target.getUUID(), clock.getAsLong());
         target.setSprinting(false);
         syncSpeed(target);
+        sync(target);
         PoliceLog.gesture(police, target, PoliceAction.CUFF, how);
         target.sendSystemMessage(Component.translatable(KEY + "cuffed_you", police.getDisplayName(),
                 Component.keybind(STRUGGLE_KEY)));
@@ -258,6 +261,7 @@ public final class RestraintService {
         LAST.remove(target.getUUID());
         STRUGGLING.remove(target.getUUID());
         syncSpeed(target);
+        sync(target);
         ItemStack cuffs = was.get().cuffs().copy();
         if (!cuffs.isEmpty()) {
             if (holder != null && holder.getInventory().add(cuffs)) {
@@ -270,17 +274,39 @@ public final class RestraintService {
 
     // --- Lutte -----------------------------------------------------------------------------------------------------
 
-    /** La touche « se débattre » est maintenue ({@code true}) ou relâchée ; sans effet sur un joueur libre. */
+    /**
+     * La touche « se débattre » est maintenue ({@code true}) ou relâchée ; sans effet sur un joueur libre. Maintenue, elle
+     * doit être redite : sans nouvelle depuis plus de {@link #STRUGGLE_TIMEOUT_TICKS} tics elle est tenue pour relâchée
+     * (un client figé, ou dont le relâchement s'est perdu, ne se débat pas pour toujours).
+     */
     public static void struggle(ServerPlayer player, boolean holding) {
         if (holding && Restraint.isCuffed(player)) {
-            STRUGGLING.add(player.getUUID());
+            STRUGGLING.put(player.getUUID(), player.server.getTickCount());
         } else {
             STRUGGLING.remove(player.getUUID());
         }
     }
 
     public static boolean isStruggling(ServerPlayer player) {
-        return STRUGGLING.contains(player.getUUID());
+        Integer said = STRUGGLING.get(player.getUUID());
+        if (said == null) {
+            return false;
+        }
+        if (player.server.getTickCount() - said > STRUGGLE_TIMEOUT_TICKS) {
+            STRUGGLING.remove(player.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    // --- Ce que le client apprend ----------------------------------------------------------------------------------
+
+    /** Envoie au joueur son état de contrainte (bandeau, sprint, écrans) : à la pose, à l'ouverture, à la connexion. */
+    public static void sync(ServerPlayer player) {
+        RestraintStatePacket state = Restraint.read(player)
+                .map(r -> new RestraintStatePacket(true, r.connectedMillis(), Optional.empty()))
+                .orElseGet(RestraintStatePacket::free);
+        BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), state);
     }
 
     // --- Temps connecté --------------------------------------------------------------------------------------------
@@ -321,7 +347,7 @@ public final class RestraintService {
             if (RestraintRules.timedOut(connected, PoliceConfig.handcuffTimeoutMinutes())) {
                 Restraint.write(player, restraint.withConnectedMillis(connected));
                 release(player, Reason.TIMEOUT, null);
-            } else if (STRUGGLING.contains(player.getUUID())
+            } else if (isStruggling(player)
                     && RestraintRules.struggles(roll.getAsDouble(), RestraintRules.strugglePercent(connected))) {
                 Restraint.write(player, restraint.withConnectedMillis(connected));
                 release(player, Reason.STRUGGLE, null);
@@ -341,6 +367,7 @@ public final class RestraintService {
     static void loggedIn(ServerPlayer player) {
         if (Restraint.isCuffed(player)) {
             LAST.put(player.getUUID(), clock.getAsLong());
+            sync(player);
         }
         syncSpeed(player);
     }

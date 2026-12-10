@@ -338,6 +338,8 @@ public final class JoueurDeTest {
                     soinsAvances.add(dev.oneforallsurvival.medical.CarePackets.Progress.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DOWNED_MARKERS) {
                     reperes.add(dev.oneforallsurvival.medical.DownedMarkersPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_RESTRAINT_STATE) {
+                    contraintes.add(dev.oneforallsurvival.police.RestraintStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DIAGNOSIS) {
                     diagnostics.add(dev.oneforallsurvival.medical.DiagnosisPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
@@ -437,6 +439,16 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.DownedMarkersPacket> out = new ArrayList<>(reperes);
         reperes.clear();
+        return out;
+    }
+
+    private final List<dev.oneforallsurvival.police.RestraintStatePacket> contraintes = new ArrayList<>();
+
+    /** Les états de contrainte reçus depuis le dernier appel (lot P1, décodés comme le client les lit), retirés. */
+    public List<dev.oneforallsurvival.police.RestraintStatePacket> contraintesRecues() {
+        lire();
+        List<dev.oneforallsurvival.police.RestraintStatePacket> out = new ArrayList<>(contraintes);
+        contraintes.clear();
         return out;
     }
 
