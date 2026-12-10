@@ -19,6 +19,10 @@ public sealed interface TownDeskView {
     int MAX_NOTES = 10;
     /** Lignes d'une page du registre. */
     int MAX_LINES = 8;
+    /** Réglages de l'onglet Taxes : les six réglages et les motifs d'amende. */
+    int MAX_SETTINGS = 6 + dev.oneforallsurvival.townhall.TownFines.MAX_MOTIFS;
+    /** Fournisseurs et opérateurs d'une page de l'onglet Réseaux. */
+    int NETWORKS_PER_PAGE = 4;
 
     int NAME_LENGTH = 32;
     int REASON_LENGTH = 200;
@@ -36,7 +40,8 @@ public sealed interface TownDeskView {
             case TREASURY -> Treasury.read(buf);
             case ANNOUNCEMENTS -> Announcements.read(buf);
             case RECORD -> Record.read(buf);
-            case TAXES, NETWORKS -> new Empty(tab);
+            case TAXES -> Taxes.read(buf);
+            case NETWORKS -> Networks.read(buf);
         };
     }
 
@@ -62,10 +67,138 @@ public sealed interface TownDeskView {
         return size;
     }
 
-    /** Un onglet sans contenu. */
-    record Empty(DeskTab tab) implements TownDeskView {
+    /**
+     * Un réglage de l'onglet Taxes.
+     *
+     * @param action le geste qui le change
+     * @param target l'identifiant du motif pour une amende, vide sinon
+     * @param label le libellé du motif pour une amende ; la tranche de FE pour le plafond du courant ; vide sinon
+     * @param now ce qui est en vigueur (un pourcentage, ou des cuivres)
+     * @param next ce qui s'appliquera demain à minuit, -1 sans changement annoncé
+     * @param max la borne haute que le serveur acceptera
+     */
+    record Setting(DeskAction action, String target, String label, long now, long next, long max) {
+        public Setting {
+            target = clip(target, TITLE_LENGTH);
+            label = clip(label, TITLE_LENGTH);
+        }
+
+        /** La valeur à laquelle un nouveau changement se compare : celle de demain si elle est déjà annoncée. */
+        public long effective() {
+            return next < 0L ? now : next;
+        }
+    }
+
+    /** L'onglet Taxes. */
+    record Taxes(List<Setting> settings) implements TownDeskView {
+        public Taxes {
+            settings = first(settings, MAX_SETTINGS);
+        }
+
+        @Override
+        public DeskTab tab() {
+            return DeskTab.TAXES;
+        }
+
         @Override
         public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(settings.size());
+            for (Setting s : settings) {
+                buf.writeEnum(s.action());
+                buf.writeUtf(s.target(), TITLE_LENGTH);
+                buf.writeUtf(s.label(), TITLE_LENGTH);
+                buf.writeVarLong(s.now());
+                buf.writeVarLong(s.next());
+                buf.writeVarLong(s.max());
+            }
+        }
+
+        private static Taxes read(FriendlyByteBuf buf) {
+            int size = count(buf, MAX_SETTINGS);
+            java.util.ArrayList<Setting> settings = new java.util.ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                settings.add(new Setting(buf.readEnum(DeskAction.class), buf.readUtf(TITLE_LENGTH),
+                        buf.readUtf(TITLE_LENGTH), buf.readVarLong(), buf.readVarLong(), buf.readVarLong()));
+            }
+            return new Taxes(settings);
+        }
+    }
+
+    /**
+     * Un fournisseur d'électricité ({@code power}) ou un opérateur téléphonique.
+     *
+     * @param founder le nom de son fondateur
+     * @param clients compteurs abonnés (courant) ou cartes SIM actives (téléphone)
+     * @param antennas antennes posées (téléphone), 0 pour le courant
+     * @param till la valeur de sa caisse, versée au fondateur s'il est supprimé
+     * @param price le prix du courant, ou le forfait par jour
+     * @param nextPrice celui de demain, -1 sans changement
+     * @param subscription l'abonnement (courant), -1 pour le téléphone
+     * @param nextSubscription celui de demain, -1 sans changement
+     */
+    record Network(boolean power, String name, String founder, int clients, int antennas, long till, long price,
+            long nextPrice, long subscription, long nextSubscription) {
+        public Network {
+            name = clip(name, TITLE_LENGTH);
+            founder = clip(founder, NAME_LENGTH);
+        }
+    }
+
+    /**
+     * L'onglet Réseaux, une page.
+     *
+     * @param total le nombre de fournisseurs et d'opérateurs, toutes pages confondues
+     * @param priceUnit la tranche de FE à laquelle les prix du courant se rapportent
+     * @param priceMax le plafond de demain du courant ; {@code subscriptionMax} celui de l'abonnement
+     * @param tariffMax le plafond de demain du forfait
+     */
+    record Networks(int total, long priceUnit, long priceMax, long subscriptionMax, long tariffMax,
+            List<Network> entries) implements TownDeskView {
+        public Networks {
+            entries = first(entries, NETWORKS_PER_PAGE);
+        }
+
+        @Override
+        public DeskTab tab() {
+            return DeskTab.NETWORKS;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(total);
+            buf.writeVarLong(priceUnit);
+            buf.writeVarLong(priceMax);
+            buf.writeVarLong(subscriptionMax);
+            buf.writeVarLong(tariffMax);
+            buf.writeVarInt(entries.size());
+            for (Network n : entries) {
+                buf.writeBoolean(n.power());
+                buf.writeUtf(n.name(), TITLE_LENGTH);
+                buf.writeUtf(n.founder(), NAME_LENGTH);
+                buf.writeVarInt(n.clients());
+                buf.writeVarInt(n.antennas());
+                buf.writeVarLong(n.till());
+                buf.writeVarLong(n.price());
+                buf.writeVarLong(n.nextPrice());
+                buf.writeVarLong(n.subscription());
+                buf.writeVarLong(n.nextSubscription());
+            }
+        }
+
+        private static Networks read(FriendlyByteBuf buf) {
+            int total = buf.readVarInt();
+            long priceUnit = buf.readVarLong();
+            long priceMax = buf.readVarLong();
+            long subscriptionMax = buf.readVarLong();
+            long tariffMax = buf.readVarLong();
+            int size = count(buf, NETWORKS_PER_PAGE);
+            java.util.ArrayList<Network> entries = new java.util.ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                entries.add(new Network(buf.readBoolean(), buf.readUtf(TITLE_LENGTH), buf.readUtf(NAME_LENGTH),
+                        buf.readVarInt(), buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarLong(),
+                        buf.readVarLong(), buf.readVarLong()));
+            }
+            return new Networks(total, priceUnit, priceMax, subscriptionMax, tariffMax, entries);
         }
     }
 

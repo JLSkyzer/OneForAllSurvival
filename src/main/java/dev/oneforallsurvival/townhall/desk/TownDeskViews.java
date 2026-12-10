@@ -1,17 +1,28 @@
 package dev.oneforallsurvival.townhall.desk;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.town.TreasuryLedger;
+import dev.oneforallsurvival.grid.supplier.PowerCommands;
+import dev.oneforallsurvival.grid.supplier.PowerSupplier;
+import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
+import dev.oneforallsurvival.phone.PhoneConfig;
+import dev.oneforallsurvival.phone.net.OperatorCommands;
+import dev.oneforallsurvival.phone.net.PhoneOperator;
+import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.townhall.Announcements;
 import dev.oneforallsurvival.townhall.RecordText;
+import dev.oneforallsurvival.townhall.TownFines;
 import dev.oneforallsurvival.townhall.TownRecord;
+import dev.oneforallsurvival.townhall.TownTaxes;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.annotation.Nullable;
@@ -55,6 +66,19 @@ public final class TownDeskViews {
         switch (tab) {
             case TREASURY -> view = treasury(server, query);
             case ANNOUNCEMENTS -> view = announcements(server);
+            case TAXES -> view = taxes(server);
+            case NETWORKS -> {
+                List<TownDeskView.Network> all = networks(server);
+                pages = Math.max(1, (all.size() + TownDeskView.NETWORKS_PER_PAGE - 1)
+                        / TownDeskView.NETWORKS_PER_PAGE);
+                page = Math.max(0, Math.min(page, pages - 1));
+                int from = page * TownDeskView.NETWORKS_PER_PAGE;
+                view = new TownDeskView.Networks(all.size(), EconomyConfig.powerPriceUnitFe(),
+                        powerCap(PowerSuppliers.get(server)), EconomyConfig.powerMaxSubscription(),
+                        OperatorCommands.nextCap(PhoneOperators.get(server)),
+                        all.subList(from, Math.min(all.size(), from + TownDeskView.NETWORKS_PER_PAGE)));
+                return new TownDeskStatePacket(tab, page, pages, last, view);
+            }
             case RECORD -> {
                 TownRecord record = TownRecord.get(server);
                 pages = record.pageCount();
@@ -62,7 +86,7 @@ public final class TownDeskViews {
                 view = new TownDeskView.Record(record.page(page).stream().map(RecordText::line).toList());
                 return new TownDeskStatePacket(tab, page, pages, last, view);
             }
-            default -> view = new TownDeskView.Empty(tab);
+            default -> throw new IllegalStateException("onglet " + tab);
         }
         return new TownDeskStatePacket(tab, 0, pages, last, view);
     }
@@ -98,6 +122,58 @@ public final class TownDeskViews {
         out.addAll(known);
         return out.stream().filter(n -> n.toLowerCase(Locale.ROOT).startsWith(wanted))
                 .limit(TownDeskView.MAX_NAMES).toList();
+    }
+
+    private static long powerCap(PowerSuppliers registry) {
+        return registry.nextPriceCap().orElse(registry.priceCap());
+    }
+
+    private static long next(Optional<? extends Number> value) {
+        return value.map(Number::longValue).orElse(-1L);
+    }
+
+    /** Les six réglages puis chaque motif d'amende, avec la borne que la commande appliquera. */
+    private static TownDeskView.Taxes taxes(MinecraftServer server) {
+        TownTaxes taxes = TownTaxes.get(server);
+        PowerSuppliers power = PowerSuppliers.get(server);
+        PhoneOperators phone = PhoneOperators.get(server);
+        List<TownDeskView.Setting> out = new ArrayList<>();
+        out.add(new TownDeskView.Setting(DeskAction.SALES_TAX, "", "", taxes.salesPercent(),
+                next(taxes.nextSalesPercent()), EconomyConfig.salesTaxMaxPercent()));
+        out.add(new TownDeskView.Setting(DeskAction.POWER_TAX, "", "", power.taxPercent(),
+                next(power.nextTaxPercent()), EconomyConfig.powerTaxMaxPercent()));
+        out.add(new TownDeskView.Setting(DeskAction.PHONE_TAX, "", "", phone.taxPercent(),
+                next(phone.nextTaxPercent()), PhoneConfig.phoneTaxMaxPercent()));
+        out.add(new TownDeskView.Setting(DeskAction.WEALTH_TAX, "", "", taxes.wealthPercent(),
+                next(taxes.nextWealthPercent()), EconomyConfig.wealthTaxMaxPercent()));
+        out.add(new TownDeskView.Setting(DeskAction.POWER_CAP, "",
+                Long.toString(EconomyConfig.powerPriceUnitFe()), power.priceCap(), next(power.nextPriceCap()),
+                PowerCommands.MAX_CAP));
+        out.add(new TownDeskView.Setting(DeskAction.PHONE_CAP, "", "", phone.tariffCap(), next(phone.nextTariffCap()),
+                PhoneConfig.phoneTariffMax()));
+        for (TownFines.Motif motif : TownFines.get(server).motifs()) {
+            out.add(new TownDeskView.Setting(DeskAction.FINE, motif.id(), motif.label(), motif.amount(),
+                    motif.next().isPresent() ? motif.next().getAsLong() : -1L, EconomyConfig.fineMaxAmount()));
+        }
+        return new TownDeskView.Taxes(out);
+    }
+
+    /** Les fournisseurs de courant puis les opérateurs, dans l'ordre de leur fondation. */
+    private static List<TownDeskView.Network> networks(MinecraftServer server) {
+        List<TownDeskView.Network> out = new ArrayList<>();
+        PowerSuppliers power = PowerSuppliers.get(server);
+        for (PowerSupplier s : power.all()) {
+            out.add(new TownDeskView.Network(true, s.name(), s.founderName(), power.clients(s.id()).size(), 0,
+                    s.tillValue(), s.price(), s.nextPrice() == null ? -1L : s.nextPrice(), s.subscription(),
+                    s.nextSubscription() == null ? -1L : s.nextSubscription()));
+        }
+        PhoneOperators phone = PhoneOperators.get(server);
+        for (PhoneOperator o : phone.all()) {
+            out.add(new TownDeskView.Network(false, o.name(), o.founderName(), phone.activeCards(o.id()),
+                    phone.antennasOf(o.id()).size(), CoinMath.valueOf(o.till()), o.tariff(),
+                    o.nextTariff() == null ? -1L : o.nextTariff(), -1L, -1L));
+        }
+        return out;
     }
 
     private static TownDeskView.Announcements announcements(MinecraftServer server) {

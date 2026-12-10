@@ -20,6 +20,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -47,7 +48,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
 
     private static final String GUI = "gui.oneforallsurvival.desk.";
     /** Les onglets montrés, dans l'ordre de la barre. */
-    private static final List<DeskTab> TABS = List.of(DeskTab.TREASURY, DeskTab.ANNOUNCEMENTS, DeskTab.RECORD);
+    private static final List<DeskTab> TABS = List.of(DeskTab.values());
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.ROOT);
     private static final int MOVE_H = 10;
     private static final int LINE_H = 10;
@@ -73,6 +74,13 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     private TownDeskView.Announcements announcements;
     @Nullable
     private TownDeskView.Record record;
+    @Nullable
+    private TownDeskView.Taxes taxes;
+    @Nullable
+    private TownDeskView.Networks networks;
+    /** La suppression demandée au serveur, dont on attend l'accord pour montrer la confirmation. */
+    @Nullable
+    private Removal removal;
     private String lastReason = "";
     private String titleDraft = "";
     private String textDraft = "";
@@ -80,6 +88,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     private EditBox titleBox;
     @Nullable
     private MultiLineEditBox textBox;
+
+    private record Removal(TownDeskView.Network network, String reason) {}
 
     public TownHallScreen(TreasuryMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -106,6 +116,10 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             announcements = a;
         } else if (view instanceof TownDeskView.Record r) {
             record = r;
+        } else if (view instanceof TownDeskView.Taxes x) {
+            taxes = x;
+        } else if (view instanceof TownDeskView.Networks n) {
+            networks = n;
         }
         if (packet.tab() == tab) {
             page = packet.page();
@@ -113,6 +127,13 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         }
         if (packet.last() != null) {
             last = packet.last();
+            if (removal != null) {
+                Removal asked = removal;
+                removal = null;
+                if (last == TownDesk.Result.DONE) {
+                    confirmRemoval(asked);
+                }
+            }
             if (last == TownDesk.Result.DONE && packet.tab() == DeskTab.ANNOUNCEMENTS) {
                 titleDraft = "";
                 textDraft = "";
@@ -206,6 +227,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         pages = 1;
         scroll = 0;
         last = null;
+        removal = null;
         setFocused(null);
         rebuildWidgets();
         request();
@@ -262,16 +284,45 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                 out.add(new DeskButton("publish", at("publish"), Component.translatable(GUI + "publish"), ready, true,
                         () -> act(DeskAction.ANNOUNCE, titleDraft, 0L, textDraft, "")));
             }
-            case RECORD -> {
-                out.add(new DeskButton("prev", at("prev"), Component.translatable(GUI + "prev"), page > 0, false,
-                        () -> turn(-1)));
-                out.add(new DeskButton("next", at("next"), Component.translatable(GUI + "next"), page < pages - 1,
-                        false, () -> turn(1)));
+            case RECORD -> pageButtons(out);
+            case TAXES -> {
+                for (int row = 0; row < DeskLayout.ROWS && taxes != null && scroll + row < taxes.settings().size();
+                        row++) {
+                    TownDeskView.Setting setting = taxes.settings().get(scroll + row);
+                    out.add(new DeskButton("change." + (scroll + row), DeskLayout.changeButton(row).at(leftPos, topPos),
+                            Component.translatable(GUI + "change"), true, false, () -> openChange(setting)));
+                }
             }
-            default -> {
+            case NETWORKS -> {
+                pageButtons(out);
+                for (int row = 0; networks != null && row < networks.entries().size(); row++) {
+                    networkButtons(out, row, networks.entries().get(row));
+                }
             }
         }
         return out;
+    }
+
+    private void pageButtons(List<DeskButton> out) {
+        out.add(new DeskButton("prev", at("prev"), Component.translatable(GUI + "prev"), page > 0, false,
+                () -> turn(-1)));
+        out.add(new DeskButton("next", at("next"), Component.translatable(GUI + "next"), page < pages - 1, false,
+                () -> turn(1)));
+    }
+
+    /** Les gestes d'une ligne de l'onglet Réseaux, chacun à sa colonne (le téléphone n'a pas d'abonnement). */
+    private void networkButtons(List<DeskButton> out, int row, TownDeskView.Network network) {
+        networkButton(out, row, 0, "price", network.power() ? "price" : "tariff", () -> openTariff(network, true));
+        if (network.power()) {
+            networkButton(out, row, 1, "subscription", "subscription", () -> openTariff(network, false));
+        }
+        networkButton(out, row, 2, "owner", "owner", () -> openOwner(network));
+        networkButton(out, row, 3, "remove", "remove", () -> openRemoval(network));
+    }
+
+    private void networkButton(List<DeskButton> out, int row, int column, String id, String key, Runnable action) {
+        out.add(new DeskButton(id + "." + row, DeskLayout.networkButton(row, column).at(leftPos, topPos),
+                Component.translatable(GUI + "network." + key), true, false, action));
     }
 
     private void turn(int step) {
@@ -299,6 +350,127 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                                     Component.translatable(GUI + "reason.said", reason)),
                             () -> act(DeskAction.PAY_PLAYER, name, amount, "", reason)));
                 }));
+    }
+
+    // --- Taxes et réseaux ------------------------------------------------------------------------------------------
+
+    private static boolean percent(DeskAction action) {
+        return action == DeskAction.SALES_TAX || action == DeskAction.POWER_TAX || action == DeskAction.PHONE_TAX
+                || action == DeskAction.WEALTH_TAX;
+    }
+
+    private static Component value(DeskAction action, long value) {
+        return percent(action) ? Component.translatable(GUI + "percent", value) : CoinMath.format(value);
+    }
+
+    private static Component name(TownDeskView.Setting setting) {
+        if (setting.action() == DeskAction.FINE) {
+            return Component.translatable(GUI + "setting.fine", setting.label());
+        }
+        String key = GUI + "setting." + setting.action().name().toLowerCase(Locale.ROOT);
+        return setting.action() == DeskAction.POWER_CAP ? Component.translatable(key, setting.label())
+                : Component.translatable(key);
+    }
+
+    private DeskFormScreen.Field reasonField() {
+        return new DeskFormScreen.Field("reason", Component.translatable(GUI + "field.reason"),
+                DeskFormScreen.Kind.TEXT, reasonMax(), "");
+    }
+
+    /** « Soit 12 émeraudes » ou « 5 % (maximum 20 %) » sous la saisie d'un nombre. */
+    private static Component preview(boolean percent, long max, String typed) {
+        long value = number(typed);
+        if (value > max) {
+            return Component.translatable(GUI + "above_max", percent ? Component.translatable(GUI + "percent", max)
+                    : CoinMath.format(max));
+        }
+        return percent ? Component.translatable(GUI + "percent.preview", value, max)
+                : Component.translatable(GUI + "pay.preview", CoinMath.format(value));
+    }
+
+    private static boolean typedWithin(Map<String, String> values, long max) {
+        return !values.get("value").isEmpty() && number(values.get("value")) <= max && !values.get("reason").isBlank();
+    }
+
+    private void openChange(TownDeskView.Setting setting) {
+        boolean percent = percent(setting.action());
+        Component title = name(setting);
+        minecraft.setScreen(new DeskFormScreen(this, title, List.of(
+                new DeskFormScreen.Field("value", Component.translatable(GUI + (percent ? "field.percent"
+                        : "field.amount")), DeskFormScreen.Kind.NUMBER, 12, ""), reasonField()),
+                v -> preview(percent, setting.max(), v.get("value")),
+                v -> typedWithin(v, setting.max()),
+                v -> {
+                    long wanted = number(v.get("value"));
+                    String reason = v.get("reason").strip();
+                    Runnable send = () -> act(setting.action(), setting.target(), wanted, "", reason);
+                    if (!percent || wanted <= setting.effective()) {
+                        send.run();
+                        return;
+                    }
+                    minecraft.setScreen(new DeskConfirmScreen(this, title, List.of(
+                            Component.translatable(GUI + "raise", value(setting.action(), setting.effective()),
+                                    value(setting.action(), wanted)),
+                            Component.translatable(GUI + "tomorrow"),
+                            Component.translatable(GUI + "reason.said", reason)), send));
+                }));
+    }
+
+    private void openTariff(TownDeskView.Network network, boolean price) {
+        if (networks == null) {
+            return;
+        }
+        long max = !network.power() ? networks.tariffMax()
+                : price ? networks.priceMax() : networks.subscriptionMax();
+        DeskAction action = !network.power() ? DeskAction.OPERATOR_TARIFF
+                : price ? DeskAction.SUPPLIER_PRICE : DeskAction.SUPPLIER_SUBSCRIPTION;
+        String key = !network.power() ? "tariff" : price ? "price" : "subscription";
+        minecraft.setScreen(new DeskFormScreen(this,
+                Component.translatable(GUI + "network." + key + ".title", network.name()),
+                List.of(new DeskFormScreen.Field("value", Component.translatable(GUI + "field.amount"),
+                        DeskFormScreen.Kind.NUMBER, 12, ""), reasonField()),
+                v -> preview(false, max, v.get("value")),
+                v -> typedWithin(v, max),
+                v -> act(action, network.name(), number(v.get("value")), "", v.get("reason").strip())));
+    }
+
+    private void openOwner(TownDeskView.Network network) {
+        DeskAction action = network.power() ? DeskAction.SUPPLIER_OWNER : DeskAction.OPERATOR_OWNER;
+        minecraft.setScreen(new DeskFormScreen(this,
+                Component.translatable(GUI + "network.owner.title", network.name()),
+                List.of(new DeskFormScreen.Field("name", Component.translatable(GUI + "field.player"),
+                        DeskFormScreen.Kind.NAME, 16, ""), reasonField()),
+                null,
+                v -> !v.get("name").isBlank() && !v.get("reason").isBlank(),
+                v -> act(action, network.name(), 0L, v.get("name").strip(), v.get("reason").strip())));
+    }
+
+    /** Premier temps : le motif, envoyé au serveur ; la confirmation vient après son accord. */
+    private void openRemoval(TownDeskView.Network network) {
+        DeskAction action = network.power() ? DeskAction.SUPPLIER_REMOVE_ASK : DeskAction.OPERATOR_REMOVE_ASK;
+        minecraft.setScreen(new DeskFormScreen(this,
+                Component.translatable(GUI + "network.remove.title", network.name()), List.of(reasonField()), null,
+                v -> !v.get("reason").isBlank(),
+                v -> {
+                    String reason = v.get("reason").strip();
+                    act(action, network.name(), 0L, "", reason);
+                    removal = new Removal(network, reason);
+                }));
+    }
+
+    private void confirmRemoval(Removal asked) {
+        TownDeskView.Network network = asked.network();
+        DeskAction action = network.power() ? DeskAction.SUPPLIER_REMOVE_CONFIRM
+                : DeskAction.OPERATOR_REMOVE_CONFIRM;
+        Component what = network.power()
+                ? Component.translatable(GUI + "remove.power", network.clients(), CoinMath.format(network.till()))
+                : Component.translatable(GUI + "remove.phone", network.clients(), network.antennas(),
+                        CoinMath.format(network.till()));
+        minecraft.setScreen(new DeskConfirmScreen(this,
+                Component.translatable(GUI + "network.remove.title", network.name()),
+                List.of(what, Component.translatable(GUI + "reason.said", asked.reason()),
+                        Component.translatable(GUI + "remove.delay")),
+                () -> act(action, network.name(), 0L, "", asked.reason())));
     }
 
     static int reasonMax() {
@@ -366,6 +538,17 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        if (tab == DeskTab.TAXES && taxes != null && at("list").contains(mx, my)) {
+            scroll = Math.max(0, Math.min(scroll - (int) Math.signum(delta), taxes.settings().size() - DeskLayout.ROWS));
+            return true;
+        }
+        if (tab == DeskTab.NETWORKS && at("list").contains(mx, my)) {
+            int step = -(int) Math.signum(delta);
+            if (page + step >= 0 && page + step < pages) {
+                turn(step);
+            }
+            return true;
+        }
         String list = listBox();
         if (list != null && at(list).contains(mx, my)) {
             int room = at(list).h() / (tab == DeskTab.TREASURY ? MOVE_H : LINE_H);
@@ -403,18 +586,89 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
         BenchTheme.plate(g, leftPos, topPos, DeskLayout.W, DeskLayout.H);
-        for (DeskButton button : deskButtons()) {
-            DeskDraw.button(g, font, button.box(), button.label(),
-                    button.enabled() && button.box().contains(mx, my), button.enabled(), button.primary());
-        }
         BenchTheme.rule(g, leftPos + PAD, topPos + 17, DeskLayout.W - 2 * PAD);
         switch (tab) {
             case TREASURY -> renderTreasury(g, mx, my);
             case ANNOUNCEMENTS -> renderAnnouncements(g);
             case RECORD -> renderRecord(g);
-            default -> {
-            }
+            case TAXES -> renderTaxes(g);
+            case NETWORKS -> renderNetworks(g);
         }
+        // Après les contenus : les boutons des lignes se posent sur leurs fonds.
+        for (DeskButton button : deskButtons()) {
+            DeskDraw.button(g, font, button.box(), button.label(),
+                    button.enabled() && button.box().contains(mx, my), button.enabled(), button.primary());
+        }
+    }
+
+    private void renderTaxes(GuiGraphics g) {
+        label(g, "note", Component.translatable(GUI + "tomorrow"), BenchTheme.TEXT_DIM);
+        renderStatus(g);
+        DeskLayout.Box list = at("list");
+        BenchTheme.well(g, list.x(), list.y(), list.w(), list.h());
+        if (taxes == null) {
+            return;
+        }
+        scroll = Math.max(0, Math.min(scroll, taxes.settings().size() - DeskLayout.ROWS));
+        for (int row = 0; row < DeskLayout.ROWS && scroll + row < taxes.settings().size(); row++) {
+            TownDeskView.Setting setting = taxes.settings().get(scroll + row);
+            int y = list.y() + 6 + row * DeskLayout.ROW_H;
+            DeskDraw.fitted(g, font, name(setting), list.x() + 4, y, 134, BenchTheme.TEXT);
+            Component amount = value(setting.action(), setting.now());
+            if (setting.next() >= 0L) {
+                amount = Component.empty().append(amount).append(" -> ")
+                        .append(value(setting.action(), setting.next()));
+            }
+            DeskDraw.fitted(g, font, amount, list.x() + 142, y, 86,
+                    setting.next() >= 0L ? BenchTheme.BRASS_LIGHT : BenchTheme.TEXT_DIM);
+        }
+        scrollMark(g, list, taxes.settings().size(), DeskLayout.ROWS);
+    }
+
+    private void renderNetworks(GuiGraphics g) {
+        renderStatus(g);
+        if (networks == null) {
+            return;
+        }
+        label(g, "note", Component.translatable(GUI + "networks.caps", CoinMath.format(networks.priceMax()),
+                networks.priceUnit(), CoinMath.format(networks.tariffMax())), BenchTheme.TEXT_DIM);
+        if (networks.entries().isEmpty()) {
+            DeskLayout.Box list = at("list");
+            BenchTheme.well(g, list.x(), list.y(), list.w(), list.h());
+            DeskDraw.fitted(g, font, Component.translatable(GUI + "networks.none"), list.x() + 4, list.y() + 4,
+                    list.w() - 8, BenchTheme.TEXT_DIM);
+        }
+        for (int row = 0; row < networks.entries().size(); row++) {
+            TownDeskView.Network network = networks.entries().get(row);
+            DeskLayout.Box line = DeskLayout.network(row).at(leftPos, topPos);
+            BenchTheme.well(g, line.x(), line.y(), line.w(), line.h());
+            DeskDraw.fitted(g, font, title(network), line.x() + 4, line.y() + 3, line.w() - 8, BenchTheme.TEXT);
+            DeskDraw.fitted(g, font, terms(network), line.x() + 4, line.y() + 14, line.w() - 8,
+                    network.nextPrice() >= 0L || network.nextSubscription() >= 0L ? BenchTheme.BRASS_LIGHT
+                            : BenchTheme.TEXT_DIM);
+        }
+        DeskLayout.Box box = at("page");
+        Component text = Component.translatable(GUI + "page", page + 1, pages);
+        g.drawString(font, text, box.x() + (box.w() - font.width(text)) / 2, box.y(), BenchTheme.TEXT, false);
+    }
+
+    private static Component title(TownDeskView.Network network) {
+        return Component.translatable(GUI + (network.power() ? "network.power" : "network.phone"), network.name(),
+                network.founder());
+    }
+
+    /** Prix (ou forfait), abonnement et nombre de clients, avec ce qui change demain. */
+    private static Component terms(TownDeskView.Network network) {
+        Component price = withNext(network.price(), network.nextPrice());
+        return network.power()
+                ? Component.translatable(GUI + "network.power.terms", price,
+                        withNext(network.subscription(), network.nextSubscription()), network.clients())
+                : Component.translatable(GUI + "network.phone.terms", price, network.clients(), network.antennas());
+    }
+
+    private static Component withNext(long now, long next) {
+        Component out = CoinMath.format(now);
+        return next < 0L ? out : Component.empty().append(out).append(" -> ").append(CoinMath.format(next));
     }
 
     private void renderTreasury(GuiGraphics g, int mx, int my) {
@@ -565,6 +819,22 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     @Override
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         super.render(g, mx, my, partialTick);
+        // Un nom ou un montant coupé se relit en entier au survol.
+        if (tab == DeskTab.NETWORKS && networks != null) {
+            for (int row = 0; row < networks.entries().size(); row++) {
+                DeskLayout.Box line = DeskLayout.network(row).at(leftPos, topPos);
+                if (line.contains(mx, my) && my < line.y() + 24) {
+                    g.renderComponentTooltip(font,
+                            List.of(title(networks.entries().get(row)), terms(networks.entries().get(row))), mx, my);
+                }
+            }
+        }
+        if (tab == DeskTab.TAXES && taxes != null && at("list").contains(mx, my) && mx < at("list").x() + 140) {
+            int index = scroll + (int) ((my - at("list").y() - 2) / DeskLayout.ROW_H);
+            if (index >= 0 && index < taxes.settings().size()) {
+                g.renderTooltip(font, name(taxes.settings().get(index)), mx, my);
+            }
+        }
         if (tab == DeskTab.TREASURY && treasury != null && at("moves").contains(mx, my)) {
             int index = scroll + (int) ((my - at("moves").y() - 2) / MOVE_H);
             if (index >= 0 && index < treasury.moves().size()) {

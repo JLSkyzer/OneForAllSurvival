@@ -38,6 +38,14 @@ import dev.oneforallsurvival.townhall.TownTaxes;
 import dev.oneforallsurvival.townhall.desk.DeskAction;
 import dev.oneforallsurvival.townhall.desk.TownDesk;
 import dev.oneforallsurvival.townhall.desk.TownDesk.Result;
+import dev.oneforallsurvival.townhall.desk.DeskTab;
+import dev.oneforallsurvival.townhall.desk.TownDeskStatePacket;
+import dev.oneforallsurvival.townhall.desk.TownDeskView;
+import dev.oneforallsurvival.townhall.desk.TownDeskViews;
+import dev.oneforallsurvival.phone.net.PhoneOperator;
+import dev.oneforallsurvival.economy.EconomyConfig;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -318,6 +326,98 @@ public final class BureauGameTests {
                     "fondateur prévenu");
             helper.assertTrue(client.clesRecues().contains("message.oneforallsurvival.operator.removed_holder"),
                     "titulaire prévenu");
+            helper.succeed();
+        }
+    }
+
+    private static List<TownDeskView.Network> toutLeReseau(MinecraftServer serveur) {
+        List<TownDeskView.Network> out = new ArrayList<>();
+        TownDeskStatePacket premiere = TownDeskViews.state(serveur, DeskTab.NETWORKS, 0, "", null);
+        for (int page = 0; page < premiere.pages(); page++) {
+            TownDeskStatePacket p = TownDeskViews.state(serveur, DeskTab.NETWORKS, page, "", null);
+            out.addAll(((TownDeskView.Networks) p.view()).entries());
+        }
+        return out;
+    }
+
+    private static TownDeskView.Setting reglage(MinecraftServer serveur, DeskAction action, String cible) {
+        TownDeskView.Taxes taxes = (TownDeskView.Taxes) TownDeskViews.state(serveur, DeskTab.TAXES, 0, "", null).view();
+        return taxes.settings().stream().filter(s -> s.action() == action && s.target().equals(cible)).findFirst()
+                .orElseThrow(() -> new IllegalStateException("réglage absent : " + action + " " + cible));
+    }
+
+    /**
+     * L'instantané des onglets Taxes et Réseaux : pour chaque réglage la valeur, celle de demain et la borne ; pour
+     * chaque fournisseur et opérateur son fondateur, ses clients et ses tarifs, par pages.
+     */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void lInstantaneDitCeQuiEstEnVigueur(GameTestHelper helper) {
+        neuf(helper.getLevel().getServer());
+        try (BureauEssai e = new BureauEssai(helper)) {
+            JoueurDeTest maire = e.maire("in_m");
+            e.ouvrirBureau(maire);
+            MinecraftServer serveur = e.serveur();
+            String motif = "instantané " + e.sfx;
+            PowerSuppliers elec = PowerSuppliers.get(serveur);
+            PhoneOperators tel = PhoneOperators.get(serveur);
+
+            TownDeskView.Setting ventes = reglage(serveur, SALES_TAX, "");
+            helper.assertTrue(ventes.now() == 0 && ventes.next() == -1
+                    && ventes.max() == EconomyConfig.salesTaxMaxPercent(), "ventes avant : " + ventes);
+            helper.assertTrue(agir(maire, SALES_TAX, "", 4, motif) == Result.DONE, "taxe");
+            helper.assertTrue(agir(maire, FINE, "vol", 800, motif) == Result.DONE, "amende");
+            helper.assertTrue(agir(maire, POWER_CAP, "", 17, motif) == Result.DONE, "plafond");
+            ventes = reglage(serveur, SALES_TAX, "");
+            helper.assertTrue(ventes.now() == 0 && ventes.next() == 4 && ventes.effective() == 4, "ventes : " + ventes);
+            TownDeskView.Setting vol = reglage(serveur, FINE, "vol");
+            helper.assertTrue(vol.now() == 500 && vol.next() == 800 && !vol.label().isEmpty()
+                    && vol.max() == EconomyConfig.fineMaxAmount(), "amende : " + vol);
+            TownDeskView.Setting plafond = reglage(serveur, POWER_CAP, "");
+            helper.assertTrue(plafond.now() == elec.priceCap() && plafond.next() == 17
+                    && plafond.label().equals(Long.toString(EconomyConfig.powerPriceUnitFe())), "plafond : " + plafond);
+            for (DeskAction action : new DeskAction[] {POWER_TAX, PHONE_TAX, WEALTH_TAX, PHONE_CAP}) {
+                reglage(serveur, action, "");
+            }
+            TownDeskView.Taxes taxes = (TownDeskView.Taxes) TownDeskViews.state(serveur, DeskTab.TAXES, 0, "", null)
+                    .view();
+            helper.assertTrue(taxes.settings().size() == 6 + TownFines.get(serveur).motifs().size(),
+                    "six réglages et chaque motif : " + taxes.settings().size());
+
+            JoueurDeTest patron = e.citoyen("in_p");
+            String nomPatron = patron.joueur().getGameProfile().getName();
+            PowerSupplier f = elec.found(patron.uuid(), nomPatron, "Watt " + e.sfx).supplier();
+            UUID compteur = UUID.randomUUID();
+            elec.putClient(new PowerClient(compteur, f.id(), maire.uuid(), "in", "in", PowerClient.State.ACTIVE, 0L, 0L,
+                    Set.of(), false));
+            helper.assertTrue(agir(maire, SUPPLIER_PRICE, f.name(), 5, motif) == Result.DONE, "prix");
+            PhoneOperator op = tel.found(patron.uuid(), nomPatron, "Onde " + e.sfx, EconomyClock.now()).operator();
+            List<String> autres = new ArrayList<>();
+            for (int i = 0; i < TownDeskView.NETWORKS_PER_PAGE; i++) {
+                autres.add(elec.found(UUID.randomUUID(), "fondateur" + i, "Page " + i + " " + e.sfx).supplier().id());
+            }
+
+            List<TownDeskView.Network> tout = toutLeReseau(serveur);
+            int total = elec.all().size() + tel.all().size();
+            TownDeskStatePacket premiere = TownDeskViews.state(serveur, DeskTab.NETWORKS, 0, "", null);
+            helper.assertTrue(tout.size() == total && premiere.pages() >= 2
+                    && ((TownDeskView.Networks) premiere.view()).total() == total, "pages : " + tout.size() + "/" + total);
+            helper.assertTrue(TownDeskViews.state(serveur, DeskTab.NETWORKS, 99, "", null).page()
+                    == premiere.pages() - 1, "page bornée");
+            TownDeskView.Network courant = tout.stream().filter(n -> n.name().equals(f.name())).findFirst()
+                    .orElseThrow();
+            helper.assertTrue(courant.power() && courant.founder().equals(nomPatron) && courant.clients() == 1
+                    && courant.price() == f.price() && courant.nextPrice() == 5
+                    && courant.subscription() == f.subscription(), "courant : " + courant);
+            TownDeskView.Network onde = tout.stream().filter(n -> n.name().equals(op.name())).findFirst().orElseThrow();
+            helper.assertTrue(!onde.power() && onde.founder().equals(nomPatron) && onde.price() == op.tariff()
+                    && onde.nextPrice() == -1 && onde.subscription() == -1, "téléphone : " + onde);
+
+            elec.removeClient(compteur);
+            elec.removeIfEmpty(f.id());
+            autres.forEach(elec::removeIfEmpty);
+            agir(maire, OPERATOR_REMOVE_ASK, op.name(), 0, motif);
+            agir(maire, OPERATOR_REMOVE_CONFIRM, op.name(), 0, motif);
+            helper.assertTrue(elec.byId(f.id()).isEmpty() && tel.byId(op.id()).isEmpty(), "rangé");
             helper.succeed();
         }
     }

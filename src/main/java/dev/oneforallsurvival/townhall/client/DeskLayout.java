@@ -17,6 +17,12 @@ public final class DeskLayout {
     public static final int TAB_H = 13;
     private static final int TAB_GAP = 2;
     private static final int TAB_MARGIN = 4;
+    /** Lignes visibles de l'onglet Taxes et leur hauteur. */
+    public static final int ROWS = 10;
+    public static final int ROW_H = 18;
+    /** Lignes d'une page de l'onglet Réseaux ({@code TownDeskView.NETWORKS_PER_PAGE}) et leur hauteur. */
+    public static final int NETWORK_ROWS = 4;
+    public static final int NETWORK_H = 42;
 
     public record Box(String id, int x, int y, int w, int h) {
         public boolean contains(double px, double py) {
@@ -77,10 +83,40 @@ public final class DeskLayout {
                 out.add(new Box("page", 96, 215, 120, 9));
                 out.add(new Box("next", 220, 211, 84, 16));
             }
-            default -> {
+            case TAXES -> {
+                out.add(new Box("note", 8, 19, 296, 9));
+                out.add(new Box("status", 8, 29, 296, 9));
+                out.add(new Box("list", 8, 40, 296, ROWS * ROW_H + 4));
+            }
+            case NETWORKS -> {
+                out.add(new Box("note", 8, 19, 296, 9));
+                out.add(new Box("status", 8, 29, 296, 9));
+                out.add(new Box("list", 8, 40, 296, NETWORK_ROWS * NETWORK_H));
+                out.add(new Box("prev", 8, 211, 84, 16));
+                out.add(new Box("page", 96, 215, 120, 9));
+                out.add(new Box("next", 220, 211, 84, 16));
             }
         }
         return out;
+    }
+
+    /** Le bouton « Changer » de la ligne {@code row} (0 en haut) de l'onglet Taxes. */
+    public static Box changeButton(int row) {
+        Box list = box(DeskTab.TAXES, "list");
+        return new Box("change." + row, list.x() + list.w() - 62, list.y() + 3 + row * ROW_H, 54, ROW_H - 3);
+    }
+
+    /** La ligne {@code row} de l'onglet Réseaux. */
+    public static Box network(int row) {
+        Box list = box(DeskTab.NETWORKS, "list");
+        return new Box("network." + row, list.x(), list.y() + row * NETWORK_H, list.w(), NETWORK_H - 2);
+    }
+
+    /** Le bouton {@code index} (0 à 3, de gauche à droite) de la ligne {@code row} de l'onglet Réseaux. */
+    public static Box networkButton(int row, int index) {
+        Box line = network(row);
+        int width = (line.w() - 8 - 3 * 3) / 4;
+        return new Box("network." + row + "." + index, line.x() + 4 + index * (width + 3), line.y() + 25, width, 13);
     }
 
     /** La boîte {@code id} d'un onglet. */

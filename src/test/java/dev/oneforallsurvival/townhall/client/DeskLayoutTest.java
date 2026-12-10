@@ -50,6 +50,36 @@ class DeskLayoutTest {
     }
 
     @Test
+    void lesBoutonsDesLignesTiennentDansLeurListeSansSeToucher() {
+        List<DeskLayout.Box> taxes = new ArrayList<>();
+        for (int row = 0; row < DeskLayout.ROWS; row++) {
+            taxes.add(DeskLayout.changeButton(row));
+        }
+        within(DeskLayout.box(DeskTab.TAXES, "list"), taxes);
+        List<DeskLayout.Box> networks = new ArrayList<>();
+        for (int row = 0; row < DeskLayout.NETWORK_ROWS; row++) {
+            within(DeskLayout.box(DeskTab.NETWORKS, "list"), List.of(DeskLayout.network(row)));
+            for (int i = 0; i < 4; i++) {
+                networks.add(DeskLayout.networkButton(row, i));
+                within(DeskLayout.network(row), List.of(DeskLayout.networkButton(row, i)));
+            }
+        }
+        within(DeskLayout.box(DeskTab.NETWORKS, "list"), networks);
+        assertEquals(dev.oneforallsurvival.townhall.desk.TownDeskView.NETWORKS_PER_PAGE, DeskLayout.NETWORK_ROWS);
+    }
+
+    private static void within(DeskLayout.Box outer, List<DeskLayout.Box> boxes) {
+        for (int i = 0; i < boxes.size(); i++) {
+            DeskLayout.Box b = boxes.get(i);
+            assertTrue(b.x() >= outer.x() && b.y() >= outer.y() && b.x() + b.w() <= outer.x() + outer.w()
+                    && b.y() + b.h() <= outer.y() + outer.h(), b + " sort de " + outer);
+            for (int j = i + 1; j < boxes.size(); j++) {
+                assertFalse(b.overlaps(boxes.get(j)), b + " et " + boxes.get(j));
+            }
+        }
+    }
+
+    @Test
     void lesOngletsRestentLisibles() {
         assertTrue(DeskLayout.tab(0, 5).w() >= 56, "cinq onglets : " + DeskLayout.tab(0, 5).w());
     }

@@ -71,7 +71,12 @@ final class BureauVisuels {
             etape(1.0, t + " rouvrir", mc -> mc.player.closeContainer());
             etape(1.0, t + " rouvrir le bureau", BureauVisuels::ouvrir);
         }
+        if (premiere) {
+            reseauVide(t);
+        }
         tresor(t);
+        taxes(t);
+        reseaux(t, premiere);
         annonces(t);
         registre(t);
         etape(0.3, t + " fermer", mc -> mc.player.closeContainer());
@@ -256,6 +261,128 @@ final class BureauVisuels {
         etape(0.3, t + " annuler le motif", mc -> {
             mc.screen.onClose();
         });
+    }
+
+    /** Avant tout remplissage de réseaux (fait au premier passage) : l'état vide. */
+    private static void reseauVide(String t) {
+        onglet(t, "networks");
+        image(t, "h-reseaux-vide", "aucun fournisseur ni opérateur");
+        etape(0.3, t + " fonder les réseaux", mc -> SoinShots.surLeServeur(mc, BureauVisuels::reseau));
+        onglet(t, "treasury");
+    }
+
+    private static void reseau(ServerPlayer joueur) {
+        var serveur = joueur.server;
+        var elec = dev.oneforallsurvival.grid.supplier.PowerSuppliers.get(serveur);
+        var tel = dev.oneforallsurvival.phone.net.PhoneOperators.get(serveur);
+        for (int i = 0; i < 30; i++) {
+            elec.found(java.util.UUID.randomUUID(), LONG,
+                    i == 0 ? "Compagnie électrique du port et des îles" : "Courant numéro " + i);
+        }
+        for (int i = 0; i < 10; i++) {
+            tel.found(java.util.UUID.randomUUID(), LONG, i == 0 ? "Les Ondes du Phare Nord" : "Ondes " + i,
+                    EconomyClock.now());
+        }
+        var premier = elec.all().iterator().next();
+        elec.setNextPrice(premier.id(), 123_456L);
+        elec.setNextSubscription(premier.id(), 999_999L);
+    }
+
+    private static void taxes(String t) {
+        onglet(t, "taxes");
+        image(t, "i-taxes", "réglages et amendes");
+        etape(0.3, t + " changer", mc -> clic(mc, t, "change.0"));
+        etape(0.5, t + " saisir le taux", mc -> {
+            if (mc.screen instanceof DeskFormScreen f) {
+                f.write("value", "4");
+                f.write("reason", "payer la réparation du ponton");
+            } else {
+                SoinShots.echec(t + " changer", "pas de saisie : " + mc.screen);
+            }
+        });
+        image(t, "i-taxes-saisie", "saisie d'un taux");
+        etape(0.3, t + " confirmer le taux", mc -> {
+            if (mc.screen instanceof DeskFormScreen f) {
+                int[] c = f.buttonCenter("confirm");
+                f.mouseClicked(c[0], c[1], 0);
+            }
+        });
+        etape(0.5, t + " confirmation de la hausse", mc -> {
+            var taxes = dev.oneforallsurvival.townhall.TownTaxes.get(mc.getSingleplayerServer());
+            boolean hausse = taxes.nextSalesPercent().orElse(taxes.salesPercent()) < 4;
+            if (hausse && !(mc.screen instanceof DeskConfirmScreen)) {
+                SoinShots.echec(t + " hausse", "pas de confirmation : " + mc.screen);
+            }
+        });
+        image(t, "i-taxes-confirmation", "confirmation d'une hausse (premier passage)");
+        etape(0.3, t + " accepter la hausse", mc -> {
+            if (mc.screen instanceof DeskConfirmScreen c) {
+                int[] ok = c.buttonCenter("confirm");
+                c.mouseClicked(ok[0], ok[1], 0);
+            }
+        });
+        image(t, "i-taxes-annonce", "valeur du lendemain affichée");
+        etape(0.3, t + " taux annoncé", mc -> {
+            var next = dev.oneforallsurvival.townhall.TownTaxes.get(mc.getSingleplayerServer()).nextSalesPercent();
+            if (!next.equals(java.util.Optional.of(4))) {
+                SoinShots.echec(t + " taxe", "demain : " + next);
+            }
+        });
+        etape(0.3, t + " défiler les amendes", mc -> {
+            TownHallScreen s = bureau(mc, t);
+            for (int i = 0; s != null && i < 40; i++) {
+                s.mouseScrolled(s.getGuiLeft() + 100, s.getGuiTop() + 100, -1);
+            }
+        });
+        image(t, "i-taxes-bas", "bas de la liste : les amendes");
+        onglet(t, "treasury");
+    }
+
+    private static void reseaux(String t, boolean premiere) {
+        onglet(t, "networks");
+        image(t, "j-reseaux", "réseaux : noms longs, valeurs du lendemain");
+        etape(0.3, t + " survol réseau", mc -> {
+            TownHallScreen s = bureau(mc, t);
+            if (s != null) {
+                SoinShots.souris(mc, s.getGuiLeft() + 40, s.getGuiTop() + 48);
+            }
+        });
+        etape(0.8, t + " image bulle réseau", mc -> SoinShots.capturer(mc, t + "-j-reseaux-bulle", "ligne en entier"));
+        etape(0.3, t + " prix", mc -> clic(mc, t, "price.0"));
+        image(t, "j-reseaux-prix", "saisie d'un prix");
+        etape(0.3, t + " fermer le prix", mc -> mc.screen.onClose());
+        etape(0.3, t + " supprimer", mc -> clic(mc, t, "remove.1"));
+        etape(0.5, t + " motif de suppression", mc -> {
+            if (mc.screen instanceof DeskFormScreen f) {
+                f.write("reason", "fraude au compteur");
+                int[] c = f.buttonCenter("confirm");
+                f.mouseClicked(c[0], c[1], 0);
+            } else {
+                SoinShots.echec(t + " supprimer", "pas de saisie : " + mc.screen);
+            }
+        });
+        image(t, "j-reseaux-suppression", "second temps de la suppression");
+        int[] avant = new int[1];
+        etape(0.3, t + " confirmer la suppression", mc -> {
+            avant[0] = dev.oneforallsurvival.grid.supplier.PowerSuppliers.get(mc.getSingleplayerServer()).all().size();
+            if (mc.screen instanceof DeskConfirmScreen c) {
+                int[] b = c.buttonCenter(premiere ? "confirm" : "cancel");
+                c.mouseClicked(b[0], b[1], 0);
+            } else {
+                SoinShots.echec(t + " suppression", "pas de confirmation : " + mc.screen);
+            }
+        });
+        image(t, "j-reseaux-apres", "après la suppression (annulée aux passages suivants)");
+        etape(0.3, t + " compte", mc -> {
+            int apres = dev.oneforallsurvival.grid.supplier.PowerSuppliers.get(mc.getSingleplayerServer()).all().size();
+            SoinShots.journal(t + " fournisseurs " + avant[0] + " -> " + apres);
+            if (apres != avant[0] - (premiere ? 1 : 0)) {
+                SoinShots.echec(t + " suppression", avant[0] + " -> " + apres);
+            }
+        });
+        etape(0.3, t + " page suivante", mc -> clic(mc, t, "next"));
+        image(t, "j-reseaux-page2", "réseaux, page 2");
+        onglet(t, "treasury");
     }
 
     private static void annonces(String t) {
