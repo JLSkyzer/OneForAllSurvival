@@ -378,3 +378,86 @@ Corrigé au passage :
 
 Non couverts : GameTests non relancés (aucun code serveur touché ; passes complètes aux tâches 11 et 12) ; captures sans
 le pack ; joueur d'essai en face, pas un second client (banc à la tâche 11) ; wiki (tâche 12).
+
+## Tâche 11 : essais réels, banc à deux clients et bout en bout (10/12/2026)
+
+### Banc `duo-police` (deux vrais clients, serveur dédié sans le pack, First Aid chargé)
+
+A = Robin (policier, client en `fr_fr`), B = Maelle (citoyenne). Relevés au serveur par `/e2epolice`.
+`tools/minecraft/deux-clients.ps1 -Mode duo-police` ; passage final `10-131240` : a « TOUT PASSE, 13 image(s), 75 pas
+réussis », b « TOUT PASSE, 12 image(s), 96 pas réussis ».
+
+| Passage | Résultat |
+|---|---|
+| `10-115656` | les deux clients plantent au chargement (`run-mcef/` absent d'une copie de travail neuve) ; le script sort 0 |
+| `10-120953`, `10-122611` | défauts du scénario (commande du téléphone, recul de la matraque) |
+| `10-124416` | défaut du mod : plus aucun étourdissement une fois la tête au plancher |
+| `10-125929` | défaut du mod : objets fantômes chez la menottée (seau, casque, perle, boule de neige) |
+| `10-130637` | plus aucun fantôme ; une attente fausse du scénario (compte des menottes) |
+| `10-131240` | tout passe |
+
+Relevés du passage final, tels quels :
+
+- « étourdie : a vie 20.00 (avant 20.0), b {... etourdi=true ... vie=17.65 ...}, mange au client false, pains 8 »
+- « menottée : viseur actif false, écran null » (le viseur de l'appareil photo, ouvert avant, est fermé)
+- « escorte de 30 blocs : écart maximal 5.32 en marche, 2.48 à l'arrêt » ; « policier déplacé loin : b à 2.35 blocs »
+- « message anglais affiché : Need an empty evidence bag. »
+- « sacs de a après la saisie du sac : {n=2, sacs=[2026-0002/5*Iron_Ingot/Robin>Maelle>Robin;2026-0001/3*Diamond/Robin]} »
+- « compte avant 90832 ms, après 91832 ms : +1000 ms ; reconnexion en 3061 ms, 25 s passées hors ligne »
+- casier de b : `CUFF;ESCORT_START;ESCORT_END;SEARCH;CONFISCATE;SEARCH;CONFISCATE;RECORD_NOTE;UNCUFF_STRUGGLE;SURRENDER_ASKED;SURRENDERED;CUFF;UNCUFF_KEY`
+- libérée en se débattant : les menottes tombent aux pieds de b, a (à 2 blocs) les ramasse : un seul exemplaire au total
+
+Images regardées : message « Vous êtes étourdi » ; viseur puis viseur fermé et bandeau « maintenez [X] pour vous
+débattre » ; escorte ; écran de fouille avec les objets de b ; message anglais ; sacs scellés et chaîne de garde ;
+casier ; extrait (« Page 1 sur 4 ») ; lutte et « Vous vous êtes libéré de vos menottes. » ; lien [Se rendre] ;
+libération à la clé. La barre d'action recouvre un peu le chat (comportement vanilla, laissé).
+
+### Défauts trouvés et corrigés
+
+1. **Objets fantômes chez le menotté.** Le client ignorait les menottes et jouait d'avance les gestes que le serveur
+   refusait. `PoliceRestraints.useLocalCuffs`, branché par `RestraintClient`. Preuve : `10-125929` rouge, `10-130637`
+   et `10-131240` sans fantôme sur Q, F, coffre, porte, levier, pose, seau, casque, perle, boule de neige, nourriture,
+   casse, glisser hors de l'écran.
+2. **Plus d'étourdissement au plancher.** Sous First Aid, une tête à 1 rendait des dégâts nuls et sautait le tirage.
+   Le coup au plancher porte désormais (`BatonItem.lands`) : il ne blesse pas, mais peut étourdir. GameTest
+   `auPlancherLaMatraqueEtourditEncore` rouge (`10-125556`, seul essai en échec) puis vert.
+3. **Casier trompeur** (vu sur la capture du casier) : la pose des menottes s'écrivait « étourdi », la fin d'une
+   escorte « relâché par le policier ». Désormais « menotté (étourdi) », « fin d'escorte (...) », « menottes ouvertes
+   ... ». Assertions ajoutées à `MenottesGameTests` et `EscorteGameTests`, vertes dans les passes complètes ; elles
+   n'ont pas été jouées en rouge à part, et les nouveaux textes n'ont pas été revus en capture.
+
+### GameTests complets (après fusion avec main)
+
+| Passage | Résultat |
+|---|---|
+| Sans le pack, `10-132240` | « All 1751 required tests passed » |
+| Avec le pack, `10-133146` | « All 1759 required tests passed » |
+
+### E2E sur serveur dédié avec le pack
+
+Étape `E2ePolice` (client), commandes `/e2epolice` et `e2eaterre` (figurant) ; serveur `-PwithPack`, client
+`-PwithPack -PwithMcef -PsansWebDisplays`.
+
+| Passage | Résultat |
+|---|---|
+| Étape seule `10-133837`, monde `e2e-p1-seule` | rouge, 10 PASS, 1 FAIL : défaut de l'essai (la lecture par la console et le clic partageaient le même compteur, aucun clic ne partait) |
+| Étape seule `10-134640`, monde `e2e-p1-seule2` | premier passage 23 PASS, 0 FAIL ; relance 9 PASS, 0 FAIL ; « TOUT PASSE » ; 0 alerte |
+| Passage complet `10-135415`, monde `e2e-p1-complet` | rouge, 611 PASS, 1 FAIL : barre d'objets pleine, la fouille demande une main vide ; l'étape met désormais les poches de côté puis les rend |
+| Passage complet `10-142519`, monde `e2e-p1-complet2` | premier passage 659 PASS, 0 FAIL ; relance 78 PASS, 1 FAIL : Dev, policier le temps de l'étape, accumulait un salaire que la relecture du trésor ne prévoit pas ; le taux de la police est désormais à zéro le temps de l'étape |
+| Passage complet `10-150904`, monde `e2e-p1-complet3` | premier passage 659 PASS, 0 FAIL ; relance 188 PASS, 0 FAIL ; « TOUT PASSE » aux deux ; 0 alerte |
+
+Relevés de l'étape seule `10-134640`, tels quels :
+
+- « sous First Aid le figurant vit, tete 1.00 et torse 6.00 ; somme 34.0 -> 30.00 » (30 vrais coups)
+- « diamants confisques dans un sac scelle : [2026-0001/3*Diamond/Dev] »
+- « apres la relance du serveur le figurant est toujours menotte : 8671 ms avant l'arret, 10709 ms au retour »
+- « menotte, 10709 -> 13565 ms apres douze secondes hors ligne »
+- « casier relu : [CUFF;ESCORT_START;ESCORT_END;SEARCH;CONFISCATE] ; journal 6 lignes, comme avant l'arret »
+
+### Écarts et points non prouvés
+
+- Escorte : le plan dit « à moins de 3 blocs ». La règle ne tire qu'au-delà de 3 blocs : l'écart observé en marche est
+  d'environ 3 à 3,3 blocs, 5,3 au franchissement d'une marche, 2,5 à l'arrêt.
+- F5 (sprint coupé) : non rejoué pour un menotté dans ce banc (prouvé au client réel aux lots M1 et M2 par le même mixin).
+- Eau, échelle, portail pendant une escorte : non joués à deux clients.
+- Changements visibles à reporter au wiki (tâche 12) : étourdissement possible au plancher, textes du casier.

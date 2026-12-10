@@ -84,6 +84,7 @@ final class E2ePolice {
             actionFaite = false;
         } else if (ecoule() > pas.delai()) {
             rcon("op " + nom());
+            rcon("e2epolice avec-paie");
             E2eClient.fail(pas.legende() + " : " + pas.echec().get());
         }
         return false;
@@ -264,11 +265,13 @@ final class E2ePolice {
         pas("police : Dev policier sans droits, suspect citoyen", () -> {
             figurant();
             rcon("role set " + SUSPECT + " citoyen");
+            rcon("e2epolice sans-paie");
             rcon("role set " + nom() + " policier");
             rcon("deop " + nom());
             for (String objet : List.of("police_baton", "handcuffs", "handcuffs_key", "evidence_bag")) {
                 rcon("clear " + nom() + " oneforallsurvival:" + objet);
             }
+            rcon("e2epolice poches " + nom());
             rcon("give " + nom() + " oneforallsurvival:police_baton 1");
             rcon("give " + nom() + " oneforallsurvival:handcuffs 1");
             rcon("give " + nom() + " oneforallsurvival:handcuffs_key 1");
@@ -403,6 +406,7 @@ final class E2ePolice {
                 lignesJournal = (int) reel(lire("e2epolice journal " + SUSPECT), "n");
                 ecrireFichier();
                 rcon("e2eaterre ranger");
+                rcon("e2epolice avec-paie");
                 rcon("op " + nom());
             }, () -> ecoule() > 1 && mc.player.hasPermissions(2) && suspect() == null, () -> "op "
                     + mc.player.hasPermissions(2), () -> "le figurant, menotte depuis " + compte
@@ -432,7 +436,9 @@ final class E2ePolice {
             for (String objet : List.of("police_baton", "handcuffs", "handcuffs_key", "evidence_bag")) {
                 rcon("clear " + nom() + " oneforallsurvival:" + objet);
             }
+            rcon("e2epolice rendre " + nom());
             rcon("role set " + nom() + " " + role);
+            rcon("e2epolice avec-paie");
             rcon("gamerule naturalRegeneration " + regen);
             rcon("tp " + nom() + " " + (origine.getX() + 0.5) + " " + origine.getY() + " " + (origine.getZ() + 0.5));
             dalle("minecraft:air", 5);

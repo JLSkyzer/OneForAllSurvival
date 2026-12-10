@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.oneforallsurvival.economy.payroll.SalaryRates;
 import dev.oneforallsurvival.phone.PhoneService;
 import dev.oneforallsurvival.police.BatonItem;
 import dev.oneforallsurvival.police.CriminalRecords;
@@ -16,8 +17,10 @@ import dev.oneforallsurvival.police.Restraint;
 import dev.oneforallsurvival.police.RestraintService;
 import dev.oneforallsurvival.police.StunEffect;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
@@ -46,6 +49,12 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class E2ePoliceServeur {
 
+    /** Les poches mises de côté le temps de l'étape, par joueur : le passage complet arrive la barre pleine. */
+    private static final Map<UUID, List<ItemStack>> POCHES = new HashMap<>();
+
+    /** Le taux de la police mis à zéro le temps de l'étape : {@code -1} quand rien n'est mis de côté. */
+    private static long tauxPolice = -1;
+
     private E2ePoliceServeur() {}
 
     @SubscribeEvent
@@ -59,6 +68,8 @@ public final class E2ePoliceServeur {
                 .then(parNom("sacs", E2ePoliceServeur::sacs))
                 .then(parNom("sol", E2ePoliceServeur::sol))
                 .then(parNom("resync", E2ePoliceServeur::resync))
+                .then(parNom("poches", E2ePoliceServeur::poches))
+                .then(parNom("rendre", E2ePoliceServeur::rendre))
                 .then(Commands.literal("bloc").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(E2ePoliceServeur::bloc)))
                 .then(Commands.literal("lutte")
@@ -73,6 +84,22 @@ public final class E2ePoliceServeur {
                             BatonItem.useRoll(() -> v);
                             return dire(ctx, "POLICE_MATRAQUE tirage=" + v);
                         })))
+                // Dev est policier le temps de l'étape sans compter de temps payé : la relance du passage complet
+                // relit les salaires dus, relevés avant cette étape.
+                .then(Commands.literal("sans-paie").executes(ctx -> {
+                    if (tauxPolice < 0) {
+                        tauxPolice = SalaryRates.rateFor("policier");
+                    }
+                    SalaryRates.set("policier", 0);
+                    return dire(ctx, "POLICE_PAIE taux=0 avant=" + tauxPolice);
+                }))
+                .then(Commands.literal("avec-paie").executes(ctx -> {
+                    if (tauxPolice >= 0) {
+                        SalaryRates.set("policier", tauxPolice);
+                        tauxPolice = -1;
+                    }
+                    return dire(ctx, "POLICE_PAIE taux=" + SalaryRates.rateFor("policier"));
+                }))
                 .then(Commands.literal("libre").executes(ctx -> {
                     RestraintService.useRoll(null);
                     BatonItem.useRoll(null);
@@ -101,6 +128,30 @@ public final class E2ePoliceServeur {
 
     private static String liste(List<String> l) {
         return "[" + String.join(";", l) + "]";
+    }
+
+    private static int poches(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        Inventory inv = p.getInventory();
+        List<ItemStack> copie = new ArrayList<>();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            copie.add(inv.getItem(i).copy());
+        }
+        POCHES.put(p.getUUID(), copie);
+        inv.clearContent();
+        return dire(ctx, "POLICE_POCHES ok=true");
+    }
+
+    /** Rend les poches mises de côté (ce que le joueur tient alors est effacé) ; sans mise de côté, rien. */
+    private static int rendre(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        List<ItemStack> copie = POCHES.remove(p.getUUID());
+        if (copie != null) {
+            for (int i = 0; i < copie.size(); i++) {
+                p.getInventory().setItem(i, copie.get(i));
+            }
+        }
+        return dire(ctx, "POLICE_POCHES rendues=" + (copie != null));
     }
 
     /** « case:objet*nombre » de chaque case remplie (0 à 40), dans l'ordre. */
