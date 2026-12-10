@@ -16,12 +16,14 @@ public final class BenchConfig {
     private static final List<String> DEFAULT_MODS = List.of("create", "createaddition", "create_new_age",
             "light_bulb_addon_create_crafts_and__addions", "oneforallsurvival");
     private static final List<String> DEFAULT_DOCTOR_MODS = List.of("hospitals", "marbledsfirstaid", "firstaid");
+    private static final List<String> DEFAULT_POLICE_MODS = List.of();
     private static final List<String> DEFAULT_TABLE_ALLOWED = List.of("oneforallsurvival:engineer_bench");
 
     public static final ForgeConfigSpec SPEC;
 
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> MANAGED_MODS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> DOCTOR_MODS;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> POLICE_MODS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED_ITEMS;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> TABLE_ALLOWED_ITEMS;
     private static final ForgeConfigSpec.IntValue BASE_SECONDS;
@@ -39,6 +41,9 @@ public final class BenchConfig {
         DOCTOR_MODS = builder
                 .comment("Mods dont les recettes de table, de tailleur de pierre et de forgeron passent par la paillasse du médecin.")
                 .defineListAllowEmpty("doctorMods", DEFAULT_DOCTOR_MODS, o -> o instanceof String);
+        POLICE_MODS = builder
+                .comment("Mods dont les recettes de table, de tailleur de pierre et de forgeron passent par l'établi de policier.")
+                .defineListAllowEmpty("policeMods", DEFAULT_POLICE_MODS, o -> o instanceof String);
         EXCLUDED_ITEMS = builder
                 .comment("Objets (modid:objet) que l'établi refuse de fabriquer, par exemple les réacteurs.")
                 .defineListAllowEmpty("excludedItems", List.of(), o -> o instanceof String);
@@ -72,10 +77,14 @@ public final class BenchConfig {
         return new HashSet<>(read(MANAGED_MODS, DEFAULT_MODS));
     }
 
-    /** Les mods de chaque établi : l'ingénieur garde {@code managedMods}, le médecin a {@code doctorMods}. */
+    /**
+     * Les mods de chaque établi : l'ingénieur garde {@code managedMods}, le médecin a {@code doctorMods}, le policier
+     * {@code policeMods}.
+     */
     public static Map<BenchKind, Set<String>> modsByKind() {
         return Map.of(BenchKind.ENGINEER, managedMods(),
-                BenchKind.DOCTOR, new HashSet<>(read(DOCTOR_MODS, DEFAULT_DOCTOR_MODS)));
+                BenchKind.DOCTOR, new HashSet<>(read(DOCTOR_MODS, DEFAULT_DOCTOR_MODS)),
+                BenchKind.POLICE, new HashSet<>(read(POLICE_MODS, DEFAULT_POLICE_MODS)));
     }
 
     public static Set<ResourceLocation> excludedItems() {

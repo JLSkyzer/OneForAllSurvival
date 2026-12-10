@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "PLP",
+    "WWW",
+    "I I"
+  ],
+  "key": {
+    "P": { "item": "minecraft:paper" },
+    "L": { "item": "minecraft:lantern" },
+    "W": { "tag": "minecraft:planks" },
+    "I": { "item": "minecraft:iron_ingot" }
+  },
+  "result": {
+    "item": "oneforallsurvival:police_bench"
+  }
+}

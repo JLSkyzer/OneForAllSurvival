@@ -103,7 +103,8 @@ public final class BenchStyle {
     /** L'habillage de l'établi de ce métier. */
     public static BenchStyle of(BenchKind kind) {
         return switch (kind) {
-            case ENGINEER -> ENGINEER;
+            // Le policier porte l'habillage de l'ingénieur en attendant le sien (lot P2, tâche 2).
+            case ENGINEER, POLICE -> ENGINEER;
             case DOCTOR -> DOCTOR;
         };
     }

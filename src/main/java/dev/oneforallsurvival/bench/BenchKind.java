@@ -17,7 +17,9 @@ public enum BenchKind {
     ENGINEER("engineer", RoleBook.ENGINEER_ROLE_ID, RoleGate.ENGINEER_ONLY_KEY, "engineer_bench", null),
     // Au médecin, le refus de la commande : « ce soin » (celui des soins) ne dit rien devant un établi.
     DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, "message.oneforallsurvival.bench.refused.wrong_role.doctor", "doctor_bench",
-            "bench/doctor");
+            "bench/doctor"),
+    // Aucun mod à lui par défaut : ses recettes lui viennent de son tag.
+    POLICE("police", RoleBook.POLICE_ROLE_ID, RoleGate.POLICE_ONLY_KEY, "police_bench", "bench/police");
 
     private final String id;
     private final String roleId;

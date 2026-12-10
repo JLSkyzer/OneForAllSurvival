@@ -17,8 +17,8 @@ import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Inscriptions du paquet du policier : le matériel (menottes, clé, matraque, sac de preuves) et les commandes. Les
- * quatre objets sont d'abord de simples objets : chaque tâche du lot leur donne ensuite leur geste. Ils se fabriquent sur
- * la table de craft par tous (tag {@code oneforallsurvival:table_only}) ; seuls les gestes sont réservés au rôle.
+ * quatre objets sont d'abord de simples objets : chaque tâche du lot leur donne ensuite leur geste. Ils se fabriquent à
+ * l'établi de policier (tag {@code oneforallsurvival:bench/police}).
  */
 public final class PoliceRegistry {
 

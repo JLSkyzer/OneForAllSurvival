@@ -12,10 +12,6 @@
     "oneforallsurvival:phone",
     "oneforallsurvival:wall_socket",
     "oneforallsurvival:cagoule",
-    "oneforallsurvival:makeshift_bandage",
-    "oneforallsurvival:handcuffs",
-    "oneforallsurvival:handcuffs_key",
-    "oneforallsurvival:police_baton",
-    "oneforallsurvival:evidence_bag"
+    "oneforallsurvival:makeshift_bandage"
   ]
 }

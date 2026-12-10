@@ -45,8 +45,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
 
 /**
- * Le socle du lot P1 (tâche 1) : la réserve du policier (rôle ou équipe, jamais un faux joueur), le matériel qui reste sur
- * la table de craft, les commandes {@code /police} réservées à l'équipe, et une ligne au journal pour chaque geste du lot.
+ * Le socle du lot P1 (tâche 1) : la réserve du policier (rôle ou équipe, jamais un faux joueur), le matériel qui a quitté la
+ * table de craft, les commandes {@code /police} réservées à l'équipe, et une ligne au journal pour chaque geste du lot.
  */
 @GameTestHolder("oneforallsurvival")
 @PrefixGameTestTemplate(false)
@@ -246,21 +246,20 @@ public final class PoliceSocleGameTests {
     }
 
     /**
-     * Les quatre objets de police se fabriquent sur la table, pas à l'établi : recette au {@code RecipeManager}, absente
-     * du catalogue de l'établi, objet dans le tag {@code table_only} ; la grille de chaque recette donne l'objet, et lui
-     * seul.
+     * Les quatre objets de police ont quitté la table pour l'établi de policier (lot P2) : plus de recette au
+     * {@code RecipeManager} ni d'objet au tag {@code table_only}, et la grille d'avant ne donne plus rien.
      */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void lesObjetsDuMetierRestentSurLaTable(GameTestHelper helper) {
+    public static void lesObjetsDuMetierOntQuitteLaTable(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         var manager = level.getRecipeManager();
         for (String nom : OBJETS) {
             ResourceLocation id = new ResourceLocation("oneforallsurvival", nom);
             Item objet = ForgeRegistries.ITEMS.getValue(id);
             helper.assertTrue(objet != null && objet != Items.AIR, "objet absent : " + id);
-            helper.assertTrue(manager.byKey(id).isPresent(), "la recette doit rester sur la table : " + id);
-            helper.assertTrue(BenchCatalog.current().byId(id).isEmpty(), "la recette ne doit pas être à l'établi : " + id);
-            helper.assertTrue(BenchCatalog.isTableOnly(id), "objet hors du tag table_only : " + id);
+            helper.assertTrue(manager.byKey(id).isEmpty(), "la recette est encore sur la table : " + id);
+            helper.assertTrue(BenchCatalog.current().byId(id).isPresent(), "la recette n'est à aucun établi : " + id);
+            helper.assertTrue(!BenchCatalog.isTableOnly(id), "objet encore au tag table_only : " + id);
         }
         var grilles = List.of(
                 BandageGameTests.grille(Items.IRON_INGOT, null, Items.IRON_INGOT, Items.IRON_INGOT, Items.CHAIN,
@@ -271,11 +270,8 @@ public final class PoliceSocleGameTests {
                         Items.PAPER, Items.PAPER, Items.PAPER));
         for (int i = 0; i < OBJETS.size(); i++) {
             List<CraftingRecipe> trouvees = manager.getRecipesFor(RecipeType.CRAFTING, grilles.get(i), level);
-            helper.assertTrue(trouvees.size() == 1, OBJETS.get(i) + " : une seule recette : "
+            helper.assertTrue(trouvees.isEmpty(), OBJETS.get(i) + " : la table le fabrique encore : "
                     + trouvees.stream().map(r -> r.getId().toString()).toList());
-            ItemStack fait = trouvees.get(0).assemble(grilles.get(i), level.registryAccess());
-            helper.assertTrue(fait.is(ForgeRegistries.ITEMS.getValue(new ResourceLocation("oneforallsurvival", OBJETS.get(i)))),
-                    OBJETS.get(i) + " : résultat " + fait);
         }
         helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size(), "les quatre objets sont à l'onglet créatif");
         helper.succeed();

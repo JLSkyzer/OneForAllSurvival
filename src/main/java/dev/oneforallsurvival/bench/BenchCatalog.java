@@ -193,6 +193,8 @@ public final class BenchCatalog {
         LOGGER.info("Etabli : recettes par mod du resultat {}", byMod(current.recipes(BenchKind.ENGINEER)));
         LOGGER.info("Paillasse : {} recettes au catalogue du medecin, par mod du resultat {}",
                 current.recipes(BenchKind.DOCTOR).size(), byMod(current.recipes(BenchKind.DOCTOR)));
+        LOGGER.info("Etabli de policier : {} recettes au catalogue, par mod du resultat {}",
+                current.recipes(BenchKind.POLICE).size(), byMod(current.recipes(BenchKind.POLICE)));
     }
 
     private static Map<String, Integer> byMod(List<BenchRecipe> recipes) {

@@ -64,8 +64,16 @@ public final class JobBenchBlock extends ElectricMachineBlock {
 
     static {
         for (BenchKind kind : BenchKind.values()) {
-            SHAPES.put(kind, shapes(kind == BenchKind.DOCTOR ? DOCTOR_BOXES : ENGINEER_BOXES));
+            SHAPES.put(kind, shapes(boxes(kind)));
         }
+    }
+
+    private static double[][] boxes(BenchKind kind) {
+        return switch (kind) {
+            // Le bureau du policier reprend le modèle de l'établi en attendant le sien (lot P2, tâche 2).
+            case ENGINEER, POLICE -> ENGINEER_BOXES;
+            case DOCTOR -> DOCTOR_BOXES;
+        };
     }
 
     private static Map<Direction, VoxelShape> shapes(double[][] boxes) {
@@ -136,7 +144,7 @@ public final class JobBenchBlock extends ElectricMachineBlock {
     @Override
     public void appendHoverText(ItemStack stack, @Nullable BlockGetter level, List<Component> tooltip,
             TooltipFlag flag) {
-        // La paillasse dit à qui elle sert ; l'établi d'ingénieur garde son infobulle d'avant.
+        // La paillasse et le bureau du policier disent à qui ils servent ; l'établi d'ingénieur garde son infobulle d'avant.
         if (kind != BenchKind.ENGINEER) {
             tooltip.add(Component.translatable(getDescriptionId() + ".tooltip").withStyle(ChatFormatting.GRAY));
         }

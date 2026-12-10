@@ -135,7 +135,11 @@ public final class PaillasseDroitsGameTests {
             for (BenchKind kind : BenchKind.values()) {
                 List<ResourceLocation> recus = listes.stream().filter(f -> f.kind() == kind)
                         .flatMap(f -> f.recipes().stream()).map(BenchRecipe::id).toList();
-                helper.assertTrue(recus.equals(List.of(kind == BenchKind.DOCTOR ? MED : ING)),
+                helper.assertTrue(recus.equals(switch (kind) {
+                    case ENGINEER -> List.of(ING);
+                    case DOCTOR -> List.of(MED);
+                    case POLICE -> List.of();
+                }),
                         "catalogue reçu pour " + kind.id() + " : " + recus);
             }
             j.filesRecues();
