@@ -254,3 +254,34 @@ deux, policier mort, à terre, menotté ou sans le rôle.
 Non couverts, dits tels quels : le mouvement vu par un vrai client (traction, marche d'un bloc, replacement, passage d'un
 portail) : banc à deux clients de la tâche 11 ; les vitesses de traction sont des valeurs de départ, non essayées en jeu.
 Wiki : tâche 9.
+
+## Tâche 7 : sac de preuves et chaîne de garde (10/12/2026)
+
+Code : `police/EvidenceBag` (NBT de la pile sous `evidence`, règles pures, `seal`, `unseal`, `noteHolder`),
+`police/EvidenceBagItem` (gestes, chaîne de garde par `inventoryTick`, infobulle), `police/client/EvidenceBagClient`
+(propriété de modèle `bag_state`), modèles et textures provisoires des états scellé et descellé (visuels finaux :
+tâche 10), messages fr et en. La recette du sac vide (papier, ficelle) date de la tâche 1. Aucun paquet ni protocole.
+
+Règles : sac vide en main principale, objet (la pile entière) en seconde main, clic droit : policier ou équipe seulement,
+numéro `AAAA-NNNN` pris après les refus. Ni argent ni sac, même au fond d'un contenant. Clic droit **accroupi** sur un
+sac scellé : n'importe qui descelle (pas un faux joueur), définitivement ; ligne rouge si ce n'était pas un policier.
+L'objet revient dans l'inventaire, sinon aux pieds. Chaîne de garde : chaque joueur qui a le sac sur lui, jamais deux
+fois de suite le même, 32 entrées au plus, le scelleur gardé ; un porteur masqué est noté sans nom ni identifiant (le NBT
+part chez les clients). Journal : lignes `SEAL` et `UNSEAL`, rien au casier (aucune personne visée).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `EvidenceBagTest` (5) et paquet `police` | verts |
+| GameTests `SacGameTests` (lot `police_sac`, 6) | `unSacDescelleLeReste`, `descelleParUnCitoyenSeVoitEnRouge`, `laChaineNoteChaquePorteur`, `scellerALaMainEstReserve`, `pasDArgentNiDeSacDansUnSac`, `descellerRendLObjetOuLeLaisseAuxPieds` |
+| Rouge par mutation (trois en un lancement sans pack, `10-062309`) : `noteHolder` ajoute à chaque tic ; un citoyen qui descelle n'est pas marqué ; garde du créatif retirée au rendu de l'objet | exactement 3 rouges attendus : `lachainenotechaqueporteur`, `descelleparuncitoyensevoitenrouge`, `descellerrendlobjetoulelaisseauxpieds` (« CREATIVE : l'épée aux pieds, une fois : 0 ») ; mutations retirées |
+| GameTests complets sans pack, mutations retirées (`10-063005`) | `All 1702 required tests passed` |
+| GameTests complets avec pack | `All 1702 required tests passed` |
+
+Écarts avec le plan :
+- Desceller demande d'être accroupi (le plan ne disait pas le geste) : un descellement est définitif.
+- Le geste passe par l'événement de clic et non par `Item.use` : en créatif le jeu rétablit le nombre de la pile rendue par
+  `use`, ce qui aurait recopié un sac scellé et son contenu.
+- Ajouté : pas d'argent ni de sac **au fond d'un contenant** (boîte de shulker), porteur masqué noté anonyme.
+
+Non couverts, dits tels quels : l'état dessiné du sac (`bag_state`, modèles, textures provisoires) et l'infobulle ne sont
+pas vus sur un vrai client (tâche 10 pour les visuels capturés, tâche 11 pour les essais réels). Wiki : tâche 9.
