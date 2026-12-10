@@ -2200,7 +2200,7 @@
   "gui.oneforallsurvival.desk.setting.power_tax": "Taxe sur l'électricité",
   "gui.oneforallsurvival.desk.setting.phone_tax": "Taxe sur le téléphone",
   "gui.oneforallsurvival.desk.setting.wealth_tax": "Impôt sur la fortune",
-  "gui.oneforallsurvival.desk.setting.power_cap": "Plafond du courant (par %s FE)",
+  "gui.oneforallsurvival.desk.setting.power_cap": "Plafond courant (%s FE)",
   "gui.oneforallsurvival.desk.setting.phone_cap": "Plafond des forfaits",
   "gui.oneforallsurvival.desk.setting.fine": "Amende : %s",
   "gui.oneforallsurvival.desk.network.price": "Prix",

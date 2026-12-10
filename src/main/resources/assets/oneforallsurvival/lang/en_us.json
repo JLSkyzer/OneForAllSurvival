@@ -2200,7 +2200,7 @@
   "gui.oneforallsurvival.desk.setting.power_tax": "Electricity tax",
   "gui.oneforallsurvival.desk.setting.phone_tax": "Phone tax",
   "gui.oneforallsurvival.desk.setting.wealth_tax": "Wealth tax",
-  "gui.oneforallsurvival.desk.setting.power_cap": "Power price cap (per %s FE)",
+  "gui.oneforallsurvival.desk.setting.power_cap": "Power cap (%s FE)",
   "gui.oneforallsurvival.desk.setting.phone_cap": "Phone tariff cap",
   "gui.oneforallsurvival.desk.setting.fine": "Fine: %s",
   "gui.oneforallsurvival.desk.network.price": "Price",

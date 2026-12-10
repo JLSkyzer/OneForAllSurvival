@@ -813,8 +813,14 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             return;
         }
         g.drawString(font, playerInventoryTitle, inventoryLabelX, inventoryLabelY, BenchTheme.TEXT_DIM, false);
-        DeskDraw.fitted(g, font, Component.translatable("gui.oneforallsurvival.coins.total",
-                CoinMath.format(menu.total())), PAD, TOTAL_Y + 1, MAIN_W - 2 * PAD, BenchTheme.BRASS_LIGHT);
+        // Le total le plus long (cinq coupures, nombres à plusieurs chiffres) rétrécit sans jamais se couper.
+        Component total = Component.translatable("gui.oneforallsurvival.coins.total", CoinMath.format(menu.total()));
+        float scale = Math.min(1.0F, (MAIN_W - 2 * PAD) / (float) font.width(total));
+        g.pose().pushPose();
+        g.pose().translate(PAD, TOTAL_Y + (1.0F - scale) * 4.0F, 0);
+        g.pose().scale(scale, scale, 1.0F);
+        g.drawString(font, total, 0, 0, BenchTheme.BRASS_LIGHT, false);
+        g.pose().popPose();
     }
 
     @Override

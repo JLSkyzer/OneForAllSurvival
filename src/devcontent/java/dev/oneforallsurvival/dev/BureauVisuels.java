@@ -120,7 +120,8 @@ final class BureauVisuels {
             compte.note(new TreasuryLedger.Line(now - (40 - i) * 60_000L, joueur.getUUID(), LONG, sortes[i % 8],
                     i % 5 == 0 ? 123_456_789L : 250L + i, motif));
             registre.add(maire, i % 2 == 0 ? RecordSubject.TREASURY_SPEND : RecordSubject.SALES_TAX,
-                    i % 2 == 0 ? LONG : "", "", i % 2 == 0 ? "" : (i % 20) + " %", i % 2 == 0 ? 12_500L : 0L, null,
+                    i % 2 == 0 ? LONG : "", i % 2 == 0 ? "" : "0", i % 2 == 0 ? "" : Integer.toString(i % 20),
+                    i % 2 == 0 ? 12_500L : 0L, null,
                     i % 2 == 0 ? LONG : "", motif, now - (40 - i) * 60_000L);
         }
         Payroll paie = Payroll.get(serveur);
