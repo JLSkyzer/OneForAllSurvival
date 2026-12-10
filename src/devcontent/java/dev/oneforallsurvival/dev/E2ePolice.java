@@ -50,6 +50,8 @@ final class E2ePolice {
     private static boolean actionFaite;
     private static long debut;
     private static long dernierNs;
+    /** Le rythme des clics, à part : {@link #conforme} remet {@code dernierNs} à zéro à chaque lecture. */
+    private static long clicNs;
     private static Map<String, String> lu = Map.of();
     private static String ecarts = "";
     private static BlockPos origine;
@@ -307,11 +309,12 @@ final class E2ePolice {
         pas("police : coup qui etourdit", () -> {
             rcon("e2esoins soigner " + SUSPECT);
             rcon("e2epolice matraque 0");
-            dernierNs = 0;
+            clicNs = 0;
             regarder();
         }, () -> {
             regarder();
-            if (ecoule() > 1.5 && System.nanoTime() - dernierNs > 1_200_000_000L) {
+            if (ecoule() > 1.5 && System.nanoTime() - clicNs > 1_200_000_000L) {
+                clicNs = System.nanoTime();
                 clicGauche();
             }
             return conforme("e2epolice etat " + SUSPECT, Map.of("etourdi", "true"));
@@ -320,12 +323,12 @@ final class E2ePolice {
             rcon("e2epolice libre");
             tenir(PoliceRegistry.HANDCUFFS.get());
             regarder();
+            clicNs = 0;
         }, () -> {
             regarder();
-            if (ecoule() > 0.5 && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 1 && !lu.containsKey("clic")) {
+            if (ecoule() > 0.5 && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 1 && clicNs == 0) {
                 clicDroit();
-                lu = Map.of("clic", "1");
-                dernierNs = System.nanoTime();
+                clicNs = System.nanoTime();
             }
             return ecoule() > 1 && conforme("e2epolice etat " + SUSPECT, Map.of("menotte", "true"))
                     && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 0;
