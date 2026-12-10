@@ -2054,5 +2054,6 @@
   "command.oneforallsurvival.townhall.announcements.empty": "La mairie n'a encore rien annoncé.",
   "command.oneforallsurvival.townhall.last_announcement": "Dernière annonce : %s — %s",
   "message.oneforallsurvival.townhall.announcement": "[Mairie] %s",
-  "message.oneforallsurvival.townhall.spend_alert": "Dépense du trésor : %s par %s (%s aujourd'hui). Motif : %s"
+  "message.oneforallsurvival.townhall.spend_alert": "Dépense du trésor : %s par %s (%s aujourd'hui). Motif : %s",
+  "message.oneforallsurvival.brewing.doctor_only": "Seul un médecin peut distiller ce soin."
 }

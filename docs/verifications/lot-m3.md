@@ -390,3 +390,47 @@ message de refus, et la démo bloque à l'étape « refus ».
 Un piège rencontré : un monde de démonstration gardé d'une tâche précédente empile les établis d'exposition l'un sur
 l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine « en marche » éteinte. Supprimer
 `run-demo/saves/demo_etabli_doctor` avant de filmer le bloc.
+
+## Tâche 4 : nettoyage du pack et recettes du médecin (10/12/2026)
+
+- **Décor** : tag `table_decor` (123 blocs de la liste de la tâche 0), lu par `BenchCatalog` comme `table_only`, rendu à
+  la table.
+- **Retirés** : sept surcharges `hidden` (téléphone, tablette, ordinateur, puce, deux œufs, testeur de groupe) ;
+  `marbledsfirstaid:cloth_to_wool` remplacée par une condition toujours fausse (une surcharge ne l'aurait pas atteinte :
+  son résultat est vanilla).
+- **Q3 (recommandation appliquée)** : vitre à la place de l'ordinateur, poudre de redstone à la place de la puce, dans
+  **30 recettes** (`data/hospitals/recipes`, sous condition « Hospitals chargé ») : 17 de décor (16 blocs) **et 13 de la
+  paillasse** (centrifugeuses, perche à perfusion, appareil et potter de radiographie, anesthésie, purificateur, tête de
+  lit, remplisseuse, moniteur cardiaque, trois cartes), que la question ne citait pas et qui seraient devenues
+  infabricables.
+- **Recettes jumelles d'Hospitals** (antérieur au lot, trouvé en vérifiant que le décor se fabrique) : sept paires de
+  décor ont la même grille, la table n'en proposait qu'une (quatre sols en vinyle, deux paires d'écrans, deux téléphones
+  de bureau). Quatorze conversions une pour une, dans les deux sens (`recipes/decor_*_to_*.json`), les rendent toutes
+  fabricables.
+- **Alambic** : un résultat de `medical_care` ou de `bench/doctor` ne sort que si le dernier joueur à avoir ouvert le
+  support est médecin (ou de l'équipe, connecté). La décision se prend là où le support juge qu'il peut distiller (mixin
+  sur `serverTick`), au départ et au dernier tic : refusée, la distillation ne démarre pas, ne brûle rien et ne
+  recommence pas (le piège F4). Refus dit une fois au dernier joueur qui l'a ouvert. Un support jamais ouvert (entonnoirs
+  seuls) ne produit pas de soin réservé.
+- **Pharmacie** : échanges du pharmacien vidés (`VillagerTradesEvent`, priorité la plus basse), ensemble de structures
+  `hospitals:pharmacy` à zéro structure. `mods.toml` : Hospitals et Medical Remedies facultatifs, `ordering="AFTER"`.
+- **Invite de recherche** : décalée après le curseur quand le champ a la saisie (« Bechercher »).
+
+### Preuves
+
+- Effectifs avec le pack, par recette : Hospitals 102 à la paillasse, 127 au décor, 7 retirées, 1 au four ; Medical
+  Remedies 16 à la paillasse, 1 retirée ; First Aid 3 à la paillasse. Catalogue du médecin : **121 recettes** (255 avant
+  la tâche). Catalogue de l'ingénieur inchangé : 1160 recettes.
+- JUnit complet (`test --rerun`) vert, dont `BrewingRulesTest` (2).
+- GameTests complets : **1733 verts sans le pack** puis **1733 verts avec**.
+- Rouge vu avant correction : `chaquedecorsefabrique` et `aucunerecettedumedecinnerestesurlatable` (le tag d'essai
+  masquait celui du mod, voir les leçons).
+- Mutations vues rouges (une passe avec le pack, 8 échecs, tous attendus) : un sol retiré de `table_decor`
+  (`aucunerecettedumedecinnerestesurlatable`) ; conversions supprimées (`chaquedecorsefabrique`, sept blocs nommés) ;
+  alambic ouvert à tous (cinq essais) ; échanges du pharmacien laissés (`lapharmacieetsonpharmacienontdisparu`).
+
+### Limites
+
+- La structure de pharmacie déjà générée sur une carte reste en place.
+- L'ordre `AFTER` n'est prouvé qu'en développement (comme en tâche 0), pas avec le jar de service.
+- Pas d'essai sur un vrai client de l'alambic (tâche 8). Le wiki est la tâche 10.

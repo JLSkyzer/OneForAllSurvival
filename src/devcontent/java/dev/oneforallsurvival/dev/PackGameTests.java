@@ -1,5 +1,25 @@
 package dev.oneforallsurvival.dev;
 
+import net.minecraftforge.common.brewing.BrewingRecipeRegistry;
+import net.minecraftforge.common.brewing.BrewingRecipe;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.entity.npc.VillagerTrades;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.registries.BuiltInRegistries;
+import java.util.TreeMap;
+import java.util.Set;
+import java.util.Map;
+import java.util.ArrayList;
+import java.io.UncheckedIOException;
+import java.io.Reader;
+import java.io.IOException;
+import dev.oneforallsurvival.bench.BenchKind;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.food.FoodRegistry;
@@ -1955,5 +1975,260 @@ public final class PackGameTests {
         } finally {
             SoinsReservesGameTests.ranger();
         }
+    }
+
+    // --- Le médecin (lot M3, tâche 4) ------------------------------------------------------------
+
+    private static final Set<String> MODS_DU_MEDECIN = Set.of("hospitals", "marbledsfirstaid", "firstaid");
+    private static final Set<String> RETIRES = Set.of("hospitals:phone", "hospitals:tablet", "hospitals:computer",
+            "hospitals:computer_chip", "hospitals:doctor_spawn_egg", "hospitals:nurse_spawn_egg",
+            "hospitals:blood_type_tester");
+    /** Relevé de la tâche 4, par recette et par mod, avec le pack. */
+    private static final Map<String, Integer> ATTENDUS = Map.of(
+            "hospitals paillasse", 102, "hospitals décor", 127, "hospitals retirée", 7,
+            "hospitals autre minecraft:smelting", 1,
+            "marbledsfirstaid paillasse", 16, "marbledsfirstaid retirée", 1, "firstaid paillasse", 3);
+
+    private static boolean packDuMedecin() {
+        return MODS_DU_MEDECIN.stream().allMatch(ModList.get()::isLoaded);
+    }
+
+    private static String cle(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+
+    /**
+     * Chaque recette de table, de tailleur ou de forgeron livrée par les trois mods : au catalogue de la paillasse, ou
+     * restée à la table parce que c'est du décor, ou retirée. Rien d'autre, et les effectifs sont ceux du classement.
+     */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void aucuneRecetteDuMedecinNeResteSurLaTable(GameTestHelper helper) {
+        if (!packDuMedecin()) {
+            helper.succeed();
+            return;
+        }
+        var server = helper.getLevel().getServer();
+        var access = helper.getLevel().registryAccess();
+        var table = helper.getLevel().getRecipeManager();
+        Map<String, Integer> effectifs = new TreeMap<>();
+        List<String> fautes = new ArrayList<>();
+        server.getResourceManager().listResources("recipes", f -> MODS_DU_MEDECIN.contains(f.getNamespace())
+                && f.getPath().endsWith(".json")).forEach((fichier, ressource) -> {
+            JsonObject json;
+            try (Reader lecture = ressource.openAsReader()) {
+                json = JsonParser.parseReader(lecture).getAsJsonObject();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            String chemin = fichier.getPath();
+            ResourceLocation id = new ResourceLocation(fichier.getNamespace(),
+                    chemin.substring("recipes/".length(), chemin.length() - ".json".length()));
+            String mod = id.getNamespace();
+            var surTable = table.byKey(id).orElse(null);
+            var auCatalogue = BenchCatalog.current().byId(id).orElse(null);
+            if (!json.has("result")) {
+                // Le fichier du mod est remplacé par une condition toujours fausse.
+                effectifs.merge(mod + " retirée", 1, Integer::sum);
+                if (surTable != null || auCatalogue != null) {
+                    fautes.add(id + " devait ne plus exister");
+                }
+                return;
+            }
+            String type = json.get("type").getAsString();
+            if (!Set.of("minecraft:crafting_shaped", "minecraft:crafting_shapeless", "minecraft:stonecutting",
+                    "minecraft:smithing_transform").contains(type)) {
+                effectifs.merge(mod + " autre " + type, 1, Integer::sum);
+                return;
+            }
+            var brut = json.get("result");
+            String resultat = brut.isJsonObject() ? brut.getAsJsonObject().get("item").getAsString()
+                    : brut.getAsString();
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(resultat));
+            if (RETIRES.contains(resultat)) {
+                effectifs.merge(mod + " retirée", 1, Integer::sum);
+                if (surTable != null || auCatalogue != null) {
+                    fautes.add(id + " (" + resultat + ") devait être retirée");
+                }
+            } else if (porte(item, "table_decor") || porte(item, "table_only")) {
+                effectifs.merge(mod + " décor", 1, Integer::sum);
+                if (surTable == null || auCatalogue != null) {
+                    fautes.add(id + " (" + resultat + ") devait rester à la table seule");
+                }
+            } else {
+                effectifs.merge(mod + " paillasse", 1, Integer::sum);
+                if (surTable != null || auCatalogue == null
+                        || BenchCatalog.current().kindOf(id).orElse(null) != BenchKind.DOCTOR) {
+                    fautes.add(id + " (" + resultat + ") devait être à la paillasse seule");
+                }
+            }
+        });
+        // Aucune recette d'un autre mod, ni ajoutée par script, ne fabrique sur la table un objet de la paillasse.
+        for (Recipe<?> recette : table.getRecipes()) {
+            var type = recette.getType();
+            Item item = recette.getResultItem(access).getItem();
+            if ((type == RecipeType.CRAFTING || type == RecipeType.STONECUTTING || type == RecipeType.SMITHING)
+                    && MODS_DU_MEDECIN.contains(BuiltInRegistries.ITEM.getKey(item).getNamespace())
+                    && !porte(item, "table_decor") && !porte(item, "table_only")) {
+                fautes.add("encore à la table : " + recette.getId() + " (" + cle(item) + ")");
+            }
+        }
+        helper.assertTrue(fautes.isEmpty(), fautes.size() + " fautes, dont " + fautes.stream().limit(8).toList()
+                + " ; effectifs " + effectifs);
+        com.mojang.logging.LogUtils.getLogger().info("Pack du medecin : effectifs {}, paillasse {} recettes",
+                effectifs, BenchCatalog.current().recipes(BenchKind.DOCTOR).size());
+        helper.assertTrue(effectifs.equals(ATTENDUS), "effectifs " + effectifs);
+        helper.succeed();
+    }
+
+    /** Un objet retiré n'est plus l'ingrédient obligé d'aucune recette, et chaque ingrédient a un objet réel. */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void aucuneRecetteNeDemandeUnObjetRetire(GameTestHelper helper) {
+        if (!packDuMedecin()) {
+            helper.succeed();
+            return;
+        }
+        List<String> fautes = new ArrayList<>();
+        for (BenchRecipe recette : BenchCatalog.current().recipes(BenchKind.DOCTOR)) {
+            recette.ingredients().forEach(i -> juger(fautes, recette.id(), i));
+        }
+        for (Recipe<?> recette : helper.getLevel().getRecipeManager().getRecipes()) {
+            if (MODS_DU_MEDECIN.contains(recette.getId().getNamespace())) {
+                recette.getIngredients().stream().filter(i -> !i.isEmpty())
+                        .forEach(i -> juger(fautes, recette.getId(), i));
+            }
+        }
+        helper.assertTrue(fautes.isEmpty(), "recettes infaisables : " + fautes);
+        helper.succeed();
+    }
+
+    private static void juger(List<String> fautes, ResourceLocation id, Ingredient ingredient) {
+        var objets = GalvanicRecipe.realStacks(ingredient);
+        if (objets.isEmpty() || objets.stream().allMatch(s -> RETIRES.contains(cle(s.getItem())))) {
+            fautes.add(id + " " + ingredient.toJson());
+        }
+    }
+
+    /** Chaque bloc de décor se fabrique vraiment : la table, devant les ingrédients d'une recette, le propose. */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void chaqueDecorSeFabrique(GameTestHelper helper) {
+        if (!packDuMedecin()) {
+            helper.succeed();
+            return;
+        }
+        var level = helper.getLevel();
+        var table = level.getRecipeManager();
+        List<String> manquants = new ArrayList<>();
+        int decor = 0;
+        for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(BenchCatalog.TABLE_DECOR)) {
+            Item item = holder.value();
+            if (!BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("hospitals")) {
+                continue;
+            }
+            decor++;
+            boolean faisable = table.getRecipes().stream()
+                    .filter(r -> r.getResultItem(level.registryAccess()).is(item)).anyMatch(r -> {
+                        if (r instanceof AbstractCookingRecipe) {
+                            return true;
+                        }
+                        CraftingContainer grille = PaillasseCatalogueGameTests.grille();
+                        int largeur = r instanceof ShapedRecipe forme ? forme.getWidth() : 3;
+                        for (int i = 0; i < r.getIngredients().size(); i++) {
+                            var objets = r.getIngredients().get(i).getItems();
+                            if (objets.length > 0) {
+                                grille.setItem(i / largeur * 3 + i % largeur, objets[0].copy());
+                            }
+                        }
+                        // La table rend la première recette qui correspond : deux recettes jumelles se masquent.
+                        return table.getRecipeFor(RecipeType.CRAFTING, grille, level)
+                                .map(trouvee -> trouvee.assemble(grille, level.registryAccess()).is(item))
+                                .orElse(false);
+                    });
+            if (!faisable) {
+                manquants.add(cle(item));
+            }
+        }
+        helper.assertTrue(manquants.isEmpty(), "décor infabricable : " + manquants + " sur " + decor);
+        helper.assertTrue(decor == 123, "123 blocs de décor attendus, vu " + decor);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void laPaillasseListeLesPremiersSecours(GameTestHelper helper) {
+        // Le bandage de fortune reste à la portée d'un citoyen, avec ou sans le pack.
+        Item fortune = objet("oneforallsurvival", "makeshift_bandage");
+        helper.assertTrue(!recettesDonnant(helper, fortune).isEmpty(), "le bandage de fortune a quitté la table");
+        if (!packDuMedecin()) {
+            helper.succeed();
+            return;
+        }
+        var paillasse = BenchCatalog.current().recipes(BenchKind.DOCTOR);
+        for (String nom : List.of("firstaid:bandage", "marbledsfirstaid:bandages", "marbledsfirstaid:splint",
+                "hospitals:tourniquet")) {
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(nom));
+            helper.assertTrue(paillasse.stream().anyMatch(r -> r.result().is(item)), nom + " absent de la paillasse");
+            helper.assertTrue(recettesDonnant(helper, item).isEmpty(), nom + " se fabrique encore hors paillasse");
+        }
+        helper.succeed();
+    }
+
+    /** Medical Remedies 1.3.0.0 n'a aucune recette de mélangeur (relevé en tâche 0) : garde pour une mise à jour. */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void aucuneRecetteDeMelangeurNeFabriqueUnSoin(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        List<ResourceLocation> melanges = helper.getLevel().getRecipeManager().getRecipes().stream()
+                .filter(r -> String.valueOf(BuiltInRegistries.RECIPE_TYPE.getKey(r.getType())).equals("create:mixing"))
+                .filter(r -> MODS_DU_MEDECIN.contains(
+                        BuiltInRegistries.ITEM.getKey(r.getResultItem(access).getItem()).getNamespace()))
+                .map(Recipe::getId).toList();
+        helper.assertTrue(melanges.isEmpty(), "recettes de mélangeur : " + melanges);
+        helper.succeed();
+    }
+
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void laPharmacieEtSonPharmacienOntDisparu(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("hospitals")) {
+            helper.succeed();
+            return;
+        }
+        ResourceLocation nom = new ResourceLocation("hospitals", "pharmacist");
+        helper.assertTrue(ForgeRegistries.VILLAGER_PROFESSIONS.containsKey(nom), "métier introuvable");
+        var echanges = VillagerTrades.TRADES.get(ForgeRegistries.VILLAGER_PROFESSIONS.getValue(nom));
+        int offres = echanges == null ? 0 : echanges.values().stream().mapToInt(a -> a.length).sum();
+        helper.assertTrue(offres == 0, "le pharmacien vend encore " + offres + " offres");
+        var ensemble = helper.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE_SET)
+                .get(new ResourceLocation("hospitals", "pharmacy"));
+        helper.assertTrue(ensemble != null && ensemble.structures().isEmpty(),
+                "la pharmacie se génère encore : " + ensemble);
+        helper.succeed();
+    }
+
+    /** La vraie recette d'alambic d'un soin de Medical Remedies : un support que personne n'a ouvert ne la fait pas. */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void laMorphineNeSeDistillePasSansMedecin(GameTestHelper helper) {
+        if (!packDuMedecin()) {
+            helper.succeed();
+            return;
+        }
+        Item morphine = ForgeRegistries.ITEMS.getValue(new ResourceLocation("marbledsfirstaid", "morphine"));
+        BrewingRecipe recette = BrewingRecipeRegistry.getRecipes().stream()
+                .filter(BrewingRecipe.class::isInstance).map(BrewingRecipe.class::cast)
+                .filter(r -> r.getOutput().is(morphine)).findFirst().orElse(null);
+        helper.assertTrue(recette != null, "pas de recette d'alambic pour la morphine");
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, Blocks.BREWING_STAND);
+        BrewingStandBlockEntity support = (BrewingStandBlockEntity) helper.getBlockEntity(pos);
+        support.setItem(0, recette.getInput().getItems()[0].copyWithCount(1));
+        support.setItem(3, recette.getIngredient().getItems()[0].copyWithCount(1));
+        support.setItem(4, new ItemStack(net.minecraft.world.item.Items.BLAZE_POWDER));
+        helper.assertTrue(BrewingRecipeRegistry.hasOutput(support.getItem(0), support.getItem(3)),
+                "témoin : le support sait distiller " + support.getItem(0));
+        BlockPos absolu = helper.absolutePos(pos);
+        for (int i = 0; i < 1000; i++) {
+            BrewingStandBlockEntity.serverTick(helper.getLevel(), absolu, helper.getLevel().getBlockState(absolu),
+                    support);
+        }
+        helper.assertTrue(!support.getItem(0).is(morphine) && !support.getItem(3).isEmpty(),
+                "la morphine est sortie : " + support.getItem(0));
+        helper.succeed();
     }
 }

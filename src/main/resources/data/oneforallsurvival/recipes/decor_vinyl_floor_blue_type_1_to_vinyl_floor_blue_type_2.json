@@ -1,0 +1,17 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "hospitals"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "hospitals:vinyl_floor_blue_type_1"
+    }
+  ],
+  "result": {
+    "item": "hospitals:vinyl_floor_blue_type_2"
+  }
+}

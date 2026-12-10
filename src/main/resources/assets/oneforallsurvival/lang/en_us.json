@@ -2054,5 +2054,6 @@
   "command.oneforallsurvival.townhall.announcements.empty": "The town hall has not announced anything yet.",
   "command.oneforallsurvival.townhall.last_announcement": "Latest announcement: %s — %s",
   "message.oneforallsurvival.townhall.announcement": "[Town hall] %s",
-  "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s"
+  "message.oneforallsurvival.townhall.spend_alert": "Treasury spending: %s by %s (%s today). Reason: %s",
+  "message.oneforallsurvival.brewing.doctor_only": "Only a doctor can brew this remedy."
 }

@@ -1,0 +1,17 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "hospitals"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "hospitals:office_desk_phone"
+    }
+  ],
+  "result": {
+    "item": "hospitals:office_wall_phone"
+  }
+}

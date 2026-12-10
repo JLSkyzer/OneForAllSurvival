@@ -93,6 +93,9 @@ public final class MedicalRegistry {
         forge.addListener(StethoscopeService::onEntityInteract);
         forge.addListener(StethoscopeService::onRightClickItem);
         forge.addListener(StethoscopeService::onLoggedOut);
+        forge.addListener(BrewingGate::onContainerOpen);
+        // Après tout autre écouteur : les échanges ajoutés par Hospitals sont déjà là.
+        forge.addListener(EventPriority.LOWEST, PharmacyCleanup::onVillagerTrades);
         forge.addListener(MedicalCommands::onRegisterCommands);
         forge.addListener(EventPriority.HIGHEST, MedicalEffects::onEffectRemove);
     }

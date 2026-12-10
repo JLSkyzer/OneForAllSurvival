@@ -67,6 +67,14 @@ public final class BenchCatalog {
     public static final TagKey<Item> TABLE_ONLY =
             TagKey.create(Registries.ITEM, new ResourceLocation("oneforallsurvival", "table_only"));
 
+    /**
+     * Le décor de bâtiment d'un mod géré (blocs d'Hospitals sans fonction), rendu à la table pour tous. Un tag de données
+     * et non le réglage {@code tableAllowedItems} : un serveur déjà configuré ne recevrait pas de nouvelle valeur par
+     * défaut.
+     */
+    public static final TagKey<Item> TABLE_DECOR =
+            TagKey.create(Registries.ITEM, new ResourceLocation("oneforallsurvival", "table_decor"));
+
     /** Une recette qu'on ne peut pas payer d'avance, restée sur la table. */
     public record Special(ResourceLocation id, String recipeClass, String reason) {}
 
@@ -254,9 +262,9 @@ public final class BenchCatalog {
         return !stays(key, tableAllowed) && mods.contains(key.getNamespace());
     }
 
-    /** Vrai si l'objet reste sur la table : la liste de la configuration, plus l'exemption de l'établi. */
+    /** Vrai si l'objet reste sur la table : la liste de la configuration, les deux tags, l'exemption de l'établi. */
     private static boolean stays(ResourceLocation key, Set<ResourceLocation> tableAllowed) {
-        return ALWAYS_ON_TABLE.contains(key) || tableAllowed.contains(key) || isTableOnly(key);
+        return ALWAYS_ON_TABLE.contains(key) || tableAllowed.contains(key) || isTableOnly(key) || has(TABLE_DECOR, key);
     }
 
     /**
@@ -264,8 +272,12 @@ public final class BenchCatalog {
      * table par n'importe qui : l'etabli ne les prend jamais. Regle codee, non configurable.
      */
     public static boolean isTableOnly(ResourceLocation key) {
+        return has(TABLE_ONLY, key);
+    }
+
+    private static boolean has(TagKey<Item> tag, ResourceLocation key) {
         return BuiltInRegistries.ITEM.getHolder(ResourceKey.create(Registries.ITEM, key))
-                .map(holder -> holder.is(TABLE_ONLY)).orElse(false);
+                .map(holder -> holder.is(tag)).orElse(false);
     }
 
     /** Recette concernant un mod géré (par son identifiant ou son résultat) mais non déplaçable. */

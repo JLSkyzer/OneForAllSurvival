@@ -1,0 +1,17 @@
+{
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "hospitals"
+    }
+  ],
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "hospitals:computer_screen_2_ct_scan_viewer"
+    }
+  ],
+  "result": {
+    "item": "hospitals:computer_screen_2_xray_viewer"
+  }
+}

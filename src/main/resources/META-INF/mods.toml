@@ -47,6 +47,21 @@ description='''${mod_description}'''
     ordering="NONE"
     side="BOTH"
 
+# Lot M3 : nos données remplacent les leurs au même chemin (recettes, structure de pharmacie) : après eux.
+[[dependencies.${mod_id}]]
+    modId="hospitals"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="marbledsfirstaid"
+    mandatory=false
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+
 [[dependencies.${mod_id}]]
     modId="mcef"
     mandatory=false

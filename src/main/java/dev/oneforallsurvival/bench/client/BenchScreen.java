@@ -444,7 +444,9 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         }
         if (search.getValue().isEmpty()) {
             String hint = Component.translatable("gui.oneforallsurvival.bench.search").getString();
-            g.drawString(font, BenchTheme.ellipsize(font, hint, search.getWidth() - 2), search.getX(),
+            // Le curseur « _ » du champ en cours de saisie couvrait la première lettre de l'invite (« Bechercher »).
+            int caret = search.isFocused() ? font.width("_") + 1 : 0;
+            g.drawString(font, BenchTheme.ellipsize(font, hint, search.getWidth() - 2 - caret), search.getX() + caret,
                     search.getY() + 1, style.colors().searchHint(), false);
         }
         search.render(g, mx, my, 0);
