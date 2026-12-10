@@ -355,3 +355,38 @@ d'ingénieur (1160 recettes) passe sans erreur.
 
 Un piège rencontré : un `options.txt` copié avec `chatVisibility:2` (chat masqué) fait que le serveur n'envoie pas le
 message de refus, et la démo bloque à l'étape « refus ».
+
+## Tâche 3 : la paillasse, bloc, habillage et écran (10/12/2026)
+
+- **Deux habillages, une mise en page** : `BenchStyle.ENGINEER` et `BenchStyle.DOCTOR` (textures, couleurs, forme des
+  lignes) ; `BenchTheme` délègue à celui de l'ingénieur, les autres écrans qui le citent n'ont pas bougé. Le champ de
+  recherche du médecin a un fond sarcelle à texte clair : le champ de saisie dessine toujours une ombre, qui rendait
+  baveux le texte foncé (vu sur capture, puis corrigé).
+- **Bloc** : paillasse carrelée, placard rapiécé, trousse, balance, deux flacons, plateau d'instruments, lampe ;
+  quatre états portés par l'ampoule (éteinte, jaune, orange sombre, rouge avec étincelles), lumière 10 en marche.
+  Générateur `tools/gen_textures_m3.py`.
+- **Recette à la table** : verre, papier, verre / quartz x3 / barreaux, seau d'eau, barreaux. Paillasse dans l'onglet
+  créatif, infobulle « Fabrique le matériel médical. Médecin seulement. », refus et infobulle de retour propres à la
+  paillasse.
+- **JUnit** (`dev.oneforallsurvival.bench.*`) verts : `BenchStyleTest` (palette et textures de l'ingénieur à l'octet
+  près ; contraste des textes du médecin d'au moins 4,5 pour 1 sur les pixels de leurs fonds), `BenchRefusalTest`,
+  `BenchAssetsTest` étendu à la paillasse. Mutation vue rouge (une couleur de l'ingénieur d'un cran, un gris du médecin
+  trop pâle) : `laPaletteDeLIngenieurEstCelleDAvant`, `chaqueTexteDuMedecinSeLitSurSonFond`.
+- **GameTests ciblés** (8 classes, sous un espace de noms provisoire `m3essai`) : 117 verts sans le pack puis 117 avec,
+  dont `PaillasseVisuelGameTests` (5). Mutation vue rouge (recette retirée, paillasse hors de l'onglet, forme de
+  l'établi d'ingénieur) : les trois essais correspondants échouent.
+- **Sur un vrai client** (second écran, souris laissée libre), captures regardées une par une, dans
+  `run-demo/etabli-captures/` de la copie de travail (non commitées) :
+  - bloc (1280 x 720) : arrêt, marche, sans courant, panne, de jour et de nuit ; face, gauche, dessus, de loin ;
+    objet en main et dans l'inventaire ; son infobulle depuis la case de l'inventaire de l'écran de stock ;
+  - écran du médecin à 1280 x 720 et à 320 x 240 pixels d'interface : liste, recherche, recherche vide, manque,
+    payable, étiquette, catégorie, file, infobulles, refus, annulation, stock (défilé, prise, retour), JEI ;
+  - écran de l'ingénieur : inchangé (liste, manque, file, stock).
+- Onglet « Remèdes » rebaptisé « Pharma » : à 320 x 240 le libellé était coupé (vu sur capture).
+- Vu et laissé (écran commun aux deux métiers, antérieur au lot) : le curseur de saisie posé sur l'invite fait lire
+  « Bechercher » ; à 320 x 240 le titre de vitesse et le message de refus sont coupés par des points de suspension.
+- Pas de passe complète (tâche intermédiaire). Le wiki est la tâche 10.
+
+Un piège rencontré : un monde de démonstration gardé d'une tâche précédente empile les établis d'exposition l'un sur
+l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine « en marche » éteinte. Supprimer
+`run-demo/saves/demo_etabli_doctor` avant de filmer le bloc.

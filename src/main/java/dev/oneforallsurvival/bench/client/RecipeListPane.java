@@ -94,7 +94,9 @@ final class RecipeListPane extends BenchPane {
 
     @Override
     void render(GuiGraphics g, int mx, int my) {
-        BenchTheme.well(g, x, y, w, h);
+        BenchStyle style = screen.style();
+        BenchStyle.Colors colors = style.colors();
+        style.well(g, x, y, w, h);
         int rowW = w - 4 - BenchScrollBar.WIDTH - 1;
         if (items.isEmpty()) {
             String key = BenchClientState.catalog().isEmpty() ? "gui.oneforallsurvival.bench.loading"
@@ -103,7 +105,7 @@ final class RecipeListPane extends BenchPane {
             List<net.minecraft.util.FormattedCharSequence> lines = font.split(Component.literal(text), w - 16);
             int ty = y + h / 2 - lines.size() * 5;
             for (var line : lines) {
-                g.drawString(font, line, x + (w - font.width(line)) / 2, ty, BenchTheme.TEXT_DIM, false);
+                g.drawString(font, line, x + (w - font.width(line)) / 2, ty, colors.textDim(), false);
                 ty += 10;
             }
         }
@@ -113,25 +115,20 @@ final class RecipeListPane extends BenchPane {
             BenchRecipe recipe = items.get(first + i);
             int ry = y + 2 + i * ROW;
             boolean selected = recipe == screen.selected();
-            if (selected) {
-                g.fill(x + 2, ry, x + 2 + rowW, ry + ROW, BenchTheme.ROW_SELECTED);
-                g.fill(x + 2, ry, x + 4, ry + ROW, BenchTheme.BRASS);
-            } else if (first + i == hovered) {
-                g.fill(x + 2, ry, x + 2 + rowW, ry + ROW, BenchTheme.ROW_HOVER);
-            }
+            style.listRow(g, x + 2, ry, rowW, ROW, selected, first + i == hovered);
             g.renderItem(recipe.result(), x + 5, ry);
             g.renderItemDecorations(font, recipe.result(), x + 5, ry); // la quantité produite
             boolean affordable = screen.affordable(recipe);
             int dot = affordable ? 9 : 0;
             String name = BenchTheme.ellipsize(font, BenchClientState.displayName(recipe), rowW - 24 - dot - 2);
-            g.drawString(font, name, x + 25, ry + 5, selected ? BenchTheme.BRASS_LIGHT : BenchTheme.TEXT, false);
+            g.drawString(font, name, x + 25, ry + 5, selected ? colors.title() : colors.text(), false);
             if (affordable) {
                 int dx = x + 2 + rowW - 8;
-                g.fill(dx, ry + 6, dx + 5, ry + 11, BenchTheme.METAL_DARK);
-                g.fill(dx + 1, ry + 7, dx + 4, ry + 10, BenchTheme.TEXT_OK);
+                g.fill(dx, ry + 6, dx + 5, ry + 11, colors.outline());
+                g.fill(dx + 1, ry + 7, dx + 4, ry + 10, colors.textOk());
             }
         }
-        scroll.render(g, mx, my);
+        scroll.render(style, g, mx, my);
     }
 
     @Override

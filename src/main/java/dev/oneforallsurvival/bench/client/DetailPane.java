@@ -85,6 +85,14 @@ final class DetailPane extends BenchPane {
         scroll.model.setSize(lines.size(), ingRows);
     }
 
+    private BenchStyle style() {
+        return screen.style();
+    }
+
+    private BenchStyle.Colors colors() {
+        return screen.style().colors();
+    }
+
     @Override
     protected void onPlaced() {
         // Le nombre de lignes d'ingrédients suit la hauteur : au moins une, au plus quatre.
@@ -114,7 +122,7 @@ final class DetailPane extends BenchPane {
 
     @Override
     void render(GuiGraphics g, int mx, int my) {
-        BenchTheme.well(g, x, y, w, h);
+        style().well(g, x, y, w, h);
         BenchRecipe recipe = screen.selected();
         if (recipe == null) {
             drawEmpty(g);
@@ -129,32 +137,32 @@ final class DetailPane extends BenchPane {
         int textX = x + PAD + 21;
         int textW = w - PAD * 2 - 21;
         g.drawString(font, BenchTheme.ellipsize(font, BenchClientState.displayName(recipe), textW), textX, y + PAD + 1,
-                BenchTheme.BRASS_LIGHT, false);
+                colors().title(), false);
         g.drawString(font, BenchTheme.ellipsize(font, modLabel(recipe), textW), textX, y + PAD + 11,
-                BenchTheme.TEXT_DIM, false);
-        BenchTheme.rule(g, x + PAD, y + 24, w - PAD * 2);
+                colors().textDim(), false);
+        style().rule(g, x + PAD, y + 24, w - PAD * 2);
 
         // Le temps, à la main, puis au courant de l'établi.
         String base = BenchFormat.duration(recipe.seconds());
         String timeText = Component.translatable("gui.oneforallsurvival.bench.time", base).getString();
-        g.drawString(font, timeText, x + PAD, y + 29, BenchTheme.TEXT, false);
+        g.drawString(font, timeText, x + PAD, y + 29, colors().text(), false);
         double powered = screen.poweredSpeed();
         if (powered > 0 && Math.abs(powered - screen.manualSpeed()) > 1e-9) {
             long seconds = Math.max(1, Math.round(recipe.seconds() * screen.manualSpeed() / powered));
             String fast = Component.translatable("gui.oneforallsurvival.bench.time_powered",
                     BenchFormat.speed(powered, Locale.getDefault()), BenchFormat.duration(seconds)).getString();
             if (font.width(timeText) + font.width(fast) + 8 <= w - PAD * 2) {
-                g.drawString(font, fast, x + w - PAD - font.width(fast), y + 29, BenchTheme.TEXT_DIM, false);
+                g.drawString(font, fast, x + w - PAD - font.width(fast), y + 29, colors().textDim(), false);
             }
         }
 
         // Les ingrédients.
         if (screen.compact()) {
-            BenchTheme.rule(g, x + PAD, y + 38, w - PAD * 2);
+            style().rule(g, x + PAD, y + 38, w - PAD * 2);
         } else {
             g.drawString(font, Component.translatable("gui.oneforallsurvival.bench.ingredients").getString(), x + PAD,
-                    y + 39, BenchTheme.BRASS, false);
-            BenchTheme.rule(g, x + PAD, y + 50, w - PAD * 2);
+                    y + 39, colors().heading(), false);
+            style().rule(g, x + PAD, y + 50, w - PAD * 2);
         }
         renderIngredients(g, mx, my, quantity, tick);
 
@@ -167,7 +175,7 @@ final class DetailPane extends BenchPane {
         List<FormattedCharSequence> wrapped = font.split(Component.literal(text), w - 24);
         int ty = y + h / 2 - wrapped.size() * 5;
         for (FormattedCharSequence line : wrapped) {
-            g.drawString(font, line, x + (w - font.width(line)) / 2, ty, BenchTheme.TEXT_DIM, false);
+            g.drawString(font, line, x + (w - font.width(line)) / 2, ty, colors().textDim(), false);
             ty += 10;
         }
     }
@@ -192,18 +200,18 @@ final class DetailPane extends BenchPane {
             ItemStack shown = line.shown(tick);
             boolean missing = line.missing(quantity);
             if (BenchTheme.inside(mx, my, x + PAD, ry, right - x - PAD, ING_ROW)) {
-                g.fill(x + PAD, ry, right, ry + ING_ROW, BenchTheme.ROW_HOVER);
+                g.fill(x + PAD, ry, right, ry + ING_ROW, colors().rowHover());
             }
             BenchTheme.item(g, font, shown, x + PAD + 1, ry, 0.75F, false);
             String count = line.have() + " / " + line.needed(quantity);
             int countW = font.width(count);
-            g.drawString(font, count, right - countW - 1, ry + 2, missing ? BenchTheme.TEXT_BAD : BenchTheme.TEXT_OK,
+            g.drawString(font, count, right - countW - 1, ry + 2, missing ? colors().textBad() : colors().textOk(),
                     false);
             String name = BenchTheme.ellipsize(font, BenchClientState.nameOf(shown), ingredientNameWidth(countW));
-            g.drawString(font, name, x + PAD + 15, ry + 2, missing ? BenchTheme.TEXT : BenchTheme.TEXT, false);
+            g.drawString(font, name, x + PAD + 15, ry + 2, colors().text(), false);
         }
         if (scroll.model.scrollable()) {
-            scroll.render(g, mx, my);
+            scroll.render(style(), g, mx, my);
         }
     }
 
@@ -215,7 +223,7 @@ final class DetailPane extends BenchPane {
         if (showLabel) {
             String label = Component.translatable("gui.oneforallsurvival.bench.quantity").getString();
             labelW = Math.min(font.width(label), 44);
-            g.drawString(font, BenchTheme.ellipsize(font, label, 44), x + PAD, ctlY + 4, BenchTheme.TEXT_DIM, false);
+            g.drawString(font, BenchTheme.ellipsize(font, label, 44), x + PAD, ctlY + 4, colors().textDim(), false);
         }
         minusX = x + PAD + (showLabel ? labelW + 4 : 0);
         qtyX = minusX + BTN_H - 1;
@@ -223,15 +231,15 @@ final class DetailPane extends BenchPane {
         plusX = qtyX + qtyW - 1;
         maxX = plusX + BTN_H + 3;
         maxW = x + w - PAD - maxX;
-        BenchTheme.button(g, font, minusX, ctlY, BTN_H, BTN_H, "-", hovering(mx, my, minusX, ctlY, BTN_H, BTN_H),
+        style().button(g, font, minusX, ctlY, BTN_H, BTN_H, "-", hovering(mx, my, minusX, ctlY, BTN_H, BTN_H),
                 quantity > 1, false);
-        BenchTheme.well(g, qtyX, ctlY, qtyW, BTN_H);
+        style().well(g, qtyX, ctlY, qtyW, BTN_H);
         String q = Integer.toString(quantity);
-        g.drawString(font, q, qtyX + (qtyW - font.width(q)) / 2, ctlY + 4, BenchTheme.TEXT, false);
-        BenchTheme.button(g, font, plusX, ctlY, BTN_H, BTN_H, "+", hovering(mx, my, plusX, ctlY, BTN_H, BTN_H),
+        g.drawString(font, q, qtyX + (qtyW - font.width(q)) / 2, ctlY + 4, colors().text(), false);
+        style().button(g, font, plusX, ctlY, BTN_H, BTN_H, "+", hovering(mx, my, plusX, ctlY, BTN_H, BTN_H),
                 quantity < BenchOrders.MAX_COUNT, false);
         String max = Component.translatable("gui.oneforallsurvival.bench.max", maxUnits).getString();
-        BenchTheme.button(g, font, maxX, ctlY, maxW, BTN_H, max, hovering(mx, my, maxX, ctlY, maxW, BTN_H),
+        style().button(g, font, maxX, ctlY, maxW, BTN_H, max, hovering(mx, my, maxX, ctlY, maxW, BTN_H),
                 maxUnits > 0, false);
 
         boolean enabled = craftable();
@@ -241,7 +249,7 @@ final class DetailPane extends BenchPane {
         }
         int craftX = x + PAD;
         int craftW = w - PAD * 2;
-        BenchTheme.button(g, font, craftX, craftY, craftW, craftH(), craft,
+        style().button(g, font, craftX, craftY, craftW, craftH(), craft,
                 enabled && hovering(mx, my, craftX, craftY, craftW, craftH()), enabled, true);
     }
 

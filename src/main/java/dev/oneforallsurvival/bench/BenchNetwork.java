@@ -20,7 +20,6 @@ import dev.oneforallsurvival.economy.stall.StallLedgerPacket;
 import dev.oneforallsurvival.economy.trade.TradeActionPacket;
 import dev.oneforallsurvival.explore.ReceiverFrequencyPacket;
 import dev.oneforallsurvival.grid.SubscriberNamePacket;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -156,9 +155,8 @@ public final class BenchNetwork {
     public static final int ID_RESTRAINT_STATE = 51;
     public static final int ID_STRUGGLE = 52;
 
-    /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}
-     * (pour {@code wrong_role}, suivi de {@code .<métier>}). */
-    public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
+    /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
+    public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
 
     /** Dernière génération du catalogue envoyée à chaque joueur connecté. */
     private static final Map<UUID, Integer> CATALOG_SENT = new ConcurrentHashMap<>();
@@ -463,9 +461,9 @@ public final class BenchNetwork {
         LOGGER.debug("Commande de {} : {} x{} -> {}", sender.getGameProfile().getName(), packet.recipe(), packet.count(),
                 result);
         if (result != OrderResult.OK) {
-            // Le refus de rôle dit quel métier il faut.
-            String suffix = result == OrderResult.WRONG_ROLE ? "." + BenchOrders.kindAt(sender, packet.bench()).id() : "";
-            sender.sendSystemMessage(Component.translatable(REFUSED_KEY + result.name().toLowerCase(Locale.ROOT) + suffix));
+            // Le refus nomme le métier de l'établi quand il le faut.
+            sender.sendSystemMessage(Component.translatable(
+                    result.refusalKey(BenchOrders.kindAt(sender, packet.bench()))));
         }
     }
 

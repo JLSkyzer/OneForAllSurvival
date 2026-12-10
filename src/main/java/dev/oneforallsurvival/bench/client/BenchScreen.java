@@ -53,6 +53,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     private final DetailPane detail = new DetailPane(this, font());
     private final QueuePane queue = new QueuePane(this, font());
     private final List<BenchPane> panes = List.of(categories, list, detail, queue);
+    /** L'habillage du métier de cet établi. */
+    private final BenchStyle style;
 
     private EditBox search;
     private String category = "";
@@ -77,6 +79,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 
     public BenchScreen(BenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        style = BenchStyle.of(menu.kind());
         // Les panneaux lisent le catalogue, la file et le stock du métier de cet établi.
         BenchClientState.show(menu.kind());
         BenchClientState.invalidateNames();
@@ -101,6 +104,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         search = new EditBox(font(), 0, 0, 10, 10, Component.empty());
         search.setBordered(false);
         search.setMaxLength(48);
+        search.setTextColor(style.colors().searchText());
         search.setValue(keep);
         search.setResponder(text -> refilter(false));
         addWidget(search);
@@ -110,6 +114,10 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         catalogSeen = null; // force la reconstruction avec les nouvelles tailles
         syncCatalog();
         layout();
+    }
+
+    BenchStyle style() {
+        return style;
     }
 
     boolean compact() {
@@ -348,8 +356,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     public void render(GuiGraphics g, int mx, int my, float partialTick) {
         syncCatalog();
         renderBackground(g);
-        BenchTheme.plate(g, leftPos, topPos, imageWidth, imageHeight);
-        BenchTheme.rivets(g, leftPos, topPos, imageWidth, imageHeight);
+        style.plate(g, leftPos, topPos, imageWidth, imageHeight);
+        style.rivets(g, leftPos, topPos, imageWidth, imageHeight);
         renderTitleBar(g, mx, my);
 
         categories.render(g, mx, my);
@@ -371,7 +379,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
     private void renderTitleBar(GuiGraphics g, int mx, int my) {
         int ty = topPos + FRAME;
         String name = BenchTheme.ellipsize(font, title.getString(), Math.min(150, (stockX - leftPos - FRAME) * 45 / 100));
-        g.drawString(font, name, leftPos + FRAME + 3, ty + 3, BenchTheme.BRASS_LIGHT, false);
+        g.drawString(font, name, leftPos + FRAME + 3, ty + 3, style.colors().title(), false);
 
         // La vitesse du moment, avec une lampe : verte quand l'établi est alimenté.
         MachineState state = machineState();
@@ -384,21 +392,21 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         double speed = currentSpeed();
         String text = Component.translatable(key, BenchFormat.speed(speed, Locale.getDefault())).getString();
         int lampColor = switch (state) {
-            case RUNNING -> BenchTheme.TEXT_OK;
-            case NO_POWER, FAULT -> BenchTheme.TEXT_BAD;
-            default -> BenchTheme.TEXT_DIM;
+            case RUNNING -> style.colors().textOk();
+            case NO_POWER, FAULT -> style.colors().textBad();
+            default -> style.colors().textDim();
         };
         int room = stockX - 6 - (leftPos + FRAME + 3 + font.width(name) + 8) - 9;
         String shownText = BenchTheme.ellipsize(font, text, room);
         speedW = font.width(shownText) + 9;
         speedX = stockX - 8 - speedW;
-        g.fill(speedX, ty + 3, speedX + 6, ty + 9, BenchTheme.METAL_DARK);
+        g.fill(speedX, ty + 3, speedX + 6, ty + 9, style.colors().outline());
         g.fill(speedX + 1, ty + 4, speedX + 5, ty + 8, lampColor);
-        g.drawString(font, shownText, speedX + 9, ty + 3, BenchTheme.TEXT, false);
+        g.drawString(font, shownText, speedX + 9, ty + 3, style.colors().text(), false);
 
         int stock = BenchClientState.stockItems();
         String label = Component.translatable("gui.oneforallsurvival.bench.stock", stock).getString();
-        BenchTheme.button(g, font, stockX, stockY, stockW, TITLE_H - 1, label,
+        style.button(g, font, stockX, stockY, stockW, TITLE_H - 1, label,
                 BenchTheme.inside(mx, my, stockX, stockY, stockW, TITLE_H - 1), true, stock > 0);
     }
 
@@ -429,15 +437,19 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
         int bx = search.getX() - 4;
         int by = search.getY() - 3;
         int bw = search.getWidth() + 8 + 26;
-        BenchTheme.well(g, bx, by, bw, SEARCH_H);
+        style.well(g, bx, by, bw, SEARCH_H);
+        int fill = style.colors().searchFill();
+        if (fill != 0) {
+            g.fill(bx + 1, by + 1, bx + bw - 1, by + SEARCH_H - 1, fill);
+        }
         if (search.getValue().isEmpty()) {
             String hint = Component.translatable("gui.oneforallsurvival.bench.search").getString();
             g.drawString(font, BenchTheme.ellipsize(font, hint, search.getWidth() - 2), search.getX(),
-                    search.getY() + 1, BenchTheme.TEXT_DIM, false);
+                    search.getY() + 1, style.colors().searchHint(), false);
         }
         search.render(g, mx, my, 0);
         String hits = Integer.toString(shown.size());
-        g.drawString(font, hits, bx + bw - 4 - font.width(hits), by + 3, BenchTheme.TEXT_DIM, false);
+        g.drawString(font, hits, bx + bw - 4 - font.width(hits), by + 3, style.colors().searchHint(), false);
     }
 
     // ================================================================================================

@@ -42,6 +42,14 @@ final class QueuePane extends BenchPane {
         this.rows = Math.max(MIN_ROWS, Math.min(MAX_ROWS, rows));
     }
 
+    private BenchStyle style() {
+        return screen.style();
+    }
+
+    private BenchStyle.Colors colors() {
+        return screen.style().colors();
+    }
+
     @Override
     protected void onPlaced() {
         scroll.model.setSize(Math.max(0, BenchClientState.queue().size() - 1), rows);
@@ -74,28 +82,28 @@ final class QueuePane extends BenchPane {
 
     @Override
     void render(GuiGraphics g, int mx, int my) {
-        BenchTheme.well(g, x, y, w, h);
+        style().well(g, x, y, w, h);
         List<QueuePacket.Row> queue = BenchClientState.queue();
         scroll.model.setSize(Math.max(0, queue.size() - 1), rows);
 
         String title = Component.translatable("gui.oneforallsurvival.bench.queue").getString();
-        g.drawString(font, title, x + 6, y + 4, BenchTheme.BRASS, false);
+        g.drawString(font, title, x + 6, y + 4, colors().heading(), false);
         String count = screen.queueMax() <= 0 ? Integer.toString(queue.size())
                 : Component.translatable("gui.oneforallsurvival.bench.queue.count", queue.size(),
                         screen.queueMax()).getString();
         g.drawString(font, count, x + 6 + font.width(title) + 6, y + 4,
-                screen.queueFree() <= 0 ? BenchTheme.TEXT_BAD : BenchTheme.TEXT_DIM, false);
+                screen.queueFree() <= 0 ? colors().textBad() : colors().textDim(), false);
         renderRefusal(g);
-        BenchTheme.rule(g, x + 4, y + 13, w - 8);
+        style().rule(g, x + 4, y + 13, w - 8);
 
         if (queue.isEmpty()) {
             String none = Component.translatable("gui.oneforallsurvival.bench.queue.empty").getString();
-            g.drawString(font, BenchTheme.ellipsize(font, none, w - 16), x + 8, contentY() + 18, BenchTheme.TEXT_DIM,
+            g.drawString(font, BenchTheme.ellipsize(font, none, w - 16), x + 8, contentY() + 18, colors().textDim(),
                     false);
             return;
         }
         renderHead(g, mx, my, queue.get(0));
-        g.fill(x + 4 + headW() + 3, contentY(), x + 4 + headW() + 4, contentY() + rows * ROW, BenchTheme.METAL_SHADOW);
+        g.fill(x + 4 + headW() + 3, contentY(), x + 4 + headW() + 4, contentY() + rows * ROW, colors().separator());
         renderWaiting(g, mx, my, queue);
     }
 
@@ -106,7 +114,7 @@ final class QueuePane extends BenchPane {
             return;
         }
         String shown = BenchTheme.ellipsize(font, refusal, w - 24 - 160);
-        g.drawString(font, shown, x + w - 8 - font.width(shown), y + 4, BenchTheme.TEXT_BAD, false);
+        g.drawString(font, shown, x + w - 8 - font.width(shown), y + 4, colors().textBad(), false);
     }
 
     /**
@@ -141,22 +149,24 @@ final class QueuePane extends BenchPane {
             g.renderItem(head.result(), cx, cy);
             g.renderItemDecorations(font, head.result(), cx, cy);
             g.drawString(font, BenchTheme.ellipsize(font, name, cancelX - (cx + 21) - 4), cx + 21, cy + 4,
-                    BenchTheme.BRASS_LIGHT, false);
+                    colors().title(), false);
             renderCancel(g, mx, my, cancelX, headCancelY(), CANCEL_W, 12);
             g.drawString(font, Component.translatable("gui.oneforallsurvival.bench.queue.running").getString(), cx,
-                    cy + 21, BenchTheme.TEXT_DIM, false);
-            g.drawString(font, left, cx + hw - font.width(left), cy + 21, BenchTheme.TEXT, false);
-            BenchTheme.progress(g, cx, cy + 32, hw, 13, fraction);
-            g.drawString(font, percent, cx + (hw - font.width(percent)) / 2, cy + 36, 0xFFFFFFFF, true);
+                    cy + 21, colors().textDim(), false);
+            g.drawString(font, left, cx + hw - font.width(left), cy + 21, colors().text(), false);
+            style().progress(g, cx, cy + 32, hw, 13, fraction);
+            g.drawString(font, percent, cx + (hw - font.width(percent)) / 2, cy + 36, colors().barText(),
+                    colors().barTextShadow());
         } else {
             // Version serrée : une ligne de nom, une barre qui porte le pourcentage et le temps restant.
             BenchTheme.item(g, font, head.result(), cx, cy, 0.75F, false);
             g.drawString(font, BenchTheme.ellipsize(font, name, cancelX - (cx + 15) - 4), cx + 15, cy + 2,
-                    BenchTheme.BRASS_LIGHT, false);
+                    colors().title(), false);
             renderCancel(g, mx, my, cancelX, headCancelY(), CANCEL_W, 12);
-            BenchTheme.progress(g, cx, cy + 16, hw, 13, fraction);
+            style().progress(g, cx, cy + 16, hw, 13, fraction);
             String bar = BenchTheme.ellipsize(font, percent + " - " + left, hw - 6);
-            g.drawString(font, bar, cx + (hw - font.width(bar)) / 2, cy + 20, 0xFFFFFFFF, true);
+            g.drawString(font, bar, cx + (hw - font.width(bar)) / 2, cy + 20, colors().barText(),
+                    colors().barTextShadow());
         }
     }
 
@@ -167,30 +177,28 @@ final class QueuePane extends BenchPane {
         for (int i = 0; i < rows && first + i + 1 < queue.size(); i++) {
             QueuePacket.Row row = queue.get(first + i + 1);
             int ry = contentY() + i * ROW;
-            if (BenchTheme.inside(mx, my, lx, ry, right - lx, ROW)) {
-                g.fill(lx, ry, right, ry + ROW, BenchTheme.ROW_HOVER);
-            }
+            style().queueRow(g, lx, ry, right - lx, ROW, BenchTheme.inside(mx, my, lx, ry, right - lx, ROW));
             BenchTheme.item(g, font, row.result(), lx + 1, ry, 0.75F, false);
             int cancelX = right - CANCEL_W;
             String time = BenchFormat.remaining(row.totalTicks() / Math.max(0.01, screen.currentSpeed()));
             int timeX = cancelX - 4 - font.width(time);
-            g.drawString(font, time, timeX, ry + 2, BenchTheme.TEXT_DIM, false);
+            g.drawString(font, time, timeX, ry + 2, colors().textDim(), false);
             String name = BenchClientState.nameOf(row.result());
             if (row.result().getCount() > 1) {
                 name = row.result().getCount() + " x " + name;
             }
-            g.drawString(font, BenchTheme.ellipsize(font, name, timeX - 4 - (lx + 16)), lx + 16, ry + 2, BenchTheme.TEXT,
+            g.drawString(font, BenchTheme.ellipsize(font, name, timeX - 4 - (lx + 16)), lx + 16, ry + 2, colors().text(),
                     false);
             renderCancel(g, mx, my, cancelX, ry, CANCEL_W, ROW - 1);
         }
         if (scroll.model.scrollable()) {
-            scroll.render(g, mx, my);
+            scroll.render(style(), g, mx, my);
         }
     }
 
     private void renderCancel(GuiGraphics g, int mx, int my, int bx, int by, int bw, int bh) {
         String label = Component.translatable("gui.oneforallsurvival.bench.queue.cancel").getString();
-        BenchTheme.button(g, font, bx, by, bw, bh, label, BenchTheme.inside(mx, my, bx, by, bw, bh), true, false);
+        style().button(g, font, bx, by, bw, bh, label, BenchTheme.inside(mx, my, bx, by, bw, bh), true, false);
     }
 
     // --- Souris -------------------------------------------------------------------------------------

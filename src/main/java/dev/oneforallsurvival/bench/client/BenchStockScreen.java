@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.bench.client;
 
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.bench.BenchStockMenu;
 import dev.oneforallsurvival.bench.OpenBenchPacket;
@@ -27,6 +28,7 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
     private static final int COUNT_Y = 135;
 
     private final BenchScrollBar bar = new BenchScrollBar();
+    private final BenchStyle style;
     /** La dernière ligne annoncée au serveur : on ne l'importune que lorsqu'elle change. */
     private int sentLine;
     private int backX;
@@ -34,6 +36,7 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
 
     public BenchStockScreen(BenchStockMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        style = BenchStyle.of(menu.kind());
         imageWidth = WIDTH;
         imageHeight = HEIGHT;
     }
@@ -105,25 +108,31 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
         super.render(g, mx, my, partialTick);
         renderTooltip(g, mx, my);
         if (BenchTheme.inside(mx, my, backX, backY, BACK_W, TITLE_H - 1)) {
-            g.renderTooltip(font, Component.translatable("gui.oneforallsurvival.bench.stock.back.tooltip"), mx, my);
+            g.renderTooltip(font, Component.translatable(backTooltipKey()), mx, my);
         }
+    }
+
+    /** L'infobulle du retour nomme l'établi du métier. */
+    private String backTooltipKey() {
+        String key = "gui.oneforallsurvival.bench.stock.back.tooltip";
+        return menu.kind() == BenchKind.ENGINEER ? key : key + "." + menu.kind().id();
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
-        BenchTheme.plate(g, leftPos, topPos, imageWidth, imageHeight);
-        BenchTheme.rivets(g, leftPos, topPos, imageWidth, imageHeight);
+        style.plate(g, leftPos, topPos, imageWidth, imageHeight);
+        style.rivets(g, leftPos, topPos, imageWidth, imageHeight);
 
         String name = BenchTheme.ellipsize(font, title.getString(), WIDTH - FRAME * 2 - BACK_W - 12);
-        g.drawString(font, name, leftPos + FRAME + 3, topPos + FRAME + 3, BenchTheme.BRASS_LIGHT, false);
-        BenchTheme.button(g, font, backX, backY, BACK_W, TITLE_H - 1,
+        g.drawString(font, name, leftPos + FRAME + 3, topPos + FRAME + 3, style.colors().title(), false);
+        style.button(g, font, backX, backY, BACK_W, TITLE_H - 1,
                 Component.translatable("gui.oneforallsurvival.bench.stock.back").getString(),
                 BenchTheme.inside(mx, my, backX, backY, BACK_W, TITLE_H - 1), true, false);
 
         for (net.minecraft.world.inventory.Slot slot : menu.slots) {
-            BenchTheme.slot(g, leftPos + slot.x - 1, topPos + slot.y - 1);
+            style.slot(g, leftPos + slot.x - 1, topPos + slot.y - 1);
         }
-        bar.render(g, mx, my);
+        bar.render(style, g, mx, my);
 
         int total = menu.totalStacks();
         int textY = topPos + COUNT_Y;
@@ -135,18 +144,18 @@ public final class BenchStockScreen extends AbstractContainerScreen<BenchStockMe
             lines = Component.translatable("gui.oneforallsurvival.bench.stock.lines", first + 1,
                     Math.min(first + BenchStockMenu.ROWS, bar.model.total()), bar.model.total()).getString();
             g.drawString(font, lines, leftPos + BenchStockMenu.SLOT_X + gridW - font.width(lines), textY,
-                    BenchTheme.TEXT_DIM, false);
+                    style.colors().textDim(), false);
         }
         int pendingRoom = gridW - (lines.isEmpty() ? 0 : font.width(lines) + 8);
         g.drawString(font, BenchTheme.ellipsize(font,
                 Component.translatable("gui.oneforallsurvival.bench.stock.pending", total).getString(), pendingRoom),
-                leftPos + BenchStockMenu.SLOT_X, textY, total > 0 ? BenchTheme.TEXT : BenchTheme.TEXT_DIM, false);
+                leftPos + BenchStockMenu.SLOT_X, textY, total > 0 ? style.colors().text() : style.colors().textDim(), false);
         if (total == 0) {
             String empty = BenchTheme.ellipsize(font,
                     Component.translatable("gui.oneforallsurvival.bench.stock.empty").getString(), gridW - 8);
             g.drawString(font, empty, leftPos + BenchStockMenu.SLOT_X + (gridW - font.width(empty)) / 2,
                     topPos + BenchStockMenu.GRID_Y + BenchStockMenu.ROWS * BenchStockMenu.SLOT_PITCH / 2 - 4,
-                    BenchTheme.TEXT_DIM, false);
+                    style.colors().textDim(), false);
         }
     }
 

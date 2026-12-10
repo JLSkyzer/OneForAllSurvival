@@ -116,6 +116,7 @@ public final class BenchRegistry {
                     .icon(() -> new ItemStack(ENGINEER_BENCH_ITEM.get()))
                     .displayItems((parameters, output) -> {
                         output.accept(ENGINEER_BENCH_ITEM.get());
+                        output.accept(item(BenchKind.DOCTOR));
                         RepairRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         SalvageRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         FoodRegistry.tabItems().forEach(item -> output.accept(item.get()));

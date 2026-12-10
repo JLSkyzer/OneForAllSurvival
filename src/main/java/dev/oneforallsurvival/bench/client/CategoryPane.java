@@ -101,7 +101,9 @@ final class CategoryPane extends BenchPane {
 
     @Override
     void render(GuiGraphics g, int mx, int my) {
-        BenchTheme.well(g, x, y, w, h);
+        BenchStyle style = screen.style();
+        BenchStyle.Colors colors = style.colors();
+        style.well(g, x, y, w, h);
         int first = scroll.model.first();
         int hovered = tabAt(mx, my);
         int rowW = w - 4 - (scroll.model.scrollable() ? BenchScrollBar.WIDTH + 1 : 0);
@@ -109,21 +111,16 @@ final class CategoryPane extends BenchPane {
             Tab tab = tabs.get(first + i);
             int ry = y + 2 + i * ROW;
             boolean selected = tab.mod().equals(screen.category());
-            if (selected) {
-                g.fill(x + 2, ry, x + 2 + rowW, ry + ROW, BenchTheme.ROW_SELECTED);
-                g.fill(x + 2, ry, x + 4, ry + ROW, BenchTheme.BRASS);
-            } else if (first + i == hovered) {
-                g.fill(x + 2, ry, x + 2 + rowW, ry + ROW, BenchTheme.ROW_HOVER);
-            }
+            style.tabRow(g, x + 2, ry, rowW, ROW, selected, first + i == hovered);
             String count = Integer.toString(tab.count());
             int countW = font.width(count);
             String label = BenchTheme.ellipsize(font, tab.label(), rowW - 8 - countW - 4);
-            int color = selected ? BenchTheme.BRASS_LIGHT : BenchTheme.TEXT;
+            int color = selected ? colors.title() : colors.text();
             g.drawString(font, label, x + 7, ry + 3, color, false);
-            g.drawString(font, count, x + 2 + rowW - countW - 2, ry + 3, BenchTheme.TEXT_DIM, false);
+            g.drawString(font, count, x + 2 + rowW - countW - 2, ry + 3, colors.textDim(), false);
         }
         if (scroll.model.scrollable()) {
-            scroll.render(g, mx, my);
+            scroll.render(style, g, mx, my);
         }
     }
 

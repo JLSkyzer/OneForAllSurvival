@@ -388,7 +388,14 @@ minecraft {
                 property 'oneforallsurvival.demo.etabli.metier', project.property('etabliMetier').toString()
             }
             jvmArgs '-Xmx3G'
-            args '--width', '1280', '--height', '720'
+            // `-PetabliPetit` : fenêtre de 960 x 720, soit 320 x 240 pixels d'interface à l'échelle 3.
+            if (project.hasProperty('etabliPetit')) {
+                property 'oneforallsurvival.demo.etabli.sous', 'gui320x240'
+                property 'oneforallsurvival.demo.etabli.forcer', 'true'
+                args '--width', '960', '--height', '720'
+            } else {
+                args '--width', '1280', '--height', '720'
+            }
         }
 
         // Même capture dans une fenêtre de 960 x 540 : 320 x 180 pixels d'interface à l'échelle 3, soit la

@@ -40,14 +40,20 @@ class BenchAssetsTest {
 
     @Test
     void leBlockstateCouvreChaqueOrientationEtChaqueEtat() throws IOException {
-        JsonObject variants = json("blockstates/engineer_bench.json").getAsJsonObject("variants");
+        for (BenchKind kind : BenchKind.values()) {
+            blockstate(kind.blockId().getPath());
+        }
+    }
+
+    private static void blockstate(String bloc) throws IOException {
+        JsonObject variants = json("blockstates/" + bloc + ".json").getAsJsonObject("variants");
         assertEquals(16, variants.size());
         int quart = 0;
         for (String facing : List.of("north", "east", "south", "west")) {
             for (String state : List.of("stopped", "running", "no_power", "fault")) {
                 JsonObject v = variants.getAsJsonObject("facing=" + facing + ",state=" + state);
                 assertNotNull(v, facing + " " + state);
-                assertEquals("oneforallsurvival:block/engineer_bench_" + state, v.get("model").getAsString());
+                assertEquals("oneforallsurvival:block/" + bloc + "_" + state, v.get("model").getAsString());
                 assertEquals(90 * quart, v.has("y") ? v.get("y").getAsInt() : 0);
             }
             quart++;
@@ -56,8 +62,14 @@ class BenchAssetsTest {
 
     @Test
     void chaqueModeleEtChaqueTextureExistent() throws IOException {
+        for (BenchKind kind : BenchKind.values()) {
+            modeles(kind.blockId().getPath());
+        }
+    }
+
+    private static void modeles(String bloc) throws IOException {
         for (String state : List.of("stopped", "running", "no_power", "fault")) {
-            JsonObject model = json("models/block/engineer_bench_" + state + ".json");
+            JsonObject model = json("models/block/" + bloc + "_" + state + ".json");
             assertTrue(model.getAsJsonArray("elements").size() > 10, "un vrai modèle à plusieurs éléments");
             JsonObject textures = model.getAsJsonObject("textures");
             for (Map.Entry<String, JsonElement> e : textures.entrySet()) {
@@ -73,8 +85,8 @@ class BenchAssetsTest {
                 }
             }
         }
-        assertEquals("oneforallsurvival:block/engineer_bench_stopped",
-                json("models/item/engineer_bench.json").get("parent").getAsString());
+        assertEquals("oneforallsurvival:block/" + bloc + "_stopped",
+                json("models/item/" + bloc + ".json").get("parent").getAsString());
     }
 
     @Test

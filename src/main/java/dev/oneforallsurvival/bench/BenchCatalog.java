@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.bench;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.stream.Collectors;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
@@ -58,7 +60,8 @@ public final class BenchCatalog {
      * L'établi lui-même reste toujours prenable à la main, quelle que soit la configuration : vider
      * {@code tableAllowedItems} ne doit pas verrouiller sa propre recette.
      */
-    public static final ResourceLocation ALWAYS_ON_TABLE = BenchKind.ENGINEER.blockId();
+    public static final Set<ResourceLocation> ALWAYS_ON_TABLE =
+            Arrays.stream(BenchKind.values()).map(BenchKind::blockId).collect(Collectors.toUnmodifiableSet());
 
     /** Les objets que l'établi ne prend jamais, quelle que soit la configuration. */
     public static final TagKey<Item> TABLE_ONLY =
@@ -253,7 +256,7 @@ public final class BenchCatalog {
 
     /** Vrai si l'objet reste sur la table : la liste de la configuration, plus l'exemption de l'établi. */
     private static boolean stays(ResourceLocation key, Set<ResourceLocation> tableAllowed) {
-        return key.equals(ALWAYS_ON_TABLE) || tableAllowed.contains(key) || isTableOnly(key);
+        return ALWAYS_ON_TABLE.contains(key) || tableAllowed.contains(key) || isTableOnly(key);
     }
 
     /**

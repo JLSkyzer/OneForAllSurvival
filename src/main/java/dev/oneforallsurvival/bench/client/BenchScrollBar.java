@@ -20,9 +20,9 @@ final class BenchScrollBar {
         this.h = h;
     }
 
-    void render(GuiGraphics g, int mx, int my) {
+    void render(BenchStyle style, GuiGraphics g, int mx, int my) {
         boolean hover = dragging || BenchTheme.inside(mx, my, x, y, WIDTH, h);
-        BenchTheme.scrollBar(g, x, y, WIDTH, h, model, hover);
+        style.scrollBar(g, x, y, WIDTH, h, model, hover);
     }
 
     boolean mouseClicked(double mx, double my) {

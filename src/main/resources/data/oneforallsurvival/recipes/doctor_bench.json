@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "VPV",
+    "QQQ",
+    "BSB"
+  ],
+  "key": {
+    "V": { "item": "minecraft:glass" },
+    "P": { "item": "minecraft:paper" },
+    "Q": { "item": "minecraft:quartz" },
+    "B": { "item": "minecraft:iron_bars" },
+    "S": { "item": "minecraft:water_bucket" }
+  },
+  "result": {
+    "item": "oneforallsurvival:doctor_bench"
+  }
+}

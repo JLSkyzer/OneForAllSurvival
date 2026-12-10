@@ -481,6 +481,7 @@ public final class DemoEtabli {
         etape("vue inventaire", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(
                 mc.player)), () -> true, 800, "visuels/objet_inventaire.png");
         etape("vue retour", () -> {
+            souris(mc, 0, 0);
             mc.setScreen(null);
             mc.options.hideGui = false;
             mc.gameRenderer.setRenderHand(true);
@@ -506,6 +507,8 @@ public final class DemoEtabli {
             String nom = BenchClientState.normalize(BenchClientState.displayName(clientDe(payable)));
             ecran(mc).setSearchText(nom.length() > 4 ? nom.substring(0, 4) : nom);
         }, () -> true, 900, "02_recherche.png");
+        etape("recherche sans resultat", () -> ecran(mc).setSearchText("zzzz"), () -> true, 900,
+                "02b_recherche_vide.png");
         etape("manque", () -> {
             ecran(mc).setSearchText("");
             ecran(mc).selectById(manque.id());
@@ -615,6 +618,19 @@ public final class DemoEtabli {
             int[] p = stock(mc).slotCenter(3);
             souris(mc, p[0], p[1]);
         }, () -> true, 800, "13_stock_infobulle.png");
+        etape("survol retour", () -> {
+            int[] p = stock(mc).backPoint();
+            souris(mc, p[0], p[1]);
+        }, () -> true, 800, "13b_retour_infobulle.png");
+        // L'infobulle de l'objet de l'établi, sur sa case de l'inventaire du joueur.
+        etape("survol objet", () -> {
+            for (net.minecraft.world.inventory.Slot slot : stock(mc).getMenu().slots) {
+                if (slot.getItem().is(BenchRegistry.item(METIER))) {
+                    souris(mc, stock(mc).getGuiLeft() + slot.x + 8, stock(mc).getGuiTop() + slot.y + 8);
+                    return;
+                }
+            }
+        }, () -> true, 800, "13c_objet_infobulle.png");
         int[] pilesAvant = new int[1];
         etape("stock defile", () -> {
             pilesAvant[0] = stock(mc).getMenu().totalStacks();
