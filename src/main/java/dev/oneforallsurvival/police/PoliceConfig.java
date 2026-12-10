@@ -27,6 +27,12 @@ public final class PoliceConfig {
     static final double DEFAULT_ESCORT_PULL_DISTANCE = 2.5;
     static final double DEFAULT_ESCORT_SNAP_DISTANCE = 10.0;
     static final int DEFAULT_CUSTODY_MAX_ENTRIES = 32;
+    static final int DEFAULT_TASER_CAPACITY = 6000;
+    static final int DEFAULT_TASER_SHOT_COST = 1000;
+    static final int DEFAULT_TASER_RANGE = 8;
+    static final int DEFAULT_TASER_COOLDOWN_SECONDS = 5;
+    static final int DEFAULT_TASER_STUN_SECONDS = 5;
+    static final double DEFAULT_TASER_DAMAGE = 1.0;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -48,6 +54,12 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.DoubleValue ESCORT_PULL_DISTANCE;
     private static final ForgeConfigSpec.DoubleValue ESCORT_SNAP_DISTANCE;
     private static final ForgeConfigSpec.IntValue CUSTODY_MAX_ENTRIES;
+    private static final ForgeConfigSpec.IntValue TASER_CAPACITY;
+    private static final ForgeConfigSpec.IntValue TASER_SHOT_COST;
+    private static final ForgeConfigSpec.IntValue TASER_RANGE;
+    private static final ForgeConfigSpec.IntValue TASER_COOLDOWN_SECONDS;
+    private static final ForgeConfigSpec.IntValue TASER_STUN_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue TASER_DAMAGE;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -109,6 +121,24 @@ public final class PoliceConfig {
         CUSTODY_MAX_ENTRIES = builder
                 .comment("Entrées de la chaîne de garde d'un sac de preuves (le scelleur est toujours gardé).")
                 .defineInRange("custodyMaxEntries", DEFAULT_CUSTODY_MAX_ENTRIES, 2, 256);
+        TASER_CAPACITY = builder
+                .comment("Batterie du taser, en FE.")
+                .defineInRange("taserCapacity", DEFAULT_TASER_CAPACITY, 100, 1_000_000);
+        TASER_SHOT_COST = builder
+                .comment("Courant d'un tir de taser, en FE (6000 et 1000 : six tirs par charge).")
+                .defineInRange("taserShotCost", DEFAULT_TASER_SHOT_COST, 1, 1_000_000);
+        TASER_RANGE = builder
+                .comment("Portée du taser, en blocs.")
+                .defineInRange("taserRange", DEFAULT_TASER_RANGE, 1, 32);
+        TASER_COOLDOWN_SECONDS = builder
+                .comment("Secondes entre deux tirs d'un même policier.")
+                .defineInRange("taserCooldownSeconds", DEFAULT_TASER_COOLDOWN_SECONDS, 0, 120);
+        TASER_STUN_SECONDS = builder
+                .comment("Durée de l'étourdissement d'un tir de taser, en secondes.")
+                .defineInRange("taserStunSeconds", DEFAULT_TASER_STUN_SECONDS, 1, 60);
+        TASER_DAMAGE = builder
+                .comment("Dégât d'un tir de taser au torse, en points (jamais sous le plancher de la matraque).")
+                .defineInRange("taserDamage", DEFAULT_TASER_DAMAGE, 0.0, 20.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -185,6 +215,30 @@ public final class PoliceConfig {
 
     public static int custodyMaxEntries() {
         return readInt(CUSTODY_MAX_ENTRIES, DEFAULT_CUSTODY_MAX_ENTRIES);
+    }
+
+    public static int taserCapacity() {
+        return readInt(TASER_CAPACITY, DEFAULT_TASER_CAPACITY);
+    }
+
+    public static int taserShotCost() {
+        return readInt(TASER_SHOT_COST, DEFAULT_TASER_SHOT_COST);
+    }
+
+    public static int taserRange() {
+        return readInt(TASER_RANGE, DEFAULT_TASER_RANGE);
+    }
+
+    public static int taserCooldownSeconds() {
+        return readInt(TASER_COOLDOWN_SECONDS, DEFAULT_TASER_COOLDOWN_SECONDS);
+    }
+
+    public static int taserStunSeconds() {
+        return readInt(TASER_STUN_SECONDS, DEFAULT_TASER_STUN_SECONDS);
+    }
+
+    public static float taserDamage() {
+        return (float) readDouble(TASER_DAMAGE, DEFAULT_TASER_DAMAGE);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {

@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:police_taser"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "chest": [
+        "body"
+      ]
+    }
+  }
+}

@@ -39,7 +39,9 @@ public enum PoliceAction {
     RECORD_EXTRACT,
     RECORD_ERASE,
     /** Menottes ouvertes parce que le menotté est mis à terre (le médecin doit pouvoir le soigner). */
-    UNCUFF_DOWNED;
+    UNCUFF_DOWNED,
+    /** Un tir de taser parti, touché ou manqué. */
+    TASE;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {

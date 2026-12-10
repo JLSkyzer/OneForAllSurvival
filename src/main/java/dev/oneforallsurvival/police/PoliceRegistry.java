@@ -16,9 +16,9 @@ import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
 /**
- * Inscriptions du paquet du policier : le matériel (menottes, clé, matraque, sac de preuves) et les commandes. Les
- * quatre objets sont d'abord de simples objets : chaque tâche du lot leur donne ensuite leur geste. Ils se fabriquent à
- * l'établi de policier (tag {@code oneforallsurvival:bench/police}).
+ * Inscriptions du paquet du policier : le matériel (menottes, clé, matraque, taser, sac de preuves) et les commandes.
+ * Il se fabrique à l'établi de policier (tag {@code oneforallsurvival:bench/police}), sauf le taser, fait
+ * d'électronique et de fer à l'établi d'ingénieur.
  */
 public final class PoliceRegistry {
 
@@ -39,6 +39,10 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> EVIDENCE_BAG =
             ITEMS.register("evidence_bag", () -> new EvidenceBagItem(new Item.Properties().stacksTo(16)));
 
+    /** Le taser bricolé : une batterie, un tir à courte portée qui étourdit ({@link TaserItem}). */
+    public static final RegistryObject<Item> TASER =
+            ITEMS.register("taser", () -> new TaserItem(new Item.Properties().stacksTo(1)));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -56,7 +60,7 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, EVIDENCE_BAG);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG);
     }
 
     public static void register(IEventBus modEventBus) {

@@ -94,6 +94,11 @@ public final class PoliceSocleGameTests {
                     "étourdi");
             BatonItem.useRoll(null);
             StunEffect.remove(c);
+            // Un tir de taser.
+            ItemStack taser = new ItemStack(PoliceRegistry.TASER.get());
+            dev.oneforallsurvival.machine.ItemBattery.store(taser, 6000, 6000);
+            dev.oneforallsurvival.police.TaserItem.fire(p, taser);
+            StunEffect.remove(c);
             // Reddition.
             p.getInventory().clearContent();
             MenottesGameTests.enMain(p, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
@@ -273,7 +278,8 @@ public final class PoliceSocleGameTests {
             helper.assertTrue(trouvees.isEmpty(), OBJETS.get(i) + " : la table le fabrique encore : "
                     + trouvees.stream().map(r -> r.getId().toString()).toList());
         }
-        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size(), "les quatre objets sont à l'onglet créatif");
+        // Les quatre objets du métier, et le taser (fait à l'établi d'ingénieur).
+        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 1, "cinq objets à l'onglet créatif");
         helper.succeed();
     }
 
