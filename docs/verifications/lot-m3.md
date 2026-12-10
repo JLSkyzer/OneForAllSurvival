@@ -568,7 +568,14 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
   `duo` (228 et 133 pas), `duo-soins` (28 et 19), `duo-aterre` (15 et 16) : « TOUT PASSE ».
 - JUnit : 2505 essais, aucun échec. GameTests sans le pack et avec le pack : « All 1805 required tests passed » (dont
   les sept de `medecin_stethoscope`).
+- E2E passage complet (`e2e-m3t8-complet`, 10/12 à 21 h 07) : premier passage « 671 PASS, 0 FAIL, TOUT PASSE ». Sa
+  relance a d'abord échoué sur la somme de départ : depuis l'impôt du maire (M2), `/eco stats` affiche les derniers jours
+  d'impôt, et le démarrage à horloge avancée en ajoute (à 0 cuivre). Harnais corrigé
+  (`E2eElectricite.historiqueImpot` : seuls des jours nouveaux qui n'ont rien perçu sont acceptés), puis relance
+  rejouée seule sur le même monde (22 h 41) : « 191 PASS, 0 FAIL, TOUT PASSE », dont la paillasse (20 trousses au stock,
+  4 fenêtres chez l'ingénieur, 4 lignes de dossier dont 1 note, 141 recettes de décor), `guet.log` sans alerte.
 
 ### Limites
 
+- La relance du passage complet qui passe est la seconde sur ce monde (la première s'est arrêtée à la somme de départ).
 - Aucun cas avec le jar de service (développement seulement).

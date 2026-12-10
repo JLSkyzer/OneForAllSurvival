@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -80,6 +81,8 @@ final class E2eElectricite {
     private static final String ABONNE = "Abonne";
     private static final String FAUCHE = "Fauche";
     private static final String GUI = "gui.oneforallsurvival.power_panel.";
+    private static final Pattern JOUR_IMPOT = Pattern.compile("\\d{4}-\\d{2}-\\d{2}\\b.*");
+    private static final Pattern RIEN_PERCU = Pattern.compile("\\d{4}-\\d{2}-\\d{2} ?: 0 [^(]*\\(0 ?%\\).*");
     private static final Pattern CLE_VALEUR = Pattern.compile("(\\w+)=(\\[[^\\]]*\\]|[^ ]+)");
 
     private record Pas(String legende, Runnable action, BooleanSupplier pret, Supplier<String> echec, Supplier<String> succes,
@@ -1447,6 +1450,7 @@ final class E2eElectricite {
                 }
                 out.add(remplace);
             }
+            historiqueImpot(out, maintenant.split("\\|"));
             VU.putIfAbsent("payeDemarrage", paye);
             LOG.info("[e2e] stats d'avant l'arret corrigees des prelevements du demarrage ({} cuivres preleves chez Abonne)", paye);
             return String.join("|", out);
@@ -1454,6 +1458,29 @@ final class E2eElectricite {
             LOG.warn("[e2e] stats d'avant l'arret non corrigees", e);
             return statsAvant;
         }
+    }
+
+    /**
+     * L'impôt du maire (lot M2) clôt au démarrage les jours que l'horloge d'essai a sautés : {@code /eco stats} gagne autant de
+     * lignes d'historique. Le bloc d'aujourd'hui remplace celui d'avant l'arrêt <b>seulement</b> si chacune de ses lignes est
+     * une ligne d'avant, inchangée, ou un jour nouveau qui n'a rien perçu ; sinon rien ne bouge et la comparaison échoue.
+     */
+    private static void historiqueImpot(List<String> attendu, String[] maintenant) {
+        List<String> jours = Arrays.stream(maintenant).filter(l -> JOUR_IMPOT.matcher(l.trim()).matches()).toList();
+        List<String> avant = attendu.stream().filter(l -> JOUR_IMPOT.matcher(l.trim()).matches()).toList();
+        if (avant.isEmpty()) {
+            return;
+        }
+        List<String> datesAvant = avant.stream().map(l -> l.trim().substring(0, 10)).toList();
+        for (String ligne : jours) {
+            String l = ligne.trim();
+            if (!avant.contains(ligne) && (datesAvant.contains(l.substring(0, 10)) || !RIEN_PERCU.matcher(l).matches())) {
+                return;
+            }
+        }
+        int debut = attendu.indexOf(avant.get(0));
+        attendu.removeAll(avant);
+        attendu.addAll(debut, jours);
     }
 
     /**
