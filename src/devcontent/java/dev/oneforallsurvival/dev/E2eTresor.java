@@ -130,6 +130,12 @@ final class E2eTresor {
         CHAT.add(message.getString());
     }
 
+    /** Vrai si le cache du client porte ces montants ; la dernière annonce, qu'il porte aussi, ne compte pas ici. */
+    private static boolean memesComptes(TownFinances.Snapshot attendu) {
+        TownFinances.Snapshot recu = TownFinancesCache.get();
+        return recu != null && attendu.equals(recu.accounts());
+    }
+
     private static long chatContient(String texte) {
         return CHAT.stream().filter(l -> l.contains(texte)).count();
     }
@@ -821,7 +827,7 @@ final class E2eTresor {
                 () -> "tableau pose en " + tableau().toShortString() + " (six parties vues par le client)");
         pas("Le cache du client et le rendu affichent le solde du trésor ; le regard est sur le tableau", () -> {
             placerJoueur(tableau().south(3), 180, 5);
-        }, () -> ecoule() >= 2.0 && new TownFinances.Snapshot(600, 0, 0).equals(TownFinancesCache.get()),
+        }, () -> ecoule() >= 2.0 && memesComptes(new TownFinances.Snapshot(600, 0, 0)),
                 () -> "cache " + TownFinancesCache.get(),
                 () -> "tableau : cache du client " + TownFinancesCache.get() + " ; lignes du rendu « " + TownFinances.balanceLine(TownFinancesCache.get())
                         .getString() + " » et « " + TownFinances.owedLine(TownFinancesCache.get()).getString() + " »");
@@ -830,8 +836,9 @@ final class E2eTresor {
             tenirVide();
             clic(tableau().above(), Direction.SOUTH);
         }, () -> ecoule() >= 1.0 && chatContient(tr("gui.oneforallsurvival.town_board.title")) > 0, () -> "chat " + CHAT, () -> {
+            // Le message du tableau commence par les comptes ; l'annonce et le registre suivent.
             String attendu = TownFinances.describe(TownFinancesCache.get()).getString();
-            if (CHAT.stream().noneMatch(attendu::equals)) {
+            if (CHAT.stream().noneMatch(m -> m.startsWith(attendu))) {
                 throw new IllegalStateException("chat " + CHAT + ", attendu « " + attendu + " »");
             }
             return "clic droit sur le tableau : « " + attendu.replace('\n', '|') + " » dans le chat, comme le rendu";
@@ -1010,7 +1017,7 @@ final class E2eTresor {
                     + stats.trim().replace('\n', '|');
         });
         pas("Le tableau affiche la dette ; Dev est prévenu de ses deux salaires dus", () -> {}, () -> ecoule() >= 1.0
-                && new TownFinances.Snapshot(0, du2, 3).equals(TownFinancesCache.get()), () -> "cache " + TownFinancesCache.get() + ", chat " + CHAT,
+                && memesComptes(new TownFinances.Snapshot(0, du2, 3)), () -> "cache " + TownFinancesCache.get() + ", chat " + CHAT,
                 () -> {
                     List<String> avis = new ArrayList<>();
                     for (String d : liste(paie().get("dettes"))) {
@@ -1324,7 +1331,7 @@ final class E2eTresor {
             List<String> avant = liste(lu.get("dettes"));
             long du = Long.parseLong(pa.get("du"));
             if (dettes.size() < avant.size() || !dettes.subList(0, avant.size()).equals(avant)
-                    || !new TownFinances.Snapshot(0, du, dettes.size()).equals(TownFinancesCache.get())) {
+                    || !memesComptes(new TownFinances.Snapshot(0, du, dettes.size()))) {
                 throw new IllegalStateException("dettes " + dettes + " (avant " + avant + ") ; cache " + TownFinancesCache.get());
             }
             return "relance : dettes " + dettes + " (les " + avant.size() + " d'avant l'arret en tete, memes identifiants) ; tableau : cache "
@@ -1335,8 +1342,9 @@ final class E2eTresor {
             tenirVide();
             clic(tableau().above(), Direction.SOUTH);
         }, () -> ecoule() >= 1.0 && chatContient(tr("gui.oneforallsurvival.town_board.title")) > 0, () -> "chat " + CHAT, () -> {
+            // Le message du tableau commence par les comptes ; l'annonce et le registre suivent.
             String attendu = TownFinances.describe(TownFinancesCache.get()).getString();
-            if (CHAT.stream().noneMatch(attendu::equals)) {
+            if (CHAT.stream().noneMatch(m -> m.startsWith(attendu))) {
                 throw new IllegalStateException("chat " + CHAT + ", attendu « " + attendu + " »");
             }
             return "relance : le tableau dit « " + attendu.replace('\n', '|') + " »";

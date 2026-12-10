@@ -3,6 +3,7 @@ package dev.oneforallsurvival.economy.client;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import javax.annotation.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.oneforallsurvival.economy.town.TownBoardBlock;
@@ -10,6 +11,7 @@ import dev.oneforallsurvival.economy.town.TownBoardBlockEntity;
 import dev.oneforallsurvival.economy.town.TownFinances;
 import dev.oneforallsurvival.economy.town.TownFinances.Parts;
 import dev.oneforallsurvival.economy.town.TownFinances.Snapshot;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -21,15 +23,20 @@ import org.joml.Matrix4f;
 
 /**
  * Le texte du tableau de la mairie (3 x 2 blocs), dessiné depuis sa partie maîtresse (le bas du milieu) sur tout le
- * parchemin de la face avant : « Trésor de la ville », « Solde : … », « Salaires dus : N (…) » ou « Aucun salaire dû »,
- * puis les annonces du maire ({@link TownBoardBlockEntity#notices()}, aucune à ce lot). Les comptes viennent de
- * {@link TownFinancesCache} (« … » tant que rien n'est reçu) ; {@link TownBoardLayout} range les lignes. La mise en page
- * est gardée tant que comptes, annonces et langue ne changent pas. Dessiné dans les {@value #RANGE} blocs seulement.
+ * parchemin de la face avant. Face « Trésor » : « Trésor de la ville », « Solde : … », « Salaires dus : N (…) » ou
+ * « Aucun salaire dû ». Face « Annonce » : le titre et le texte de la dernière annonce de la mairie, puis « Clic droit
+ * pour lire ». Les deux alternent toutes les {@value #FACE_MILLIS} millisecondes à l'horloge du client ; sans annonce,
+ * la face « Trésor » reste seule. Tout vient de {@link TownFinancesCache} (« … » tant que rien n'est reçu) ;
+ * {@link TownBoardLayout} range les lignes. La mise en page est gardée tant que rien de ce qu'elle montre ne change.
+ * Dessiné dans les {@value #RANGE} blocs seulement.
  */
 public final class TownBoardRenderer implements BlockEntityRenderer<TownBoardBlockEntity> {
 
     /** Distance de rendu, en blocs. */
     static final int RANGE = 24;
+
+    /** Durée d'une face, en millisecondes. */
+    public static final long FACE_MILLIS = 10_000L;
 
     /** Pixels de texte par bloc : un caractère de 8 px mesure 0,125 bloc. */
     private static final float PIXELS_PER_BLOCK = 64.0F;
@@ -46,7 +53,9 @@ public final class TownBoardRenderer implements BlockEntityRenderer<TownBoardBlo
     private static final int BALANCE_COLOR = 0x1E5A1E;
     private static final int OWED_COLOR = 0x8B1A1A;
     private static final int NONE_COLOR = 0x1E5A1E;
-    private static final int NOTICE_COLOR = 0x2B1B0E;
+    private static final int ANNOUNCEMENT_TITLE_COLOR = 0x7A1F0E;
+    private static final int ANNOUNCEMENT_TEXT_COLOR = 0x2B1B0E;
+    private static final int FOOTER_COLOR = 0x142E66;
 
     private final Font font;
 
@@ -70,7 +79,9 @@ public final class TownBoardRenderer implements BlockEntityRenderer<TownBoardBlo
             return;
         }
         Direction facing = be.getBlockState().getValue(TownBoardBlock.FACING);
-        TownBoardLayout.Result layout = layout(TownFinancesCache.get(), be.notices());
+        Snapshot snapshot = TownFinancesCache.get();
+        boolean announcement = snapshot != null && snapshot.hasAnnouncement() && announcementFace(Util.getMillis());
+        TownBoardLayout.Result layout = layout(snapshot, announcement);
         pose.pushPose();
         pose.translate(0.5D, 0.5D, 0.5D);
         // Le texte regarde vers +z : le bloc est tourné pour que sa face avant y soit.
@@ -88,12 +99,27 @@ public final class TownBoardRenderer implements BlockEntityRenderer<TownBoardBlo
         pose.popPose();
     }
 
-    private TownBoardLayout.Result layout(Snapshot snapshot, List<Component> notices) {
-        Object key = List.of(Objects.requireNonNullElse((Object) snapshot, "rien"), notices,
+    /** Vrai pendant les fenêtres de la face « Annonce » : une sur deux, de {@value #FACE_MILLIS} millisecondes. */
+    public static boolean announcementFace(long millis) {
+        return Math.floorMod(Math.floorDiv(millis, FACE_MILLIS), 2L) == 1L;
+    }
+
+    private TownBoardLayout.Result layout(@Nullable Snapshot snapshot, boolean announcement) {
+        Object key = List.of(Objects.requireNonNullElse((Object) snapshot, "rien"), announcement,
                 Minecraft.getInstance().getLanguageManager().getSelected());
         if (cached != null && key.equals(cachedKey)) {
             return cached;
         }
+        cached = announcement
+                ? TownBoardLayout.announcement(snapshot.announcementTitle(), snapshot.announcementText(),
+                        Component.translatable(TownFinances.KEY + "read_more").getString(), ANNOUNCEMENT_TITLE_COLOR,
+                        ANNOUNCEMENT_TEXT_COLOR, FOOTER_COLOR, font::width)
+                : treasury(snapshot);
+        cachedKey = key;
+        return cached;
+    }
+
+    private TownBoardLayout.Result treasury(@Nullable Snapshot snapshot) {
         boolean owed = snapshot != null && snapshot.owedCount() > 0;
         Parts balance = TownFinances.balanceParts(snapshot);
         Parts due = TownFinances.owedParts(snapshot);
@@ -101,12 +127,7 @@ public final class TownBoardRenderer implements BlockEntityRenderer<TownBoardBlo
         sections.add(new TownBoardLayout.Section(TownFinances.titleLine(), List.of(), TITLE_COLOR, true, false));
         sections.add(new TownBoardLayout.Section(balance.head(), balance.amount(), BALANCE_COLOR, false, false));
         sections.add(new TownBoardLayout.Section(due.head(), due.amount(), owed ? OWED_COLOR : NONE_COLOR, false, true));
-        for (Component notice : notices) {
-            sections.add(new TownBoardLayout.Section(notice, List.of(), NOTICE_COLOR, true, false));
-        }
-        cached = TownBoardLayout.layout(sections, font::width);
-        cachedKey = key;
-        return cached;
+        return TownBoardLayout.layout(sections, font::width);
     }
 
     /** Une ligne centrée, à l'échelle choisie par la mise en page. */

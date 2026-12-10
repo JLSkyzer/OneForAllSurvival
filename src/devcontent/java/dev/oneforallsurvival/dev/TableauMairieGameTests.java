@@ -7,6 +7,11 @@ import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.townhall.TownRecord;
+import dev.oneforallsurvival.townhall.RecordSubject;
+import dev.oneforallsurvival.townhall.RecordAuthor;
+import dev.oneforallsurvival.townhall.Announcements;
+import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.TreasuryAccount;
@@ -34,6 +39,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -98,6 +104,9 @@ public final class TableauMairieGameTests {
     private static final String MSG = TownBoardBlock.MESSAGE;
 
     private static final String LOT_C = "tableau_mairie_c";
+    /** Les essais de l'annonce touchent les annonces du serveur : un lot chacun. */
+    private static final String LOT_ANNONCE = "tableau_mairie_annonce";
+    private static final String LOT_ANNONCE_CLIC = "tableau_mairie_annonce_clic";
 
     /**
      * Les maîtresses des tableaux posés : un joueur qui regarde le sud pose un tableau tourné vers le nord, qui va de
@@ -113,6 +122,30 @@ public final class TableauMairieGameTests {
     private static Essai paquetOuvert;
 
     private TableauMairieGameTests() {}
+
+    @BeforeBatch(batch = LOT_ANNONCE)
+    public static void avantAnnonce(ServerLevel level) {
+        Announcements.get(level.getServer()).resetForTests();
+    }
+
+    @AfterBatch(batch = LOT_ANNONCE)
+    public static void apresAnnonce(ServerLevel level) {
+        if (paquetOuvert != null) {
+            paquetOuvert.close();
+            paquetOuvert = null;
+        }
+        Announcements.get(level.getServer()).resetForTests();
+    }
+
+    @BeforeBatch(batch = LOT_ANNONCE_CLIC)
+    public static void avantAnnonceClic(ServerLevel level) {
+        Announcements.get(level.getServer()).resetForTests();
+    }
+
+    @AfterBatch(batch = LOT_ANNONCE_CLIC)
+    public static void apresAnnonceClic(ServerLevel level) {
+        Announcements.get(level.getServer()).resetForTests();
+    }
 
     @AfterBatch(batch = LOT_PAQUET)
     public static void apresPaquet(ServerLevel level) {
@@ -869,6 +902,88 @@ public final class TableauMairieGameTests {
                     paquetOuvert = null;
                 })
                 .thenSucceed();
+    }
+
+    // ---------------------------------------------------------------------------------------------
+    // L'annonce : elle part dans le paquet des comptes, et le clic droit dit tout
+    // ---------------------------------------------------------------------------------------------
+
+    @GameTest(template = "test/plancher", batch = LOT_ANNONCE, timeoutTicks = 200)
+    public static void uneAnnoncePartAuxClients(GameTestHelper helper) {
+        Essai essai = new Essai(helper);
+        paquetOuvert = essai;
+        JoueurDeTest voisin = essai.citoyen("tm_annonce_voisin");
+        List<TownFinancesPacket> recus = new ArrayList<>();
+        Announcements.Announcement[] publiee = new Announcements.Announcement[1];
+        helper.startSequence()
+                .thenIdle(25)
+                .thenExecute(() -> {
+                    voisin.financesRecues();
+                    publiee[0] = Announcements.get(essai.serveur())
+                            .automatic("Fête du port", "Rendez-vous samedi au ponton.", EconomyClock.now()).orElseThrow();
+                })
+                .thenWaitUntil(() -> {
+                    recus.addAll(voisin.financesRecues());
+                    helper.assertTrue(!recus.isEmpty(), "le paquet n'est pas arrivé");
+                })
+                .thenExecute(() -> {
+                    TownFinancesPacket dernier = recus.get(recus.size() - 1);
+                    helper.assertTrue("Fête du port".equals(dernier.announcementTitle())
+                            && "Rendez-vous samedi au ponton.".equals(dernier.announcementText())
+                            && dernier.announcementSeq() == publiee[0].seq(), "l'annonce dans le paquet : " + dernier);
+                    helper.assertTrue(dernier.snapshot().hasAnnouncement()
+                            && dernier.balance() == essai.tresor().total(), "avec les comptes : " + dernier);
+                    essai.close();
+                    paquetOuvert = null;
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_ANNONCE_CLIC)
+    public static void leClicDroitDitTout(GameTestHelper helper) {
+        try (Essai essai = new Essai(helper)) {
+            JoueurDeTest chef = essai.equipe("tm_tout_chef");
+            JoueurDeTest citoyen = essai.citoyen("tm_tout_citoyen");
+            poserEtVerifier(helper, chef, A);
+            String texte = "Rendez-vous samedi au ponton, @tm_tout_citoyen ! " + "Apportez du bois. ".repeat(10) + "FIN";
+            Announcements.get(essai.serveur()).automatic("Fête du port", texte, EconomyClock.now()).orElseThrow();
+            // Quatre lignes au registre : le clic droit n'en dit que les trois dernières.
+            TownRecord registre = TownRecord.get(essai.serveur());
+            RecordAuthor equipe = RecordAuthor.of(chef.joueur());
+            long[] numeros = new long[4];
+            for (int i = 0; i < 3; i++) {
+                numeros[i] = registre.add(equipe, RecordSubject.SALES_TAX, "", Integer.toString(i),
+                        Integer.toString(i + 1), 0L, null, "", "motif de la ligne " + i, EconomyClock.now()).seq();
+            }
+            numeros[3] = registre.add(equipe, RecordSubject.ANNOUNCEMENT, "Fête du port", "", "", 0L, null, "",
+                    "TEXTE DU REGISTRE", EconomyClock.now()).seq();
+            citoyen.textesRecus();
+            clicDroit(helper, citoyen, A);
+            List<String> recus = citoyen.textesRecus();
+            helper.assertTrue(recus.size() == 1, "un seul message : " + recus);
+            String message = recus.get(0);
+            helper.assertTrue(message.startsWith(TownFinances.describe(TownFinances.of(essai.serveur())).getString()),
+                    "les comptes d'abord : " + message);
+            helper.assertTrue(message.contains("Fête du port") && message.contains(texte), "l'annonce entière : " + message);
+            helper.assertTrue(message.contains("n° " + numeros[1] + " ") && message.contains("n° " + numeros[2] + " ")
+                    && message.contains("n° " + numeros[3] + " ") && !message.contains("n° " + numeros[0] + " "),
+                    "les trois dernières lignes : " + message);
+            helper.assertTrue(message.contains("motif de la ligne 2") && !message.contains("TEXTE DU REGISTRE"),
+                    "le texte d'une annonce n'est pas redit dans les lignes : " + message);
+            helper.assertTrue(message.indexOf("n° " + numeros[3] + " ") < message.indexOf("n° " + numeros[2] + " "),
+                    "la plus récente d'abord : " + message);
+            List<String> cles = cles(TownBoardBlock.read(essai.serveur()));
+            helper.assertTrue(cles.contains("gui.oneforallsurvival.town_board.announcement")
+                    && cles.contains("gui.oneforallsurvival.town_board.log")
+                    && cles.contains("command.oneforallsurvival.townhall.read_log"), "les clés : " + cles);
+            helper.assertTrue(lienDuRegistre(TownBoardBlock.read(essai.serveur())), "le lien lance /townhall log");
+            helper.succeed();
+        }
+    }
+
+    private static boolean lienDuRegistre(Component message) {
+        return message.getSiblings().stream().anyMatch(c -> c.getStyle().getClickEvent() != null
+                && "/townhall log".equals(c.getStyle().getClickEvent().getValue()));
     }
 
     // ---------------------------------------------------------------------------------------------

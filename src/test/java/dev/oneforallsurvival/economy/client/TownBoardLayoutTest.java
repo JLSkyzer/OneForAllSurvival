@@ -203,6 +203,103 @@ class TownBoardLayoutTest {
         assertEquals(List.of("aaaa bbbb", "cccc dddd ee"), lignes.stream().map(Component::getString).toList());
     }
 
+    // --- La face « Annonce » -----------------------------------------------------------------------------
+
+    private static final String PIED = "Clic droit pour lire";
+
+    private static Result annonce(String titre, String texte) {
+        return TownBoardLayout.announcement(titre, texte, PIED, 1, 2, 3, PoliceVanilla::width);
+    }
+
+    private static List<String> deCouleur(Result result, int couleur) {
+        return result.lines().stream().filter(l -> l.color() == couleur).map(l -> l.text().getString()).toList();
+    }
+
+    private static void tientDansLePanneau(Result result) {
+        assertTrue(result.scale() >= TownBoardLayout.MIN_SCALE - 1.0E-4F, "échelle " + result.scale());
+        for (Line line : result.lines()) {
+            String texte = line.text().getString();
+            assertTrue(PoliceVanilla.width(texte) * result.scale() <= TownBoardLayout.WIDTH + 1.0E-3F,
+                    "ligne trop large (" + PoliceVanilla.width(texte) + " px) : " + texte);
+        }
+        assertTrue(result.height() <= TownBoardLayout.HEIGHT + 1.0E-3F, "hauteur " + result.height());
+        assertEquals(List.of(PIED), deCouleur(result, 3), "le pied reste : " + textes(result));
+        int titre = deCouleur(result, 1).size();
+        assertTrue(titre >= 1 && titre <= TownBoardLayout.TITLE_LINES, "titre : " + textes(result));
+    }
+
+    @Test
+    void uneAnnonceCourteSeLitAPleineTaille() {
+        Result result = annonce("Fête du port", "Rendez-vous samedi.");
+        tientDansLePanneau(result);
+        assertEquals(1.0F, result.scale(), 1.0E-4F);
+        assertEquals(List.of("Fête du port", "Rendez-vous samedi.", PIED), textes(result));
+        assertFalse(result.shortened());
+    }
+
+    @Test
+    void lePireDesAnnoncesNeDepasseJamaisLePanneau() {
+        String titreColle = "W".repeat(48);
+        String titreMots = "Grande réunion de toute la ville sur le port.xxx";
+        assertEquals(48, titreMots.length());
+        String sansEspace = "x".repeat(280);
+        String motsCourts = "de ".repeat(93) + "a";
+        assertEquals(280, motsCourts.length());
+        String large = "WWWWWWWWW ".repeat(28).substring(0, 280);
+        for (String titre : List.of(titreColle, titreMots)) {
+            for (String texte : List.of(sansEspace, motsCourts, large, "W".repeat(280))) {
+                Result result = annonce(titre, texte);
+                tientDansLePanneau(result);
+                String lu = String.join("", deCouleur(result, 2)).replace(" ", "");
+                String attendu = texte.replace(" ", "");
+                if (result.shortened()) {
+                    assertTrue(lu.endsWith("…") && attendu.startsWith(lu.substring(0, lu.length() - 1)),
+                            "coupé avec « … » : " + textes(result));
+                } else {
+                    assertEquals(attendu, lu, "tout le texte est là : " + textes(result));
+                }
+                assertEquals(titre.replace(" ", ""), String.join("", deCouleur(result, 1)).replace(" ", ""),
+                        "le titre entier : " + textes(result));
+            }
+        }
+    }
+
+    @Test
+    void unTexteTropLongFinitParDesPointsDeSuspension() {
+        // 500 caractères, le plus que les réglages permettent.
+        Result result = annonce("Titre", "WWWWWWWWW ".repeat(50));
+        tientDansLePanneau(result);
+        assertTrue(result.shortened(), textes(result).toString());
+        List<String> corps = deCouleur(result, 2);
+        assertTrue(corps.get(corps.size() - 1).endsWith("…"), corps.toString());
+        assertEquals(TownBoardLayout.MIN_SCALE, result.scale(), 1.0E-4F);
+    }
+
+    @Test
+    void unTitreSurPlusDeTroisLignesEstCoupe() {
+        Result result = annonce("W".repeat(200), "court");
+        tientDansLePanneau(result);
+        assertTrue(result.shortened());
+        assertEquals(TownBoardLayout.TITLE_LINES, deCouleur(result, 1).size());
+        assertTrue(deCouleur(result, 1).get(2).endsWith("…"), textes(result).toString());
+        assertEquals(List.of("court"), deCouleur(result, 2));
+    }
+
+    @Test
+    void lesMotsSeRangentEtSeuleUnMotTropLargeEstCoupe() {
+        List<String> lignes = TownBoardLayout.wrap("aaaa bbbb " + "c".repeat(30) + " dd !", 100.0F, PoliceVanilla::width);
+        assertEquals(List.of("aaaa bbbb", "c".repeat(16), "c".repeat(14), "dd !"), lignes);
+    }
+
+    @Test
+    void lesDeuxFacesAlternentToutesLesDixSecondes() {
+        assertFalse(TownBoardRenderer.announcementFace(0L));
+        assertFalse(TownBoardRenderer.announcementFace(9_999L));
+        assertTrue(TownBoardRenderer.announcementFace(10_000L));
+        assertTrue(TownBoardRenderer.announcementFace(19_999L));
+        assertFalse(TownBoardRenderer.announcementFace(20_000L));
+    }
+
     @Test
     void chaqueSectionGardeSaCouleur() {
         Result result = TownBoardLayout.layout(List.of(new Section(Component.literal("a b"), List.of(), 7, false, false),

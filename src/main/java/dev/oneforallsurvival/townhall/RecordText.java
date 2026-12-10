@@ -24,9 +24,7 @@ public final class RecordText {
     }
 
     public static String line(TownRecord.Entry e, ZoneId zone) {
-        StringBuilder out = new StringBuilder();
-        out.append("n° ").append(e.seq()).append(SEP).append(TIME.format(Instant.ofEpochMilli(e.epochMillis()).atZone(zone)))
-                .append(SEP).append(author(e.author())).append(SEP).append(phrase(e));
+        StringBuilder out = head(e, zone);
         boolean announcement = e.subject().equals(RecordSubject.ANNOUNCEMENT.name());
         if (announcement) {
             if (!e.reason().isEmpty()) {
@@ -38,6 +36,24 @@ public final class RecordText {
             out.append(SEP).append("Motif : ").append(e.reason());
         }
         return out.toString();
+    }
+
+    /**
+     * La ligne du tableau de la mairie (clic droit) : comme {@link #line}, sans le texte d'une annonce, dont seul le titre
+     * est dit (le texte de la dernière est donné juste au-dessus, les autres se lisent au registre).
+     */
+    public static String shortLine(TownRecord.Entry e) {
+        return shortLine(e, EconomyCalendar.configuredZone());
+    }
+
+    public static String shortLine(TownRecord.Entry e, ZoneId zone) {
+        return e.subject().equals(RecordSubject.ANNOUNCEMENT.name()) ? head(e, zone).toString() : line(e, zone);
+    }
+
+    private static StringBuilder head(TownRecord.Entry e, ZoneId zone) {
+        return new StringBuilder("n° ").append(e.seq()).append(SEP)
+                .append(TIME.format(Instant.ofEpochMilli(e.epochMillis()).atZone(zone)))
+                .append(SEP).append(author(e.author())).append(SEP).append(phrase(e));
     }
 
     /** L'auteur : « Maire Robin », « Équipe du serveur » (jamais un nom, question 2), « La mairie ». */

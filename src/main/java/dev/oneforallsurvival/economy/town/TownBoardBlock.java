@@ -1,12 +1,21 @@
 package dev.oneforallsurvival.economy.town;
 
 import com.mojang.logging.LogUtils;
+import dev.oneforallsurvival.townhall.Announcements;
+import dev.oneforallsurvival.townhall.RecordText;
+import dev.oneforallsurvival.townhall.TownRecord;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -39,9 +48,9 @@ import org.slf4j.Logger;
 
 /**
  * Le tableau de la mairie : un panneau mince de 3 blocs de large et 2 de haut, sur deux pieds, qui affiche sur sa face
- * avant le solde public du trésor et les salaires dus par la ville (comptes reçus du serveur, voir {@link TownFinances}),
- * et plus tard les annonces et le registre des décisions du maire ({@link TownBoardBlockEntity#notices()}). Un clic droit
- * sur n'importe quelle partie donne les mêmes comptes dans le chat.
+ * avant le solde public du trésor et les salaires dus par la ville, en alternance avec la dernière annonce de la mairie
+ * (reçus du serveur, voir {@link TownFinances}). Un clic droit sur n'importe quelle partie donne au chat les comptes,
+ * l'annonce entière et les dernières lignes du registre des décisions.
  *
  * <ul>
  *   <li><b>Six parties</b> ({@link TownBoardPart}) : la partie du bas au milieu est la maîtresse, posée à l'endroit
@@ -355,8 +364,33 @@ public final class TownBoardBlock extends HorizontalDirectionalBlock implements 
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Clic droit : les comptes dans le chat, pour tout joueur, sur n'importe quelle partie
+    // Clic droit : comptes, dernière annonce et registre dans le chat, pour tout joueur, sur n'importe quelle partie
     // ---------------------------------------------------------------------------------------------
+
+    /** Lignes du registre données au clic droit. */
+    private static final int RECORD_LINES = 3;
+
+    /**
+     * Ce que le tableau dit au chat, en un seul message : les comptes, la dernière annonce entière, les trois dernières
+     * lignes du registre public et le lien « [Lire le registre] ». Les textes libres passent en {@code literal} : ni
+     * mise en forme, ni clic, ni mention.
+     */
+    public static Component read(MinecraftServer server) {
+        MutableComponent out = Component.empty().append(TownFinances.describe(TownFinances.of(server)));
+        Announcements.get(server).latest().ifPresent(a -> out.append("\n").append(Component.translatable(
+                TownFinances.KEY + "announcement", Component.literal(a.title()).withStyle(ChatFormatting.BOLD),
+                Component.literal(a.text()))));
+        List<TownRecord.Entry> lines = TownRecord.get(server).latest(RECORD_LINES);
+        if (!lines.isEmpty()) {
+            out.append("\n").append(Component.translatable(TownFinances.KEY + "log"));
+            for (TownRecord.Entry line : lines) {
+                out.append("\n").append(Component.literal(RecordText.shortLine(line)));
+            }
+        }
+        return out.append("\n").append(Component.translatable("command.oneforallsurvival.townhall.read_log")
+                .withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA).withUnderlined(true)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/townhall log"))));
+    }
 
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
@@ -365,7 +399,7 @@ public final class TownBoardBlock extends HorizontalDirectionalBlock implements 
             return InteractionResult.SUCCESS;
         }
         if (player instanceof ServerPlayer serverPlayer) {
-            serverPlayer.sendSystemMessage(TownFinances.describe(TownFinances.of(serverPlayer.server)));
+            serverPlayer.sendSystemMessage(read(serverPlayer.server));
         }
         return InteractionResult.CONSUME;
     }

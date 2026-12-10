@@ -10,7 +10,8 @@ import net.minecraft.network.chat.MutableComponent;
 /**
  * La mise en page du texte du tableau de la mairie (3 blocs de large, 2 de haut), sans rien de graphique (testable). Le
  * parchemin offre {@link #WIDTH} x {@link #HEIGHT} pixels de texte (un bloc en compte 64) ; sous {@link #MIN_SCALE} le
- * texte ne se lit plus à quatre blocs. La mise en page cherche, dans l'ordre :
+ * texte ne se lit plus à quatre blocs. La face « Annonce » a sa propre règle ({@link #announcement}). Pour la face
+ * « Trésor », la mise en page cherche, dans l'ordre :
  * <ol>
  * <li>tout le texte, avec ses sections facultatives (le titre, les annonces du maire), à la plus grande échelle (de 1 à
  * {@link #MIN_SCALE}) qui le fait tenir ;</li>
@@ -57,7 +58,102 @@ final class TownBoardLayout {
         }
     }
 
+    /** Lignes au plus du titre d'une annonce. */
+    static final int TITLE_LINES = 3;
+    private static final String CUT = "…";
+
     private TownBoardLayout() {}
+
+    /**
+     * La face « Annonce » : le titre sur une à {@value #TITLE_LINES} lignes, le texte rangé par mots, puis le pied, à la
+     * plus grande échelle (de 1 à {@link #MIN_SCALE}) qui fait tout tenir. Un mot plus large que la ligne est coupé par
+     * caractères. Si tout ne tient pas à la plus petite échelle, le titre garde ses lignes, le pied reste, et la dernière
+     * ligne gardée du texte (ou du titre) finit par « … » ({@code shortened}).
+     */
+    static Result announcement(String title, String text, String footer, int titleColor, int textColor, int footerColor,
+            ToIntFunction<Component> width) {
+        for (float scale = MAX_SCALE; scale >= MIN_SCALE - 1.0E-4F; scale -= STEP) {
+            float limit = WIDTH / scale;
+            List<String> head = wrap(title, limit, width);
+            List<String> body = wrap(text, limit, width);
+            List<String> foot = wrap(footer, limit, width);
+            if (head.size() <= TITLE_LINES && head.size() + body.size() + foot.size() <= capacity(scale)) {
+                return new Result(scale, lines(head, titleColor, body, textColor, foot, footerColor), false);
+            }
+        }
+        float limit = WIDTH / MIN_SCALE;
+        List<String> foot = wrap(footer, limit, width);
+        List<String> head = cut(wrap(title, limit, width), TITLE_LINES, limit, width);
+        List<String> body = cut(wrap(text, limit, width), capacity(MIN_SCALE) - head.size() - foot.size(), limit, width);
+        return new Result(MIN_SCALE, lines(head, titleColor, body, textColor, foot, footerColor), true);
+    }
+
+    /** Lignes que le parchemin offre à cette échelle (l'interligne sous la dernière ne compte pas). */
+    private static int capacity(float scale) {
+        return (int) ((HEIGHT / scale + LEADING) / LINE_HEIGHT + 1.0E-3F);
+    }
+
+    private static List<Line> lines(List<String> head, int titleColor, List<String> body, int textColor,
+            List<String> foot, int footerColor) {
+        List<Line> out = new ArrayList<>();
+        head.forEach(s -> out.add(new Line(Component.literal(s), titleColor)));
+        body.forEach(s -> out.add(new Line(Component.literal(s), textColor)));
+        foot.forEach(s -> out.add(new Line(Component.literal(s), footerColor)));
+        return out;
+    }
+
+    /** Les {@code max} premières lignes ; « … » en fin de la dernière s'il en reste. */
+    private static List<String> cut(List<String> lines, int max, float limit, ToIntFunction<Component> width) {
+        if (lines.size() <= max) {
+            return lines;
+        }
+        List<String> out = new ArrayList<>(lines.subList(0, Math.max(0, max)));
+        if (!out.isEmpty()) {
+            String last = out.get(out.size() - 1);
+            while (!last.isEmpty() && !fits(last + CUT, limit, width)) {
+                last = last.substring(0, last.offsetByCodePoints(last.length(), -1));
+            }
+            out.set(out.size() - 1, last.stripTrailing() + CUT);
+        }
+        return out;
+    }
+
+    /**
+     * {@code text} sur des lignes de {@code limit} pixels au plus, mot après mot ; un signe seul (« ! », « : ») reste
+     * collé au mot qui le précède. Un mot plus large que la ligne commence sa ligne et se coupe par caractères.
+     */
+    static List<String> wrap(String text, float limit, ToIntFunction<Component> width) {
+        List<String> out = new ArrayList<>();
+        String current = "";
+        for (Component part : words(Component.literal(text))) {
+            String word = part.getString();
+            String joined = current.isEmpty() ? word : current + " " + word;
+            if (fits(joined, limit, width)) {
+                current = joined;
+                continue;
+            }
+            if (!current.isEmpty()) {
+                out.add(current);
+            }
+            while (!fits(word, limit, width) && word.codePointCount(0, word.length()) > 1) {
+                int end = word.offsetByCodePoints(0, 1);
+                while (end < word.length() && fits(word.substring(0, word.offsetByCodePoints(end, 1)), limit, width)) {
+                    end = word.offsetByCodePoints(end, 1);
+                }
+                out.add(word.substring(0, end));
+                word = word.substring(end);
+            }
+            current = word;
+        }
+        if (!current.isEmpty()) {
+            out.add(current);
+        }
+        return out;
+    }
+
+    private static boolean fits(String line, float limit, ToIntFunction<Component> width) {
+        return width.applyAsInt(Component.literal(line)) <= limit;
+    }
 
     static Result layout(List<Section> sections, ToIntFunction<Component> width) {
         int most = 1;

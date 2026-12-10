@@ -7,7 +7,10 @@ import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.ile;
 import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.TreasuryAccount;
+import dev.oneforallsurvival.economy.client.TownBoardRenderer;
+import dev.oneforallsurvival.economy.client.TownFinancesCache;
 import dev.oneforallsurvival.economy.town.TownBoardBlock;
+import dev.oneforallsurvival.economy.town.TownFinances;
 import dev.oneforallsurvival.grid.GridRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerStationBlock;
 import dev.oneforallsurvival.grid.supplier.PowerSupplier;
@@ -15,6 +18,8 @@ import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.net.AntennaBlock;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
+import dev.oneforallsurvival.townhall.Announcements;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -47,6 +52,114 @@ public final class ScenesMaire implements Chapitre {
         mairie(atelier);
         nommer(atelier);
         reseaux(atelier);
+        tableauAnnonce(atelier);
+    }
+
+    // --- la face « Annonce » du tableau ---------------------------------------------------------------------------
+
+    /** Le titre le plus long (48 caractères). */
+    private static final String TITRE_LONG = "Fête du port : grande réunion de toute la ville!";
+    /** Le texte le plus long (280 caractères) de mots courants. */
+    private static final String TEXTE_LONG = "Rendez-vous samedi soir au ponton pour la fête du port ! Apportez "
+            + "du bois, du poisson et des torches : la mairie offre le pain. Les ingénieurs montrent le nouveau réseau "
+            + "électrique, les médecins tiennent un poste de soins près de la plage et chacun peut donner son avis en mairie.";
+
+    /** Un tableau tourné vers {@code face}, et le nom de son côté dans les prises. */
+    private record Cote(String nom, Direction face, BlockPos maitresse) {
+        /** Un point à {@code distance} blocs devant la face, à la hauteur {@code y}. */
+        Vec3 devant(double distance, double y) {
+            double d = 0.125 + distance;
+            return new Vec3(maitresse.getX() + 0.5 + face.getStepX() * d, y,
+                    maitresse.getZ() + 0.5 + face.getStepZ() * d);
+        }
+    }
+
+    private static final Cote[] COTES = {
+            new Cote("sud", Direction.SOUTH, new BlockPos(0, 0, -8)),
+            new Cote("nord", Direction.NORTH, new BlockPos(0, 0, 6)),
+            new Cote("est", Direction.EAST, new BlockPos(-10, 0, 0)),
+            new Cote("ouest", Direction.WEST, new BlockPos(10, 0, 0))};
+
+    private void tableauAnnonce(Atelier atelier) {
+        Scene scene = atelier.scene("tableau-annonce")
+                .serveur("quatre tableaux ; l'annonce la plus longue", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    for (Cote c : COTES) {
+                        ((TownBoardBlock) EconomyRegistry.TOWN_BOARD.get()).placeWhole(lieu.monde(),
+                                lieu.p(c.maitresse().getX(), 0, c.maitresse().getZ()), c.face());
+                    }
+                    Announcements.get(lieu.serveur()).resetForTests();
+                    if (TreasuryAccount.get(lieu.serveur()).total() < 1_500L) {
+                        ScenesEconomie.console(lieu.serveur(), "eco treasury give 1500 Fonds de la ville");
+                    }
+                    publier(lieu, TITRE_LONG, TEXTE_LONG);
+                })
+                .attendre("annonce reçue", () -> annonceRecue(TITRE_LONG));
+        quatreCotes(scene, "annonce-longue");
+        faceTresor(scene, COTES[0]);
+        scene.serveur("l'annonce la plus courte", lieu -> publier(lieu, "Eau", "Coupée."))
+                .attendre("annonce reçue", () -> annonceRecue("Eau"));
+        quatreCotes(scene, "annonce-courte");
+        String colle = "W".repeat(48);
+        scene.serveur("des mots sans espace", lieu -> publier(lieu, colle, "x".repeat(280)))
+                .attendre("annonce reçue", () -> annonceRecue(colle));
+        faceAnnonce(scene, COTES[0], "annonce-sans-espace");
+        scene.serveur("la plus longue de nouveau, au chat", lieu -> {
+                    Announcements.get(lieu.serveur()).resetForTests();
+                    publier(lieu, TITRE_LONG, TEXTE_LONG);
+                })
+                .attendre("annonce reçue", () -> annonceRecue(TITRE_LONG))
+                .camera(COTES[0].devant(4.0, 1.6), COTES[0].devant(0.0, 1.1))
+                .client("chat vidé et visible, pleine largeur", mc -> {
+                    mc.gui.getChat().clearMessages(false);
+                    ScenesEconomie.chatVisible(mc);
+                    mc.options.chatWidth().set(1.0);
+                    mc.options.chatHeightUnfocused().set(1.0);
+                })
+                .pause(500)
+                .clicDroit(COTES[0].maitresse(), Direction.SOUTH)
+                .attendre("réponse du tableau", () -> ScenesEconomie.cle("gui.oneforallsurvival.town_board.title"))
+                .pause(1000)
+                .prise("annonce-clic")
+                .client("chat masqué", ScenesEconomie::chatMasque)
+                .serveur("rangement", lieu -> Announcements.get(lieu.serveur()).resetForTests());
+    }
+
+    private static void publier(Lieu lieu, String titre, String texte) {
+        ScenesEconomie.console(lieu.serveur(), "townhall announce " + titre + " | " + texte);
+        constat("annonce : titre " + titre.length() + " car., texte " + texte.length() + " car., dernière = "
+                + Announcements.get(lieu.serveur()).latest().map(a -> a.title()).orElse("aucune"));
+    }
+
+    private static boolean annonceRecue(String titre) {
+        TownFinances.Snapshot recu = TownFinancesCache.get();
+        return recu != null && titre.equals(recu.announcementTitle());
+    }
+
+    private static void quatreCotes(Scene scene, String nom) {
+        for (Cote c : COTES) {
+            faceAnnonce(scene, c, nom + "-" + c.nom());
+        }
+    }
+
+    /** La caméra à quatre blocs, puis la prise au début d'une fenêtre « Annonce » (dix secondes, horloge du client). */
+    private static void faceAnnonce(Scene scene, Cote c, String prise) {
+        scene.camera(c.devant(4.0, 1.6), c.devant(0.0, 1.1))
+                .attendre("face « Annonce »", () -> debutDeFace(true))
+                .prise(prise);
+    }
+
+    private static void faceTresor(Scene scene, Cote c) {
+        scene.camera(c.devant(4.0, 1.6), c.devant(0.0, 1.1))
+                .attendre("face « Trésor »", () -> debutDeFace(false))
+                .prise("annonce-face-tresor");
+    }
+
+    private static boolean debutDeFace(boolean annonce) {
+        long maintenant = Util.getMillis();
+        return TownBoardRenderer.announcementFace(maintenant) == annonce
+                && maintenant % TownBoardRenderer.FACE_MILLIS < 4_000L;
     }
 
     /** La mairie de briques, le trésor et le tableau ; Maelle, maire, devant. */
