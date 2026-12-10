@@ -1,7 +1,9 @@
 package dev.oneforallsurvival.economy;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -111,6 +113,11 @@ public final class SafeAccounts extends SavedData {
     public Optional<GlobalPos> safePos(UUID owner) {
         Account account = accounts.get(owner);
         return account == null ? Optional.empty() : Optional.ofNullable(account.safePos);
+    }
+
+    /** Les propriétaires d'un compte (copie). */
+    public List<UUID> owners() {
+        return new ArrayList<>(accounts.keySet());
     }
 
     /** La valeur de tous les comptes, en cuivres : la « masse exacte » du tableau de bord. */

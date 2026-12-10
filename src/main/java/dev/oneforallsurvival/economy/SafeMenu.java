@@ -1,10 +1,16 @@
 package dev.oneforallsurvival.economy;
 
+import dev.oneforallsurvival.townhall.TownLevyData;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -59,6 +65,29 @@ public final class SafeMenu extends CoinAccountMenu {
     @Nullable
     public UUID owner() {
         return owner;
+    }
+
+    /** Le bouton « Prélèvements » : les derniers prélèvements d'impôt du propriétaire, dans le tchat. */
+    public static final int LEVIES_BUTTON = 0;
+
+    @Override
+    public boolean clickMenuButton(Player player, int id) {
+        if (id != LEVIES_BUTTON || !(player instanceof ServerPlayer viewer) || owner == null || !stillValid(player)) {
+            return false;
+        }
+        List<TownLevyData.Line> lines = TownLevyData.get(viewer.server).lines(owner);
+        if (lines.isEmpty()) {
+            viewer.sendSystemMessage(Component.translatable(SafeBlock.MESSAGE + "levies.none"));
+            return true;
+        }
+        viewer.sendSystemMessage(Component.translatable(SafeBlock.MESSAGE + "levies.title", lines.size()));
+        DateTimeFormatter format = DateTimeFormatter.ofPattern("dd/MM HH:mm")
+                .withZone(EconomyCalendar.configuredZone());
+        for (TownLevyData.Line line : lines) {
+            viewer.sendSystemMessage(Component.translatable(SafeBlock.MESSAGE + "levies.line",
+                    format.format(Instant.ofEpochMilli(line.epochMillis())), CoinMath.format(line.amount())));
+        }
+        return true;
     }
 
     /**

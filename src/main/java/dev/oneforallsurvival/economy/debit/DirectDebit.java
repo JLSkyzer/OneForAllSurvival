@@ -224,7 +224,7 @@ public final class DirectDebit {
      * Rend la monnaie là où le plan le dit. Sur le joueur : ce qui n'entre pas va en attente (jamais au sol). Au
      * coffre-fort : seulement s'il en a un et dans la limite du plafond, le reste en attente. En attente : en vrac.
      */
-    private static void giveChange(MinecraftServer server, UUID debtor, @Nullable ServerPlayer online, DebitPlan plan) {
+    public static void giveChange(MinecraftServer server, UUID debtor, @Nullable ServerPlayer online, DebitPlan plan) {
         EnumMap<Coin, Long> left = new EnumMap<>(plan.change());
         left.values().removeIf(count -> count <= 0L);
         if (left.isEmpty()) {

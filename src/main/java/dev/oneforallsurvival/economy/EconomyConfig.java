@@ -35,6 +35,8 @@ public final class EconomyConfig {
     static final int DEFAULT_TRADE_REQUEST_SECONDS = 30;
     static final int DEFAULT_SALES_TAX_PERCENT = 0;
     static final int DEFAULT_SALES_TAX_MAX_PERCENT = 20;
+    static final int DEFAULT_WEALTH_TAX_MAX_PERCENT = 5;
+    static final int DEFAULT_WEALTH_TAX_EXEMPTION = 500;
     static final int DEFAULT_STALL_MAX_OFFERS = 9;
     static final int DEFAULT_STALL_LEDGER_LINES = 200;
     static final double DEFAULT_INVOICE_MAX_DISTANCE = 5.0D;
@@ -87,6 +89,8 @@ public final class EconomyConfig {
     private static final ForgeConfigSpec.IntValue TRADE_REQUEST_SECONDS;
     private static final ForgeConfigSpec.IntValue SALES_TAX_PERCENT;
     private static final ForgeConfigSpec.IntValue SALES_TAX_MAX_PERCENT;
+    private static final ForgeConfigSpec.IntValue WEALTH_TAX_MAX_PERCENT;
+    private static final ForgeConfigSpec.IntValue WEALTH_TAX_EXEMPTION;
     private static final ForgeConfigSpec.IntValue STALL_MAX_OFFERS;
     private static final ForgeConfigSpec.IntValue STALL_LEDGER_LINES;
     private static final ForgeConfigSpec.DoubleValue INVOICE_MAX_DISTANCE;
@@ -168,6 +172,14 @@ public final class EconomyConfig {
                 .comment("Taxe sur les ventes maximale que le maire (ou l'équipe) peut fixer, en pour cent ; elle borne aussi",
                         "la valeur de départ salesTaxPercent.")
                 .defineInRange("salesTaxMaxPercent", DEFAULT_SALES_TAX_MAX_PERCENT, 0, 100);
+        WEALTH_TAX_MAX_PERCENT = builder
+                .comment("Taux maximal, en pour cent par jour, que le maire peut fixer pour l'impôt sur les coffres-forts et "
+                        + "les pièces portées (0 : pas d'impôt). Le taux de départ est 0.")
+                .defineInRange("wealthTaxMaxPercent", DEFAULT_WEALTH_TAX_MAX_PERCENT, 0, 100);
+        WEALTH_TAX_EXEMPTION = builder
+                .comment("Cuivres exemptés de cet impôt, par joueur : coffre-fort, pièces portées et pièces en attente "
+                        + "comptés ensemble.")
+                .defineInRange("wealthTaxExemption", DEFAULT_WEALTH_TAX_EXEMPTION, 0, Integer.MAX_VALUE);
         STALL_MAX_OFFERS = builder
                 .comment("Offres de vente, et offres de rachat, au plus par étal.")
                 .defineInRange("stallMaxOffers", DEFAULT_STALL_MAX_OFFERS, 1, 18);
@@ -389,6 +401,22 @@ public final class EconomyConfig {
     }
 
     /** Taxe sur les ventes maximale que le maire peut fixer, en pour cent (20 par défaut, de 0 à 100). */
+    public static int wealthTaxMaxPercent() {
+        try {
+            return WEALTH_TAX_MAX_PERCENT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_WEALTH_TAX_MAX_PERCENT;
+        }
+    }
+
+    public static long wealthTaxExemption() {
+        try {
+            return WEALTH_TAX_EXEMPTION.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_WEALTH_TAX_EXEMPTION;
+        }
+    }
+
     public static int salesTaxMaxPercent() {
         try {
             return SALES_TAX_MAX_PERCENT.get();

@@ -23,7 +23,9 @@ public final class TreasuryLedger {
         /** Taxe sur l'électricité, retenue sur une facture d'électricité payée (lot E6). */
         POWER_TAX,
         /** Taxe sur le téléphone, retenue sur une facture d'abonnement payée (lot T6). */
-        PHONE_TAX
+        PHONE_TAX,
+        /** Impôt sur les coffres-forts et les pièces portées (lot M2). */
+        LEVY
     }
 
     /** Lignes par page de {@link #page}. */

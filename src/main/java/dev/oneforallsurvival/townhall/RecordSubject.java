@@ -26,7 +26,8 @@ public enum RecordSubject {
     MAYOR_APPOINTED,
     MAYOR_REMOVED,
     ANNOUNCEMENT,
-    CORRECTION;
+    CORRECTION,
+    WEALTH_TAX;
 
     /** Le sujet de ce nom, ou nul s'il est inconnu de cette version. */
     @Nullable

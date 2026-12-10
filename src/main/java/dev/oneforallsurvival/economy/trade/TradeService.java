@@ -56,7 +56,7 @@ public final class TradeService {
 
     public enum RequestResult { SENT, ACCEPTED, SELF, TOO_FAR, BUSY, NO_REQUEST, EXPIRED, DENIED }
 
-    public enum CancelReason { CLOSED, LOGGED_OUT, TOO_FAR, DIED, OTHER_LEFT, SERVER_STOP }
+    public enum CancelReason { CLOSED, LOGGED_OUT, TOO_FAR, DIED, OTHER_LEFT, SERVER_STOP, LEVY }
 
     /** Les demandes en cours : destinataire, puis demandeur et heure de la demande (horloge du service). */
     private static final Map<UUID, Map<UUID, Long>> REQUESTS = new HashMap<>();

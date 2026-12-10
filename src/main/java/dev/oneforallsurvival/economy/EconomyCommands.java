@@ -13,13 +13,14 @@ import dev.oneforallsurvival.economy.payroll.SalaryCommands;
 import dev.oneforallsurvival.economy.town.TreasuryCommands;
 import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
+import dev.oneforallsurvival.phone.net.PhoneOperator;
+import dev.oneforallsurvival.phone.net.PhoneOperators;
+import dev.oneforallsurvival.townhall.TownLevyData;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
-import dev.oneforallsurvival.phone.net.PhoneOperator;
-import dev.oneforallsurvival.phone.net.PhoneOperators;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -219,6 +220,17 @@ public final class EconomyCommands {
                 CoinMath.format(TreasuryAccount.get(server).total())));
         out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.pending",
                 CoinMath.format(HeldGoods.get(server).pendingMass())));
+        // Impôt : les sept derniers jours clos, du plus récent au plus ancien.
+        List<TownLevyData.Day> days = TownLevyData.get(server).days();
+        if (!days.isEmpty()) {
+            out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.levy_title"));
+            for (int i = days.size() - 1; i >= Math.max(0, days.size() - 7); i--) {
+                TownLevyData.Day day = days.get(i);
+                out.append("\n").append(Component.translatable("command.oneforallsurvival.eco.stats.levy_line",
+                        day.date().toString(), CoinMath.format(day.taken()), day.percent(),
+                        CoinMath.format(day.safeMass())));
+            }
+        }
         return out;
     }
 

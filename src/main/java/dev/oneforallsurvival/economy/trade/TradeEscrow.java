@@ -66,7 +66,7 @@ public final class TradeEscrow {
      * Rend à ce joueur la garde que porte son playerdata, s'il en porte une, et l'efface : inventaire, sinon coffre-fort
      * (pièces) ou attente ({@link CommerceDelivery#giveBack}).
      */
-    static void recover(ServerPlayer player) {
+    public static void recover(ServerPlayer player) {
         CompoundTag persisted = persisted(player);
         if (!persisted.contains(KEY, Tag.TAG_LIST)) {
             return;

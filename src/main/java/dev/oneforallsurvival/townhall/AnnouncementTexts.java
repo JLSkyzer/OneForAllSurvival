@@ -32,6 +32,7 @@ public final class AnnouncementTexts {
             case SALES_TAX -> tax(entry, "Taxe sur les ventes", "La taxe sur les ventes");
             case POWER_TAX -> tax(entry, "Taxe sur l'électricité", "La taxe sur l'électricité");
             case PHONE_TAX -> tax(entry, "Taxe sur le téléphone", "La taxe sur le téléphone");
+            case WEALTH_TAX -> tax(entry, "Impôt sur les coffres-forts", "L'impôt sur les coffres-forts et les pièces portées");
             case POWER_REMOVE -> of(entry, "Fournisseur d'électricité supprimé",
                     "Le fournisseur d'électricité « " + entry.target() + " » est supprimé.");
             case PHONE_REMOVE -> of(entry, "Opérateur de téléphone supprimé",

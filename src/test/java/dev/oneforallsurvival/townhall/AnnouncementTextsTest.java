@@ -29,6 +29,8 @@ class AnnouncementTextsTest {
                 "La taxe sur l'électricité sera de 7 % à partir de demain (minuit). Motif : financer le port");
         attend(ligne(RecordSubject.PHONE_TAX, "", "0", ""), "Taxe sur le téléphone",
                 "La taxe sur le téléphone sera de 0 % à partir de demain (minuit).");
+        attend(ligne(RecordSubject.WEALTH_TAX, "", "2", ""), "Impôt sur les coffres-forts",
+                "L'impôt sur les coffres-forts et les pièces portées sera de 2 % à partir de demain (minuit).");
     }
 
     @Test
@@ -47,7 +49,7 @@ class AnnouncementTextsTest {
     void lesAutresSujetsNeSAnnoncentPas() {
         Set<RecordSubject> annonces = Set.of(RecordSubject.SALES_TAX, RecordSubject.POWER_TAX, RecordSubject.PHONE_TAX,
                 RecordSubject.POWER_REMOVE, RecordSubject.PHONE_REMOVE, RecordSubject.MAYOR_APPOINTED,
-                RecordSubject.MAYOR_REMOVED);
+                RecordSubject.MAYOR_REMOVED, RecordSubject.WEALTH_TAX);
         for (RecordSubject subject : RecordSubject.values()) {
             assertEquals(annonces.contains(subject),
                     AnnouncementTexts.forDecision(ligne(subject, "x", "1", "")).isPresent(), subject.name());

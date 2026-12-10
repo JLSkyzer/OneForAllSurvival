@@ -7,9 +7,10 @@ import net.minecraft.server.MinecraftServer;
 import org.slf4j.Logger;
 
 /**
- * La clôture de minuit de la mairie, émetteur du jour {@value #KIND} du prélèvement ({@link DailyDebit}) : la taxe sur
- * les ventes décidée la veille entre en vigueur ({@link TownTaxes#applyNext}). L'horloge est celle du prélèvement : un
- * jour n'est clos qu'une fois, le rattrapage après un arrêt est borné. L'impôt (lot M3) s'émettra ici. Fil du serveur.
+ * La clôture de minuit de la mairie, émetteur du jour {@value #KIND} du prélèvement ({@link DailyDebit}) : les taux
+ * décidés la veille entrent en vigueur ({@link TownTaxes#applyNext}), puis l'impôt est prélevé ({@link TownLevy}).
+ * L'horloge est celle du prélèvement : un jour n'est clos qu'une fois, le rattrapage après un arrêt est borné. Fil du
+ * serveur.
  */
 public final class TownDay {
 
@@ -27,7 +28,9 @@ public final class TownDay {
     private static void issue(MinecraftServer server, LocalDate day, long now) {
         TownTaxes taxes = TownTaxes.get(server);
         if (taxes.applyNext()) {
-            LOGGER.info("Mairie : cloture du {} : taxe sur les ventes a {} %", day, taxes.salesPercent());
+            LOGGER.info("Mairie : cloture du {} : taxe sur les ventes a {} %, impot a {} %", day, taxes.salesPercent(),
+                    taxes.wealthPercent());
         }
+        TownLevy.midnight(server, day, now);
     }
 }

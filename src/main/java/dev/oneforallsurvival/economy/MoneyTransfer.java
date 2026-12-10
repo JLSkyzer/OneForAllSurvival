@@ -38,7 +38,9 @@ public enum MoneyTransfer {
      * Taxe sur le téléphone : la part d'une facture d'abonnement prélevée qui va au trésor au lieu de la caisse de
      * l'opérateur. Comprise, comme {@link #POWER_TAX}, dans le {@link #PUBLIC_BILL} de la même facture.
      */
-    PHONE_TAX;
+    PHONE_TAX,
+    /** Impôt sur les coffres-forts et les pièces portées (lot M2) : d'un joueur au compte du trésor. */
+    WEALTH_TAX;
 
     /** Genre de la ligne du registre pour un transfert : {@code transfer.trade}. */
     public String kind() {

@@ -36,7 +36,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
  * {@code /townhall} : la ville en quelques lignes (tout le monde : maire, taxes en vigueur et du lendemain, solde du
  * trésor), {@code /townhall log [page]} (tout le monde : le registre public, la plus récente d'abord) et
  * {@code /townhall correct <numéro> <motif>} (l'équipe, niveau 2, seule : ajoute une ligne de correction, n'en efface
- * aucune), {@code /townhall tax sales <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, au lendemain),
+ * aucune), {@code /townhall tax sales|wealth <pourcent> [motif]} (le maire ou l'équipe : taxe des étals, impôt sur les
+ * coffres-forts ; au lendemain),
  * {@code /townhall announce <titre> | <texte>} (le maire ou l'équipe : annonce officielle) et
  * {@code /townhall announcements} (tout le monde : les dernières annonces).
  */
@@ -69,12 +70,19 @@ public final class TownHallCommands {
                         .then(Commands.argument("annonce", StringArgumentType.greedyString())
                                 .executes(TownHallCommands::announce)))
                 .then(Commands.literal("announcements").executes(TownHallCommands::announcements))
-                .then(Commands.literal("tax").then(Commands.literal("sales")
-                        .then(Commands.argument("pourcent", IntegerArgumentType.integer())
-                                .executes(ctx -> salesTax(ctx, ""))
-                                .then(Commands.argument("motif", StringArgumentType.greedyString())
-                                        .executes(ctx -> salesTax(ctx,
-                                                StringArgumentType.getString(ctx, "motif"))))))));
+                .then(Commands.literal("tax")
+                        .then(Commands.literal("sales")
+                                .then(Commands.argument("pourcent", IntegerArgumentType.integer())
+                                        .executes(ctx -> salesTax(ctx, ""))
+                                        .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                                .executes(ctx -> salesTax(ctx,
+                                                        StringArgumentType.getString(ctx, "motif"))))))
+                        .then(Commands.literal("wealth")
+                                .then(Commands.argument("pourcent", IntegerArgumentType.integer())
+                                        .executes(ctx -> wealthTax(ctx, ""))
+                                        .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                                .executes(ctx -> wealthTax(ctx,
+                                                        StringArgumentType.getString(ctx, "motif"))))))));
     }
 
     // --- /townhall -------------------------------------------------------------------------------------------------
@@ -92,6 +100,8 @@ public final class TownHallCommands {
         TownTaxes taxes = TownTaxes.get(server);
         out.append("\n").append(tax("sales", taxes.salesPercent(),
                 taxes.nextSalesPercent().orElse(taxes.salesPercent())));
+        out.append("\n").append(tax("wealth", taxes.wealthPercent(),
+                taxes.nextWealthPercent().orElse(taxes.wealthPercent())));
         out.append("\n").append(tax("power", power.taxPercent(), power.nextTaxPercent().orElse(power.taxPercent())));
         out.append("\n").append(tax("phone", phone.taxPercent(), phone.nextTaxPercent().orElse(phone.taxPercent())));
         out.append("\n").append(Component.translatable(KEY + "treasury",
@@ -144,6 +154,41 @@ public final class TownHallCommands {
         TownHall.decided(source, RecordSubject.SALES_TAX, "", Integer.toString(before), Integer.toString(percent), 0L,
                 reason.get());
         source.sendSuccess(() -> Component.translatable(KEY + "sales_tax.set", percent), true);
+        return Result.DONE;
+    }
+
+    // --- /townhall tax wealth --------------------------------------------------------------------------------------
+
+    private static int wealthTax(CommandContext<CommandSourceStack> ctx, String reason) {
+        CommandSourceStack source = ctx.getSource();
+        Result result = setWealthTax(source, TownTaxes.get(source.getServer()),
+                IntegerArgumentType.getInteger(ctx, "pourcent"), reason);
+        return result == Result.DONE ? 1 : 0;
+    }
+
+    /**
+     * Fixe le taux du lendemain de l'impôt sur les coffres-forts et les pièces portées et l'inscrit au registre. Le maire
+     * ou l'équipe, de 0 à {@code wealthTaxMaxPercent}, motif facultatif. Un refus n'écrit rien.
+     */
+    public static Result setWealthTax(CommandSourceStack source, TownTaxes taxes, int percent, String rawReason) {
+        if (!PowerCommands.mayGovern(source)) {
+            source.sendFailure(Component.translatable(KEY + "wealth_tax.denied"));
+            return Result.NOT_ALLOWED;
+        }
+        Optional<String> reason = TownHall.reasonOrRefuse(source, rawReason);
+        if (reason.isEmpty()) {
+            return Result.BAD_REASON;
+        }
+        int max = EconomyConfig.wealthTaxMaxPercent();
+        if (percent < 0 || percent > max) {
+            source.sendFailure(Component.translatable(KEY + "wealth_tax.range", max));
+            return Result.OUT_OF_RANGE;
+        }
+        int before = taxes.nextWealthPercent().orElse(taxes.wealthPercent());
+        taxes.setNextWealthPercent(percent);
+        TownHall.decided(source, RecordSubject.WEALTH_TAX, "", Integer.toString(before), Integer.toString(percent), 0L,
+                reason.get());
+        source.sendSuccess(() -> Component.translatable(KEY + "wealth_tax.set", percent), true);
         return Result.DONE;
     }
 
