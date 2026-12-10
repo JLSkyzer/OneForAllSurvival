@@ -318,3 +318,35 @@ cible part, meurt, tombe à terre, s'éloigne ou n'est plus menottée.
 Non couverts, dits tels quels : `SearchScreen` n'est pas vu sur un vrai client (tâches 10 et 11) ; GameTests avec le pack
 non relancés (tâche intermédiaire, prévus aux tâches 11 et 12) ; seules les 41 cases du jeu sont fouillées (ni Curios ni
 sac à dos) ; un sac de preuves déjà scellé, porté par la cible, ne se saisit pas (`BAG`). Wiki : tâche 9.
+
+## Tâche 9 : casier, notes, extrait, effacement (10/12/2026)
+
+Commandes : `/police record <joueur> [page]`, `/police note <joueur> <texte>`, `/police extract <joueur>` au métier
+(ou à l'équipe) ; `/police erase <joueur> <n°>` au niveau 2. Un joueur se désigne par son pseudo, présent ou absent
+(connecté, cache des profils, sinon nom retenu par le casier), jamais par un sélecteur : `@p` désignerait un masqué.
+`CriminalRecords.noteAbout` porte la règle du masqué ; `RecordExtract` et `ExtractLayout` font le livre (14 lignes par
+page au plus, 50 pages, plus récentes d'abord) ; `PoliceText` affiche le nom traduit des objets à la place de
+l'identifiant (casier, journal, livre). La fouille saisit tel quel un sac de preuves déjà scellé (ajout du
+coordinateur), sans sac vide consommé, avec la chaîne de garde complétée.
+
+Choix et écarts :
+- Lecture, extrait et effacement vont au journal seulement : au casier, ils pousseraient dehors les vraies lignes (200 au
+  plus). La note, elle, est une ligne du casier.
+- Une note au pseudo entre même si la personne est masquée : la refuser dirait qu'elle porte une cagoule.
+- Un auteur masqué n'est pas nommé au casier (le journal de l'équipe garde son nom).
+- Le titre enregistré du livre est « Casier : <nom> » : Minecraft rejette un titre de plus de 32 caractères. « Extrait de
+  casier : <nom> » est le nom de la pile et la tête de la page 1.
+- Le texte du livre est en français, comme les lignes gardées au casier ; seuls les noms d'objets sont traduits.
+- Effet au passage : les gestes de menottes et d'escorte passent aussi par `noteAbout`.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `police` (dont `ExtractLayoutTest`, 3, et un essai de plus au casier) | verts |
+| GameTests neufs : `CasierGameTests` (lot `police_casier`, 6), `unSacScelleSeSaisitTelQuel` (lot `police_fouille_sac`), `chaqueGesteLaisseUneLigneAuJournal` (lot `police_socle`) | les noms des actions manquantes sont donnés si l'une n'a pas de ligne au journal |
+| Rouge, sans pack (`10-091100`) : fouille sans la saisie du sac scellé (état d'avant la correction) ; `noteAbout` sans la règle du masqué | 3 rouges attendus : `unsacscellesesaisittelquel` (« plein : rien ne bouge »), `unmasquenentrepasaucasier` (« refusé »), `confisquermetlobjetdansunsacscelle` (« masqué : la fouille n'entre pas au casier ») ; un 4e venait de l'essai neuf (`chaquegeste…` : protection d'entrée et combat entre joueurs coupé), corrigé |
+| Vert partiel (`10-095645`) | 1 rouge, essai : il prenait le lien `/tell` du nom au lieu de « Se rendre » ; corrigé |
+| GameTests complets sans pack, mutations retirées (`10-101151`) | `All 1718 required tests passed` |
+| GameTests complets avec le pack (`10-103412`) | `All 1718 required tests passed` |
+
+Non couverts : le livre et les messages ne sont pas vus sur un vrai client (largeur réelle des lignes comprise : la mise
+en page compte au plus large, sans la table de caractères du jeu) ; wiki (tâche 12 du plan).
