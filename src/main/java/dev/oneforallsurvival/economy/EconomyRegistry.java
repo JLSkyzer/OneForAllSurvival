@@ -95,13 +95,15 @@ public final class EconomyRegistry {
                     () -> IForgeMenuType.create(dev.oneforallsurvival.economy.stall.StallShopMenu::fromNetwork));
 
     /**
-     * Le trésor de la ville (lot E3) : un seul bloc, posé par l'équipe (onglet créatif, aucune recette). Comme le
-     * coffre-fort : dureté -1, résistance maximale, piston bloqué ; seuls ceux qui peuvent le déplacer le cassent
-     * ({@link TreasuryBlock#getDestroyProgress}). Cube plein (pas de {@code noOcclusion}). Son butin est le seul bloc.
+     * Le bureau du maire (lot E3, redessiné au lot maire M2 sous le même identifiant) : un seul bloc, posé par l'équipe
+     * (onglet créatif, aucune recette). Comme le coffre-fort : dureté -1, résistance maximale, piston bloqué ; seuls
+     * ceux qui peuvent le déplacer le cassent ({@link TreasuryBlock#getDestroyProgress}). Meuble ajouré :
+     * {@code noOcclusion} et forme exacte ({@code TreasuryShape}). Son butin est le seul bloc.
      */
     public static final RegistryObject<Block> TREASURY = BLOCKS.register("treasury",
-            () -> new TreasuryBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW)
-                    .strength(-1.0F, 3600000.0F).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+            () -> new TreasuryBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK).noOcclusion()
+                    .forceSolidOn()));
     public static final RegistryObject<Item> TREASURY_ITEM = ITEMS.register("treasury",
             () -> new BlockItem(TREASURY.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<TreasuryBlockEntity>> TREASURY_BE = BLOCK_ENTITIES

@@ -676,6 +676,13 @@ public final class RaccordementGameTests {
             // Le maire démonte le disjoncteur, l'ingénieur le compteur.
             helper.assertTrue(maire.joueur().gameMode.destroyBlock(absD), "le maire démonte le disjoncteur");
             helper.assertTrue(ingenieur.joueur().gameMode.destroyBlock(absC), "l'ingénieur démonte le compteur");
+            // Le maire aussi démonte un compteur jumelé (feature 107, terrain) : reposé puis rejumelé au même poste.
+            compteur(helper, COMPTEUR, "rc_sd_client");
+            tester(helper, fondateur.joueur(), t, POSTE);
+            tester(helper, fondateur.joueur(), t, COMPTEUR);
+            helper.assertTrue(helper.getBlockState(COMPTEUR).getDestroySpeed(level, absC) < 0
+                    && citoyen.joueur().gameMode.destroyBlock(absC) == false, "rejumelé : un citoyen ne le casse pas");
+            helper.assertTrue(maire.joueur().gameMode.destroyBlock(absC), "le maire démonte le compteur");
             helper.succeed();
         }
     }

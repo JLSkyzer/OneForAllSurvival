@@ -584,8 +584,18 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
 
     // --- Dessin ----------------------------------------------------------------------------------------------------
 
+    /** Le cadre de bois fait partie de l'écran : un clic dessus ne jette pas la pile tenue. */
+    @Override
+    protected boolean hasClickedOutside(double mouseX, double mouseY, int guiLeft, int guiTop, int mouseButton) {
+        return super.hasClickedOutside(mouseX, mouseY, guiLeft, guiTop, mouseButton)
+                && (mouseX < guiLeft - DeskDraw.RIM || mouseY < guiTop - DeskDraw.RIM
+                        || mouseX >= guiLeft + imageWidth + DeskDraw.RIM
+                        || mouseY >= guiTop + imageHeight + DeskDraw.RIM);
+    }
+
     @Override
     protected void renderBg(GuiGraphics g, float partialTick, int mx, int my) {
+        DeskDraw.deskRim(g, leftPos, topPos, DeskLayout.W, DeskLayout.H);
         BenchTheme.plate(g, leftPos, topPos, DeskLayout.W, DeskLayout.H);
         BenchTheme.rule(g, leftPos + PAD, topPos + 17, DeskLayout.W - 2 * PAD);
         switch (tab) {

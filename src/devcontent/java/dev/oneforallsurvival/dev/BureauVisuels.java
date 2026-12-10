@@ -20,10 +20,12 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.lwjgl.glfw.GLFW;
 
@@ -48,9 +50,65 @@ final class BureauVisuels {
             mc.getLanguageManager().setSelected("fr_fr");
             mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
         });
+        bloc();
         passe("1280x720", 1280, 720, 2, true);
         passe("320x240", 640, 480, 2, false);
         passe("echelle4", 1920, 1040, 4, false);
+    }
+
+    /** Le meuble lui-même (tâche 6) : les quatre orientations contre un mur, de près, de dos, en main, à l'inventaire. */
+    private static void bloc() {
+        etape(0.5, "bloc scène", mc -> {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(2); // en mémoire seulement
+            mc.resizeDisplay();
+            SoinShots.patientLoin(mc);
+            SoinShots.surLeServeur(mc, joueur -> {
+                var monde = joueur.serverLevel();
+                int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, SCENE, 0);
+                for (int x = SCENE - 6; x <= SCENE + 18; x++) {
+                    for (int z = -8; z <= 6; z++) {
+                        monde.setBlockAndUpdate(new BlockPos(x, sol - 1, z), Blocks.SMOOTH_STONE.defaultBlockState());
+                        for (int y = 0; y < 4; y++) {
+                            monde.setBlockAndUpdate(new BlockPos(x, sol + y, z),
+                                    z == 1 && y < 2 ? Blocks.BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+                        }
+                    }
+                }
+                Direction[] faces = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+                for (int i = 0; i < faces.length; i++) {
+                    monde.setBlockAndUpdate(new BlockPos(SCENE + i * 3, sol, 0), EconomyRegistry.TREASURY.get()
+                            .defaultBlockState().setValue(TreasuryBlock.FACING, faces[i]));
+                }
+                joueur.getInventory().clearContent();
+                joueur.teleportTo(monde, SCENE + 5.0, sol, -4.0, 0f, 22f);
+            });
+        });
+        image("bloc", "a-orientations", "contre un mur : nord, est, sud, ouest (de droite à gauche)");
+        deVue("b-pres", "de près, tiroirs vers le joueur", SCENE + 1.4, -1.3, 32f, 38f);
+        deVue("c-profil", "de profil : bureau tourné vers l'est", SCENE + 2.0, -1.0, -50f, 36f);
+        deVue("d-dos", "de dos : bureau tourné vers le sud", SCENE + 6.5, -1.3, 0f, 38f);
+        etape(0.5, "bloc en main", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            joueur.getInventory().selected = 0;
+            joueur.getInventory().setItem(0, new ItemStack(EconomyRegistry.TREASURY_ITEM.get()));
+            joueur.getInventory().setItem(13, new ItemStack(EconomyRegistry.TREASURY_ITEM.get()));
+        }));
+        image("bloc", "e-en-main", "l'objet en main");
+        etape(0.5, "bloc inventaire", mc -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        image("bloc", "f-inventaire", "l'objet à l'inventaire et dans la barre");
+        etape(0.3, "bloc fermer", mc -> mc.setScreen(null));
+    }
+
+    private static final int SCENE = 40;
+
+    private static void deVue(String nom, String quoi, double x, double z, float lacet, float tangage) {
+        etape(0.5, "bloc vue " + nom, mc -> SoinShots.surLeServeur(mc, joueur -> {
+            var monde = joueur.serverLevel();
+            int sol = monde.getHeight(Heightmap.Types.MOTION_BLOCKING, SCENE, -6);
+            joueur.teleportTo(monde, x, sol, z, lacet, tangage);
+        }));
+        image("bloc", nom, quoi);
     }
 
     private static void passe(String t, int largeur, int hauteur, int echelle, boolean premiere) {

@@ -636,7 +636,10 @@ public final class AntenneDroitsGameTests {
             helper.assertTrue(AntennaRules.maySetTariff(fondateur.joueur(), op) && AntennaRules.maySetTariff(maire.joueur(), op)
                     && AntennaRules.maySetTariff(chef.joueur(), op) && !AntennaRules.maySetTariff(citoyen.joueur(), op),
                     "le tarif : le fondateur, le maire et l'équipe");
-            // Le fondateur démonte la sienne.
+            // Le maire démonte celle d'un autre (feature 107, terrain) ; le fondateur en repose une et démonte la sienne.
+            helper.assertTrue(maire.joueur().gameMode.destroyBlock(helper.absolutePos(A)) && helper.getBlockState(A).isAir(),
+                    "le maire démonte l'antenne");
+            helper.assertTrue(poser(helper, fondateur.joueur(), A, antenneNeuve()).consumesAction(), "antenne reposée");
             helper.assertTrue(fondateur.joueur().gameMode.destroyBlock(helper.absolutePos(A)) && helper.getBlockState(A).isAir(),
                     "le fondateur démonte son antenne");
             helper.succeed();

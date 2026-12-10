@@ -33,13 +33,15 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.network.NetworkHooks;
 import org.slf4j.Logger;
 
 /**
- * Le bloc du trésor de la ville : un seul dans le monde. Le contenu, le registre et l'emplacement vivent dans
+ * Le bureau du maire (l'ancien bloc du trésor, identifiant gardé) : un seul dans le monde. Le contenu, le registre et l'emplacement vivent dans
  * {@link TreasuryAccount}, pas dans le bloc ; le bloc n'est que la porte.
  *
  * <ul>
@@ -69,6 +71,16 @@ public final class TreasuryBlock extends HorizontalDirectionalBlock implements E
     public TreasuryBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return TreasuryShape.outline(state.getValue(FACING));
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return TreasuryShape.collision(state.getValue(FACING));
     }
 
     @Override

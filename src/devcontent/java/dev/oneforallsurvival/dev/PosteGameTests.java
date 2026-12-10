@@ -540,6 +540,12 @@ public final class PosteGameTests {
             helper.assertTrue(lache.size() == 1 && PowerStationBlock.supplierOf(lache.get(0).getItem())
                     .equals(Optional.of(s.id())), "l'objet tombé porte le fournisseur : " + lache);
             helper.assertTrue(registre.till(s.id()).getOrDefault(Coin.SILVER, 0L) == 4L, "la caisse reste");
+            // Reposé par le fondateur, le maire le démonte à son tour (feature 107, terrain).
+            helper.assertTrue(poser(helper, fondateur.joueur(), A, lache.get(0).getItem().copy()).consumesAction(),
+                    "le poste se repose");
+            maire.joueur().closeContainer();
+            helper.assertTrue(maire.joueur().gameMode.destroyBlock(abs) && helper.getBlockState(A).isAir(),
+                    "le maire démonte le poste");
             helper.succeed();
         }
     }
