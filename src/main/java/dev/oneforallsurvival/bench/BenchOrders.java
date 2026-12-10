@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Abilities;
@@ -17,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
 /**
- * Les commandes à l'établi : payer d'avance, mettre en file, annuler. Tout ou rien : une commande qui
+ * Les commandes aux établis de métier : payer d'avance, mettre en file, annuler. Tout ou rien : une commande qui
  * ne peut pas être payée en entier ne prélève rien.
  */
 public final class BenchOrders {
@@ -30,13 +31,26 @@ public final class BenchOrders {
 
     private BenchOrders() {}
 
-    /**
-     * Commande {@code count} exemplaires d'une recette de l'établi. Chaque exemplaire devient une entrée
-     * de la file, payée par des piles prélevées dans l'inventaire du joueur.
-     */
+    /** Le métier de l'établi posé là ; un autre bloc, ou une position non chargée : l'ingénieur. */
+    public static BenchKind kindAt(ServerPlayer player, BlockPos bench) {
+        return player.level().isLoaded(bench)
+                ? BenchKind.byBlock(BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(bench).getBlock()))
+                : BenchKind.ENGINEER;
+    }
+
+    /** Commande à l'établi posé en {@code bench} : son bloc dit le métier. */
     public static OrderResult order(ServerPlayer player, ResourceLocation recipeId, int count, BlockPos bench) {
-        if (!RoleGate.canDoEngineerWork(player)) {
-            return OrderResult.NOT_ENGINEER;
+        return order(player, kindAt(player, bench), recipeId, count, bench);
+    }
+
+    /**
+     * Commande {@code count} exemplaires d'une recette de l'établi de ce métier. Chaque exemplaire devient une entrée
+     * de la file de ce métier, payée par des piles prélevées dans l'inventaire du joueur.
+     */
+    public static OrderResult order(ServerPlayer player, BenchKind kind, ResourceLocation recipeId, int count,
+            BlockPos bench) {
+        if (!RoleGate.canDoWork(player, kind.roleId())) {
+            return OrderResult.WRONG_ROLE;
         }
         if (player.distanceToSqr(Vec3.atCenterOf(bench)) > MAX_DISTANCE_SQR) {
             return OrderResult.TOO_FAR;
@@ -45,11 +59,11 @@ public final class BenchOrders {
             return OrderResult.BAD_COUNT;
         }
         Optional<BenchRecipe> found = BenchCatalog.current().byId(recipeId);
-        if (found.isEmpty()) {
+        if (found.isEmpty() || BenchCatalog.current().kindOf(recipeId).orElse(null) != kind) {
             return OrderResult.UNKNOWN_RECIPE;
         }
         BenchRecipe recipe = found.get();
-        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID());
+        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID(), kind);
         if ((long) workshop.queue().size() + count > BenchConfig.maxQueue()) {
             return OrderResult.QUEUE_FULL;
         }
@@ -117,10 +131,11 @@ public final class BenchOrders {
                 || player.server.getPlayerList().getPlayer(player.getUUID()) != player) {
             return false;
         }
-        if (!RoleGate.canDoEngineerWork(player)) {
+        Optional<PlayerWorkshop> held = WorkshopSavedData.get(player.server).holding(player.getUUID(), entryId);
+        if (held.isEmpty() || !RoleGate.canDoWork(player, held.get().kind().roleId())) {
             return false;
         }
-        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID());
+        PlayerWorkshop workshop = held.get();
         Optional<WorkshopEntry> removed = workshop.cancel(entryId);
         if (removed.isEmpty()) {
             return false;

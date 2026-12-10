@@ -60,7 +60,7 @@ public final class StockMenuGameTests {
             joueur.getInventory().clearContent();
             RoleSavedData.get(helper.getLevel().getServer()).book().assign(j.uuid(),
                     ingenieur ? RoleBook.ENGINEER_ROLE_ID : RoleBook.DEFAULT_ROLE_ID);
-            this.atelier = WorkshopSavedData.get(helper.getLevel().getServer()).of(j.uuid());
+            this.atelier = WorkshopSavedData.get(helper.getLevel().getServer()).of(j.uuid(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         }
 
         BlockPos banc() {
@@ -529,7 +529,7 @@ public final class StockMenuGameTests {
     @GameTest(template = "test/plancher", batch = "stock_donnees")
     public static void prendreMarqueLesDonneesEtRendLaPile(GameTestHelper helper) {
         WorkshopSavedData donnees = new WorkshopSavedData();
-        PlayerWorkshop atelier = donnees.of(UUID.randomUUID());
+        PlayerWorkshop atelier = donnees.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         atelier.addToStock(pile(0));
         atelier.addToStock(pile(1));
         atelier.addToStock(new ItemStack(Items.DIAMOND, 10));

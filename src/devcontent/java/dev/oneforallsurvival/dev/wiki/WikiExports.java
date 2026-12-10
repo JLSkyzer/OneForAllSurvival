@@ -144,7 +144,7 @@ public final class WikiExports implements Chapitre {
             liste.add(o);
         }
         int etabli = 0;
-        for (BenchRecipe r : BenchCatalog.current().recipes()) {
+        for (BenchRecipe r : BenchCatalog.current().recipes(dev.oneforallsurvival.bench.BenchKind.ENGINEER)) {
             ResourceLocation id = cle(r.result().getItem());
             if (essai(r.id()) || essai(id)) {
                 continue;

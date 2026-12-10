@@ -427,7 +427,7 @@ public final class AntenneDroitsGameTests {
             JoueurDeTest citoyen = essai.citoyen("om_fab_citoyen");
             JoueurDeTest ingenieur = essai.ingenieur("om_fab_ingenieur");
             BlockPos etabli = helper.absolutePos(A);
-            helper.assertTrue(BenchOrders.order(citoyen.joueur(), id, 1, etabli) == OrderResult.NOT_ENGINEER,
+            helper.assertTrue(BenchOrders.order(citoyen.joueur(), id, 1, etabli) == OrderResult.WRONG_ROLE,
                     "un citoyen ne commande pas l'outil");
             OrderResult parIngenieur = BenchOrders.order(ingenieur.joueur(), id, 1, etabli);
             helper.assertTrue(parIngenieur == OrderResult.MISSING_INGREDIENTS,

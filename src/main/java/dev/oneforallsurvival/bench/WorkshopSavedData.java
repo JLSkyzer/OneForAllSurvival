@@ -9,6 +9,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -22,14 +23,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.slf4j.Logger;
 
-/** Les ateliers de tous les joueurs, sauvegardés dans le monde principal. */
+/** Les ateliers de tous les joueurs, un par métier, sauvegardés dans le monde principal. */
 public final class WorkshopSavedData extends SavedData {
 
     public static final String KEY = "oneforallsurvival_workshops";
 
     private static final Logger LOGGER = LogUtils.getLogger();
 
-    private final Map<UUID, PlayerWorkshop> workshops = new LinkedHashMap<>();
+    private final Map<Owner, PlayerWorkshop> workshops = new LinkedHashMap<>();
     /** Les ateliers dont la file n'est pas vide : seuls ceux-là sont visités à chaque tick. */
     private final Set<PlayerWorkshop> active = new LinkedHashSet<>();
     /**
@@ -37,6 +38,9 @@ public final class WorkshopSavedData extends SavedData {
      * du travail, sans parcourir les ateliers ; seule la tête de file compte, car seule elle avance.
      */
     private final Map<BenchSite, Integer> heads = new HashMap<>();
+
+    /** Un atelier : à qui, et à quel établi. */
+    private record Owner(UUID player, BenchKind kind) {}
 
     /** Un établi : sa dimension et sa position. */
     record BenchSite(ResourceKey<Level> level, BlockPos pos) {}
@@ -49,8 +53,19 @@ public final class WorkshopSavedData extends SavedData {
                 WorkshopSavedData::new, KEY);
     }
 
-    public PlayerWorkshop of(UUID player) {
-        return workshops.computeIfAbsent(player, p -> new PlayerWorkshop(this));
+    public PlayerWorkshop of(UUID player, BenchKind kind) {
+        return workshops.computeIfAbsent(new Owner(player, kind), o -> new PlayerWorkshop(this, o.kind()));
+    }
+
+    /** L'atelier de ce joueur dont la file contient cette fabrication ; rien n'est créé. */
+    public Optional<PlayerWorkshop> holding(UUID player, UUID entry) {
+        for (BenchKind kind : BenchKind.values()) {
+            PlayerWorkshop w = workshops.get(new Owner(player, kind));
+            if (w != null && w.queue().stream().anyMatch(e -> e.id().equals(entry))) {
+                return Optional.of(w);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Copie des ateliers actifs, car un craft terminé change l'ensemble pendant le parcours. */
@@ -87,13 +102,14 @@ public final class WorkshopSavedData extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag list = new ListTag();
-        for (Map.Entry<UUID, PlayerWorkshop> e : workshops.entrySet()) {
+        for (Map.Entry<Owner, PlayerWorkshop> e : workshops.entrySet()) {
             PlayerWorkshop w = e.getValue();
             if (w.isEmptyWorkshop()) {
                 continue;
             }
             CompoundTag t = new CompoundTag();
-            t.putUUID("player", e.getKey());
+            t.putUUID("player", e.getKey().player());
+            t.putString("kind", e.getKey().kind().id());
             ListTag queue = new ListTag();
             for (WorkshopEntry entry : w.queue()) {
                 queue.add(entry.save());
@@ -117,7 +133,8 @@ public final class WorkshopSavedData extends SavedData {
                 continue;
             }
             UUID player = t.getUUID("player");
-            PlayerWorkshop w = data.of(player);
+            // Une sauvegarde d'avant les métiers n'a pas de « kind » : l'ingénieur.
+            PlayerWorkshop w = data.of(player, BenchKind.byId(t.getString("kind")));
             ListTag queue = t.getList("queue", Tag.TAG_COMPOUND);
             for (int q = 0; q < queue.size(); q++) {
                 try {

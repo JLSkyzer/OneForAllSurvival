@@ -112,7 +112,7 @@ public final class BenchStockMenu extends AbstractContainerMenu {
             throw new IllegalArgumentException("le menu serveur exige un joueur serveur");
         }
         return new BenchStockMenu(containerId, inventory, pos,
-                WorkshopSavedData.get(player.server).of(player.getUUID()));
+                WorkshopSavedData.get(player.server).of(player.getUUID(), BenchKind.ENGINEER));
     }
 
     /** Le menu côté client : une fenêtre vide que le serveur remplit. */

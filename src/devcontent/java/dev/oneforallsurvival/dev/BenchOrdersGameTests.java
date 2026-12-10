@@ -92,7 +92,7 @@ public final class BenchOrdersGameTests {
     }
 
     private static PlayerWorkshop atelier(GameTestHelper helper, UUID joueur) {
-        return WorkshopSavedData.get(serveur(helper)).of(joueur);
+        return WorkshopSavedData.get(serveur(helper)).of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
     }
 
     private static void viderFile(PlayerWorkshop atelier) {
@@ -145,7 +145,7 @@ public final class BenchOrdersGameTests {
             garnir(j.joueur(), 0, new ItemStack(Items.IRON_INGOT, 5));
             garnir(j.joueur(), 1, new ItemStack(Items.COPPER_INGOT, 1));
             OrderResult r = BenchOrders.order(j.joueur(), R_FER, 1, helper.absolutePos(POS));
-            helper.assertTrue(r == OrderResult.NOT_ENGINEER, "résultat attendu NOT_ENGINEER, vu " + r);
+            helper.assertTrue(r == OrderResult.WRONG_ROLE, "résultat attendu WRONG_ROLE, vu " + r);
             helper.assertTrue(compter(j.joueur(), Items.IRON_INGOT) == 5 && compter(j.joueur(), Items.COPPER_INGOT) == 1,
                     "l'inventaire a changé");
             helper.assertTrue(atelier.queue().isEmpty(), "la file devait rester vide");
@@ -735,8 +735,9 @@ public final class BenchOrdersGameTests {
                         "génération reçue " + f.generation() + ", courante " + BenchCatalog.generation());
                 taille += f.recipes().size();
             }
-            helper.assertTrue(taille == BenchCatalog.current().recipes().size(),
-                    "le catalogue reçu est incomplet : " + taille + " sur " + BenchCatalog.current().recipes().size());
+            // Le client reçoit le catalogue de l'établi d'ingénieur ; celui du médecin partira avec son écran.
+            int attendu = BenchCatalog.current().recipes(dev.oneforallsurvival.bench.BenchKind.ENGINEER).size();
+            helper.assertTrue(taille == attendu, "le catalogue reçu est incomplet : " + taille + " sur " + attendu);
             quitter(j, null);
         });
     }
@@ -795,7 +796,7 @@ public final class BenchOrdersGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_seuleLaTete")
     public static void seuleLaTeteFaitTravaillerLEtabli(GameTestHelper helper) {
         WorkshopSavedData donnees = new WorkshopSavedData();
-        PlayerWorkshop atelier = donnees.of(UUID.randomUUID());
+        PlayerWorkshop atelier = donnees.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         BlockPos a = helper.absolutePos(new BlockPos(1, 1, 1));
         BlockPos b = helper.absolutePos(new BlockPos(3, 1, 1));
         WorkshopEntry ea = entreeLongue(helper, a, false);
@@ -812,7 +813,7 @@ public final class BenchOrdersGameTests {
         helper.assertTrue(relu.hasHeadAt(helper.getLevel().dimension(), b) && !relu.hasHeadAt(helper.getLevel().dimension(), a),
                 "le décompte devait être reconstruit au chargement");
         // La fin d'une fabrication passe la tête à la suivante.
-        PlayerWorkshop courte = donnees.of(UUID.randomUUID());
+        PlayerWorkshop courte = donnees.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         BlockPos c = helper.absolutePos(new BlockPos(5, 1, 1));
         courte.add(new WorkshopEntry(UUID.randomUUID(), R_FER, new ItemStack(Items.STICK), List.of(), List.of(), 2, 0.0,
                 helper.getLevel().dimension(), c, false));

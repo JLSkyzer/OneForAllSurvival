@@ -147,7 +147,8 @@ public final class BenchNetwork {
     /** Lot M2, tâche 7 : la fiche du stéthoscope d'un médecin (serveur vers client), même protocole que le repère. */
     public static final int ID_DIAGNOSIS = 50;
 
-    /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}. */
+    /** Clé de traduction d'un refus : {@code message.oneforallsurvival.bench.refused.<résultat>}
+     * (pour {@code wrong_role}, suivi de {@code .<métier>}). */
     public static final String REFUSED_KEY = "message.oneforallsurvival.bench.refused.";
 
     /** Dernière génération du catalogue envoyée à chaque joueur connecté. */
@@ -379,14 +380,15 @@ public final class BenchNetwork {
         if (sent != null && sent == generation) {
             return;
         }
-        for (RecipeListPacket fragment : RecipeListPacket.fragments(generation, BenchCatalog.current().recipes())) {
+        for (RecipeListPacket fragment : RecipeListPacket.fragments(generation,
+                BenchCatalog.current().recipes(BenchKind.ENGINEER))) {
             CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), fragment);
         }
         CATALOG_SENT.put(player.getUUID(), generation);
     }
 
     public static void sendQueue(ServerPlayer player) {
-        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID());
+        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID(), BenchKind.ENGINEER);
         LOGGER.debug("File envoyee a {} : {} entree(s), {} objet(s) en stock", player.getGameProfile().getName(),
                 workshop.queue().size(), workshop.stock().size());
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), QueuePacket.of(workshop));
@@ -439,7 +441,9 @@ public final class BenchNetwork {
         LOGGER.debug("Commande de {} : {} x{} -> {}", sender.getGameProfile().getName(), packet.recipe(), packet.count(),
                 result);
         if (result != OrderResult.OK) {
-            sender.sendSystemMessage(Component.translatable(REFUSED_KEY + result.name().toLowerCase(Locale.ROOT)));
+            // Le refus de rôle dit quel métier il faut.
+            String suffix = result == OrderResult.WRONG_ROLE ? "." + BenchOrders.kindAt(sender, packet.bench()).id() : "";
+            sender.sendSystemMessage(Component.translatable(REFUSED_KEY + result.name().toLowerCase(Locale.ROOT) + suffix));
         }
     }
 

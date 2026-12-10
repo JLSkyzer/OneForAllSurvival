@@ -40,7 +40,7 @@ import net.minecraftforge.event.TagsUpdatedEvent;
 import org.slf4j.Logger;
 
 /**
- * Catalogue de l'établi : les recettes des mods d'ingénierie, sorties du RecipeManager. Table,
+ * Catalogue des établis : les recettes des mods de chaque métier, sorties du RecipeManager. Table,
  * assembleurs mécaniques, livre de recettes et JEI ne les voient donc plus, sans mixin.
  *
  * <p>Mécanisme : on garde le RecipeManager de chaque rechargement (AddReloadListenerEvent), puis on
@@ -58,7 +58,7 @@ public final class BenchCatalog {
      * L'établi lui-même reste toujours prenable à la main, quelle que soit la configuration : vider
      * {@code tableAllowedItems} ne doit pas verrouiller sa propre recette.
      */
-    public static final ResourceLocation ALWAYS_ON_TABLE = new ResourceLocation("oneforallsurvival", "engineer_bench");
+    public static final ResourceLocation ALWAYS_ON_TABLE = BenchKind.ENGINEER.blockId();
 
     /** Les objets que l'établi ne prend jamais, quelle que soit la configuration. */
     public static final TagKey<Item> TABLE_ONLY =
@@ -67,7 +67,7 @@ public final class BenchCatalog {
     /** Une recette qu'on ne peut pas payer d'avance, restée sur la table. */
     public record Special(ResourceLocation id, String recipeClass, String reason) {}
 
-    private static volatile BenchCatalog current = new BenchCatalog(List.of(), List.of());
+    private static volatile BenchCatalog current = new BenchCatalog(List.of(), Map.of(), List.of());
 
     /**
      * Compteur de catalogues installés. Il monte à chaque installation (donc à chaque /reload) : un
@@ -80,11 +80,14 @@ public final class BenchCatalog {
     private static RecipeManager processed;
 
     private final Map<ResourceLocation, BenchRecipe> byId = new LinkedHashMap<>();
+    private final Map<ResourceLocation, BenchKind> kinds = new HashMap<>();
     private final List<Special> specials;
 
-    private BenchCatalog(List<BenchRecipe> recipes, List<Special> specials) {
+    /** @param recipeKinds le métier de chaque recette ; une recette absente est à l'ingénieur */
+    private BenchCatalog(List<BenchRecipe> recipes, Map<ResourceLocation, BenchKind> recipeKinds, List<Special> specials) {
         for (BenchRecipe r : recipes) {
             byId.put(r.id(), r);
+            kinds.put(r.id(), recipeKinds.getOrDefault(r.id(), BenchKind.ENGINEER));
         }
         this.specials = List.copyOf(specials);
     }
@@ -98,9 +101,22 @@ public final class BenchCatalog {
         return generation;
     }
 
-    /** Un catalogue sans recette spéciale, sorti d'une liste de recettes (essais). */
+    /** Un catalogue sans recette spéciale, sorti d'une liste de recettes de l'ingénieur (essais). */
     public static BenchCatalog of(List<BenchRecipe> recipes) {
-        return new BenchCatalog(recipes, List.of());
+        return new BenchCatalog(recipes, Map.of(), List.of());
+    }
+
+    /** Un catalogue sans recette spéciale, métier par métier (essais). */
+    public static BenchCatalog of(Map<BenchKind, List<BenchRecipe>> byKind) {
+        List<BenchRecipe> all = new ArrayList<>();
+        Map<ResourceLocation, BenchKind> kinds = new HashMap<>();
+        for (BenchKind kind : BenchKind.values()) {
+            for (BenchRecipe r : byKind.getOrDefault(kind, List.of())) {
+                all.add(r);
+                kinds.put(r.id(), kind);
+            }
+        }
+        return new BenchCatalog(all, kinds, List.of());
     }
 
     /**
@@ -115,8 +131,19 @@ public final class BenchCatalog {
         return previous;
     }
 
+    /** Toutes les recettes, tous métiers. */
     public Collection<BenchRecipe> recipes() {
         return Collections.unmodifiableCollection(byId.values());
+    }
+
+    /** Les recettes de l'établi de ce métier. */
+    public List<BenchRecipe> recipes(BenchKind kind) {
+        return byId.values().stream().filter(r -> kinds.get(r.id()) == kind).toList();
+    }
+
+    /** L'établi qui fabrique cette recette ; vide si elle n'est à aucun catalogue. */
+    public Optional<BenchKind> kindOf(ResourceLocation recipeId) {
+        return Optional.ofNullable(kinds.get(recipeId));
     }
 
     public Optional<BenchRecipe> byId(ResourceLocation id) {
@@ -147,16 +174,22 @@ public final class BenchCatalog {
         // qui fabrique une piece serait sinon deplacee au catalogue de l'etabli (qui la proposerait encore)
         // au lieu de quitter le jeu ; apres la garde, l'extraction ne voit plus que des recettes permises.
         CoinRecipeGuard.filter(manager, event.getRegistryAccess());
-        install(extract(manager, event.getRegistryAccess(), BenchConfig.managedMods(),
+        install(extract(manager, event.getRegistryAccess(), BenchConfig.modsByKind(),
                 BenchConfig.tableAllowedItems(), BenchConfig.excludedItems(), BenchOverrides.current(),
                 BenchConfig.timeParams()));
         LOGGER.info("Etabli : {} recettes visibles au catalogue, {} recettes speciales laissees sur la table",
-                current.byId.size(), current.specials.size());
+                current.recipes(BenchKind.ENGINEER).size(), current.specials.size());
+        LOGGER.info("Etabli : recettes par mod du resultat {}", byMod(current.recipes(BenchKind.ENGINEER)));
+        LOGGER.info("Paillasse : {} recettes au catalogue du medecin, par mod du resultat {}",
+                current.recipes(BenchKind.DOCTOR).size(), byMod(current.recipes(BenchKind.DOCTOR)));
+    }
+
+    private static Map<String, Integer> byMod(List<BenchRecipe> recipes) {
         Map<String, Integer> parMod = new TreeMap<>();
-        for (BenchRecipe r : current.byId.values()) {
-            parMod.merge(BuiltInRegistries.ITEM.getKey(r.result().getItem()).getNamespace(), 1, Integer::sum);
+        for (BenchRecipe r : recipes) {
+            parMod.merge(resultKey(r).getNamespace(), 1, Integer::sum);
         }
-        LOGGER.info("Etabli : recettes par mod du resultat {}", parMod);
+        return parMod;
     }
 
     // --- Règles -----------------------------------------------------------------------------
@@ -253,22 +286,38 @@ public final class BenchCatalog {
 
     // --- Construction -----------------------------------------------------------------------
 
+    /** {@link #extract(RecipeManager, RegistryAccess, Map, Set, Set, Map, BenchTimes.Params)} pour le seul ingénieur. */
+    public static BenchCatalog extract(RecipeManager manager, RegistryAccess access, Set<String> mods,
+            Set<ResourceLocation> tableAllowed, Set<ResourceLocation> excluded,
+            Map<ResourceLocation, List<BenchOverrides.Surcharge>> overrides, BenchTimes.Params params) {
+        return extract(manager, access, Map.of(BenchKind.ENGINEER, mods), tableAllowed, excluded, overrides, params);
+    }
+
     /**
-     * Sort du manager les recettes gérées et renvoie le catalogue correspondant.
+     * Sort du manager les recettes gérées et renvoie le catalogue correspondant, chaque recette rangée à l'établi que dit
+     * {@link BenchRouting}.
      *
      * @param excluded  objets que l'établi refuse de fabriquer : leur recette quitte la table, sans
      *                  entrer au catalogue visible (comme {@code hidden} d'une surcharge)
      * @param overrides surcharges de données, par résultat
      */
-    public static BenchCatalog extract(RecipeManager manager, RegistryAccess access, Set<String> mods,
-            Set<ResourceLocation> tableAllowed, Set<ResourceLocation> excluded,
+    public static BenchCatalog extract(RecipeManager manager, RegistryAccess access,
+            Map<BenchKind, Set<String>> modsByKind, Set<ResourceLocation> tableAllowed, Set<ResourceLocation> excluded,
             Map<ResourceLocation, List<BenchOverrides.Surcharge>> overrides, BenchTimes.Params params) {
+        Map<BenchKind, Set<ResourceLocation>> tagged = tagged();
+        Set<String> mods = new HashSet<>();
+        modsByKind.values().forEach(mods::addAll);
+        Map<ResourceLocation, BenchKind> kinds = new HashMap<>();
+        Set<ResourceLocation> results = new LinkedHashSet<>();
         List<Recipe<?>> keep = new ArrayList<>();
         List<BenchRecipe> moved = new ArrayList<>();
         List<Special> specials = new ArrayList<>();
         for (Recipe<?> recipe : manager.getRecipes()) {
-            if (isManaged(recipe, access, mods, tableAllowed)) {
+            Optional<BenchKind> kind = kindFor(recipe, access, tagged, modsByKind, tableAllowed);
+            if (kind.isPresent()) {
                 moved.add(toBench(recipe, access));
+                kinds.put(recipe.getId(), kind.get());
+                results.add(BuiltInRegistries.ITEM.getKey(resultOf(recipe, access).getItem()));
                 continue;
             }
             keep.add(recipe);
@@ -281,9 +330,42 @@ public final class BenchCatalog {
             }
         }
         manager.replaceRecipes(keep);
+        BenchRouting.conflicts(results, tagged, modsByKind).forEach((claim, claimants) -> LOGGER.warn(
+                "Etabli : {} revendique par plusieurs metiers {}, le premier l'emporte sauf tag", claim, claimants));
         moved.sort(Comparator.comparing(r -> r.id().toString()));
         specials.sort(Comparator.comparing(s -> s.id().toString()));
-        return new BenchCatalog(finish(moved, excluded, overrides, params), specials);
+        return new BenchCatalog(finish(moved, kinds, excluded, overrides, params), kinds, specials);
+    }
+
+    /** Les objets que le tag de chaque métier envoie à son établi. */
+    private static Map<BenchKind, Set<ResourceLocation>> tagged() {
+        Map<BenchKind, Set<ResourceLocation>> out = new HashMap<>();
+        for (BenchKind kind : BenchKind.values()) {
+            TagKey<Item> tag = kind.jobTag();
+            if (tag != null) {
+                Set<ResourceLocation> items = new HashSet<>();
+                for (var holder : BuiltInRegistries.ITEM.getTagOrEmpty(tag)) {
+                    items.add(BuiltInRegistries.ITEM.getKey(holder.value()));
+                }
+                out.put(kind, items);
+            }
+        }
+        return out;
+    }
+
+    /** L'établi qui prend cette recette ; vide si elle reste sur la table. */
+    private static Optional<BenchKind> kindFor(Recipe<?> recipe, RegistryAccess access,
+            Map<BenchKind, Set<ResourceLocation>> tagged, Map<BenchKind, Set<String>> modsByKind,
+            Set<ResourceLocation> tableAllowed) {
+        if (!isConcerned(recipe) || !hasStandardClass(recipe)) {
+            return Optional.empty();
+        }
+        ItemStack result = resultOf(recipe, access);
+        if (result.isEmpty()) {
+            return Optional.empty();
+        }
+        ResourceLocation key = BuiltInRegistries.ITEM.getKey(result.getItem());
+        return stays(key, tableAllowed) ? Optional.empty() : BenchRouting.kindOf(key, tagged, modsByKind);
     }
 
     private static boolean hasManagedResult(Recipe<?> recipe, RegistryAccess access, Set<String> mods,
@@ -301,7 +383,8 @@ public final class BenchCatalog {
     }
 
     /** Applique surcharges et exclusions, calcule les durées, ne garde que les recettes visibles. */
-    private static List<BenchRecipe> finish(List<BenchRecipe> moved, Set<ResourceLocation> excluded,
+    private static List<BenchRecipe> finish(List<BenchRecipe> moved, Map<ResourceLocation, BenchKind> kinds,
+            Set<ResourceLocation> excluded,
             Map<ResourceLocation, List<BenchOverrides.Surcharge>> overrides, BenchTimes.Params params) {
         Map<String, Integer> fixed = new HashMap<>();
         Set<ResourceLocation> hidden = new HashSet<>();
@@ -338,7 +421,10 @@ public final class BenchCatalog {
                 }
             }
         }
-        Map<String, Integer> times = BenchTimes.compute(slotsOf(recipes), params, fixed);
+        // Les durées de l'ingénieur ne comptent que ses recettes : l'arrivée d'un autre métier ne les change pas.
+        Map<String, Integer> times = new HashMap<>(BenchTimes.compute(slotsOf(recipes), params, fixed));
+        times.putAll(BenchTimes.compute(slotsOf(recipes.stream()
+                .filter(r -> kinds.get(r.id()) == BenchKind.ENGINEER).toList()), params, fixed));
         List<BenchRecipe> visible = new ArrayList<>();
         for (BenchRecipe recipe : recipes) {
             if (!hidden.contains(recipe.id())) {

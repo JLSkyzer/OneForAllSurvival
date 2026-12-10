@@ -212,7 +212,7 @@ public final class FilmEtabli {
         }
         ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
         var etat = monde.getBlockState(banc).getValue(ElectricMachineBlock.STATE);
-        PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID());
+        PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         List<WorkshopEntry> file = atelier.queue();
         if (!file.isEmpty()) {
             WorkshopEntry tete = file.get(0);

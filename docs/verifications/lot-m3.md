@@ -297,3 +297,32 @@ Avec le pack, au commit `5b9ab4b` : « Etabli : 1160 recettes visibles au catalo
 table » et « recettes par mod du resultat {create=933, create_new_age=34, createaddition=25,
 light_bulb_addon_create_crafts_and__addions=133, oneforallsurvival=35} ». Identifiants, durées et nombres d'ingrédients de
 ces 1160 recettes relevés par la sonde (comparés après la tâche 1).
+
+## Tâche 1 : un établi par métier, noyau serveur (10/12/2026)
+
+- **JUnit** (`dev.oneforallsurvival.bench.*`) : 40 essais verts, dont `BenchRoutingTest` (5), vu rouge avant le code (classes
+  absentes).
+- **GameTests ciblés avec le pack** (`BenchMetiers`, `BenchOrders`, `Workshop`, `BenchCatalog`, `StockMenu`, `Usure`,
+  `Monnaie`, `Antenne`, `AntenneDroits`, `Poste`, `BenchVisual`, lancés sous un espace de noms provisoire) : 157 essais
+  verts après la correction d'un essai (ci-dessous). Pas de passe complète (tâche intermédiaire).
+- **Catalogue de l'ingénieur** : « 1160 recettes visibles au catalogue, 3 recettes speciales », identique avant et après ;
+  les 1160 lignes (identifiant, résultat, nombre, durée, ingrédients, catégorie) sont égales à la référence de la tâche 0.
+- **Catalogue du médecin** : 255 recettes avec le pack (`hospitals` 236, `marbledsfirstaid` 16, `firstaid` 3).
+- **Mutations vues rouges** (les trois dans la même passe, chacune reconnaissable à ses essais) : tout au catalogue de
+  l'ingénieur → `uneRecetteVaAuBonCatalogue`, `lIngenieurGardeSonCatalogueAvantApres` ; rôle non vérifié →
+  `unIngenieurNePeutPasCommanderSurLaPaillasse`, `unCitoyenEstRefuse` et les trois essais de l'antenne et du poste ; file
+  partagée entre métiers → `unMedecinCommandeSurLaPaillasse`, `lesDeuxFilesAvancent`, `unAncienStockSeRetrouve`,
+  `deuxMetiersSeRelisentSansSeMelanger`.
+
+Écarts avec le plan :
+
+- La paillasse n'a pas encore de bloc (tâche 2) : `BenchOrders.order(joueur, métier, recette, nombre, position)` sert aux
+  essais ; la forme à quatre arguments déduit le métier du bloc, comme prévu.
+- Le métier est porté par l'atelier (`PlayerWorkshop.kind`, clé `kind` de la sauvegarde), pas par `WorkshopEntry`.
+- La relecture NBT des deux métiers est éprouvée en GameTest et non en JUnit (les piles demandent les registres du jeu).
+- Le client ne reçoit que le catalogue de l'ingénieur jusqu'à la tâche 2 : l'essai
+  `apresUnReloadLeJoueurConnecteRecoitLeNouveauCatalogue` compte désormais ce catalogue-là. L'export du wiki aussi.
+- Les durées de l'ingénieur se calculent sur ses seules recettes ; celles du médecin sur toutes.
+
+**État intermédiaire à connaître** : avec le pack, les 255 recettes du médecin (décor compris) ont quitté la table et la
+paillasse n'existe pas encore (tâches 2 à 4). Ne pas livrer de jar entre-temps.

@@ -67,7 +67,7 @@ public final class BenchVisualGameTests {
         helper.setBlock(POS, BenchRegistry.ENGINEER_BENCH.get());
         UUID joueur = UUID.randomUUID();
         var serveur = helper.getLevel().getServer();
-        PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur);
+        PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         UUID id = UUID.randomUUID();
         atelier.add(new WorkshopEntry(id, new ResourceLocation("oneforallsurvival", "test_bench_shaped"),
                 new ItemStack(Items.STICK, 2), List.of(new ItemStack(Items.OAK_PLANKS)), List.of(), 200, 0.0,

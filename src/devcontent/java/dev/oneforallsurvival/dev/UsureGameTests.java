@@ -171,7 +171,7 @@ public final class UsureGameTests {
             banc.energy().receiveEnergy(100, false);
         }
         banc.breakDown(FaultType.FUSE);
-        PlayerWorkshop atelier = WorkshopSavedData.get(helper.getLevel().getServer()).of(UUID.randomUUID());
+        PlayerWorkshop atelier = WorkshopSavedData.get(helper.getLevel().getServer()).of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         ItemStack fer = new ItemStack(Items.IRON_INGOT, 3);
         WorkshopEntry entree = new WorkshopEntry(UUID.randomUUID(), new ResourceLocation("oneforallsurvival", "test_cmd_longue"),
                 new ItemStack(Items.EMERALD), List.of(fer.copy()), List.of(), 12000, 0.0, helper.getLevel().dimension(),

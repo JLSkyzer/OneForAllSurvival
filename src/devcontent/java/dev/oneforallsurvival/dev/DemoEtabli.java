@@ -287,7 +287,7 @@ public final class DemoEtabli {
                     .setValue(EngineerBenchBlock.FACING, Direction.SOUTH), 3);
             if (i == 1 || i == 2) {
                 // Une file en cours à cet établi : alimenté il tourne, sans courant il attend (états réels).
-                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(UUID.nameUUIDFromBytes(("vitrine" + i).getBytes()));
+                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(UUID.nameUUIDFromBytes(("vitrine" + i).getBytes()), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
                 atelier.add(new WorkshopEntry(UUID.randomUUID(), new net.minecraft.resources.ResourceLocation(
                         "oneforallsurvival", "test_bench_shaped"), new ItemStack(Items.STICK), List.of(), List.of(),
                         1_000_000, 0.0, monde.dimension(), p, false));
@@ -579,7 +579,7 @@ public final class DemoEtabli {
             alimenter = false;
             serveur.execute(() -> {
                 ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
-                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID());
+                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
                 // La file n'a plus à finir : un craft qui rendrait une pile pendant la prise fausserait le décompte.
                 for (WorkshopEntry entree : new ArrayList<>(atelier.queue())) {
                     atelier.cancel(entree.id());

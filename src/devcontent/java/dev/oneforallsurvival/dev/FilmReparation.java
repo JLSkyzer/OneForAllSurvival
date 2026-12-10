@@ -213,7 +213,7 @@ public final class FilmReparation {
         instantane = new Instantane(be.condition(), be.fault() == null ? null : be.fault().name(), be.expectedPart(),
                 be.isProtected(), monde.getBlockState(banc).getValue(ElectricMachineBlock.STATE).name(),
                 be.energy().getEnergyStored(), be.energy().getMaxEnergyStored(), be.flameTicksLeft(),
-                WorkshopSavedData.get(serveur).of(joueur.getUUID()).queue().size(),
+                WorkshopSavedData.get(serveur).of(joueur.getUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER).queue().size(),
                 RoleSavedData.get(serveur).book().roleOf(joueur.getUUID()).label(),
                 !monde.getBlockState(debris).isAir(), butin.toString(), bainEnMarche);
     }

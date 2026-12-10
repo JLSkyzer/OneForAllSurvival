@@ -94,7 +94,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void seuleLaTeteAvance(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         atelier.add(simple(100));
         atelier.add(simple(100));
         atelier.advance(10);
@@ -106,7 +106,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void laFinVersLeStock(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         WorkshopEntry e = entree(UUID.randomUUID(), new ItemStack(Items.BREAD), 10,
                 List.of(new ItemStack(Items.MILK_BUCKET)), List.of(new ItemStack(Items.BUCKET)));
         atelier.add(e);
@@ -123,7 +123,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void laFinPasseALEntreeSuivante(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         atelier.add(simple(5));
         atelier.add(simple(100));
         atelier.advance(8);
@@ -137,7 +137,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void annulerEnAttenteOuEnCoursRendLesPiles(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         ItemStack usee = new ItemStack(Items.IRON_PICKAXE);
         usee.setDamageValue(37);
         usee.setHoverName(net.minecraft.network.chat.Component.literal("Vieille pioche"));
@@ -162,7 +162,7 @@ public final class WorkshopGameTests {
     public static void fileEtStockSurviventALaSauvegarde(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
         UUID joueur = UUID.randomUUID();
-        PlayerWorkshop atelier = data.of(joueur);
+        PlayerWorkshop atelier = data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         ItemStack nommee = new ItemStack(Items.IRON_PICKAXE);
         nommee.setDamageValue(12);
         nommee.setHoverName(net.minecraft.network.chat.Component.literal("Marquée"));
@@ -174,7 +174,7 @@ public final class WorkshopGameTests {
         atelier.addToStock(nommee);
 
         WorkshopSavedData relu = WorkshopSavedData.load(data.save(new CompoundTag()));
-        PlayerWorkshop r = relu.of(joueur);
+        PlayerWorkshop r = relu.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         helper.assertTrue(r.queue().size() == 2, "deux entrées attendues");
         WorkshopEntry t = r.queue().get(0);
         helper.assertTrue(t.id().equals(id) && t.recipeId().equals(RECETTE), "identité altérée");
@@ -194,7 +194,7 @@ public final class WorkshopGameTests {
     public static void unStockTresLong(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
         UUID joueur = UUID.randomUUID();
-        PlayerWorkshop atelier = data.of(joueur);
+        PlayerWorkshop atelier = data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         for (int i = 0; i < 2000; i++) {
             ItemStack s = new ItemStack(Items.STICK);
             s.getOrCreateTag().putInt("n", i);
@@ -203,7 +203,7 @@ public final class WorkshopGameTests {
         helper.assertTrue(atelier.stock().size() == 2000, "2000 piles différentes attendues, vu "
                 + atelier.stock().size());
         WorkshopSavedData relu = WorkshopSavedData.load(data.save(new CompoundTag()));
-        List<ItemStack> stock = relu.of(joueur).stock();
+        List<ItemStack> stock = relu.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER).stock();
         helper.assertTrue(stock.size() == 2000, "le stock rechargé a " + stock.size() + " piles");
         helper.assertTrue(stock.get(1999).getTag().getInt("n") == 1999, "ordre ou NBT altéré");
         helper.succeed();
@@ -212,8 +212,8 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void deuxJoueursIndependants(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop a = data.of(UUID.randomUUID());
-        PlayerWorkshop b = data.of(UUID.randomUUID());
+        PlayerWorkshop a = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
+        PlayerWorkshop b = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         a.add(simple(10));
         b.add(simple(100));
         a.advance(10);
@@ -227,7 +227,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void leStockFusionneSansPerdreNiMelanger(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         atelier.addToStock(new ItemStack(Items.STONE, 60));
         atelier.addToStock(new ItemStack(Items.STONE, 10));
         helper.assertTrue(atelier.stock().size() == 2 && atelier.stock().get(0).getCount() == 64
@@ -245,8 +245,8 @@ public final class WorkshopGameTests {
     public static void uneEntreeCorrompueEstIgnoree(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
         UUID joueur = UUID.randomUUID();
-        data.of(joueur).add(simple(50));
-        data.of(joueur).addToStock(new ItemStack(Items.STONE, 4));
+        data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER).add(simple(50));
+        data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER).addToStock(new ItemStack(Items.STONE, 4));
         CompoundTag tag = data.save(new CompoundTag());
 
         CompoundTag atelier = tag.getList("workshops", 10).getCompound(0);
@@ -262,7 +262,7 @@ public final class WorkshopGameTests {
         tag.put("workshops", ateliers);
 
         WorkshopSavedData relu = WorkshopSavedData.load(tag);
-        PlayerWorkshop r = relu.of(joueur);
+        PlayerWorkshop r = relu.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         helper.assertTrue(r.queue().size() == 1, "seule l'entrée saine devait rester, vu " + r.queue().size());
         // L'entrée au résultat inconnu n'est pas relancée, mais son bois payé n'est pas détruit : il va au stock.
         helper.assertTrue(r.stock().size() == 2 && compterStock(r, Items.STONE) == 4 && compterStock(r, Items.OAK_PLANKS) == 1,
@@ -284,7 +284,7 @@ public final class WorkshopGameTests {
     public static void unResultatInconnuRendLesPilesPayeesAuStock(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
         UUID joueur = UUID.randomUUID();
-        data.of(joueur).add(entree(UUID.randomUUID(), new ItemStack(Items.STICK, 2), 50,
+        data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER).add(entree(UUID.randomUUID(), new ItemStack(Items.STICK, 2), 50,
                 List.of(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.COPPER_INGOT, 3),
                         new ItemStack(Items.OAK_PLANKS)),
                 List.of(new ItemStack(Items.BUCKET))));
@@ -294,7 +294,7 @@ public final class WorkshopGameTests {
         entree.getCompound("result").putString("id", "oneforallsurvival:n_existe_pas");
         entree.getList("paid", 10).getCompound(1).putString("id", "oneforallsurvival:aussi_disparu");
 
-        PlayerWorkshop r = WorkshopSavedData.load(tag).of(joueur);
+        PlayerWorkshop r = WorkshopSavedData.load(tag).of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         helper.assertTrue(r.queue().isEmpty(), "l'entrée au résultat inconnu ne devait pas être relancée");
         helper.assertTrue(compterStock(r, Items.IRON_INGOT) == 2 && compterStock(r, Items.OAK_PLANKS) == 1,
                 "les piles payées lisibles devaient aller au stock : " + r.stock());
@@ -307,13 +307,13 @@ public final class WorkshopGameTests {
     public static void uneSeulePilePayeeIllisibleNeFaitPasPerdreLEntree(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
         UUID joueur = UUID.randomUUID();
-        data.of(joueur).add(entree(UUID.randomUUID(), new ItemStack(Items.STICK, 2), 50,
+        data.of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER).add(entree(UUID.randomUUID(), new ItemStack(Items.STICK, 2), 50,
                 List.of(new ItemStack(Items.IRON_INGOT, 2), new ItemStack(Items.COPPER_INGOT, 3)), List.of()));
         CompoundTag tag = data.save(new CompoundTag());
         CompoundTag entree = tag.getList("workshops", 10).getCompound(0).getList("queue", 10).getCompound(0);
         entree.getList("paid", 10).getCompound(0).putString("id", "oneforallsurvival:aussi_disparu");
 
-        PlayerWorkshop r = WorkshopSavedData.load(tag).of(joueur);
+        PlayerWorkshop r = WorkshopSavedData.load(tag).of(joueur, dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         helper.assertTrue(r.queue().size() == 1, "l'entrée au résultat connu devait rester, vu " + r.queue().size());
         List<ItemStack> payees = r.queue().get(0).paid();
         helper.assertTrue(payees.size() == 1 && payees.get(0).is(Items.COPPER_INGOT) && payees.get(0).getCount() == 3,
@@ -324,7 +324,7 @@ public final class WorkshopGameTests {
     @GameTest(template = "test/plancher", batch = "etabli_file")
     public static void laProgressionNeSalitQuUneFoisParSeconde(GameTestHelper helper) {
         WorkshopSavedData data = new WorkshopSavedData();
-        PlayerWorkshop atelier = data.of(UUID.randomUUID());
+        PlayerWorkshop atelier = data.of(UUID.randomUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
         atelier.add(simple(1000));
         helper.assertTrue(data.isDirty(), "l'ajout devait marquer la sauvegarde");
         data.setDirty(false);

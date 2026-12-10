@@ -7,21 +7,28 @@ import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.world.item.ItemStack;
 
-/** La file de fabrication et le stock d'un joueur. Seule la tête de file avance. */
+/** La file de fabrication et le stock d'un joueur à l'établi d'un métier. Seule la tête de file avance. */
 public final class PlayerWorkshop {
 
     /** Au plus une sauvegarde par seconde de progression. */
     private static final int DIRTY_EVERY_TICKS = 20;
 
     private final WorkshopSavedData owner;
+    private final BenchKind kind;
     private final List<WorkshopEntry> queue = new ArrayList<>();
     private final List<ItemStack> stock = new ArrayList<>();
     private int ticksSinceDirty;
     /** L'établi de la tête de file telle que {@link WorkshopSavedData} l'a comptée ; null si la file est vide. */
     private WorkshopSavedData.BenchSite headSite;
 
-    PlayerWorkshop(WorkshopSavedData owner) {
+    PlayerWorkshop(WorkshopSavedData owner, BenchKind kind) {
         this.owner = owner;
+        this.kind = kind;
+    }
+
+    /** Le métier de cet atelier. */
+    public BenchKind kind() {
+        return kind;
     }
 
     /** Vue en lecture seule : toute modification passe par les méthodes d'ici, qui marquent la sauvegarde. */

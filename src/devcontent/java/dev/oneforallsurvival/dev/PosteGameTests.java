@@ -318,7 +318,7 @@ public final class PosteGameTests {
             JoueurDeTest citoyen = essai.joueur("po_fab_citoyen");
             JoueurDeTest ingenieur = essai.ingenieur("po_fab_ingenieur");
             BlockPos etabli = helper.absolutePos(A);
-            helper.assertTrue(BenchOrders.order(citoyen.joueur(), id, 1, etabli) == OrderResult.NOT_ENGINEER,
+            helper.assertTrue(BenchOrders.order(citoyen.joueur(), id, 1, etabli) == OrderResult.WRONG_ROLE,
                     "un citoyen ne commande pas le poste");
             OrderResult parIngenieur = BenchOrders.order(ingenieur.joueur(), id, 1, etabli);
             helper.assertTrue(parIngenieur == (create ? OrderResult.MISSING_INGREDIENTS : OrderResult.UNKNOWN_RECIPE),
