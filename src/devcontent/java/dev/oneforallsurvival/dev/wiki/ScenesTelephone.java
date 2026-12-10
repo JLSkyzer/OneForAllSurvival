@@ -1,10 +1,10 @@
 package dev.oneforallsurvival.dev.wiki;
 
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlock;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.dev.OperateurDEssai;
 import dev.oneforallsurvival.dev.ReseauxDev;
@@ -388,7 +388,7 @@ public final class ScenesTelephone implements Chapitre {
                 .serveur("établi, rôle et ingrédients", lieu -> {
                     ile(lieu);
                     lieu.poser(0, 0, 0, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState()
-                            .setValue(EngineerBenchBlock.FACING, Direction.SOUTH));
+                            .setValue(JobBenchBlock.FACING, Direction.SOUTH));
                     // Alimenté (Générateur Créatif collé derrière) : l'écran dit « Alimenté », la fabrication va vite.
                     lieu.poser(0, 0, -1, bloc("createaddition:creative_energy").defaultBlockState());
                     ServerPlayer j = lieu.joueur();
@@ -402,12 +402,12 @@ public final class ScenesTelephone implements Chapitre {
                     j.getInventory().add(new ItemStack(Items.IRON_BARS));
                 })
                 .regarder(ETABLI, new Vec3(0.0, 0.7, 2.4))
-                .ouvrirBloc(ETABLI, Direction.SOUTH, EngineerBenchScreen.class)
+                .ouvrirBloc(ETABLI, Direction.SOUTH, BenchScreen.class)
                 .attendre("catalogue reçu", () -> !BenchClientState.catalog().isEmpty())
                 .attendre("établi alimenté", () -> etat(ETABLI) == MachineState.RUNNING
                         || etat(ETABLI) == MachineState.STOPPED, 10_000)
                 .client("recherche vide, objets du mod", mc -> {
-                    EngineerBenchScreen e = (EngineerBenchScreen) mc.screen;
+                    BenchScreen e = (BenchScreen) mc.screen;
                     e.setSearchText("");
                     // La catégorie du mod (comme un clic sur « One For All ») : la liste reste en français.
                     for (var r : BenchClientState.catalog()) {
@@ -418,7 +418,7 @@ public final class ScenesTelephone implements Chapitre {
                 })
                 .pause(800)
                 .sequence("etabli-antenne", 19_000, 200, null, (mc, ms) -> {
-                    if (mc.screen instanceof EngineerBenchScreen e) {
+                    if (mc.screen instanceof BenchScreen e) {
                         String mot = "ante";
                         for (int k = 1; k <= mot.length(); k++) {
                             if (ms >= 700 + 280L * k && !fait[k - 1]) {

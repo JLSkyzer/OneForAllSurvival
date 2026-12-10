@@ -3,9 +3,14 @@ package dev.oneforallsurvival.bench.client;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchRecipe;
+import dev.oneforallsurvival.bench.QueuePacket;
+import dev.oneforallsurvival.bench.RecipeListPacket;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -109,5 +114,49 @@ class BenchClientStateTest {
         assertEquals("Câble", BenchClientState.cleanName("[NEEDS_TRANSLATION]Câble"));
         assertEquals("Câble", BenchClientState.cleanName("Câble"));
         assertEquals("", BenchClientState.cleanName(null));
+    }
+
+    // --- Un métier ne remplace pas l'autre ------------------------------------------------------
+
+    private static QueuePacket file(BenchKind kind, int stock, int lignes) {
+        List<QueuePacket.Row> rows = new ArrayList<>();
+        for (int i = 0; i < lignes; i++) {
+            rows.add(new QueuePacket.Row(UUID.randomUUID(), FER.id(), null, 100, 0));
+        }
+        return new QueuePacket(kind, rows, stock, 1.0, 4.0, 64);
+    }
+
+    @Test
+    void laFileDUnMetierNeRemplacePasCelleDeLAutre() {
+        BenchClientState.reset();
+        BenchClientState.acceptQueue(file(BenchKind.ENGINEER, 3, 2));
+        BenchClientState.acceptQueue(file(BenchKind.DOCTOR, 9, 1));
+        assertEquals(2, BenchClientState.queue(BenchKind.ENGINEER).size());
+        assertEquals(3, BenchClientState.stockItems(BenchKind.ENGINEER));
+        assertEquals(1, BenchClientState.queue(BenchKind.DOCTOR).size());
+        assertEquals(9, BenchClientState.stockItems(BenchKind.DOCTOR));
+        // Sans métier : celui de l'écran ouvert, l'ingénieur tant qu'aucun écran ne l'est.
+        assertEquals(2, BenchClientState.queue().size());
+        BenchClientState.show(BenchKind.DOCTOR);
+        assertEquals(BenchKind.DOCTOR, BenchClientState.current());
+        assertEquals(1, BenchClientState.queue().size());
+        assertEquals(9, BenchClientState.stockItems());
+        BenchClientState.reset();
+        assertEquals(BenchKind.ENGINEER, BenchClientState.current());
+        assertTrue(BenchClientState.queue(BenchKind.DOCTOR).isEmpty());
+    }
+
+    @Test
+    void chaqueMetierASonCatalogueMemeEntremele() {
+        BenchClientState.reset();
+        // Deux catalogues dont les fragments s'entremêlent : aucun n'abandonne l'autre.
+        BenchClientState.acceptFragment(new RecipeListPacket(1, BenchKind.ENGINEER, 0, 2, List.of(FER)));
+        BenchClientState.acceptFragment(new RecipeListPacket(1, BenchKind.DOCTOR, 0, 1, List.of(TORCHE)));
+        assertTrue(BenchClientState.catalog(BenchKind.ENGINEER).isEmpty(), "l'ingénieur attend sa fin");
+        BenchClientState.acceptFragment(new RecipeListPacket(1, BenchKind.ENGINEER, 1, 2, List.of(ENGRENAGE)));
+        assertEquals(List.of(FER, ENGRENAGE), BenchClientState.catalog(BenchKind.ENGINEER));
+        assertEquals(List.of(TORCHE), BenchClientState.catalog(BenchKind.DOCTOR));
+        assertEquals(List.of(FER, ENGRENAGE), BenchClientState.catalog());
+        BenchClientState.reset();
     }
 }

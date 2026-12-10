@@ -12,32 +12,36 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Le menu de l'établi : aucune case, seulement l'établi d'origine, que les paquets de commande doivent
- * citer. Il ne reste ouvert que si le bloc est là, à portée, et si le joueur a encore le rôle.
+ * Le menu d'un établi de métier : aucune case, seulement l'établi d'origine, que les paquets de commande doivent
+ * citer. Il ne reste ouvert que si le bloc de ce métier est là, à portée, et si le joueur a encore le rôle.
+ * Une même classe pour tous les métiers, un {@code MenuType} par métier.
  */
-public final class EngineerBenchMenu extends AbstractContainerMenu {
+public final class BenchMenu extends AbstractContainerMenu {
 
     /** Une seconde de ticks entre deux envois de la file au joueur. */
     private static final int QUEUE_SYNC_TICKS = 20;
 
     private final BlockPos pos;
+    private final BenchKind kind;
     private final Player player;
     private int ticksSinceSync;
     /** Ce que le client connaît de l'inventaire du joueur (côté serveur seulement) ; null : rien d'envoyé. */
     private final ItemStack[] sentInventory = new ItemStack[36];
 
-    public EngineerBenchMenu(int containerId, Inventory inventory, BlockPos pos) {
-        super(BenchRegistry.ENGINEER_BENCH_MENU.get(), containerId);
+    public BenchMenu(int containerId, Inventory inventory, BlockPos pos, BenchKind kind) {
+        super(BenchRegistry.menu(kind), containerId);
         this.pos = pos.immutable();
+        this.kind = kind;
         this.player = inventory.player;
-    }
-
-    public static EngineerBenchMenu fromNetwork(int containerId, Inventory inventory, FriendlyByteBuf buf) {
-        return new EngineerBenchMenu(containerId, inventory, buf.readBlockPos());
     }
 
     public BlockPos pos() {
         return pos;
+    }
+
+    /** Le métier de l'établi ouvert. */
+    public BenchKind kind() {
+        return kind;
     }
 
     @Override
@@ -47,22 +51,22 @@ public final class EngineerBenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return usable(player, pos);
+        return usable(player, pos, kind);
     }
 
     /**
-     * Le joueur peut-il se servir de cet établi : à portée, le bloc est là, et il a le rôle. Les menus de
+     * Le joueur peut-il se servir de cet établi : à portée, le bloc du métier est là, et il a son rôle. Les menus de
      * l'établi (commande, stock) posent tous la même condition. La portée se vérifie d'abord : lire le bloc
      * d'une position lointaine peut forcer le chargement de son chunk.
      */
-    static boolean usable(Player player, BlockPos pos) {
+    static boolean usable(Player player, BlockPos pos, BenchKind kind) {
         if (player.distanceToSqr(Vec3.atCenterOf(pos)) > BenchOrders.MAX_DISTANCE_SQR) {
             return false;
         }
-        if (!player.level().getBlockState(pos).is(BenchRegistry.ENGINEER_BENCH.get())) {
+        if (!player.level().getBlockState(pos).is(BenchRegistry.block(kind))) {
             return false;
         }
-        return !(player instanceof ServerPlayer serverPlayer) || RoleGate.canDoEngineerWork(serverPlayer);
+        return !(player instanceof ServerPlayer serverPlayer) || RoleGate.canDoWork(serverPlayer, kind.roleId());
     }
 
     /** Côté serveur, renvoie la file au joueur une fois par seconde tant que le menu est ouvert. */
@@ -73,7 +77,7 @@ public final class EngineerBenchMenu extends AbstractContainerMenu {
             syncInventory(serverPlayer);
             if (++ticksSinceSync >= QUEUE_SYNC_TICKS) {
                 ticksSinceSync = 0;
-                BenchNetwork.sendQueue(serverPlayer);
+                BenchNetwork.sendQueue(serverPlayer, kind);
             }
         }
     }

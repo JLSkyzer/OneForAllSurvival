@@ -3,11 +3,11 @@ package dev.oneforallsurvival.dev;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
-import dev.oneforallsurvival.bench.EngineerBenchBlockEntity;
+import dev.oneforallsurvival.bench.JobBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlockEntity;
 import dev.oneforallsurvival.bench.WorkshopSavedData;
 import dev.oneforallsurvival.bench.client.BenchClientState;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.machine.FaultType;
 import dev.oneforallsurvival.machine.MachineConfig;
@@ -196,7 +196,7 @@ public final class FilmReparation {
         }
         MinecraftServer serveur = event.getServer();
         ServerLevel monde = serveur.overworld();
-        if (serveur.getPlayerList().getPlayers().isEmpty() || !(monde.getBlockEntity(banc) instanceof EngineerBenchBlockEntity be)) {
+        if (serveur.getPlayerList().getPlayers().isEmpty() || !(monde.getBlockEntity(banc) instanceof JobBenchBlockEntity be)) {
             return;
         }
         if (accelerer) {
@@ -332,7 +332,7 @@ public final class FilmReparation {
         BlockPos pose = new BlockPos(bx, y, bz);
         monde.setBlock(pose.north(), source.defaultBlockState(), 3);
         monde.setBlock(pose, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState()
-                .setValue(EngineerBenchBlock.FACING, Direction.WEST), 3);
+                .setValue(JobBenchBlock.FACING, Direction.WEST), 3);
 
         List<BenchRecipe> toutes = new ArrayList<>(BenchCatalog.current().recipes());
         toutes.sort(Comparator.comparing(r -> r.id().toString()));
@@ -462,9 +462,9 @@ public final class FilmReparation {
         etape("commande", "Main vide, l'écran s'ouvre : on commande 40 crafts", () -> {
             mc.player.getInventory().selected = FENTE_VIDE;
             clicDroit(mc, banc);
-        }, () -> mc.screen instanceof EngineerBenchScreen, 1500, () -> "catalogue : " + BenchClientState.catalog().size() + " recettes");
+        }, () -> mc.screen instanceof BenchScreen, 1500, () -> "catalogue : " + BenchClientState.catalog().size() + " recettes");
         etape("commande2", "Main vide, l'écran s'ouvre : on commande 40 crafts", () -> {
-            EngineerBenchScreen s = (EngineerBenchScreen) mc.screen;
+            BenchScreen s = (BenchScreen) mc.screen;
             s.selectById(recette.id());
             s.setQuantity(COPIES);
             s.order();

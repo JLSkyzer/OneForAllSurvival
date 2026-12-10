@@ -2,7 +2,7 @@ package dev.oneforallsurvival.dev;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinDropEntity;
 import dev.oneforallsurvival.economy.EconomyRegistry;
@@ -937,18 +937,18 @@ public final class DemoVisuels {
         etape("etabli", () -> {
             fermer(mc);
             ouvrir(mc, etabli);
-        }, () -> mc.screen instanceof EngineerBenchScreen, 1500, "etabli_liste.png");
-        etape("etabli bain", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        }, () -> mc.screen instanceof BenchScreen, 1500, "etabli_liste.png");
+        etape("etabli bain", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "galvanic_bath")), () -> true, 800, "etabli_bain.png");
-        etape("etabli testeur", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        etape("etabli testeur", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "tester")), () -> true, 800, "etabli_testeur.png");
-        etape("etabli delesteur", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        etape("etabli delesteur", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "load_shedder")), () -> true, 800, "etabli_delesteur.png");
-        etape("etabli scelle", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        etape("etabli scelle", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "seal")), () -> true, 800, "etabli_scelle.png");
-        etape("etabli couveuse", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        etape("etabli couveuse", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "incubator")), () -> true, 800, "etabli_couveuse.png");
-        etape("etabli cloture", () -> ((EngineerBenchScreen) mc.screen).selectById(
+        etape("etabli cloture", () -> ((BenchScreen) mc.screen).selectById(
                 new ResourceLocation("oneforallsurvival", "electric_fence")), () -> true, 800, "etabli_cloture.png");
         Class<?>[] ecrans = {FridgeScreen.class, DesalinatorScreen.class, DryerScreen.class};
         for (int m = 0; m < 3; m++) {

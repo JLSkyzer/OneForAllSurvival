@@ -18,7 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkHooks;
 
 /**
- * Le stock d'un ingénieur : une fenêtre de 6 lignes de 9 cases sur une liste de piles qui n'a pas de fin,
+ * Le stock d'un joueur à un établi de métier : une fenêtre de 6 lignes de 9 cases sur une liste de piles qui n'a pas de fin,
  * l'inventaire du joueur en dessous. La fenêtre glisse par lignes ({@link #clickMenuButton}) ; la case
  * {@code i} montre la pile {@code décalage * 9 + i} du stock. Rien ne s'y dépose : on y prend seulement, et
  * la pile retirée laisse la suivante remonter, sans trou.
@@ -53,6 +53,7 @@ public final class BenchStockMenu extends AbstractContainerMenu {
     private static final int HALF_MASK = (1 << HALF_BITS) - 1;
 
     private final BlockPos pos;
+    private final BenchKind kind;
     /** Le stock du joueur ; null côté client, où le serveur décide de tout. */
     private final PlayerWorkshop workshop;
     /** Ligne affichée en haut de la fenêtre. Serveur seulement. */
@@ -60,9 +61,11 @@ public final class BenchStockMenu extends AbstractContainerMenu {
     private int clientLow;
     private int clientHigh;
 
-    private BenchStockMenu(int containerId, Inventory inventory, BlockPos pos, PlayerWorkshop workshop) {
+    private BenchStockMenu(int containerId, Inventory inventory, BlockPos pos, BenchKind kind,
+            PlayerWorkshop workshop) {
         super(BenchRegistry.BENCH_STOCK_MENU.get(), containerId);
         this.pos = pos.immutable();
+        this.kind = kind;
         this.workshop = workshop;
 
         Container window = workshop == null ? new SimpleContainer(WINDOW) : new Window(workshop, this::firstIndex);
@@ -107,29 +110,36 @@ public final class BenchStockMenu extends AbstractContainerMenu {
     }
 
     /** Le menu côté serveur, branché sur le stock du joueur. */
-    public static BenchStockMenu forServer(int containerId, Inventory inventory, BlockPos pos) {
+    public static BenchStockMenu forServer(int containerId, Inventory inventory, BlockPos pos, BenchKind kind) {
         if (!(inventory.player instanceof ServerPlayer player)) {
             throw new IllegalArgumentException("le menu serveur exige un joueur serveur");
         }
-        return new BenchStockMenu(containerId, inventory, pos,
-                WorkshopSavedData.get(player.server).of(player.getUUID(), BenchKind.ENGINEER));
+        return new BenchStockMenu(containerId, inventory, pos, kind,
+                WorkshopSavedData.get(player.server).of(player.getUUID(), kind));
     }
 
     /** Le menu côté client : une fenêtre vide que le serveur remplit. */
-    public static BenchStockMenu client(int containerId, Inventory inventory, BlockPos pos) {
-        return new BenchStockMenu(containerId, inventory, pos, null);
+    public static BenchStockMenu client(int containerId, Inventory inventory, BlockPos pos, BenchKind kind) {
+        return new BenchStockMenu(containerId, inventory, pos, kind, null);
     }
 
     public static BenchStockMenu fromNetwork(int containerId, Inventory inventory, FriendlyByteBuf buf) {
-        return client(containerId, inventory, buf.readBlockPos());
+        return client(containerId, inventory, buf.readBlockPos(), buf.readEnum(BenchKind.class));
     }
 
-    /** Ouvre le stock au joueur, depuis l'établi {@code pos} ; rôle et portée sont déjà vérifiés par l'appelant. */
-    public static void open(ServerPlayer player, BlockPos pos) {
+    /** Ouvre le stock de ce métier au joueur, depuis l'établi {@code pos} ; rôle et portée sont déjà vérifiés par l'appelant. */
+    public static void open(ServerPlayer player, BlockPos pos, BenchKind kind) {
+        // L'ingénieur garde sa clé d'avant les métiers.
+        String title = kind == BenchKind.ENGINEER ? TITLE_KEY : TITLE_KEY + "." + kind.id();
         NetworkHooks.openScreen(player,
-                new SimpleMenuProvider((id, inventory, p) -> forServer(id, inventory, pos),
-                        Component.translatable(TITLE_KEY)),
-                buf -> buf.writeBlockPos(pos));
+                new SimpleMenuProvider((id, inventory, p) -> forServer(id, inventory, pos, kind),
+                        Component.translatable(title)),
+                buf -> buf.writeBlockPos(pos).writeEnum(kind));
+    }
+
+    /** Le métier dont c'est le stock. */
+    public BenchKind kind() {
+        return kind;
     }
 
     /** L'établi d'origine : le retour y ramène. */
@@ -223,7 +233,7 @@ public final class BenchStockMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return EngineerBenchMenu.usable(player, pos);
+        return BenchMenu.usable(player, pos, kind);
     }
 
     @Override

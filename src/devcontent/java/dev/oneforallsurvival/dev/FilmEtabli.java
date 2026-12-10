@@ -4,14 +4,14 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
-import dev.oneforallsurvival.bench.EngineerBenchBlockEntity;
+import dev.oneforallsurvival.bench.JobBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlockEntity;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
 import dev.oneforallsurvival.bench.WorkshopEntry;
 import dev.oneforallsurvival.bench.WorkshopSavedData;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.role.RoleSavedData;
 import java.awt.Color;
@@ -207,7 +207,7 @@ public final class FilmEtabli {
 
     private static void lireLeServeur(MinecraftServer serveur) {
         ServerLevel monde = serveur.overworld();
-        if (serveur.getPlayerList().getPlayers().isEmpty() || !(monde.getBlockEntity(banc) instanceof EngineerBenchBlockEntity be)) {
+        if (serveur.getPlayerList().getPlayers().isEmpty() || !(monde.getBlockEntity(banc) instanceof JobBenchBlockEntity be)) {
             return;
         }
         ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
@@ -359,7 +359,7 @@ public final class FilmEtabli {
         banc = new BlockPos(bx, y, bz);
         table = new BlockPos(bx, y, bz + 4);
         monde.setBlock(banc, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState()
-                .setValue(EngineerBenchBlock.FACING, Direction.WEST), 3);
+                .setValue(JobBenchBlock.FACING, Direction.WEST), 3);
         monde.setBlock(table, Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
         monde.setDayTime(6000);
 
@@ -409,8 +409,8 @@ public final class FilmEtabli {
     // Outils du scénario
     // ================================================================================================
 
-    private static EngineerBenchScreen ecran(Minecraft mc) {
-        return mc.screen instanceof EngineerBenchScreen s ? s : null;
+    private static BenchScreen ecran(Minecraft mc) {
+        return mc.screen instanceof BenchScreen s ? s : null;
     }
 
     private static BenchStockScreen stock(Minecraft mc) {

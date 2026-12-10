@@ -21,14 +21,14 @@ final class CategoryPane extends BenchPane {
     /** Un onglet : {@code mod} vide pour « Tout ». */
     record Tab(String mod, String label, String fullName, int count) {}
 
-    private final EngineerBenchScreen screen;
+    private final BenchScreen screen;
     private final Font font;
     private final BenchScrollBar scroll = new BenchScrollBar();
     private List<Tab> tabs = List.of();
     private List<BenchRecipe> builtFor;
     private int preferred = 60;
 
-    CategoryPane(EngineerBenchScreen screen, Font font) {
+    CategoryPane(BenchScreen screen, Font font) {
         this.screen = screen;
         this.font = font;
     }

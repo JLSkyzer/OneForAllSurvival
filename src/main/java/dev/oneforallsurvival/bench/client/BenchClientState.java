@@ -1,10 +1,12 @@
 package dev.oneforallsurvival.bench.client;
 
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.QueuePacket;
 import dev.oneforallsurvival.bench.RecipeListPacket;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -13,26 +15,42 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Pattern;
 
 /**
- * Ce que le client sait de l'établi : sa propre copie du catalogue, reçue par paquets, et la dernière file
- * reçue. Ne touche à aucune classe client de Minecraft : le serveur peut la charger. En solo, client et
+ * Ce que le client sait des établis : sa propre copie des catalogues, reçue par paquets, et la dernière file
+ * reçue, <b>par métier</b>. Les lectures sans métier portent sur celui de l'écran ouvert ({@link #current()}). Ne touche à aucune classe client de Minecraft : le serveur peut la charger. En solo, client et
  * serveur partagent la JVM et {@code BenchCatalog} ; ce catalogue-ci n'en est jamais une référence, mais
  * toujours la copie décodée d'un paquet, comme en multijoueur.
  */
 public final class BenchClientState {
 
-    private static volatile List<BenchRecipe> catalog = List.of();
-    private static volatile int generation;
-    private static volatile List<QueuePacket.Row> queue = List.of();
-    private static volatile int stockItems;
+    /** Ce qui est propre à un métier. */
+    private static final class Book {
+        private volatile List<BenchRecipe> catalog = List.of();
+        private volatile int generation;
+        private volatile List<QueuePacket.Row> queue = List.of();
+        private volatile int stockItems;
+        /** Instant (nanosecondes) où la dernière file est arrivée : l'écran en tire une progression fluide. */
+        private volatile long queueReceivedNs;
+        /** Le catalogue en cours de réception. */
+        private List<BenchRecipe> pending;
+        private int pendingGeneration;
+        private int nextPart;
+    }
+
+    /** Remplie une fois pour toutes : seul le contenu des cahiers change. */
+    private static final Map<BenchKind, Book> BOOKS = new EnumMap<>(BenchKind.class);
+
+    static {
+        for (BenchKind kind : BenchKind.values()) {
+            BOOKS.put(kind, new Book());
+        }
+    }
+
+    /** Le métier de l'écran d'établi ouvert en dernier. */
+    private static volatile BenchKind current = BenchKind.ENGINEER;
     /** Réglages du serveur reçus avec la file ; 0 tant qu'aucun paquet n'est arrivé (inconnu). */
     private static volatile double manualSpeed;
     private static volatile double poweredSpeed;
     private static volatile int maxQueue;
-
-    /** Le catalogue en cours de réception. */
-    private static List<BenchRecipe> pending;
-    private static int pendingGeneration;
-    private static int nextPart;
 
     /** Dernier refus de commande reçu du serveur, avec l'instant de sa réception (nanosecondes). */
     private static volatile String lastRefusal = "";
@@ -216,21 +234,39 @@ public final class BenchClientState {
         lastRefusalNs = System.nanoTime();
     }
 
+    /** Le métier de l'écran ouvert ; l'ingénieur tant qu'aucun établi n'a été ouvert. */
+    public static BenchKind current() {
+        return current;
+    }
+
+    /** L'écran d'un établi s'ouvre : les lectures sans métier portent désormais sur le sien. */
+    public static void show(BenchKind kind) {
+        current = kind;
+    }
+
     public static long queueReceivedNs() {
-        return queueReceivedNs;
+        return BOOKS.get(current).queueReceivedNs;
     }
 
     public static List<BenchRecipe> catalog() {
-        return catalog;
+        return catalog(current);
+    }
+
+    public static List<BenchRecipe> catalog(BenchKind kind) {
+        return BOOKS.get(kind).catalog;
     }
 
     /** Génération du catalogue reçu ; 0 tant qu'aucun n'est arrivé. */
     public static int generation() {
-        return generation;
+        return BOOKS.get(current).generation;
     }
 
     public static List<QueuePacket.Row> queue() {
-        return queue;
+        return queue(current);
+    }
+
+    public static List<QueuePacket.Row> queue(BenchKind kind) {
+        return BOOKS.get(kind).queue;
     }
 
     /** Vitesse à la main du serveur, ou 0 si inconnue. */
@@ -249,30 +285,36 @@ public final class BenchClientState {
     }
 
     public static int stockItems() {
-        return stockItems;
+        return stockItems(current);
+    }
+
+    public static int stockItems(BenchKind kind) {
+        return BOOKS.get(kind).stockItems;
     }
 
     /**
-     * Reçoit un fragment du catalogue. Le catalogue précédent reste en place jusqu'au dernier fragment ;
-     * un fragment hors séquence abandonne la réception en cours.
+     * Reçoit un fragment du catalogue d'un métier. Son catalogue précédent reste en place jusqu'au dernier fragment ;
+     * un fragment hors séquence abandonne la réception en cours de ce métier.
      */
     public static void acceptFragment(RecipeListPacket fragment) {
+        Book book = BOOKS.get(fragment.kind());
         if (fragment.part() == 0) {
-            pending = new ArrayList<>();
-            pendingGeneration = fragment.generation();
-            nextPart = 0;
+            book.pending = new ArrayList<>();
+            book.pendingGeneration = fragment.generation();
+            book.nextPart = 0;
         }
-        if (pending == null || fragment.generation() != pendingGeneration || fragment.part() != nextPart) {
-            pending = null;
+        if (book.pending == null || fragment.generation() != book.pendingGeneration
+                || fragment.part() != book.nextPart) {
+            book.pending = null;
             return;
         }
-        pending.addAll(fragment.recipes());
-        nextPart++;
-        if (nextPart >= fragment.parts()) {
-            catalog = List.copyOf(pending);
+        book.pending.addAll(fragment.recipes());
+        book.nextPart++;
+        if (book.nextPart >= fragment.parts()) {
+            book.catalog = List.copyOf(book.pending);
             clearSearchCache();
-            generation = pendingGeneration;
-            pending = null;
+            book.generation = book.pendingGeneration;
+            book.pending = null;
             for (Runnable listener : CATALOG_LISTENERS) {
                 listener.run();
             }
@@ -280,25 +322,29 @@ public final class BenchClientState {
     }
 
     public static void acceptQueue(QueuePacket packet) {
-        queue = List.copyOf(packet.rows());
-        stockItems = packet.stockItems();
+        Book book = BOOKS.get(packet.kind());
+        book.queue = List.copyOf(packet.rows());
+        book.stockItems = packet.stockItems();
         manualSpeed = packet.manualSpeed();
         poweredSpeed = packet.poweredSpeed();
         maxQueue = packet.maxQueue();
-        queueReceivedNs = System.nanoTime();
+        book.queueReceivedNs = System.nanoTime();
     }
 
     /** Oublie tout : à la déconnexion, ou entre deux essais. */
     public static void reset() {
-        catalog = List.of();
-        generation = 0;
-        queue = List.of();
-        stockItems = 0;
+        for (Book book : BOOKS.values()) {
+            book.catalog = List.of();
+            book.generation = 0;
+            book.queue = List.of();
+            book.stockItems = 0;
+            book.pending = null;
+            book.nextPart = 0;
+        }
+        current = BenchKind.ENGINEER;
         manualSpeed = 0;
         poweredSpeed = 0;
         maxQueue = 0;
-        pending = null;
-        nextPart = 0;
         lastRefusal = "";
         clearSearchCache();
     }

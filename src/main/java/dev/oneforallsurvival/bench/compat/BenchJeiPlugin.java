@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.bench.compat;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
 import dev.oneforallsurvival.bench.client.BenchClientState;
@@ -12,6 +13,8 @@ import dev.oneforallsurvival.food.FoodTags;
 import dev.oneforallsurvival.repair.GalvanicRecipe;
 import dev.oneforallsurvival.repair.RepairRegistry;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -44,8 +47,8 @@ import org.slf4j.LoggerFactory;
 import vectorwing.farmersdelight.integration.jei.FDRecipeTypes;
 
 /**
- * JEI : une catégorie « Établi d'ingénieur » bâtie sur le catalogue que le client a reçu, l'établi comme
- * catalyseur, une catégorie « Bain galvanique » bâtie sur les recettes du bain (le bain comme catalyseur) et une catégorie du séchoir,
+ * JEI : une catégorie par métier d'établi (« Établi d'ingénieur », « Paillasse de médecin ») bâtie sur le catalogue
+ * que le client a reçu, l'établi du métier comme catalyseur, une catégorie « Bain galvanique » bâtie sur les recettes du bain (le bain comme catalyseur) et une catégorie du séchoir,
  * bâtie de même sur ses recettes. Les recettes d'un objet géré ont quitté la table : JEI n'y montre donc plus de recette de
  * table pour lui, seulement celle de l'établi.
  *
@@ -56,8 +59,14 @@ import vectorwing.farmersdelight.integration.jei.FDRecipeTypes;
 @JeiPlugin
 public final class BenchJeiPlugin implements IModPlugin {
 
-    public static final RecipeType<BenchRecipe> TYPE =
-            RecipeType.create(OneForAllSurvival.MODID, "engineer_bench", BenchRecipe.class);
+    /** Une catégorie par métier, nommée comme le bloc de son établi. */
+    private static final Map<BenchKind, RecipeType<BenchRecipe>> TYPES = new EnumMap<>(BenchKind.class);
+
+    static {
+        for (BenchKind kind : BenchKind.values()) {
+            TYPES.put(kind, RecipeType.create(OneForAllSurvival.MODID, kind.blockId().getPath(), BenchRecipe.class));
+        }
+    }
 
     public static final RecipeType<GalvanicRecipe> GALVANIC_TYPE =
             RecipeType.create(OneForAllSurvival.MODID, "galvanic_bath", GalvanicRecipe.class);
@@ -77,7 +86,7 @@ public final class BenchJeiPlugin implements IModPlugin {
     private static final int HEIGHT = ROWS * SLOT + 12;
 
     /** Ce que JEI montre actuellement dans la catégorie ; remplacé quand un autre catalogue arrive. */
-    private static volatile List<BenchRecipe> shown = List.of();
+    private static final Map<BenchKind, List<BenchRecipe>> SHOWN = new java.util.concurrent.ConcurrentHashMap<>();
     private static volatile IJeiRuntime runtime;
     /** Recettes déjà signalées comme tronquées : un seul avertissement chacune. */
     private static final java.util.Set<ResourceLocation> TRUNCATED = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -90,16 +99,20 @@ public final class BenchJeiPlugin implements IModPlugin {
 
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper()),
-                new GalvanicCategory(registration.getJeiHelpers().getGuiHelper()),
+        for (BenchKind kind : BenchKind.values()) {
+            registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper(), kind));
+        }
+        registration.addRecipeCategories(new GalvanicCategory(registration.getJeiHelpers().getGuiHelper()),
                 new DryingCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
-        List<BenchRecipe> catalog = BenchClientState.catalog();
-        shown = catalog;
-        registration.addRecipes(TYPE, catalog);
+        for (BenchKind kind : BenchKind.values()) {
+            List<BenchRecipe> catalog = BenchClientState.catalog(kind);
+            SHOWN.put(kind, catalog);
+            registration.addRecipes(TYPES.get(kind), catalog);
+        }
         // Les recettes du bain sont des données ordinaires, déjà synchronisées avec le client.
         var level = Minecraft.getInstance().level;
         if (level != null) {
@@ -112,7 +125,9 @@ public final class BenchJeiPlugin implements IModPlugin {
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
-        registration.addRecipeCatalyst(new ItemStack(BenchRegistry.ENGINEER_BENCH_ITEM.get()), TYPE);
+        for (BenchKind kind : BenchKind.values()) {
+            registration.addRecipeCatalyst(new ItemStack(BenchRegistry.item(kind)), TYPES.get(kind));
+        }
         registration.addRecipeCatalyst(new ItemStack(RepairRegistry.GALVANIC_BATH_ITEM.get()), GALVANIC_TYPE);
         registration.addRecipeCatalyst(new ItemStack(FoodRegistry.DRYER_ITEM.get()), DRYING_TYPE);
         // La marmite de cantine cuit les recettes du Cooking Pot : elle s'ajoute à sa catégorie, sans en créer une.
@@ -123,8 +138,8 @@ public final class BenchJeiPlugin implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {
         runtime = jeiRuntime;
         BenchClientState.addCatalogListener(listener);
-        // Le catalogue a pu arriver entre l'enregistrement des recettes et maintenant.
-        if (BenchClientState.catalog() != shown) {
+        // Un catalogue a pu arriver entre l'enregistrement des recettes et maintenant.
+        if (Arrays.stream(BenchKind.values()).anyMatch(kind -> BenchClientState.catalog(kind) != SHOWN.get(kind))) {
             onCatalogChanged();
         } else {
             check("démarrage de JEI");
@@ -144,20 +159,25 @@ public final class BenchJeiPlugin implements IModPlugin {
             if (jei == null) {
                 return;
             }
-            List<BenchRecipe> next = BenchClientState.catalog();
-            List<BenchRecipe> old = shown;
-            if (next == old) {
-                return;
-            }
             var manager = jei.getRecipeManager();
-            if (!old.isEmpty()) {
-                manager.hideRecipes(TYPE, old);
+            boolean changed = false;
+            for (BenchKind kind : BenchKind.values()) {
+                List<BenchRecipe> next = BenchClientState.catalog(kind);
+                List<BenchRecipe> old = SHOWN.getOrDefault(kind, List.of());
+                if (next == old) {
+                    continue;
+                }
+                if (!old.isEmpty()) {
+                    manager.hideRecipes(TYPES.get(kind), old);
+                }
+                manager.addRecipes(TYPES.get(kind), next);
+                SHOWN.put(kind, next);
+                changed = true;
+                LOGGER.info("JEI: catalogue {} rafraichi, {} recettes", kind.id(), next.size());
             }
-            manager.addRecipes(TYPE, next);
-            shown = next;
-            LOGGER.info("JEI: catalogue de l'etabli rafraichi, {} recettes (generation {})", next.size(),
-                    BenchClientState.generation());
-            check("nouveau catalogue");
+            if (changed) {
+                check("nouveau catalogue");
+            }
         });
     }
 
@@ -167,7 +187,16 @@ public final class BenchJeiPlugin implements IModPlugin {
      */
     private static void check(String moment) {
         IJeiRuntime jei = runtime;
-        if (!CHECK || jei == null || shown.isEmpty()) {
+        if (!CHECK || jei == null) {
+            return;
+        }
+        for (BenchKind kind : BenchKind.values()) {
+            check(jei, moment, kind, SHOWN.getOrDefault(kind, List.of()));
+        }
+    }
+
+    private static void check(IJeiRuntime jei, String moment, BenchKind kind, List<BenchRecipe> shown) {
+        if (shown.isEmpty()) {
             return;
         }
         java.util.Set<Item> seen = new java.util.LinkedHashSet<>();
@@ -183,7 +212,7 @@ public final class BenchJeiPlugin implements IModPlugin {
                     .createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, result);
             long table = jei.getRecipeManager().createRecipeLookup(RecipeTypes.CRAFTING).limitFocus(List.of(focus))
                     .get().count();
-            long bench = jei.getRecipeManager().createRecipeLookup(TYPE).limitFocus(List.of(focus)).get().count();
+            long bench = jei.getRecipeManager().createRecipeLookup(TYPES.get(kind)).limitFocus(List.of(focus)).get().count();
             if (table > 0) {
                 violations++;
                 if (examples.size() < 5) {
@@ -194,9 +223,9 @@ public final class BenchJeiPlugin implements IModPlugin {
                 missing++;
             }
         }
-        LOGGER.info("JEI-CHECK ({}) {} objets distincts sur {} recettes d'etabli : {} avec une recette de table"
-                + " (violations), {} sans recette d'etabli {}", moment, seen.size(), shown.size(), violations, missing,
-                examples);
+        LOGGER.info("JEI-CHECK ({}, {}) {} objets distincts sur {} recettes d'etabli : {} avec une recette de table"
+                + " (violations), {} sans recette d'etabli {}", moment, kind.id(), seen.size(), shown.size(), violations,
+                missing, examples);
     }
 
     /** Les ingrédients d'une recette regroupés par ensemble d'objets acceptés, avec leur nombre. */
@@ -227,19 +256,21 @@ public final class BenchJeiPlugin implements IModPlugin {
 
     private static final class Category implements IRecipeCategory<BenchRecipe> {
         private final IDrawable icon;
+        private final BenchKind kind;
 
-        Category(IGuiHelper gui) {
-            this.icon = gui.createDrawableItemStack(new ItemStack(BenchRegistry.ENGINEER_BENCH_ITEM.get()));
+        Category(IGuiHelper gui, BenchKind kind) {
+            this.kind = kind;
+            this.icon = gui.createDrawableItemStack(new ItemStack(BenchRegistry.item(kind)));
         }
 
         @Override
         public RecipeType<BenchRecipe> getRecipeType() {
-            return TYPE;
+            return TYPES.get(kind);
         }
 
         @Override
         public Component getTitle() {
-            return Component.translatable(BenchRegistry.ENGINEER_BENCH.get().getDescriptionId());
+            return Component.translatable(BenchRegistry.block(kind).getDescriptionId());
         }
 
         @Override

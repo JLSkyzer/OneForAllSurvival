@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.bench;
 
 import dev.oneforallsurvival.role.RoleBook;
+import dev.oneforallsurvival.role.RoleGate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -13,17 +14,19 @@ import net.minecraft.world.item.Item;
  */
 public enum BenchKind {
 
-    ENGINEER("engineer", RoleBook.ENGINEER_ROLE_ID, "engineer_bench", null),
-    DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, "doctor_bench", "bench/doctor");
+    ENGINEER("engineer", RoleBook.ENGINEER_ROLE_ID, RoleGate.ENGINEER_ONLY_KEY, "engineer_bench", null),
+    DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, RoleGate.DOCTOR_ONLY_KEY, "doctor_bench", "bench/doctor");
 
     private final String id;
     private final String roleId;
+    private final String roleOnlyKey;
     private final ResourceLocation blockId;
     private final String tagPath;
 
-    BenchKind(String id, String roleId, String block, @Nullable String tag) {
+    BenchKind(String id, String roleId, String roleOnlyKey, String block, @Nullable String tag) {
         this.id = id;
         this.roleId = roleId;
+        this.roleOnlyKey = roleOnlyKey;
         this.blockId = new ResourceLocation("oneforallsurvival", block);
         this.tagPath = tag;
     }
@@ -36,6 +39,11 @@ public enum BenchKind {
     /** Le rôle qui peut utiliser cet établi. */
     public String roleId() {
         return roleId;
+    }
+
+    /** Le message dit à qui n'a pas le rôle et touche l'établi. */
+    public String roleOnlyKey() {
+        return roleOnlyKey;
     }
 
     /** Le bloc de cet établi. */

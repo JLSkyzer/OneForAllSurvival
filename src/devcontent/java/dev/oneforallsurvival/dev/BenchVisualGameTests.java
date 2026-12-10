@@ -3,7 +3,7 @@ package dev.oneforallsurvival.dev;
 import com.google.gson.JsonObject;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlock;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
 import dev.oneforallsurvival.bench.WorkshopEntry;
 import dev.oneforallsurvival.bench.WorkshopSavedData;
@@ -103,7 +103,7 @@ public final class BenchVisualGameTests {
         BlockPos abs = helper.absolutePos(POS);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             for (MachineState s : MachineState.values()) {
-                BlockState voulu = helper.getBlockState(POS).setValue(EngineerBenchBlock.FACING, d)
+                BlockState voulu = helper.getBlockState(POS).setValue(JobBenchBlock.FACING, d)
                         .setValue(ElectricMachineBlock.STATE, s);
                 helper.getLevel().setBlock(abs, voulu, Block.UPDATE_CLIENTS);
                 helper.assertTrue(helper.getBlockEntity(POS) == avant, "le block entity a changé pour " + d + " " + s);
@@ -140,7 +140,7 @@ public final class BenchVisualGameTests {
     }
 
     private static VoxelShape shape(GameTestHelper helper, BlockState bloc, Direction d) {
-        BlockState etat = bloc.setValue(EngineerBenchBlock.FACING, d);
+        BlockState etat = bloc.setValue(JobBenchBlock.FACING, d);
         VoxelShape forme = etat.getShape(helper.getLevel(), helper.absolutePos(POS));
         VoxelShape collision = etat.getCollisionShape(helper.getLevel(), helper.absolutePos(POS));
         helper.assertTrue(!Shapes.joinIsNotEmpty(forme, collision, BooleanOp.NOT_SAME),

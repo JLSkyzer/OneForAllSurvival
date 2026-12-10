@@ -40,7 +40,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 20 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 22 » : client : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -48,6 +48,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 22 » depuis les établis par métier (lot M3, tâche 2, une seule montée pour le lot : le métier dans les paquets du
+     * catalogue et de la file ; « 21 » est celui du lot maire) ;
      * « 20 » depuis les menottes chez le client (lot P1, tâche 5, une seule montée pour le lot : état de contrainte et touche
      * pour se débattre, paquets 51 et 52) ;
      * « 19 » depuis le repère des médecins (lot M2, tâche 4, une seule montée pour le lot : la liste des joueurs à terre) ;
@@ -65,7 +67,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "20";
+    private static final String PROTOCOL = "22";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -395,17 +397,20 @@ public final class BenchNetwork {
         if (sent != null && sent == generation) {
             return;
         }
-        for (RecipeListPacket fragment : RecipeListPacket.fragments(generation,
-                BenchCatalog.current().recipes(BenchKind.ENGINEER))) {
-            CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), fragment);
+        // Tous les métiers : le client (JEI en tête) en a besoin avant d'approcher d'un établi, et le rôle change.
+        for (BenchKind kind : BenchKind.values()) {
+            for (RecipeListPacket fragment : RecipeListPacket.fragments(generation, kind,
+                    BenchCatalog.current().recipes(kind))) {
+                CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), fragment);
+            }
         }
         CATALOG_SENT.put(player.getUUID(), generation);
     }
 
-    public static void sendQueue(ServerPlayer player) {
-        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID(), BenchKind.ENGINEER);
-        LOGGER.debug("File envoyee a {} : {} entree(s), {} objet(s) en stock", player.getGameProfile().getName(),
-                workshop.queue().size(), workshop.stock().size());
+    public static void sendQueue(ServerPlayer player, BenchKind kind) {
+        PlayerWorkshop workshop = WorkshopSavedData.get(player.server).of(player.getUUID(), kind);
+        LOGGER.debug("File {} envoyee a {} : {} entree(s), {} objet(s) en stock", kind.id(),
+                player.getGameProfile().getName(), workshop.queue().size(), workshop.stock().size());
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), QueuePacket.of(workshop));
     }
 
@@ -435,8 +440,8 @@ public final class BenchNetwork {
     // --- Client vers serveur : tout est revalidé ---------------------------------------------
 
     /** Le menu de l'établi que le joueur a ouvert ; sans lui, un paquet du client est ignoré. */
-    private static EngineerBenchMenu openMenu(ServerPlayer player) {
-        return player.containerMenu instanceof EngineerBenchMenu menu && menu.stillValid(player) ? menu : null;
+    private static BenchMenu openMenu(ServerPlayer player) {
+        return player.containerMenu instanceof BenchMenu menu && menu.stillValid(player) ? menu : null;
     }
 
     private static void onOrder(OrderPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -446,7 +451,7 @@ public final class BenchNetwork {
         if (sender == null) {
             return;
         }
-        EngineerBenchMenu menu = openMenu(sender);
+        BenchMenu menu = openMenu(sender);
         if (menu == null || !menu.pos().equals(packet.bench())) {
             LOGGER.debug("Commande de {} ignoree : menu ouvert {}, etabli demande {}", sender.getGameProfile().getName(),
                     sender.containerMenu.getClass().getSimpleName(), packet.bench());
@@ -464,10 +469,12 @@ public final class BenchNetwork {
 
     private static void onCancel(CancelPacket packet, Supplier<NetworkEvent.Context> context) {
         ServerPlayer sender = context.get().getSender();
-        if (sender == null || openMenu(sender) == null) {
+        BenchMenu menu = sender == null ? null : openMenu(sender);
+        if (menu == null) {
             return;
         }
-        BenchOrders.cancel(sender, packet.entry());
+        // Depuis l'établi d'un métier, on n'annule que dans la file de ce métier.
+        BenchOrders.cancel(sender, menu.kind(), packet.entry());
     }
 
     private static void onOpenStock(OpenStockPacket packet, Supplier<NetworkEvent.Context> context) {
@@ -475,11 +482,11 @@ public final class BenchNetwork {
         if (sender == null) {
             return;
         }
-        EngineerBenchMenu menu = openMenu(sender);
+        BenchMenu menu = openMenu(sender);
         if (menu == null || !menu.pos().equals(packet.bench())) {
             return;
         }
-        BenchStockMenu.open(sender, menu.pos());
+        BenchStockMenu.open(sender, menu.pos(), menu.kind());
     }
 
     /** Retour du stock à l'établi : seulement depuis un stock ouvert, valide, ouvert depuis cet établi. */
@@ -489,7 +496,8 @@ public final class BenchNetwork {
                 || !menu.pos().equals(packet.bench())) {
             return;
         }
-        EngineerBenchBlock.open(sender, menu.pos());
+        // Le menu du stock reste valide : le bloc de son métier est bien là.
+        ((JobBenchBlock) BenchRegistry.block(menu.kind())).open(sender, menu.pos());
     }
 
     // --- Serveur vers client : réception, côté client seulement ------------------------------

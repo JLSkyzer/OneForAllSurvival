@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.bench.client;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.bench.BenchRegistry;
 import net.minecraft.client.gui.screens.MenuScreens;
@@ -25,7 +26,9 @@ public final class BenchClientEvents {
         public static void onClientSetup(FMLClientSetupEvent event) {
             event.enqueueWork(() -> {
                 BenchClientState.useDescriber(new BenchDescriber());
-                MenuScreens.register(BenchRegistry.ENGINEER_BENCH_MENU.get(), EngineerBenchScreen::new);
+                for (BenchKind kind : BenchKind.values()) {
+                    MenuScreens.register(BenchRegistry.menu(kind), BenchScreen::new);
+                }
                 MenuScreens.register(BenchRegistry.BENCH_STOCK_MENU.get(), BenchStockScreen::new);
             });
         }

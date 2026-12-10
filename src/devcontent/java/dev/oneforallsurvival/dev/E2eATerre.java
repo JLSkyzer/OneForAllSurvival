@@ -2,7 +2,7 @@ package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.medical.Diagnosis;
 import dev.oneforallsurvival.medical.MedicalRegistry;
 import java.io.IOException;
@@ -397,11 +397,11 @@ final class E2eATerre {
             BlockPos banc = new BlockPos(origine.getX() + 3, Y_DALLE + 1, origine.getZ());
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(banc), Direction.UP, banc, false));
-        }, () -> mc.screen instanceof EngineerBenchScreen, () -> "ecran " + mc.screen,
+        }, () -> mc.screen instanceof BenchScreen, () -> "ecran " + mc.screen,
                 () -> "ecran de l'etabli ouvert par un vrai clic droit");
         pasCD(30, "aterre : commander le defibrillateur", () -> {
             stockAvant = BenchClientState.stockItems();
-            EngineerBenchScreen ecran = (EngineerBenchScreen) mc.screen;
+            BenchScreen ecran = (BenchScreen) mc.screen;
             boolean trouvee = ecran.selectById(DEFIB);
             ecran.setQuantity(1);
             ecran.order();
@@ -413,7 +413,7 @@ final class E2eATerre {
                 () -> "stock " + BenchClientState.stockItems() + " (avant " + stockAvant + ")",
                 () -> "le defibrillateur est fabrique : stock " + stockAvant + " -> " + BenchClientState.stockItems());
         pasCD(20, "aterre : ouvrir le stock", () -> {
-            EngineerBenchScreen ecran = (EngineerBenchScreen) mc.screen;
+            BenchScreen ecran = (BenchScreen) mc.screen;
             int[] p = ecran.hoverPoint("stock");
             mc.screen.mouseClicked(p[0], p[1], 0);
         }, () -> mc.screen instanceof BenchStockScreen s && s.getMenu().totalStacks() >= 1, () -> "ecran " + mc.screen,

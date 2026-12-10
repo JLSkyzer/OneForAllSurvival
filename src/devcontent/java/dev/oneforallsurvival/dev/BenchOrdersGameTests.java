@@ -5,8 +5,8 @@ import dev.oneforallsurvival.bench.BenchConfig;
 import dev.oneforallsurvival.bench.BenchOrders;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlockEntity;
-import dev.oneforallsurvival.bench.EngineerBenchMenu;
+import dev.oneforallsurvival.bench.JobBenchBlockEntity;
+import dev.oneforallsurvival.bench.BenchMenu;
 import dev.oneforallsurvival.bench.OrderResult;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
 import dev.oneforallsurvival.bench.WorkshopEntry;
@@ -686,7 +686,8 @@ public final class BenchOrdersGameTests {
             BlockPos loin = new BlockPos(1_000_000, 64, 1_000_000);
             net.minecraft.server.level.ServerLevel monde = helper.getLevel();
             helper.assertTrue(!monde.hasChunk(loin.getX() >> 4, loin.getZ() >> 4), "le chunk lointain est déjà chargé");
-            EngineerBenchMenu menu = new EngineerBenchMenu(99, j.joueur().getInventory(), loin);
+            BenchMenu menu = new BenchMenu(99, j.joueur().getInventory(), loin,
+                    dev.oneforallsurvival.bench.BenchKind.ENGINEER);
             helper.assertTrue(!menu.stillValid(j.joueur()), "un établi à un million de blocs ne peut pas être valide");
             helper.assertTrue(!monde.hasChunk(loin.getX() >> 4, loin.getZ() >> 4),
                     "la vérification de portée a chargé un chunk lointain");
@@ -735,8 +736,8 @@ public final class BenchOrdersGameTests {
                         "génération reçue " + f.generation() + ", courante " + BenchCatalog.generation());
                 taille += f.recipes().size();
             }
-            // Le client reçoit le catalogue de l'établi d'ingénieur ; celui du médecin partira avec son écran.
-            int attendu = BenchCatalog.current().recipes(dev.oneforallsurvival.bench.BenchKind.ENGINEER).size();
+            // Le client reçoit le catalogue de chaque métier.
+            int attendu = BenchCatalog.current().recipes().size();
             helper.assertTrue(taille == attendu, "le catalogue reçu est incomplet : " + taille + " sur " + attendu);
             quitter(j, null);
         });
@@ -744,9 +745,9 @@ public final class BenchOrdersGameTests {
 
     // --- Bloc, énergie, vitesse --------------------------------------------------------------
 
-    private static EngineerBenchBlockEntity poserBanc(GameTestHelper helper) {
+    private static JobBenchBlockEntity poserBanc(GameTestHelper helper) {
         helper.setBlock(POS, BenchRegistry.ENGINEER_BENCH.get());
-        EngineerBenchBlockEntity be = (EngineerBenchBlockEntity) helper.getBlockEntity(POS);
+        JobBenchBlockEntity be = (JobBenchBlockEntity) helper.getBlockEntity(POS);
         helper.assertTrue(be != null, "pas de block entity de l'établi");
         return be;
     }
@@ -758,7 +759,7 @@ public final class BenchOrdersGameTests {
 
     @GameTest(template = "test/plancher", batch = "etabli_energie")
     public static void lEtabliConsommeSeulementQuandIlTravaille(GameTestHelper helper) {
-        EngineerBenchBlockEntity be = poserBanc(helper);
+        JobBenchBlockEntity be = poserBanc(helper);
         for (int i = 0; i < 10; i++) {
             be.energy().receiveEnergy(100, false);
         }
@@ -837,7 +838,7 @@ public final class BenchOrdersGameTests {
 
     @GameTest(template = "test/plancher", batch = "etabli_vitesse_courant")
     public static void laVitesseAlimentee(GameTestHelper helper) {
-        EngineerBenchBlockEntity be = poserBanc(helper);
+        JobBenchBlockEntity be = poserBanc(helper);
         for (int i = 0; i < 10; i++) {
             be.energy().receiveEnergy(100, false);
         }
@@ -853,7 +854,7 @@ public final class BenchOrdersGameTests {
 
     @GameTest(template = "test/plancher", batch = "etabli_vitesse_main")
     public static void laVitesseSansCourantEstCelleDeLaMain(GameTestHelper helper) {
-        EngineerBenchBlockEntity be = poserBanc(helper);
+        JobBenchBlockEntity be = poserBanc(helper);
         PlayerWorkshop atelier = atelier(helper, UUID.randomUUID());
         // Dernier état « alimenté » à tort : le bloc, chargé et sans courant, doit le corriger.
         WorkshopEntry entree = entreeLongue(helper, helper.absolutePos(POS), true);
@@ -868,7 +869,7 @@ public final class BenchOrdersGameTests {
 
     @GameTest(template = "test/plancher", batch = "etabli_vitesse_casse")
     public static void blocCasseVitesseALaMainFileIntacte(GameTestHelper helper) {
-        EngineerBenchBlockEntity be = poserBanc(helper);
+        JobBenchBlockEntity be = poserBanc(helper);
         for (int i = 0; i < 10; i++) {
             be.energy().receiveEnergy(100, false);
         }
@@ -941,7 +942,7 @@ public final class BenchOrdersGameTests {
             ingenieur = joueur(helper, "IngenieurOuvre", true);
             helper.assertTrue(!connecter(ingenieur).isEmpty(), "le catalogue devait partir à la connexion");
             etat.use(helper.getLevel(), ingenieur.joueur(), InteractionHand.MAIN_HAND, toucher(banc));
-            helper.assertTrue(ingenieur.joueur().containerMenu instanceof EngineerBenchMenu m && m.pos().equals(banc),
+            helper.assertTrue(ingenieur.joueur().containerMenu instanceof BenchMenu m && m.pos().equals(banc),
                     "le menu de l'établi devait s'ouvrir");
             helper.assertTrue(ingenieur.listesRecues().isEmpty(), "le catalogue ne devait pas être renvoyé à l'ouverture");
             helper.assertTrue(!ingenieur.filesRecues().isEmpty(), "la file devait être envoyée à l'ouverture");
@@ -991,7 +992,7 @@ public final class BenchOrdersGameTests {
             garnir(j.joueur(), 20, new ItemStack(Items.IRON_INGOT, 5));
             garnir(j.joueur(), 21, new ItemStack(Items.COPPER_INGOT, 1));
             helper.getLevel().getBlockState(banc).use(helper.getLevel(), j.joueur(), InteractionHand.MAIN_HAND, toucher(banc));
-            helper.assertTrue(j.joueur().containerMenu instanceof EngineerBenchMenu, "le menu devait s'ouvrir");
+            helper.assertTrue(j.joueur().containerMenu instanceof BenchMenu, "le menu devait s'ouvrir");
             j.joueur().containerMenu.broadcastChanges();
             ItemStack[] client = new ItemStack[36];
             java.util.function.Consumer<java.util.List<net.minecraft.network.protocol.Packet<?>>> appliquer = paquets -> {
@@ -1035,7 +1036,7 @@ public final class BenchOrdersGameTests {
             BlockPos banc = helper.absolutePos(POS);
             j = joueur(helper, "IngenieurMenu", true);
             helper.getLevel().getBlockState(banc).use(helper.getLevel(), j.joueur(), InteractionHand.MAIN_HAND, toucher(banc));
-            EngineerBenchMenu menu = (EngineerBenchMenu) j.joueur().containerMenu;
+            BenchMenu menu = (BenchMenu) j.joueur().containerMenu;
             helper.assertTrue(menu.stillValid(j.joueur()), "le menu devait être valide");
             RoleSavedData.get(serveur(helper)).book().assign(j.uuid(), RoleBook.DEFAULT_ROLE_ID);
             helper.assertTrue(!menu.stillValid(j.joueur()), "sans le rôle, le menu devait se fermer");
@@ -1176,7 +1177,8 @@ public final class BenchOrdersGameTests {
                     Ingredient.of(Items.GOLD_INGOT), Ingredient.of(Items.DIAMOND), Ingredient.of(Items.EMERALD)));
         }
         int limite = 16 * 1024;
-        var fragments = dev.oneforallsurvival.bench.RecipeListPacket.fragments(7, beaucoup, limite);
+        var fragments = dev.oneforallsurvival.bench.RecipeListPacket.fragments(7,
+                dev.oneforallsurvival.bench.BenchKind.ENGINEER, beaucoup, limite);
         helper.assertTrue(fragments.size() > 1, "2000 recettes sous une limite de 16 Kio devaient donner plusieurs fragments");
         dev.oneforallsurvival.bench.client.BenchClientState.reset();
         try {
@@ -1220,7 +1222,11 @@ public final class BenchOrdersGameTests {
             return;
         }
         var recettes = BenchCatalog.current().recipes();
-        var fragments = dev.oneforallsurvival.bench.RecipeListPacket.fragments(BenchCatalog.generation(), recettes);
+        var fragments = new ArrayList<dev.oneforallsurvival.bench.RecipeListPacket>();
+        for (var kind : dev.oneforallsurvival.bench.BenchKind.values()) {
+            fragments.addAll(dev.oneforallsurvival.bench.RecipeListPacket.fragments(BenchCatalog.generation(), kind,
+                    BenchCatalog.current().recipes(kind)));
+        }
         long total = 0;
         long plusGros = 0;
         for (var f : fragments) {

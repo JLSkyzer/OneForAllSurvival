@@ -23,12 +23,12 @@ final class QueuePane extends BenchPane {
     private static final int CANCEL_W = 46;
     private static final long REFUSAL_MS = 6000;
 
-    private final EngineerBenchScreen screen;
+    private final BenchScreen screen;
     private final Font font;
     private final BenchScrollBar scroll = new BenchScrollBar();
     private int rows = MAX_ROWS;
 
-    QueuePane(EngineerBenchScreen screen, Font font) {
+    QueuePane(BenchScreen screen, Font font) {
         this.screen = screen;
         this.font = font;
     }

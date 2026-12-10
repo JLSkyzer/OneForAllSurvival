@@ -37,7 +37,8 @@ public final class WorkshopTicker {
         if (level == null || !level.hasChunkAt(head.benchPos())) {
             powered = head.lastKnownPowered();
         } else {
-            EngineerBenchBlockEntity bench = level.getBlockEntity(head.benchPos()) instanceof EngineerBenchBlockEntity b
+            // Le bloc posé là, quel que soit son métier.
+            JobBenchBlockEntity bench = level.getBlockEntity(head.benchPos()) instanceof JobBenchBlockEntity b
                     ? b : null;
             powered = bench != null && bench.state() == MachineState.RUNNING;
             if (powered) {

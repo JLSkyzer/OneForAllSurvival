@@ -29,8 +29,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraftforge.network.NetworkHooks;
 
-/** L'établi d'ingénieur : une machine électrique dont le clic droit ouvre le menu de commande. */
-public final class EngineerBenchBlock extends ElectricMachineBlock {
+/** L'établi d'un métier : une machine électrique dont le clic droit ouvre le menu de commande à ce métier. */
+public final class JobBenchBlock extends ElectricMachineBlock {
 
     /** Le devant de l'établi (le côté de l'étau et de la lampe vers le joueur qui le pose). */
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -70,8 +70,11 @@ public final class EngineerBenchBlock extends ElectricMachineBlock {
         }
     }
 
-    public EngineerBenchBlock(Properties properties) {
-        super(properties, () -> BenchRegistry.ENGINEER_BENCH_BE.get());
+    private final BenchKind kind;
+
+    public JobBenchBlock(Properties properties, BenchKind kind) {
+        super(properties, () -> BenchRegistry.blockEntityType(kind));
+        this.kind = kind;
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH));
     }
 
@@ -103,17 +106,22 @@ public final class EngineerBenchBlock extends ElectricMachineBlock {
 
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new EngineerBenchBlockEntity(pos, state);
+        return new JobBenchBlockEntity(kind, pos, state);
     }
 
-    /** Ouvre le menu de l'établi {@code pos} au joueur, avec le catalogue et la file ; le rôle est déjà vérifié. */
-    static void open(ServerPlayer player, BlockPos pos) {
+    /** Le métier de cet établi. */
+    public BenchKind kind() {
+        return kind;
+    }
+
+    /** Ouvre le menu de cet établi au joueur, avec les catalogues et sa file ; le rôle est déjà vérifié. */
+    void open(ServerPlayer player, BlockPos pos) {
         BenchNetwork.sendCatalogIfNeeded(player);
         NetworkHooks.openScreen(player,
-                new SimpleMenuProvider((id, inventory, p) -> new EngineerBenchMenu(id, inventory, pos),
-                        Component.translatable(BenchRegistry.ENGINEER_BENCH.get().getDescriptionId())),
+                new SimpleMenuProvider((id, inventory, p) -> new BenchMenu(id, inventory, pos, kind),
+                        Component.translatable(getDescriptionId())),
                 buf -> buf.writeBlockPos(pos));
-        BenchNetwork.sendQueue(player);
+        BenchNetwork.sendQueue(player, kind);
     }
 
     @Override
@@ -122,8 +130,9 @@ public final class EngineerBenchBlock extends ElectricMachineBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        // Réservé à l'ingénieur : le refus est annoncé par RoleGate.
-        if (player instanceof ServerPlayer serverPlayer && RoleGate.requireEngineer(serverPlayer)) {
+        // Réservé au métier : le refus est annoncé par RoleGate.
+        if (player instanceof ServerPlayer serverPlayer
+                && RoleGate.require(serverPlayer, kind.roleId(), kind.roleOnlyKey())) {
             open(serverPlayer, pos);
         }
         return InteractionResult.CONSUME;

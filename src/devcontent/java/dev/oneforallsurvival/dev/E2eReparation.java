@@ -1,7 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.repair.RepairRegistry;
@@ -351,7 +351,7 @@ final class E2eReparation {
         pas("Témoin : main vide sur l'établi, l'écran s'ouvre", () -> {
             tenir(FENTE_VIDE);
             clic(m1);
-        }, () -> mc.screen instanceof EngineerBenchScreen, () -> "ecran : " + mc.screen,
+        }, () -> mc.screen instanceof BenchScreen, () -> "ecran : " + mc.screen,
                 () -> "temoin : main vide sur l'etabli, l'ecran s'ouvre");
         pas("Fermeture de l'écran témoin", () -> mc.player.closeContainer(), () -> mc.screen == null, () -> "ecran : " + mc.screen, null);
 

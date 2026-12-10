@@ -12,6 +12,8 @@ import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.repair.RepairRegistry;
 import dev.oneforallsurvival.salvage.SalvageRegistry;
 import dev.oneforallsurvival.town.TownRegistry;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.MenuType;
@@ -30,7 +32,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Ce que l'établi d'ingénieur enregistre : bloc, objet, block entity, menu et onglet créatif. */
+/** Ce que les établis de métier enregistrent : bloc, objet, block entity et menu par métier, stock et onglet créatif. */
 public final class BenchRegistry {
 
     private static final DeferredRegister<Block> BLOCKS =
@@ -44,21 +46,66 @@ public final class BenchRegistry {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, OneForAllSurvival.MODID);
 
-    public static final RegistryObject<Block> ENGINEER_BENCH = BLOCKS.register("engineer_bench",
-            () -> new EngineerBenchBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
-                    .strength(2.5F).sound(SoundType.WOOD).noOcclusion()
-                    // Seule la lampe allumée éclaire : une machine au travail se voit de nuit.
-                    .lightLevel(state -> state.getValue(ElectricMachineBlock.STATE) == MachineState.RUNNING ? 10 : 0)));
+    /** Un bloc, son objet, son block entity et son menu : ce que chaque métier enregistre pour son établi. */
+    private record Bench(RegistryObject<Block> block, RegistryObject<Item> item,
+            RegistryObject<BlockEntityType<JobBenchBlockEntity>> blockEntity,
+            RegistryObject<MenuType<BenchMenu>> menu) {}
 
-    public static final RegistryObject<Item> ENGINEER_BENCH_ITEM = ITEMS.register("engineer_bench",
-            () -> new BlockItem(ENGINEER_BENCH.get(), new Item.Properties()));
+    private static final Map<BenchKind, Bench> BENCHES = new EnumMap<>(BenchKind.class);
 
-    public static final RegistryObject<BlockEntityType<EngineerBenchBlockEntity>> ENGINEER_BENCH_BE =
-            BLOCK_ENTITIES.register("engineer_bench", () -> BlockEntityType.Builder
-                    .of(EngineerBenchBlockEntity::new, ENGINEER_BENCH.get()).build(null));
+    static {
+        for (BenchKind kind : BenchKind.values()) {
+            BENCHES.put(kind, bench(kind));
+        }
+    }
 
-    public static final RegistryObject<MenuType<EngineerBenchMenu>> ENGINEER_BENCH_MENU =
-            MENUS.register("engineer_bench", () -> IForgeMenuType.create(EngineerBenchMenu::fromNetwork));
+    public static final RegistryObject<Block> ENGINEER_BENCH = BENCHES.get(BenchKind.ENGINEER).block();
+    public static final RegistryObject<Item> ENGINEER_BENCH_ITEM = BENCHES.get(BenchKind.ENGINEER).item();
+    public static final RegistryObject<BlockEntityType<JobBenchBlockEntity>> ENGINEER_BENCH_BE =
+            BENCHES.get(BenchKind.ENGINEER).blockEntity();
+    public static final RegistryObject<MenuType<BenchMenu>> ENGINEER_BENCH_MENU =
+            BENCHES.get(BenchKind.ENGINEER).menu();
+
+    private static Bench bench(BenchKind kind) {
+        String name = kind.blockId().getPath();
+        RegistryObject<Block> block = BLOCKS.register(name, () -> new JobBenchBlock(properties(kind), kind));
+        RegistryObject<Item> item = ITEMS.register(name, () -> new BlockItem(block.get(), new Item.Properties()));
+        RegistryObject<BlockEntityType<JobBenchBlockEntity>> blockEntity = BLOCK_ENTITIES.register(name,
+                () -> BlockEntityType.Builder
+                        .of((pos, state) -> new JobBenchBlockEntity(kind, pos, state), block.get()).build(null));
+        RegistryObject<MenuType<BenchMenu>> menu = MENUS.register(name, () -> IForgeMenuType.create(
+                (id, inventory, buf) -> new BenchMenu(id, inventory, buf.readBlockPos(), kind)));
+        return new Bench(block, item, blockEntity, menu);
+    }
+
+    private static BlockBehaviour.Properties properties(BenchKind kind) {
+        BlockBehaviour.Properties base = BlockBehaviour.Properties.of().strength(2.5F).noOcclusion()
+                // Seule la lampe allumée éclaire : une machine au travail se voit de nuit.
+                .lightLevel(state -> state.getValue(ElectricMachineBlock.STATE) == MachineState.RUNNING ? 10 : 0);
+        return switch (kind) {
+            case ENGINEER -> base.mapColor(MapColor.WOOD).sound(SoundType.WOOD);
+            case DOCTOR -> base.mapColor(MapColor.SNOW).sound(SoundType.METAL);
+        };
+    }
+
+    /** Le bloc de l'établi de ce métier. */
+    public static Block block(BenchKind kind) {
+        return BENCHES.get(kind).block().get();
+    }
+
+    /** L'objet de l'établi de ce métier. */
+    public static Item item(BenchKind kind) {
+        return BENCHES.get(kind).item().get();
+    }
+
+    static BlockEntityType<JobBenchBlockEntity> blockEntityType(BenchKind kind) {
+        return BENCHES.get(kind).blockEntity().get();
+    }
+
+    /** Le menu de l'établi de ce métier. */
+    public static MenuType<BenchMenu> menu(BenchKind kind) {
+        return BENCHES.get(kind).menu().get();
+    }
 
     public static final RegistryObject<MenuType<BenchStockMenu>> BENCH_STOCK_MENU =
             MENUS.register("bench_stock", () -> IForgeMenuType.create(BenchStockMenu::fromNetwork));

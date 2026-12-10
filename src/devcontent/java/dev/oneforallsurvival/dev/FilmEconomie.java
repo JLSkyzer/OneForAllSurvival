@@ -6,7 +6,7 @@ import static dev.oneforallsurvival.dev.FilmTournage.*;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.client.title.LostIslandTitleScreen;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinActions;
@@ -1626,17 +1626,17 @@ public final class FilmEconomie {
         carton("carton-7", "Scène 7 · lot E6", "L'électricité", "Le poste, le raccordement, la facture de minuit", 2200);
         scene("L'électricité");
         plan("etabli", "L'ingénieur fabrique son poste à l'établi", () -> clicDroit(mc, etabli(), Direction.SOUTH),
-                () -> mc.screen instanceof EngineerBenchScreen, 300);
+                () -> mc.screen instanceof BenchScreen, 300);
         plan("recette", "L'ingénieur fabrique son poste à l'établi", () -> {
-            EngineerBenchScreen e = (EngineerBenchScreen) mc.screen;
+            BenchScreen e = (BenchScreen) mc.screen;
             e.selectById(RECETTE_POSTE);
             e.setQuantity(1);
         }, () -> true, 1200);
-        clic("commande", "Le poste : compteur, disjoncteur, bobines, tôles de cuivre", () -> ((EngineerBenchScreen) mc.screen).hoverPoint("crafter"), 0,
+        clic("commande", "Le poste : compteur, disjoncteur, bobines, tôles de cuivre", () -> ((BenchScreen) mc.screen).hoverPoint("crafter"), 0,
                 () -> !BenchClientState.queue().isEmpty(), 1000);
         prep("fabrication", () -> delaiPas = 240, () -> BenchClientState.queue().isEmpty() && BenchClientState.stockItems() >= 1);
         prep("fabrication-fin", () -> delaiPas = 45, () -> true);
-        clic("stock", "Fini : le poste attend dans le stock de l'établi", () -> ((EngineerBenchScreen) mc.screen).hoverPoint("stock"), 0,
+        clic("stock", "Fini : le poste attend dans le stock de l'établi", () -> ((BenchScreen) mc.screen).hoverPoint("stock"), 0,
                 () -> mc.screen instanceof BenchStockScreen b && b.getMenu().totalStacks() >= 1, 500);
         clic("stock-prise", "Fini : le poste attend dans le stock de l'établi", () -> ((BenchStockScreen) mc.screen).slotCenter(0), 0,
                 () -> !mc.player.containerMenu.getCarried().isEmpty() || compter(mc, GridRegistry.POWER_STATION_ITEM.get()) == 1, 300);

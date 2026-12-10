@@ -9,10 +9,10 @@ import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.ile;
 import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.utiliser;
 
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlock;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.coast.CoastDetector;
 import dev.oneforallsurvival.coast.CoastSavedData;
 import dev.oneforallsurvival.dev.FilmTournage;
@@ -274,7 +274,7 @@ public final class ScenesElectricite implements Chapitre {
                 .serveur("établi alimenté, ingrédients du testeur", lieu -> {
                     ile(lieu);
                     lieu.poser(0, 0, 0, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState()
-                            .setValue(EngineerBenchBlock.FACING, Direction.SOUTH));
+                            .setValue(JobBenchBlock.FACING, Direction.SOUTH));
                     lieu.poser(0, 0, -1, bloc(CREATIF).defaultBlockState());
                     ServerPlayer j = lieu.joueur();
                     RoleSavedData roles = RoleSavedData.get(lieu.serveur());
@@ -293,10 +293,10 @@ public final class ScenesElectricite implements Chapitre {
                 .repereBloc("courant", new BlockPos(0, 0, -1), 0.95, 0.75, 0.5)
                 .prise("etabli-hero")
                 .regarder(A, new Vec3(0.0, 0.7, 2.4))
-                .ouvrirBloc(A, Direction.SOUTH, EngineerBenchScreen.class)
+                .ouvrirBloc(A, Direction.SOUTH, BenchScreen.class)
                 .attendre("catalogue reçu", () -> !BenchClientState.catalog().isEmpty())
                 .client("le testeur choisi", mc -> {
-                    EngineerBenchScreen e = (EngineerBenchScreen) mc.screen;
+                    BenchScreen e = (BenchScreen) mc.screen;
                     for (var r : BenchClientState.catalog()) {
                         if (r.id().equals(TESTEUR)) {
                             e.setCategory(BenchClientState.modOf(r));
@@ -316,28 +316,28 @@ public final class ScenesElectricite implements Chapitre {
                 .repereInterface("liste", mc -> zone(mc, "list", 0.93, 0.45))
                 .repereInterface("cout", mc -> zone(mc, "detail", 0.5, 0.72))
                 .repereInterface("crafter", mc -> {
-                    int[] p = ((EngineerBenchScreen) mc.screen).hoverPoint("crafter");
+                    int[] p = ((BenchScreen) mc.screen).hoverPoint("crafter");
                     return new double[] {p[0] - 34, p[1]};
                 })
                 .repereInterface("file", mc -> zone(mc, "queue", 0.62, 0.13))
                 .repereInterface("stock", mc -> {
-                    int[] p = ((EngineerBenchScreen) mc.screen).hoverPoint("stock");
+                    int[] p = ((BenchScreen) mc.screen).hoverPoint("stock");
                     return new double[] {p[0], p[1] + 16};
                 })
                 .repereInterface("vitesse", mc -> {
                     try {
                         int x = champPrive(mc.screen, "speedX");
-                        int[] p = ((EngineerBenchScreen) mc.screen).hoverPoint("stock");
+                        int[] p = ((BenchScreen) mc.screen).hoverPoint("stock");
                         return new double[] {x - 9, p[1]};
                     } catch (ReflectiveOperationException e) {
                         throw new IllegalStateException(e);
                     }
                 })
                 .prise("etabli-ecran")
-                .client("recherche vidée", mc -> ((EngineerBenchScreen) mc.screen).setSearchText(""))
+                .client("recherche vidée", mc -> ((BenchScreen) mc.screen).setSearchText(""))
                 .pause(500)
                 .sequence("etabli-commande", 9_000, 200, null, (mc, ms) -> {
-                    if (mc.screen instanceof EngineerBenchScreen e) {
+                    if (mc.screen instanceof BenchScreen e) {
                         String mot = "poste";
                         for (int k = 1; k <= mot.length(); k++) {
                             if (ms >= 500 + 250L * k && !fait[k - 1]) {
@@ -375,11 +375,11 @@ public final class ScenesElectricite implements Chapitre {
     /** Un point d'un panneau de l'établi ouvert (fractions de sa largeur et de sa hauteur), lu par réflexion. */
     @Nullable
     private static double[] zone(Minecraft mc, String panneau, double fx, double fy) {
-        if (!(mc.screen instanceof EngineerBenchScreen e)) {
+        if (!(mc.screen instanceof BenchScreen e)) {
             return null;
         }
         try {
-            Field f = EngineerBenchScreen.class.getDeclaredField(panneau);
+            Field f = BenchScreen.class.getDeclaredField(panneau);
             f.setAccessible(true);
             Object pane = f.get(e);
             int[] r = new int[4];

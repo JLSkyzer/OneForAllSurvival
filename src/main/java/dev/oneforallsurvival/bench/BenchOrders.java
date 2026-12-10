@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -115,7 +116,7 @@ public final class BenchOrders {
             workshop.add(entry);
         }
         player.inventoryMenu.broadcastChanges();
-        BenchNetwork.sendQueue(player);
+        BenchNetwork.sendQueue(player, kind);
         return OrderResult.OK;
     }
 
@@ -127,12 +128,18 @@ public final class BenchOrders {
      * @return vrai si l'entrée existait et a été annulée
      */
     public static boolean cancel(ServerPlayer player, UUID entryId) {
+        return cancel(player, null, entryId);
+    }
+
+    /** Comme {@link #cancel(ServerPlayer, UUID)}, limitée à la file de ce métier ({@code null} : toutes). */
+    static boolean cancel(ServerPlayer player, @Nullable BenchKind kind, UUID entryId) {
         if (player.connection == null || !player.connection.connection.isConnected()
                 || player.server.getPlayerList().getPlayer(player.getUUID()) != player) {
             return false;
         }
         Optional<PlayerWorkshop> held = WorkshopSavedData.get(player.server).holding(player.getUUID(), entryId);
-        if (held.isEmpty() || !RoleGate.canDoWork(player, held.get().kind().roleId())) {
+        if (held.isEmpty() || kind != null && held.get().kind() != kind
+                || !RoleGate.canDoWork(player, held.get().kind().roleId())) {
             return false;
         }
         PlayerWorkshop workshop = held.get();
@@ -144,7 +151,7 @@ public final class BenchOrders {
             deliver(player, workshop, paid);
         }
         player.inventoryMenu.broadcastChanges();
-        BenchNetwork.sendQueue(player);
+        BenchNetwork.sendQueue(player, workshop.kind());
         return true;
     }
 

@@ -30,7 +30,7 @@ final class DetailPane extends BenchPane {
     /** Une seconde et demie par objet : assez lent pour être lu, assez vif pour qu'on voie qu'ils défilent. */
     private static final long CYCLE_MS = 1200;
 
-    private final EngineerBenchScreen screen;
+    private final BenchScreen screen;
     private final Font font;
     private final BenchScrollBar scroll = new BenchScrollBar();
 
@@ -50,7 +50,7 @@ final class DetailPane extends BenchPane {
     private int ctlY;
     private int craftY;
 
-    DetailPane(EngineerBenchScreen screen, Font font) {
+    DetailPane(BenchScreen screen, Font font) {
         this.screen = screen;
         this.font = font;
     }

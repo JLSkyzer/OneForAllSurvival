@@ -2,18 +2,19 @@ package dev.oneforallsurvival.dev;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.oneforallsurvival.bench.BenchCatalog;
+import dev.oneforallsurvival.bench.BenchKind;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlockEntity;
+import dev.oneforallsurvival.bench.JobBenchBlockEntity;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
 import dev.oneforallsurvival.bench.WorkshopEntry;
 import dev.oneforallsurvival.bench.WorkshopSavedData;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
 import dev.oneforallsurvival.bench.client.BenchClientState;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
-import dev.oneforallsurvival.bench.EngineerBenchBlock;
+import dev.oneforallsurvival.bench.JobBenchBlock;
 import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleSavedData;
 import java.awt.image.BufferedImage;
@@ -64,14 +65,20 @@ import org.apache.logging.log4j.Logger;
  * Capture de contrôle de l'écran de l'établi (développement seulement, jamais empaqueté). Un client qui se
  * pilote seul : il crée un monde, donne le rôle d'ingénieur, pose l'établi, ouvre le vrai écran par le
  * vrai clic droit du bloc, puis joue un scénario avec de vraies commandes (client vers serveur) et écrit
- * une image par état dans {@code etabli-captures}. Activé par {@code -Doneforallsurvival.demo.etabli}.
+ * une image par état dans {@code etabli-captures}. Activé par {@code -Doneforallsurvival.demo.etabli} ;
+ * {@code -Doneforallsurvival.demo.etabli.metier=doctor} joue le même scénario à la paillasse du médecin (monde et
+ * sous-dossier à part).
  */
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class DemoEtabli {
 
     private static final Logger LOG = LogManager.getLogger("oneforallsurvival-demo-etabli");
     private static final boolean ACTIF = System.getProperty("oneforallsurvival.demo.etabli") != null;
-    private static final String MONDE = "demo_etabli";
+    private static final BenchKind METIER = BenchKind.byId(
+            System.getProperty("oneforallsurvival.demo.etabli.metier", "engineer"));
+    private static final String MONDE = METIER == BenchKind.ENGINEER ? "demo_etabli" : "demo_etabli_" + METIER.id();
+    /** Le mod qui domine le catalogue de ce métier : l'onglet filmé et la moitié de la file. */
+    private static final String MOD_PRINCIPAL = METIER == BenchKind.DOCTOR ? "hospitals" : "create";
     /** Échelle GUI demandée (3 par défaut ; Minecraft la plafonne à 3 en 1280 x 720). */
     private static final int ECHELLE = Integer.getInteger("oneforallsurvival.demo.etabli.echelle", 3);
     /** Impose l'échelle même au-delà du plafond de Minecraft (qui garde 320 x 240 au moins) : pour tester le plus serré. */
@@ -154,13 +161,13 @@ public final class DemoEtabli {
         }
         ServerLevel monde = event.getServer().overworld();
         // L'établi d'exposition « en marche » est alimenté pour de bon ; celui « sans courant » ne l'est pas.
-        if (vitrines[1] != null && monde.getBlockEntity(vitrines[1]) instanceof EngineerBenchBlockEntity be) {
+        if (vitrines[1] != null && monde.getBlockEntity(vitrines[1]) instanceof JobBenchBlockEntity be) {
             be.energy().receiveEnergy(100, false);
         }
         if (!alimenter) {
             return;
         }
-        if (monde.getBlockEntity(banc) instanceof EngineerBenchBlockEntity be) {
+        if (monde.getBlockEntity(banc) instanceof JobBenchBlockEntity be) {
             be.energy().receiveEnergy(100, false);
         }
     }
@@ -194,6 +201,9 @@ public final class DemoEtabli {
                 if (preparationFaite) {
                     construireScenario(mc);
                     dossier = mc.gameDirectory.toPath().resolve("etabli-captures");
+                    if (METIER != BenchKind.ENGINEER) {
+                        dossier = dossier.resolve(METIER.id());
+                    }
                     if (!SOUS.isEmpty()) {
                         dossier = dossier.resolve(SOUS);
                     }
@@ -272,22 +282,22 @@ public final class DemoEtabli {
     private static void preparer(MinecraftServer serveur) {
         ServerLevel monde = serveur.overworld();
         ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
-        RoleSavedData.get(serveur).book().assign(joueur.getUUID(), RoleBook.ENGINEER_ROLE_ID);
+        RoleSavedData.get(serveur).book().assign(joueur.getUUID(), METIER.roleId());
 
         BlockPos ici = joueur.blockPosition();
         int y = monde.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, ici.getX() + 2,
                 ici.getZ());
         banc = new BlockPos(ici.getX() + 2, y, ici.getZ());
-        monde.setBlock(banc, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState(), 3);
+        monde.setBlock(banc, BenchRegistry.block(METIER).defaultBlockState(), 3);
         // Les établis d'exposition : un par état, tournés vers le sud, sans block entity pour que l'état reste figé.
         for (int i = 0; i < vitrines.length; i++) {
             BlockPos p = new BlockPos(banc.getX() + 6 * i - 6, y, banc.getZ() + 8);
             vitrines[i] = p;
-            monde.setBlock(p, BenchRegistry.ENGINEER_BENCH.get().defaultBlockState()
-                    .setValue(EngineerBenchBlock.FACING, Direction.SOUTH), 3);
+            monde.setBlock(p, BenchRegistry.block(METIER).defaultBlockState()
+                    .setValue(JobBenchBlock.FACING, Direction.SOUTH), 3);
             if (i == 1 || i == 2) {
                 // Une file en cours à cet établi : alimenté il tourne, sans courant il attend (états réels).
-                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(UUID.nameUUIDFromBytes(("vitrine" + i).getBytes()), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
+                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(UUID.nameUUIDFromBytes(("vitrine" + i).getBytes()), METIER);
                 atelier.add(new WorkshopEntry(UUID.randomUUID(), new net.minecraft.resources.ResourceLocation(
                         "oneforallsurvival", "test_bench_shaped"), new ItemStack(Items.STICK), List.of(), List.of(),
                         1_000_000, 0.0, monde.dimension(), p, false));
@@ -297,11 +307,11 @@ public final class DemoEtabli {
             }
         }
 
-        List<BenchRecipe> toutes = new ArrayList<>(BenchCatalog.current().recipes());
+        List<BenchRecipe> toutes = new ArrayList<>(BenchCatalog.current().recipes(METIER));
         toutes.sort(Comparator.comparing(r -> r.id().toString()));
-        List<BenchRecipe> create = toutes.stream().filter(r -> mod(r).equals("create")).toList();
+        List<BenchRecipe> create = toutes.stream().filter(r -> mod(r).equals(MOD_PRINCIPAL)).toList();
         List<BenchRecipe> base = create.size() > 40 ? create : toutes;
-        LOG.info("[demo] catalogue serveur : {} recettes, {} de Create", toutes.size(), create.size());
+        LOG.info("[demo] catalogue serveur : {} recettes, {} du mod principal", toutes.size(), create.size());
 
         manque = base.stream().filter(r -> distincts(r) >= 4 && sansEtiquette(r)).findFirst().orElse(base.get(0));
         payable = base.stream().filter(r -> distincts(r) == 2 && sansEtiquette(r) && r.ingredients().size() <= 4
@@ -316,7 +326,7 @@ public final class DemoEtabli {
             }
             if (distincts(r) <= 2 && r.ingredients().size() <= 3 && sansEtiquette(r) && r != payable && r != manque
                     && vus.add(r.result().getItem().toString()) && mod(r).equals(
-                            POUR_LA_FILE.size() % 2 == 0 ? "create" : mod(r))) {
+                            POUR_LA_FILE.size() % 2 == 0 ? MOD_PRINCIPAL : mod(r))) {
                 POUR_LA_FILE.add(r);
             }
         }
@@ -363,8 +373,8 @@ public final class DemoEtabli {
     // Scénario
     // ================================================================================================
 
-    private static EngineerBenchScreen ecran(Minecraft mc) {
-        return mc.screen instanceof EngineerBenchScreen s ? s : null;
+    private static BenchScreen ecran(Minecraft mc) {
+        return mc.screen instanceof BenchScreen s ? s : null;
     }
 
     private static BenchStockScreen stock(Minecraft mc) {
@@ -464,7 +474,7 @@ public final class DemoEtabli {
                 ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
                 monde.setDayTime(6000);
                 joueur.getInventory().setItem(joueur.getInventory().selected,
-                        new ItemStack(BenchRegistry.ENGINEER_BENCH_ITEM.get()));
+                        new ItemStack(BenchRegistry.item(METIER)));
                 joueur.teleportTo(monde, banc.getX() - 3.5, banc.getY() + 0.0, banc.getZ() + 0.5, -90F, 25F);
             });
         }, () -> true, 1500, "visuels/objet_main.png");
@@ -511,7 +521,7 @@ public final class DemoEtabli {
                 ecran(mc).setQuantity(2);
             }, () -> true, 900, "05_etiquette.png");
         }
-        etape("categorie", () -> ecran(mc).setCategory("create"), () -> true, 900, "06_categorie.png");
+        etape("categorie", () -> ecran(mc).setCategory(MOD_PRINCIPAL), () -> true, 900, "06_categorie.png");
         etape("tout", () -> ecran(mc).setCategory(""), () -> true, 300, null);
 
         // Commandes réelles : l'écran envoie, le serveur prélève et met en file.
@@ -538,12 +548,12 @@ public final class DemoEtabli {
         etape("survol liste", () -> {
             ecran(mc).setCategory("");
             ecran(mc).selectById(payable.id());
-            EngineerBenchScreen s = ecran(mc);
+            BenchScreen s = ecran(mc);
             int[] p = s.hoverPoint("liste");
             souris(mc, p[0], p[1]);
         }, () -> true, 800, "08_infobulle_liste.png");
         etape("survol crafter grise", () -> {
-            EngineerBenchScreen s = ecran(mc);
+            BenchScreen s = ecran(mc);
             s.selectById(manque.id());
             s.setQuantity(1);
             int[] p = s.hoverPoint("crafter");
@@ -579,7 +589,7 @@ public final class DemoEtabli {
             alimenter = false;
             serveur.execute(() -> {
                 ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
-                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
+                PlayerWorkshop atelier = WorkshopSavedData.get(serveur).of(joueur.getUUID(), METIER);
                 // La file n'a plus à finir : un craft qui rendrait une pile pendant la prise fausserait le décompte.
                 for (WorkshopEntry entree : new ArrayList<>(atelier.queue())) {
                     atelier.cancel(entree.id());

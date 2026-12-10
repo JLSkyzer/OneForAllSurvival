@@ -383,6 +383,10 @@ minecraft {
             parent minecraft.runs.client
             workingDirectory project.file('run-demo')
             property 'oneforallsurvival.demo.etabli', 'true'
+            // `-PetabliMetier=doctor` : le même scénario à la paillasse du médecin.
+            if (project.hasProperty('etabliMetier')) {
+                property 'oneforallsurvival.demo.etabli.metier', project.property('etabliMetier').toString()
+            }
             jvmArgs '-Xmx3G'
             args '--width', '1280', '--height', '720'
         }

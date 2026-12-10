@@ -15,21 +15,23 @@ import net.minecraft.world.item.crafting.Ingredient;
  * la réception du dernier.
  *
  * @param generation génération du catalogue (voir {@link BenchCatalog#generation()})
+ * @param kind       métier dont c'est le catalogue ; chaque métier a ses fragments
  * @param part       numéro du fragment, de 0 à {@code parts - 1}
  * @param parts      nombre total de fragments
  */
-public record RecipeListPacket(int generation, int part, int parts, List<BenchRecipe> recipes) {
+public record RecipeListPacket(int generation, BenchKind kind, int part, int parts, List<BenchRecipe> recipes) {
 
     /** Taille visée d'un fragment : le quart de la limite d'un paquet personnalisé. */
     public static final int MAX_FRAGMENT_BYTES = 256 * 1024;
     private static final int MAX_INGREDIENTS = 1024;
 
-    public static List<RecipeListPacket> fragments(int generation, Collection<BenchRecipe> recipes) {
-        return fragments(generation, recipes, MAX_FRAGMENT_BYTES);
+    public static List<RecipeListPacket> fragments(int generation, BenchKind kind, Collection<BenchRecipe> recipes) {
+        return fragments(generation, kind, recipes, MAX_FRAGMENT_BYTES);
     }
 
     /** Découpe le catalogue en fragments d'au plus {@code maxBytes} octets (une recette plus grosse reste seule). */
-    public static List<RecipeListPacket> fragments(int generation, Collection<BenchRecipe> recipes, int maxBytes) {
+    public static List<RecipeListPacket> fragments(int generation, BenchKind kind, Collection<BenchRecipe> recipes,
+            int maxBytes) {
         List<List<BenchRecipe>> groups = new ArrayList<>();
         List<BenchRecipe> group = new ArrayList<>();
         int bytes = 0;
@@ -55,13 +57,14 @@ public record RecipeListPacket(int generation, int part, int parts, List<BenchRe
         }
         List<RecipeListPacket> out = new ArrayList<>(groups.size());
         for (int i = 0; i < groups.size(); i++) {
-            out.add(new RecipeListPacket(generation, i, groups.size(), groups.get(i)));
+            out.add(new RecipeListPacket(generation, kind, i, groups.size(), groups.get(i)));
         }
         return out;
     }
 
     public void encode(FriendlyByteBuf buf) {
         buf.writeVarInt(generation);
+        buf.writeEnum(kind);
         buf.writeVarInt(part);
         buf.writeVarInt(parts);
         buf.writeVarInt(recipes.size());
@@ -72,6 +75,7 @@ public record RecipeListPacket(int generation, int part, int parts, List<BenchRe
 
     public static RecipeListPacket decode(FriendlyByteBuf buf) {
         int generation = buf.readVarInt();
+        BenchKind kind = buf.readEnum(BenchKind.class);
         int part = buf.readVarInt();
         int parts = buf.readVarInt();
         int n = buf.readVarInt();
@@ -82,7 +86,7 @@ public record RecipeListPacket(int generation, int part, int parts, List<BenchRe
         for (int i = 0; i < n; i++) {
             recipes.add(read(buf));
         }
-        return new RecipeListPacket(generation, part, parts, recipes);
+        return new RecipeListPacket(generation, kind, part, parts, recipes);
     }
 
     private static void write(FriendlyByteBuf buf, BenchRecipe recipe) {

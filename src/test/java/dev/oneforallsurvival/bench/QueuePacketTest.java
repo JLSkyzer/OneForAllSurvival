@@ -13,10 +13,11 @@ class QueuePacketTest {
 
     @Test
     void lesReglagesDuServeurFontLAllerRetour() {
-        QueuePacket sent = new QueuePacket(List.of(), 12, 1.5, 6.25, 200);
+        QueuePacket sent = new QueuePacket(BenchKind.DOCTOR, List.of(), 12, 1.5, 6.25, 200);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
         sent.encode(buf);
         QueuePacket received = QueuePacket.decode(buf);
+        assertEquals(BenchKind.DOCTOR, received.kind());
         assertEquals(12, received.stockItems());
         assertEquals(1.5, received.manualSpeed());
         assertEquals(6.25, received.poweredSpeed());

@@ -4,7 +4,7 @@ import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.bench.BenchOrders;
 import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.CancelPacket;
-import dev.oneforallsurvival.bench.EngineerBenchMenu;
+import dev.oneforallsurvival.bench.BenchMenu;
 import dev.oneforallsurvival.bench.OpenStockPacket;
 import dev.oneforallsurvival.bench.OrderPacket;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
@@ -28,13 +28,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * L'écran de l'établi : onglets de mods à gauche, recherche et liste au centre, détail à droite, file
+ * L'écran d'un établi de métier : onglets de mods à gauche, recherche et liste au centre, détail à droite, file
  * en bas. Cette classe tient l'état partagé (catégorie, recherche, sélection, quantité) et distribue
  * l'entrée ; chaque panneau dessine et traite sa zone. Tout le décor passe par {@link BenchTheme}.
  *
  * <p>Le client ne décide de rien : « Crafter » envoie une commande, le serveur la valide et prélève.
  */
-public final class EngineerBenchScreen extends AbstractContainerScreen<EngineerBenchMenu> {
+public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
 
     // Dimensions de référence, en pixels d'interface : conçues pour 426 x 240 (1280 x 720 à l'échelle 3).
     private static final int MAX_W = 440;
@@ -75,8 +75,10 @@ public final class EngineerBenchScreen extends AbstractContainerScreen<EngineerB
     /** Vrai quand l'écran est trop bas pour la mise en page ample (échelle GUI élevée) : tout se resserre. */
     private boolean compact;
 
-    public EngineerBenchScreen(EngineerBenchMenu menu, Inventory inventory, Component title) {
+    public BenchScreen(BenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+        // Les panneaux lisent le catalogue, la file et le stock du métier de cet établi.
+        BenchClientState.show(menu.kind());
         BenchClientState.invalidateNames();
     }
 

@@ -1,7 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.bench.BenchRegistry;
-import dev.oneforallsurvival.bench.EngineerBenchBlockEntity;
+import dev.oneforallsurvival.bench.JobBenchBlockEntity;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
 import dev.oneforallsurvival.bench.WorkshopEntry;
 import dev.oneforallsurvival.bench.WorkshopSavedData;
@@ -165,7 +165,7 @@ public final class UsureGameTests {
     @GameTest(template = "test/plancher", batch = "usure_etabli_panne")
     public static void lEtablienPanneContinueALaMain(GameTestHelper helper) {
         helper.setBlock(POS, BenchRegistry.ENGINEER_BENCH.get());
-        EngineerBenchBlockEntity banc = (EngineerBenchBlockEntity) helper.getBlockEntity(POS);
+        JobBenchBlockEntity banc = (JobBenchBlockEntity) helper.getBlockEntity(POS);
         helper.assertTrue(banc != null, "pas de block entity de l'établi");
         for (int i = 0; i < 10; i++) {
             banc.energy().receiveEnergy(100, false);

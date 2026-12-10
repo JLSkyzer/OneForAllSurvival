@@ -4,7 +4,7 @@ import dev.oneforallsurvival.bench.BenchRecipe;
 import dev.oneforallsurvival.bench.BenchRegistry;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
-import dev.oneforallsurvival.bench.client.EngineerBenchScreen;
+import dev.oneforallsurvival.bench.client.BenchScreen;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -647,7 +647,7 @@ public final class E2eClient {
                     debutPhase = System.nanoTime();
                     return;
                 }
-                if (mc.screen instanceof EngineerBenchScreen) {
+                if (mc.screen instanceof BenchScreen) {
                     pass("ecran de l'etabli ouvert par clic droit reel (role Ingenieur accepte par le serveur)");
                     passer(Phase.COMMANDER);
                 } else if (secondes() > 15) {
@@ -655,7 +655,7 @@ public final class E2eClient {
                 }
             }
             case COMMANDER -> {
-                if (secondes() < 1.0 || !(mc.screen instanceof EngineerBenchScreen ecran)) {
+                if (secondes() < 1.0 || !(mc.screen instanceof BenchScreen ecran)) {
                     return;
                 }
                 avantInventaire = compter(mc, cout.get(0).getItem());
@@ -713,7 +713,7 @@ public final class E2eClient {
             }
             case OUVRIR_STOCK -> {
                 if (!actionFaite) {
-                    if (!(mc.screen instanceof EngineerBenchScreen ecran)) {
+                    if (!(mc.screen instanceof BenchScreen ecran)) {
                         fail("ecran de l'etabli ferme : " + mc.screen);
                         return;
                     }

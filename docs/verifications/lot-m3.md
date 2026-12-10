@@ -326,3 +326,23 @@ ces 1160 recettes relevés par la sonde (comparés après la tâche 1).
 
 **État intermédiaire à connaître** : avec le pack, les 255 recettes du médecin (décor compris) ont quitté la table et la
 paillasse n'existe pas encore (tâches 2 à 4). Ne pas livrer de jar entre-temps.
+
+## Tâche 2 : menu, écran, paquets et JEI par métier (10/12/2026)
+
+- **Protocole « 22 »** (« 20 » : menottes, lot P1 ; « 21 » : lot maire). Aucun nouvel identifiant de paquet : le métier
+  s'ajoute au fragment de catalogue et à la file.
+- **JUnit** (`dev.oneforallsurvival.bench.*`) : 43 essais verts. Mutation vue rouge côté client (la file reçue rangée
+  sous le métier affiché au lieu de celui du paquet) : `laFileDUnMetierNeRemplacePasCelleDeLAutre`.
+- **Octets du métier** : `RecipeListPacketTest.leMetierVoyageAvecChaqueFragment` et `QueuePacketTest` décodent le métier
+  depuis les octets ; en GameTest, `leMedecinOuvreLaPaillasse` lit chaque catalogue sous son métier dans les fragments
+  réellement envoyés à la connexion.
+- **GameTests ciblés** (`BenchOrders`, `StockMenu`, `PaillasseDroits`, `BenchMetiers`, `BenchVisual`, `Usure`,
+  `BenchCatalog`, `Workshop`, `TelephoneReseau`, `AbonnementVues`, `PoliceReseau`, sous un espace de noms provisoire) :
+  151 essais verts sans le pack puis 151 avec. Pas de passe complète (tâche intermédiaire).
+- **Paquet du catalogue avec le pack** : 1415 recettes, 2 fragments, 153 242 octets, plus gros fragment 132 604 octets.
+- **Mutations vues rouges** : rôle non relu dans `stillValid` → `lOrdreEstRefuseSiLeRoleSePerdMenuOuvert`,
+  `unNonIngenieurEstEjecte`, `leMenuSeFermeSansRoleSansBlocOuTropLoin` ; catalogue de l'ingénieur envoyé pour la
+  paillasse → `leMedecinOuvreLaPaillasse`, `apresUnReloadLeJoueurConnecteRecoitLeNouveauCatalogue`.
+
+La paillasse porte pour l'instant les modèles de l'établi d'ingénieur (provisoire jusqu'à la tâche 3), n'a ni recette ni
+place dans l'onglet créatif, et quelques textes d'écran y disent encore « établi ». Pas de jar avant la tâche 4.

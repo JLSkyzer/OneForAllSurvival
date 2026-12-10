@@ -9,11 +9,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Serveur vers client : la file du joueur et le nombre d'objets qui l'attendent au stock. Envoyé à chaque
+ * Serveur vers client : la file du joueur à un métier et le nombre d'objets qui l'attendent à ce stock. Envoyé à chaque
  * changement, et une fois par seconde tant que le menu est ouvert. Il porte aussi les réglages du serveur
  * que l'écran affiche (vitesses, taille maximale de la file) : le fichier COMMON n'est pas synchronisé.
  */
-public record QueuePacket(List<Row> rows, int stockItems, double manualSpeed, double poweredSpeed, int maxQueue) {
+public record QueuePacket(BenchKind kind, List<Row> rows, int stockItems, double manualSpeed, double poweredSpeed, int maxQueue) {
 
     /** Une fabrication en file. */
     public record Row(UUID id, ResourceLocation recipe, ItemStack result, int totalTicks, double doneTicks) {}
@@ -27,11 +27,12 @@ public record QueuePacket(List<Row> rows, int stockItems, double manualSpeed, do
         for (ItemStack s : workshop.stock()) {
             items += s.getCount();
         }
-        return new QueuePacket(rows, (int) Math.min(items, Integer.MAX_VALUE), BenchConfig.manualSpeed(),
+        return new QueuePacket(workshop.kind(), rows, (int) Math.min(items, Integer.MAX_VALUE), BenchConfig.manualSpeed(),
                 BenchConfig.poweredSpeed(), BenchConfig.maxQueue());
     }
 
     public void encode(FriendlyByteBuf buf) {
+        buf.writeEnum(kind);
         buf.writeVarInt(stockItems);
         buf.writeDouble(manualSpeed);
         buf.writeDouble(poweredSpeed);
@@ -47,6 +48,7 @@ public record QueuePacket(List<Row> rows, int stockItems, double manualSpeed, do
     }
 
     public static QueuePacket decode(FriendlyByteBuf buf) {
+        BenchKind kind = buf.readEnum(BenchKind.class);
         int stockItems = buf.readVarInt();
         double manualSpeed = buf.readDouble();
         double poweredSpeed = buf.readDouble();
@@ -60,6 +62,6 @@ public record QueuePacket(List<Row> rows, int stockItems, double manualSpeed, do
             rows.add(new Row(buf.readUUID(), buf.readResourceLocation(), buf.readItem(), buf.readVarInt(),
                     buf.readDouble()));
         }
-        return new QueuePacket(rows, stockItems, manualSpeed, poweredSpeed, maxQueue);
+        return new QueuePacket(kind, rows, stockItems, manualSpeed, poweredSpeed, maxQueue);
     }
 }

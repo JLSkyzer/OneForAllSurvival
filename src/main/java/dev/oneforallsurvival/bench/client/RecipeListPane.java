@@ -17,12 +17,12 @@ final class RecipeListPane extends BenchPane {
 
     static final int ROW = 17;
 
-    private final EngineerBenchScreen screen;
+    private final BenchScreen screen;
     private final Font font;
     private final BenchScrollBar scroll = new BenchScrollBar();
     private List<BenchRecipe> items = List.of();
 
-    RecipeListPane(EngineerBenchScreen screen, Font font) {
+    RecipeListPane(BenchScreen screen, Font font) {
         this.screen = screen;
         this.font = font;
     }

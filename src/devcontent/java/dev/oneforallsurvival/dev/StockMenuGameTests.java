@@ -1,7 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.bench.BenchStockMenu;
-import dev.oneforallsurvival.bench.EngineerBenchMenu;
+import dev.oneforallsurvival.bench.BenchMenu;
 import dev.oneforallsurvival.bench.OpenBenchPacket;
 import dev.oneforallsurvival.bench.OpenStockPacket;
 import dev.oneforallsurvival.bench.PlayerWorkshop;
@@ -75,7 +75,7 @@ public final class StockMenuGameTests {
         }
 
         Essai ouvrir() {
-            BenchStockMenu.open(joueur, banc());
+            BenchStockMenu.open(joueur, banc(), dev.oneforallsurvival.bench.BenchKind.ENGINEER);
             menu = (BenchStockMenu) joueur.containerMenu;
             return this;
         }
@@ -563,7 +563,8 @@ public final class StockMenuGameTests {
     public static void laSynchronisationSuitLesPrisesEtLeDefilement(GameTestHelper helper) {
         Essai e = new Essai(helper, "StockSync", true).piles(100).ouvrir();
         try {
-            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc());
+            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc(),
+                    dev.oneforallsurvival.bench.BenchKind.ENGINEER);
             e.j.synchroniser(client);
             helper.assertTrue(client.totalStacks() == 100, "le client devait voir 100 piles, vu " + client.totalStacks());
             controle(helper, e, client, "à l'ouverture");
@@ -598,7 +599,8 @@ public final class StockMenuGameTests {
     public static void unClicEnvoyeParPaquetMetLeClientAJour(GameTestHelper helper) {
         Essai e = new Essai(helper, "StockPaquet", true).piles(100).ouvrir();
         try {
-            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc());
+            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc(),
+                    dev.oneforallsurvival.bench.BenchKind.ENGINEER);
             e.j.synchroniser(client);
             e.menu.clickMenuButton(e.joueur, BenchStockMenu.buttonForOffset(2));
             e.menu.broadcastChanges();
@@ -638,7 +640,8 @@ public final class StockMenuGameTests {
                 e.atelier.addToStock(new ItemStack(Items.COBBLESTONE, 64));
             }
             e.ouvrir();
-            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc());
+            BenchStockMenu client = BenchStockMenu.client(e.menu.containerId, new Inventory(e.joueur), e.banc(),
+                    dev.oneforallsurvival.bench.BenchKind.ENGINEER);
             e.j.synchroniser(client);
             helper.assertTrue(client.totalStacks() == piles, "le client devait voir " + piles + " piles, vu " + client.totalStacks());
             helper.assertTrue(client.totalLines() == 3667, "3667 lignes attendues, vu " + client.totalLines());
@@ -673,7 +676,7 @@ public final class StockMenuGameTests {
                         net.minecraft.world.InteractionHand.MAIN_HAND,
                         new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(banc), net.minecraft.core.Direction.UP,
                                 banc, false));
-                helper.assertTrue(e.joueur.containerMenu instanceof EngineerBenchMenu, "l'établi devait s'ouvrir");
+                helper.assertTrue(e.joueur.containerMenu instanceof BenchMenu, "l'établi devait s'ouvrir");
             }
             ouvert.j.envoyer(new OpenStockPacket(banc));
             ferme.j.envoyer(new OpenStockPacket(banc));
@@ -694,7 +697,7 @@ public final class StockMenuGameTests {
                         "sans établi ouvert, la demande devait être ignorée");
                 helper.assertTrue(citoyen.joueur.containerMenu == citoyen.joueur.inventoryMenu,
                         "un citoyen n'ouvre pas le stock");
-                helper.assertTrue(mauvais.joueur.containerMenu instanceof EngineerBenchMenu,
+                helper.assertTrue(mauvais.joueur.containerMenu instanceof BenchMenu,
                         "un établi qui n'est pas le sien devait être ignoré");
                 // Le retour : depuis le stock seulement.
                 ouvert.j.envoyer(new OpenBenchPacket(banc));
@@ -702,9 +705,9 @@ public final class StockMenuGameTests {
                 ferme.j.envoyer(new OpenBenchPacket(banc));
                 helper.runAfterDelay(4, () -> {
                     try {
-                        helper.assertTrue(ouvert.joueur.containerMenu instanceof EngineerBenchMenu m && m.pos().equals(banc),
+                        helper.assertTrue(ouvert.joueur.containerMenu instanceof BenchMenu m && m.pos().equals(banc),
                                 "le retour devait rouvrir l'établi à la même place");
-                        helper.assertTrue(mauvais.joueur.containerMenu instanceof EngineerBenchMenu,
+                        helper.assertTrue(mauvais.joueur.containerMenu instanceof BenchMenu,
                                 "le retour depuis l'établi ne devait rien rouvrir d'autre");
                         helper.assertTrue(ferme.joueur.containerMenu == ferme.joueur.inventoryMenu,
                                 "sans stock ouvert, le retour devait être ignoré");
