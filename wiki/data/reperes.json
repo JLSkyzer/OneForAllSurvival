@@ -665,6 +665,36 @@
    50.41
   ]
  },
+ "shots/medecin/dossier-ecran.webp": {
+  "copie": [
+   64.84,
+   91.84
+  ],
+  "note": [
+   23.08,
+   91.84
+  ]
+ },
+ "shots/medecin/paillasse-ecran.webp": {
+  "crafter": [
+   74.99,
+   67.02
+  ],
+  "stock": [
+   89.64,
+   10.51
+  ]
+ },
+ "shots/medecin/paillasse-hero.webp": {
+  "courant": [
+   65.76,
+   38.31
+  ],
+  "plateau": [
+   45.54,
+   37.22
+  ]
+ },
  "shots/medecin/soigner-ecran.webp": {
   "bras": [
    5.16,

@@ -76,12 +76,32 @@
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur garde la main sur tout. Opérations, radios, dossier médical et paillasse sont réservés au médecin quand ils arriveront. Le stéthoscope sert à tous."
+              "text": "L'équipe du serveur garde la main sur tout. La paillasse et le dossier médical sont réservés au médecin ; opérations et radios le seront quand elles arriveront. Le stéthoscope sert à tous."
             },
             {
               "type": "text",
               "text": "Relever un joueur à terre est aussi un geste de médecin.",
               "link": "#medecin/relever"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le sang : aucun groupe",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/sang-poche.webp",
+                  "alt": "L'infobulle d'une poche : « Poche de sang », sans groupe"
+                },
+                {
+                  "type": "text",
+                  "text": "Toute poche convient à tout patient. Le testeur de groupe est hors d'usage et répond « Les groupes sanguins n'existent pas : toute poche convient à tout patient. »"
+                }
+              ]
             }
           ]
         },
@@ -101,7 +121,7 @@
         },
         {
           "type": "text",
-          "text": "En attendant la paillasse du médecin, les objets de soin se fabriquent encore sur la table de craft par tous : seul leur usage est réservé.",
+          "text": "Les objets de soin se fabriquent à la paillasse du médecin ; un citoyen les lui achète. Le bandage de fortune reste à la table, pour tous.",
           "link": "#medecin/paillasse"
         }
       ],
@@ -110,6 +130,433 @@
         "Réserve par `RoleGate` : niveau 2 ou rôle médecin ; un faux joueur (déployeur) est toujours refusé. Choix validé : soins médicaux réservés même sur soi.",
         "Mods requis : First Aid (obligatoire), Medical Remedies 1.3.0.0 et Hospitals (pack) ; aucun des trois n'est modifié.",
         "Un non-médecin reçoit un message clair, une seule fois par geste ; un objet refusé n'est jamais consommé."
+      ]
+    },
+    {
+      "id": "paillasse",
+      "title": "La paillasse du médecin",
+      "group": "La paillasse",
+      "lead": "Le matériel médical ne se fabrique plus à la table : le médecin le commande à sa paillasse, puis le vend.",
+      "cover": "shots/medecin/paillasse-cover.webp",
+      "covers": [
+        "paillasse"
+      ],
+      "chips": [
+        {
+          "k": "Utilise",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Fabrique et pose",
+          "v": "Tout le monde"
+        },
+        {
+          "k": "Casse",
+          "v": "Hache conseillée"
+        },
+        {
+          "k": "Alimentée",
+          "v": "×4"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/paillasse-hero.webp",
+          "alt": "Une paillasse de médecin posée sur le sable, un Générateur Créatif violet collé derrière",
+          "points": [
+            {
+              "at": "plateau",
+              "title": "Clic droit",
+              "text": "Médecin : l'écran de la paillasse. Les autres lisent « Seul un Médecin peut utiliser la paillasse. »"
+            },
+            {
+              "at": "courant",
+              "title": "Le courant",
+              "text": "Une source collée (ici un Générateur Créatif, bloc créatif) ou un câble : la fabrication va 4 fois plus vite."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Fabriquer la paillasse",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "recipe",
+                  "item": "oneforallsurvival:doctor_bench",
+                  "title": "À la table, sans métier"
+                },
+                {
+                  "type": "text",
+                  "text": "Tout le monde la fabrique et la pose ; seul le médecin s'en sert. La hache va plus vite, et elle se ramasse."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Elle refuse les autres",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/paillasse-refus.webp",
+              "alt": "Un citoyen devant la paillasse : le chat dit « Seul un Médecin peut utiliser la paillasse. »"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Commander",
+          "blocks": [
+            {
+              "type": "hero",
+              "img": "shots/medecin/paillasse-ecran.webp",
+              "alt": "L'écran de la paillasse : onglets Tout, Hôpital, Pharma, Secours, liste, coût du Pansement, quantité 4, bouton Crafter, file vide et Stock",
+              "points": [
+                {
+                  "at": "crafter",
+                  "title": "Crafter",
+                  "text": "Choisis la recette et la quantité (1 à 64) : les ingrédients sont prélevés tout de suite."
+                },
+                {
+                  "at": "stock",
+                  "title": "Stock",
+                  "text": "Les objets finis t'attendent là."
+                }
+              ]
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/paillasse-file.webp",
+              "alt": "La file de la paillasse : un Pansement en cours, trois autres et une trousse de premiers secours en attente",
+              "note": "Une fabrication après l'autre. « Annuler » rend les ingrédients."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Retirer et vendre",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/paillasse-stock.webp",
+                  "alt": "L'écran « Stock de la paillasse » avec les pansements et la trousse fabriqués"
+                },
+                {
+                  "type": "text",
+                  "text": "Ton stock personnel est sans limite : on y prend, on n'y dépose rien. Vends les soins aux citoyens à la main, à l'étal ou par échange.",
+                  "link": "#economie/echange"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Ce qui s'y fabrique",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le matériel d'Hospitals, de Medical Remedies et de First Aid : pansements, bandages, trousses, seringues, instruments, lits, moniteurs, porte-bloc. Ces recettes ont quitté la table pour tous."
+            },
+            {
+              "type": "text",
+              "text": "Restent à la table : le bandage de fortune et les blocs de décor d'Hospitals (sols, murs, carrelages, mobilier, signalétique). Là où il fallait un ordinateur ou une puce : une vitre, de la redstone."
+            },
+            {
+              "type": "text",
+              "text": "Plus de recette : téléphone, tablette, ordinateur et puce d'Hospitals, testeur de groupe, œufs de docteur et d'infirmière. Les pilules ne se fabriquent pas encore : elles attendent la chaîne de pharmacie."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "L'alambic",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Les soins (morphine, adrénaline, antidote…) ne se distillent que si un médecin a ouvert l'alambic en dernier. Sinon rien n'est consommé : « Seul un médecin peut distiller ce soin. » Les potions restent à tous."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Vitesse à la main",
+              "v": "×1"
+            },
+            {
+              "k": "Alimentée",
+              "v": "×4 (×3 sous 50 % d'état)"
+            },
+            {
+              "k": "Sans courant ou en panne",
+              "v": "×1, comme à la main"
+            },
+            {
+              "k": "Énergie",
+              "v": "20 FE/t, pendant une fabrication"
+            },
+            {
+              "k": "Réserve",
+              "v": "1 000 FE"
+            },
+            {
+              "k": "File",
+              "v": "64 fabrications par joueur"
+            },
+            {
+              "k": "Durée",
+              "v": "4 s + 1 s par ingrédient et plus, 600 s au plus"
+            },
+            {
+              "k": "Portée",
+              "v": "8 blocs au plus"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Seul un Médecin peut utiliser la paillasse.",
+              "text": "Ton métier n'est pas médecin : demande-le à l'équipe.",
+              "link": "#medecin/le-metier"
+            },
+            {
+              "msg": "Il vous manque des ingrédients.",
+              "text": "Le coût montre en rouge ce qui manque dans ton inventaire."
+            },
+            {
+              "msg": "La file de la paillasse est pleine.",
+              "text": "64 fabrications au plus : attends qu'elle avance."
+            },
+            {
+              "msg": "Vous êtes trop loin de la paillasse.",
+              "text": "Reste près d'elle pendant que tu commandes."
+            },
+            {
+              "msg": "J'ai changé de métier.",
+              "text": "Ta file et ton stock restent à toi : tu les retrouves en redevenant médecin."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Recettes de table d'Hospitals, Medical Remedies et First Aid retirées pour tous (`doctorMods`) ; le décor reste à la table par le tag `oneforallsurvival:table_decor`. Le tag `oneforallsurvival:bench/doctor` envoie un autre objet à la paillasse.",
+        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; aucune ne se fabrique d'ici là. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
+        "C'est une machine du mod : elle s'use et tombe en panne, l'ingénieur la répare ; sans courant elle fabrique à la main. La file avance même joueur parti.",
+        "Alambic : un non-médecin ne distille aucun objet médical ; un alambic seulement alimenté par entonnoirs n'en produit aucun. Un citoyen qui ouvre l'alambic d'un médecin en cours de distillation l'arrête (une unité de combustible perdue) : le médecin le rouvre.",
+        "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette."
+      ]
+    },
+    {
+      "id": "dossier-medical",
+      "title": "Le dossier médical",
+      "group": "Le dossier",
+      "lead": "Chaque joueur a un dossier qui se remplit seul. Seul le médecin l'ouvre, y écrit et en remet une copie.",
+      "cover": "shots/medecin/dossier-cover.webp",
+      "covers": [
+        "dossier-medical"
+      ],
+      "chips": [
+        {
+          "k": "Lit et écrit",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Voit son dossier",
+          "v": "Par une copie"
+        },
+        {
+          "k": "Outil",
+          "v": "Porte-bloc ou dossier d'Hospitals"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "L'outil",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/dossier-planchette.webp",
+                  "alt": "L'infobulle du porte-bloc : « Médecin : ouvre un dossier médical. Clic droit sur un joueur, ou dans le vide pour le vôtre. »"
+                },
+                {
+                  "type": "text",
+                  "text": "Le porte-bloc (Clipboard) ou le dossier (Folder) d'Hospitals, fabriqués à la paillasse.",
+                  "link": "#medecin/paillasse"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Ouvrir",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/dossier-geste.webp",
+              "alt": "Robin tient le porte-bloc face à Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Clic droit sur un joueur à 3 blocs au plus et en vue. Clic droit dans le vide : ton propre dossier."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Lire et noter",
+          "blocks": [
+            {
+              "type": "hero",
+              "img": "shots/medecin/dossier-ecran.webp",
+              "alt": "L'écran « Dossier : Maelle » : trois lignes datées (relevée sans médecin, mise à terre, premier secours), champ de note et boutons",
+              "points": [
+                {
+                  "at": "note",
+                  "title": "Ajouter la note",
+                  "text": "Écris dans le champ (200 caractères au plus), puis ce bouton."
+                },
+                {
+                  "at": "copie",
+                  "title": "Remettre une copie",
+                  "text": "Le patient reçoit un papier avec les 30 dernières lignes."
+                }
+              ]
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/dossier-note.webp",
+              "alt": "Le dossier après l'ajout : la note en haut de la liste et « Note ajoutée. »"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Ce qui s'écrit tout seul",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Les soins reçus d'un autre joueur (soin, ou premier secours d'un citoyen, avec son nom et la partie), les mises à terre et les relevages. Chaque ligne porte le jour du monde et la date réelle."
+            },
+            {
+              "type": "text",
+              "text": "Jamais : le nom d'un agresseur, un groupe sanguin, ce que tu fais sur toi-même, ni les gestes propres à Hospitals (perfusion, seringue)."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "La copie",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/dossier-copie-remise.webp",
+              "alt": "Le dossier avec le message « Copie remise. »"
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/dossier-copie-objet.webp",
+                  "alt": "L'infobulle de la « Copie de dossier médical » : patient et date de remise"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/dossier-copie-lue.webp",
+                  "alt": "La copie lue : « Copie du dossier : Maelle », remise par Robin, sans champ de note"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "La copie se lit par clic droit, par n'importe qui. Inventaire plein : elle tombe aux pieds du patient, pour lui seul."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Lignes",
+              "v": "200 au plus ; les plus anciennes partent, les notes en dernier"
+            },
+            {
+              "k": "Note",
+              "v": "200 caractères au plus"
+            },
+            {
+              "k": "Copie",
+              "v": "les 30 dernières lignes, une par patient toutes les 30 s"
+            },
+            {
+              "k": "Portée",
+              "v": "3 blocs, en vue"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Seul un médecin peut ouvrir un dossier médical.",
+              "text": "Il faut le rôle de médecin. Tu veux le tien ? Demande une copie à un médecin."
+            },
+            {
+              "msg": "Le patient est trop loin.",
+              "text": "Approche-toi à 3 blocs au plus."
+            },
+            {
+              "msg": "Vous ne voyez pas le patient.",
+              "text": "Un mur ou un angle vous sépare : replace-toi face à lui."
+            },
+            {
+              "msg": "Reprenez le porte-bloc en main.",
+              "text": "L'outil doit rester en main pour écrire une note ou remettre une copie."
+            },
+            {
+              "msg": "Une copie vient d'être remise.",
+              "text": "Attends 30 secondes avant d'en refaire une pour ce patient."
+            },
+            {
+              "msg": "Dossier vide : rien à copier.",
+              "text": "Aucune ligne : pas de copie."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Nombre de lignes par dossier plafonné : `recordMaxLines` (200), `recordNoteMax` (200), `recordCopyLines` (30) dans `oneforallsurvival-medical.toml`.",
+        "Consultation par l'équipe, joueur absent compris : `/medical record <joueur>` (niveau 2), 20 lignes au plus. L'équipe ouvre aussi l'écran sans le rôle.",
+        "Pas de groupe sanguin : transfusion universelle. Le patient ne voit pas son dossier ; un patient masqué n'est pas nommé."
       ]
     },
     {
@@ -1326,18 +1773,6 @@
   ],
   "planned": [
     {
-      "id": "paillasse",
-      "name": "Paillasse de médecin",
-      "lot": "Lot M3",
-      "what": "L'établi du médecin, calqué sur l'établi d'ingénieur. Choisir une recette : les ingrédients sont prélevés tout de suite. La fabrication part en file ; annuler rend tout. Les citoyens achètent au médecin, premiers secours compris. Parcours : Ingrédients → File d'attente → Stock du médecin → Vente aux citoyens. Stock : illimité. Vitesse : lente à la main, rapide sous courant.",
-      "staff": [
-        "Recettes de table d'Hospitals, Medical Remedies et First Aid retirées pour tous.",
-        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (48).",
-        "Alambic : un non-médecin ne distille aucun objet médical.",
-        "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous."
-      ]
-    },
-    {
       "id": "coffret-electrique-medical",
       "name": "Coffret électrique médical",
       "lot": "Lot M5",
@@ -1475,18 +1910,6 @@
         "Ingrédients en données : fleurs, champignons, miel, os, sel…",
         "Repli possible à deux étapes : isolateur, puis remplissage.",
         "Alimentée par le coffret électrique médical."
-      ]
-    },
-    {
-      "id": "dossier-medical",
-      "num": 49,
-      "name": "Dossier médical",
-      "lot": "Lot M3",
-      "what": "Chaque joueur a un dossier qui se remplit seul, lu par les médecins. Se remplit seul : soins, fractures, opérations, clichés, passages à terre. Le médecin le lit au porte-bloc et ajoute des notes. Invisible au patient ; le médecin peut lui en remettre copie.",
-      "staff": [
-        "Nombre de lignes par dossier plafonné.",
-        "Consultation staff par une commande (nom non précisé).",
-        "Pas de groupe sanguin : transfusion universelle."
       ]
     }
   ]

@@ -153,7 +153,8 @@ recopié.
   pas lancer une distillation qui produit un objet du tag. La méthode est à choisir au lot : refus à
   l'ouverture, ou résultat bloqué.
 - **Mélangeur de Create** : les recettes `create:mixing` de Medical Remedies sont retirées par datapack,
-  sinon n'importe qui fabriquerait de la morphine avec un mélangeur.
+  sinon n'importe qui fabriquerait de la morphine avec un mélangeur. *Constat du lot M3 (10/12) : la version
+  1.3.0.0 du pack n'a aucune recette `create:mixing` ; un essai de garde remplace le retrait.*
 - Les pilules d'Hospitals ne se fabriquent plus à la paillasse ni sur la table, mais par la chaîne de
   pharmacie (feature 48).
 
@@ -365,7 +366,8 @@ Demandé par Killian le 2026-12-03 : un petit objet du mod, **libre à tous**, p
   - si une perfusion posée par un médecin est en cours (perche d'Hospitals et kit de perfusion).
 - Une coupure de courant retire les bonus, pas le repos de base.
 - Le lit d'hôpital raccourcit aussi la convalescence. Le sommeil dans un lit ordinaire garde le réglage
-  de First Aid, à baisser côté pack pour que l'hôpital compte.
+  de First Aid, à baisser côté pack pour que l'hôpital compte. *Reporté au lot M6 (choix du plan M3) : le baisser
+  avant que le lit d'hôpital soigne retirerait aux blessés une voie de guérison.*
 
 **45. Convalescence.**
 - C'est un effet du mod, donné après un relevage, une opération ou le garde-fou des 5 minutes.
@@ -427,7 +429,7 @@ chaque lot : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md` et `tasks/todo
 |---|---|---|---|
 | M1 | First Aid obligatoire, rôles généralisés (`RoleGate`), deux niveaux de soin ; 33 (soin ciblé), 38 bis (bandage de fortune), 38 A (blessé au lieu de mort), 35 (clôture répartie) | Le monde ne tue plus ; tout le monde a un premier geste ; seul le médecin soigne vraiment | livré, en attente de la revue finale et des essais de Killian (`docs/verifications/lot-m1.md`) |
 | M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | livré le 09/12/2026 ([vérification](../../verifications/lot-m2.md)) ; « deux fois plus vite au lit d'hôpital » reporté au lot M6 (réponse Q5) |
-| M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | à faire |
+| M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | livré le 10/12/2026 ([vérification](../../verifications/lot-m3.md)) |
 | M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | à faire |
 | M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | à faire |
 | M6 | 44, 48 | L'hôpital soigne et produit dans la durée | à faire |

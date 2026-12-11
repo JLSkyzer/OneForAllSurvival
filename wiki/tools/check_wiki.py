@@ -324,8 +324,8 @@ def main():
             image(ou, o["icone"])
     for i, r in enumerate(recettes):
         ou = f"recettes.json #{i} {r.get('sortie')}"
-        if r.get("poste") not in ("table", "etabli"):
-            err(ou, f"poste « {r.get('poste')} » (table ou etabli)")
+        if r.get("poste") not in ("table", "etabli", "paillasse"):
+            err(ou, f"poste « {r.get('poste')} » (table, etabli ou paillasse)")
         if not r.get("ingredients"):
             err(ou, "aucun ingrédient")
         ids = [r.get("sortie")] + [x for l in r.get("grille") or [] for x in l if x] + [g.get("item") for g in r.get("ingredients") or []]

@@ -102,6 +102,10 @@
       const sec = num(r.secondes, 0);
       return "À l'établi d'ingénieur" + (sec > 0 ? ` · ${nombre(sec)} s` : "");
     }
+    if (r.poste === "paillasse") {
+      const sec = num(r.secondes, 0);
+      return "À la paillasse de médecin" + (sec > 0 ? ` · ${nombre(sec)} s` : "");
+    }
     return r.grille ? "À la table de fabrication" : "À la table, sans forme";
   }
   R.recipe = function (b, ctx) {

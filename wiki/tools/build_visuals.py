@@ -309,7 +309,7 @@ def construire_exports(partiel: bool, ecrits: list) -> str:
                      (json.dumps(recettes, ensure_ascii=False, indent=1) + "\n").encode("utf-8"), ecrits)
     table = sum(1 for r in recettes if r["poste"] == "table")
     return (f"{len(objets)} objets et icônes cités, {len(recettes)} recettes citées ({table} de table, "
-            f"{len(recettes) - table} d'établi) sur {len(noms)} objets et {len(toutes)} recettes exportés")
+            f"{len(recettes) - table} d'établi de métier) sur {len(noms)} objets et {len(toutes)} recettes exportés")
 
 
 def poids_du_wiki() -> int:

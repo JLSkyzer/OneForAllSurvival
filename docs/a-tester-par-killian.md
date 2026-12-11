@@ -419,6 +419,39 @@ Plan : `docs/superpowers/plans/2026-12-05-lot-policier-1.md`.
 
 - **Aucun jar** : l'export attend ton accord ; le pack et le launcher du mini PC ne sont pas touchés.
 
+## Médecin (lot M3) : code du 10/12, pas encore dans un jar
+
+Avec le pack. Il faut le métier de médecin (donné par l'équipe) et un second joueur.
+
+### A. À essayer à deux (le banc automatique l'a joué, reste à ton œil)
+
+- [ ] Médecin : poser la **paillasse** (table : 2 blocs de verre, 1 papier, 3 quartz, 2 barreaux de fer, 1 seau d'eau), commander
+  un pansement de First Aid, le prendre au stock, le **vendre** à un citoyen, qui le pose sur toi.
+- [ ] Citoyen : cliquer la paillasse (refus « Seul un Médecin peut utiliser la paillasse. »).
+- [ ] Table de craft : fabriquer un **bloc de sol d'Hospitals** (de retour à la table) ; constater que le porte-bloc, lui, n'y est plus.
+- [ ] Médecin : porte-bloc d'Hospitals, clic droit sur un joueur : son **dossier** ; ajouter une note ; « Remettre une copie » ;
+  le patient lit la copie. Citoyen avec le porte-bloc : refus.
+- [ ] Tenir une **poche de sang** : « Poche de sang », aucun groupe.
+
+### B. À essayer seul
+
+- [ ] Paillasse collée à une source d'énergie : la file va 4 fois plus vite.
+- [ ] Alambic : en citoyen, la morphine ne sort pas ; en médecin, si.
+- [ ] Changer de métier puis redevenir médecin : file et stock retrouvés.
+
+### C. À décider
+
+- [ ] **Son de fin de fabrication** : ni l'établi ni la paillasse n'en ont. En ajouter un changerait « le même
+  fonctionnement que l'établi » : à toi de dire.
+- [ ] **Noms d'Hospitals et de Medical Remedies en anglais** dans la liste de la paillasse (ces mods n'ont pas de français) :
+  les traduire est un travail à part (environ 120 objets).
+- [ ] Un citoyen qui ouvre l'alambic d'un médecin pendant la distillation l'arrête (une unité de combustible perdue).
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord ; le pack et le launcher du mini PC ne sont pas touchés. Fractures,
+  saignements et pilules utiles : M4 ; opérations et radios : M5 ; lit d'hôpital et pharmacie : M6.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,

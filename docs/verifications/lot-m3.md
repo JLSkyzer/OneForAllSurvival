@@ -579,3 +579,48 @@ l'autre et laisse d'anciennes files dans les ateliers, ce qui laisse la vitrine 
 
 - La relance du passage complet qui passe est la seconde sur ce monde (la première s'est arrêtée à la somme de départ).
 - Aucun cas avec le jar de service (développement seulement).
+
+## Tâches 9 et 10 : revue critique, passes complètes, wiki (nuit du 10 au 11/12/2026)
+
+### Revue critique
+
+Détail et défauts corrigés : [revue-m3.md](revue-m3.md). Cinq défauts corrigés (commit `c4cbbb4`) : en interface
+320x240, la vitesse, le refus de la file et l'invite de recherche n'étaient plus lisibles ; rien ne disait que le
+porte-bloc et la chemise ouvrent un dossier ; « Dossier de » devant une voyelle.
+
+### Passes complètes (base `a714612` et les corrections de la revue)
+
+- JUnit : 2520 essais, aucun échec (avant la fusion du début du lot M4) ; `compileJava compileTestJava
+  compileDevcontentJava test` au vert après la fusion.
+- GameTests sans le pack : « All 1845 required tests passed ».
+- GameTests avec le pack : « All 1845 required tests passed ».
+
+### Essais réels rejoués
+
+- Démonstration de la paillasse (`runDemoEtabli -PetabliMetier=doctor -PetabliPetit -PwithPack`) : images 320x240
+  regardées, « Main : x1 », « Courant : x4 », « Rechercher... » et « Il vous manque des ingrédients. » entiers.
+- Atelier du wiki : scènes `paillasse`, `sang`, `dossier`, sans échec au second passage (le premier avait échoué sur la
+  case tenue par le client, corrigée dans la scène).
+- Bancs à deux clients au protocole 25 : les quatre au vert. `duo-paillasse` avec le pack, deux fois 41 pas (production à la paillasse, vente au citoyen, soin,
+  refus de la paillasse, du dossier et de la poche, mise à terre, relevage, dossier et copie lue) ; `duo-aterre` 15 et
+  16 pas ; `duo-soins` 28 et 19 pas ; `duo` (téléphone) 228 et 133 pas. Deux échecs en route, ni l'un ni l'autre dans le
+  mod : `duo-paillasse` arrêté deux fois par la garde de mémoire (environ 1,8 Go libres), rejoué avec les clients à
+  `-Xmx2560M` ; `duo-aterre`, un pas rouge parce que la console distante a mélangé les réponses des deux clients qui
+  interrogeaient le serveur au même instant, vert au rejeu.
+
+### Wiki
+
+Deux articles au chapitre Médecin (paillasse, dossier médical), la recette de la paillasse, l'étape « Le sang : aucun
+groupe » et deux textes périmés corrigés. Images de l'atelier et du banc à deux (le refus). `check_wiki` : 0 erreur,
+0 avertissement. Les recettes des quatre objets de police déjà publiées sont reprises telles quelles : leur passage à
+l'établi de police sur le wiki appartient au lot Policier P2. L'objet « Trésor de la ville » reprend son nom actuel en
+jeu, « Bureau du maire ».
+
+### Non prouvé et limites
+
+- Pack complet sur le mini PC, Mac, jar de service : rien n'a été exporté ni posé.
+- La structure de pharmacie d'une carte déjà générée n'est pas retirée.
+- Le lot Policier P2, en cours en parallèle, touche les mêmes établis : fusion vérifiée par la compilation et JUnit au
+  moment des poussées, pas par une nouvelle passe de GameTests.
+- La relecture du wiki par un autre agent n'a pas été faite (aucun sous-agent permis pour cette tâche) : relu par
+  l'auteur seul, sur les captures.

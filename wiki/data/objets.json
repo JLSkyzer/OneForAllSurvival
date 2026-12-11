@@ -159,6 +159,10 @@
   "icone": "img/objets/minecraft__paper.png",
   "nom": "Papier"
  },
+ "minecraft:quartz": {
+  "icone": "img/objets/minecraft__quartz.png",
+  "nom": "Quartz du Nether"
+ },
  "minecraft:redstone": {
   "icone": "img/objets/minecraft__redstone.png",
   "nom": "Poudre de redstone"
@@ -186,6 +190,10 @@
  "minecraft:terracotta": {
   "icone": "img/objets/minecraft__terracotta.png",
   "nom": "Terre cuite"
+ },
+ "minecraft:water_bucket": {
+  "icone": "img/objets/minecraft__water_bucket.png",
+  "nom": "Seau d'eau"
  },
  "minecraft:white_wool": {
   "icone": "img/objets/minecraft__white_wool.png",
@@ -238,6 +246,10 @@
  "oneforallsurvival:desalinator": {
   "icone": "img/objets/oneforallsurvival__desalinator.png",
   "nom": "Dessalinisateur"
+ },
+ "oneforallsurvival:doctor_bench": {
+  "icone": "img/objets/oneforallsurvival__doctor_bench.png",
+  "nom": "Paillasse de médecin"
  },
  "oneforallsurvival:dried_fish": {
   "icone": "img/objets/oneforallsurvival__dried_fish.png",
@@ -429,7 +441,7 @@
  },
  "oneforallsurvival:treasury": {
   "icone": "img/objets/oneforallsurvival__treasury.png",
-  "nom": "Trésor de la ville"
+  "nom": "Bureau du maire"
  },
  "oneforallsurvival:treated_bearing": {
   "icone": "img/objets/oneforallsurvival__treated_bearing.png",
