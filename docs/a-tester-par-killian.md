@@ -487,7 +487,7 @@ Avec le pack. Il faut le métier de médecin (donné par l'équipe) et un second
 
 ## Médecin (lot M4) : code des 10 et 11/12, pas encore dans un jar
 
-Avec le pack. Protocole **27** : client et serveur se mettent à jour ensemble.
+Avec le pack. Protocole **28** : client et serveur se mettent à jour ensemble.
 
 ### A. À essayer à deux
 
