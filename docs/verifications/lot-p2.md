@@ -96,7 +96,21 @@ Premier passage : 15 échecs. Le tir **repoussait** la cible hors de portée des
 `TaserItem.onKnockBack`, vérifié par un GameTest) ; deux attentes de l'essai étaient fausses (message de refus de
 l'établi, avis d'amende devenu reçu). Passage final : **tout passe** (69 et 45 pas).
 
-Bancs du téléphone rejoués au protocole 26 : voir le tableau ci-dessous.
+Bancs du téléphone rejoués :
+
+| Banc | Résultat (pas réussis, client a puis b) | Arbre |
+|---|---|---|
+| `duo-police2` (rejoué) | tout passe : 69 et 45 | rebasé, protocole 28 |
+| `duo` | tout passe : 228 et 133 | protocole 26 |
+| `duo-echo` (rejoué) | tout passe : 124 et 78 | rebasé, protocole 28 |
+| `duo-ombre` | tout passe : 89 et 105 | protocole 26 |
+| `duo-store` | tout passe : 107 et 109 | protocole 26 |
+| `duo-abonnement` | tout passe : 112 et 78 | protocole 26 |
+
+`duo-echo` a d'abord échoué deux fois : le badge de la Mairie (l'essai prenait la première publication de la mairie, qui
+annonce désormais d'elle-même ; corrigé dans l'essai), puis 37 et 25 échecs sur une machine saturée au démarrage (page
+du téléphone en repli après 60 s ; mes essais JUnit et d'autres lancements tournaient en même temps ; cause supposée,
+le passage seul est vert).
 
 ## Tâche 10 : revue critique (11/12/2026)
 
@@ -112,4 +126,25 @@ Regardé : les 80 images de la tâche 8, les images des deux clients du parcours
 | Verrouiller puis incarcérer demande : porte, escorte, porte, verrou, écran. Le geste est long à deux, mais chaque étape protège le détenu d'une incarcération à son insu | laissé, à juger par Killian en jeu |
 | Une cellule se contrôle en volume clos : un pot de fleurs ou une tige de l'End dans la paroi laisse un trou apparent | laissé (choix de la tâche 4/5, voir les questions) |
 | Motifs d'amende et « Trésor de la ville » en français chez un client anglais (texte du serveur) | existait avant ce lot, non traité |
+| Une personne menottée garde son objet visible en main à la troisième personne (elle ne peut pas s'en servir) | comportement venu du lot P1, laissé |
 | Cahier : serrures, crochetage, mandats (P3), traces (P4), alarmes (P5) | hors de ce lot |
+
+Vidéo courte du parcours (montée depuis le banc filmé, deux points de vue à la suite) :
+`.superpowers/sdd/2026-12-10-lot-policier-2/parcours-p2.mp4`.
+
+## Passes de fin de lot (11/12/2026)
+
+- JUnit : 2 584 essais, 0 échec, 1 ignoré.
+- GameTests **avec** le pack : 1 938 sur 1 938.
+- GameTests **sans** le pack : **pas rejoués sur l'arbre final**. Seule passe, avant le rebase : 1 897 essais, 3 échecs
+  dans `ConvalescenceGameTests` du médecin (vitesse de marche ; supposé venir de la fracture de chute du lot M4, dont
+  les essais ont été corrigés depuis dans `5cee184` ; non revérifié sans le pack). Tous les essais de police passaient.
+- E2E sur serveur dédié avec le pack : **pas lancé**. L'étape de police P2 d'`E2ePolice` est écrite et compile, jamais
+  jouée.
+
+## Non prouvé et limites
+
+- E2E de police P2 (premier passage et relance) et passage complet : à lancer.
+- GameTests sans le pack sur l'arbre final : à lancer.
+- Peine de 30 minutes jamais vécue en entier ; équilibrage du taser ; évasions non imaginées ; Mac ; jar de production ;
+  pack complet sur le mini PC ; relecture du wiki par un autre agent.
