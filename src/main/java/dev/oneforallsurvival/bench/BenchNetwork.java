@@ -72,7 +72,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "25";
+    private static final String PROTOCOL = "26";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -167,6 +167,11 @@ public final class BenchNetwork {
     /** Lot maire M2 : un geste du bureau du maire (client vers serveur) et l'instantané d'un onglet (retour). */
     public static final int ID_DESK_ACTION = 58;
     public static final int ID_DESK_STATE = 59;
+    /** Lot P2, tâche 7 : le carnet de contraventions et la porte de cellule, ouverture puis geste. */
+    public static final int ID_FINE_OPEN = 60;
+    public static final int ID_FINE_ISSUE = 61;
+    public static final int ID_CELL_OPEN = 62;
+    public static final int ID_CELL_ACTION = 63;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -431,6 +436,26 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.townhall.desk.TownDeskStatePacket::encode)
                 .decoder(dev.oneforallsurvival.townhall.desk.TownDeskStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.townhall.desk.TownDeskStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.FineOpenPacket.class, ID_FINE_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.FineOpenPacket::encode)
+                .decoder(dev.oneforallsurvival.police.FineOpenPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.FineOpenPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.FineIssuePacket.class, ID_FINE_ISSUE,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.police.FineIssuePacket::encode)
+                .decoder(dev.oneforallsurvival.police.FineIssuePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.FineIssuePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.cell.CellOpenPacket.class, ID_CELL_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.cell.CellOpenPacket::encode)
+                .decoder(dev.oneforallsurvival.police.cell.CellOpenPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.cell.CellOpenPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.cell.CellActionPacket.class, ID_CELL_ACTION,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.police.cell.CellActionPacket::encode)
+                .decoder(dev.oneforallsurvival.police.cell.CellActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.cell.CellActionPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

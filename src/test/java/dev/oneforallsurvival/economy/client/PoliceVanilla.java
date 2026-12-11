@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
  * client (largeur de l'œil la plus à droite + 1, l'espace à 4) : 6 px pour tout caractère absent de la table. Couvre
  * l'ASCII et les lettres accentuées du français ; c'est ce que mesure {@code Font.width} pour un texte sans style.
  */
-final class PoliceVanilla {
+public final class PoliceVanilla {
 
     private static final Map<Character, Integer> TABLE = Map.ofEntries(
             Map.entry(' ', 4), Map.entry('!', 2), Map.entry('"', 4), Map.entry('\'', 2), Map.entry('(', 4),
@@ -21,7 +21,7 @@ final class PoliceVanilla {
 
     private PoliceVanilla() {}
 
-    static int width(String text) {
+    public static int width(String text) {
         int w = 0;
         for (int i = 0; i < text.length(); i++) {
             w += TABLE.getOrDefault(text.charAt(i), 6);

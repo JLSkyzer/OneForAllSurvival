@@ -1,6 +1,12 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.economy.HeldGoods;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
+import dev.oneforallsurvival.police.FineIssuePacket;
+import dev.oneforallsurvival.police.cell.CellActionPacket;
+import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import dev.oneforallsurvival.police.cell.CellService;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.Restraint;
 import dev.oneforallsurvival.police.RestraintService;
@@ -11,6 +17,11 @@ import dev.oneforallsurvival.role.RoleBook;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -63,8 +74,10 @@ public final class PoliceReseauGameTests {
             serveur.setAccessible(true);
             helper.assertTrue(!(Boolean) client.invoke(instance, "19") && !(Boolean) serveur.invoke(instance, "19"),
                     "le protocole « 19 » doit être refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "25") && (Boolean) serveur.invoke(instance, "25"),
-                    "le protocole « 25 » est accepté");
+            helper.assertTrue(!(Boolean) client.invoke(instance, "25") && !(Boolean) serveur.invoke(instance, "25"),
+                    "le protocole « 25 », sans les écrans du carnet et de la cellule, est refusé");
+            helper.assertTrue((Boolean) client.invoke(instance, "26") && (Boolean) serveur.invoke(instance, "26"),
+                    "le protocole « 26 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }
@@ -102,6 +115,107 @@ public final class PoliceReseauGameTests {
         } finally {
             if (retour != null && retour.connecte()) {
                 retour.quitter();
+            }
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    private static long amendes(GameTestHelper helper, JoueurDeTest j) {
+        return InvoiceRegistry.get(helper.getLevel().getServer()).owedBy(j.uuid()).stream()
+                .filter(i -> "fine".equals(i.payeeKind())).count();
+    }
+
+    /** Un paquet forgé sans le carnet en main, par un citoyen ou de trop loin ne dresse rien. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void sansCarnetEnMainLePaquetNeDresseRien(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        JoueurDeTest cible = null;
+        try {
+            JoueurDeTest police = s.joueur("rs_carnet", RoleBook.POLICE_ROLE_ID, new Vec3(1.5, 1, 2.5));
+            cible = s.joueur("rs_cite", RoleBook.DEFAULT_ROLE_ID, new Vec3(3.5, 1, 2.5));
+            JoueurDeTest civil = s.joueur("rs_civil", RoleBook.DEFAULT_ROLE_ID, new Vec3(2.5, 1, 3.5));
+            police.joueur().getInventory().clearContent();
+            FineIssuePacket demande = new FineIssuePacket(cible.joueur().getId(), "", "Tags", 20L);
+            police.envoyer(demande);
+            helper.assertTrue(amendes(helper, cible) == 0L, "sans carnet : rien");
+            civil.joueur().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(PoliceRegistry.FINE_BOOK.get()));
+            civil.envoyer(demande);
+            helper.assertTrue(amendes(helper, cible) == 0L, "un citoyen avec un carnet : rien");
+            police.joueur().setItemInHand(InteractionHand.OFF_HAND, new ItemStack(PoliceRegistry.FINE_BOOK.get()));
+            police.envoyer(new FineIssuePacket(999_999, "", "Tags", 20L));
+            Vec3 loin = helper.absoluteVec(new Vec3(1.5, 30, 2.5));
+            police.joueur().teleportTo(loin.x, loin.y, loin.z);
+            police.envoyer(demande);
+            helper.assertTrue(amendes(helper, cible) == 0L, "de trop loin : rien");
+            Vec3 pres = helper.absoluteVec(new Vec3(1.5, 1, 2.5));
+            police.joueur().teleportTo(pres.x, pres.y, pres.z);
+            police.envoyer(demande);
+            helper.assertTrue(amendes(helper, cible) == 1L, "témoin : carnet en main et à portée, elle est dressée");
+        } finally {
+            if (cible != null) {
+                InvoiceRegistry registre = InvoiceRegistry.get(helper.getLevel().getServer());
+                for (var i : registre.owedBy(cible.uuid())) {
+                    registre.cancel(i.id(), System.currentTimeMillis());
+                }
+                HeldGoods.get(helper.getLevel().getServer()).takePending(cible.uuid());
+            }
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * La porte fermée à clé : avec un menotté derrière, le clic ouvre l'écran et la porte reste fermée ; le paquet venu
+     * de loin ou d'un citoyen ne fait rien ; à portée il incarcère puis libère ; sans personne la porte s'ouvre.
+     */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void laPorteOuvreLEcranEtLePaquetEstRevalide(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        JoueurDeTest detenu = null;
+        try {
+            JoueurDeTest police = CelluleGameTests.officier(s, "rs_porte", 2.5);
+            detenu = CelluleGameTests.citoyen(s, "rs_det", 2.5, 2, 2.5);
+            JoueurDeTest civil = CelluleGameTests.citoyen(s, "rs_pas", 0.5, 1, 3.5);
+            PorteCelluleGameTests.salle(helper);
+            // Le policier est devant la porte, du côté opposé à la pièce (la porte est dans la paroi ouest).
+            CelluleGameTests.placer(helper, police, 0.5, 1, 2.5);
+            ServerLevel level = helper.getLevel();
+            BlockPos porte = helper.absolutePos(CelluleGameTests.DOOR);
+            ((CellDoorBlock) PoliceRegistry.CELL_DOOR.get()).setLocked(level, porte, true);
+            CelluleGameTests.menotter(helper, police, detenu);
+            ServerPlayer agent = police.joueur();
+            BlockHitResult clic = new BlockHitResult(Vec3.atCenterOf(porte), Direction.EAST, porte, false);
+            agent.gameMode.useItemOn(agent, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, clic);
+            helper.assertTrue(!level.getBlockState(porte).getValue(DoorBlock.OPEN), "un menotté dedans : l'écran, pas la porte");
+
+            CellActionPacket incarcerer = new CellActionPacket(porte, CellActionPacket.Action.JAIL,
+                    detenu.joueur().getId(), 5);
+            civil.envoyer(incarcerer);
+            Vec3 loin = helper.absoluteVec(new Vec3(0.5, 30, 2.5));
+            agent.teleportTo(loin.x, loin.y, loin.z);
+            police.envoyer(incarcerer);
+            police.envoyer(new CellActionPacket(porte, CellActionPacket.Action.OPEN, 0, 0));
+            helper.assertTrue(!CellService.isJailed(detenu.joueur())
+                    && !level.getBlockState(porte).getValue(DoorBlock.OPEN), "citoyen ou de loin : rien");
+            Vec3 pres = helper.absoluteVec(new Vec3(0.5, 1, 2.5));
+            agent.teleportTo(pres.x, pres.y, pres.z);
+            police.envoyer(incarcerer);
+            helper.assertTrue(CellService.isJailed(detenu.joueur()), "à portée : incarcéré");
+            police.envoyer(new CellActionPacket(porte, CellActionPacket.Action.OPEN, 0, 0));
+            helper.assertTrue(level.getBlockState(porte).getValue(DoorBlock.OPEN)
+                    && level.getBlockState(porte).getValue(CellDoorBlock.LOCKED), "ouverte sans être déverrouillée");
+            agent.gameMode.useItemOn(agent, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, clic);
+            helper.assertTrue(!level.getBlockState(porte).getValue(DoorBlock.OPEN), "un clic la referme");
+            police.envoyer(new CellActionPacket(porte, CellActionPacket.Action.RELEASE, detenu.joueur().getId(), 0));
+            helper.assertTrue(!CellService.isJailed(detenu.joueur()), "libéré par le paquet");
+            ((CellDoorBlock) PoliceRegistry.CELL_DOOR.get()).setLocked(level, porte, true);
+            agent.gameMode.useItemOn(agent, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, clic);
+            helper.assertTrue(level.getBlockState(porte).getValue(DoorBlock.OPEN), "plus personne : la porte s'ouvre");
+        } finally {
+            if (detenu != null) {
+                CellService.release(detenu.joueur(), CellService.CellRelease.STAFF, null);
+                RestraintService.release(detenu.joueur(), RestraintService.Reason.STAFF, null);
             }
             s.ranger();
         }

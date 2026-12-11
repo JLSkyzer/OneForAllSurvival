@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.police;
 
+import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.CommerceDelivery;
 import dev.oneforallsurvival.economy.EconomyClock;
@@ -23,6 +24,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * Les contraventions (feature 60) : une amende est une facture publique de genre {@code fine}, au profit du trésor,
@@ -44,6 +46,42 @@ public final class FineService {
     /** Essais seulement : le délai entre deux contraventions de ce policier ne s'applique plus. */
     public static void resetCooldown(UUID officer) {
         LAST.remove(officer);
+    }
+
+    /**
+     * Le carnet s'ouvre sur {@code target} : mêmes refus que la contravention (métier, à terre, distance, visage caché),
+     * puis l'écran avec les motifs du barème.
+     */
+    public static void open(ServerPlayer officer, ServerPlayer target) {
+        if (!mayWork(officer) || officer.getUUID().equals(target.getUUID()) || target.hasDisconnected()
+                || !PoliceRestraints.mayAct(officer, target)) {
+            return;
+        }
+        if (officer.level() != target.level() || officer.distanceTo(target) > PoliceConfig.actionReach()) {
+            tell(officer, Component.translatable(PoliceRestraints.KEY + "too_far", PoliceLog.visibleName(target)));
+            return;
+        }
+        if (NameVisibility.hidesName(target)) {
+            tell(officer, Component.translatable(MESSAGE + "masked"));
+            return;
+        }
+        List<FineOpenPacket.Motif> motifs = TownFines.get(officer.server).motifs().stream()
+                .filter(m -> m.amount() > 0L)
+                .map(m -> new FineOpenPacket.Motif(m.id(), m.label(), m.amount()))
+                .toList();
+        BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> officer), new FineOpenPacket(target.getId(),
+                PoliceLog.visibleName(target).getString(), motifs, PoliceConfig.freeFineMaxAmount()));
+    }
+
+    /** La demande de l'écran : sans le carnet en main, rien. */
+    public static void receive(ServerPlayer officer, FineIssuePacket packet) {
+        if (!officer.getMainHandItem().is(PoliceRegistry.FINE_BOOK.get())
+                && !officer.getOffhandItem().is(PoliceRegistry.FINE_BOOK.get())) {
+            return;
+        }
+        if (officer.serverLevel().getEntity(packet.target()) instanceof ServerPlayer target) {
+            issue(officer, target, packet.motif(), packet.label(), packet.amount());
+        }
     }
 
     /**

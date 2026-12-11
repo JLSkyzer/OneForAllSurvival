@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.police.cell;
 
+import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.police.PoliceAction;
@@ -9,6 +10,7 @@ import dev.oneforallsurvival.police.PoliceRestraints;
 import dev.oneforallsurvival.police.Restraint;
 import dev.oneforallsurvival.police.RestraintService;
 import dev.oneforallsurvival.role.RoleGate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,6 +37,7 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.network.PacketDistributor;
 
 /**
  * L'incarcération (feature 61) : incarcérer un menotté dans une cellule close, compter la peine en temps connecté,
@@ -179,6 +182,89 @@ public final class CellService {
 
     public static boolean nearDoor(ServerPlayer player, BlockPos door) {
         return player.position().distanceToSqr(Vec3.atBottomCenterOf(door)) <= DOOR_REACH * DOOR_REACH;
+    }
+
+    // --- L'écran de la porte ---------------------------------------------------------------------------------------
+
+    /** Un menotté plus loin de la porte que cela n'est pas cherché. */
+    private static final double SCREEN_SEARCH = 8.0;
+
+    /**
+     * Le porteur de clé clique la porte fermée à clé : s'il y a un menotté à incarcérer derrière ou un détenu de cette
+     * porte, l'écran s'ouvre ; un menotté derrière dans une pièce qui n'est pas une cellule est dit au policier. Faux :
+     * personne, la porte s'ouvre comme d'habitude.
+     */
+    static boolean openScreen(ServerPlayer officer, BlockPos door) {
+        if (!mayWork(officer)) {
+            return false;
+        }
+        ServerLevel level = officer.serverLevel();
+        BlockState state = level.getBlockState(door);
+        if (!(state.getBlock() instanceof CellDoorBlock)) {
+            return false;
+        }
+        List<CellOpenPacket.Person> held = new ArrayList<>();
+        for (UUID id : occupants(level, door)) {
+            ServerPlayer detainee = level.getServer().getPlayerList().getPlayer(id);
+            if (detainee != null && Detention.read(detainee).map(d -> d.door().equals(door)).orElse(false)) {
+                held.add(new CellOpenPacket.Person(detainee.getId(), PoliceLog.visibleName(detainee).getString(),
+                        remainingMinutes(detainee).orElse(0)));
+            }
+        }
+        List<CellOpenPacket.Person> cuffed = new ArrayList<>();
+        Outcome refused = null;
+        Component refusedName = null;
+        Vec3 center = Vec3.atBottomCenterOf(door);
+        Vec3 normal = Vec3.atLowerCornerOf(state.getValue(DoorBlock.FACING).getNormal());
+        double side = Math.signum(officer.position().subtract(center).dot(normal));
+        for (ServerPlayer player : level.players()) {
+            if (player == officer || !Restraint.isCuffed(player) || isJailed(player)
+                    || player.position().distanceToSqr(center) > SCREEN_SEARCH * SCREEN_SEARCH
+                    || Math.signum(player.position().subtract(center).dot(normal)) == side) {
+                continue;
+            }
+            CellRules.Result result = cellAround(level, player, door).result();
+            if (result == CellRules.Result.OK) {
+                cuffed.add(new CellOpenPacket.Person(player.getId(), PoliceLog.visibleName(player).getString(), 0));
+            } else {
+                refused = Outcome.valueOf(result.name());
+                refusedName = PoliceLog.visibleName(player);
+            }
+        }
+        if (cuffed.isEmpty() && held.isEmpty()) {
+            if (refused == null) {
+                return false;
+            }
+            refuse(officer, refused, refusedName);
+            return true;
+        }
+        BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> officer),
+                new CellOpenPacket(door, cuffed, held, PoliceConfig.cellMaxMinutes()));
+        return true;
+    }
+
+    /** Un geste de l'écran : la porte doit en être une, à portée, et l'auteur porter la clé. */
+    public static void receive(ServerPlayer officer, CellActionPacket packet) {
+        ServerLevel level = officer.serverLevel();
+        BlockPos door = packet.door();
+        if (!mayWork(officer) || !level.hasChunkAt(door) || !nearDoor(officer, door)) {
+            return;
+        }
+        BlockState state = level.getBlockState(door);
+        if (!(state.getBlock() instanceof CellDoorBlock block) || !CellDoorBlock.lower(state, door).equals(door)) {
+            return;
+        }
+        if (packet.action() == CellActionPacket.Action.OPEN) {
+            block.open(officer, level, door);
+            return;
+        }
+        if (level.getEntity(packet.target()) instanceof ServerPlayer target) {
+            if (packet.action() == CellActionPacket.Action.JAIL) {
+                jail(officer, target, door, packet.minutes());
+            } else {
+                freeByPolice(officer, target, door);
+            }
+        }
     }
 
     // --- Libérer ---------------------------------------------------------------------------------------------------

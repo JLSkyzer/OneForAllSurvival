@@ -208,7 +208,7 @@ public final class AbonnementVuesGameTests {
 
     /**
      * Une seule montée pour le lot : un client ou un serveur resté au « 16 » est refusé à la connexion (le « 17 » aussi,
-     * depuis le lot M1 ; le « 18 » aussi, depuis le lot M2 ; le « 19 » aussi, depuis le lot P1 ; « 20 » et « 21 » depuis le lot M3 ; le « 22 » depuis le lot du maire ; « 23 » depuis le dossier à l'écran ; le « 24 » depuis le bureau du maire, protocole « 25 »).
+     * depuis le lot M1 ; le « 18 » aussi, depuis le lot M2 ; le « 19 » aussi, depuis le lot P1 ; « 20 » et « 21 » depuis le lot M3 ; le « 22 » depuis le lot du maire ; « 23 » depuis le dossier à l'écran ; le « 24 » depuis le bureau du maire, protocole « 26 »).
      */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unClientEn16EstRefuse(GameTestHelper helper) {
@@ -228,10 +228,11 @@ public final class AbonnementVuesGameTests {
                     && !(Boolean) client.invoke(instance, "21") && !(Boolean) serveur.invoke(instance, "21")
                     && !(Boolean) client.invoke(instance, "22") && !(Boolean) serveur.invoke(instance, "22")
                     && !(Boolean) client.invoke(instance, "23") && !(Boolean) serveur.invoke(instance, "23")
-                    && !(Boolean) client.invoke(instance, "24") && !(Boolean) serveur.invoke(instance, "24"),
+                    && !(Boolean) client.invoke(instance, "24") && !(Boolean) serveur.invoke(instance, "24")
+                    && !(Boolean) client.invoke(instance, "25") && !(Boolean) serveur.invoke(instance, "25"),
                     "les protocoles « 16 » à « 24 » doivent être refusés");
-            helper.assertTrue((Boolean) client.invoke(instance, "25") && (Boolean) serveur.invoke(instance, "25"),
-                    "le protocole « 25 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "26") && (Boolean) serveur.invoke(instance, "26"),
+                    "le protocole « 26 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

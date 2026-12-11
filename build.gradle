@@ -246,6 +246,11 @@ minecraft {
             if (project.hasProperty('soinShotsPolice')) {
                 property 'oneforallsurvival.soinShots.police', 'true'
             }
+            // `-PsoinShotsPoliceEcrans` (avec `-PsoinShotsPolice`) : seulement les écrans du carnet et de la cellule, la
+            // porte et les textures du lot P2.
+            if (project.hasProperty('soinShotsPoliceEcrans')) {
+                property 'oneforallsurvival.soinShots.policeEcrans', 'true'
+            }
             // `-PsoinShotsReel` (avec `-PsoinShots`) : du coup au garde-fou (lot M2, tâche 8) : témoins debout (pomme, coup, bloc
             // cassé et posé), mis à terre par un joueur d'essai, mêmes gestes refusés, vitesse, temps restant, garde-fou à 20 s,
             // relevé blessé et convalescent sans sprint.

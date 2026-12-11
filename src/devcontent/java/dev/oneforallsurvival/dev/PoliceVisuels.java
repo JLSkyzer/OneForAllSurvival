@@ -21,6 +21,16 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
+import dev.oneforallsurvival.police.FineService;
+import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.client.CellScreen;
+import dev.oneforallsurvival.police.client.FineScreen;
+import dev.oneforallsurvival.police.client.PoliceLayout;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -127,6 +137,11 @@ final class PoliceVisuels {
             }
             mc.player.getInventory().selected = 0;
         });
+        if (Boolean.getBoolean("oneforallsurvival.soinShots.policeEcrans")) {
+            ecrans(t);
+            return;
+        }
+        ecrans(t);
         enMain(t);
         inventaire(t);
         auSol(t);
@@ -134,6 +149,217 @@ final class PoliceVisuels {
         etourdi(t);
         fouille(t);
         casier(t);
+    }
+
+    // --- Les écrans du carnet et de la cellule, la porte et les textures du lot P2 (tâche 7) -----------------------
+
+    private static final BlockPos PORTE = new BlockPos(0, 0, 3);
+
+    private static BlockPos porte(ServerLevel monde) {
+        return new BlockPos(PORTE.getX(), sol(monde), PORTE.getZ());
+    }
+
+    /** Une cellule au sud du joueur : la porte et des barreaux au nord, pierre et vitres ailleurs, 2 x 2 x 2 dedans. */
+    private static void bati(ServerLevel monde, boolean poser) {
+        BlockPos p = porte(monde);
+        for (int x = -1; x <= 2; x++) {
+            for (int y = 0; y < 3; y++) {
+                for (int z = 0; z < 4; z++) {
+                    boolean dedans = x >= 0 && x <= 1 && y < 2 && z >= 1 && z <= 2;
+                    var bloc = !poser || dedans ? Blocks.AIR : z == 0 && y < 2 ? Blocks.IRON_BARS
+                            : z == 3 && y < 2 ? Blocks.GLASS : Blocks.STONE;
+                    monde.setBlockAndUpdate(new BlockPos(x, p.getY() + y, p.getZ() + z), bloc.defaultBlockState());
+                }
+            }
+        }
+        if (poser) {
+            var bas = PoliceRegistry.CELL_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, Direction.SOUTH);
+            int drapeaux = net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                    | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+            monde.setBlock(p, bas.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), drapeaux);
+            monde.setBlock(p.above(), bas.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), drapeaux);
+        }
+    }
+
+    private static void image(String t, String nom, String quoi) {
+        etape(0.7, t + " " + nom, mc -> SoinShots.capturer(mc, t + "-" + nom, quoi));
+    }
+
+    private static void cliquerBoite(Minecraft mc, PoliceLayout.Box b) {
+        double x = b.x() + b.w() / 2.0;
+        double y = b.y() + b.h() / 2.0;
+        SoinShots.souris(mc, x, y);
+        mc.screen.mouseClicked(x, y, 0);
+    }
+
+    private static <E> void attendu(Minecraft mc, String t, Class<E> ecran) {
+        if (!ecran.isInstance(mc.screen)) {
+            SoinShots.echec(t, "écran attendu " + ecran.getSimpleName() + ", vu " + mc.screen);
+        }
+    }
+
+    private static void clicPorte(Minecraft mc) {
+        BlockPos p = new BlockPos(PORTE.getX(), (int) Math.floor(mc.player.getY()), PORTE.getZ());
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(p), Direction.NORTH, p, false));
+    }
+
+    private static void ecrans(String t) {
+        etape(0.3, t + " préparer le carnet", mc -> {
+            SoinShots.patientEnFace(mc);
+            SoinShots.surLeServeur(mc, joueur -> {
+                joueur.getInventory().clearContent();
+                joueur.getInventory().selected = 0;
+                joueur.getInventory().setItem(0, new ItemStack(PoliceRegistry.FINE_BOOK.get()));
+                joueur.getInventory().setItem(1, new ItemStack(PoliceRegistry.TASER.get()));
+                joueur.getInventory().setItem(2, new ItemStack(PoliceRegistry.CELL_DOOR_ITEM.get()));
+                FineService.resetCooldown(joueur.getUUID());
+            });
+            mc.player.getInventory().selected = 0;
+        });
+        etape(1.2, t + " clic sur le contrevenant", mc -> {
+            Player vu = mc.level.getPlayerByUUID(SoinShots.patient.uuid());
+            if (vu == null) {
+                SoinShots.echec(t + " carnet", "contrevenant non vu par le client");
+            } else {
+                mc.gameMode.interact(mc.player, vu, InteractionHand.MAIN_HAND);
+            }
+        });
+        etape(0.8, t + " liste", mc -> {
+            attendu(mc, t + " carnet", FineScreen.class);
+            SoinShots.souris(mc, 2, 2);
+        });
+        image(t, "j-carnet-liste", "le carnet : motifs et montants");
+        etape(0.4, t + " autre motif", mc -> {
+            if (mc.screen instanceof FineScreen) {
+                cliquerBoite(mc, PoliceLayout.fine(mc.screen.width, mc.screen.height).other());
+            }
+        });
+        etape(0.5, t + " saisir", mc -> {
+            if (mc.screen instanceof FineScreen) {
+                var boites = mc.screen.children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+                        .toList();
+                if (boites.size() != 2) {
+                    SoinShots.echec(t + " autre motif", "champs : " + boites.size());
+                    return;
+                }
+                boites.get(0).setValue("Tags peints sur le mur de la mairie, la nuit");
+                boites.get(1).setValue("1000");
+                SoinShots.souris(mc, 2, 2);
+            }
+        });
+        image(t, "j-carnet-libre", "motif libre");
+        etape(0.4, t + " continuer", mc -> {
+            if (mc.screen instanceof FineScreen) {
+                cliquerBoite(mc, PoliceLayout.fine(mc.screen.width, mc.screen.height).other());
+                SoinShots.souris(mc, 2, 2);
+            }
+        });
+        image(t, "j-carnet-confirmation", "confirmation");
+        etape(0.4, t + " dresser", mc -> {
+            if (mc.screen instanceof FineScreen) {
+                cliquerBoite(mc, PoliceLayout.fine(mc.screen.width, mc.screen.height).other());
+            }
+        });
+        image(t, "j-carnet-dressee", "après « Dresser » : message au policier");
+
+        etape(0.5, t + " bâtir la cellule", mc -> {
+            SoinShots.patientEnFace(mc);
+            SoinShots.surLeServeur(mc, joueur -> {
+                ServerLevel monde = joueur.serverLevel();
+                bati(monde, true);
+                ServerPlayer autre = SoinShots.patient.joueur();
+                joueur.getInventory().clearContent();
+                joueur.getInventory().setItem(0, new ItemStack(PoliceRegistry.HANDCUFFS.get(), 2));
+                joueur.getInventory().setItem(1, new ItemStack(PoliceRegistry.HANDCUFFS_KEY.get()));
+                joueur.getInventory().selected = 0;
+                RestraintService.release(autre, RestraintService.Reason.STAFF, null);
+                StunEffect.apply(autre, 400);
+                var sortie = RestraintService.cuff(joueur, autre, InteractionHand.MAIN_HAND);
+                StunEffect.remove(autre);
+                if (sortie != RestraintService.Outcome.DONE) {
+                    SoinShots.echec(t + " menotter", String.valueOf(sortie));
+                }
+                autre.teleportTo(0.5, sol(monde), 4.5);
+                joueur.getInventory().selected = 8;
+                joueur.teleportTo(monde, 0.5, sol(monde), 0.3, 0f, 8f);
+            });
+            mc.player.getInventory().selected = 8;
+        });
+        image(t, "k-porte-fermee", "la porte de cellule fermée, déverrouillée");
+        etape(0.2, t + " verrouiller", mc -> SoinShots.surLeServeur(mc, joueur ->
+                ((CellDoorBlock) PoliceRegistry.CELL_DOOR.get()).setLocked(joueur.serverLevel(),
+                        porte(joueur.serverLevel()), true)));
+        image(t, "k-porte-verrouillee", "la porte verrouillée");
+        etape(0.2, t + " clic sur la porte", PoliceVisuels::clicPorte);
+        etape(0.8, t + " écran de la cellule", mc -> {
+            attendu(mc, t + " cellule", CellScreen.class);
+            SoinShots.souris(mc, 2, 2);
+        });
+        image(t, "l-cellule-incarcerer", "un menotté à incarcérer");
+        etape(0.4, t + " cinq minutes", mc -> {
+            if (mc.screen instanceof CellScreen) {
+                cliquerBoite(mc, PoliceLayout.cell(mc.screen.width, mc.screen.height, 1, 0, 5).durations().get(0));
+            }
+        });
+        image(t, "l-cellule-incarcere", "après l'incarcération : message au policier");
+        etape(0.4, t + " rouvrir", PoliceVisuels::clicPorte);
+        etape(0.8, t + " détenus", mc -> {
+            attendu(mc, t + " détenus", CellScreen.class);
+            SoinShots.souris(mc, 2, 2);
+        });
+        image(t, "l-cellule-detenus", "un détenu et « Libérer »");
+        etape(0.4, t + " ouvrir la porte", mc -> {
+            if (mc.screen instanceof CellScreen) {
+                cliquerBoite(mc, PoliceLayout.cell(mc.screen.width, mc.screen.height, 0, 1, 0).open());
+            }
+        });
+        image(t, "k-porte-ouverte", "ouverte par le bouton, toujours verrouillée");
+        etape(0.3, t + " de biais", mc -> SoinShots.surLeServeur(mc, joueur ->
+                joueur.teleportTo(joueur.serverLevel(), -2.2, sol(joueur.serverLevel()), 1.2, -50f, 8f)));
+        image(t, "k-porte-ouverte-biais", "la porte ouverte, de biais");
+        etape(0.3, t + " de dedans", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerLevel monde = joueur.serverLevel();
+            CellService.release(SoinShots.patient.joueur(), CellService.CellRelease.STAFF, null);
+            RestraintService.release(SoinShots.patient.joueur(), RestraintService.Reason.STAFF, null);
+            SoinShots.patient.joueur().teleportTo(30.5, sol(monde), 0.5);
+            monde.setBlockAndUpdate(porte(monde), monde.getBlockState(porte(monde)).setValue(DoorBlock.OPEN, false));
+            joueur.teleportTo(monde, 1.5, sol(monde), 5.5, 145f, 5f);
+        }));
+        image(t, "k-porte-de-dedans", "fermée, vue de l'intérieur");
+        etape(0.3, t + " démonter", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ServerLevel monde = joueur.serverLevel();
+            bati(monde, false);
+            joueur.getInventory().clearContent();
+            joueur.getInventory().setItem(0, new ItemStack(PoliceRegistry.FINE_BOOK.get()));
+            joueur.getInventory().setItem(1, new ItemStack(PoliceRegistry.TASER.get()));
+            joueur.getInventory().setItem(2, new ItemStack(PoliceRegistry.CELL_DOOR_ITEM.get()));
+            joueur.getInventory().selected = 0;
+            joueur.teleportTo(monde, 0.5, sol(monde), 0.5, 0f, 5f);
+        }));
+        String[] nouveaux = {"carnet", "taser", "porte"};
+        for (int i = 0; i < nouveaux.length; i++) {
+            int n = i;
+            etape(0.2, t + " prendre " + nouveaux[i], mc -> mc.player.getInventory().selected = n);
+            etape(1.2, t + " en main " + nouveaux[i], mc -> {
+                SoinShots.capturer(mc, t + "-m-a-main-" + nouveaux[n], nouveaux[n] + " en main");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+            etape(0.8, t + " tenu " + nouveaux[i], mc -> {
+                SoinShots.capturer(mc, t + "-m-b-tenu-" + nouveaux[n], nouveaux[n] + " tenu, vu de face");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+        }
+        etape(0.8, t + " inventaire des nouveaux", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        image(t, "m-c-inventaire", "carnet, pistolet et porte à l'inventaire");
+        etape(0.2, t + " fin des écrans", mc -> {
+            mc.setScreen(null);
+            mc.player.getInventory().selected = 0;
+            SoinShots.surLeServeur(mc, joueur -> {
+                joueur.getInventory().clearContent();
+                joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
+            });
+        });
     }
 
     private static void enMain(String t) {

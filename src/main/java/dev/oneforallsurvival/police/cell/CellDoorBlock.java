@@ -86,8 +86,21 @@ public final class CellDoorBlock extends DoorBlock {
             player.displayClientMessage(Component.translatable(MESSAGE + "locked"), true);
             return InteractionResult.CONSUME;
         }
+        // Fermée à clé avec quelqu'un à incarcérer ou détenu derrière : l'écran de la cellule.
+        if (locked && !state.getValue(OPEN) && !player.isShiftKeyDown() && player instanceof ServerPlayer officer
+                && CellService.openScreen(officer, lower(state, pos))) {
+            return InteractionResult.CONSUME;
+        }
         swing(player, level, pos, state, !state.getValue(OPEN));
         return InteractionResult.CONSUME;
+    }
+
+    /** Ouvre la porte de moitié basse {@code door} sans toucher au verrou (le bouton de l'écran). */
+    void open(Player player, Level level, BlockPos door) {
+        BlockState state = level.getBlockState(door);
+        if (state.is(this) && !state.getValue(OPEN)) {
+            swing(player, level, door, state, true);
+        }
     }
 
     private void swing(Player player, Level level, BlockPos pos, BlockState state, boolean open) {
