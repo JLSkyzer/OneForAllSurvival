@@ -6,6 +6,7 @@ import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.role.RoleGate;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -40,6 +41,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.fml.ModList;
+import org.joml.Vector3f;
 
 /**
  * Le taser bricolé : une batterie, un tir au regard à courte portée qui étourdit et fait à peine mal. Réservé à la
@@ -166,11 +168,25 @@ public final class TaserItem extends Item {
         return damage <= 0 || target.hurt(source, damage) || target.invulnerableTime > 10;
     }
 
-    /** La traînée d'étincelles et le claquement. */
+    private static final DustParticleOptions WIRE = new DustParticleOptions(new Vector3f(0.86F, 0.52F, 0.24F), 0.45F);
+    private static final double WIRE_STEP = 0.2;
+    /** Écart de chaque fil au regard, en blocs : les deux électrodes. */
+    private static final double WIRE_GAP = 0.07;
+
+    /** Les deux fils de cuivre qui partent vers la cible, les étincelles qui les parcourent et le claquement. */
     private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
         Vec3 path = to.subtract(from);
         double length = path.length();
         Vec3 step = length < 1e-6 ? Vec3.ZERO : path.scale(1.0 / length);
+        Vec3 side = step.cross(new Vec3(0, 1, 0));
+        side = side.lengthSqr() < 1e-6 ? new Vec3(WIRE_GAP, 0, 0) : side.normalize().scale(WIRE_GAP);
+        for (double at = 0.8; at < length; at += WIRE_STEP) {
+            // Un fil mou : il pend un peu au milieu.
+            Vec3 point = from.add(step.scale(at)).add(0, -0.2 - 0.12 * Math.sin(Math.PI * at / length), 0);
+            for (Vec3 wire : new Vec3[] {point.add(side), point.subtract(side)}) {
+                level.sendParticles(WIRE, wire.x, wire.y, wire.z, 1, 0.0, 0.0, 0.0, 0.0);
+            }
+        }
         for (double at = 0.8; at < length; at += SPARK_STEP) {
             Vec3 point = from.add(step.scale(at));
             level.sendParticles(ParticleTypes.ELECTRIC_SPARK, point.x, point.y - 0.15, point.z, 1, 0.02, 0.02, 0.02,

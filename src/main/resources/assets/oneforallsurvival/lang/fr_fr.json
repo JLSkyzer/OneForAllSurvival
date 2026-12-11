@@ -2047,7 +2047,7 @@
   "command.oneforallsurvival.police.journal.none": "Aucune ligne au journal de la police.",
   "command.oneforallsurvival.police.journal.header": "Journal de la police : %s ligne(s), page %s sur %s, les plus récentes d'abord :",
   "command.oneforallsurvival.police.journal.line": "#%s [%s UTC] %s par %s sur %s, en %s (%s %s %s) %s",
-  "command.oneforallsurvival.police.release.not_cuffed": "%s n'est pas menotté.",
+  "command.oneforallsurvival.police.release.not_cuffed": "%s n'est ni menotté ni détenu.",
   "death.attack.oneforallsurvival.police_baton": "%1$s a succombé à des coups de matraque",
   "death.attack.oneforallsurvival.police_taser": "%1$s a succombé à une décharge de taser",
   "effect.oneforallsurvival.stunned": "Étourdi",

@@ -8,7 +8,9 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.identity.IdentityRegistry;
 import dev.oneforallsurvival.police.CriminalRecords;
 import dev.oneforallsurvival.police.EvidenceBag;
+import dev.oneforallsurvival.machine.ItemBattery;
 import dev.oneforallsurvival.police.PoliceAction;
+import dev.oneforallsurvival.police.PoliceConfig;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.RestraintService;
 import dev.oneforallsurvival.police.SearchMenu;
@@ -29,6 +31,7 @@ import dev.oneforallsurvival.police.client.FineScreen;
 import dev.oneforallsurvival.police.client.PoliceLayout;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.client.CameraType;
@@ -137,11 +140,18 @@ final class PoliceVisuels {
             }
             mc.player.getInventory().selected = 0;
         });
+        // Le lot P2 seul : ses écrans, ses objets sous toutes leurs formes, la porte aux quatre orientations, le tir.
         if (Boolean.getBoolean("oneforallsurvival.soinShots.policeEcrans")) {
             ecrans(t);
+            objetsP2(t);
+            portes(t);
+            tir(t);
             return;
         }
         ecrans(t);
+        objetsP2(t);
+        portes(t);
+        tir(t);
         enMain(t);
         inventaire(t);
         auSol(t);
@@ -337,21 +347,6 @@ final class PoliceVisuels {
             joueur.getInventory().selected = 0;
             joueur.teleportTo(monde, 0.5, sol(monde), 0.5, 0f, 5f);
         }));
-        String[] nouveaux = {"carnet", "taser", "porte"};
-        for (int i = 0; i < nouveaux.length; i++) {
-            int n = i;
-            etape(0.2, t + " prendre " + nouveaux[i], mc -> mc.player.getInventory().selected = n);
-            etape(1.2, t + " en main " + nouveaux[i], mc -> {
-                SoinShots.capturer(mc, t + "-m-a-main-" + nouveaux[n], nouveaux[n] + " en main");
-                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
-            });
-            etape(0.8, t + " tenu " + nouveaux[i], mc -> {
-                SoinShots.capturer(mc, t + "-m-b-tenu-" + nouveaux[n], nouveaux[n] + " tenu, vu de face");
-                mc.options.setCameraType(CameraType.FIRST_PERSON);
-            });
-        }
-        etape(0.8, t + " inventaire des nouveaux", mc -> mc.setScreen(new InventoryScreen(mc.player)));
-        image(t, "m-c-inventaire", "carnet, pistolet et porte à l'inventaire");
         etape(0.2, t + " fin des écrans", mc -> {
             mc.setScreen(null);
             mc.player.getInventory().selected = 0;
@@ -360,6 +355,194 @@ final class PoliceVisuels {
                 joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
             });
         });
+    }
+
+    // --- Les objets du lot P2 (tâche 8) -----------------------------------------------------------------------------
+
+    private static final List<String> NOUVEAUX = List.of("carnet", "pistolet-charge", "pistolet-vide", "porte");
+
+    private static ItemStack nouveau(int i) {
+        return switch (i) {
+            case 0 -> new ItemStack(PoliceRegistry.FINE_BOOK.get());
+            case 1 -> chargee();
+            case 2 -> new ItemStack(PoliceRegistry.TASER.get());
+            default -> new ItemStack(PoliceRegistry.CELL_DOOR_ITEM.get());
+        };
+    }
+
+    private static ItemStack chargee() {
+        ItemStack taser = new ItemStack(PoliceRegistry.TASER.get());
+        ItemBattery.store(taser, PoliceConfig.taserCapacity(), PoliceConfig.taserCapacity());
+        return taser;
+    }
+
+    /** Chaque objet neuf en main (les deux vues), à l'inventaire, au sol et sur un cadre. */
+    private static void objetsP2(String t) {
+        etape(0.3, t + " place nette", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            joueur.getInventory().clearContent();
+            joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
+        }));
+        for (int i = 0; i < NOUVEAUX.size(); i++) {
+            int n = i;
+            String nom = NOUVEAUX.get(i);
+            etape(0.3, t + " donner " + nom, mc -> {
+                mc.player.getInventory().selected = 0;
+                SoinShots.surLeServeur(mc, joueur -> joueur.getInventory().setItem(0, nouveau(n)));
+            });
+            etape(1.2, t + " en main " + nom, mc -> {
+                if (mc.player.getMainHandItem().isEmpty()) {
+                    SoinShots.echec(t + " " + nom, "rien en main");
+                }
+                SoinShots.capturer(mc, t + "-m-a-main-" + nom, nom + " en main");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+            etape(0.8, t + " tenu " + nom, mc -> {
+                SoinShots.capturer(mc, t + "-m-b-tenu-" + nom, nom + " tenu, vu de face");
+                mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                mc.player.setYRot(70f);
+                mc.player.setYHeadRot(70f);
+            });
+            etape(0.8, t + " tenu de côté " + nom, mc -> {
+                SoinShots.capturer(mc, t + "-m-b-tenu-dos-" + nom, nom + " tenu, vu de dos");
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                mc.player.setYRot(0f);
+                mc.player.setYHeadRot(0f);
+            });
+        }
+        etape(0.3, t + " quatre objets", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            for (int i = 0; i < NOUVEAUX.size(); i++) {
+                joueur.getInventory().setItem(i, nouveau(i));
+                joueur.getInventory().setItem(9 + i, nouveau(i));
+            }
+        }));
+        etape(1.0, t + " inventaire des nouveaux", mc -> mc.setScreen(new InventoryScreen(mc.player)));
+        image(t, "m-c-inventaire", "carnet, pistolet chargé et vide, porte à l'inventaire");
+        etape(0.2, t + " fermer l'inventaire des nouveaux", mc -> {
+            mc.setScreen(null);
+            SoinShots.surLeServeur(mc, joueur -> {
+                joueur.getInventory().clearContent();
+                ServerLevel monde = joueur.serverLevel();
+                int sol = sol(monde);
+                for (int i = 0; i < NOUVEAUX.size(); i++) {
+                    ItemEntity e = new ItemEntity(monde, 1.4 - i * 0.6, sol + 0.05, 2.0, nouveau(i));
+                    e.setDeltaMovement(Vec3.ZERO);
+                    e.setPickUpDelay(32767);
+                    monde.addFreshEntity(e);
+                }
+                joueur.teleportTo(monde, 0.5, sol, 0.5, 0f, 45f);
+            });
+        });
+        etape(2.0, t + " nouveaux au sol", mc -> SoinShots.capturer(mc, t + "-m-d-au-sol-1", "au sol"));
+        etape(1.6, t + " nouveaux au sol 2", mc -> SoinShots.capturer(mc, t + "-m-d-au-sol-2", "au sol, plus tard"));
+        etape(0.3, t + " nouveaux sur des cadres", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ranger(joueur);
+            ServerLevel monde = joueur.serverLevel();
+            int sol = sol(monde);
+            for (int x = -3; x <= 3; x++) {
+                for (int y = 0; y < 4; y++) {
+                    monde.setBlockAndUpdate(new BlockPos(x, sol + y, 3), Blocks.SPRUCE_PLANKS.defaultBlockState());
+                }
+            }
+            for (int i = 0; i < NOUVEAUX.size(); i++) {
+                ItemFrame cadre = new ItemFrame(monde, new BlockPos(1 - i % 2, sol + 2 - i / 2, 2), Direction.NORTH);
+                cadre.setItem(nouveau(i), false);
+                monde.addFreshEntity(cadre);
+            }
+            joueur.teleportTo(monde, 1.0, sol, 0.9, 0f, 0f);
+        }));
+        etape(2.0, t + " image des cadres neufs", mc -> SoinShots.capturer(mc, t + "-m-e-cadres", "sur des cadres"));
+        etape(0.2, t + " ranger les cadres neufs", mc -> SoinShots.surLeServeur(mc, joueur -> {
+            ranger(joueur);
+            joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f);
+        }));
+    }
+
+    /**
+     * La porte aux quatre orientations : à gauche déverrouillée, au milieu verrouillée, à droite verrouillée à gonds
+     * droits et ouverte ; la caméra du côté où le panneau est posé, puis de l'autre côté.
+     */
+    private static void portes(String t) {
+        for (Direction face : Direction.Plane.HORIZONTAL) {
+            String nom = face.getName();
+            Direction droite = face.getClockWise();
+            etape(0.3, t + " portes " + nom, mc -> SoinShots.surLeServeur(mc, joueur -> {
+                ServerLevel monde = joueur.serverLevel();
+                trois(monde, face, true);
+                BlockPos centre = new BlockPos(0, sol(monde), -8);
+                joueur.teleportTo(monde, 0.5 - face.getStepX() * 3.2, centre.getY(), -7.5 - face.getStepZ() * 3.2,
+                        face.toYRot(), 6f);
+            }));
+            image(t, "n-porte-" + nom, "orientation " + nom + " : libre, verrouillée, ouverte à gonds droits");
+            etape(0.3, t + " portes " + nom + " revers", mc -> SoinShots.surLeServeur(mc, joueur -> joueur.teleportTo(
+                    joueur.serverLevel(), 0.5 + face.getStepX() * 3.2 + droite.getStepX() * 0.01,
+                    joueur.getY(), -7.5 + face.getStepZ() * 3.2 + droite.getStepZ() * 0.01,
+                    face.getOpposite().toYRot(), 6f)));
+            image(t, "n-porte-" + nom + "-revers", "orientation " + nom + ", de l'autre côté");
+            etape(0.3, t + " démonter " + nom, mc -> SoinShots.surLeServeur(mc,
+                    joueur -> trois(joueur.serverLevel(), face, false)));
+        }
+        etape(0.2, t + " retour", mc -> SoinShots.surLeServeur(mc, joueur ->
+                joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f)));
+    }
+
+    /** Trois portes à la file autour de (0, sol, -8), séparées par des piliers ; {@code poser} faux les retire. */
+    private static void trois(ServerLevel monde, Direction face, boolean poser) {
+        Direction droite = face.getClockWise();
+        BlockPos centre = new BlockPos(0, monde.getHeight(Heightmap.Types.MOTION_BLOCKING, 20, -8), -8);
+        int drapeaux = net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE;
+        for (int i = -3; i <= 3; i++) {
+            for (int y = 0; y < 2; y++) {
+                BlockPos p = centre.relative(droite, i).above(y);
+                if (!poser) {
+                    monde.setBlock(p, Blocks.AIR.defaultBlockState(), drapeaux);
+                } else if (i % 2 != 0) {
+                    monde.setBlock(p, Blocks.STONE_BRICKS.defaultBlockState(), drapeaux);
+                } else {
+                    var etat = PoliceRegistry.CELL_DOOR.get().defaultBlockState().setValue(DoorBlock.FACING, face)
+                            .setValue(CellDoorBlock.LOCKED, i >= 0)
+                            .setValue(DoorBlock.OPEN, i == 2)
+                            .setValue(DoorBlock.HINGE, i == 2 ? DoorHingeSide.RIGHT : DoorHingeSide.LEFT)
+                            .setValue(DoorBlock.HALF, y == 0 ? DoubleBlockHalf.LOWER : DoubleBlockHalf.UPPER);
+                    monde.setBlock(p, etat, drapeaux);
+                }
+            }
+        }
+    }
+
+    /** Le tir : fils et étincelles, saisis aussitôt après le clic, en première personne puis de côté. */
+    private static void tir(String t) {
+        for (String vue : List.of("main", "dos")) {
+            etape(0.3, t + " viser " + vue, mc -> {
+                mc.player.getInventory().selected = 0;
+                SoinShots.surLeServeur(mc, joueur -> {
+                    ServerLevel monde = joueur.serverLevel();
+                    joueur.getInventory().setItem(0, chargee());
+                    joueur.getCooldowns().removeCooldown(PoliceRegistry.TASER.get());
+                    joueur.teleportTo(monde, 0.5, sol(monde), -1.5, 0f, 8f);
+                    ServerPlayer autre = SoinShots.patient.joueur();
+                    StunEffect.remove(autre);
+                    autre.teleportTo(0.5, sol(monde), 3.5);
+                });
+            });
+            etape(1.2, t + " tirer " + vue, mc -> {
+                if ("dos".equals(vue)) {
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                }
+                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            });
+            etape(0.2, t + " image tir " + vue, mc -> SoinShots.capturer(mc, t + "-o-tir-" + vue, "tir, vue " + vue));
+            etape(0.8, t + " après le tir " + vue, mc -> {
+                SoinShots.capturer(mc, t + "-o-tir-" + vue + "-apres", "juste après, vue " + vue);
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                SoinShots.surLeServeur(mc, joueur -> {
+                    StunEffect.remove(SoinShots.patient.joueur());
+                    joueur.getInventory().clearContent();
+                });
+            });
+        }
+        etape(0.3, t + " fin du tir", mc -> SoinShots.surLeServeur(mc, joueur ->
+                joueur.teleportTo(joueur.serverLevel(), 0.5, sol(joueur.serverLevel()), 0.5, 0f, 5f)));
     }
 
     private static void enMain(String t) {

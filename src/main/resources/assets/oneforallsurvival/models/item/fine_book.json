@@ -1,6 +1,959 @@
 {
-  "parent": "item/generated",
+  "parent": "minecraft:block/block",
+  "loader": "forge:separate_transforms",
+  "gui_light": "front",
   "textures": {
-    "layer0": "oneforallsurvival:item/fine_book"
+    "particle": "oneforallsurvival:item/fine_book"
+  },
+  "base": {
+    "textures": {
+      "m": "oneforallsurvival:item/police_materials",
+      "particle": "oneforallsurvival:item/fine_book"
+    },
+    "elements": [
+      {
+        "name": "dos",
+        "from": [
+          4,
+          3,
+          6.5
+        ],
+        "to": [
+          12,
+          13,
+          7
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "pages",
+        "from": [
+          4.2,
+          3.3,
+          7
+        ],
+        "to": [
+          11.7,
+          12.7,
+          8.5
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              8.25,
+              8.25,
+              11.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "couverture",
+        "from": [
+          4,
+          3,
+          8.5
+        ],
+        "to": [
+          12,
+          13,
+          9
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              4.25,
+              8.25,
+              7.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "reliure",
+        "from": [
+          3.5,
+          3,
+          6.5
+        ],
+        "to": [
+          4.2,
+          13,
+          9
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "etiquette",
+        "from": [
+          5.2,
+          8.5,
+          9
+        ],
+        "to": [
+          9.2,
+          11.2,
+          9.15
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              12.25,
+              8.25,
+              15.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "ecriture",
+        "from": [
+          5.8,
+          9.5,
+          9.15
+        ],
+        "to": [
+          8.6,
+          10.1,
+          9.22
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              4.25,
+              4.25,
+              7.75,
+              7.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "elastique_devant",
+        "from": [
+          9.9,
+          2.9,
+          9
+        ],
+        "to": [
+          10.9,
+          13.1,
+          9.3
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        },
+        "forge_data": {
+          "block_light": 15,
+          "sky_light": 15,
+          "ambient_occlusion": false
+        }
+      },
+      {
+        "name": "elastique_dos",
+        "from": [
+          9.9,
+          2.9,
+          6.2
+        ],
+        "to": [
+          10.9,
+          13.1,
+          6.5
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        },
+        "forge_data": {
+          "block_light": 15,
+          "sky_light": 15,
+          "ambient_occlusion": false
+        }
+      },
+      {
+        "name": "crayon",
+        "from": [
+          12.2,
+          4,
+          7.4
+        ],
+        "to": [
+          13.4,
+          11.5,
+          8.6
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              0.25,
+              3.75,
+              3.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "crayon_gomme",
+        "from": [
+          12.2,
+          11.5,
+          7.4
+        ],
+        "to": [
+          13.4,
+          12.6,
+          8.6
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              8.25,
+              3.75,
+              11.75
+            ],
+            "texture": "#m"
+          }
+        },
+        "forge_data": {
+          "block_light": 15,
+          "sky_light": 15,
+          "ambient_occlusion": false
+        }
+      },
+      {
+        "name": "crayon_bois",
+        "from": [
+          12.4,
+          3,
+          7.6
+        ],
+        "to": [
+          13.2,
+          4,
+          8.4
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              12.25,
+              12.25,
+              15.75,
+              15.75
+            ],
+            "texture": "#m"
+          }
+        }
+      },
+      {
+        "name": "crayon_mine",
+        "from": [
+          12.65,
+          2.4,
+          7.85
+        ],
+        "to": [
+          12.95,
+          3,
+          8.15
+        ],
+        "faces": {
+          "north": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "south": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "east": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "west": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "up": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          },
+          "down": {
+            "uv": [
+              0.25,
+              4.25,
+              3.75,
+              7.75
+            ],
+            "texture": "#m"
+          }
+        }
+      }
+    ],
+    "display": {
+      "thirdperson_righthand": {
+        "rotation": [
+          70,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2.5,
+          1
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "thirdperson_lefthand": {
+        "rotation": [
+          70,
+          0,
+          0
+        ],
+        "translation": [
+          0,
+          2.5,
+          1
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "firstperson_righthand": {
+        "rotation": [
+          -10,
+          -20,
+          0
+        ],
+        "translation": [
+          0,
+          2.5,
+          0
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "firstperson_lefthand": {
+        "rotation": [
+          -10,
+          20,
+          0
+        ],
+        "translation": [
+          0,
+          2.5,
+          0
+        ],
+        "scale": [
+          0.6,
+          0.6,
+          0.6
+        ]
+      },
+      "head": {
+        "translation": [
+          0,
+          14,
+          0
+        ]
+      }
+    }
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "minecraft:item/generated",
+      "loader": "forge:item_layers",
+      "textures": {
+        "layer0": "oneforallsurvival:item/fine_book"
+      }
+    },
+    "ground": {
+      "parent": "minecraft:item/generated",
+      "loader": "forge:item_layers",
+      "textures": {
+        "layer0": "oneforallsurvival:item/fine_book"
+      }
+    },
+    "fixed": {
+      "parent": "minecraft:item/generated",
+      "loader": "forge:item_layers",
+      "textures": {
+        "layer0": "oneforallsurvival:item/fine_book"
+      }
+    }
   }
 }

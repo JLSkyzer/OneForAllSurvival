@@ -54,7 +54,7 @@ import org.joml.Matrix4f;
  * <p>Recettes : celles de la table (gestionnaire de recettes du serveur, après le passage de l'établi) qui fabriquent
  * un objet du mod, un objet cité par une fiche du wiki ({@code wiki/data/*.json}) ou un objet de
  * {@code wiki/tools/recettes-en-plus.json} ; et tout le catalogue de l'établi ({@link BenchCatalog}). Format : liste
- * de {@code {"recette", "sortie", "nombre", "poste": "table"|"etabli"|"paillasse", "grille"?, "ingredients", "secondes"?}} ; la
+ * de {@code {"recette", "sortie", "nombre", "poste": "table"|"etabli"|"paillasse"|"police", "grille"?, "ingredients", "secondes"?}} ; la
  * grille (3 × 3, recette en forme seulement) porte l'identifiant de l'objet ou {@code null} ; un ingrédient donné par
  * une étiquette prend son premier objet et le dit ({@code "etiquette"}). Réglages par défaut du dossier
  * {@code run-wiki} (configuration de l'établi comprise).
@@ -144,9 +144,11 @@ public final class WikiExports implements Chapitre {
             liste.add(o);
         }
         int etabli = 0;
-        // L'établi d'ingénieur (« etabli ») et la paillasse du médecin (« paillasse ») : tout leur catalogue.
+        // L'établi d'ingénieur (« etabli »), la paillasse du médecin (« paillasse ») et l'établi de policier
+        // (« police ») : tout leur catalogue.
         for (var metier : Map.of(dev.oneforallsurvival.bench.BenchKind.ENGINEER, "etabli",
-                dev.oneforallsurvival.bench.BenchKind.DOCTOR, "paillasse").entrySet()) {
+                dev.oneforallsurvival.bench.BenchKind.DOCTOR, "paillasse",
+                dev.oneforallsurvival.bench.BenchKind.POLICE, "police").entrySet()) {
             for (BenchRecipe r : BenchCatalog.current().recipes(metier.getKey())) {
                 ResourceLocation id = cle(r.result().getItem());
                 if (essai(r.id()) || essai(id)) {
