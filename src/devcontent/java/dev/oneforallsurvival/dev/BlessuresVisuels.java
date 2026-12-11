@@ -185,6 +185,8 @@ public final class BlessuresVisuels {
         icones("1280x720", 1280, 720, 2);
         icones("320x240", 640, 480, 2);
 
+        infectionEtPilules();
+
         // Le plâtre : en main (première et troisième personne), au sol, en infobulle.
         ETAPES.add(new SoinShots.Etape(0.5, "plâtre en main", mc -> {
             mc.getWindow().setWindowed(1280, 720);
@@ -282,6 +284,82 @@ public final class BlessuresVisuels {
                 echec(nom, "le serveur a refusé le bloc miné par le client");
             }
         }));
+    }
+
+    /**
+     * Lot M4, tâches 6 et 7 : le geste au lavabo et la pilule avalée par le vrai client (bloc d'essai et poison sans le
+     * pack, lavabo et pilule d'Hospitals avec), puis les trois icônes au HUD et dans l'inventaire.
+     */
+    private static void infectionEtPilules() {
+        boolean pack = net.minecraftforge.fml.ModList.get().isLoaded("hospitals");
+        ETAPES.add(new SoinShots.Etape(0.5, "lavabo : scène", mc -> {
+            mc.getWindow().setWindowed(1280, 720);
+            mc.options.guiScale().set(2); // en mémoire seulement
+            mc.resizeDisplay();
+            mc.player.setYRot(0f);
+            mc.player.setXRot(20f);
+            cible = BlockPos.containing(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 2);
+            surLeServeur(mc, joueur -> {
+                guerir(joueur);
+                joueur.removeAllEffects();
+                joueur.getInventory().clearContent();
+                var bloc = pack ? net.minecraftforge.registries.ForgeRegistries.BLOCKS.getValue(
+                        new net.minecraft.resources.ResourceLocation("hospitals", "scrub_sink")) : Blocks.LODESTONE;
+                joueur.serverLevel().setBlockAndUpdate(cible, bloc.defaultBlockState());
+            });
+        }));
+        ETAPES.add(new SoinShots.Etape(1.0, "lavabo : clic", mc -> mc.gameMode.useItemOn(mc.player,
+                InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(cible), Direction.UP, cible, false))));
+        ETAPES.add(new SoinShots.Etape(1.0, "lavabo : image", mc -> {
+            if (!mc.player.hasEffect(MedicalRegistry.CLEAN_HANDS.get())) {
+                echec("lavabo", "pas de mains propres au vrai client");
+            }
+            capturer(mc, "m4-lavabo", "après le clic au lavabo");
+            surLeServeur(mc, joueur -> {
+                joueur.serverLevel().setBlockAndUpdate(cible, Blocks.AIR.defaultBlockState());
+                var pilule = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(
+                        new net.minecraft.resources.ResourceLocation(pack ? "hospitals:pill_1"
+                                : "minecraft:poisonous_potato"));
+                joueur.getInventory().selected = 0;
+                joueur.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(pilule, 2));
+            });
+            mc.player.getInventory().selected = 0;
+        }));
+        ETAPES.add(new SoinShots.Etape(1.0, "pilule : avaler", mc -> {
+            mc.options.keyUse.setDown(true);
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        }));
+        ETAPES.add(new SoinShots.Etape(0.8, "pilule : en bouche",
+                mc -> capturer(mc, "m4-pilule-bouche", "pilule en cours de prise")));
+        ETAPES.add(new SoinShots.Etape(2.0, "pilule : avalée", mc -> {
+            mc.options.keyUse.setDown(false);
+            if (!mc.player.hasEffect(MedicalRegistry.PAINKILLER.get())) {
+                echec("pilule", "pas d'antalgique au vrai client");
+            }
+            surLeServeur(mc, joueur -> {
+                joueur.removeEffect(net.minecraft.world.effect.MobEffects.POISON);
+                joueur.removeEffect(net.minecraft.world.effect.MobEffects.HUNGER);
+                dev.oneforallsurvival.medical.InfectionService.infect(joueur, EnumPlayerPart.LEFT_ARM);
+            });
+        }));
+        ETAPES.add(new SoinShots.Etape(1.5, "infection HUD",
+                mc -> capturer(mc, "m4-infection-hud", "icônes Infecté, Mains propres, Antalgique")));
+        ETAPES.add(new SoinShots.Etape(0.5, "infection inventaire",
+                mc -> mc.setScreen(new InventoryScreen(mc.player))));
+        for (int i = 0; i < 3; i++) {
+            int rang = i;
+            ETAPES.add(new SoinShots.Etape(0.5, "infection survoler " + rang, mc -> {
+                if (mc.screen instanceof InventoryScreen e) {
+                    souris(mc, e.getGuiLeft() + 176 + 2 + 16, e.getGuiTop() + 16 + 33 * rang);
+                } else {
+                    echec("infection inventaire", "inventaire absent : " + mc.screen);
+                }
+            }));
+            ETAPES.add(new SoinShots.Etape(0.5, "infection image " + rang, mc -> capturer(mc,
+                    "m4-infection-inventaire-" + rang, "inventaire, effet survolé " + rang)));
+        }
+        ETAPES.add(new SoinShots.Etape(0.2, "infection fermer", mc -> mc.setScreen(null)));
     }
 
     /** Un bras cassé, un bras qui saigne, une jambe sous garrot : HUD, puis chaque effet survolé dans l'inventaire. */

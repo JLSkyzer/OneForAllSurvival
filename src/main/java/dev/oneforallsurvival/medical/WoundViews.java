@@ -3,9 +3,12 @@ package dev.oneforallsurvival.medical;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -29,7 +32,15 @@ public final class WoundViews {
      */
     private static final int AMPLIFIER_BASE = 10;
 
+    /** Les joueurs dont les vues en place ont été calculées sous antalgique. */
+    private static final Set<ServerPlayer> EASED = Collections.newSetFromMap(new WeakHashMap<>());
+
     private WoundViews() {}
+
+    /** L'antalgique a commencé ou fini depuis le dernier calcul des vues. */
+    static boolean stale(ServerPlayer player) {
+        return EASED.contains(player) != player.hasEffect(MedicalRegistry.PAINKILLER.get());
+    }
 
     static int amplifier(float breaking) {
         return AMPLIFIER_BASE + Math.round(Math.max(0f, Math.min(0.95f, -breaking)) * 100f);
@@ -45,6 +56,13 @@ public final class WoundViews {
         boolean tied = false;
         boolean broken = false;
         boolean infected = false;
+        // Sous antalgique la gêne des fractures est suspendue ; un garrot gêne toujours.
+        boolean eased = player.hasEffect(MedicalRegistry.PAINKILLER.get());
+        if (eased) {
+            EASED.add(player);
+        } else {
+            EASED.remove(player);
+        }
         for (Wound w : BodyWounds.get(player)) {
             infected |= w.kind() == WoundKind.INFECTION;
             double strength = 0;
@@ -57,7 +75,7 @@ public final class WoundViews {
                 }
             } else if (w.kind() == WoundKind.FRACTURE) {
                 broken |= FractureService.isVisible(w);
-                strength = FractureRules.malus((w.a() & FractureRules.SPLINTED) != 0, MedicalConfig.splintReduction());
+                strength = eased ? 0 : FractureRules.malus((w.a() & FractureRules.SPLINTED) != 0, MedicalConfig.splintReduction());
             }
             // Un même membre garrotté et cassé ne cumule pas : la gêne la plus forte compte.
             int i = FirstAidBody.index(w.part());

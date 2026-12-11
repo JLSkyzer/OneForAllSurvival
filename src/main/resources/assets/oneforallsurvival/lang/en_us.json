@@ -2403,5 +2403,7 @@
   "record.oneforallsurvival.infection.fever": "Infection with fever (%s)",
   "record.oneforallsurvival.infection.severe": "Severe infection (%s)",
   "record.oneforallsurvival.infection.healed": "Infection healed (%s)",
-  "death.attack.oneforallsurvival.infection": "%1$s died of an infection"
+  "death.attack.oneforallsurvival.infection": "%1$s died of an infection",
+  "effect.oneforallsurvival.painkiller": "Painkiller",
+  "message.oneforallsurvival.pill.too_soon": "Too soon: another pill of this kind does nothing more."
 }

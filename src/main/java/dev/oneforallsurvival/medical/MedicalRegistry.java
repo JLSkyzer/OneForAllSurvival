@@ -66,6 +66,9 @@ public final class MedicalRegistry {
     public static final RegistryObject<MobEffect> CLEAN_HANDS =
             EFFECTS.register("clean_hands", CleanHandsEffect::new);
 
+    /** « Antalgique » (34) : suspend les malus de First Aid et des fractures. */
+    public static final RegistryObject<MobEffect> PAINKILLER = EFFECTS.register("painkiller", PainkillerEffect::new);
+
     private MedicalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -107,6 +110,9 @@ public final class MedicalRegistry {
         forge.addListener(FractureMalus::onAddReloadListener);
         forge.addListener(WoundViews::onBreakSpeed);
         forge.addListener(HandWashing::onRightClickBlock);
+        forge.addListener(PillFamilies::onAddReloadListener);
+        forge.addListener(PillService::onUseItemFinish);
+        forge.addListener(PillService::onApplicable);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);

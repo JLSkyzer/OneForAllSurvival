@@ -31,7 +31,7 @@ public final class MedicalEffects {
                 || effect == MedicalRegistry.CONVALESCENT.get() || effect == MedicalRegistry.BLEEDING.get()
                 || effect == MedicalRegistry.TOURNIQUET.get() || effect == MedicalRegistry.FRACTURE.get()
                 || effect == MedicalRegistry.LIMB_STRAIN.get() || effect == MedicalRegistry.INFECTED.get()
-                || effect == MedicalRegistry.CLEAN_HANDS.get();
+                || effect == MedicalRegistry.CLEAN_HANDS.get() || effect == MedicalRegistry.PAINKILLER.get();
     }
 
     public static void onEffectRemove(MobEffectEvent.Remove event) {

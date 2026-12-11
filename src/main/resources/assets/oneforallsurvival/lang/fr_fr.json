@@ -2403,5 +2403,7 @@
   "record.oneforallsurvival.infection.fever": "Infection avec fièvre (%s)",
   "record.oneforallsurvival.infection.severe": "Infection grave (%s)",
   "record.oneforallsurvival.infection.healed": "Infection guérie (%s)",
-  "death.attack.oneforallsurvival.infection": "%1$s est mort d'une infection"
+  "death.attack.oneforallsurvival.infection": "%1$s est mort d'une infection",
+  "effect.oneforallsurvival.painkiller": "Antalgique",
+  "message.oneforallsurvival.pill.too_soon": "Trop tôt : une autre pilule de ce genre ne fait rien de plus."
 }

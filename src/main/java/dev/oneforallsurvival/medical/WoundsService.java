@@ -30,6 +30,9 @@ public final class WoundsService {
         BleedingService.tick(player);
         InfectionService.tick(player, FractureService.now(player));
         ConsolidationService.tick(player);
+        if (WoundViews.stale(player)) {
+            refresh(player);
+        }
     }
 
     /** Remet les vues d'après l'état (effets, ralentissements), perdues à la connexion, au clone, à la dimension. */

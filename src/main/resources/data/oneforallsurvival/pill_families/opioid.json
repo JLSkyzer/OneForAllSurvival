@@ -1,0 +1,7 @@
+{
+  "family": "opioid",
+  "items": [
+    {"id": "hospitals:pill_22", "required": false},
+    {"id": "hospitals:pill_23", "required": false}
+  ]
+}

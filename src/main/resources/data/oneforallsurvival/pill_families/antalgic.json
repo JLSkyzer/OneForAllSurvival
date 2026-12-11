@@ -1,0 +1,7 @@
+{
+  "family": "antalgic",
+  "items": [
+    {"id": "hospitals:pill_1", "required": false},
+    {"id": "hospitals:pill_2", "required": false}
+  ]
+}

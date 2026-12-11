@@ -1,0 +1,7 @@
+{
+  "family": "corticoid",
+  "items": [
+    {"id": "hospitals:pill_18", "required": false},
+    {"id": "hospitals:pill_19", "required": false}
+  ]
+}
