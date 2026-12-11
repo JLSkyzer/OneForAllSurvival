@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 10/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 11/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -339,6 +339,74 @@ la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche co
 ### D. Pas encore fait
 
 - **Aucun jar** : l'export attend ton accord ; il serait au protocole **19**, avec un `LISEZ-MOI.md`.
+
+## Mairie (lot M3) : code des 11/12, pas encore dans un jar
+
+Ce que fait le lot : le maire (ou l'équipe) qui agit **chez un autre** sur son réseau d'électricité ou de téléphone laisse une trace. Au **panneau du poste**
+(prix, abonnement, accepter, refuser, couper, rétablir, détacher) et au **panneau de l'antenne** (tarif), un champ **Motif** est exigé ; sur un **bloc**
+(démonter, reposer, jumeler, basculer un disjoncteur) il n'y a pas d'écran, donc pas de motif. Chaque geste s'inscrit au **registre public** (« Sur le terrain : … »),
+et le fondateur est prévenu (à sa connexion s'il est absent). L'onglet **Réseaux** du bureau gagne les boutons « Plafond du courant » et « Plafond du forfait »
+(l'en-tête dit « Demain : » quand un changement est annoncé), « clients : 2 (+1) » et des confirmations (baisse d'un plafond, changement de responsable,
+suppression). Protocole **28**. Plan : `docs/superpowers/plans/2026-12-11-lot-maire-3.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests** : 1 938 sur 1 938 sans le pack, 1 938 sur 1 938 avec le pack ; **JUnit** 2 591 : voir [la vérification](verifications/lot-maire-3.md).
+- [x] **Deux vrais clients** (`duo-reseaux`, deux passages « TOUT PASSE ») : voir B, c'est la liste de tes essais.
+- [x] **Serveur dédié avec le pack, étape MAIRIE** (un absent fondateur de deux réseaux, le maire en vrai client) : 41 réussis, relance 9 sans échec.
+- [ ] **Passage complet de l'E2E avec le pack** : 652 réussis et **1 échec**, dans l'étape de la police (ouvrir les menottes, lot P2), non imputé à ce lot ;
+  la relance du passage complet n'a pas été jouée. **Reste à rejouer.**
+
+### B. Reste à essayer à l'œil, à deux joueurs (a fondateur, b maire)
+
+Ce sont les gestes 2, 3, 4, 5 et 8 du banc, à refaire avec deux vrais comptes. `/role mayor set <b>` ; a fonde un fournisseur (poste) et un opérateur (antenne).
+
+- [ ] **Geste 2, le plafond depuis Réseaux** : b ouvre le bureau, onglet Réseaux, « Plafond du courant », baisse la valeur. Une **confirmation** s'ouvre ; l'en-tête
+  devient « Demain : … » (pas « Plafonds : » : c'était un défaut, corrigé) ; a est prévenu ; la ligne du fournisseur montre le prix de demain ramené au plafond.
+- [ ] **Geste 3, le forfait au panneau de l'antenne de a** : b ouvre l'antenne de a, onglet Tarif. « Fixer » **sans motif** ne fait rien (bulle « Écrivez d'abord le motif. ») ;
+  avec un motif, le tarif de demain change et a lit la ligne au registre.
+- [ ] **Geste 4, couper puis rétablir un abonné au poste de a** (un vrai second joueur raccordé, accord donné) : « Couper » est grisé sans motif ; avec, le client est coupé, a est
+  prévenu ; puis « Rétablir ». Les deux lignes sont au registre.
+- [ ] **Geste 5, casser l'antenne de a** (b à la pioche) : a est prévenu, et le **tableau de la mairie** (clic droit) puis `/townhall log` disent « Sur le terrain : antenne de … démontée ».
+- [ ] **Geste 8, supprimer l'opérateur puis le fournisseur de a** (« Supprimer », motif, « Confirmer ») : a se déconnecte entre les deux ; à sa reconnexion il lit l'avis, sa caisse lui est versée,
+  et b ne paie plus rien au minuit suivant.
+
+### C. À l'œil aussi
+
+- [ ] **Le champ Motif** aux deux panneaux, à ta taille d'interface : assez visible ? Ne recouvre-t-il rien ? Le bureau et les panneaux à 320 x 240 ont été vus ; pas à d'autres échelles.
+- [ ] **Un maire qui est aussi ingénieur** : sur un bloc il fait son métier (rien au registre), au panneau le grade de maire prime. Te convient-il ?
+- [ ] **Un disjoncteur basculé en boucle** écrit une ligne à chaque bascule. À voir si le registre se noie en jeu ; rien ne limite pour l'instant.
+- [ ] **Un vrai minuit** (les essais l'avancent), **le pack complet sur le mini PC**, **Mac** : jamais lancés.
+
+### D. Questions que j'ai tranchées pour toi (option recommandée), à changer si tu n'es pas d'accord
+
+1. **Reposer le matériel d'un autre, ou fonder à son nom : l'inscrire ?** Oui (le plan ne les voyait pas).
+2. **L'avis au fondateur nomme-t-il l'auteur ?** « Le maire X », ou « L'équipe du serveur » sans nom, comme au registre.
+3. **Le client connecté et le disjoncteur ?** Il reçoit l'avis de la bascule, du jumelage et du bris d'un disjoncteur.
+4. **Refermer le disjoncteur d'un client coupé** rétablit aussi son courant : une seule ligne, « disjoncteur refermé ».
+5. **Un membre de l'équipe qui est aussi ingénieur** n'inscrit rien sur un bloc, comme le maire ingénieur.
+
+
+6. **Le fondateur apprend-il un tarif réglé chez lui depuis le panneau ?** Oui, le même avis qu'à la commande.
+7. **Où mettre le champ « Motif » au panneau de l'antenne ?** À l'onglet du tarif seulement.
+8. **La ligne d'un réseau quand les prix de demain ne tiennent pas avec les clients ?** Les clients montent à droite du nom, « clients : 2 (+1) », le détail au survol.
+9. **L'en-tête des plafonds quand un changement est annoncé ?** « Demain : courant … » ; pas de flèche, trop large.
+10. **Supprimer depuis le bureau écrit aussi au chat le message de la commande avec son lien.** Laissé tel quel (antérieur au lot).
+11. **Caisse vide à la suppression d'un opérateur : « versée dans votre coffre-fort » à qui n'en a pas.** Laissé tel quel (antérieur au lot) ; une clé « caisse vide » le réglerait.
+
+Question laissée à toi depuis le plan : un ingénieur peut régler le tarif et couper les clients du fournisseur d'un autre au poste (depuis le lot E6), **sans motif ni registre**.
+Recommandé : le laisser, c'est au RP d'encadrer ses ingénieurs.
+
+### E. Limites connues, laissées
+
+- Un matériel détruit autrement qu'à la main (explosion, automate) n'écrit rien au registre.
+- Un objet d'un autre mod qui retient le bloc après l'événement de casse (`onBlockStartBreak`) pourrait écrire une ligne à tort : non vérifié sur le pack.
+- Les textes du registre et des annonces restent en français chez un client anglais (voulu).
+- Pas de recherche ni de filtre à l'onglet Réseaux (4 par page) : 40 réseaux font 10 pages ; à reprendre si le serveur en compte beaucoup.
+
+### F. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord. L'appli Mairie du téléphone et les annonces depuis le téléphone : lot M4.
 
 ## Mairie (lot M2) : code du 10 et 11/12, pas encore dans un jar
 

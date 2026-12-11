@@ -1810,6 +1810,11 @@
           "text": "Le client : `/power list` (ses raccordements), `/power resign` (dernière facture à la minuit suivante)."
         },
         {
+          "type": "text",
+          "text": "Quand le maire règle ton prix ou coupe un client chez toi, il écrit un motif ; tu reçois un avis, et le registre public garde la ligne.",
+          "link": "#maire/terrain"
+        },
+        {
           "type": "problems",
           "list": [
             {

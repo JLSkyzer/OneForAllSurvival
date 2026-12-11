@@ -682,14 +682,14 @@ public final class ScenesTelephone implements Chapitre {
     }
 
     @Nullable
-    private static OperatorPanelScreen panneau() {
+    static OperatorPanelScreen panneau() {
         return Minecraft.getInstance().screen instanceof OperatorPanelScreen p ? p : null;
     }
 
     private static Method methodeDisposition;
 
     /** La mise en page du panneau ouvert (méthode privée, lue pour placer les repères et les clics). */
-    private static OperatorPanelLayout.Layout disposition(OperatorPanelScreen s) {
+    static OperatorPanelLayout.Layout disposition(OperatorPanelScreen s) {
         try {
             if (methodeDisposition == null) {
                 methodeDisposition = OperatorPanelScreen.class.getDeclaredMethod("currentLayout");
@@ -701,7 +701,7 @@ public final class ScenesTelephone implements Chapitre {
         }
     }
 
-    private static double[] centre(OperatorPanelLayout.Rect r) {
+    static double[] centre(OperatorPanelLayout.Rect r) {
         return new double[] {r.x() + r.w() / 2.0, r.y() + r.h() / 2.0};
     }
 
@@ -731,7 +731,7 @@ public final class ScenesTelephone implements Chapitre {
         return null;
     }
 
-    private static void cliquer(Minecraft mc, @Nullable double[] p) {
+    static void cliquer(Minecraft mc, @Nullable double[] p) {
         if (p == null) {
             throw new IllegalStateException("cible absente du panneau");
         }

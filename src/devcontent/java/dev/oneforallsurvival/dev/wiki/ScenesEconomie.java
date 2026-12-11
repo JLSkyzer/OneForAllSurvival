@@ -1887,12 +1887,12 @@ public final class ScenesEconomie implements Chapitre {
     }
 
     @Nullable
-    private static PowerPanelScreen panneau() {
+    static PowerPanelScreen panneau() {
         return Minecraft.getInstance().screen instanceof PowerPanelScreen s && s.layout() != null ? s : null;
     }
 
     @Nullable
-    private static PowerPanelPacket.Client rangee(String abonne) {
+    static PowerPanelPacket.Client rangee(String abonne) {
         PowerPanelScreen s = panneau();
         if (s == null) {
             return null;
@@ -1905,7 +1905,7 @@ public final class ScenesEconomie implements Chapitre {
         return null;
     }
 
-    private static PowerPanelLayout.RowLayout rangeeMiseEnPage(String abonne) {
+    static PowerPanelLayout.RowLayout rangeeMiseEnPage(String abonne) {
         PowerPanelScreen s = panneau();
         List<PowerPanelPacket.Client> clients = s.state().clients();
         for (int i = 0; i < clients.size(); i++) {
@@ -1916,16 +1916,16 @@ public final class ScenesEconomie implements Chapitre {
         throw new IllegalStateException("aucune ligne pour " + abonne);
     }
 
-    private static PowerPanelLayout.Rect bouton(String abonne, int b) {
+    static PowerPanelLayout.Rect bouton(String abonne, int b) {
         return rangeeMiseEnPage(abonne).buttons().get(b);
     }
 
     @Nullable
-    private static double[] rect(@Nullable PowerPanelLayout.Rect r, double fx, double fy) {
+    static double[] rect(@Nullable PowerPanelLayout.Rect r, double fx, double fy) {
         return r == null ? null : new double[] {r.x() + r.w() * fx, r.y() + r.h() * fy};
     }
 
-    private static void cliquerRect(Minecraft mc, PowerPanelLayout.Rect r) {
+    static void cliquerRect(Minecraft mc, PowerPanelLayout.Rect r) {
         if (r == null) {
             throw new IllegalStateException("bouton absent du panneau");
         }

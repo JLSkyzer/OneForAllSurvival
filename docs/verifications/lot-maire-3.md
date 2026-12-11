@@ -132,3 +132,29 @@ l'emplacement du bureau ont fait refuser la pose du trésor en silence (« posit
 l'aire en air au-dessus de la dalle avant toute pose.
 
 **Non vérifié** : la relance du passage complet ; le rejeu seul de l'échec de police ; `earlywindowTest`.
+
+
+## Tâche 7 : revue critique, wiki, liste d'essais (11/12)
+
+### Revue critique (écrite d'après les images des tâches 2, 4 et 5, regardées une à une)
+
+- **Lisibilité** : les deux panneaux avec leur champ « Motif » et l'onglet Réseaux tiennent à 320 x 240, 640 x 360 et à l'échelle 4 ; le plafond de demain est annoncé « Demain : »
+  (défaut corrigé à la tâche 5). Rien de coupé dans l'état final.
+- **Gestes et clics** : couper un abonné chez un autre = ouvrir le poste, écrire le motif, un clic. Plafond du courant = un bouton, une saisie (valeur et motif), une confirmation si c'est une baisse.
+  Jugé raisonnable.
+- **Un réseau parmi 40** : 4 par page, courant puis téléphone, sans recherche ni filtre (décision 11 du plan). 40 réseaux font 10 pages. **Gardé** : un serveur de l'ouverture
+  ne comptera pas autant de réseaux (un par joueur au plus) ; à reprendre s'il dépasse une douzaine.
+- **Registre noyé par un disjoncteur basculé en boucle** : confirmé par la lecture du code, aucune limite (une ligne par bascule d'un disjoncteur jumelé, `FieldDecisions.onPaired`).
+  **Non corrigé** : fusionner des lignes ferait mentir « une ligne par geste » ; le registre existe justement pour montrer un maire qui abuse, et l'équipe peut le corriger.
+  Signalé à Killian (liste d'essais, section C) et noté en limite.
+- **Appli Antenne du téléphone** : elle n'ouvre que l'opérateur du joueur lui-même (`OperatorPanels.openFromPhone`) ; un maire n'y règle jamais le tarif d'un autre, donc pas de trou de motif.
+- **Manques face au cahier (107, 102, 103)** : liste des réseaux, plafonds, prix ramené, modification, suppression en deux temps, motif, confirmation, chaque décision au registre :
+  tout est couvert. Rien de trouvé en plus.
+- **Trouvé par la revue du wiki contre le code** : la fiche du registre disait « les gestes physiques du maire n'y entrent pas » (faux depuis la tâche 1) ; l'article Réseaux disait
+  que les plafonds ne se règlent qu'à l'onglet Taxes (faux depuis la tâche 4) et qu'un « chaque geste demande un motif » valait pour tout. Corrigés.
+
+### Wiki
+
+Article neuf `maire/terrain` ; articles `maire/reseaux`, `maire/registre-public`, `economie/fournisseur`, `telephone/operateur` mis à jour. Immédiat : couper, accepter, détacher, changer de responsable, supprimer.
+Au lendemain : prix, abonnement, tarif, plafonds, taxes. Chaque « jamais » relu dans le code : motif jamais exigé au fondateur ni sur un bloc, jamais d'inscription par un faux joueur,
+jamais de caisse retirée par le maire.

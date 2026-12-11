@@ -21,6 +21,12 @@ import dev.oneforallsurvival.economy.town.TownBoardBlock;
 import dev.oneforallsurvival.economy.town.TownFinances;
 import dev.oneforallsurvival.grid.GridRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerStationBlock;
+import dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen;
+import dev.oneforallsurvival.phone.net.client.OperatorPanelLayout;
+import dev.oneforallsurvival.phone.net.client.OperatorPanelScreen;
+import dev.oneforallsurvival.phone.net.OperatorActionPacket;
+import dev.oneforallsurvival.townhall.FieldDecisions;
+import dev.oneforallsurvival.townhall.FieldGesture;
 import dev.oneforallsurvival.grid.supplier.PowerSupplier;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.PhoneRegistry;
@@ -61,6 +67,8 @@ public final class ScenesMaire implements Chapitre {
         mairie(atelier);
         nommer(atelier);
         reseaux(atelier);
+        terrain(atelier);
+        terrainAvis(atelier);
         taxeVentes(atelier);
         annonces(atelier);
         registre(atelier);
@@ -479,6 +487,134 @@ public final class ScenesMaire implements Chapitre {
                 });
     }
 
+    // --- sur le terrain : le motif aux panneaux, le registre, l'avis au fondateur (lot maire M3) -------------------
+
+    private static final BlockPos POSTE_L = new BlockPos(3, 0, 0);
+    private static final BlockPos ANTENNE_M = new BlockPos(-3, 0, 0);
+    /** Un seul mot : la commande d'essai {@code fournisseurdessai abonner} ne prend pas d'espaces. */
+    private static final String FOURNISSEUR_MOT = "Courant-Baie";
+    private static final String ABONNEE = "Ines";
+
+    /**
+     * Robin, maire, chez Lucas (poste, une abonnée) puis chez Maelle (antenne) : le champ « Motif » sans texte, écrit,
+     * les gestes joués pour de bon (couper, tarif), puis le registre.
+     */
+    private void terrain(Atelier atelier) {
+        Scene scene = atelier.scene("terrain")
+                .serveur("Robin maire ; Lucas fournisseur avec une abonnée ; Maelle opératrice", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    ScenesEconomie.console(lieu.serveur(), "role mayor set " + lieu.joueur().getGameProfile().getName());
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                    JoueurDeTest lucas = ScenesEconomie.figurant(lieu, LUCAS, new Vec3(4.5, 0, 2.5), 90F, true);
+                    ScenesEconomie.oublierFournisseur(lieu.serveur(), lucas.uuid());
+                    ScenesEconomie.poserPar(lucas.joueur(), new ItemStack(GridRegistry.POWER_STATION_ITEM.get()),
+                            lieu.p(3, -1, 0), Direction.UP);
+                    constat("poste de Lucas : " + PowerStationBlock.found(lucas.joueur(), lieu.p(3, 0, 0), FOURNISSEUR_MOT));
+                    lieu.poser(5, 0, 0, GridRegistry.METER.get().defaultBlockState().setValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                            Direction.WEST));
+                    lieu.poser(5, 0, 2, GridRegistry.BREAKER.get().defaultBlockState().setValue(
+                            net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_FACING,
+                            Direction.WEST));
+                    BlockPos compteur = lieu.p(5, 0, 0);
+                    BlockPos disjoncteur = lieu.p(5, 0, 2);
+                    ScenesEconomie.console(lieu.serveur(), "fournisseurdessai abonner " + FOURNISSEUR_MOT + " "
+                            + compteur.getX() + " " + compteur.getY() + " " + compteur.getZ() + " "
+                            + disjoncteur.getX() + " " + disjoncteur.getY() + " " + disjoncteur.getZ() + " " + ABONNEE);
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(-3.5, 0, 2.5), 270F, true);
+                    dev.oneforallsurvival.dev.OperateurDEssai.oublier(lieu.serveur(), maelle.uuid());
+                    ScenesEconomie.poserPar(maelle.joueur(), new ItemStack(PhoneRegistry.ANTENNA_ITEM.get()),
+                            lieu.p(-3, -1, 0), Direction.UP);
+                    constat("antenne de Maelle : " + AntennaBlock.found(maelle.joueur(), lieu.p(-3, 0, 0), OPERATEUR));
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 3.5, 14.0))
+                .client("chat visible, pleine largeur", mc -> {
+                    ScenesEconomie.chatVisible(mc);
+                    mc.options.chatWidth().set(1.0);
+                })
+                .regarder(POSTE_L, new Vec3(0.0, 0.8, 2.4))
+                .ouvrirBloc(POSTE_L, Direction.SOUTH, PowerPanelScreen.class)
+                .attendre("panneau du poste et abonnée", () -> ScenesEconomie.rangee(ABONNEE) != null
+                        && ScenesEconomie.panneau().layout().reasonField() != null)
+                .pause(800)
+                .repereInterface("motif", mc -> ScenesEconomie.rect(ScenesEconomie.panneau().layout().reasonField(),
+                        0.5, 2.0))
+                .repereInterface("couper", mc -> ScenesEconomie.rect(ScenesEconomie.bouton(ABONNEE, 0), 0.5, 2.2))
+                .prise("terrain-poste-vide")
+                .client("motif écrit", mc -> ScenesEconomie.panneau().type("reason", "Plaintes de voisinage"))
+                .pause(600)
+                .prise("terrain-poste")
+                .client("« Couper »", mc -> ScenesEconomie.cliquerRect(mc, ScenesEconomie.bouton(ABONNEE, 0)))
+                .attendre("abonnée coupée", () -> ScenesEconomie.rangee(ABONNEE) != null
+                        && ScenesEconomie.rangee(ABONNEE).cut())
+                .pause(800)
+                .fermer()
+                .regarder(ANTENNE_M, new Vec3(0.3, 0.6, 2.4))
+                .ouvrirBloc(ANTENNE_M, Direction.SOUTH, OperatorPanelScreen.class)
+                .attendre("panneau de l'antenne", () -> ScenesTelephone.panneau() != null
+                        && !ScenesTelephone.panneau().view().operatorId().isEmpty())
+                .pause(600)
+                .client("onglet Tarif", mc -> ScenesTelephone.cliquer(mc, ScenesTelephone.panneau()
+                        .centreOf(OperatorPanelLayout.Tab.TARIFF, null, "")))
+                .attendre("onglet Tarif", () -> ScenesTelephone.panneau() != null
+                        && ScenesTelephone.panneau().tab() == OperatorPanelLayout.Tab.TARIFF)
+                .pause(600)
+                .client("champ du tarif", mc -> ScenesTelephone.cliquer(mc, ScenesTelephone.panneau()
+                        .centreOf(null, null, "")))
+                .client("tarif tapé", mc -> frapper(mc, "6"))
+                .client("motif écrit", mc -> ScenesTelephone.panneau().typeReason("Prix abusifs au port"))
+                .pause(600)
+                .repereInterface("motif", mc -> {
+                    var r = ScenesTelephone.disposition(ScenesTelephone.panneau()).reason();
+                    return r == null ? null : new double[] {r.field().x() + r.field().w() * 0.5,
+                            r.field().y() + r.field().h() + 9};
+                })
+                .prise("terrain-antenne")
+                .client("« Fixer »", mc -> ScenesTelephone.cliquer(mc, ScenesTelephone.panneau()
+                        .centreOf(null, OperatorActionPacket.Action.SET_TARIFF, "")))
+                .pause(1200)
+                .fermer()
+                .pause(500)
+                .client("chat haut, vidé", ScenesMaire::chatHaut)
+                .client("/townhall log", mc -> mc.player.connection.sendCommand("townhall log"))
+                .attendre("registre", () -> ScenesEconomie.cle("command.oneforallsurvival.townhall.log.header"))
+                .pause(1000)
+                .prise("terrain-registre");
+        rangerChat(scene);
+    }
+
+    /**
+     * L'avis que reçoit le fondateur : Maelle, maire, coupe le courant d'un client de Robin. Le geste lui-même est joué
+     * à la scène « terrain » ; ici l'avis part de {@link FieldDecisions#record}, la fonction même du serveur.
+     */
+    private void terrainAvis(Atelier atelier) {
+        Scene scene = atelier.scene("terrain-avis")
+                .serveur("Maelle maire", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                    ScenesEconomie.figurant(lieu, MAELLE, new Vec3(-3.5, 0, 2.5), 270F, true);
+                    ScenesEconomie.console(lieu.serveur(), "role mayor set " + MAELLE);
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 3.5, 14.0))
+                .pause(500)
+                .client("chat visible, pleine largeur", mc -> {
+                    ScenesEconomie.chatVisible(mc);
+                    mc.options.chatWidth().set(1.0);
+                    mc.gui.getChat().clearMessages(false);
+                })
+                .serveur("Maelle coupe le courant d'un client de Robin", lieu -> {
+                    ServerPlayer maelle = lieu.serveur().getPlayerList().getPlayerByName(MAELLE);
+                    FieldDecisions.record(maelle, FieldGesture.CUT, FOURNISSEUR, lieu.joueur().getUUID(), null,
+                            ABONNEE, "Plaintes de voisinage");
+                })
+                .attendre("l'avis", () -> ScenesEconomie.cle("message.oneforallsurvival.townhall.field.cut"))
+                .pause(1000)
+                .prise("terrain-avis");
+        rangerChat(scene);
+    }
+
     // --- le bureau du maire (lot M2) : onglets, versement, taux, amendes, impôt -----------------------------------
 
     /**
@@ -575,6 +711,15 @@ public final class ScenesMaire implements Chapitre {
                 .prise("bureau-amendes")
                 .client("onglet Réseaux", mc -> clicBureau(mc, "tab.networks"))
                 .pause(1200)
+                // Lot M3 : le plafond du courant baissé d'ici (confirmation), l'en-tête dit « Demain : ».
+                .client("« Plafond du courant »", mc -> clicBureau(mc, "cap.power"))
+                .attendre("saisie du plafond", () -> Minecraft.getInstance().screen instanceof DeskFormScreen)
+                .client("15 cuivres", mc -> remplir(mc, "value", "15", "reason", "prix trop hauts au port"))
+                .client("« Confirmer »", ScenesMaire::confirmer)
+                .attendre("baisse à confirmer", () -> Minecraft.getInstance().screen instanceof DeskConfirmScreen)
+                .client("« Confirmer » la baisse", ScenesMaire::confirmer)
+                .attendre("retour au bureau", () -> Minecraft.getInstance().screen instanceof TownHallScreen)
+                .pause(1500)
                 .prise("bureau-reseaux")
                 .client("onglet Annonces", mc -> clicBureau(mc, "tab.announcements"))
                 .pause(800)
@@ -614,6 +759,7 @@ public final class ScenesMaire implements Chapitre {
                 .client("chat masqué", ScenesEconomie::chatMasque)
                 .serveur("rangement", lieu -> {
                     remettreLaVille(lieu);
+                    ScenesEconomie.console(lieu.serveur(), "power cap 20");
                     ScenesEconomie.console(lieu.serveur(), "role mayor remove");
                     ScenesEconomie.quitterFigurants();
                 });
