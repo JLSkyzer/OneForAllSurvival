@@ -57,6 +57,6 @@ supposait qu'il recevait déjà l'avis du geste). Il est donc prévenu pour ces 
 
 ## F5. Protocole réseau : établi
 
-`BenchNetwork.PROTOCOL` vaut `"25"` sur `724146d` et sur `origin/main` au 11/12. La tâche qui ajoute `reason` prend la
+`BenchNetwork.PROTOCOL` vaut `"25"` sur `724146d` et sur `origin/main` au 11/12. Pendant les tâches 0 et 1, le lot police P2 a pris `"26"`. La tâche qui ajoute `reason` prend la
 valeur libre suivante au moment de son rebase, et corrige les lectures des bancs (liste de la leçon sur le protocole dans
 `tasks/lessons.md`). Les tâches 0 et 1 ne changent aucun paquet.
