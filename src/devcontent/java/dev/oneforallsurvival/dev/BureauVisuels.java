@@ -54,6 +54,75 @@ final class BureauVisuels {
         passe("1280x720", 1280, 720, 2, true);
         passe("320x240", 640, 480, 2, false);
         passe("echelle4", 1920, 1040, 4, false);
+        anglais("en320x240", 640, 480, 2);
+    }
+
+    /** L'onglet Réseaux et ses confirmations en anglais, dans la plus petite interface. */
+    private static void anglais(String t, int largeur, int hauteur, int echelle) {
+        etape(0.5, t + " langue", mc -> {
+            mc.setScreen(null);
+            mc.getLanguageManager().setSelected("en_us");
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle);
+            mc.resizeDisplay();
+        });
+        etape(1.0, t + " ouvrir le bureau", BureauVisuels::ouvrir);
+        onglet(t, "networks");
+        image(t, "j-reseaux", "réseaux en anglais");
+        plafonds(t);
+        responsable(t);
+        etape(0.3, t + " fermer", mc -> mc.player.closeContainer());
+    }
+
+    /** Le plafond du courant puis celui du forfait, baissés depuis Réseaux : la confirmation, puis annuler. */
+    private static void plafonds(String t) {
+        for (String bouton : new String[] {"cap.power", "cap.phone"}) {
+            etape(0.3, t + " " + bouton, mc -> clic(mc, t, bouton));
+            etape(0.5, t + " saisir " + bouton, mc -> {
+                if (mc.screen instanceof DeskFormScreen f) {
+                    f.write("value", "1");
+                    f.write("reason", "les prix du port sont trop hauts");
+                    int[] c = f.buttonCenter("confirm");
+                    f.mouseClicked(c[0], c[1], 0);
+                } else {
+                    SoinShots.echec(t + " " + bouton, "pas de saisie : " + mc.screen);
+                }
+            });
+            image(t, "k-" + bouton + "-confirmation", "baisse d'un plafond : la confirmation");
+            etape(0.3, t + " annuler " + bouton, mc -> {
+                if (mc.screen instanceof DeskConfirmScreen c) {
+                    int[] b = c.buttonCenter("cancel");
+                    c.mouseClicked(b[0], b[1], 0);
+                } else {
+                    SoinShots.echec(t + " " + bouton, "pas de confirmation : " + mc.screen);
+                }
+            });
+        }
+    }
+
+    /** Le changement de responsable demande sa confirmation ; annulé. */
+    private static void responsable(String t) {
+        etape(0.3, t + " responsable", mc -> clic(mc, t, "owner.0"));
+        etape(0.5, t + " saisir le responsable", mc -> {
+            if (mc.screen instanceof DeskFormScreen f) {
+                f.write("name", "Anne_Kerbrat");
+                f.write("reason", "le fondateur a quitté l'île");
+                int[] c = f.buttonCenter("confirm");
+                f.mouseClicked(c[0], c[1], 0);
+            } else {
+                SoinShots.echec(t + " responsable", "pas de saisie : " + mc.screen);
+            }
+        });
+        image(t, "k-responsable-confirmation", "changement de responsable : la confirmation");
+        etape(0.3, t + " annuler le responsable", mc -> {
+            if (mc.screen instanceof DeskConfirmScreen c) {
+                int[] b = c.buttonCenter("cancel");
+                c.mouseClicked(b[0], b[1], 0);
+            } else {
+                SoinShots.echec(t + " responsable", "pas de confirmation : " + mc.screen);
+            }
+        });
     }
 
     /** Le meuble lui-même (tâche 6) : les quatre orientations contre un mur, de près, de dos, en main, à l'inventaire. */
@@ -127,6 +196,10 @@ final class BureauVisuels {
                 }
             });
         });
+        if (premiere) {
+            // Un monde tout neuf : le serveur rattrape son retard avant d'ouvrir quoi que ce soit.
+            etape(25.0, t + " laisser le serveur rattraper", mc -> { });
+        }
         etape(1.0, t + " ouvrir le bureau", BureauVisuels::ouvrir);
         if (premiere) {
             vides(t);
@@ -338,6 +411,8 @@ final class BureauVisuels {
 
     /** Avant tout remplissage de réseaux (fait au premier passage) : l'état vide. */
     private static void reseauVide(String t) {
+        // Le bureau vient d'être rouvert après le remplissage, le serveur peut avoir des secondes de retard.
+        etape(25.0, t + " attendre le bureau", mc -> bureau(mc, t));
         onglet(t, "networks");
         image(t, "h-reseaux-vide", "aucun fournisseur ni opérateur");
         etape(0.3, t + " fonder les réseaux", mc -> SoinShots.surLeServeur(mc, BureauVisuels::reseau));
@@ -350,13 +425,21 @@ final class BureauVisuels {
         var tel = dev.oneforallsurvival.phone.net.PhoneOperators.get(serveur);
         for (int i = 0; i < 30; i++) {
             elec.found(java.util.UUID.randomUUID(), LONG,
-                    i == 0 ? "Compagnie électrique du port et des îles" : "Courant numéro " + i);
+                    i == 0 ? "Compagnie Électrique Sud" : "Courant numéro " + i);
         }
         for (int i = 0; i < 10; i++) {
             tel.found(java.util.UUID.randomUUID(), LONG, i == 0 ? "Les Ondes du Phare Nord" : "Ondes " + i,
                     EconomyClock.now());
         }
         var premier = elec.all().iterator().next();
+        // Des raccordés et des compteurs en attente, une carte demandée : « clients (+n en attente) ».
+        for (int i = 0; i < 3; i++) {
+            elec.putClient(new dev.oneforallsurvival.grid.supplier.PowerClient(java.util.UUID.randomUUID(),
+                    premier.id(), java.util.UUID.randomUUID(), LONG, "poste",
+                    i < 2 ? dev.oneforallsurvival.grid.supplier.PowerClient.State.ACTIVE
+                            : dev.oneforallsurvival.grid.supplier.PowerClient.State.AWAITING_ACCEPT,
+                    0L, 0L, java.util.Set.of(), false));
+        }
         elec.setNextPrice(premier.id(), 123_456L);
         elec.setNextSubscription(premier.id(), 999_999L);
     }
@@ -417,7 +500,7 @@ final class BureauVisuels {
         etape(0.3, t + " survol réseau", mc -> {
             TownHallScreen s = bureau(mc, t);
             if (s != null) {
-                SoinShots.souris(mc, s.getGuiLeft() + 40, s.getGuiTop() + 48);
+                SoinShots.souris(mc, s.getGuiLeft() + 40, s.getGuiTop() + 62);
             }
         });
         etape(0.8, t + " image bulle réseau", mc -> SoinShots.capturer(mc, t + "-j-reseaux-bulle", "ligne en entier"));
@@ -455,6 +538,8 @@ final class BureauVisuels {
         });
         etape(0.3, t + " page suivante", mc -> clic(mc, t, "next"));
         image(t, "j-reseaux-page2", "réseaux, page 2");
+        plafonds(t);
+        responsable(t);
         onglet(t, "treasury");
     }
 

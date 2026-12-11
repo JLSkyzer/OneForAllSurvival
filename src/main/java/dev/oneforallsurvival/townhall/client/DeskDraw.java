@@ -26,6 +26,11 @@ final class DeskDraw {
         }
     }
 
+    /** Vrai si {@link #fitted} montre ce texte en entier dans {@code room} pixels. */
+    static boolean fits(Font font, Component text, int room) {
+        return font.width(text) * 0.75F <= room;
+    }
+
     /** Une ligne rétrécie jusqu'à 0,75 pour tenir dans {@code room} pixels, coupée par « … » au-delà. */
     static void fitted(GuiGraphics g, Font font, Component text, int x, int y, int room, int color) {
         fitted(g, font, text.getString(), x, y, room, color);

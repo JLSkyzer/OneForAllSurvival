@@ -295,6 +295,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                 }
             }
             case NETWORKS -> {
+                capButton(out, "cap.power", DeskAction.POWER_CAP);
+                capButton(out, "cap.phone", DeskAction.PHONE_CAP);
                 pageButtons(out);
                 for (int row = 0; networks != null && row < networks.entries().size(); row++) {
                     networkButtons(out, row, networks.entries().get(row));
@@ -302,6 +304,17 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             }
         }
         return out;
+    }
+
+    /** « Plafond du courant » ou « Plafond du forfait » : la même saisie qu'à l'onglet Taxes. */
+    private void capButton(List<DeskButton> out, String id, DeskAction action) {
+        TownDeskView.Setting setting = networks == null ? null : networks.caps().stream()
+                .filter(s -> s.action() == action).findFirst().orElse(null);
+        out.add(new DeskButton(id, at(id), Component.translatable(GUI + id), setting != null, false, () -> {
+            if (setting != null) {
+                openChange(setting);
+            }
+        }));
     }
 
     private void pageButtons(List<DeskButton> out) {
@@ -405,14 +418,15 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                     long wanted = number(v.get("value"));
                     String reason = v.get("reason").strip();
                     Runnable send = () -> act(setting.action(), setting.target(), wanted, "", reason);
-                    if (!percent || wanted <= setting.effective()) {
+                    if (!DeskConfirms.needed(setting.action(), setting.effective(), wanted)) {
                         send.run();
                         return;
                     }
+                    Component from = value(setting.action(), setting.effective());
+                    Component to = value(setting.action(), wanted);
                     minecraft.setScreen(new DeskConfirmScreen(this, title, List.of(
-                            Component.translatable(GUI + "raise", value(setting.action(), setting.effective()),
-                                    value(setting.action(), wanted)),
-                            Component.translatable(GUI + "tomorrow"),
+                            Component.translatable(GUI + (percent ? "raise" : "cap.lower"), from, to),
+                            Component.translatable(GUI + (percent ? "tomorrow" : "cap.lower.effect")),
                             Component.translatable(GUI + "reason.said", reason)), send));
                 }));
     }
@@ -443,7 +457,20 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                         DeskFormScreen.Kind.NAME, 16, ""), reasonField()),
                 null,
                 v -> !v.get("name").isBlank() && !v.get("reason").isBlank(),
-                v -> act(action, network.name(), 0L, v.get("name").strip(), v.get("reason").strip())));
+                v -> {
+                    String wanted = v.get("name").strip();
+                    String reason = v.get("reason").strip();
+                    Runnable send = () -> act(action, network.name(), 0L, wanted, reason);
+                    if (!DeskConfirms.needed(action, 0L, 0L)) {
+                        send.run();
+                        return;
+                    }
+                    minecraft.setScreen(new DeskConfirmScreen(this,
+                            Component.translatable(GUI + "network.owner.title", network.name()),
+                            List.of(Component.translatable(GUI + "owner.change", network.founder(), wanted),
+                                    Component.translatable(GUI + "reason.said", reason),
+                                    Component.translatable(GUI + "owner.effect")), send));
+                }));
     }
 
     /** Premier temps : le motif, envoyé au serveur ; la confirmation vient après son accord. */
@@ -464,9 +491,10 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         DeskAction action = network.power() ? DeskAction.SUPPLIER_REMOVE_CONFIRM
                 : DeskAction.OPERATOR_REMOVE_CONFIRM;
         Component what = network.power()
-                ? Component.translatable(GUI + "remove.power", network.clients(), CoinMath.format(network.till()))
-                : Component.translatable(GUI + "remove.phone", network.clients(), network.antennas(),
-                        CoinMath.format(network.till()));
+                ? Component.translatable(GUI + "remove.power", network.clients(), network.pending(),
+                        CoinMath.format(network.till()))
+                : Component.translatable(GUI + "remove.phone", network.clients(), network.pending(),
+                        network.antennas(), CoinMath.format(network.till()));
         minecraft.setScreen(new DeskConfirmScreen(this,
                 Component.translatable(GUI + "network.remove.title", network.name()),
                 List.of(what, Component.translatable(GUI + "reason.said", asked.reason()),
@@ -653,8 +681,22 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             TownDeskView.Network network = networks.entries().get(row);
             DeskLayout.Box line = DeskLayout.network(row).at(leftPos, topPos);
             BenchTheme.well(g, line.x(), line.y(), line.w(), line.h());
-            DeskDraw.fitted(g, font, title(network), line.x() + 4, line.y() + 3, line.w() - 8, BenchTheme.TEXT);
-            DeskDraw.fitted(g, font, terms(network), line.x() + 4, line.y() + 14, line.w() - 8,
+            // Les prix et les clients sur la même ligne tant qu'ils y tiennent ; sinon les clients montent à droite du
+            // nom (qui, lui, se relit en entier au survol) : aucun nombre n'est coupé.
+            int room = line.w() - 8;
+            int titleRoom = room;
+            Component terms = terms(network);
+            if (!DeskDraw.fits(font, terms, room)) {
+                terms = prices(network);
+                // À côté du nom, « clients : 2 (+1) » : la forme longue reste dans la bulle.
+                Component clients = Component.translatable(GUI + "network.clients", network.pending() > 0
+                        ? network.clients() + " (+" + network.pending() + ")" : Integer.toString(network.clients()));
+                int width = font.width(clients);
+                g.drawString(font, clients, line.x() + line.w() - 4 - width, line.y() + 2, BenchTheme.TEXT_DIM, false);
+                titleRoom = room - width - 6;
+            }
+            DeskDraw.fitted(g, font, title(network), line.x() + 4, line.y() + 2, titleRoom, BenchTheme.TEXT);
+            DeskDraw.fitted(g, font, terms, line.x() + 4, line.y() + 12, room,
                     network.nextPrice() >= 0L || network.nextSubscription() >= 0L ? BenchTheme.BRASS_LIGHT
                             : BenchTheme.TEXT_DIM);
         }
@@ -671,10 +713,27 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     /** Prix (ou forfait), abonnement et nombre de clients, avec ce qui change demain. */
     private static Component terms(TownDeskView.Network network) {
         Component price = withNext(network.price(), network.nextPrice());
+        Component clients = clients(network);
         return network.power()
                 ? Component.translatable(GUI + "network.power.terms", price,
-                        withNext(network.subscription(), network.nextSubscription()), network.clients())
-                : Component.translatable(GUI + "network.phone.terms", price, network.clients(), network.antennas());
+                        withNext(network.subscription(), network.nextSubscription()), clients)
+                : Component.translatable(GUI + "network.phone.terms", price, clients, network.antennas());
+    }
+
+    /** « 12 », ou « 12 (+3 en attente) ». */
+    private static Component clients(TownDeskView.Network network) {
+        return network.pending() > 0
+                ? Component.translatable(GUI + "network.waiting", network.clients(), network.pending())
+                : Component.literal(Integer.toString(network.clients()));
+    }
+
+    /** La ligne des prix quand les clients sont montés à côté du nom (le téléphone y garde ses antennes). */
+    private static Component prices(TownDeskView.Network network) {
+        Component price = withNext(network.price(), network.nextPrice());
+        return network.power()
+                ? Component.translatable(GUI + "network.power.prices", price,
+                        withNext(network.subscription(), network.nextSubscription()))
+                : Component.translatable(GUI + "network.phone.prices", price, network.antennas());
     }
 
     private static Component withNext(long now, long next) {
@@ -840,7 +899,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         if (tab == DeskTab.NETWORKS && networks != null) {
             for (int row = 0; row < networks.entries().size(); row++) {
                 DeskLayout.Box line = DeskLayout.network(row).at(leftPos, topPos);
-                if (line.contains(mx, my) && my < line.y() + 24) {
+                if (line.contains(mx, my) && my < line.y() + 22) {
                     g.renderComponentTooltip(font,
                             List.of(title(networks.entries().get(row)), terms(networks.entries().get(row))), mx, my);
                 }

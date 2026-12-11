@@ -80,6 +80,21 @@ class DeskLayoutTest {
     }
 
     @Test
+    void lesDeuxBoutonsDePlafondOntLeurPlace() {
+        DeskLayout.Box power = DeskLayout.box(DeskTab.NETWORKS, "cap.power");
+        DeskLayout.Box phone = DeskLayout.box(DeskTab.NETWORKS, "cap.phone");
+        assertFalse(power.overlaps(phone), power + " et " + phone);
+        for (DeskLayout.Box button : List.of(power, phone)) {
+            assertTrue(button.w() >= 120 && button.h() >= 12, "trop petit : " + button);
+            for (String id : new String[] {"note", "status", "list", "prev", "page", "next"}) {
+                assertFalse(button.overlaps(DeskLayout.box(DeskTab.NETWORKS, id)), button + " recouvre " + id);
+            }
+        }
+        // Les boutons d'une ligne ne descendent pas sur ses deux textes (nom puis termes).
+        assertTrue(DeskLayout.networkButton(0, 0).y() >= DeskLayout.network(0).y() + 21, "boutons trop hauts");
+    }
+
+    @Test
     void lesOngletsRestentLisibles() {
         assertTrue(DeskLayout.tab(0, 5).w() >= 56, "cinq onglets : " + DeskLayout.tab(0, 5).w());
     }

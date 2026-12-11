@@ -22,7 +22,7 @@ public final class DeskLayout {
     public static final int ROW_H = 18;
     /** Lignes d'une page de l'onglet Réseaux ({@code TownDeskView.NETWORKS_PER_PAGE}) et leur hauteur. */
     public static final int NETWORK_ROWS = 4;
-    public static final int NETWORK_H = 42;
+    public static final int NETWORK_H = 39;
 
     public record Box(String id, int x, int y, int w, int h) {
         public boolean contains(double px, double py) {
@@ -90,8 +90,10 @@ public final class DeskLayout {
             }
             case NETWORKS -> {
                 out.add(new Box("note", 8, 19, 296, 9));
-                out.add(new Box("status", 8, 29, 296, 9));
-                out.add(new Box("list", 8, 40, 296, NETWORK_ROWS * NETWORK_H));
+                out.add(new Box("cap.power", 8, 30, 146, 13));
+                out.add(new Box("cap.phone", 158, 30, 146, 13));
+                out.add(new Box("status", 8, 45, 296, 9));
+                out.add(new Box("list", 8, 55, 296, NETWORK_ROWS * NETWORK_H));
                 out.add(new Box("prev", 8, 211, 84, 16));
                 out.add(new Box("page", 96, 215, 120, 9));
                 out.add(new Box("next", 220, 211, 84, 16));
@@ -116,7 +118,7 @@ public final class DeskLayout {
     public static Box networkButton(int row, int index) {
         Box line = network(row);
         int width = (line.w() - 8 - 3 * 3) / 4;
-        return new Box("network." + row + "." + index, line.x() + 4 + index * (width + 3), line.y() + 25, width, 13);
+        return new Box("network." + row + "." + index, line.x() + 4 + index * (width + 3), line.y() + 23, width, 12);
     }
 
     /** La boîte {@code id} d'un onglet. */
