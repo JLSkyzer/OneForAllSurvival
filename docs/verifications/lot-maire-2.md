@@ -172,3 +172,20 @@ tant que le chapitre Policier les montre comme recettes de table. À régler ave
 - Banc à deux clients sans le pack ; l'opérateur téléphonique y est fondé par la console.
 - Forfait et responsable : joués à l'écran sur un opérateur (banc à deux clients), pas sur un fournisseur d'électricité.
 - Mac, pack complet sur le mini PC : jamais lancés. Aucun jar exporté.
+
+## Relecture indépendante du wiki (11/12)
+
+Faite contre le code ; les écarts du wiki sont corrigés. Défauts de code relevés :
+
+- Corrigé : « Derniers mouvements » du bureau affichait la clé brute pour une contravention payée
+  (`gui.oneforallsurvival.desk.kind.fine` absente ; essai `TownDeskMoveKindsTest`).
+- Noté : le rattrapage de l'impôt sur les pièces portées s'arrête à `TownLevyData.KEPT_DAYS` (30 jours clos), alors
+  que `payMaxMissedDays` vaut 400.
+- Noté : le motif au registre de l'économie s'écrit « impot N % de … », sans accent (`TownLevy.record`).
+- Noté : les captures `maire/townhall-chat` (avant l'impôt) et `maire/liste-maire` (pseudo « Dev ») sont à reprendre
+  au prochain passage de l'atelier.
+
+À faire avec le wiki de la police (lot P2, tâche 10) : `WikiExports.lireRecettes` n'exporte que les catalogues de
+l'établi d'ingénieur et de la paillasse ; ajouter `BenchKind.POLICE` (poste `etabli_police` ou équivalent, à
+connaître de `check_wiki.py`, `build_visuals.py` et `blocks.js`) avant de reprendre l'export, puis passer les blocs
+`recipe` du chapitre Policier à l'établi et retirer « tout se fabrique à la table de craft ».

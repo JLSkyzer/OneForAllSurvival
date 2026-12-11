@@ -534,7 +534,7 @@
             }
           ]
         },
-        {"type": "text", "text": "Quand le maire fixe un impôt, une part des pièces du coffre-fort et des poches part au trésor chaque nuit, au-delà de 500 cuivres. « Prélèvements » montre les derniers au chat.", "link": "#maire/impot"},
+        {"type": "text", "text": "Quand le maire fixe un impôt, une part des pièces du coffre-fort et des poches part au trésor chaque nuit, au-delà de 500 cuivres. Le bouton « Prélèvements », sous le change, montre les derniers au chat.", "link": "#maire/impot"},
         {
           "type": "numbers",
           "list": [
@@ -1122,7 +1122,7 @@
       "lead": "La seule caisse publique de l'île, tenue par le maire : la taxe y arrive, les salaires en partent.",
       "cover": "shots/economie/tresor-hero.webp",
       "covers": [
-        "tresor"
+        "tresor", "maire"
       ],
       "chips": [
         {
@@ -1146,7 +1146,7 @@
         {
           "type": "hero",
           "img": "shots/economie/tresor-hero.webp",
-          "alt": "Le bureau du maire posé devant le mur de la mairie, le tableau de la mairie à côté : « Solde : 0 cuivre », « Aucun salaire dû »",
+          "alt": "Le bureau du maire posé devant le mur de la mairie, le tableau de la mairie à côté, sur sa face d'annonce : « Un nouveau maire », « Clic droit pour lire »",
           "points": [
             {
               "at": "tresor",
@@ -1156,7 +1156,7 @@
             {
               "at": "tableau",
               "title": "Le tableau de la mairie",
-              "text": "Il montre à tous le solde du trésor et les salaires que la ville doit."
+              "text": "Il montre à tous le solde du trésor et les salaires dus, en alternance avec la dernière annonce."
             }
           ]
         },
@@ -1273,7 +1273,7 @@
               "label": "Tes pièces, ton coffre-fort"
             },
             {
-              "label": "Taxe, factures publiques, dépôts"
+              "label": "Taxes, impôt, factures publiques, dépôts"
             },
             {
               "item": "oneforallsurvival:treasury",
@@ -1326,7 +1326,10 @@
         "En créatif, casser le bureau du maire exige d'être accroupi, pour tout le monde ; reposer un bureau neuf de l'onglet reprend le trésor unique.",
         "Sans emplacement (bloc retiré), la taxe et les salaires continuent ; seule l'ouverture est impossible. Un bloc posé par /setblock hors de l'emplacement noté n'ouvre rien et, cassé, ne lâche rien.",
         "Insensible aux explosions, au Wither, au dragon et aux pistons. Le déplacer (casser, aucun outil exigé) : maire, équipe, ou ingénieur qui tient son outil de maintenance (lot T2) ; il lâche son bloc en survie, rien en créatif.",
-        "Crochetage par le policier : lot du policier. Tableau de la mairie : posé par le maire, l'équipe ou, depuis la mise à jour du 28/11, l'ingénieur outillé, qui le casse et le repose (TownBlockRules.mayPlaceBoard ; avant, il le cassait sans pouvoir le reposer) ; /treasury board en donne un au maire ou à l'équipe seulement."
+        "Crochetage par le policier : lot du policier. Tableau de la mairie : posé par le maire, l'équipe ou, depuis la mise à jour du 28/11, l'ingénieur outillé, qui le casse et le repose (TownBlockRules.mayPlaceBoard ; avant, il le cassait sans pouvoir le reposer) ; /treasury board en donne un au maire ou à l'équipe seulement.",
+        "Maire : /role mayor set <joueur> le nomme. Ses gestes sont au chapitre Maire ; sans maire, seule l'équipe les fait.",
+        "/power cap <cuivres> : plafond du prix, au lendemain ; un fournisseur au-dessus est prévenu et ramené au plafond à minuit. /power tax <pour cent> (0 à 20) : au lendemain, versée au trésor.",
+        "/power set <fournisseur> price|subscription <valeur> : au lendemain ; /power remove <nom> <motif>, puis confirm dans les 60 s ; chaque geste est noté au registre avec son auteur."
       ]
     },
     {
@@ -1538,11 +1541,11 @@
         },
         {
           "type": "text",
-          "text": "Aujourd'hui, l'électricité et l'abonnement du téléphone sont des factures publiques. Serveur éteint : chaque jour manqué est clos au démarrage. Le créancier décide de couper ou non (au panneau de son poste)."
+          "text": "Sont des factures publiques : électricité, abonnement du téléphone, contraventions. Serveur éteint : chaque jour manqué est clos au démarrage. Le créancier décide de couper ou non (au panneau de son poste)."
         }
       ],
       "staff": [
-        "Un joueur ne peut pas émettre de facture prélevable : le carnet et /invoice ne font que des factures privées. Les factures publiques viennent du serveur (électricité, abonnement du téléphone depuis le lot T6 ; amendes et impôt viendront avec leurs lots).",
+        "Un joueur ne peut pas émettre de facture prélevable : le carnet et /invoice ne font que des factures privées. Les factures publiques viennent du serveur (électricité, abonnement du téléphone depuis le lot T6, contraventions de la police). L'impôt de la ville n'est pas une facture : il se prélève à part.",
         "/eco stats : « Factures publiques dues : N (total) » et « Prélèvements refusés : N » ; « Abonnements du téléphone : N payé(s), montant, dont taxe, caisses des opérateurs » ; chaque prélèvement payé est un transfert « Facture publique prélevée » au registre ; le premier refus de chaque facture est une ligne du journal, les suivants ne sont que comptés.",
         "/invoice copy <id> : un papier de la facture due (débiteur seulement, un à la fois, inventaire non plein) ; un papier ne paie jamais deux fois.",
         "La pause de la paie (horloge qui saute) arrête aussi le prélèvement : /eco salary resume ou resetday la lèvent pour les deux ; resetday ne refacture jamais un jour déjà émis.",
@@ -2335,24 +2338,13 @@
       ],
       "staff": [
         "Masse en circulation : total créé moins total détruit.",
-        "Un total par genre de transfert (échanges, ventes, taxe, rachats, factures, retraits et dépôts de l'équipe), le solde du trésor et la masse en attente ; « Salaires dus » (E3), « Butin des créatures » et /eco loot (E4), « Quêtes » et /eco quests (E5), « Factures publiques dues », « Prélèvements refusés », « Caisses des postes d'électricité », « Électricité » et /eco power (E6), « Abonnements du téléphone » (T6).",
+        "Un total par genre de transfert (échanges, ventes, taxe, rachats, factures, retraits et dépôts de l'équipe), le solde du trésor et la masse en attente ; « Salaires dus » (E3), « Butin des créatures » et /eco loot (E4), « Quêtes » et /eco quests (E5), « Factures publiques dues », « Prélèvements refusés », « Caisses des postes d'électricité », « Électricité » et /eco power (E6), « Abonnements du téléphone » (T6), « Impôt (7 derniers jours clos) » : prélevé, taux et masse des coffres-forts (lot M2).",
         "Inventaires, bourses et étals ne sont pas comptés un à un.",
         "Depuis la mise à jour du 28/11, les motifs du registre sont accentués (« somme de départ », « trésor : … », « étal de … ») et une facture publique s'y lit « facture publique <n° court> (<motif>) de <débiteur> : <issue> » (prélevée sur les pièces portées, en attente, au coffre-fort, sur plusieurs réserves, payée avec l'objet facture, ou prélèvement refusé). Les lignes écrites avant restent telles quelles."
       ]
     }
   ],
   "planned": [
-    {
-      "id": "maire",
-      "name": "L'impôt du maire",
-      "what": "Le maire est déjà en jeu : chapitre Maire (statut, trésor, réseaux). Reste à venir : l'impôt sur les coffres-forts, 0 à 5 % par jour, dont le maire fixe le taux.",
-      "lot": "Lot M2 du maire",
-      "staff": [
-        "Nommer : /role mayor set <joueur>.",
-        "Sans maire, seule l'équipe fait ces gestes. /power cap <cuivres> : plafond du prix, au lendemain ; un fournisseur au-dessus est prévenu et ramené au plafond à minuit. /power tax <pour cent> (0 à 20) : au lendemain, versée au trésor.",
-        "/power set <fournisseur> price|subscription <valeur> : au lendemain ; /power remove <nom> <motif>, puis confirm dans les 60 s ; chaque geste est noté au registre avec son auteur."
-      ]
-    },
     {
       "id": "retire",
       "name": "Retiré du projet",
