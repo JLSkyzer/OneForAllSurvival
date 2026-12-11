@@ -25,6 +25,9 @@ public final class FineScreen extends PoliceScreen {
     private Step step = Step.LIST;
     private int page;
     private String motif = "";
+    /** Le motif montré à la confirmation. */
+    private String reason = "";
+    /** La saisie du motif libre, gardée d'une étape à l'autre. */
     private String label = "";
     private String amountText = "";
     private long amount;
@@ -96,6 +99,7 @@ public final class FineScreen extends PoliceScreen {
         setInitialFocus(labelBox);
         proceed = button(l.other(), PoliceLayout.FINE + "continue", b -> {
             amount = parsed();
+            reason = label;
             go(Step.CONFIRM);
         });
         button(l.close(), PoliceLayout.FINE + "back", b -> go(Step.LIST));
@@ -152,7 +156,7 @@ public final class FineScreen extends PoliceScreen {
                 if (index < open.motifs().size() && rows.get(i).contains(mx, my)) {
                     FineOpenPacket.Motif chosen = open.motifs().get(index);
                     motif = chosen.id();
-                    label = chosen.label();
+                    reason = chosen.label();
                     amount = chosen.amount();
                     go(Step.CONFIRM);
                     return true;
@@ -217,7 +221,7 @@ public final class FineScreen extends PoliceScreen {
         PoliceLayout.Box first = l.rows().get(0);
         int y = first.y() + 6;
         for (Component text : List.of(Component.translatable(PoliceLayout.FINE + "confirm_title"),
-                Component.literal(label),
+                Component.literal(reason),
                 Component.translatable(PoliceLayout.FINE + "amount_line", CoinMath.format(amount)),
                 Component.translatable(PoliceLayout.FINE + "warning"))) {
             for (FormattedCharSequence line : font.split(text, first.w())) {

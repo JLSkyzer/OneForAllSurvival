@@ -1,5 +1,12 @@
 package dev.oneforallsurvival.dev;
 
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.PoliceConfig;
+import dev.oneforallsurvival.police.FineService;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
+import dev.oneforallsurvival.economy.HeldGoods;
 import com.mojang.authlib.GameProfile;
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.medical.DownedState;
@@ -146,6 +153,34 @@ public final class PoliceSocleGameTests {
             long numero = CriminalRecords.get(serveur).lines(c.getUUID()).get(0).seq();
             helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(police, 2),
                     "police erase " + nom + " " + numero) == 1, "effacement");
+            // Contravention hors de sa bourse (elle reste due), puis notée payée à la main.
+            p.getInventory().clearContent();
+            FineService.resetCooldown(p.getUUID());
+            helper.assertTrue(FineService.issue(p, c, "", "Tags", PoliceConfig.freeFineMaxAmount())
+                    == FineService.Outcome.DONE, "contravention");
+            InvoiceRegistry factures = InvoiceRegistry.get(serveur);
+            String amende = factures.owedBy(c.getUUID()).stream()
+                    .filter(i -> i.status() == InvoiceRegistry.Status.DUE).findFirst().orElseThrow().shortId();
+            helper.assertTrue(FineService.settleByHand(p, amende), "notée payée");
+            HeldGoods.get(serveur).takePending(c.getUUID());
+            // Cellule : incarcéré, libéré, incarcéré de nouveau puis évadé ; la salle est retirée ensuite.
+            Vec3 devant = p.position();
+            Vec3 dedans = c.position();
+            RestraintService.release(c, RestraintService.Reason.STAFF, null);
+            PorteCelluleGameTests.salle(helper);
+            CelluleGameTests.placer(helper, police, 0.5, 1, 2.5);
+            CelluleGameTests.placer(helper, cible, 2.5, 2, 2.5);
+            BlockPos porte = helper.absolutePos(CelluleGameTests.DOOR);
+            for (CellService.CellRelease fin : List.of(CellService.CellRelease.POLICE,
+                    CellService.CellRelease.ESCAPED)) {
+                MenottesGameTests.menotterUnEtourdi(p, c, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
+                helper.assertTrue(CellService.jail(p, c, porte, 5) == CellService.Outcome.DONE, "incarcéré");
+                CellService.release(c, fin, fin == CellService.CellRelease.POLICE ? p : null);
+            }
+            BlockPos.betweenClosed(new BlockPos(1, 1, 1), new BlockPos(4, 4, 4))
+                    .forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+            p.teleportTo(devant.x, devant.y, devant.z);
+            c.teleportTo(dedans.x, dedans.y, dedans.z);
             // Le dernier : mis à terre, le serveur ouvre les menottes à son prochain tic.
             MenottesGameTests.menotterUnEtourdi(p, c, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
             DownedState.put(c, new DownedState(6000, helper.getLevel().getGameTime()));
@@ -162,7 +197,9 @@ public final class PoliceSocleGameTests {
                                         || cible.uuid().equals(e.target()))
                                 .toList();
                         List<PoliceAction> sans = java.util.Arrays.stream(PoliceAction.values())
-                                .filter(a -> lignes.stream().noneMatch(e -> e.action() == a)).toList();
+                                // « Payée » n'est le geste de personne : le trésor l'écrit au casier quand il encaisse.
+                                .filter(a -> a != PoliceAction.FINE_PAID
+                                        && lignes.stream().noneMatch(e -> e.action() == a)).toList();
                         helper.assertTrue(sans.isEmpty(), "gestes sans ligne au journal : " + sans);
                     } finally {
                         DownedState.clear(c);
@@ -278,8 +315,8 @@ public final class PoliceSocleGameTests {
             helper.assertTrue(trouvees.isEmpty(), OBJETS.get(i) + " : la table le fabrique encore : "
                     + trouvees.stream().map(r -> r.getId().toString()).toList());
         }
-        // Les quatre objets du métier, et le taser (fait à l'établi d'ingénieur).
-        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 1, "cinq objets à l'onglet créatif");
+        // Les quatre objets du métier, puis le taser, le carnet et la porte de cellule (lot P2).
+        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 3, "sept objets à l'onglet créatif");
         helper.succeed();
     }
 
