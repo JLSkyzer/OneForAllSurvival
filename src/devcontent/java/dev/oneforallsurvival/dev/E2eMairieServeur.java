@@ -21,20 +21,25 @@ import dev.oneforallsurvival.economy.stall.StallOwnerMenu;
 import dev.oneforallsurvival.economy.town.TownBoardBlock;
 import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
 import dev.oneforallsurvival.economy.town.TreasuryBlock;
+import dev.oneforallsurvival.grid.GridRegistry;
+import dev.oneforallsurvival.grid.supplier.PowerStationBlock;
 import dev.oneforallsurvival.grid.supplier.PowerSupplier;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.echo.EchoBook;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.phone.echo.EchoPost;
+import dev.oneforallsurvival.phone.net.AntennaBlock;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimCardItem;
+import dev.oneforallsurvival.role.RoleSavedData;
 import dev.oneforallsurvival.townhall.Announcements;
 import dev.oneforallsurvival.townhall.RecordText;
 import dev.oneforallsurvival.townhall.TownFines;
 import dev.oneforallsurvival.townhall.TownRecord;
 import dev.oneforallsurvival.townhall.TownTaxes;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,8 +78,10 @@ public final class E2eMairieServeur {
     static final String ANNONCE = "message.oneforallsurvival.townhall.announcement";
     private static final String FIN = " FIN_E2E";
     private static final String MAIRE = "Maire";
+    private static final String MESSAGE = "message.oneforallsurvival.";
 
     private static final Map<String, JoueurDeTest> PRESENTS = new HashMap<>();
+    private static final Map<String, List<ItemStack>> INVENTAIRES = new HashMap<>();
 
     private E2eMairieServeur() {}
 
@@ -113,7 +120,20 @@ public final class E2eMairieServeur {
                 .then(Commands.literal("fournisseur").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eMairieServeur::fournisseur)))
                 .then(Commands.literal("telephone").then(Commands.argument("nom", StringArgumentType.word())
-                        .executes(E2eMairieServeur::telephone))));
+                        .executes(E2eMairieServeur::telephone)))
+                .then(Commands.literal("reseaux").then(Commands.argument("nom", StringArgumentType.word())
+                        .then(Commands.argument("poste", BlockPosArgument.blockPos())
+                                .then(Commands.argument("antenne", BlockPosArgument.blockPos())
+                                        .then(Commands.argument("fournisseur", StringArgumentType.word())
+                                                .then(Commands.argument("operateur", StringArgumentType.word())
+                                                        .executes(E2eMairieServeur::reseaux)))))))
+                .then(Commands.literal("role").then(Commands.argument("nom", StringArgumentType.word())
+                        .executes(E2eMairieServeur::role)))
+                .then(Commands.literal("inventaire")
+                        .then(Commands.literal("noter").then(Commands.argument("nom", StringArgumentType.word())
+                                .executes(E2eMairieServeur::noterInventaire)))
+                        .then(Commands.literal("rendre").then(Commands.argument("nom", StringArgumentType.word())
+                                .executes(E2eMairieServeur::rendreInventaire)))));
     }
 
     private static int dire(CommandContext<CommandSourceStack> ctx, String texte) {
@@ -141,6 +161,15 @@ public final class E2eMairieServeur {
                 .collect(Collectors.joining(";"));
     }
 
+    /** Les clés des autres messages du mod (sans leur préfixe), séparées par « ; » : les avis gardés pendant l'absence. */
+    private static String avis(List<Component> messages) {
+        return messages.stream()
+                .filter(c -> c.getContents() instanceof TranslatableContents t && t.getKey().startsWith(MESSAGE)
+                        && !ANNONCE.equals(t.getKey()))
+                .map(c -> ((TranslatableContents) c.getContents()).getKey().substring(MESSAGE.length()))
+                .collect(Collectors.joining(";"));
+    }
+
     /** Entrée en jeu d'un joueur simulé : ce qu'il a reçu à la connexion est dit tout de suite. */
     private static int entrer(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         String nom = nom(ctx);
@@ -153,7 +182,8 @@ public final class E2eMairieServeur {
         // L'entrée en jeu relit la position du playerdata : le joueur est ramené ici.
         j.joueur().teleportTo(monde, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 180F, 0F);
         PRESENTS.put(nom, j);
-        return dire(ctx, "ENTRER nom=" + nom + " annonces=[" + annonces(j.composantsALaConnexion()) + "]");
+        return dire(ctx, "ENTRER nom=" + nom + " annonces=[" + annonces(j.composantsALaConnexion()) + "] avis=["
+                + avis(j.composantsALaConnexion()) + "]");
     }
 
     private static int quitter(CommandContext<CommandSourceStack> ctx) {
@@ -384,5 +414,79 @@ public final class E2eMairieServeur {
         String textes = EchoBook.get(ctx.getSource().getServer()).all().stream().filter(EchoPost::official)
                 .map(EchoPost::text).collect(Collectors.joining(" || "));
         return dire(ctx, "ECHO | " + textes);
+    }
+
+    /**
+     * Les deux réseaux d'un joueur simulé présent (lot maire M3) : poste et antenne posés par lui, fondés par les mêmes
+     * méthodes que ses panneaux (le métier d'ingénieur est donné par l'appelant), et son prix de demain mis au plafond,
+     * pour qu'une baisse du plafond le touche. Rien n'est inscrit au registre : il est chez lui.
+     */
+    private static int reseaux(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        JoueurDeTest j = present(nom(ctx));
+        if (j == null) {
+            return dire(ctx, "RESEAUX refus=absent");
+        }
+        ServerLevel monde = ctx.getSource().getLevel();
+        BlockPos poste = BlockPosArgument.getLoadedBlockPos(ctx, "poste");
+        BlockPos antenne = BlockPosArgument.getLoadedBlockPos(ctx, "antenne");
+        String fournisseur = StringArgumentType.getString(ctx, "fournisseur");
+        String operateur = StringArgumentType.getString(ctx, "operateur");
+        ServerPlayer p = j.joueur();
+        if (!poser(p, monde, poste, new ItemStack(GridRegistry.POWER_STATION.get()))
+                || !poser(p, monde, antenne, new ItemStack(PhoneRegistry.ANTENNA.get()))) {
+            return dire(ctx, "RESEAUX refus=barre_pleine");
+        }
+        p.teleportTo(monde, poste.getX() + 0.5, poste.getY(), poste.getZ() + 2.5, 180F, 30F);
+        var f = PowerStationBlock.found(p, poste, fournisseur);
+        p.teleportTo(monde, antenne.getX() + 0.5, antenne.getY(), antenne.getZ() + 2.5, 180F, 30F);
+        var o = AntennaBlock.found(p, antenne, operateur);
+        PowerSuppliers registre = PowerSuppliers.get(monde.getServer());
+        PowerSupplier cree = registre.byName(fournisseur).orElse(null);
+        long prix = registre.nextPriceCap().orElse(registre.priceCap());
+        boolean fixe = cree != null && registre.setNextPrice(cree.id(), prix);
+        return dire(ctx, "RESEAUX fournisseur=" + f.map(r -> r.founded()).orElse(false) + " operateur="
+                + o.map(r -> r.founded()).orElse(false) + " prix=" + prix + " prixFixe=" + fixe);
+    }
+
+    /** Le métier d'un joueur, connecté ou non. */
+    private static int role(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer serveur = ctx.getSource().getServer();
+        ServerPlayer p = serveur.getPlayerList().getPlayerByName(nom(ctx));
+        UUID uuid = p != null ? p.getUUID() : E2eTresorServeur.uuidDe(nom(ctx));
+        return dire(ctx, "ROLE id=" + RoleSavedData.get(serveur).book().roleOf(uuid).id());
+    }
+
+    /** L'inventaire entier du joueur, case par case, gardé pour le lui rendre tel quel. */
+    private static int noterInventaire(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = ctx.getSource().getServer().getPlayerList().getPlayerByName(nom(ctx));
+        if (p == null) {
+            return dire(ctx, "INVENTAIRE refus=absent");
+        }
+        List<ItemStack> copie = new ArrayList<>();
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            copie.add(p.getInventory().getItem(i).copy());
+        }
+        INVENTAIRES.put(nom(ctx), copie);
+        return dire(ctx, "INVENTAIRE cases=" + copie.size() + " pleines=" + copie.stream().filter(s -> !s.isEmpty()).count());
+    }
+
+    /** Rend l'inventaire gardé, puis dit combien de cases diffèrent encore de la copie (0 attendu). */
+    private static int rendreInventaire(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = ctx.getSource().getServer().getPlayerList().getPlayerByName(nom(ctx));
+        List<ItemStack> copie = INVENTAIRES.remove(nom(ctx));
+        if (p == null || copie == null) {
+            return dire(ctx, "INVENTAIRE refus=rien_a_rendre");
+        }
+        for (int i = 0; i < copie.size(); i++) {
+            p.getInventory().setItem(i, copie.get(i).copy());
+        }
+        p.containerMenu.broadcastChanges();
+        int ecarts = 0;
+        for (int i = 0; i < copie.size(); i++) {
+            if (!ItemStack.matches(p.getInventory().getItem(i), copie.get(i))) {
+                ecarts++;
+            }
+        }
+        return dire(ctx, "INVENTAIRE cases=" + copie.size() + " ecarts=" + ecarts);
     }
 }

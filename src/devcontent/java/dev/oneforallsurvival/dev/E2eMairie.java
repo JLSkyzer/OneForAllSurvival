@@ -42,6 +42,10 @@ import net.minecraft.world.phys.Vec3;
  * les références que la relance du trésor, de la monnaie et du commerce relisent. Jouée seule
  * ({@code E2E_MAIRIE_SEULE}), elle pose son trésor, joue le minuit (taxe de 5 %) et écrit l'horloge de sa relance dans
  * {@code run-e2e/e2e-mairie.txt}.
+ *
+ * <p>Lot maire M3 : Dev, maire et sans métier, agit sur les réseaux d'un joueur absent ({@code Passeur}) : plafond, prix,
+ * tarif au panneau, antenne démontée, deux suppressions. L'étape rend tout ce qu'elle a pris et ne laisse aucun réseau :
+ * les étapes d'électricité et de téléphone comptent les leurs.
  */
 final class E2eMairie {
 
@@ -49,6 +53,10 @@ final class E2eMairie {
     private static final String MAIRE = "Maire";
     private static final String ABSENT = "Absent";
     private static final String TARD = "Tard";
+    private static final String PASSEUR = "Passeur";
+    private static final String FOURNISSEUR = "Cale";
+    private static final String OPERATEUR = "Balise";
+    private static final String MOTIF_RESEAU = "entretenir la jetée";
     private static final String TITRE = "Fête du port";
     private static final String TEXTE = "Rendez-vous samedi au quai.";
     private static final String MOTIF_TAXE = "financer le port";
@@ -85,6 +93,13 @@ final class E2eMairie {
     private static int painsAchetes;
     private static String salaireAvant = "0";
     private static boolean enCours;
+
+    private static String roleAvant = "";
+    private static long plafondAvant;
+    private static long plafondNeuf;
+    private static long lignesAvant;
+    private static long passeurPorte;
+    private static long dernierTour;
 
     private E2eMairie() {}
 
@@ -297,6 +312,7 @@ final class E2eMairie {
             rcon("e2emairie quitter " + MAIRE);
             rcon("e2emairie quitter " + ABSENT);
             rcon("e2emairie quitter " + TARD);
+            rcon("e2emairie quitter " + PASSEUR);
             rcon("gamemode " + modeAvant.getName() + " " + nom());
             rcon("tp " + nom() + " " + (depart.getX() + 0.5) + " " + depart.getY() + " " + (depart.getZ() + 0.5));
         }, () -> E2eTelephone.ecoule() >= 1.5 && E2eTelephone.pres(depart) && mc().player.hasPermissions(2),
@@ -324,6 +340,9 @@ final class E2eMairie {
         pas("Mairie : dalle posée, le maire (joueur simulé) entre, le tableau est posé", () -> {
             rcon("fill " + E2eTelephone.xyz(m.offset(-8, -1, -6)) + " " + E2eTelephone.xyz(m.offset(14, -1, 8))
                     + " minecraft:stone");
+            // La graine du monde est tirée au sort : un arbre ou un relief à cette hauteur ferait refuser les poses en silence.
+            rcon("fill " + E2eTelephone.xyz(m.offset(-8, 0, -6)) + " " + E2eTelephone.xyz(m.offset(14, 4, 8))
+                    + " minecraft:air");
             rcon("gamemode survival " + nom());
             // Le frein des annonces automatiques (6 par heure) partait entamé par les étapes précédentes.
             rcon("e2emairie frein");
@@ -371,6 +390,7 @@ final class E2eMairie {
             minuit();
             acheter("3. Le lendemain : ", 5L);
         }
+        reseaux();
         pas("4. Le maire publie « " + TITRE + " » (/townhall announce) : Dev la lit au chat", () -> {
             ANNONCES.clear();
             reponse = rcon("e2emairie commande " + MAIRE + " townhall announce " + TITRE + " | " + TEXTE);
@@ -608,6 +628,330 @@ final class E2eMairie {
                 && E2eTelephone.ecoule() >= 1.0, () -> "annonces " + ANNONCES, null);
     }
 
+    // ================================================================================================
+    // Les réseaux d'un autre, vus et touchés par le maire (lot maire M3)
+    // ================================================================================================
+
+    private static BlockPos posteDuPasseur() {
+        return m.offset(-6, 0, 6);
+    }
+
+    private static BlockPos antenneDuPasseur() {
+        return m.offset(6, 0, 6);
+    }
+
+    private static Map<String, String> fournisseur() {
+        return lire(rcon("e2emairie fournisseur " + FOURNISSEUR));
+    }
+
+    private static Map<String, String> operateur() {
+        return lire(rcon("e2emairie operateur " + OPERATEUR));
+    }
+
+    private static List<String> liste(String entreCrochets) {
+        String contenu = entreCrochets.substring(1, entreCrochets.length() - 1);
+        return contenu.isEmpty() ? List.of() : List.of(contenu.split(";"));
+    }
+
+    /** La ligne de ce réseau sur la page affichée de l'onglet Réseaux, ou -1 (la vue de l'écran, lue telle quelle). */
+    private static int rang(String reseau) {
+        var s = ecran();
+        if (s == null) {
+            return -1;
+        }
+        try {
+            var champ = s.getClass().getDeclaredField("networks");
+            champ.setAccessible(true);
+            var vue = (dev.oneforallsurvival.townhall.desk.TownDeskView.Networks) champ.get(s);
+            for (int i = 0; vue != null && i < vue.entries().size(); i++) {
+                if (vue.entries().get(i).name().equals(reseau)) {
+                    return i;
+                }
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return -1;
+    }
+
+    /** L'onglet Réseaux à la page qui montre ce réseau : « Suivant » tant qu'il n'y est pas. */
+    private static void trouver(String legende, String reseau) {
+        pas(legende, () -> clic("tab.networks"), () -> {
+            if (rang(reseau) >= 0) {
+                return E2eTelephone.ecoule() >= 1.0;
+            }
+            long ms = Util.getMillis();
+            if (ecran() != null && ms - dernierTour > 1_500L && E2eTelephone.ecoule() >= 1.5) {
+                dernierTour = ms;
+                if (ecran().elementCenter("next").isPresent()) {
+                    clic("next");
+                }
+            }
+            return false;
+        }, () -> "ecran " + mc().screen + ", " + reseau + " introuvable", null);
+    }
+
+    private static void ouvrirBureau(String legende) {
+        pas(legende + " : devant le bureau", () -> {
+            E2eTelephone.fermer();
+            E2eTelephone.placerJoueur(bureau.south(2), 180, 30);
+        }, () -> E2eTelephone.ecoule() >= 1.5 && E2eTelephone.pres(bureau.south(2))
+                && mc().level.getBlockState(bureau).is(EconomyRegistry.TREASURY.get()),
+                () -> "joueur en " + mc().player.blockPosition(), null);
+        pas(legende + " : clic droit, main vide", () -> {
+            mainVide();
+            Vec3 point = Vec3.atCenterOf(bureau).add(0, 0, 0.5);
+            mc().gameMode.useItemOn(mc().player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(point, Direction.SOUTH, bureau, false));
+        }, () -> ecran() != null && E2eTelephone.ecoule() >= 1.0, () -> "ecran " + mc().screen, null);
+    }
+
+    private static void mainVide() {
+        for (int i = 8; i >= 0; i--) {
+            if (mc().player.getInventory().getItem(i).isEmpty()) {
+                mc().player.getInventory().selected = i;
+                return;
+            }
+        }
+    }
+
+    /** Écrit les champs de la saisie ouverte et clique « confirmer ». */
+    private static void valider(String... champs) {
+        var f = (dev.oneforallsurvival.townhall.client.DeskFormScreen) mc().screen;
+        for (int i = 0; i < champs.length; i += 2) {
+            f.write(champs[i], champs[i + 1]);
+        }
+        int[] c = f.buttonCenter("confirm");
+        f.mouseClicked(c[0], c[1], 0);
+    }
+
+    private static void confirmer() {
+        var k = (dev.oneforallsurvival.townhall.client.DeskConfirmScreen) mc().screen;
+        int[] c = k.buttonCenter("confirm");
+        k.mouseClicked(c[0], c[1], 0);
+    }
+
+    private static void saisie(String legende, java.util.function.Supplier<String> id) {
+        pas(legende, () -> clic(id.get()),
+                () -> mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskFormScreen
+                        && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+    }
+
+    private static boolean confirmationOuverte() {
+        return mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen
+                && E2eTelephone.ecoule() >= 0.8;
+    }
+
+    /** Suppression en deux temps d'un réseau, par l'écran du bureau. */
+    private static void supprimer(String reseau, java.util.function.BooleanSupplier parti) {
+        trouver("7. Réseaux : la ligne de « " + reseau + " »", reseau);
+        saisie("7. « " + reseau + " » : « Supprimer », la saisie du motif s'ouvre", () -> "remove." + rang(reseau));
+        pas("7. « " + reseau + " » : motif écrit, la confirmation vient du serveur", () -> valider("reason", MOTIF_RESEAU),
+                E2eMairie::confirmationOuverte, () -> "ecran " + mc().screen, null);
+        pas("7. « " + reseau + " » : suppression confirmée", E2eMairie::confirmer,
+                () -> parti.getAsBoolean() && ecran() != null && E2eTelephone.ecoule() >= 1.0,
+                () -> "ecran " + mc().screen, () -> "« " + reseau + " » n'existe plus");
+    }
+
+    private static dev.oneforallsurvival.phone.net.client.OperatorPanelScreen antenne() {
+        return mc().screen instanceof dev.oneforallsurvival.phone.net.client.OperatorPanelScreen s ? s : null;
+    }
+
+    /** Les champs visibles du panneau de l'antenne, du haut vers le bas (le motif est le premier). */
+    private static List<net.minecraft.client.gui.components.EditBox> champs() {
+        return mc().screen.children().stream()
+                .filter(c -> c instanceof net.minecraft.client.gui.components.EditBox e && e.visible)
+                .map(c -> (net.minecraft.client.gui.components.EditBox) c)
+                .sorted(java.util.Comparator
+                        .comparingInt((net.minecraft.client.gui.components.EditBox e) -> e.getY()))
+                .toList();
+    }
+
+    private static void clicEn(double[] c) {
+        exiger(c != null, "element absent du panneau de l'antenne");
+        mc().screen.mouseClicked(c[0], c[1], 0);
+        if (mc().screen != null) {
+            mc().screen.mouseReleased(c[0], c[1], 0);
+        }
+    }
+
+    private static void taper(String texte) {
+        for (char c : texte.toCharArray()) {
+            mc().screen.charTyped(c, 0);
+        }
+    }
+
+    /**
+     * Passeur (joueur simulé) fonde « Cale » et « Balise » puis part. Dev, maire et sans métier d'ingénieur (décision 4 du
+     * lot), agit sur les deux réseaux par ses vrais gestes ; chacun s'inscrit une fois au registre ; Passeur lit ses avis
+     * à son retour. Le grade, le métier, l'opérateur, l'inventaire et le plafond sont rendus, aucun réseau ne reste.
+     */
+    private static void reseaux() {
+        pas("7. Passeur (joueur simulé), ingénieur le temps de fonder : poste « " + FOURNISSEUR + " » et antenne « "
+                + OPERATEUR + " » à son nom, puis il s'en va", () -> {
+            exiger("false".equals(fournisseur().get("existe")) && "false".equals(operateur().get("existe")),
+                    "les reseaux de l'etape existent deja");
+            reponse = rcon("e2emairie entrer " + PASSEUR + " " + E2eTelephone.xyz(m.offset(-2, 0, 2)));
+            rcon("role set " + PASSEUR + " ingenieur");
+            reponse = rcon("e2emairie reseaux " + PASSEUR + " " + E2eTelephone.xyz(posteDuPasseur()) + " "
+                    + E2eTelephone.xyz(antenneDuPasseur()) + " " + FOURNISSEUR + " " + OPERATEUR);
+            rcon("role set " + PASSEUR + " citoyen");
+            rcon("e2emairie quitter " + PASSEUR);
+        }, () -> E2eTelephone.ecoule() >= 2.0, () -> reponse, () -> {
+            Map<String, String> r = lire(reponse);
+            exiger("true".equals(r.get("fournisseur")) && "true".equals(r.get("operateur"))
+                    && "true".equals(r.get("prixFixe")), reponse);
+            exiger(PASSEUR.equals(fournisseur().get("fondateur")) && PASSEUR.equals(operateur().get("fondateur")),
+                    fournisseur() + " " + operateur());
+            return reponse.replace(" FIN_E2E", "");
+        });
+        pas("7. Ce que l'étape rendra est relevé ; Dev redevient maire, sans métier d'ingénieur ni droits d'équipe",
+                () -> {
+                    E2eTelephone.fermer();
+                    roleAvant = lire(rcon("e2emairie role " + nom())).get("id");
+                    plafondAvant = Long.parseLong(fournisseur().get("plafondDemain"));
+                    plafondNeuf = plafondAvant - 3L;
+                    reponse = rcon("e2emairie inventaire noter " + nom());
+                    ANNONCES.clear();
+                    rcon("e2emairie frein");
+                    rcon("role mayor set " + nom());
+                    rcon("role set " + nom() + " citoyen");
+                    rcon("deop " + nom());
+                }, () -> annoncesAvec("Un nouveau maire", nom()) == 1 && !mc().player.hasPermissions(2)
+                        && E2eTelephone.ecoule() >= 2.0, () -> "annonces " + ANNONCES, () -> {
+                            exiger(plafondNeuf > 1L, "plafond trop bas pour etre abaisse : " + plafondAvant);
+                            exiger("citoyen".equals(lire(rcon("e2emairie role " + nom())).get("id")), "metier");
+                            lignesAvant = nombre(etat(), "lignes");
+                            return "métier d'avant " + roleAvant + ", plafond " + plafondAvant + ", " + reponse
+                                    .replace(" FIN_E2E", "");
+                        });
+        ouvrirBureau("7. Dev ouvre le bureau");
+        trouver("7. Onglet Réseaux : « " + FOURNISSEUR + " » y est, fondé par " + PASSEUR, FOURNISSEUR);
+        saisie("7. « Plafond du courant » : la saisie s'ouvre", () -> "cap.power");
+        pas("7. Le plafond abaissé : la confirmation s'ouvre", () -> valider("value", Long.toString(plafondNeuf),
+                "reason", MOTIF_RESEAU), E2eMairie::confirmationOuverte, () -> "ecran " + mc().screen, null);
+        pas("7. La baisse est confirmée : au lendemain", E2eMairie::confirmer,
+                () -> Long.toString(plafondNeuf).equals(fournisseur().get("plafondDemain")) && ecran() != null
+                        && E2eTelephone.ecoule() >= 1.0, () -> fournisseur().toString(),
+                () -> "plafond " + plafondAvant + " -> " + plafondNeuf + " demain");
+        trouver("7. La ligne de « " + FOURNISSEUR + " »", FOURNISSEUR);
+        saisie("7. « Prix » de « " + FOURNISSEUR + " » : la saisie s'ouvre", () -> "price." + rang(FOURNISSEUR));
+        pas("7. Le maire fixe le prix de « " + FOURNISSEUR + " » au bureau, avec son motif", () -> valider("value",
+                Long.toString(plafondNeuf - 1L), "reason", MOTIF_RESEAU),
+                () -> Long.toString(plafondNeuf - 1L).equals(fournisseur().get("prixDemain")) && ecran() != null
+                        && E2eTelephone.ecoule() >= 1.0, () -> fournisseur().toString(),
+                () -> "prix de demain " + (plafondNeuf - 1L));
+        pas("7. Dev devant l'antenne de « " + OPERATEUR + " »", () -> {
+            E2eTelephone.fermer();
+            E2eTelephone.placerJoueur(antenneDuPasseur().south(2), 180, 30);
+        }, () -> E2eTelephone.ecoule() >= 2.0 && E2eTelephone.pres(antenneDuPasseur().south(2)),
+                () -> "joueur en " + mc().player.blockPosition(), null);
+        pas("7. Clic droit, main vide : le panneau de l'antenne d'un autre s'ouvre au maire", () -> {
+            mainVide();
+            Vec3 point = Vec3.atCenterOf(antenneDuPasseur()).add(0, 0, 0.5);
+            mc().gameMode.useItemOn(mc().player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(point, Direction.SOUTH, antenneDuPasseur(), false));
+        }, () -> antenne() != null && E2eTelephone.ecoule() >= 1.0, () -> "ecran " + mc().screen, null);
+        pas("7. Onglet du tarif : un champ « Motif » et le montant",
+                () -> clicEn(antenne().centreOf(
+                        dev.oneforallsurvival.phone.net.client.OperatorPanelLayout.Tab.TARIFF, null, "")),
+                () -> antenne() != null && antenne().tab()
+                        == dev.oneforallsurvival.phone.net.client.OperatorPanelLayout.Tab.TARIFF && champs().size() == 2
+                        && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+        pas("7. Motif puis montant tapés", () -> {
+            var motif = champs().get(0);
+            clicEn(new double[] {motif.getX() + motif.getWidth() / 2.0, motif.getY() + 4});
+            taper(MOTIF_RESEAU);
+            clicEn(antenne().centreOf(null, null, ""));
+            taper("7");
+        }, () -> E2eTelephone.ecoule() >= 1.0, () -> "ecran " + mc().screen, null);
+        pas("7. « Fixer » : le forfait de « " + OPERATEUR + " » est réglé pour demain, au panneau, avec le motif",
+                () -> clicEn(antenne().centreOf(null,
+                        dev.oneforallsurvival.phone.net.OperatorActionPacket.Action.SET_TARIFF, "")),
+                () -> "7".equals(operateur().get("tarifDemain")) && E2eTelephone.ecoule() >= 1.0,
+                () -> operateur().toString(), () -> "forfait de demain 7");
+        pas("7. Une pioche en main, devant l'antenne", () -> {
+            E2eTelephone.fermer();
+            rcon("item replace entity " + nom() + " hotbar.8 with minecraft:diamond_pickaxe");
+            mc().player.getInventory().selected = 8;
+        }, () -> E2eTelephone.ecoule() >= 1.5 && mc().player.getMainHandItem().is(Items.DIAMOND_PICKAXE),
+                () -> "main " + mc().player.getMainHandItem(), null);
+        long[] tic = {-1L};
+        pas("7. Accroupi, clic gauche tenu : le maire démonte l'antenne d'un autre", () -> {
+            // Sous un écran vide : sans souris prise, le jeu annule à chaque tic un minage tenu.
+            mc().setScreen(new net.minecraft.client.gui.screens.Screen(Component.empty()) {});
+            mc().options.keyShift.setDown(true);
+            tic[0] = -1L;
+        }, () -> {
+            if (mc().level.getBlockState(antenneDuPasseur()).is(PhoneRegistry.ANTENNA.get())) {
+                long t = mc().level.getGameTime();
+                if (t != tic[0]) {
+                    if (tic[0] < 0L) {
+                        mc().gameMode.startDestroyBlock(antenneDuPasseur(), Direction.SOUTH);
+                    } else {
+                        mc().gameMode.continueDestroyBlock(antenneDuPasseur(), Direction.SOUTH);
+                    }
+                    mc().player.swing(InteractionHand.MAIN_HAND);
+                    tic[0] = t;
+                }
+                return false;
+            }
+            return E2eTelephone.ecoule() >= 3.0;
+        }, () -> "bloc " + mc().level.getBlockState(antenneDuPasseur()), null);
+        pas("7. L'antenne est démontée", () -> {
+            mc().options.keyShift.setDown(false);
+            mc().setScreen(null);
+        }, () -> E2eTelephone.ecoule() >= 1.5 && !mc().level.getBlockState(antenneDuPasseur()).is(PhoneRegistry.ANTENNA.get()),
+                () -> "bloc " + mc().level.getBlockState(antenneDuPasseur()), null);
+        ouvrirBureau("7. Dev rouvre le bureau");
+        supprimer(FOURNISSEUR, () -> "false".equals(fournisseur().get("existe")));
+        supprimer(OPERATEUR, () -> "false".equals(operateur().get("existe")));
+        pas("7. Registre : une ligne par geste, ni plus ni moins", E2eTelephone::fermer,
+                () -> E2eTelephone.ecoule() >= 1.5, () -> "", () -> {
+                    long ajoutees = nombre(etat(), "lignes") - lignesAvant;
+                    List<String> neuves = registreServeur().subList(0, (int) ajoutees);
+                    // Plafond, prix au bureau, forfait au panneau, antenne démontée, deux suppressions.
+                    exiger(ajoutees == 6, ajoutees + " ligne(s) ajoutee(s) : " + neuves);
+                    exiger(neuves.stream().filter(l -> l.contains(MOTIF_RESEAU)).count() == 5
+                            && neuves.stream().allMatch(l -> l.contains(nom())), "motifs ou auteur : " + neuves);
+                    return String.join(" / ", neuves);
+                });
+        pas("7. Passeur revient : il lit ses avis, un par geste qui le touche", () -> reponse = rcon(
+                "e2emairie entrer " + PASSEUR + " " + E2eTelephone.xyz(m.offset(-2, 0, 2))),
+                () -> E2eTelephone.ecoule() >= 2.0, () -> reponse, () -> {
+                    List<String> avis = liste(lire(reponse).get("avis"));
+                    for (String attendu : new String[] {"power.cap_lowered", "power.tariff_by_mayor",
+                            "operator.tariff_by_mayor", "townhall.field.break_antenna", "power.supplier_removed_founder",
+                            "operator.removed_founder"}) {
+                        exiger(avis.stream().filter(attendu::equals).count() == 1, attendu + " ; avis " + avis);
+                    }
+                    passeurPorte = nombre(bureauDe(PASSEUR), "porte");
+                    rcon("e2emairie quitter " + PASSEUR);
+                    return "avis " + avis + " ; il porte " + passeurPorte;
+                });
+        pas("7. Rendus : opérateur, plafond, métier, grade du maire, inventaire ; le poste vide est retiré", () -> {
+            rcon("op " + nom());
+            rcon("power cap " + plafondAvant + " remise de l'essai");
+            rcon("role set " + nom() + " " + roleAvant);
+            rcon("setblock " + E2eTelephone.xyz(posteDuPasseur()) + " minecraft:air");
+            rcon("kill @e[type=minecraft:item,x=" + m.getX() + ",y=" + m.getY() + ",z=" + m.getZ() + ",distance=..24]");
+            reponse = rcon("e2emairie inventaire rendre " + nom());
+            ANNONCES.clear();
+            rcon("e2emairie frein");
+            rcon("role mayor set " + MAIRE);
+        }, () -> annoncesAvec("Un nouveau maire", MAIRE) == 1 && mc().player.hasPermissions(2)
+                && E2eTelephone.ecoule() >= 2.0, () -> "annonces " + ANNONCES + " ; " + reponse, () -> {
+                    exiger("0".equals(lire(reponse).get("ecarts")), reponse);
+                    exiger(roleAvant.equals(lire(rcon("e2emairie role " + nom())).get("id")), "metier non rendu");
+                    exiger(Long.toString(plafondAvant).equals(fournisseur().get("plafondDemain")),
+                            "plafond non rendu : " + fournisseur());
+                    exiger("false".equals(fournisseur().get("existe")) && "false".equals(operateur().get("existe")),
+                            "il reste un reseau : " + fournisseur() + " " + operateur());
+                    return "métier " + roleAvant + ", plafond " + plafondAvant + ", " + reponse.replace(" FIN_E2E", "")
+                            + ", aucun réseau de l'étape ne reste";
+                });
+    }
+
     /** Étape seule : un minuit, l'impôt de Dev (présent) et celui d'Absent à sa connexion. */
     private static void minuit() {
         pas("3. Absent revient et reçoit le versement, puis 2000 cuivres ; Dev en reçoit 5000", () -> {
@@ -721,6 +1065,7 @@ final class E2eMairie {
             lignes.add("relance=" + relance);
             lignes.add("registre=" + String.join(" || ", registreServeur()));
             lignes.add("annonces=" + e.get("annonces"));
+            lignes.add("passeur=" + passeurPorte);
             if (seule) {
                 lignes.add("amende=" + amendeFixee);
                 lignes.add("absent=" + absentPorte);
@@ -818,6 +1163,20 @@ final class E2eMairie {
                     exiger(reponse.contains("nom=" + TARD) && compte(reponse, TITRE) == 0 && compte(reponse, TAXE_TITRE) == 0,
                             reponse);
                     return reponse.replace(" FIN_E2E", "");
+                });
+        pas("Relance (mairie) : les réseaux supprimés le restent ; Passeur revient, rien ne lui est refacturé ni redit",
+                () -> reponse = rcon("e2emairie entrer " + PASSEUR + " " + E2eTelephone.xyz(m.offset(-2, 0, 2))),
+                () -> E2eTelephone.ecoule() >= 2.0, () -> reponse, () -> {
+                    exiger("false".equals(fournisseur().get("existe")) && "false".equals(operateur().get("existe")),
+                            "reseau revenu : " + fournisseur() + " " + operateur());
+                    List<String> avis = liste(lire(reponse).get("avis"));
+                    exiger(avis.stream().noneMatch(a -> a.startsWith("power.") || a.startsWith("operator.")
+                            || a.startsWith("townhall.field.")), "avis redits : " + avis);
+                    long porte = nombre(bureauDe(PASSEUR), "porte");
+                    long attendu = Long.parseLong(lireFichier().get("passeur"));
+                    exiger(porte == attendu, "Passeur porte " + porte + " au lieu de " + attendu);
+                    rcon("e2emairie quitter " + PASSEUR);
+                    return "ni « " + FOURNISSEUR + " » ni « " + OPERATEUR + " », aucun avis, il porte toujours " + porte;
                 });
         acheter("Relance (mairie) : ", 5L);
         finir("Relance : ");

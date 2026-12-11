@@ -101,3 +101,34 @@ minuit) au second passage. Suite JUnit complète verte (2591 essais).
 
 **Non vérifié** : avec le pack ; le panneau d'antenne et le poste à d'autres échelles d'interface ; un second abonné
 humain (le tiers est simulé) ; l'effet sur une consommation non nulle (0 FE pendant tout le banc).
+
+## Tâche 6 : bout en bout avec le pack, passes complètes (11/12)
+
+**Pas ajouté à l'E2E (`E2eMairie`, `E2eMairieServeur`)**, dans l'étape MAIRIE entre le trésor et l'électricité : un
+absent (« Passeur »), fondateur de deux réseaux (fournisseur « Cale », opérateur « Balise ») ; le maire (vrai client,
+désopé, Dev rendu citoyen pour que la décision 4 n'efface pas le registre) lit Réseaux, baisse le plafond de 3, change
+le prix de Cale au bureau, fixe le tarif de Balise au panneau avec un motif, casse l'antenne, supprime les deux réseaux.
+Puis Passeur se connecte et lit ses six avis, chacun une fois. L'étape rend le grade, le statut d'opérateur, les 41 cases
+une à une (`ecarts=0`) et le plafond, et ne laisse aucun réseau. Relance : lignes du registre relues à l'identique,
+réseaux toujours absents, aucun avis, rien refacturé (Passeur garde ses 500).
+
+**Chiffres.** Avec le pack, serveur dédié + 1 client réel, monde neuf :
+
+- étape seule (`E2E_MAIRIE_SEULE`) : premier passage 41 réussis, 0 échec ; relance 9 réussis, 0 échec ; `ops.json` ne
+  contient que Dev ;
+- passage complet : premier passage 652 réussis, 1 échec (voir ci-dessous) ; la relance du passage complet n'a pas été
+  jouée (le lanceur s'arrête au premier échec du premier passage) ;
+- GameTests : 1938 sur 1938 sans le pack, 1938 sur 1938 avec le pack ;
+- JUnit : 2591 essais, 1 ignoré, 0 échec, 0 erreur (`earlywindowTest` non rejoué : à jour, résultats du 10/12).
+
+**Échec du passage complet : hors lot, non imputé.** `police : ouvrir les menottes : menotte : lu true, attendu false`
+(`E2ePolice.liberer`, lot P2, tâche 9) : la clé en main, le clic droit n'a pas libéré le figurant étourdi. Les pas qui
+précèdent (matraque, taser, menottes, porte) passent. Aucun code de ce lot n'y touche, mais le rejeu seul sur la base
+(`E2E_POLICE_SEULE`) n'a pas pu être fait : le verrou était pris par une autre session et la file comptait sept lignes.
+À rejouer avant toute imputation.
+
+**Défaut du banc trouvé et corrigé.** La graine du monde est tirée au sort : au premier essai, des feuilles de chêne à
+l'emplacement du bureau ont fait refuser la pose du trésor en silence (« position=aucune »). Le banc dégage maintenant
+l'aire en air au-dessus de la dalle avant toute pose.
+
+**Non vérifié** : la relance du passage complet ; le rejeu seul de l'échec de police ; `earlywindowTest`.
