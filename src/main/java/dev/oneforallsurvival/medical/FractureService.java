@@ -176,7 +176,8 @@ public final class FractureService {
         }
         BodyWounds.replace(patient, new Wound(part, WoundKind.FRACTURE, now(patient),
                 flags | FractureRules.SPLINTED | FractureRules.CAST, 0));
-        tell(patient, "cast", part);
+        patient.sendSystemMessage(Component.translatable("message.oneforallsurvival.fracture.cast",
+                BleedingService.at(part), MedicalConfig.consolidationMinutes()));
         record(patient, healer, "cast", part);
         WoundsService.refresh(patient);
         return Bone.CAST;

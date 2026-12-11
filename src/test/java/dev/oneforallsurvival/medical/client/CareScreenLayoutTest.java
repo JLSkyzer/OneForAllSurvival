@@ -281,6 +281,11 @@ class CareScreenLayoutTest {
         assertEquals(CareScreenLayout.KEY_SIGN_TOURNIQUET, CareScreenLayout.statusKey(true, WoundSigns.TOURNIQUET));
         assertEquals(CareScreenLayout.KEY_SIGN_FRACTURE,
                 CareScreenLayout.statusKey(true, WoundSigns.FRACTURE | WoundSigns.CAST));
+        // Le blessé sait quoi faire d'un os cassé, et combien de temps son plâtre demande.
+        String casse = lang.get("message.oneforallsurvival.fracture.begin").getAsString();
+        assertTrue(casse.contains("attelle") && casse.contains("médecin"), casse);
+        String platre = lang.get("message.oneforallsurvival.fracture.cast").getAsString();
+        assertEquals(3, platre.split("%s", -1).length, platre);
         for (String k : new String[] {CareScreenLayout.KEY_SIGN_BLEEDING, CareScreenLayout.KEY_SIGN_TOURNIQUET,
                 CareScreenLayout.KEY_SIGN_FRACTURE, CareScreenLayout.KEY_SIGN_SPLINT, CareScreenLayout.KEY_SIGN_CAST}) {
             fr(lang, k);

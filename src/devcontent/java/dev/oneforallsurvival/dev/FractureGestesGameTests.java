@@ -1,5 +1,8 @@
 package dev.oneforallsurvival.dev;
 
+import dev.oneforallsurvival.medical.MedicalConfig;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.Component;
 import static dev.oneforallsurvival.dev.FractureGameTests.dossier;
 import static dev.oneforallsurvival.dev.FractureGameTests.fracture;
 import static dev.oneforallsurvival.dev.FractureGameTests.gene;
@@ -199,7 +202,13 @@ public final class FractureGestesGameTests {
                     "plâtrée : " + w);
             helper.assertTrue(Math.abs(gene(p, EnumPlayerPart.LEFT_LEG, "speed") + 0.15) < EPS, "immobilisée");
             helper.assertTrue(enMain(med) == 1, "un plâtre consommé : " + enMain(med));
-            helper.assertTrue(patient.clesRecues().contains("message.oneforallsurvival.fracture.cast"), "dit");
+            // Le blessé lit combien de temps le plâtre demande : seul le médecin voit le compte ensuite.
+            var dit = patient.composantsRecus().stream().map(Component::getContents)
+                    .filter(c -> c instanceof TranslatableContents t
+                            && t.getKey().equals("message.oneforallsurvival.fracture.cast"))
+                    .map(c -> (TranslatableContents) c).findFirst();
+            helper.assertTrue(dit.isPresent() && dit.get().getArgs().length == 2
+                    && dit.get().getArgs()[1].equals(MedicalConfig.consolidationMinutes()), "dit avec la durée : " + dit);
             helper.assertTrue(dossier(p).stream().anyMatch(l -> l.textKey().endsWith("fracture.cast")
                     && l.author().equals(med.uuid())), "au dossier, signé : " + dossier(p));
             ouvrir(helper, med, patient, CAST, 2);
