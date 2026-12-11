@@ -46,11 +46,17 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
     /**
      * Ce que le regardeur peut faire, tel que le serveur l'a jugé ({@link AntennaRules}) : les cartes (le fondateur), le
      * tarif (fondateur, maire, équipe), la caisse (fondateur et équipe, sur le bloc de l'antenne principale), le nom
-     * (une antenne à fonder, sur le bloc).
+     * (une antenne à fonder, sur le bloc). {@code town} : il règle le tarif d'un autre au nom de la ville, avec un motif
+     * (lot maire M3).
      */
-    public record Rights(boolean cards, boolean tariff, boolean till, boolean name) {
+    public record Rights(boolean cards, boolean tariff, boolean till, boolean name, boolean town) {
 
         public static final Rights NONE = new Rights(false, false, false, false);
+
+        /** Hors décision de la ville. */
+        public Rights(boolean cards, boolean tariff, boolean till, boolean name) {
+            this(cards, tariff, till, name, false);
+        }
     }
 
     /**
@@ -153,7 +159,7 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
         text(buf, operatorId, bounded);
         text(buf, name, bounded);
         buf.writeByte((rights.cards() ? 1 : 0) | (rights.tariff() ? 2 : 0) | (rights.till() ? 4 : 0)
-                | (rights.name() ? 8 : 0));
+                | (rights.name() ? 8 : 0) | (rights.town() ? 16 : 0));
         buf.writeVarLong(tariff);
         buf.writeBoolean(nextTariff != null);
         if (nextTariff != null) {
@@ -211,10 +217,11 @@ public record OperatorView(Source source, BlockPos pos, int session, String oper
         String operatorId = buf.readUtf(MAX_TEXT);
         String name = buf.readUtf(MAX_TEXT);
         int bits = buf.readByte();
-        if ((bits & ~15) != 0) {
+        if ((bits & ~31) != 0) {
             throw new DecoderException("droits mal formés");
         }
-        Rights rights = new Rights((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0);
+        Rights rights = new Rights((bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0,
+                (bits & 16) != 0);
         long tariff = buf.readVarLong();
         Long nextTariff = buf.readBoolean() ? buf.readVarLong() : null;
         long cap = buf.readVarLong();

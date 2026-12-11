@@ -3,6 +3,7 @@ package dev.oneforallsurvival.phone.net.client;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.bench.client.BenchTheme;
 import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.net.OperatorActionPacket;
 import dev.oneforallsurvival.phone.net.OperatorActionPacket.Action;
@@ -40,6 +41,9 @@ import net.minecraft.world.phys.Vec3;
  * <p>« Désactiver » (tâche 15) est irréversible : le premier appui ne part pas, le bouton dit « Confirmer ? » ; seul un
  * second appui sur la même carte dans les {@link OperatorPanelLayout#CONFIRM_MS} millisecondes envoie le geste. Cette
  * attente n'est pas une règle (le serveur juge le geste confirmé comme tout autre) : elle évite une fausse manœuvre.
+ *
+ * <p>Au nom de la ville ({@link OperatorView.Rights#town}), l'onglet du tarif demande un motif : « Fixer » reste gris
+ * tant qu'il est vide. Le texte reste d'une vue à l'autre.
  */
 public final class OperatorPanelScreen extends Screen {
 
@@ -65,6 +69,8 @@ public final class OperatorPanelScreen extends Screen {
     private EditBox nameBox;
     @Nullable
     private EditBox tariffBox;
+    @Nullable
+    private EditBox reasonBox;
 
     /** L'écran de repli du téléphone sous le panneau (source {@code PHONE}), rendu à la fermeture ; nul sinon. */
     @Nullable
@@ -187,8 +193,10 @@ public final class OperatorPanelScreen extends Screen {
     private void update(OperatorView next) {
         boolean founded = !view.operatorId().isEmpty();
         boolean tariff = view.rights().tariff();
+        boolean town = view.rights().town();
         this.view = next;
-        if (founded != !next.operatorId().isEmpty() || tariff != next.rights().tariff()) {
+        if (founded != !next.operatorId().isEmpty() || tariff != next.rights().tariff()
+                || town != next.rights().town()) {
             rebuildWidgets();
         }
     }
@@ -206,8 +214,15 @@ public final class OperatorPanelScreen extends Screen {
         Layout l = currentLayout();
         String keptName = nameBox == null ? "" : nameBox.getValue();
         String keptTariff = tariffBox == null ? "" : tariffBox.getValue();
+        String keptReason = reasonBox == null ? "" : reasonBox.getValue();
         nameBox = null;
         tariffBox = null;
+        reasonBox = null;
+        if (l.reason() != null) {
+            reasonBox = box(l.reason().field(), EconomyConfig.treasuryReasonMax());
+            reasonBox.setFilter(t -> t.chars().noneMatch(c -> Character.isISOControl(c) || c == '§'));
+            reasonBox.setValue(keptReason);
+        }
         if (l.name() != null) {
             nameBox = box(l.name().field(), PowerSuppliers.MAX_NAME);
             nameBox.setFilter(t -> t.chars().noneMatch(c -> Character.isISOControl(c) || c == '§'));
@@ -254,6 +269,12 @@ public final class OperatorPanelScreen extends Screen {
             tariffBox.setX(r.x() + 4);
             tariffBox.setY(r.y() + (r.h() - 8) / 2);
             tariffBox.visible = tab == Tab.TARIFF && r.y() >= list.y() && r.y() + r.h() <= list.y() + list.h();
+        }
+        if (reasonBox != null) {
+            reasonBox.visible = tab == Tab.TARIFF;
+            if (!reasonBox.visible) {
+                reasonBox.setFocused(false);
+            }
         }
     }
 
@@ -350,6 +371,11 @@ public final class OperatorPanelScreen extends Screen {
             BenchTheme.button(g, font, r.x(), r.y(), r.w(), r.h(), "", !on && r.inside(mx, my), true, on);
             draw(g, l.tabLabels().get(i), on ? BenchTheme.TEXT_ON_BRASS : BenchTheme.TEXT, 0);
         }
+        if (l.reason() != null && tab == Tab.TARIFF) {
+            draw(g, l.reason().label(), reasonGiven() ? BenchTheme.TEXT : BenchTheme.BRASS_LIGHT, 0);
+            Rect r = l.reason().field();
+            BenchTheme.well(g, r.x(), r.y(), r.w(), r.h());
+        }
         Pane pane = l.panes().get(tab.ordinal());
         int dy = -scroll[tab.ordinal()];
         Rect list = pane.list();
@@ -373,8 +399,10 @@ public final class OperatorPanelScreen extends Screen {
                 Rect r = b.box().shifted(dy);
                 boolean confirming = b.action() == Action.DEACTIVATE && b.arg().equals(layoutArmed);
                 boolean lit = b.action() == Action.ISSUE || confirming;
-                BenchTheme.button(g, font, r.x(), r.y(), r.w(), r.h(), "", inList && r.inside(mx, my), true, lit);
-                int labelColor = lit ? BenchTheme.TEXT_ON_BRASS
+                boolean enabled = b.action() != Action.SET_TARIFF || reasonGiven();
+                BenchTheme.button(g, font, r.x(), r.y(), r.w(), r.h(), "", enabled && inList && r.inside(mx, my),
+                        enabled, lit);
+                int labelColor = !enabled ? BenchTheme.TEXT_DISABLED : lit ? BenchTheme.TEXT_ON_BRASS
                         : b.action() == Action.DEACTIVATE ? BenchTheme.TEXT_BAD : BenchTheme.TEXT;
                 draw(g, b.label(), labelColor, dy);
             }
@@ -417,10 +445,23 @@ public final class OperatorPanelScreen extends Screen {
             g.renderTooltip(font, font.split(Component.literal(l.title().full()), TOOLTIP_W), mx, my);
             return;
         }
+        if (l.reason() != null && tab == Tab.TARIFF
+                && (l.reason().field().inside(mx, my) || l.reason().label().area().inside(mx, my))) {
+            g.renderTooltip(font, font.split(Component.translatable(OperatorPanelLayout.KEY + "reason.tooltip"),
+                    TOOLTIP_W), mx, my);
+            return;
+        }
         if (!pane.list().inside(mx, my)) {
             return;
         }
         for (Row row : pane.rows()) {
+            for (Button b : row.buttons()) {
+                if (b.action() == Action.SET_TARIFF && !reasonGiven() && b.box().shifted(dy).inside(mx, my)) {
+                    g.renderTooltip(font, font.split(Component.translatable(
+                            OperatorPanelLayout.KEY + "reason_missing.tooltip"), TOOLTIP_W), mx, my);
+                    return;
+                }
+            }
             for (Text t : row.texts()) {
                 if (t.cut() && t.area().shifted(dy).inside(mx, my)) {
                     g.renderTooltip(font, font.split(Component.literal(t.full()), TOOLTIP_W), mx, my);
@@ -442,7 +483,22 @@ public final class OperatorPanelScreen extends Screen {
 
     private void send(Action action, String arg, long value) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-        BenchNetwork.CHANNEL.sendToServer(new OperatorActionPacket(view.session(), action, arg, value));
+        // Seul le tarif réglé au nom de la ville porte un motif.
+        String reason = action == Action.SET_TARIFF && view.rights().town() && reasonBox != null
+                ? reasonBox.getValue() : "";
+        BenchNetwork.CHANNEL.sendToServer(new OperatorActionPacket(view.session(), action, arg, value, reason));
+    }
+
+    /** Démonstration : écrit le motif. */
+    public void typeReason(String text) {
+        if (reasonBox != null) {
+            reasonBox.setValue(text);
+        }
+    }
+
+    /** Vrai hors décision de la ville, ou quand le motif est écrit (le serveur le revérifie). */
+    private boolean reasonGiven() {
+        return !view.rights().town() || reasonBox != null && !reasonBox.getValue().isBlank();
     }
 
     @Override
@@ -516,7 +572,7 @@ public final class OperatorPanelScreen extends Screen {
     }
 
     private void submitTariff() {
-        if (tariffBox == null || tariffBox.getValue().isEmpty()) {
+        if (tariffBox == null || tariffBox.getValue().isEmpty() || !reasonGiven()) {
             return;
         }
         try {

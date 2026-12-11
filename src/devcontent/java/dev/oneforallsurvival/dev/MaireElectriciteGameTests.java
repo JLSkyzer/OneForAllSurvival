@@ -417,14 +417,14 @@ public final class MaireElectriciteGameTests {
             helper.assertTrue(e.commande(maire, "power set " + q(s) + " subscription "
                     + (EconomyConfig.powerMaxSubscription() + 1L)) == 0, "abonnement au-dessus du maximum : refusé");
             helper.assertTrue(e.commande(maire, "power set " + q(s) + " price -1") == 0, "prix négatif : refusé");
-            // Le maire (qui n'est pas client) règle le tarif au panneau : une décision de la ville, sans motif.
+            // Le maire (qui n'est pas client) règle le tarif au panneau : une décision de la ville, avec son motif (M3).
             long avantPanneau = TownRecord.get(e.serveur()).lastSeq();
-            helper.assertTrue(panneau(maire.joueur(), PowerActionPacket.price(poste, 2L))
+            helper.assertTrue(panneau(maire.joueur(), PowerActionPacket.price(poste, 2L, "Prix du marché"))
                     == PowerActionPacket.Result.DONE, "panneau : le maire fixe le prix à 2");
             TownRecord.Entry tete = TownRecord.get(e.serveur()).latest(1).get(0);
             helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == avantPanneau + 1
                     && tete.subject().equals(RecordSubject.POWER_PRICE.name()) && tete.target().equals(s.name())
-                    && tete.before().equals("4") && tete.after().equals("2") && tete.reason().isEmpty()
+                    && tete.before().equals("4") && tete.after().equals("2") && tete.reason().equals("Prix du marché")
                     && tete.author().kind() == RecordAuthor.Kind.MAYOR, "ligne du panneau : " + tete);
             helper.succeed();
         }

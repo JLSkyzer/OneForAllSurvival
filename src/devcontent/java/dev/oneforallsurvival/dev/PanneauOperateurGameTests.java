@@ -1117,13 +1117,19 @@ public final class PanneauOperateurGameTests {
         helper.assertTrue(e.registre().cardsOf(op.id()).size() == 1, "aucune carte émise par le maire");
         long tarif = Math.min(5L, e.registre().nextTariffCap().orElse(e.registre().tariffCap()));
         long dernierRegistre = TownRecord.get(e.serveur()).lastSeq();
-        OperatorView apres = e.geste(maire, vue.session(), OperatorActionPacket.Action.SET_TARIFF, "", tarif);
+        // Au nom de la ville : avec un motif (lot maire M3).
+        maire.panneauxOperateurRecus();
+        OperatorActions.clearThrottle(maire.uuid());
+        maire.envoyer(new OperatorActionPacket(vue.session(), OperatorActionPacket.Action.SET_TARIFF, "", tarif,
+                "Tarif de saison"));
+        List<OperatorView> recues = maire.panneauxOperateurRecus();
+        OperatorView apres = recues.isEmpty() ? null : recues.get(recues.size() - 1);
         helper.assertTrue(Long.valueOf(tarif).equals(e.op(op).nextTariff()), "le maire règle le tarif de demain");
         TownRecord.Entry decision = TownRecord.get(e.serveur()).latest(1).get(0);
         helper.assertTrue(TownRecord.get(e.serveur()).lastSeq() == dernierRegistre + 1
                 && decision.subject().equals(RecordSubject.PHONE_TARIFF.name()) && decision.target().equals(op.name())
                 && decision.before().equals("0") && decision.after().equals(Long.toString(tarif))
-                && decision.reason().isEmpty() && decision.author().kind() == RecordAuthor.Kind.MAYOR,
+                && decision.reason().equals("Tarif de saison") && decision.author().kind() == RecordAuthor.Kind.MAYOR,
                 "le tarif réglé par le maire au panneau est une décision du registre : " + decision);
         helper.assertTrue(apres != null && Long.valueOf(tarif).equals(apres.nextTariff()), "la vue suit : " + apres);
         e.fermer();

@@ -23,7 +23,9 @@ import javax.annotation.Nullable;
  *   <li><b>Cartes</b> : les demandes (« Émettre », « Refuser »), « SIM sans nom », les cartes de la page (« Suspendre »
  *       ou « Réactiver », « Remplacer » et, dessous, « Désactiver », qui dit « Confirmer ? » quand l'écran attend le
  *       second appui) et les pages.
- *   <li><b>Tarif et caisse</b> : tarif du jour et de demain, plafond, champ du tarif de demain, caisse.
+ *   <li><b>Tarif et caisse</b> : tarif du jour et de demain, plafond, champ du tarif de demain, caisse. Qui règle le
+ *       tarif d'un autre au nom de la ville ({@link OperatorView.Rights#town}) a, en tête de cet onglet, le champ
+ *       « Motif » ({@link ReasonForm}).
  * </ul>
  *
  * Une antenne à fonder ne montre que le champ du nom (si le regardeur a le droit de nommer). Un bouton n'existe que si
@@ -136,7 +138,10 @@ public final class OperatorPanelLayout {
      * d'état (le dernier retour du serveur, deux lignes au plus, vide sans message).
      */
     public record Layout(Rect frame, Text title, List<Rect> tabs, List<Text> tabLabels, @Nullable NameForm name,
-            List<Pane> panes, List<Text> status) {}
+            List<Pane> panes, List<Text> status, @Nullable ReasonForm reason) {}
+
+    /** Le motif d'une décision de la ville : libellé et champ, sous les onglets, à l'onglet du tarif. */
+    public record ReasonForm(Text label, Rect field) {}
 
     /** La place de la ligne d'état, en bas du cadre (réservée même vide : la liste ne saute pas). */
     public static final int STATUS_H = 2 * LINE;
@@ -258,7 +263,7 @@ public final class OperatorPanelLayout {
                 Rect field = new Rect(x0, y, inner - 80 - 4, TAB_H);
                 form = new NameForm(label, field, button, centered(button, texts.t(KEY + "found"), textWidth));
             }
-            return new Layout(frame, title, List.of(), List.of(), form, List.of(), statusLines);
+            return new Layout(frame, title, List.of(), List.of(), form, List.of(), statusLines, null);
         }
         List<Rect> tabs = new ArrayList<>();
         List<Text> tabLabels = new ArrayList<>();
@@ -269,9 +274,20 @@ public final class OperatorPanelLayout {
             tabLabels.add(centered(r, texts.t(KEY + "tab." + tab.name().toLowerCase(Locale.ROOT)), textWidth));
         }
         Rect list = new Rect(x0, frame.y() + LIST_Y, inner, Math.max(0, h - LIST_Y - BOTTOM - STATUS_H - GAP));
+        ReasonForm reason = null;
+        Rect tariffList = list;
+        if (view.rights().town()) {
+            String text = texts.t(KEY + "reason");
+            int labelW = Math.min(inner / 3, textWidth.applyAsInt(text));
+            Text label = line(x0, list.y() + 3, labelW, text, textWidth);
+            reason = new ReasonForm(label, new Rect(x0 + labelW + 4, list.y(), inner - labelW - 4, BUTTON_H));
+            tariffList = new Rect(list.x(), list.y() + BUTTON_H + GAP, list.w(),
+                    Math.max(0, list.h() - BUTTON_H - GAP));
+        }
         List<Pane> panes = List.of(network(list, view, texts, textWidth),
-                cards(list, view, texts, textWidth, armed == null ? "" : armed), tariff(list, view, texts, textWidth));
-        return new Layout(frame, title, List.copyOf(tabs), List.copyOf(tabLabels), null, panes, statusLines);
+                cards(list, view, texts, textWidth, armed == null ? "" : armed),
+                tariff(tariffList, view, texts, textWidth));
+        return new Layout(frame, title, List.copyOf(tabs), List.copyOf(tabLabels), null, panes, statusLines, reason);
     }
 
     /** Pour poser des lignes l'une sous l'autre dans une liste. */

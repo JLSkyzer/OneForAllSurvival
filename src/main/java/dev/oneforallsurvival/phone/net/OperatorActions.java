@@ -3,8 +3,10 @@ package dev.oneforallsurvival.phone.net;
 import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyClock;
+import dev.oneforallsurvival.economy.EconomyConfig;
+import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
 import dev.oneforallsurvival.phone.PhoneConfig;
-import dev.oneforallsurvival.role.RoleGate;
+import dev.oneforallsurvival.townhall.FieldDecisions;
 import dev.oneforallsurvival.townhall.RecordSubject;
 import dev.oneforallsurvival.townhall.TownHall;
 import java.util.Map;
@@ -152,7 +154,7 @@ public final class OperatorActions {
                 tell(player, Component.translatable(MESSAGE + "not_allowed"));
                 yield Result.REFUSED;
             }
-            case SET_TARIFF -> setTariff(player, registry, op, rights, packet.value());
+            case SET_TARIFF -> setTariff(player, registry, op, rights, packet.value(), packet.reason());
             case ISSUE, REFUSE -> request(player, registry, op, rights, packet);
             case ISSUE_ANONYMOUS -> {
                 if (!rights.cards()) {
@@ -208,9 +210,17 @@ public final class OperatorActions {
     }
 
     private static Result setTariff(ServerPlayer player, PhoneOperators registry, PhoneOperator op,
-            OperatorView.Rights rights, long value) {
+            OperatorView.Rights rights, long value, String rawReason) {
         if (!rights.tariff()) {
             return notAllowed(player);
+        }
+        // Le maire ou l'équipe qui règle le tarif d'un autre opérateur décide pour la ville (motif exigé) ; le
+        // fondateur, non.
+        boolean town = FieldDecisions.townPanel(player, op.founder());
+        Optional<String> reason = town ? TreasuryActionPacket.validReason(rawReason) : Optional.of("");
+        if (reason.isEmpty()) {
+            tell(player, Component.translatable(MESSAGE + "reason_required", EconomyConfig.treasuryReasonMax()));
+            return Result.REFUSED;
         }
         long max = Math.min(PhoneConfig.phoneTariffMax(), registry.nextTariffCap().orElse(registry.tariffCap()));
         long before = op.nextTariff() != null ? op.nextTariff() : op.tariff();
@@ -221,10 +231,11 @@ public final class OperatorActions {
         tell(player, Component.translatable(MESSAGE + "tariff_set", CoinMath.format(value)));
         LOGGER.info("Telephone : {} fixe le tarif de {} a {} cuivres pour demain", player.getGameProfile().getName(),
                 op.name(), value);
-        // Le maire ou l'équipe qui règle le tarif d'un autre opérateur décide pour la ville ; le fondateur, non.
-        if (RoleGate.canDoMayorWork(player) && !op.founder().equals(player.getUUID())) {
+        if (town) {
             TownHall.decided(player, RecordSubject.PHONE_TARIFF, op.name(), Long.toString(before),
-                    Long.toString(value), 0L, "");
+                    Long.toString(value), 0L, reason.get());
+            notify(player.server, registry, op.founder(), Component.translatable(
+                    OperatorCommands.MESSAGE + "tariff_by_mayor", op.name(), CoinMath.format(value)));
         }
         return Result.DONE;
     }

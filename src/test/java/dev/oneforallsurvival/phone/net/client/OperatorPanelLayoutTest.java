@@ -187,6 +187,34 @@ class OperatorPanelLayoutTest {
         }
     }
 
+    /** Lot maire M3 : le champ du motif, sous les onglets, à l'onglet du tarif seulement, sans rien recouvrir. */
+    @Test
+    void leChampDuMotifTientSansRienRecouvrir() {
+        OperatorView.Rights maire = new OperatorView.Rights(false, true, false, false, true);
+        for (int[] taille : TAILLES) {
+            String ou = taille[0] + "x" + taille[1] + " : ";
+            Layout l = OperatorPanelLayout.of(taille[0], taille[1], SIX, leContenuLePlusLong(maire), francais());
+            assertNotNull(l.reason(), ou + "un champ du motif");
+            assertFalse(l.reason().label().cut(), ou + "libellé coupé");
+            dedans(l.frame(), l.reason().field(), ou + "champ du motif");
+            dedans(l.frame(), l.reason().label().area(), ou + "libellé du motif");
+            assertFalse(l.reason().field().intersects(l.reason().label().drawn()), ou + "champ sur son libellé");
+            for (Rect onglet : l.tabs()) {
+                assertFalse(onglet.intersects(l.reason().field()), ou + "champ sur un onglet");
+            }
+            Pane tarif = l.panes().get(OperatorPanelLayout.Tab.TARIFF.ordinal());
+            assertFalse(tarif.list().intersects(l.reason().field()), ou + "champ sur la liste du tarif");
+            assertFalse(tarif.list().intersects(l.reason().label().area()), ou + "libellé sur la liste du tarif");
+            for (Text t : l.status()) {
+                assertFalse(t.area().intersects(l.reason().field()), ou + "champ sur la ligne d'état");
+            }
+            assertEquals(l.panes().get(0).list().y(), l.panes().get(1).list().y(),
+                    ou + "les autres onglets gardent leur place");
+        }
+        assertNull(OperatorPanelLayout.of(320, 240, SIX, leContenuLePlusLong(FONDATEUR), francais()).reason(),
+                "le fondateur chez lui : aucun champ");
+    }
+
     @Test
     void uneAntenneAFonderMontreLeChampDuNom() {
         OperatorView aFonder = new OperatorView(OperatorView.Source.BLOCK, new BlockPos(1, 64, 1), 1, "", "",

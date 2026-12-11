@@ -5,6 +5,7 @@ import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.machine.MachineState;
 import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneRegistry;
+import dev.oneforallsurvival.townhall.FieldDecisions;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +59,8 @@ public final class OperatorViews {
         PhoneOperator op = registry.byId(operator.id()).orElse(operator);
         OperatorView.Rights rights = new OperatorView.Rights(AntennaRules.mayManageCards(viewer, op),
                 AntennaRules.maySetTariff(viewer, op), block && AntennaRules.mayTakeTill(viewer, op)
-                        && isMainAt(viewer.serverLevel(), registry, op, pos), false);
+                        && isMainAt(viewer.serverLevel(), registry, op, pos), false,
+                AntennaRules.maySetTariff(viewer, op) && FieldDecisions.townPanel(viewer, op.founder()));
         MinecraftServer server = viewer.server;
         long gameTime = server.overworld().getGameTime();
         List<OperatorView.AntennaLine> antennas = new ArrayList<>();

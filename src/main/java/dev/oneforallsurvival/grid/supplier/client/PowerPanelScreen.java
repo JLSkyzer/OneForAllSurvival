@@ -3,6 +3,7 @@ package dev.oneforallsurvival.grid.supplier.client;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.bench.client.BenchTheme;
 import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.grid.supplier.PowerActionPacket;
 import dev.oneforallsurvival.grid.supplier.PowerClient;
 import dev.oneforallsurvival.grid.supplier.PowerPanelPacket;
@@ -36,6 +37,10 @@ import net.minecraft.world.phys.Vec3;
  * « Rétablir » et « Détacher » (deux clics) un client. Il montre la copie reçue du serveur ({@link PowerPanelPacket}) :
  * chaque geste envoie un {@link PowerActionPacket} que le serveur revérifie, l'état revient ensuite. Mise en page :
  * {@link PowerPanelLayout}.
+ *
+ * <p>Quand l'état dit que l'observateur agit au nom de la ville ({@link PowerPanelPacket#townDecision}), un champ
+ * « Motif » apparaît en tête : les boutons qui règlent un tarif ou touchent un client restent gris tant qu'il est vide.
+ * Le texte reste d'un état à l'autre.
  */
 public final class PowerPanelScreen extends Screen {
 
@@ -57,6 +62,8 @@ public final class PowerPanelScreen extends Screen {
     private EditBox priceBox;
     @Nullable
     private EditBox subscriptionBox;
+    @Nullable
+    private EditBox reasonBox;
     /** Le compteur dont « Détacher » attend sa confirmation (second clic). */
     @Nullable
     private UUID confirmDetach;
@@ -85,10 +92,11 @@ public final class PowerPanelScreen extends Screen {
 
     private void update(PowerPanelPacket next) {
         boolean founded = !state.name().isEmpty();
+        boolean town = state.townDecision();
         this.state = next;
         version++;
-        if (founded != !next.name().isEmpty()) {
-            rebuildWidgets(); // le poste vient d'être fondé : les champs ne sont plus les mêmes
+        if (founded != !next.name().isEmpty() || town != next.townDecision()) {
+            rebuildWidgets(); // le poste vient d'être fondé, ou le grade a changé : les champs ne sont plus les mêmes
         } else {
             lockTariff();
         }
@@ -112,7 +120,7 @@ public final class PowerPanelScreen extends Screen {
     }
 
     /** Démonstration : la bulle d'un élément comme si la souris était dessus ({@code "name:i"}, {@code "unpaid:i"},
-     * {@code "usage:i"}, {@code "button:i:b"}, {@code "till"}, {@code "title"}, {@code "cap"}) ; nul pour rendre la
+     * {@code "usage:i"}, {@code "button:i:b"}, {@code "till"}, {@code "title"}, {@code "cap"}, {@code "reason"}) ; nul pour rendre la
      * souris. */
     public void pinHover(@Nullable String element) {
         this.pinned = element;
@@ -123,11 +131,12 @@ public final class PowerPanelScreen extends Screen {
         this.scroll = Math.max(0, layout == null ? pixels : Math.min(layout.scrollMax(), pixels));
     }
 
-    /** Démonstration : le texte d'un champ ({@code "name"}, {@code "price"}, {@code "subscription"}). */
+    /** Démonstration : le texte d'un champ ({@code "name"}, {@code "price"}, {@code "subscription"}, {@code "reason"}). */
     public void type(String field, String text) {
         EditBox box = switch (field) {
             case "name" -> nameBox;
             case "price" -> priceBox;
+            case "reason" -> reasonBox;
             default -> subscriptionBox;
         };
         if (box != null) {
@@ -150,9 +159,16 @@ public final class PowerPanelScreen extends Screen {
         String keptName = nameBox == null ? "" : nameBox.getValue();
         String keptPrice = priceBox == null ? "" : priceBox.getValue();
         String keptSubscription = subscriptionBox == null ? "" : subscriptionBox.getValue();
+        String keptReason = reasonBox == null ? "" : reasonBox.getValue();
         nameBox = null;
         priceBox = null;
         subscriptionBox = null;
+        reasonBox = null;
+        if (l.reasonField() != null) {
+            reasonBox = box(l.reasonField(), EconomyConfig.treasuryReasonMax(), GUI + "reason");
+            reasonBox.setFilter(t -> t.chars().noneMatch(c -> Character.isISOControl(c) || c == '§'));
+            reasonBox.setValue(keptReason);
+        }
         if (l.nameField() != null) {
             nameBox = box(l.nameField(), PowerSuppliers.MAX_NAME, GUI + "name");
             nameBox.setFilter(t -> t.chars().noneMatch(c -> Character.isISOControl(c) || c == '§'));
@@ -241,7 +257,7 @@ public final class PowerPanelScreen extends Screen {
         }
         return new View(s.name(), s.name(), s.mayTakeTill() ? tr("till") : tr("till_read"), "", "", price, priceNext,
                 subscription, subscriptionNext, tr("ok"), cap, capNext, headers, today, yesterday, s.warnPercent(),
-                tr("till_label"), tillParts, header, rows, tr("no_clients"));
+                tr("till_label"), tillParts, header, rows, tr("no_clients"), s.townDecision() ? tr("reason") : "");
     }
 
     private RowView row(PowerPanelPacket.Client c) {
@@ -375,13 +391,18 @@ public final class PowerPanelScreen extends Screen {
 
         Rect tb = l.tillButton();
         BenchTheme.button(g, font, tb.x(), tb.y(), tb.w(), tb.h(), l.tillLabel().full(), tb.inside(mx, my), true, false);
+        if (l.reasonField() != null) {
+            draw(g, l.reasonLabel(), reasonGiven() ? BenchTheme.TEXT : BenchTheme.BRASS_LIGHT);
+            Rect r = l.reasonField();
+            BenchTheme.well(g, r.x(), r.y(), r.w(), r.h());
+        }
         for (Field field : new Field[] {l.price(), l.subscription()}) {
             draw(g, field.label(), state.mayTariff() ? BenchTheme.TEXT : BenchTheme.TEXT_DIM);
             draw(g, field.next(), BenchTheme.BRASS_LIGHT);
             Rect b = field.box();
             BenchTheme.well(g, b.x(), b.y(), b.w(), b.h());
             Rect ok = field.button();
-            boolean filled = state.mayTariff()
+            boolean filled = state.mayTariff() && reasonGiven()
                     && !(field == l.price() ? priceBox : subscriptionBox).getValue().isEmpty();
             BenchTheme.button(g, font, ok.x(), ok.y(), ok.w(), ok.h(), field.buttonLabel().full(),
                     filled && ok.inside(mx, my), filled, true);
@@ -398,7 +419,9 @@ public final class PowerPanelScreen extends Screen {
             draw(g, gap.gap(), gap.alert() ? BenchTheme.TEXT_BAD : BenchTheme.TEXT_OK);
         }
         draw(g, l.till(), BenchTheme.BRASS_LIGHT);
-        BenchTheme.rule(g, f.x() + PowerPanelLayout.PAD, f.y() + PowerPanelLayout.RULE2_Y, PowerPanelLayout.INNER);
+        // Le filet au-dessus de l'en-tête de la liste, où qu'il soit (le champ du motif le fait descendre).
+        BenchTheme.rule(g, f.x() + PowerPanelLayout.PAD,
+                l.listHeader().y() - (PowerPanelLayout.LIST_HEADER_Y - PowerPanelLayout.RULE2_Y), PowerPanelLayout.INNER);
         draw(g, l.listHeader(), BenchTheme.BRASS_LIGHT);
 
         Rect list = l.list();
@@ -441,7 +464,7 @@ public final class PowerPanelScreen extends Screen {
         int[] actions = actions(c);
         for (int b = 0; b < row.buttons().size() && b < actions.length; b++) {
             Rect r = shifted(row.buttons().get(b));
-            boolean enabled = enabled(c, actions[b]);
+            boolean enabled = enabled(c, actions[b]) && reasonGiven();
             boolean primary = actions[b] == PowerActionPacket.ACCEPT
                     || actions[b] == PowerActionPacket.DETACH && c.meter().equals(confirmDetach);
             BenchTheme.button(g, font, r.x(), r.y(), r.w(), r.h(), row.buttonLabels().get(b).full(),
@@ -475,6 +498,10 @@ public final class PowerPanelScreen extends Screen {
         if (l.nameField() != null) {
             return;
         }
+        if (l.reasonField() != null && (l.reasonField().inside(mx, my) || l.reasonLabel().area().inside(mx, my))) {
+            tooltip(g, Component.translatable(GUI + "reason.tooltip"), mx, my);
+            return;
+        }
         for (Field field : new Field[] {l.price(), l.subscription()}) {
             for (Text t : new Text[] {field.label(), field.next()}) {
                 if (t.cut() && t.area().inside(mx, my)) {
@@ -484,6 +511,10 @@ public final class PowerPanelScreen extends Screen {
             }
             if (!state.mayTariff() && (field.box().inside(mx, my) || field.button().inside(mx, my))) {
                 tooltip(g, Component.translatable(GUI + "tariff_locked.tooltip"), mx, my);
+                return;
+            }
+            if (!reasonGiven() && field.button().inside(mx, my)) {
+                tooltip(g, Component.translatable(GUI + "reason_missing.tooltip"), mx, my);
                 return;
             }
             if (field.box().inside(mx, my) || field.button().inside(mx, my)) {
@@ -531,6 +562,10 @@ public final class PowerPanelScreen extends Screen {
                         tooltip(g, Component.translatable(GUI + "no_breaker.tooltip"), mx, my);
                         return;
                     }
+                    if (!reasonGiven()) {
+                        tooltip(g, Component.translatable(GUI + "reason_missing.tooltip"), mx, my);
+                        return;
+                    }
                     if (actions[b] == PowerActionPacket.DETACH) {
                         tooltip(g, Component.translatable(GUI + "detach.tooltip"), mx, my);
                         return;
@@ -560,6 +595,7 @@ public final class PowerPanelScreen extends Screen {
         String[] p = pinned.split(":");
         switch (p[0]) {
             case "title" -> target = l.title().box();
+            case "reason" -> target = l.reasonField();
             case "cap" -> target = l.cap() == null ? null : l.cap().box();
             case "till" -> target = l.till() == null ? null : l.till().box();
             case "gap" -> target = l.today() == null ? null : l.today().gap().box();
@@ -593,6 +629,16 @@ public final class PowerPanelScreen extends Screen {
 
     private boolean nameValid() {
         return nameBox != null && PowerSuppliers.validName(nameBox.getValue()).isPresent();
+    }
+
+    /** Vrai hors décision de la ville, ou quand le motif est écrit (le serveur le revérifie). */
+    private boolean reasonGiven() {
+        return !state.townDecision() || reasonBox != null && !reasonBox.getValue().isBlank();
+    }
+
+    /** Le motif à envoyer : vide hors décision de la ville. */
+    private String reason() {
+        return state.townDecision() && reasonBox != null ? reasonBox.getValue() : "";
     }
 
     private void send(PowerActionPacket packet) {
@@ -636,7 +682,7 @@ public final class PowerPanelScreen extends Screen {
                         continue;
                     }
                     int action = actions[b];
-                    if (!enabled(c, action)) {
+                    if (!enabled(c, action) || !reasonGiven()) {
                         return true;
                     }
                     if (action == PowerActionPacket.DETACH && !c.meter().equals(confirmDetach)) {
@@ -647,7 +693,7 @@ public final class PowerPanelScreen extends Screen {
                     }
                     confirmDetach = null;
                     confirmVersion++;
-                    send(PowerActionPacket.onMeter(action, state.pos(), c.meter()));
+                    send(PowerActionPacket.onMeter(action, state.pos(), c.meter(), reason()));
                     return true;
                 }
             }
@@ -660,7 +706,7 @@ public final class PowerPanelScreen extends Screen {
     }
 
     private void submit(@Nullable EditBox box, boolean price) {
-        if (box == null || !state.mayTariff() || box.getValue().isEmpty()) {
+        if (box == null || !state.mayTariff() || !reasonGiven() || box.getValue().isEmpty()) {
             return;
         }
         long value;
@@ -669,7 +715,8 @@ public final class PowerPanelScreen extends Screen {
         } catch (NumberFormatException e) {
             return;
         }
-        send(price ? PowerActionPacket.price(state.pos(), value) : PowerActionPacket.subscription(state.pos(), value));
+        send(price ? PowerActionPacket.price(state.pos(), value, reason())
+                : PowerActionPacket.subscription(state.pos(), value, reason()));
         box.setValue("");
     }
 

@@ -32,7 +32,10 @@ import javax.annotation.Nullable;
  *   Aujourd'hui 12 kFE · hier 30 kFE   2 cuivres                      (impayés à droite)
  * </pre>
  *
- * Un poste neuf ne montre que le libellé, le champ du nom et le bouton « Fonder ». La liste a une hauteur fixe ; ce qui ne
+ * Quand l'observateur agit chez un autre au nom de la ville ({@link View#reasonLabel} non vide), un champ « Motif » prend
+ * la tête du panneau, sous le titre ({@link #TOWN}) : le reste descend et se resserre pour tenir dans 240 pixels.
+ *
+ * <p>Un poste neuf ne montre que le libellé, le champ du nom et le bouton « Fonder ». La liste a une hauteur fixe ; ce qui ne
  * tient pas défile ({@link Layout#scrollMax()}), les positions rendues sont celles d'un défilement nul.
  */
 public final class PowerPanelLayout {
@@ -78,6 +81,17 @@ public final class PowerPanelLayout {
     public static final int BOTTOM = 5;
     /** La place de la barre de défilement, à droite de la liste. */
     public static final int SCROLL_W = 4;
+    /** Le champ du motif d'une décision de la ville, sous le filet du titre. */
+    public static final int REASON_Y = 24;
+
+    /** Les hauteurs qui changent quand le champ du motif prend la tête du panneau. */
+    private record Heights(int price, int subscription, int cap, int capNext, int gapHeader, int today, int yesterday,
+            int till, int listHeader, int list, int bottom) {}
+
+    private static final Heights PLAIN = new Heights(PRICE_Y, SUBSCRIPTION_Y, CAP_Y, CAP_NEXT_Y, GAP_HEADER_Y,
+            GAP_TODAY_Y, GAP_YESTERDAY_Y, TILL_Y, LIST_HEADER_Y, LIST_Y, BOTTOM);
+    /** Avec le motif : 239 pixels au plus avec {@value #MIN_ROWS} clients. */
+    private static final Heights TOWN = new Heights(40, 61, 83, 92, 101, 110, 119, 129, 142, 151, 4);
 
     public static final int ROW_BUTTON_W = 52;
     public static final int ROW_BUTTON_H = 16;
@@ -110,7 +124,20 @@ public final class PowerPanelLayout {
     public record View(@Nullable String supplier, String title, String tillButton, String nameLabel, String foundButton,
             String priceLine, String priceNext, String subscriptionLine, String subscriptionNext, String okButton,
             String capLine, String capNext, List<String> gapHeaders, GapView today, GapView yesterday, int warnPercent,
-            String tillLabel, List<String> tillParts, String listHeader, List<RowView> rows, String empty) {}
+            String tillLabel, List<String> tillParts, String listHeader, List<RowView> rows, String empty,
+            String reasonLabel) {
+
+        /** Sans champ de motif ({@code reasonLabel} vide). */
+        public View(@Nullable String supplier, String title, String tillButton, String nameLabel, String foundButton,
+                String priceLine, String priceNext, String subscriptionLine, String subscriptionNext, String okButton,
+                String capLine, String capNext, List<String> gapHeaders, GapView today, GapView yesterday,
+                int warnPercent, String tillLabel, List<String> tillParts, String listHeader, List<RowView> rows,
+                String empty) {
+            this(supplier, title, tillButton, nameLabel, foundButton, priceLine, priceNext, subscriptionLine,
+                    subscriptionNext, okButton, capLine, capNext, gapHeaders, today, yesterday, warnPercent, tillLabel,
+                    tillParts, listHeader, rows, empty, "");
+        }
+    }
 
     // ---------------------------------------------------------------------------------------------
     // Ce que la mise en page rend (coordonnées de l'interface)
@@ -167,27 +194,26 @@ public final class PowerPanelLayout {
             @Nullable Field price, @Nullable Field subscription, @Nullable Text cap, @Nullable Text capNext,
             List<Text> gapHeaders,
             @Nullable GapLine today, @Nullable GapLine yesterday, @Nullable Text till, @Nullable Text listHeader,
-            @Nullable Rect list, List<RowLayout> rows, @Nullable Text empty, int contentHeight, int scrollMax) {}
+            @Nullable Rect list, List<RowLayout> rows, @Nullable Text empty, int contentHeight, int scrollMax,
+            @Nullable Text reasonLabel, @Nullable Rect reasonField) {}
 
     // ---------------------------------------------------------------------------------------------
 
     /** Combien de clients la liste montre à la fois : {@value #MAX_ROWS} si la hauteur le permet, sinon {@value #MIN_ROWS}. */
-    public static int visibleRows(int guiHeight) {
-        return LIST_Y + MAX_ROWS * ROW_H + BOTTOM <= guiHeight ? MAX_ROWS : MIN_ROWS;
-    }
-
-    /** La hauteur du cadre pour cette interface (240 au plus avec {@value #MIN_ROWS} clients). */
-    public static int frameHeight(int guiHeight) {
-        return LIST_Y + visibleRows(guiHeight) * ROW_H + BOTTOM;
+    private static int visibleRows(int guiHeight, Heights h) {
+        return h.list() + MAX_ROWS * ROW_H + h.bottom() <= guiHeight ? MAX_ROWS : MIN_ROWS;
     }
 
     public static Layout of(int guiWidth, int guiHeight, ToIntFunction<String> textWidth, View view) {
-        int frameH = frameHeight(guiHeight);
+        boolean founded = view.supplier() != null;
+        boolean town = founded && !view.reasonLabel().isEmpty();
+        Heights h = town ? TOWN : PLAIN;
+        // La hauteur du cadre : 240 au plus avec le moins de clients.
+        int frameH = h.list() + visibleRows(guiHeight, h) * ROW_H + h.bottom();
         int left = Math.max(0, (guiWidth - FRAME_W) / 2);
         int top = Math.max(0, (guiHeight - frameH) / 2);
         Rect frame = new Rect(left, top, FRAME_W, frameH);
         int x0 = left + PAD;
-        boolean founded = view.supplier() != null;
 
         Rect tillButton = null;
         Text tillLabel = null;
@@ -205,31 +231,39 @@ public final class PowerPanelLayout {
             Rect foundButton = new Rect(x0 + INNER - FOUND_W, top + NAME_FIELD_Y, FOUND_W, BUTTON_H);
             return new Layout(frame, title, null, null, nameLabel, nameField, foundButton,
                     centered(foundButton, view.foundButton(), textWidth), null, null, null, null, List.of(), null, null,
-                    null, null, null, List.of(), null, 0, 0);
+                    null, null, null, List.of(), null, 0, 0, null, null);
         }
 
-        Field price = field(x0, top + PRICE_Y, view.priceLine(), view.priceNext(), view.okButton(), textWidth);
-        Field subscription = field(x0, top + SUBSCRIPTION_Y, view.subscriptionLine(), view.subscriptionNext(),
+        Text reasonLabel = null;
+        Rect reasonField = null;
+        if (town) {
+            int labelW = Math.min(INNER / 3, textWidth.applyAsInt(view.reasonLabel()));
+            reasonLabel = fit(x0, top + REASON_Y + 3, labelW, view.reasonLabel(), textWidth);
+            reasonField = new Rect(x0 + labelW + 4, top + REASON_Y, INNER - labelW - 4, FIELD_H);
+        }
+
+        Field price = field(x0, top + h.price(), view.priceLine(), view.priceNext(), view.okButton(), textWidth);
+        Field subscription = field(x0, top + h.subscription(), view.subscriptionLine(), view.subscriptionNext(),
                 view.okButton(), textWidth);
-        Text cap = fit(x0, top + CAP_Y, INNER, view.capLine(), textWidth);
-        Text capNext = fit(x0 + NEXT_INDENT, top + CAP_NEXT_Y, INNER - NEXT_INDENT, view.capNext(), textWidth);
+        Text cap = fit(x0, top + h.cap(), INNER, view.capLine(), textWidth);
+        Text capNext = fit(x0 + NEXT_INDENT, top + h.capNext(), INNER - NEXT_INDENT, view.capNext(), textWidth);
 
         List<Text> gapHeaders = new ArrayList<>();
         for (int i = 0; i < 3 && i < view.gapHeaders().size(); i++) {
-            gapHeaders.add(fit(cellX(x0, i), top + GAP_HEADER_Y, GAP_CELL_W - 4, view.gapHeaders().get(i), textWidth));
+            gapHeaders.add(fit(cellX(x0, i), top + h.gapHeader(), GAP_CELL_W - 4, view.gapHeaders().get(i), textWidth));
         }
-        GapLine today = gap(x0, top + GAP_TODAY_Y, view.today(), view.warnPercent(), textWidth);
-        GapLine yesterday = gap(x0, top + GAP_YESTERDAY_Y, view.yesterday(), view.warnPercent(), textWidth);
+        GapLine today = gap(x0, top + h.today(), view.today(), view.warnPercent(), textWidth);
+        GapLine yesterday = gap(x0, top + h.yesterday(), view.yesterday(), view.warnPercent(), textWidth);
 
         String tillFull = view.tillParts().isEmpty() ? view.tillLabel()
                 : view.tillLabel() + " " + String.join(" ", view.tillParts());
         int tillPrefix = textWidth.applyAsInt(view.tillLabel() + " ");
         String tillShown = view.tillParts().isEmpty() ? cut(view.tillLabel(), INNER, textWidth)
                 : view.tillLabel() + " " + parts(view.tillParts(), INNER - tillPrefix, textWidth);
-        Text till = text(x0, top + TILL_Y, INNER, tillShown, tillFull, textWidth);
+        Text till = text(x0, top + h.till(), INNER, tillShown, tillFull, textWidth);
 
-        Text listHeader = fit(x0, top + LIST_HEADER_Y, INNER, view.listHeader(), textWidth);
-        Rect list = new Rect(x0, top + LIST_Y, INNER, visibleRows(guiHeight) * ROW_H);
+        Text listHeader = fit(x0, top + h.listHeader(), INNER, view.listHeader(), textWidth);
+        Rect list = new Rect(x0, top + h.list(), INNER, visibleRows(guiHeight, h) * ROW_H);
         List<RowLayout> rows = new ArrayList<>();
         int y = list.y();
         for (RowView row : view.rows()) {
@@ -244,7 +278,8 @@ public final class PowerPanelLayout {
         int contentHeight = y - list.y();
         return new Layout(frame, title, tillButton, tillLabel, null, null, null, null, price, subscription, cap,
                 capNext, List.copyOf(gapHeaders), today, yesterday, till, listHeader, list, List.copyOf(rows), empty,
-                contentHeight, Math.max(0, contentHeight - list.h()));
+                contentHeight, Math.max(0, contentHeight - list.h()), reasonLabel,
+                reasonField);
     }
 
     private static int cellX(int x0, int column) {

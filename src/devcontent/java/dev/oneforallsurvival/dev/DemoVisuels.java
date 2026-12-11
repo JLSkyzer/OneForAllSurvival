@@ -840,6 +840,10 @@ public final class DemoVisuels {
             construireTelephoneReseau(mc);
             return;
         }
+        if ("motif".equals(SEUL)) {
+            construireMotif(mc);
+            return;
+        }
         Vec3 sudEst = new Vec3(1.35, 1.0, 1.75);
         etape("vue calage", () -> regarder(mc, BAINS[0], sudEst, false), () -> true, 3000, null);
         for (int i = 0; i < 4; i++) {
@@ -2575,6 +2579,95 @@ public final class DemoVisuels {
         monde.setBlock(mur, poste, 3);
         pierreAutour(monde, mur);
         electricitePosee = true;
+    }
+
+    /**
+     * Les deux panneaux vus au nom de la ville (lot maire M3, tâche 2) : le champ « Motif », vide puis écrit, aux trois
+     * tailles d'interface (320 x 240, 640 x 360, échelle 4). Les états sont imposés chez le client.
+     */
+    private static void construireMotif(Minecraft mc) {
+        MinecraftServer serveur = mc.getSingleplayerServer();
+        etape("motif langue", () -> {
+            mc.getLanguageManager().setSelected("fr_fr");
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+        }, () -> true, 1500, null);
+        etape("motif pose", () -> {
+            fermer(mc);
+            mc.options.hideGui = false;
+            mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
+            zoneElectricite = origine.offset(-24, 0, 360);
+            serveur.execute(() -> preparerElectricite(serveur));
+        }, () -> electricitePosee, 4000, null);
+        etape("motif devant le poste", () -> serveur.execute(() -> {
+            ServerLevel monde = serveur.overworld();
+            ServerPlayer joueur = serveur.getPlayerList().getPlayers().get(0);
+            monde.setDayTime(6000);
+            BlockPos z = zoneElectricite;
+            joueur.teleportTo(monde, z.getX() + 0.5, z.getY(), z.getZ() + 3.5, 180F, 20F);
+        }), () -> mc.player != null && mc.player.blockPosition().distSqr(zoneElectricite) < 30, 1500, null);
+        motifTaille(mc, "320x240", 960, 720, 3, 320, 240);
+        motifTaille(mc, "640x360", 1280, 720, 2, 640, 360);
+        motifTaille(mc, "echelle4", 1920, 1040, 4, 480, 260);
+        etape("fin du motif", () -> fermer(mc), () -> true, 300, null);
+    }
+
+    private static void motifTaille(Minecraft mc, String t, int l, int h, int echelle, int guiL, int guiH) {
+        var tarif = dev.oneforallsurvival.phone.net.client.OperatorPanelLayout.Tab.TARIFF;
+        taille(mc, l, h, echelle, guiL, guiH);
+        panneau(mc, t + " ville court", () -> deLaVille(panneauLePlusCourt()), null, 0,
+                "motif_poste_" + t + "_court_vide.png");
+        panneau(mc, t + " ville bulle ok", () -> deLaVille(panneauLePlusCourt()), "button:1:0", 0,
+                "motif_poste_" + t + "_bulle_grise.png");
+        panneauMotifEcrit(mc, t + " ville long ecrit", () -> deLaVille(panneauLePlusLong()),
+                "motif_poste_" + t + "_long_ecrit.png");
+        panneau(mc, t + " ville fin de liste", () -> deLaVille(panneauLePlusLong()), null, 99_999,
+                "motif_poste_" + t + "_long_fin.png");
+        operateurMotif(mc, t + " vide", tarif, "", "motif_antenne_" + t + "_vide.png");
+        operateurMotif(mc, t + " ecrit", tarif, "Le forfait de saison, voté au conseil",
+                "motif_antenne_" + t + "_ecrit.png");
+    }
+
+    private static dev.oneforallsurvival.grid.supplier.PowerPanelPacket deLaVille(
+            dev.oneforallsurvival.grid.supplier.PowerPanelPacket p) {
+        return new dev.oneforallsurvival.grid.supplier.PowerPanelPacket(p.pos(), p.open(), p.name(), p.price(),
+                p.subscription(), p.nextPrice(), p.nextSubscription(), p.cap(), p.nextCap(), p.tax(), p.nextTax(),
+                p.unitFe(), p.maxSubscription(), p.warnPercent(), p.outToday(), p.metersToday(), p.outYesterday(),
+                p.metersYesterday(), p.till(), false, true, true, p.clientCount(), p.clients());
+    }
+
+    private static void panneauMotifEcrit(Minecraft mc, String nom,
+            java.util.function.Supplier<dev.oneforallsurvival.grid.supplier.PowerPanelPacket> etat, String image) {
+        etape("panneau " + nom, () -> {
+            fermer(mc);
+            mc.options.hideGui = false;
+            dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen.accept(etat.get());
+            if (mc.screen instanceof dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen ecran) {
+                ecran.type("reason", "Impayés répétés, coupure demandée par le conseil");
+            }
+        }, () -> mc.screen instanceof dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen, 1000, image);
+    }
+
+    private static void operateurMotif(Minecraft mc, String nom,
+            dev.oneforallsurvival.phone.net.client.OperatorPanelLayout.Tab onglet, String motif, String image) {
+        etape("panneau operateur motif " + nom, () -> {
+            sourisGui = null;
+            fermer(mc);
+            mc.options.hideGui = false;
+            var v = vueLaPlusLongue(dev.oneforallsurvival.phone.net.OperatorView.Source.BLOCK, zoneElectricite);
+            var vue = new dev.oneforallsurvival.phone.net.OperatorView(v.source(), v.pos(), v.session(), v.operatorId(),
+                    v.name(), new dev.oneforallsurvival.phone.net.OperatorView.Rights(false, true, false, false, true),
+                    v.tariff(), v.nextTariff(), v.cap(), v.till(), v.antennas(), v.cardPage(), v.cardPages(),
+                    v.cardTotal(), v.cards(), v.requests(), v.relay(), v.unpaidTotal(), v.taxPercent());
+            var ecran = new dev.oneforallsurvival.phone.net.client.OperatorPanelScreen(vue);
+            mc.setScreen(ecran);
+            double[] c = ecran.centreOf(onglet, null, "");
+            if (c != null) {
+                ecran.mouseClicked(c[0], c[1], 0);
+            }
+            if (!motif.isEmpty()) {
+                ecran.typeReason(motif);
+            }
+        }, () -> mc.screen instanceof dev.oneforallsurvival.phone.net.client.OperatorPanelScreen, 1200, image);
     }
 
     /** Un état imposé au panneau, ouvert sur le poste devant lequel se tient le joueur. */

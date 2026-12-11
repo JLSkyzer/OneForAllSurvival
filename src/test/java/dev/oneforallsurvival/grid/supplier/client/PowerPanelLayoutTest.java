@@ -61,6 +61,14 @@ class PowerPanelLayoutTest {
                 new GapView("", "", "", "", 0L, 0L), 10, "", List.of(), "", List.of(), "");
     }
 
+    /** La même vue, avec le champ « Motif » d'une décision de la ville. */
+    private static View avecMotif(View v) {
+        return new View(v.supplier(), v.title(), v.tillButton(), v.nameLabel(), v.foundButton(), v.priceLine(),
+                v.priceNext(), v.subscriptionLine(), v.subscriptionNext(), v.okButton(), v.capLine(), v.capNext(),
+                v.gapHeaders(), v.today(), v.yesterday(), v.warnPercent(), v.tillLabel(), v.tillParts(),
+                v.listHeader(), v.rows(), v.empty(), "Motif :");
+    }
+
     private static List<Text> textes(Layout l) {
         List<Text> out = new ArrayList<>();
         out.add(l.title());
@@ -186,6 +194,38 @@ class PowerPanelLayoutTest {
         assertTrue(r0.unpaid().shown().startsWith("Impayés : 1 rubis"), "les plus grandes coupures d'abord");
         // L'écart au-delà du seuil est en alerte, aujourd'hui (perte) comme hier (compteurs au-dessus de la sortie).
         assertTrue(l.today().alert() && l.yesterday().alert(), "écart en alerte");
+    }
+
+    /** Lot maire M3 : le champ du motif tient en tête, à 320 × 240 comme à 427 × 240, sans rien recouvrir. */
+    @Test
+    void leChampDuMotifTientSansRienRecouvrir() {
+        for (int[] taille : new int[][] {{320, 240}, {427, 240}, {640, 360}}) {
+            String ou = taille[0] + " × " + taille[1] + " : ";
+            Layout l = PowerPanelLayout.of(taille[0], taille[1], SIX, avecMotif(leContenuLePlusLong()));
+            assertNotNull(l.reasonField(), ou + "un champ du motif");
+            assertNotNull(l.reasonLabel());
+            assertFalse(l.reasonLabel().cut(), ou + "libellé coupé");
+            assertTrue(new Rect(0, 0, taille[0], taille[1]).contains(l.frame()), ou + "cadre : " + l.frame());
+            assertTrue(l.reasonField().w() >= 200, ou + "champ trop étroit : " + l.reasonField());
+            assertTrue(l.reasonField().y() < l.price().box().y(), ou + "en tête du panneau");
+            assertTrue(l.list().h() >= 3 * PowerPanelLayout.ROW_H, ou + "au moins trois clients");
+            List<Rect> boites = new ArrayList<>(boites(l));
+            boites.add(l.reasonLabel().box());
+            boites.add(l.reasonField());
+            for (int i = 0; i < boites.size(); i++) {
+                assertTrue(l.frame().contains(boites.get(i)), ou + "hors du cadre : " + boites.get(i));
+                for (int j = i + 1; j < boites.size(); j++) {
+                    Rect a = boites.get(i);
+                    Rect b = boites.get(j);
+                    if (a.w() > 0 && b.w() > 0 && !a.contains(b) && !b.contains(a)) {
+                        assertFalse(a.intersects(b), ou + "recouvrement : " + a + " et " + b);
+                    }
+                }
+            }
+        }
+        Layout sans = PowerPanelLayout.of(320, 240, SIX, leContenuLePlusLong());
+        assertNull(sans.reasonField(), "sans décision de la ville, aucun champ");
+        assertNull(sans.reasonLabel());
     }
 
     @Test

@@ -24,14 +24,15 @@ import net.minecraftforge.network.NetworkEvent;
  * <p>Un poste neuf a un nom vide (le panneau montre alors le champ du nom) et rien d'autre. Sinon : tarifs du jour et du
  * lendemain (le lendemain vaut le jour s'il n'a pas changé), plafond et taxe du jour et du lendemain, sortie du poste et
  * somme des compteurs d'aujourd'hui et d'hier (l'écart se calcule chez le client), valeur de la caisse, ce que
- * l'observateur peut faire (retirer de la caisse, régler le tarif), et au plus {@value #MAX_CLIENTS} clients (demandes à accepter d'abord), avec le nombre total.
+ * l'observateur peut faire (retirer de la caisse, régler le tarif), s'il agit au nom de la ville ({@code townDecision} :
+ * le panneau lui demande alors un motif), et au plus {@value #MAX_CLIENTS} clients (demandes à accepter d'abord), avec le nombre total.
  *
  * <p>Taille bornée : noms de {@value #MAX_TEXT} caractères au plus, {@value #MAX_CLIENTS} clients au plus.
  */
 public record PowerPanelPacket(BlockPos pos, boolean open, String name, long price, long subscription, long nextPrice,
         long nextSubscription, long cap, long nextCap, int tax, int nextTax, long unitFe, long maxSubscription,
         int warnPercent, long outToday, long metersToday, long outYesterday, long metersYesterday, long till,
-        boolean mayTakeTill, boolean mayTariff, int clientCount, List<Client> clients) {
+        boolean mayTakeTill, boolean mayTariff, boolean townDecision, int clientCount, List<Client> clients) {
 
     public static final int MAX_CLIENTS = 64;
     public static final int MAX_TEXT = 64;
@@ -49,10 +50,20 @@ public record PowerPanelPacket(BlockPos pos, boolean open, String name, long pri
         clients = List.copyOf(clients);
     }
 
+    /** Hors décision de la ville ({@code townDecision} faux). */
+    public PowerPanelPacket(BlockPos pos, boolean open, String name, long price, long subscription, long nextPrice,
+            long nextSubscription, long cap, long nextCap, int tax, int nextTax, long unitFe, long maxSubscription,
+            int warnPercent, long outToday, long metersToday, long outYesterday, long metersYesterday, long till,
+            boolean mayTakeTill, boolean mayTariff, int clientCount, List<Client> clients) {
+        this(pos, open, name, price, subscription, nextPrice, nextSubscription, cap, nextCap, tax, nextTax, unitFe,
+                maxSubscription, warnPercent, outToday, metersToday, outYesterday, metersYesterday, till, mayTakeTill,
+                mayTariff, false, clientCount, clients);
+    }
+
     /** Un poste neuf, sans fournisseur : le panneau ne montre que le champ du nom. */
     public static PowerPanelPacket unnamed(BlockPos pos, boolean open) {
         return new PowerPanelPacket(pos, open, "", 0L, 0L, 0L, 0L, 0L, 0L, 0, 0, EconomyConfig.powerPriceUnitFe(),
-                EconomyConfig.powerMaxSubscription(), EconomyConfig.powerGapWarnPercent(), 0L, 0L, 0L, 0L, 0L, false, false, 0,
+                EconomyConfig.powerMaxSubscription(), EconomyConfig.powerGapWarnPercent(), 0L, 0L, 0L, 0L, 0L, false, false, false, 0,
                 List.of());
     }
 
@@ -89,7 +100,8 @@ public record PowerPanelPacket(BlockPos pos, boolean open, String name, long pri
                 EconomyConfig.powerPriceUnitFe(), EconomyConfig.powerMaxSubscription(),
                 EconomyConfig.powerGapWarnPercent(), supplier.outToday(), metersToday, supplier.outYesterday(),
                 supplier.metersYesterday(), supplier.tillValue(), PowerRules.mayTakeTill(viewer, supplier),
-                PowerActionPacket.mayTariff(viewer, supplier, registry), all.size(),
+                PowerActionPacket.mayTariff(viewer, supplier, registry),
+                PowerActionPacket.isTownDecision(viewer, supplier), all.size(),
                 shown);
     }
 
@@ -135,6 +147,7 @@ public record PowerPanelPacket(BlockPos pos, boolean open, String name, long pri
         buf.writeVarLong(till);
         buf.writeBoolean(mayTakeTill);
         buf.writeBoolean(mayTariff);
+        buf.writeBoolean(townDecision);
         buf.writeVarInt(clientCount);
         int n = Math.min(MAX_CLIENTS, clients.size());
         buf.writeVarInt(n);
@@ -174,6 +187,7 @@ public record PowerPanelPacket(BlockPos pos, boolean open, String name, long pri
         long till = buf.readVarLong();
         boolean mayTakeTill = buf.readBoolean();
         boolean mayTariff = buf.readBoolean();
+        boolean townDecision = buf.readBoolean();
         int clientCount = buf.readVarInt();
         int n = buf.readVarInt();
         if (n < 0 || n > MAX_CLIENTS) {
@@ -199,7 +213,7 @@ public record PowerPanelPacket(BlockPos pos, boolean open, String name, long pri
         }
         return new PowerPanelPacket(pos, open, name, price, subscription, nextPrice, nextSubscription, cap, nextCap, tax,
                 nextTax, unitFe, maxSubscription, warnPercent, outToday, metersToday, outYesterday, metersYesterday,
-                till, mayTakeTill, mayTariff, clientCount, clients);
+                till, mayTakeTill, mayTariff, townDecision, clientCount, clients);
     }
 
     public static void handle(PowerPanelPacket packet, Supplier<NetworkEvent.Context> context) {

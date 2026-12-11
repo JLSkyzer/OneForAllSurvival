@@ -17,11 +17,14 @@ import net.minecraftforge.network.NetworkEvent;
  *        {@link Action#DEACTIVATE}) ou d'une antenne
  *        ({@link Action#SET_MAIN}) ; vide sinon
  * @param value le tarif de demain en cuivres ({@link Action#SET_TARIFF}) ou la page ({@link Action#PAGE})
+ * @param reason le motif, exigé quand le maire ou l'équipe règle le tarif d'un autre ; sinon vide
  */
-public record OperatorActionPacket(int session, Action action, String arg, long value) {
+public record OperatorActionPacket(int session, Action action, String arg, long value, String reason) {
 
     /** Un identifiant (36 caractères) ou un nom (24 au plus). */
     public static final int MAX_ARG = 36;
+    /** Borne du motif sur le réseau (le réglage {@code treasuryReasonMax} est au plus celle-ci). */
+    public static final int MAX_REASON = 200;
 
     /**
      * Les gestes. {@code REPLACE} (« Remplacer la carte ») n'est pas dans la liste du plan : décision de Killian du
@@ -36,9 +39,15 @@ public record OperatorActionPacket(int session, Action action, String arg, long 
 
     public OperatorActionPacket {
         arg = arg == null ? "" : arg;
+        reason = reason == null ? "" : reason;
         if (action == null) {
             throw new IllegalArgumentException("geste sans action");
         }
+    }
+
+    /** Un geste sans motif. */
+    public OperatorActionPacket(int session, Action action, String arg, long value) {
+        this(session, action, arg, value, "");
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -46,6 +55,7 @@ public record OperatorActionPacket(int session, Action action, String arg, long 
         buf.writeVarInt(action.ordinal());
         buf.writeUtf(arg, MAX_ARG);
         buf.writeLong(value);
+        buf.writeUtf(reason, MAX_REASON);
     }
 
     public static OperatorActionPacket decode(FriendlyByteBuf buf) {
@@ -57,7 +67,7 @@ public record OperatorActionPacket(int session, Action action, String arg, long 
         }
         String arg = buf.readUtf(MAX_ARG);
         long value = buf.readLong();
-        return new OperatorActionPacket(session, actions[ordinal], arg, value);
+        return new OperatorActionPacket(session, actions[ordinal], arg, value, buf.readUtf(MAX_REASON));
     }
 
     /** Sur le fil du serveur (consommateur du fil principal). */

@@ -40,7 +40,8 @@ class OperatorViewJsonTest {
     private static final Set<String> VUE_ABSENTS = Set.of("source", "pos", "operatorId", "till");
 
     private static final Map<String, String> DROITS = Map.of("cards", "cards", "tariff", "tariff");
-    private static final Set<String> DROITS_ABSENTS = Set.of("till", "name");
+    // town : seul le panneau du bloc d'un autre le porte ; l'appli n'ouvre que son propre opérateur.
+    private static final Set<String> DROITS_ABSENTS = Set.of("till", "name", "town");
 
     private static final Map<String, String> ANTENNE = new LinkedHashMap<>();
     private static final Set<String> ANTENNE_ABSENTS = Set.of();

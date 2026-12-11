@@ -83,10 +83,10 @@ class OperatorViewTest {
         assertEquals(pleine, relire(octets(pleine)));
         // Les deux sources, les droits un à un, le tarif du lendemain absent, des listes vides.
         for (OperatorView.Source source : OperatorView.Source.values()) {
-            for (int droits = 0; droits < 16; droits++) {
+            for (int droits = 0; droits < 32; droits++) {
                 OperatorView v = new OperatorView(source, BlockPos.ZERO, droits, "", "",
                         new OperatorView.Rights((droits & 1) != 0, (droits & 2) != 0, (droits & 4) != 0,
-                                (droits & 8) != 0), 0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(), List.of(),
+                                (droits & 8) != 0, (droits & 16) != 0), 0L, null, 0L, 0L, List.of(), 0, 0, 0, List.of(), List.of(),
                         List.of(), 0L, 0);
                 OperatorView relue = relire(octets(v));
                 assertEquals(v, relue);
@@ -188,6 +188,28 @@ class OperatorViewTest {
             } finally {
                 buf.release();
             }
+        }
+        // Lot maire M3 : le motif fait l'aller-retour à sa borne (200), pas au-delà.
+        OperatorActionPacket motive = new OperatorActionPacket(41, OperatorActionPacket.Action.SET_TARIFF, "", 5L,
+                "m".repeat(OperatorActionPacket.MAX_REASON));
+        FriendlyByteBuf aller = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            motive.encode(aller);
+            assertEquals(motive, OperatorActionPacket.decode(aller));
+            assertEquals(0, aller.readableBytes());
+        } finally {
+            aller.release();
+        }
+        FriendlyByteBuf tropLong = new FriendlyByteBuf(Unpooled.buffer());
+        try {
+            tropLong.writeVarInt(1);
+            tropLong.writeVarInt(OperatorActionPacket.Action.SET_TARIFF.ordinal());
+            tropLong.writeUtf("");
+            tropLong.writeLong(0L);
+            tropLong.writeUtf("m".repeat(OperatorActionPacket.MAX_REASON + 1));
+            assertThrows(DecoderException.class, () -> OperatorActionPacket.decode(tropLong));
+        } finally {
+            tropLong.release();
         }
         // Un argument plus long qu'un identifiant ne se lit pas.
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
