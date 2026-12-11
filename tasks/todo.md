@@ -47,6 +47,13 @@ Les visuels finaux font partie de chaque lot qui ajoute un bloc ou un objet livr
 - [x] **Essais à surveiller : pièces oubliées (lot T2, tâche 4).** Un essai antérieur oubliait des pièces au sol ; elles expiraient au bout de 6000 ticks et faisaient rougir d'autres essais selon l'ordre des lots. `dev/PiecesOubliees` écrit en WARN (« [pieces-oubliees] ») la position, le lanceur et l'âge de chaque pièce expirée pendant les GameTests. Tous corrigés, les deux essais de quêtes compris (`bd6fabe`, 2026-11-25) : passes sans et avec le pack, seules les deux expirations voulues restent.
 - [x] **Banc d'essai : relance complète.** Corrigé à la tâche 13 du lot T2 (2026-11-25) : le client part avec le serveur et attend au menu que la console RCON réponde (le port du jeu s'ouvre avant la fin du démarrage) ; le rangement des ragoûts du lot 5 se fait date par date (il prenait le ragoût des vivres quand leurs dates différaient). Passage complet 473 PASS et relance complète 135 PASS, TOUT PASSE. Avant : elle échouait sur la couveuse du lot 5 (dans les chunks de spawn, son compteur part au démarrage du serveur ; le client mettait ~1 min 50 à se connecter, 45 s de marge seulement). La relance de la monnaie seule passait. Petits restes d'E1 relevés à la relecture : le retrait du coffre-fort remplit toutes les bourses, pas seulement la première ; la bulle d'aide annonce un retrait possible quand l'inventaire est plein (le serveur refuse avec un message).
 
+- [x] **Causes des essais instables relues (2026-12-11)**, journaux et mondes sur disque, rien rejoué en jeu. Établies : noyade
+  (joueur sorti de devant la clôture, tombé de la dalle à l'eau ; l'étape le ramène désormais), RCON (lecture 10 s contre 25 s de
+  gel ; 60 s). Probables : détecteur (blocage passager, mesure reprise), origines (graine sans animaux, régions au loin générées).
+  **Non établies** : cache enterrée et zombie du butin ; leurs messages d'échec disent maintenant la main, le sol, le mode de jeu et
+  où le coup s'arrête. Défaut du mod corrigé en passant : détecteur, lampe ou téléphone en main, la casse d'un bloc repartait de
+  zéro à chaque dépense de la batterie (GameTest `saDepenseNeRelancePasLaCasse`, compilé, non joué).
+
 ## Téléphone
 
 [Cahier des charges](../docs/superpowers/specs/2026-11-08-telephone-design.md). Un téléphone façon iOS en HTML, relié à des antennes posées par les joueurs.
