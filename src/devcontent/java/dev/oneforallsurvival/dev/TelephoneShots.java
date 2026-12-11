@@ -372,6 +372,7 @@ public final class TelephoneShots {
                         case "duo" -> composerDuo(mc);
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
                         case "duo-police" -> composerDuoPolice(mc);
+                        case "duo-police2" -> composerDuoPolice2(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-bureau" -> composerDuoBureau(mc);
@@ -7485,6 +7486,563 @@ public final class TelephoneShots {
             poser(ROLE + "_fin");
         }, () -> true, 5, null);
         attendreDrapeau("dr-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- Police (lot P2, tâche 9) ------------------------------------------------------------------------------------
+
+    private static final List<String> D2_CASIER = List.of("TASE", "CUFF", "ESCORT_START", "ESCORT_END", "SEARCH",
+            "CONFISCATE", "JAIL", "JAIL_END", "FINE", "FINE_PAID");
+    private static long d2Reste;
+    private static long d2LuNs;
+    private static int d2Pieces;
+
+    /**
+     * Mode {@code duo-police2} (lot P2, tâche 9), serveur dédié sans le pack : a (policier) et b (citoyenne, en anglais),
+     * sans droits. a fabrique menottes et carnet à son établi, que b ne peut pas ouvrir ; taser, menottes, escorte
+     * jusqu'à la cellule, fouille et saisie ; porte fermée, verrouillée, cinq minutes par l'écran ; b ne casse aucune
+     * paroi, se déconnecte, revient, purge sa fin de peine et sort ; contravention au barème prélevée aussitôt ; casier
+     * et journal relus.
+     */
+    private static void composerDuoPolice2(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("dp-pret", () -> {
+            journal("duo-police2 : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            if (!DUO_A) {
+                dpLangue(mc, "en_us");
+            }
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            d2Scene(mc, nomA, nomB);
+        } else {
+            attendreDrapeau("d2-attente-scene", "a_scene", 400);
+        }
+        pas("d2-origine", () -> {
+            Map<String, String> o = rconLu("e2etel duo drapeaux");
+            String cle = o.keySet().stream().filter(k -> k.startsWith("origine_")).findFirst().orElse(null);
+            if (cle == null) {
+                echec("d2-origine", "origine non publiée : " + o);
+                return;
+            }
+            String[] p = cle.split("_");
+            dpOrigine = new BlockPos(Integer.parseInt(p[1].replace("m", "-")), 150,
+                    Integer.parseInt(p[2].replace("m", "-")));
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            d2Policier(mc, nomA, nomB);
+        } else {
+            d2Citoyenne(mc, nomA, nomB);
+        }
+        pas("dp-fin", () -> {
+            if (!dpDefauts.isEmpty()) {
+                echec("dp-fin", dpDefauts.size() + " défaut(s) : " + String.join(" | ", dpDefauts));
+            }
+            mc.options.keyShift.setDown(false);
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("dp-attente-fin-autre", autreRole() + "_fin", 300);
+    }
+
+    /**
+     * La scène (a) : l'établi, la cellule (porte à l'ouest, 3 x 3 x 2 dedans, barreaux à côté de la porte, pierre
+     * ailleurs), un bloc témoin dehors, les rôles et les matières.
+     */
+    private static void d2Scene(Minecraft mc, String nomA, String nomB) {
+        attendreDrapeau("d2-attente-b", "b_pret", 400);
+        pas("d2-scene", () -> {
+            BlockPos o = mc.player.blockPosition();
+            int x = o.getX();
+            int z = o.getZ();
+            String porte = "oneforallsurvival:cell_door[facing=east,half=";
+            List<String> commandes = new ArrayList<>(List.of("deop " + nomA, "deop " + nomB, "difficulty easy",
+                    "setworldspawn " + (x + 3000) + " 150 " + (z + 3000), "gamerule doMobSpawning false",
+                    "gamerule doDaylightCycle false", "time set noon", "weather clear", "e2epolice libre",
+                    "fill " + (x - 6) + " 149 " + (z - 7) + " " + (x + 20) + " 149 " + (z + 7) + " minecraft:smooth_stone",
+                    "fill " + (x - 6) + " 150 " + (z - 7) + " " + (x + 20) + " 156 " + (z + 7) + " minecraft:air",
+                    "fill " + (x + 8) + " 150 " + (z - 2) + " " + (x + 12) + " 152 " + (z + 2) + " minecraft:stone_bricks",
+                    "fill " + (x + 9) + " 150 " + (z - 1) + " " + (x + 11) + " 151 " + (z + 1) + " minecraft:air",
+                    "fill " + (x + 8) + " 150 " + (z + 1) + " " + (x + 8) + " 151 " + (z + 1) + " minecraft:iron_bars",
+                    "setblock " + (x + 8) + " 150 " + z + " " + porte + "lower]",
+                    "setblock " + (x + 8) + " 151 " + z + " " + porte + "upper]",
+                    "setblock " + (x + 10) + " 152 " + z + " minecraft:glowstone",
+                    "setblock " + (x + 1) + " 150 " + (z + 3) + " oneforallsurvival:police_bench",
+                    "setblock " + (x + 3) + " 150 " + (z - 3) + " minecraft:stone",
+                    "gamemode survival " + nomA, "gamemode survival " + nomB, "role set " + nomA + " policier",
+                    "role set " + nomB + " citoyen", "clear " + nomA, "clear " + nomB,
+                    "give " + nomA + " minecraft:iron_ingot 4", "give " + nomA + " minecraft:chain 1",
+                    "give " + nomA + " minecraft:ink_sac 1", "give " + nomA + " minecraft:paper 1",
+                    "give " + nomA + " minecraft:leather 1",
+                    "item replace entity " + nomA + " hotbar.5 with oneforallsurvival:taser{energy:6000}",
+                    "item replace entity " + nomA + " hotbar.6 with oneforallsurvival:handcuffs_key",
+                    "item replace entity " + nomA + " hotbar.7 with oneforallsurvival:evidence_bag 2",
+                    "item replace entity " + nomB + " hotbar.0 with minecraft:diamond 3",
+                    "item replace entity " + nomB + " hotbar.1 with minecraft:iron_pickaxe",
+                    "item replace entity " + nomB + " hotbar.2 with oneforallsurvival:silver_coin 60",
+                    "tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5",
+                    "tp " + nomB + " " + (x + 2.5) + " 150 " + (z - 2.5) + " -90 5"));
+            for (String c : commandes) {
+                journal("scène : " + c + " -> " + E2eReseau.rcon(c));
+            }
+            poser("origine_" + Integer.toString(x).replace('-', 'm') + "_" + Integer.toString(z).replace('-', 'm'));
+        }, () -> attendu(3.0), 20, null);
+        pas("d2-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+    }
+
+    private static Map<String, String> d2Detention(String nom) {
+        return rconLu("e2epolice detention " + nom);
+    }
+
+    private static int d2PiecesDe(String nom) {
+        return (int) dpNombre(rconLu("e2epolice pieces " + nom), "total");
+    }
+
+    private static void d2Tp(String nom, double dx, double dz, String regard) {
+        E2eReseau.rcon("tp " + nom + " " + (dpOrigine.getX() + dx) + " 150 " + (dpOrigine.getZ() + dz) + " " + regard);
+    }
+
+    /** Un vrai clic droit sur la porte de la cellule, main vide, debout ou accroupi (verrou). */
+    private static void d2Porte(Minecraft mc, String nom, boolean accroupi, java.util.function.BooleanSupplier fini,
+            @Nullable String image) {
+        pas(nom + "-viser", () -> {
+            mc.player.getInventory().selected = 8;
+            mc.options.keyShift.setDown(accroupi);
+        }, () -> {
+            viserPorte(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas(nom, () -> clicDroitDuo(mc), () -> fini.getAsBoolean() && attendu(1.0), 10, image);
+        pas(nom + "-debout", () -> mc.options.keyShift.setDown(false), () -> attendu(0.4), 4, null);
+    }
+
+    /** Le milieu du panneau de la porte, fermée ou ouverte : vu de l'ouest ou de l'est. */
+    private static void viserPorte(Minecraft mc) {
+        BlockPos porte = dpOrigine.offset(8, 0, 0);
+        var etat = mc.level.getBlockState(porte);
+        var forme = etat.getShape(mc.level, porte);
+        if (forme.isEmpty()) {
+            viserPoint(mc, Vec3.atCenterOf(porte));
+        } else {
+            var c = forme.bounds().getCenter();
+            viserPoint(mc, new Vec3(porte.getX() + c.x, porte.getY() + 0.8, porte.getZ() + c.z));
+        }
+    }
+
+    private static boolean d2PorteEtat(Minecraft mc, boolean ouverte, boolean verrou) {
+        var etat = mc.level.getBlockState(dpOrigine.offset(8, 0, 0));
+        return etat.getBlock() instanceof dev.oneforallsurvival.police.cell.CellDoorBlock
+                && etat.getValue(net.minecraft.world.level.block.DoorBlock.OPEN) == ouverte
+                && etat.getValue(dev.oneforallsurvival.police.cell.CellDoorBlock.LOCKED) == verrou;
+    }
+
+    private static void d2Fabriquer(Minecraft mc, String nom, ResourceLocation id, @Nullable String image) {
+        pas(nom + "-choisir", () -> {
+            var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+            var recette = dev.oneforallsurvival.bench.client.BenchClientState.catalog().stream()
+                    .filter(r -> id.equals(BuiltInRegistries.ITEM.getKey(r.result().getItem()))).findFirst()
+                    .orElseThrow();
+            journal("établi de a : " + dev.oneforallsurvival.bench.client.BenchClientState.catalog().size()
+                    + " recettes, commande " + recette.id());
+            e.selectById(recette.id());
+            e.setQuantity(1);
+        }, () -> attendu(0.8), 5, image);
+        pas(nom, () -> {
+            var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+            int[] p = e.hoverPoint("crafter");
+            e.mouseClicked(p[0], p[1], 0);
+        }, () -> !dev.oneforallsurvival.bench.client.BenchClientState.queue().isEmpty(), 8, null);
+        pas(nom + "-finie", () -> {}, () -> dev.oneforallsurvival.bench.client.BenchClientState.queue().isEmpty()
+                && attendu(1.0), 120, null);
+    }
+
+    private static void d2Policier(Minecraft mc, String nomA, String nomB) {
+        // 1. Menottes et carnet à l'établi de policier, par de vrais clics.
+        pas("d2-a-viser-etabli", () -> mc.player.getInventory().selected = 8, () -> {
+            viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(1, 0, 3)));
+            return attendu(1.0);
+        }, 6, null);
+        pas("d2-a-etabli", () -> clicDroitDuo(mc),
+                () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchScreen
+                        && !dev.oneforallsurvival.bench.client.BenchClientState.catalog().isEmpty() && attendu(1.0), 10,
+                "pa01-etabli");
+        d2Fabriquer(mc, "d2-a-menottes", dpMod("handcuffs"), "pa02-etabli-menottes");
+        d2Fabriquer(mc, "d2-a-carnet", dpMod("fine_book"), null);
+        pas("d2-a-stock", () -> {
+            var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+            int[] p = e.hoverPoint("stock");
+            e.mouseClicked(p[0], p[1], 0);
+        }, () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchStockScreen && attendu(1.0), 8,
+                "pa03-stock");
+        for (int i = 0; i < 2; i++) {
+            int n = i;
+            pas("d2-a-prendre-" + i, () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchStockScreen) mc.screen;
+                for (int c = 0; c < 9; c++) {
+                    if (e.getMenu().slots.get(c).hasItem()) {
+                        mc.gameMode.handleInventoryMouseClick(e.getMenu().containerId, c, 0,
+                                net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                        return;
+                    }
+                }
+                journal("stock vide au passage " + n);
+            }, () -> attendu(1.0), 5, null);
+        }
+        pas("d2-a-fabrique", () -> {
+            fermerEcran(mc);
+            int menottes = compteDuo(mc, dpMod("handcuffs"));
+            int carnet = compteDuo(mc, dpMod("fine_book"));
+            journal("a a fabriqué et pris : menottes " + menottes + ", carnet " + carnet);
+            if (menottes != 1 || carnet != 1) {
+                echec("d2-a-fabrique", "menottes " + menottes + ", carnet " + carnet);
+            }
+            poser("a_fabrique");
+        }, () -> true, 5, null);
+        attendreDrapeau("d2-a-attente-temoin", "b_temoin", 200);
+        // 2. Le taser : b étourdie ; menottes ; la porte ouverte, l'escorte jusque dans la cellule ; fouille et saisie.
+        pas("d2-a-place-taser", () -> {
+            d2Tp(nomA, 0.5, 0.5, "-90 5");
+            d2Tp(nomB, 4.5, 0.5, "90 5");
+            dpTenir(mc, "d2-a-place-taser", dpMod("taser"));
+        }, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(2.5);
+        }, 8, "pa04-vise");
+        pas("d2-a-tirer", () -> clicDroitDuo(mc), () -> attendu(0.2), 4, "pa05-tir");
+        pas("d2-a-etourdie", () -> {}, () -> "true".equals(dpEtat(nomB).get("etourdi")), 4, null);
+        pas("d2-a-charge", () -> {
+            int charge = dev.oneforallsurvival.machine.ItemBattery.stored(mc.player.getMainHandItem(), 6000);
+            journal("batterie du taser après un tir : " + charge);
+            if (charge != 5000) {
+                dpDefauts.add("batterie du taser après un tir : " + charge);
+            }
+            d2Tp(nomA, 3.0, 0.5, "-90 15");
+            dpTenir(mc, "d2-a-charge", dpMod("handcuffs"));
+        }, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas("d2-a-menotter", () -> clicDroitDuo(mc), () -> "true".equals(dpEtat(nomB).get("menotte")) && attendu(1.0),
+                8, "pa06-menottee");
+        pas("d2-a-menotte", () -> poser("a_menotte"), () -> true, 5, null);
+        attendreDrapeau("d2-a-attente-vu-menotte", "b_menottee", 60);
+        pas("d2-a-devant-porte", () -> {
+            d2Tp(nomB, 5.5, 0.5, "-90 5");
+            d2Tp(nomA, 6.5, 0.5, "-90 5");
+        }, () -> attendu(2.0), 8, null);
+        d2Porte(mc, "d2-a-ouvrir", false, () -> d2PorteEtat(mc, true, false), "pa07-porte-ouverte");
+        pas("d2-a-escorter-viser", () -> mc.player.getInventory().selected = 8, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, null);
+        pas("d2-a-escorter", () -> clicDroitDuo(mc), () -> nomA.equals(dpEtat(nomB).get("escorte")) && attendu(0.5), 8,
+                null);
+        pas("d2-a-entrer", () -> mc.options.keyUp.setDown(true), () -> {
+            mc.player.setYRot(-90f);
+            mc.player.setYHeadRot(-90f);
+            mc.player.setXRot(5f);
+            return mc.player.getX() >= dpOrigine.getX() + 11.5;
+        }, 20, null);
+        pas("d2-a-entre", () -> mc.options.keyUp.setDown(false), () -> attendu(2.0), 6, null);
+        pas("d2-a-lacher-viser", () -> mc.player.getInventory().selected = 8, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(1.0);
+        }, 6, "pa08-dans-la-cellule");
+        pas("d2-a-lacher", () -> clicDroitDuo(mc), () -> "-".equals(dpEtat(nomB).get("escorte")) && attendu(0.5), 8,
+                null);
+        dpFouiller(mc, "d2-a-fouille", "pa09-fouille");
+        pas("d2-a-confisquer", () -> dpCliquerCase(mc, "d2-a-confisquer",
+                dpCaseFouille(mc, net.minecraft.world.item.Items.DIAMOND)),
+                () -> dpFouilleDit(mc, dev.oneforallsurvival.police.SearchService.Outcome.DONE) && attendu(1.5), 10,
+                "pa10-confisque");
+        pas("d2-a-confisque", () -> {
+            Map<String, String> r = rconLu("e2epolice sacs " + nomA);
+            journal("sacs de a après la saisie : " + r);
+            if (!r.getOrDefault("sacs", "").contains("*Diamond/" + nomA)) {
+                dpDefauts.add("pas de sac de diamants chez a : " + r);
+            }
+            mc.options.keyShift.setDown(false);
+        }, () -> true, 5, null);
+        echap(mc, "d2-a-fouille-fin");
+        // 3. a sort, ferme, verrouille et incarcère cinq minutes par l'écran.
+        pas("d2-a-sortir", () -> {
+            d2Tp(nomB, 10.5, 0.5, "90 5");
+            d2Tp(nomA, 6.5, 0.5, "-90 5");
+        }, () -> attendu(2.0), 8, null);
+        d2Porte(mc, "d2-a-fermer", false, () -> d2PorteEtat(mc, false, false), null);
+        d2Porte(mc, "d2-a-verrouiller", true, () -> d2PorteEtat(mc, false, true), "pa11-porte-verrouillee");
+        d2Porte(mc, "d2-a-ecran", false, () -> mc.screen instanceof dev.oneforallsurvival.police.client.CellScreen,
+                "pa12-ecran-cellule");
+        pas("d2-a-cinq", () -> {
+            if (mc.screen instanceof dev.oneforallsurvival.police.client.CellScreen) {
+                var b = dev.oneforallsurvival.police.client.PoliceLayout.cell(mc.screen.width, mc.screen.height, 1, 0,
+                        5).durations().get(0);
+                mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+            } else {
+                echec("d2-a-cinq", "écran de la cellule absent : " + mc.screen);
+            }
+        }, () -> "true".equals(d2Detention(nomB).get("detenu")) && attendu(1.5), 10, "pa13-incarceree");
+        pas("d2-a-peine-lue", () -> {
+            Map<String, String> d = d2Detention(nomB);
+            Map<String, String> b = dpEtat(nomB);
+            journal("détention de b : " + d + " ; " + b);
+            List<String> ecarts = TelephoneBilan.ecarts(d, Map.of("duree", "300000", "verrou", "true", "ouverte",
+                    "false"));
+            if (!ecarts.isEmpty() || !"false".equals(b.get("menotte"))) {
+                dpDefauts.add("détention : " + String.join(" ; ", ecarts) + " menotte=" + b.get("menotte"));
+            }
+            poser("a_incarcere");
+        }, () -> true, 5, null);
+        // 4. Après la déconnexion de b : la fin de peine avancée au serveur.
+        attendreDrapeau("d2-a-attente-revenue", "b_revenue", 300);
+        pas("d2-a-regarder", () -> {
+            d2Tp(nomA, 6.5, 0.5, "-90 5");
+            mc.player.getInventory().selected = 8;
+        }, () -> attendu(2.0), 8, "pa14-detenue-derriere-la-porte");
+        pas("d2-a-avancer", () -> E2eReseau.rcon("e2epolice peine " + nomB + " 4"),
+                () -> "false".equals(d2Detention(nomB).get("detenu")) && d2PorteEtat(mc, false, false), 20, null);
+        pas("d2-a-libre", () -> poser("a_libre"), () -> attendu(1.0), 5, "pa15-porte-deverrouillee");
+        attendreDrapeau("d2-a-attente-sortie", "b_sortie", 120);
+        // 5. La contravention « vol » du barème, par le carnet.
+        pas("d2-a-face", () -> {
+            d2Tp(nomB, 4.5, 3.5, "90 5");
+            d2Tp(nomA, 2.5, 3.5, "-90 5");
+            dpTenir(mc, "d2-a-face", dpMod("fine_book"));
+            d2Pieces = d2PiecesDe(nomB);
+        }, () -> {
+            viserLAutreAuCentre(mc);
+            return attendu(2.0);
+        }, 8, null);
+        pas("d2-a-carnet", () -> {
+            var o = lAutre(mc);
+            if (o != null) {
+                mc.gameMode.interact(mc.player, o, InteractionHand.MAIN_HAND);
+            }
+        }, () -> mc.screen instanceof dev.oneforallsurvival.police.client.FineScreen && attendu(1.0), 8,
+                "pa16-carnet");
+        pas("d2-a-motif", () -> {
+            var b = dev.oneforallsurvival.police.client.PoliceLayout.fine(mc.screen.width, mc.screen.height).rows()
+                    .get(2);
+            mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+        }, () -> attendu(0.8), 5, "pa17-carnet-confirmation");
+        pas("d2-a-dresser", () -> {
+            var b = dev.oneforallsurvival.police.client.PoliceLayout.fine(mc.screen.width, mc.screen.height).other();
+            mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+        }, () -> "[PAID]".equals(rconLu("e2epolice amende " + nomB).get("statuts")) && attendu(1.5), 10,
+                "pa18-dressee");
+        pas("d2-a-payee", () -> {
+            Map<String, String> f = rconLu("e2epolice amende " + nomB);
+            int apres = d2PiecesDe(nomB);
+            journal("amende de b : " + f + " ; pièces " + d2Pieces + " puis " + apres);
+            List<String> ecarts = TelephoneBilan.ecarts(f, Map.of("n", "1", "montants", "[500]"));
+            if (!ecarts.isEmpty() || d2Pieces - apres != 500) {
+                dpDefauts.add("amende : " + String.join(" ; ", ecarts) + " pièces " + d2Pieces + " puis " + apres);
+            }
+            if (TEXTES_RECUS.stream().noneMatch(t -> t.contains("payée"))) {
+                dpDefauts.add("a n'a pas lu « payée » : " + TEXTES_RECUS);
+            }
+            poser("a_amende");
+        }, () -> true, 5, null);
+        echap(mc, "d2-a-carnet-fin");
+        // 6. Casier et journal relus : une ligne par étape.
+        attendreDrapeau("d2-a-attente-avis", "b_avis", 60);
+        pas("d2-a-casier", () -> {
+            mc.gui.getChat().clearMessages(false);
+            mc.player.connection.sendCommand("police record " + nomB);
+        }, () -> attendu(1.5), 5, null);
+        pas("d2-a-casier-ouvert", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")),
+                () -> attendu(1.0), 5, "pa19-casier");
+        echap(mc, "d2-a-casier-fin");
+        pas("d2-a-registres", () -> {
+            Map<String, String> casier = rconLu("e2epolice casier " + nomB);
+            Map<String, String> registre = rconLu("e2epolice journal " + nomB);
+            journal("casier de b : " + casier);
+            journal("journal de b : " + registre);
+            for (String nom : D2_CASIER) {
+                long auCasier = liste(casier.get("lignes")).stream().filter(nom::equals).count();
+                long auJournal = liste(registre.get("lignes")).stream().filter(nom::equals).count();
+                // Le prélèvement n'a pas d'auteur : « payée » s'écrit au casier, pas au journal des gestes.
+                if (auCasier != 1 || auJournal != ("FINE_PAID".equals(nom) ? 0 : 1)) {
+                    dpDefauts.add(nom + " : " + auCasier + " ligne(s) au casier, " + auJournal + " au journal");
+                }
+            }
+        }, () -> true, 5, null);
+    }
+
+    private static void d2Citoyenne(Minecraft mc, String nomA, String nomB) {
+        // 1. L'établi de policier lui est refusé.
+        attendreDrapeau("d2-b-attente-fabrique", "a_fabrique", 300);
+        pas("d2-b-place", () -> {
+            d2Tp(nomA, 0.5, -2.5, "-90 5");
+            d2Tp(nomB, 1.5, 1.5, "0 30");
+            mc.player.getInventory().selected = 8;
+            BARRES_RECUES.clear();
+            TEXTES_RECUS.clear();
+        }, () -> {
+            viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(1, 0, 3)));
+            return attendu(2.5);
+        }, 8, null);
+        pas("d2-b-etabli", () -> clicDroitDuo(mc), () -> attendu(1.5), 5, "pb01-etabli-refuse");
+        pas("d2-b-refuse", () -> {
+            String lu = String.join(" / ", BARRES_RECUES) + " / " + String.join(" / ", TEXTES_RECUS);
+            journal("refus de l'établi : écran " + mc.screen + ", messages " + lu);
+            if (mc.screen != null || !lu.contains(Component.translatable(
+                    dev.oneforallsurvival.role.RoleGate.POLICE_ONLY_KEY).getString())) {
+                dpDefauts.add("établi : écran " + mc.screen + ", messages " + lu);
+            }
+        }, () -> true, 5, null);
+        // Le témoin : hors détention, la même technique casse bien la pierre.
+        d2Miner(mc, "d2-b-temoin", 3, 0, -3, new BlockPos(3, 0, -1));
+        pas("d2-b-temoin-lu", () -> {
+            String s = rconLu("e2epolice bloc " + xyz(dpOrigine.offset(3, 0, -3))).getOrDefault("b", "?");
+            journal("bloc témoin après le coup de pioche : " + s);
+            if (!s.contains("air")) {
+                dpDefauts.add("le témoin n'a pas cassé : " + s);
+            }
+            poser("b_temoin");
+        }, () -> true, 5, null);
+        // 2. Étourdie au taser, menottée, escortée, fouillée.
+        pas("d2-b-etourdie", () -> {}, () -> mc.player.hasEffect(
+                dev.oneforallsurvival.police.PoliceRegistry.STUNNED.get()), 120, "pb02-etourdie");
+        pas("d2-b-menottee", () -> {}, () -> dev.oneforallsurvival.police.client.RestraintClient.isCuffed()
+                && attendu(1.5), 60, "pb03-menottee");
+        pas("d2-b-menottee-dite", () -> poser("b_menottee"), () -> true, 5, null);
+        // 3. Incarcérée : aucune paroi ne cède.
+        attendreDrapeau("d2-b-attente-incarcere", "a_incarcere", 300);
+        pas("d2-b-incarceree", () -> {
+            String lu = String.join(" / ", TEXTES_RECUS);
+            journal("messages reçus : " + lu);
+            if (!lu.contains("5 min") || compteDuo(mc, dpMc("diamond")) != 0) {
+                dpDefauts.add("incarcération : " + lu + " ; diamants " + compteDuo(mc, dpMc("diamond")));
+            }
+        }, () -> true, 5, "pb04-incarceree");
+        d2Miner(mc, "d2-b-nord", 10, 0, -2, new BlockPos(10, 0, -1));
+        d2Miner(mc, "d2-b-barreaux", 8, 0, 1, new BlockPos(9, 0, 1));
+        d2Miner(mc, "d2-b-porte", 8, 1, 0, new BlockPos(9, 0, 0));
+        pas("d2-b-parois", () -> {
+            List<String> lus = new ArrayList<>();
+            for (BlockPos p : List.of(new BlockPos(10, 0, -2), new BlockPos(8, 0, 1), new BlockPos(8, 1, 0))) {
+                lus.add(rconLu("e2epolice bloc " + xyz(dpOrigine.offset(p.getX(), p.getY(), p.getZ())))
+                        .getOrDefault("b", "?"));
+            }
+            journal("parois après trois coups de pioche tenus : " + lus + " ; " + TEXTES_RECUS);
+            if (!lus.get(0).contains("stone_bricks") || !lus.get(1).contains("iron_bars")
+                    || !lus.get(2).contains("cell_door")) {
+                dpDefauts.add("paroi cédée : " + lus);
+            }
+        }, () -> true, 5, "pb05-paroi");
+        // 4. Déconnexion puis retour : le temps hors ligne ne compte pas.
+        pas("d2-b-avant", () -> {
+            Map<String, String> d = d2Detention(nomB);
+            d2Reste = dpNombre(d, "reste");
+            d2LuNs = System.nanoTime();
+            journal("avant la déconnexion : " + d);
+        }, () -> true, 5, null);
+        pas("d2-b-depart-jeu", () -> {
+            horsLigneVoulu = true;
+            mc.tell(() -> {
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                }
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.setScreen(new TitleScreen());
+            });
+        }, () -> mc.level == null && attendu(25.0), 40, null);
+        pas("d2-b-reconnexion", () -> mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc,
+                ServerAddress.parseString(SERVEUR),
+                new ServerData("Lost Island (essai du téléphone)", SERVEUR, false), false)),
+                () -> mc.player != null && mc.level != null && mc.screen == null
+                        && mc.levelRenderer.hasRenderedAllChunks() && attendu(3.0), 90, "pb06-reconnectee");
+        pas("d2-b-revenue", () -> {
+            horsLigneVoulu = false;
+            Map<String, String> d = d2Detention(nomB);
+            long ecoule = (System.nanoTime() - d2LuNs) / 1_000_000L;
+            long purge = d2Reste - dpNombre(d, "reste");
+            String lu = "reste avant " + d2Reste + " ms, après " + d.get("reste") + " ms : " + purge
+                    + " ms purgées pour " + ecoule + " ms écoulées dont 25 s hors ligne";
+            journal(lu + " ; " + d);
+            if (!"true".equals(d.get("detenu")) || purge < 0 || purge > ecoule - 22_000L) {
+                dpDefauts.add(lu);
+            }
+            TEXTES_RECUS.clear();
+            poser("b_revenue");
+        }, () -> true, 5, null);
+        // Fin de peine : porte déverrouillée, avis, sortie à pied.
+        attendreDrapeau("d2-b-attente-libre", "a_libre", 120);
+        pas("d2-b-libre", () -> {
+            String lu = String.join(" / ", TEXTES_RECUS);
+            journal("fin de peine : " + lu);
+            if (!lu.contains(Component.translatable("message.oneforallsurvival.cell.end_you.served").getString())) {
+                dpDefauts.add("avis de fin de peine absent : " + lu);
+            }
+            d2Tp(nomB, 10.5, 0.5, "90 5");
+        }, () -> attendu(2.0), 8, "pb07-libre");
+        d2Porte(mc, "d2-b-ouvrir", false, () -> d2PorteEtat(mc, true, false), "pb08-porte-ouverte");
+        pas("d2-b-sortir", () -> mc.options.keyUp.setDown(true), () -> {
+            mc.player.setYRot(90f);
+            mc.player.setYHeadRot(90f);
+            mc.player.setXRot(5f);
+            return mc.player.getX() <= dpOrigine.getX() + 6.5;
+        }, 15, null);
+        pas("d2-b-sortie", () -> {
+            mc.options.keyUp.setDown(false);
+            TEXTES_RECUS.clear();
+            poser("b_sortie");
+        }, () -> attendu(1.0), 5, null);
+        // 5. La contravention reçue : l'avis dans l'inventaire.
+        attendreDrapeau("d2-b-attente-amende", "a_amende", 120);
+        pas("d2-b-avis-chat", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")),
+                () -> attendu(1.0), 5, "pb09-amende-chat");
+        pas("d2-b-inventaire", () -> mc.setScreen(
+                new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)), () -> attendu(1.0), 5, null);
+        pas("d2-b-infobulle", () -> {
+            var e = (net.minecraft.client.gui.screens.inventory.InventoryScreen) mc.screen;
+            for (var slot : e.getMenu().slots) {
+                // L'avis d'une amende prélevée aussitôt devient un reçu dans la seconde.
+                var objet = slot.getItem().getItem();
+                if (objet == dev.oneforallsurvival.economy.EconomyRegistry.RECEIPT.get()
+                        || objet == dev.oneforallsurvival.economy.EconomyRegistry.INVOICE.get()) {
+                    dpSouris(mc, e.getGuiLeft() + slot.x + 8, e.getGuiTop() + slot.y + 8);
+                    return;
+                }
+            }
+            dpDefauts.add("aucun avis de contravention à l'inventaire de b : "
+                    + E2ePoliceServeur.cases(mc.player.getInventory()));
+        }, () -> attendu(1.0), 5, "pb10-avis");
+        echap(mc, "d2-b-inventaire-fin");
+        pas("d2-b-avis-lu", () -> poser("b_avis"), () -> true, 5, null);
+    }
+
+    /**
+     * b se place en {@code devant} et mine trois secondes à la pioche le bloc de ce décalage, par le vrai chemin du
+     * client (la souris n'est pas prise : le clic tenu du jeu ne tournerait pas).
+     */
+    private static void d2Miner(Minecraft mc, String nom, int dx, int dy, int dz, BlockPos devant) {
+        pas(nom + "-place", () -> {
+            d2Tp(mc.player.getGameProfile().getName(), devant.getX() + 0.5, devant.getZ() + 0.5, "0 10");
+            dpTenir(mc, nom, dpMc("iron_pickaxe"));
+        }, () -> {
+            viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(dx, dy, dz)));
+            return attendu(1.5);
+        }, 6, null);
+        pas(nom, () -> d2LuNs = System.nanoTime(), () -> {
+            BlockPos cible = dpOrigine.offset(dx, dy, dz);
+            viserPoint(mc, Vec3.atCenterOf(cible));
+            if (System.nanoTime() - d2LuNs > 55_000_000L && !mc.level.getBlockState(cible).isAir()) {
+                d2LuNs = System.nanoTime();
+                Direction face = Direction.getNearest(mc.player.getX() - cible.getX() - 0.5,
+                        mc.player.getEyeY() - cible.getY() - 0.5, mc.player.getZ() - cible.getZ() - 0.5);
+                if (mc.gameMode.continueDestroyBlock(cible, face)) {
+                    mc.player.swing(InteractionHand.MAIN_HAND);
+                }
+            }
+            return attendu(3.0);
+        }, 8, null);
+        pas(nom + "-lache", () -> mc.gameMode.stopDestroyBlock(), () -> attendu(1.0), 4, null);
     }
 
     // --- Police (lot P1, tâche 11) -----------------------------------------------------------------------------------

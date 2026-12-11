@@ -171,6 +171,8 @@ public final class TaserGameTests {
             helper.assertTrue(lent != null && lent.getAmplifier() == 3 && lent.getDuration() == 100,
                     "mob étourdi 5 s : " + lent);
             helper.assertTrue(p.getCooldowns().isOnCooldown(PoliceRegistry.TASER.get()), "délai entre deux tirs");
+            Vec3 elan = cible.getDeltaMovement();
+            helper.assertTrue(Math.abs(elan.x) < EPS && Math.abs(elan.z) < EPS, "aucun recul : " + elan);
 
             // La portée, tirée droit en l'air : 7 blocs oui, 9 non.
             helper.setBlock(new BlockPos(3, 4, 3), Blocks.AIR);

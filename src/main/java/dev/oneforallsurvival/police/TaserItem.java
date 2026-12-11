@@ -40,6 +40,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingKnockBackEvent;
 import net.minecraftforge.fml.ModList;
 import org.joml.Vector3f;
 
@@ -76,6 +77,9 @@ public final class TaserItem extends Item {
     private static final int BAR_COLOR = 0xF2C318;
     private static final double SPARK_STEP = 0.4;
     private static final String MESSAGE_PREFIX = "message.oneforallsurvival.taser";
+
+    /** La cible du tir en cours : une décharge n'a pas d'élan, elle ne repousse personne. */
+    private static LivingEntity shocked;
 
     public TaserItem(Properties properties) {
         super(properties);
@@ -165,7 +169,22 @@ public final class TaserItem extends Item {
         }
         // Au plancher, la décharge ne retire rien mais étourdit : le plancher protège la vie, pas l'arrestation. Un
         // refus dans la demi-seconde qui suit un autre coup n'est pas une protection.
-        return damage <= 0 || target.hurt(source, damage) || target.invulnerableTime > 10;
+        if (damage <= 0) {
+            return true;
+        }
+        // Sans recul : la cible resterait hors de portée des menottes, ou sortirait d'une cellule.
+        shocked = target;
+        try {
+            return target.hurt(source, damage) || target.invulnerableTime > 10;
+        } finally {
+            shocked = null;
+        }
+    }
+
+    public static void onKnockBack(LivingKnockBackEvent event) {
+        if (event.getEntity() == shocked) {
+            event.setCanceled(true);
+        }
     }
 
     private static final DustParticleOptions WIRE = new DustParticleOptions(new Vector3f(0.86F, 0.52F, 0.24F), 0.45F);

@@ -122,6 +122,7 @@ public final class PoliceRegistry {
         forge.addListener(EventPriority.LOW, EvidenceBagItem::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockBreak);
         forge.addListener(CellDoorBlock::onBreak);
+        forge.addListener(TaserItem::onKnockBack);
         forge.addListener(CellService::onServerTick);
         forge.addListener(CellService::onLoggedIn);
         forge.addListener(CellService::onLoggedOut);

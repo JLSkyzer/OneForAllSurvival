@@ -11,6 +11,12 @@ import dev.oneforallsurvival.police.BatonItem;
 import dev.oneforallsurvival.police.CriminalRecords;
 import dev.oneforallsurvival.police.EscortService;
 import dev.oneforallsurvival.police.EvidenceBag;
+import dev.oneforallsurvival.police.FinePayee;
+import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import dev.oneforallsurvival.police.cell.Detention;
+import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.PlayerCoins;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.police.PoliceJournal;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.Restraint;
@@ -35,6 +41,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -70,6 +77,14 @@ public final class E2ePoliceServeur {
                 .then(parNom("resync", E2ePoliceServeur::resync))
                 .then(parNom("poches", E2ePoliceServeur::poches))
                 .then(parNom("rendre", E2ePoliceServeur::rendre))
+                // Les relevés du lot P2 : la peine, les amendes et les pièces portées.
+                .then(parNom("detention", E2ePoliceServeur::detention))
+                .then(parNom("amende", E2ePoliceServeur::amende))
+                .then(parNom("pieces", E2ePoliceServeur::pieces))
+                // Le temps avancé : il ne reste que ces secondes de peine (le compte, lui, ne saute jamais).
+                .then(Commands.literal("peine").then(Commands.argument("nom", StringArgumentType.word())
+                        .then(Commands.argument("secondes", DoubleArgumentType.doubleArg(0, 3600))
+                                .executes(E2ePoliceServeur::peine))))
                 .then(Commands.literal("bloc").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(E2ePoliceServeur::bloc)))
                 .then(Commands.literal("lutte")
@@ -250,6 +265,53 @@ public final class E2ePoliceServeur {
         List<String> out = p.serverLevel().getEntitiesOfClass(ItemEntity.class, box).stream()
                 .map(e -> id(e.getItem()) + "*" + e.getItem().getCount()).sorted().collect(Collectors.toList());
         return dire(ctx, "POLICE_SOL n=" + out.size() + " objets=" + liste(out));
+    }
+
+    private static int detention(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_DETENTION absent=true");
+        }
+        Detention d = Detention.read(p).orElse(null);
+        if (d == null) {
+            return dire(ctx, "POLICE_DETENTION detenu=false");
+        }
+        var etat = p.server.overworld().getBlockState(d.door());
+        boolean porte = etat.getBlock() instanceof CellDoorBlock;
+        return dire(ctx, "POLICE_DETENTION detenu=true duree=" + d.durationMillis() + " servi=" + d.servedMillis()
+                + " reste=" + d.remainingMillis() + " porte=" + d.door().getX() + "," + d.door().getY() + ","
+                + d.door().getZ() + " verrou=" + (porte && etat.getValue(CellDoorBlock.LOCKED)) + " ouverte="
+                + (porte && etat.getValue(DoorBlock.OPEN)));
+    }
+
+    private static int peine(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        Detention d = p == null ? null : Detention.read(p).orElse(null);
+        if (d == null) {
+            return dire(ctx, "POLICE_PEINE ok=false");
+        }
+        long reste = (long) (DoubleArgumentType.getDouble(ctx, "secondes") * 1000);
+        Detention.write(p, d.withServed(Math.max(d.servedMillis(), d.durationMillis() - reste)));
+        return dire(ctx, "POLICE_PEINE ok=true");
+    }
+
+    private static int amende(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_AMENDE absent=true");
+        }
+        var factures = InvoiceRegistry.get(p.server).owedBy(p.getUUID()).stream()
+                .filter(f -> FinePayee.KIND.equals(f.payeeKind())).toList();
+        return dire(ctx, "POLICE_AMENDE n=" + factures.size() + " statuts="
+                + liste(factures.stream().map(f -> f.status().name()).toList()) + " montants="
+                + liste(factures.stream().map(f -> Long.toString(f.amount())).toList()) + " ids="
+                + liste(factures.stream().map(f -> f.shortId()).toList()));
+    }
+
+    private static int pieces(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        return dire(ctx, p == null ? "POLICE_PIECES absent=true"
+                : "POLICE_PIECES total=" + CoinMath.valueOf(PlayerCoins.held(p)));
     }
 
     private static int bloc(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
