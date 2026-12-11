@@ -1222,8 +1222,9 @@ final class E2eTresor {
     // ================================================================================================
 
     /**
-     * L'étape de la mairie, jouée après celle-ci, bouge le trésor : son total et son registre d'avant l'arrêt sont
-     * réécrits dans {@code e2e-tresor.txt}. Rend le coffre-fort de Dev noté (elle n'y touche pas).
+     * L'étape de la mairie, jouée après celle-ci, bouge le trésor : son total, son registre et les salaires dus (un
+     * fonds qui arrive les règle) d'avant l'arrêt sont réécrits dans {@code e2e-tresor.txt}, avec ce qu'Agent porte.
+     * Rend le coffre-fort de Dev, relu aussi : les salaires réglés y sont versés.
      */
     static long renoterAvantArret(Minecraft minecraft) {
         mc = minecraft;
@@ -1231,6 +1232,11 @@ final class E2eTresor {
         Map<String, String> t = tresorServeur();
         lu.put("tresor", t.get("position") + " " + t.get("total"));
         lu.put("registre", String.join(" || ", registre(0)));
+        Map<String, String> pa = paie();
+        lu.put("dettes", pa.get("dettes"));
+        lu.put("du", pa.get("du"));
+        lu.put("agent", agentEtat().get("porte"));
+        lu.put("coffre", "" + coffreDe("Dev"));
         List<String> lignes = new ArrayList<>();
         lu.forEach((k, v) -> lignes.add(k + "=" + v));
         try {
