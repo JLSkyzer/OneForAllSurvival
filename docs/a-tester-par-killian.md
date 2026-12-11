@@ -485,6 +485,36 @@ Avec le pack. Il faut le métier de médecin (donné par l'équipe) et un second
 - **Aucun jar** : l'export attend ton accord ; le pack et le launcher du mini PC ne sont pas touchés. Fractures,
   saignements et pilules utiles : M4 ; opérations et radios : M5 ; lit d'hôpital et pharmacie : M6.
 
+## Médecin (lot M4) : code des 10 et 11/12, pas encore dans un jar
+
+Avec le pack. Protocole **27** : client et serveur se mettent à jour ensemble.
+
+### A. À essayer à deux
+
+- [ ] Tomber de haut : la jambe peut casser (icône « Fracture », tu boites). Un citoyen qui t'écoute au stéthoscope lit
+  « Boite. » ; un médecin lit la fracture et ce qui reste du plâtre.
+- [ ] Se faire frapper jusqu'à saigner : gouttes de sang visibles par les autres ; ouvrir le soin de ton ami : goutte et os
+  sur sa silhouette, **jamais** l'infection.
+- [ ] Attelle, puis plâtre par un médecin ; garrot sur un membre qui saigne ; antibiotiques (3 doses espacées de 2 min).
+- [ ] Une plaie laissée ou soignée les mains sales peut s'infecter ; se laver au lavabo d'Hospitals avant de soigner.
+
+### B. Les durées et les chances (jamais réglées par un joueur)
+
+- [ ] Saignement, consolidation (60 min), infection (20 min puis 20 min), jambe cassée : trop dur ? trop doux ? Chaque
+  chiffre est dans la configuration du mod.
+
+### C. Décidé le 11/12 à ta demande, à confirmer
+
+- [ ] **Les 9 pilules utiles n'ont plus les effets d'Hospitals** (plus de « Régénération II » ni « Force II » avec un
+  paracétamol). Réglage `keepOriginalPillEffects = true` pour les remettre. Les autres pilules sont inchangées.
+- [ ] **« Blessé » et fracture se cumulent** (marche à environ un tiers de la vitesse) : laissé tel quel.
+- [ ] Un citoyen lit « Boite. » pour une fracture visible à la jambe ou au pied ; le médecin lit « à confirmer » pour une
+  fracture cachée (la radio de M5 confirmera).
+
+### D. Pas encore fait
+
+- Opérations, radios, désinfectant et instruments sales : M5. Pharmacie (et la fin des recettes provisoires) : M6.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
