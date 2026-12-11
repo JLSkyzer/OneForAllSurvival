@@ -244,6 +244,20 @@ public final class CareScreenLayout {
         return keys;
     }
 
+    /** Le mot d'une partie grisée : stabilisée, intacte, ou ce qui s'y voit encore si sa vie est pleine. */
+    public static String statusKey(boolean full, int signs) {
+        if (!full) {
+            return KEY_STABILIZED;
+        }
+        if ((signs & WoundSigns.BLEEDING) != 0) {
+            return KEY_SIGN_BLEEDING;
+        }
+        if ((signs & WoundSigns.TOURNIQUET) != 0) {
+            return KEY_SIGN_TOURNIQUET;
+        }
+        return (signs & WoundSigns.FRACTURE) != 0 ? KEY_SIGN_FRACTURE : KEY_INTACT;
+    }
+
     /** La clé du nom d'une partie. */
     public static String partKey(EnumPlayerPart part) {
         return "oneforallsurvival.care.part." + part.name().toLowerCase(Locale.ROOT);

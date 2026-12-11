@@ -365,8 +365,8 @@ public final class CareScreen extends Screen {
         }
         if (greyed) {
             PartState s = parts.get(p);
-            String key = s != null && s.current() >= s.max() ? CareScreenLayout.KEY_INTACT
-                    : CareScreenLayout.KEY_STABILIZED;
+            String key = CareScreenLayout.statusKey(s != null && s.current() >= s.max(),
+                    WoundSigns.at(open.signs(), p));
             g.drawString(font, Component.translatable(key), r.status().x(), r.status().y(), AQUA_DARK, false);
         }
     }

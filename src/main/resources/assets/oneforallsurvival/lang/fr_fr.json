@@ -70,6 +70,7 @@
   "screen.oneforallsurvival.diagnosis.state.downed": "À terre : se relève seul dans %s",
   "screen.oneforallsurvival.diagnosis.state.wounded": "Blessé",
   "screen.oneforallsurvival.diagnosis.state.fine": "Pas blessé",
+  "screen.oneforallsurvival.diagnosis.state.injured": "Blessures à soigner",
   "screen.oneforallsurvival.diagnosis.convalescence": "Convalescence : %s",
   "screen.oneforallsurvival.diagnosis.no_convalescence": "Pas de convalescence",
   "screen.oneforallsurvival.diagnosis.effects": "Effets : ",

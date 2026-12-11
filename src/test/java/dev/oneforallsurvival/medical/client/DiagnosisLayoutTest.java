@@ -191,4 +191,11 @@ class DiagnosisLayoutTest {
         assertTrue(fr.contains("respire faiblement") && fr.contains("à terre") && fr.contains("médecin"), fr);
         assertTrue(!lang("fr_fr").get("message.oneforallsurvival.stethoscope.breathes").getAsString().contains("ne respire"));
     }
+
+    @Test
+    void unPatientQuiADesBlessuresNeSeLitPasPasBlesse() {
+        assertEquals(DiagnosisLayout.KEY_WOUNDED, DiagnosisLayout.stateKey(true, true));
+        assertEquals(DiagnosisLayout.KEY_INJURED, DiagnosisLayout.stateKey(false, true));
+        assertEquals(DiagnosisLayout.KEY_FINE, DiagnosisLayout.stateKey(false, false));
+    }
 }

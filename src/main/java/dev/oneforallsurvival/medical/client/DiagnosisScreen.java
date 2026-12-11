@@ -121,12 +121,10 @@ public final class DiagnosisScreen extends Screen {
         if (d.downed()) {
             state = Component.translatable(DiagnosisLayout.KEY_DOWNED, DiagnosisLayout.clock(d.downedSeconds().getAsInt()));
             color = RED;
-        } else if (d.wounded()) {
-            state = Component.translatable(DiagnosisLayout.KEY_WOUNDED);
-            color = AMBER;
         } else {
-            state = Component.translatable(DiagnosisLayout.KEY_FINE);
-            color = CareScreen.AQUA_DARK;
+            String key = DiagnosisLayout.stateKey(d.wounded(), !d.wounds().isEmpty());
+            state = Component.translatable(key);
+            color = key.equals(DiagnosisLayout.KEY_FINE) ? CareScreen.AQUA_DARK : AMBER;
         }
         g.drawString(font, CareScreenLayout.cut(state.getString(), stateW, font::width), stateX, l.itemIcon().y(), color,
                 false);

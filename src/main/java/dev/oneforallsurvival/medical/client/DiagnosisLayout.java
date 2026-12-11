@@ -27,6 +27,7 @@ public final class DiagnosisLayout {
     public static final String KEY_DOWNED = "screen.oneforallsurvival.diagnosis.state.downed";
     public static final String KEY_WOUNDED = "screen.oneforallsurvival.diagnosis.state.wounded";
     public static final String KEY_FINE = "screen.oneforallsurvival.diagnosis.state.fine";
+    public static final String KEY_INJURED = "screen.oneforallsurvival.diagnosis.state.injured";
     public static final String KEY_CONVALESCENCE = "screen.oneforallsurvival.diagnosis.convalescence";
     public static final String KEY_NO_CONVALESCENCE = "screen.oneforallsurvival.diagnosis.no_convalescence";
     public static final String KEY_EFFECTS = "screen.oneforallsurvival.diagnosis.effects";
@@ -45,6 +46,11 @@ public final class DiagnosisLayout {
     public static final int WOUND_GAP = 5;
 
     private static final String SEPARATOR = ", ";
+
+    /** L'état d'un patient debout : « Blessé » (l'effet), des blessures à soigner, ou rien. */
+    public static String stateKey(boolean wounded, boolean hasWounds) {
+        return wounded ? KEY_WOUNDED : hasWounds ? KEY_INJURED : KEY_FINE;
+    }
 
     /** La vie en cœurs : à la place de la barre (la silhouette dit déjà la vie par sa couleur). */
     public static Box hearts(Row row) {

@@ -273,6 +273,14 @@ class CareScreenLayoutTest {
         assertEquals(List.of(CareScreenLayout.KEY_SIGN_CAST),
                 CareScreenLayout.signKeys(WoundSigns.FRACTURE | WoundSigns.CAST));
         assertEquals(List.of(), CareScreenLayout.signKeys(0));
+        // Une partie pleine qui porte un signe ne se lit jamais « Intacte ».
+        assertEquals(CareScreenLayout.KEY_INTACT, CareScreenLayout.statusKey(true, 0));
+        assertEquals(CareScreenLayout.KEY_STABILIZED, CareScreenLayout.statusKey(false, WoundSigns.BLEEDING));
+        assertEquals(CareScreenLayout.KEY_SIGN_BLEEDING,
+                CareScreenLayout.statusKey(true, WoundSigns.BLEEDING | WoundSigns.FRACTURE));
+        assertEquals(CareScreenLayout.KEY_SIGN_TOURNIQUET, CareScreenLayout.statusKey(true, WoundSigns.TOURNIQUET));
+        assertEquals(CareScreenLayout.KEY_SIGN_FRACTURE,
+                CareScreenLayout.statusKey(true, WoundSigns.FRACTURE | WoundSigns.CAST));
         for (String k : new String[] {CareScreenLayout.KEY_SIGN_BLEEDING, CareScreenLayout.KEY_SIGN_TOURNIQUET,
                 CareScreenLayout.KEY_SIGN_FRACTURE, CareScreenLayout.KEY_SIGN_SPLINT, CareScreenLayout.KEY_SIGN_CAST}) {
             fr(lang, k);
