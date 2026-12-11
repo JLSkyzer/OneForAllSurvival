@@ -6612,7 +6612,14 @@ public final class TelephoneShots {
                         E2eReseau.rcon("give " + nomB + " minecraft:spider_eye 1"),
                         E2eReseau.rcon("give " + nomA + " " + BANDAGE_FORTUNE + " 2"),
                         E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB),
-                        E2eReseau.rcon("e2eblessures blesser " + nomA));
+                        E2eReseau.rcon("give " + nomA + " " + PLATRE_MEDICAL + " 1"),
+                        E2eReseau.rcon("give " + nomB + " " + PLATRE_MEDICAL + " 1"),
+                        E2eReseau.rcon("give " + nomB + " hospitals:clipboard 1"),
+                        E2eReseau.rcon("give " + nomA + " hospitals:clipboard 1"),
+                        E2eReseau.rcon("e2eblessures blesser " + nomA),
+                        E2eReseau.rcon("e2eblessures jet 0.99"),
+                        // Loin du point d'apparition : sa protection refuserait le lavabo à qui n'est pas opérateur.
+                        E2eReseau.rcon("setworldspawn " + (x + 2000) + " 150 " + z));
                 journal("scène : " + noteServeur);
             }, () -> attendu(2.0) && mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.BLEEDING.get())
                     && mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.FRACTURE.get())
@@ -6663,7 +6670,8 @@ public final class TelephoneShots {
                 mc.options.keyShift.setDown(false);
                 poser("b_lu");
             }, () -> true, 5, null);
-            attendreDrapeau("bl-attente-citoyenne", "a_citoyenne", 180);
+            soinsDuMedecin(mc, nomA, nomB);
+            attendreDrapeau("bl-attente-citoyenne", "a_citoyenne", 400);
             viserDuo(mc, "bl-b-viser-citoyenne", STETHOSCOPE_ESSAI);
             pas("bl-b-ecoute-citoyenne", () -> {
                 BARRES_RECUES.clear();
@@ -6696,6 +6704,9 @@ public final class TelephoneShots {
                     echec("bl-a-signes", "signes " + Long.toHexString(ecranSoin(mc).opening().signs()));
                 }
                 mc.setScreen(null);
+            }, () -> true, 5, null);
+            soinsDuBlesse(mc, nomA);
+            pas("bl-a-role", () -> {
                 noteServeur = E2eReseau.rcon("role set " + nomB + " citoyen");
                 poser("a_citoyenne");
             }, () -> true, 5, null);
@@ -6703,6 +6714,207 @@ public final class TelephoneShots {
         }
         pas("bl-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("bl-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    private static final ResourceLocation PLATRE_MEDICAL = new ResourceLocation("oneforallsurvival", "medical_cast");
+    private static final ResourceLocation OEIL_ID = new ResourceLocation("minecraft", "spider_eye");
+    private static final ResourceLocation LAVABO_ID = new ResourceLocation("hospitals", "scrub_sink");
+
+    /** L'état des blessures de ce joueur, tel que le serveur le tient. */
+    private static String blessures(String nom) {
+        return E2eReseau.rcon("e2eblessures etat " + nom);
+    }
+
+    /** Vrai si la fracture de la jambe gauche porte le drapeau du plâtre. */
+    private static boolean plaquee(String etat) {
+        var m = java.util.regex.Pattern.compile("FRACTURE@LEFT_LEG:(\\d+)").matcher(etat);
+        return m.find() && (Integer.parseInt(m.group(1)) & dev.oneforallsurvival.medical.FractureRules.CAST) != 0;
+    }
+
+    private static void verifier(String pas, boolean vrai, String vu) {
+        journal(pas + " : " + vu);
+        if (!vrai) {
+            echec(pas, vu);
+        }
+    }
+
+    /**
+     * Les gestes du blessé (rôle a, citoyen) : il arrête lui-même un saignement léger au bandage de fortune, le plâtre et
+     * le dossier lui sont refusés, puis il ramasse l'antibiotique que la médecin lui donne et l'avale.
+     */
+    private static void soinsDuBlesse(Minecraft mc, String nomA) {
+        pas("bl-a-octets", () -> {
+            DOSSIERS_RECUS.set(0);
+            ecouterLesOctets(mc);
+            journal("saignement léger : " + E2eReseau.rcon("e2eblessures leger " + nomA + " RIGHT_LEG"));
+        }, () -> attendu(1.5), 5, null);
+        pas("bl-a-bandage-leger", () -> {
+            tenirDuo(mc, BANDAGE_FORTUNE);
+            mc.options.keyShift.setDown(false);
+            mc.player.setXRot(-80f);
+            clicDroitDuo(mc);
+        }, () -> ecranSoin(mc) != null && attendu(1.0), 8, null);
+        pas("bl-a-bandage-choix", () -> cliquerPartie(mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart.RIGHT_LEG),
+                () -> ecranSoin(mc) == null && attendu(1.5), 30, null);
+        pas("bl-a-bandage-sac", () -> {}, () -> attendu(1.5), 5, null);
+        pas("bl-a-bandage-lu", () -> {
+            String etat = blessures(nomA);
+            verifier("bl-a-bandage-lu", !etat.contains("BLEED_LIGHT@RIGHT_LEG") && !etat.contains("INFECTION@RIGHT_LEG")
+                    && compteDuo(mc, BANDAGE_FORTUNE) == 1, etat + " ; bandages " + compteDuo(mc, BANDAGE_FORTUNE));
+        }, () -> true, 5, null);
+        pas("bl-a-platre", () -> {
+            viderMessages();
+            tenirDuo(mc, PLATRE_MEDICAL);
+            mc.player.setXRot(-80f);
+            clicDroitDuo(mc);
+        }, () -> CHAT_RECU.contains(dev.oneforallsurvival.role.RoleGate.DOCTOR_ONLY_KEY) && attendu(1.0), 6,
+                "bl07-a-platre-refus");
+        pas("bl-a-platre-lu", () -> {
+            String etat = blessures(nomA);
+            verifier("bl-a-platre-lu", mc.screen == null && compteDuo(mc, PLATRE_MEDICAL) == 1 && !plaquee(etat),
+                    "écran " + mc.screen + ", plâtres " + compteDuo(mc, PLATRE_MEDICAL) + ", " + etat);
+        }, () -> true, 5, null);
+        pas("bl-a-dossier", () -> {
+            tenirDuo(mc, PLANCHETTE_ID);
+            viserLAutre(mc);
+            mc.options.keyShift.setDown(true);
+            clicDroitDuo(mc);
+        }, () -> attendu(1.5), 6, null);
+        pas("bl-a-dossier-lu", () -> {
+            mc.options.keyShift.setDown(false);
+            verifier("bl-a-dossier-lu", mc.screen == null && DOSSIERS_RECUS.get() == 0,
+                    "écran " + mc.screen + ", paquets de dossier " + DOSSIERS_RECUS.get());
+            viderMessages();
+            poser("a_refus");
+        }, () -> true, 5, null);
+        attendreDrapeau("bl-attente-don", "b_donne", 400);
+        pas("bl-a-faim", () -> journal(E2eReseau.rcon("e2eaterre faim " + nomA + " 10")),
+                () -> compteDuo(mc, OEIL_ID) >= 1 && attendu(1.0), 20, null);
+        pas("bl-a-regard", () -> mc.player.setXRot(-80f), () -> attendu(0.5), 5, null);
+        pas("bl-a-avale", () -> {
+            if (!enMain(mc, OEIL_ID, 4)) {
+                echec("bl-a-avale", "pas d'antibiotique dans le sac");
+            }
+            mc.player.setXRot(-80f);
+            mc.options.keyUse.setDown(true);
+            clicDroitDuo(mc);
+        }, () -> compteDuo(mc, OEIL_ID) == 0 && attendu(1.0), 15, "bl11-a-antibiotique");
+        pas("bl-a-avale-lu", () -> {
+            mc.options.keyUse.setDown(false);
+            verifier("bl-a-avale-lu", CHAT_RECU.contains("message.oneforallsurvival.infection.dose")
+                    && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.POISON) && DOSSIERS_RECUS.get() == 0,
+                    "messages " + CHAT_RECU + ", effets " + mc.player.getActiveEffects().stream()
+                            .map(e -> e.getDescriptionId()).toList());
+            poser("a_avale");
+        }, () -> true, 5, null);
+        attendreDrapeau("bl-attente-soins-finis", "b_soins_finis", 200);
+    }
+
+    /**
+     * Les gestes de la médecin (rôle b) : elle plâtre la jambe, voit la consolidation avancer sur sa fiche, lit le
+     * dossier, se lave les mains, panse une plaie sans l'infecter puis, mains sales, en infecte une autre, et donne un
+     * antibiotique que le blessé avale.
+     */
+    private static void soinsDuMedecin(Minecraft mc, String nomA, String nomB) {
+        var jambe = ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_LEG;
+        attendreDrapeau("bl-attente-refus", "a_refus", 200);
+        viserDuo(mc, "bl-b-viser-platre", PLATRE_MEDICAL);
+        pas("bl-b-platre-ecran", () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(1.0), 8,
+                "bl08-b-platre-ecran");
+        pas("bl-b-platre-choix", () -> cliquerPartie(mc, jambe), () -> ecranSoin(mc) == null && attendu(1.5), 60, null);
+        pas("bl-b-platre-sac", () -> mc.options.keyShift.setDown(false), () -> attendu(1.5), 5, null);
+        pas("bl-b-platre-lu", () -> {
+            String etat = blessures(nomA);
+            verifier("bl-b-platre-lu", plaquee(etat) && compteDuo(mc, PLATRE_MEDICAL) == 0,
+                    etat + " ; plâtres " + compteDuo(mc, PLATRE_MEDICAL));
+        }, () -> true, 5, null);
+        int[] reste = new int[2];
+        for (int i = 0; i < 2; i++) {
+            int tour = i;
+            viserDuo(mc, "bl-b-viser-consolidation-" + i, STETHOSCOPE_ESSAI);
+            pas("bl-b-consolidation-" + i, () -> clicDroitDuo(mc), () -> fiche(mc) != null && attendu(1.0), 8,
+                    i == 0 ? "bl09-b-fiche-platre" : null);
+            pas("bl-b-consolidation-lue-" + i, () -> {
+                reste[tour] = fiche(mc).packet().diagnosis().wounds().stream()
+                        .filter(w -> w.part() == jambe).mapToInt(w -> w.seconds()).max().orElse(-1);
+                journal("consolidation, relevé " + tour + " : " + reste[tour] + " s restantes");
+                mc.setScreen(null);
+                mc.options.keyShift.setDown(false);
+            }, () -> attendu(tour == 0 ? 6.0 : 0.5), 10, null);
+        }
+        pas("bl-b-consolidation", () -> verifier("bl-b-consolidation", reste[1] > 0 && reste[1] < reste[0],
+                reste[0] + " s puis " + reste[1] + " s"), () -> true, 5, null);
+        viserDuo(mc, "bl-b-viser-dossier", PLANCHETTE_ID);
+        pas("bl-b-dossier", () -> clicDroitDuo(mc), () -> ecranDossier(mc) != null && attendu(1.0), 10,
+                "bl10-b-dossier");
+        pas("bl-b-dossier-lu", () -> {
+            String tout = texteDossier(mc);
+            verifier("bl-b-dossier-lu", tout.contains("nfect") && tout.contains("lâtre"), tout);
+            fermerEcran(mc);
+            mc.options.keyShift.setDown(false);
+        }, () -> true, 5, null);
+
+        BlockPos[] lavabo = new BlockPos[1];
+        pas("bl-b-lavabo-pose", () -> {
+            lavabo[0] = mc.player.blockPosition().offset(0, 0, 2);
+            journal(E2eReseau.rcon("setblock " + lavabo[0].getX() + " " + lavabo[0].getY() + " " + lavabo[0].getZ() + " "
+                    + LAVABO_ID));
+        }, () -> bloc(mc, lavabo[0], LAVABO_ID.toString()) && attendu(1.0), 8, null);
+        pas("bl-b-laver", () -> {
+            mc.options.keyShift.setDown(false);
+            viserPoint(mc, Vec3.atCenterOf(lavabo[0]));
+            utiliser(mc, mc.player.getInventory().selected, lavabo[0], Direction.UP);
+        }, () -> mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.CLEAN_HANDS.get()) && attendu(1.0), 8,
+                "bl12-b-mains-propres");
+        for (String partie : new String[] {"LEFT_FOOT", "RIGHT_FOOT"}) {
+            boolean propre = partie.equals("LEFT_FOOT");
+            pas("bl-b-plaie-" + partie, () -> {
+                if (!propre) {
+                    journal(E2eReseau.rcon("e2eblessures salir " + nomB));
+                }
+                journal(E2eReseau.rcon("e2eblessures jet 0.04"));
+                journal(E2eReseau.rcon("e2eblessures leger " + nomA + " " + partie));
+            }, () -> mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.CLEAN_HANDS.get()) == propre
+                    && attendu(1.5), 8, null);
+            viserDuo(mc, "bl-b-viser-" + partie, BANDAGE_FORTUNE);
+            pas("bl-b-ecran-" + partie, () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(1.0), 8, null);
+            pas("bl-b-choix-" + partie,
+                    () -> cliquerPartie(mc, ichttt.mods.firstaid.api.enums.EnumPlayerPart.valueOf(partie)),
+                    () -> ecranSoin(mc) == null && attendu(1.5), 30, null);
+            pas("bl-b-lu-" + partie, () -> {
+                mc.options.keyShift.setDown(false);
+                String etat = blessures(nomA);
+                verifier("bl-b-lu-" + partie, !etat.contains("BLEED_LIGHT@" + partie)
+                        && etat.contains("INFECTION@" + partie) != propre,
+                        (propre ? "mains propres, " : "mains sales, ") + etat);
+            }, () -> true, 5, null);
+        }
+        pas("bl-b-don", () -> {
+            journal(E2eReseau.rcon("e2eblessures jet 0.99"));
+            tenirDuo(mc, OEIL_ID);
+            mc.options.keyShift.setDown(false);
+            viserLAutre(mc);
+            // Un peu vers le bas : l'objet tombe devant le blessé, pas derrière lui.
+            mc.player.setXRot(30f);
+        }, () -> attendu(0.5), 5, null);
+        pas("bl-b-lance", () -> {
+            mc.player.drop(false);
+        }, () -> compteDuo(mc, OEIL_ID) == 0 && attendu(0.5), 8, null);
+        pas("bl-b-donne", () -> poser("b_donne"), () -> true, 5, null);
+        attendreDrapeau("bl-attente-avale", "a_avale", 200);
+        viserDuo(mc, "bl-b-viser-dose", STETHOSCOPE_ESSAI);
+        pas("bl-b-dose", () -> clicDroitDuo(mc), () -> fiche(mc) != null && attendu(1.0), 8, "bl13-b-fiche-dose");
+        pas("bl-b-dose-lue", () -> {
+            var plaies = fiche(mc).packet().diagnosis().wounds();
+            var infections = plaies.stream()
+                    .filter(w -> w.kind() == dev.oneforallsurvival.medical.WoundKind.INFECTION).toList();
+            verifier("bl-b-dose-lue", infections.size() == 2 && infections.stream().allMatch(w -> w.doses() == 1),
+                    plaies.toString());
+            mc.setScreen(null);
+            mc.options.keyShift.setDown(false);
+            journal(E2eReseau.rcon("e2eblessures jet -1"));
+            poser("b_soins_finis");
+        }, () -> true, 5, null);
     }
 
     private static final ResourceLocation DEFIB_ID = new ResourceLocation("oneforallsurvival", "defibrillator");

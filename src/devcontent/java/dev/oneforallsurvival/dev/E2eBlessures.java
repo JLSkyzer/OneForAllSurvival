@@ -289,7 +289,9 @@ final class E2eBlessures {
             rcon("clear " + nom());
             rcon("give " + nom() + " " + PARACETAMOL + " 1");
         }, () -> ecoule() > 1.0 && tenir(PARACETAMOL), () -> "pas de pilule", null);
-        pas(10, "blessures : infobulle de la pilule", () -> {}, () -> infobulle().contains("antalgique")
+        // Le regard est levé un pas avant le clic : le viseur du jeu n'est relu qu'au tic suivant, et resterait sur la
+        // paillasse.
+        pas(10, "blessures : infobulle de la pilule", () -> mc.player.setXRot(-80f), () -> infobulle().contains("antalgique")
                 || infobulle().contains("painkiller"), () -> "infobulle : " + infobulle(),
                 () -> "infobulle du paracétamol : sa famille, reçue du serveur");
         pas(20, "blessures : avaler le paracetamol", () -> {
@@ -303,7 +305,8 @@ final class E2eBlessures {
             mc.options.keyUse.setDown(false);
             return mc.player.hasEffect(MedicalRegistry.PAINKILLER.get()) && !mc.player.hasEffect(MobEffects.REGENERATION)
                     && !mc.player.hasEffect(MobEffects.DAMAGE_BOOST) && !mc.player.hasEffect(MobEffects.HEALTH_BOOST);
-        }, () -> "pile " + mc.player.getMainHandItem() + ", effets " + mc.player.getActiveEffectsMap().keySet(),
+        }, () -> "pile " + mc.player.getMainHandItem() + ", écran " + mc.screen + ", effets "
+                + mc.player.getActiveEffectsMap().keySet(),
                 () -> "paracétamol d'Hospitals avalé par un vrai clic : antalgique, ni régénération, ni force, ni bonus"
                         + " de vie");
         pas(20, "blessures : rien ne tue", () -> rcon("effect give " + nom() + " minecraft:hunger 10 200 true"),

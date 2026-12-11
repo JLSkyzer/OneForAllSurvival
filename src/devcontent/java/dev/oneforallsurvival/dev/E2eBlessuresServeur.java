@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.DoubleArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.oneforallsurvival.medical.BodyWounds;
@@ -44,7 +45,14 @@ public final class E2eBlessuresServeur {
                         .executes(ctx -> dire(ctx, etat(joueur(ctx))))))
                 .then(Commands.literal("soigner").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eBlessuresServeur::soigner)))
-                .then(Commands.literal("table").executes(E2eBlessuresServeur::table)));
+                .then(Commands.literal("table").executes(E2eBlessuresServeur::table))
+                .then(Commands.literal("leger").then(Commands.argument("nom", StringArgumentType.word())
+                        .then(Commands.argument("partie", StringArgumentType.word())
+                                .executes(E2eBlessuresServeur::leger))))
+                .then(Commands.literal("salir").then(Commands.argument("nom", StringArgumentType.word())
+                        .executes(E2eBlessuresServeur::salir)))
+                .then(Commands.literal("jet").then(Commands.argument("valeur", DoubleArgumentType.doubleArg(-1, 1))
+                        .executes(E2eBlessuresServeur::jet))));
     }
 
     private static int dire(CommandContext<CommandSourceStack> ctx, String texte) {
@@ -66,6 +74,28 @@ public final class E2eBlessuresServeur {
         InfectionService.infect(p, EnumPlayerPart.RIGHT_ARM);
         rafraichir(p);
         return dire(ctx, etat(p));
+    }
+
+    /** Un saignement léger de plus sur cette partie : une plaie ouverte qu'un bandage de fortune ferme. */
+    private static int leger(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        EnumPlayerPart partie = EnumPlayerPart.valueOf(StringArgumentType.getString(ctx, "partie"));
+        BodyWounds.add(p, new Wound(partie, WoundKind.BLEED_LIGHT, p.server.overworld().getGameTime(), 0, 0));
+        rafraichir(p);
+        return dire(ctx, etat(p));
+    }
+
+    /** Reprend les mains propres (le mod refuse qu'on les retire avec /effect). */
+    private static int salir(CommandContext<CommandSourceStack> ctx) {
+        MedicalEffects.remove(joueur(ctx), MedicalRegistry.CLEAN_HANDS.get());
+        return dire(ctx, "BLESSURES_SALIR");
+    }
+
+    /** Le jet d'infection imposé ; une valeur négative rend le hasard. */
+    private static int jet(CommandContext<CommandSourceStack> ctx) {
+        double valeur = DoubleArgumentType.getDouble(ctx, "valeur");
+        InfectionService.useRolls(valeur < 0 ? null : () -> valeur);
+        return dire(ctx, "BLESSURES_JET " + valeur);
     }
 
     /** Les blessures, sans les compteurs qui courent : « n=3 liste=BLEED_SEVERE@LEFT_ARM,… ». */
