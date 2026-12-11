@@ -115,16 +115,19 @@ class TownDeskPacketsTest {
         List<TownDeskView.Network> entries = new ArrayList<>();
         for (int i = 0; i < 60; i++) {
             settings.add(new TownDeskView.Setting(DeskAction.FINE, "m" + i, "é".repeat(200), 5L, -1L, 9L));
-            entries.add(new TownDeskView.Network(i % 2 == 0, "é".repeat(200), "f".repeat(100), i, 1, 2L, 3L, 4L, 5L,
-                    -1L));
+            entries.add(new TownDeskView.Network(i % 2 == 0, "é".repeat(200), "f".repeat(100), i, i + 1, 1, 2L, 3L,
+                    4L, 5L, -1L));
         }
         TownDeskStatePacket taxes = new TownDeskStatePacket(DeskTab.TAXES, 0, 1, null,
                 new TownDeskView.Taxes(settings));
         assertEquals(taxes, back(taxes));
         assertEquals(TownDeskView.MAX_SETTINGS, ((TownDeskView.Taxes) taxes.view()).settings().size());
         TownDeskStatePacket networks = new TownDeskStatePacket(DeskTab.NETWORKS, 2, 15, TownDesk.Result.DONE,
-                new TownDeskView.Networks(60, 1000L, 10L, 20L, 30L, entries));
+                new TownDeskView.Networks(60, 1000L, 10L, 20L, 30L, settings, entries));
         assertEquals(networks, back(networks));
+        // Les deux plafonds, et eux seuls : une liste plus longue est coupée.
+        assertEquals(2, ((TownDeskView.Networks) networks.view()).caps().size());
+        assertEquals(1, ((TownDeskView.Networks) networks.view()).entries().get(0).pending());
         assertEquals(TownDeskView.NETWORKS_PER_PAGE, ((TownDeskView.Networks) networks.view()).entries().size());
     }
 

@@ -367,8 +367,9 @@ public final class PowerBilling implements DebitPayee, DailyDebit.DayIssuer {
     private static void announceTariff(MinecraftServer server, PowerSuppliers registry, PowerSupplier supplier,
             PowerSuppliers.DayClosed closed) {
         if (closed.capped()) {
-            tellFounder(server, supplier, Component.translatable(MESSAGE + "price_capped", supplier.name(),
-                    CoinMath.format(closed.price()), EconomyConfig.powerPriceUnitFe()));
+            // Le maire peut avoir baissé le plafond pendant que le fondateur dormait : l'avis l'attend.
+            PowerPairing.tell(server, registry, supplier.founder(), Component.translatable(MESSAGE + "price_capped",
+                    supplier.name(), CoinMath.format(closed.price()), EconomyConfig.powerPriceUnitFe()));
             LOGGER.info("Electricite : prix de {} ramene au plafond ({} cuivres)", supplier.name(), closed.price());
         }
         if (closed.changed()) {

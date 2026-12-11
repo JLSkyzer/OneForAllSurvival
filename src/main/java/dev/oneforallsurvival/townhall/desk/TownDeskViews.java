@@ -6,6 +6,7 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.town.TreasuryLedger;
+import dev.oneforallsurvival.grid.supplier.PowerClient;
 import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerSupplier;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
@@ -76,6 +77,8 @@ public final class TownDeskViews {
                 view = new TownDeskView.Networks(all.size(), EconomyConfig.powerPriceUnitFe(),
                         powerCap(PowerSuppliers.get(server)), EconomyConfig.powerMaxSubscription(),
                         OperatorCommands.nextCap(PhoneOperators.get(server)),
+                        List.of(powerCapSetting(PowerSuppliers.get(server)),
+                                phoneCapSetting(PhoneOperators.get(server))),
                         all.subList(from, Math.min(all.size(), from + TownDeskView.NETWORKS_PER_PAGE)));
                 return new TownDeskStatePacket(tab, page, pages, last, view);
             }
@@ -132,6 +135,27 @@ public final class TownDeskViews {
         return value.map(Number::longValue).orElse(-1L);
     }
 
+    /** Le plafond du prix du courant, tel que les onglets Taxes et Réseaux le montrent. */
+    private static TownDeskView.Setting powerCapSetting(PowerSuppliers power) {
+        return new TownDeskView.Setting(DeskAction.POWER_CAP, "", Long.toString(EconomyConfig.powerPriceUnitFe()),
+                power.priceCap(), next(power.nextPriceCap()), PowerCommands.MAX_CAP);
+    }
+
+    /** Le plafond du forfait, de même. */
+    private static TownDeskView.Setting phoneCapSetting(PhoneOperators phone) {
+        return new TownDeskView.Setting(DeskAction.PHONE_CAP, "", "", phone.tariffCap(), next(phone.nextTariffCap()),
+                PhoneConfig.phoneTariffMax());
+    }
+
+    /**
+     * Le tarif de demain, plafond appliqué : celui qui est demandé (ou l'actuel), ramené à {@code cap} comme la clôture
+     * le fera ; -1 s'il ne change rien.
+     */
+    private static long tomorrow(long current, @Nullable Long asked, long cap) {
+        long after = Math.min(asked == null ? current : asked, cap);
+        return after == current ? -1L : after;
+    }
+
     /** Les six réglages puis chaque motif d'amende, avec la borne que la commande appliquera. */
     private static TownDeskView.Taxes taxes(MinecraftServer server) {
         TownTaxes taxes = TownTaxes.get(server);
@@ -148,11 +172,8 @@ public final class TownDeskViews {
         out.add(new TownDeskView.Setting(DeskAction.WEALTH_TAX, "",
                 Long.toString(EconomyConfig.wealthTaxExemption()), taxes.wealthPercent(),
                 next(taxes.nextWealthPercent()), EconomyConfig.wealthTaxMaxPercent()));
-        out.add(new TownDeskView.Setting(DeskAction.POWER_CAP, "",
-                Long.toString(EconomyConfig.powerPriceUnitFe()), power.priceCap(), next(power.nextPriceCap()),
-                PowerCommands.MAX_CAP));
-        out.add(new TownDeskView.Setting(DeskAction.PHONE_CAP, "", "", phone.tariffCap(), next(phone.nextTariffCap()),
-                PhoneConfig.phoneTariffMax()));
+        out.add(powerCapSetting(power));
+        out.add(phoneCapSetting(phone));
         for (TownFines.Motif motif : TownFines.get(server).motifs()) {
             out.add(new TownDeskView.Setting(DeskAction.FINE, motif.id(), motif.label(), motif.amount(),
                     motif.next().isPresent() ? motif.next().getAsLong() : -1L, EconomyConfig.fineMaxAmount()));
@@ -164,16 +185,27 @@ public final class TownDeskViews {
     private static List<TownDeskView.Network> networks(MinecraftServer server) {
         List<TownDeskView.Network> out = new ArrayList<>();
         PowerSuppliers power = PowerSuppliers.get(server);
+        long priceCap = powerCap(power);
         for (PowerSupplier s : power.all()) {
-            out.add(new TownDeskView.Network(true, s.name(), s.founderName(), power.clients(s.id()).size(), 0,
-                    s.tillValue(), s.price(), s.nextPrice() == null ? -1L : s.nextPrice(), s.subscription(),
+            int connected = 0;
+            int waiting = 0;
+            for (PowerClient client : power.clients(s.id())) {
+                if (client.state().passes()) {
+                    connected++;
+                } else {
+                    waiting++;
+                }
+            }
+            out.add(new TownDeskView.Network(true, s.name(), s.founderName(), connected, waiting, 0,
+                    s.tillValue(), s.price(), tomorrow(s.price(), s.nextPrice(), priceCap), s.subscription(),
                     s.nextSubscription() == null ? -1L : s.nextSubscription()));
         }
         PhoneOperators phone = PhoneOperators.get(server);
+        long tariffCap = OperatorCommands.nextCap(phone);
         for (PhoneOperator o : phone.all()) {
             out.add(new TownDeskView.Network(false, o.name(), o.founderName(), phone.activeCards(o.id()),
-                    phone.antennasOf(o.id()).size(), CoinMath.valueOf(o.till()), o.tariff(),
-                    o.nextTariff() == null ? -1L : o.nextTariff(), -1L, -1L));
+                    phone.requestsOf(o.id()).size(), phone.antennasOf(o.id()).size(), CoinMath.valueOf(o.till()),
+                    o.tariff(), tomorrow(o.tariff(), o.nextTariff(), tariffCap), -1L, -1L));
         }
         return out;
     }
