@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/door_top_right_open",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "bottom": "oneforallsurvival:block/cell_door_bottom",
+    "top": "oneforallsurvival:block/cell_door_top"
+  }
+}

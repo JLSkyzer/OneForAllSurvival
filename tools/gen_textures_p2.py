@@ -352,6 +352,36 @@ def objet_carnet():
     return img
 
 
+# ---------------------------------------------------------------------------------------------------
+# La porte de cellule : un cadre d'acier et des barreaux (provisoire)
+# ---------------------------------------------------------------------------------------------------
+def porte_cellule(haut):
+    img = image()
+    for x in (3, 6, 9, 12):
+        rect(img, x, 0, x, 15, "596070")
+        rect(img, x + 1, 0, x + 1, 15, "3A3F4A")
+    for x in (0, 14):
+        rect(img, x, 0, x + 1, 15, "3A3F4A")
+    for y in ((0, 9) if haut else (4, 14)):
+        rect(img, 0, y, 15, y, "9AA3B3")
+        rect(img, 0, y + 1, 15, y + 1, "24375C")
+    if not haut:
+        rect(img, 10, 0, 13, 2, "24375C")
+        point(img, 11, 1, "E3B41F")
+    return bruit(img, 1231 if haut else 1232, 4)
+
+
+def objet_porte_cellule():
+    img = image()
+    rect(img, 4, 1, 11, 14, "3A3F4A")
+    rect(img, 5, 2, 10, 13, (0, 0, 0, 0))
+    for x in (6, 9):
+        rect(img, x, 2, x, 13, "9AA3B3")
+    rect(img, 5, 8, 10, 9, "24375C")
+    point(img, 9, 8, "E3B41F")
+    return img
+
+
 # La lampe de chaque état et son éclairage propre : les mêmes que l'établi.
 ETATS = {
     "stopped": {"lamp": "engineer_bench_lamp_off", "forge": None},
@@ -443,6 +473,11 @@ def ecrire_tout():
     ecrire_png(objet_carnet(), ASSETS / "textures/item/fine_book.png")
     ecrire_json({"parent": "item/generated", "textures": {"layer0": f"{MOD}:item/fine_book"}},
                 ASSETS / "models/item/fine_book.json")
+    ecrire_png(porte_cellule(True), ASSETS / "textures/block/cell_door_top.png")
+    ecrire_png(porte_cellule(False), ASSETS / "textures/block/cell_door_bottom.png")
+    ecrire_png(objet_porte_cellule(), ASSETS / "textures/item/cell_door.png")
+    ecrire_json({"parent": "item/generated", "textures": {"layer0": f"{MOD}:item/cell_door"}},
+                ASSETS / "models/item/cell_door.json")
 
 
 if __name__ == "__main__":

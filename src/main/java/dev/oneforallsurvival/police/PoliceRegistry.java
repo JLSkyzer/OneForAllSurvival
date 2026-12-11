@@ -1,6 +1,12 @@
 package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import net.minecraft.world.item.DoubleHighBlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
 import dev.oneforallsurvival.economy.MoneyStorageRules;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
@@ -48,6 +54,16 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> FINE_BOOK =
             ITEMS.register("fine_book", () -> new FineBookItem(new Item.Properties().stacksTo(1)));
 
+    private static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, OneForAllSurvival.MODID);
+
+    /** La porte de cellule : comme une porte de fer, que la redstone n'ouvre pas et qu'un piston ne déplace pas. */
+    public static final RegistryObject<Block> CELL_DOOR = BLOCKS.register("cell_door", () -> new CellDoorBlock(
+            BlockBehaviour.Properties.copy(Blocks.IRON_DOOR).pushReaction(PushReaction.BLOCK)));
+
+    public static final RegistryObject<Item> CELL_DOOR_ITEM =
+            ITEMS.register("cell_door", () -> new DoubleHighBlockItem(CELL_DOOR.get(), new Item.Properties()));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -65,10 +81,11 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM);
     }
 
     public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         EFFECTS.register(modEventBus);
         MENUS.register(modEventBus);
@@ -102,6 +119,7 @@ public final class PoliceRegistry {
         // Après la règle des contraintes aussi : un étourdi ou un menotté ne scelle ni ne descelle rien.
         forge.addListener(EventPriority.LOW, EvidenceBagItem::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockBreak);
+        forge.addListener(CellDoorBlock::onBreak);
         forge.addListener(PoliceRestraints::onBlockPlace);
         forge.addListener(PoliceRestraints::onUseItemStart);
         forge.addListener(PoliceRestraints::onSwapHands);

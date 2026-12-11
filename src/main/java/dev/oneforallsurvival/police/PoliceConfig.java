@@ -35,6 +35,7 @@ public final class PoliceConfig {
     static final double DEFAULT_TASER_DAMAGE = 1.0;
     static final int DEFAULT_FREE_FINE_MAX_AMOUNT = 1000;
     static final int DEFAULT_FINE_COOLDOWN_SECONDS = 10;
+    static final int DEFAULT_CELL_MAX_VOLUME = 96;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -64,6 +65,7 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.DoubleValue TASER_DAMAGE;
     private static final ForgeConfigSpec.IntValue FREE_FINE_MAX_AMOUNT;
     private static final ForgeConfigSpec.IntValue FINE_COOLDOWN_SECONDS;
+    private static final ForgeConfigSpec.IntValue CELL_MAX_VOLUME;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -150,6 +152,9 @@ public final class PoliceConfig {
         FINE_COOLDOWN_SECONDS = builder
                 .comment("Secondes entre deux contraventions d'un même policier.")
                 .defineInRange("fineCooldownSeconds", DEFAULT_FINE_COOLDOWN_SECONDS, 0, 3600);
+        CELL_MAX_VOLUME = builder
+                .comment("Nombre de cases au plus à l'intérieur d'une cellule (une salle de 4 x 4 x 6).")
+                .defineInRange("cellMaxVolume", DEFAULT_CELL_MAX_VOLUME, 2, 4096);
         builder.pop();
         SPEC = builder.build();
     }
@@ -258,6 +263,10 @@ public final class PoliceConfig {
 
     public static int fineCooldownSeconds() {
         return readInt(FINE_COOLDOWN_SECONDS, DEFAULT_FINE_COOLDOWN_SECONDS);
+    }
+
+    public static int cellMaxVolume() {
+        return readInt(CELL_MAX_VOLUME, DEFAULT_CELL_MAX_VOLUME);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {
