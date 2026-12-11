@@ -7686,7 +7686,8 @@ public final class TelephoneShots {
         String nomB = DUO_A ? AUTRE : moi;
         pas("dp-pret", () -> {
             journal("duo-police2 : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
-            if (!DUO_A) {
+            // b joue en anglais, sauf pour les images du wiki (variable DUO_POLICE_FR=1).
+            if (!DUO_A && !"1".equals(System.getenv("DUO_POLICE_FR"))) {
                 dpLangue(mc, "en_us");
             }
             poser(ROLE + "_pret");
@@ -7839,10 +7840,13 @@ public final class TelephoneShots {
             viserPoint(mc, Vec3.atCenterOf(dpOrigine.offset(1, 0, 3)));
             return attendu(1.0);
         }, 6, null);
-        pas("d2-a-etabli", () -> clicDroitDuo(mc),
-                () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchScreen
-                        && !dev.oneforallsurvival.bench.client.BenchClientState.catalog().isEmpty() && attendu(1.0), 10,
-                "pa01-etabli");
+        // Souris dans un coin et avis retirés : les images de l'établi servent au wiki.
+        pas("d2-a-etabli", () -> clicDroitDuo(mc), () -> {
+            dpSouris(mc, 2, 2);
+            mc.getToasts().clear();
+            return mc.screen instanceof dev.oneforallsurvival.bench.client.BenchScreen
+                    && !dev.oneforallsurvival.bench.client.BenchClientState.catalog().isEmpty() && attendu(1.0);
+        }, 10, "pa01-etabli");
         d2Fabriquer(mc, "d2-a-menottes", dpMod("handcuffs"), "pa02-etabli-menottes");
         d2Fabriquer(mc, "d2-a-carnet", dpMod("fine_book"), null);
         pas("d2-a-stock", () -> {
@@ -10278,7 +10282,8 @@ public final class TelephoneShots {
         // 7. Le compte vérifié de la Mairie.
         temoin("mairie");
         clic(mc, "echo-b-actualiser-3", "ec-refresh", () -> attendu(0.3), 10, null);
-        voirPost(mc, "echo-b-badge", "Mairie", false, x -> x.get("v").getAsBoolean()
+        // La mairie annonce aussi d'elle-même (mandat, taux) : c'est la publication du maire qu'on cherche.
+        voirPost(mc, "echo-b-badge", "Mairie\u0000" + ECHO_MAIRIE, false, x -> x.get("v").getAsBoolean()
                 && x.get("t").getAsString().equals(ECHO_MAIRIE), "e17-b-badge-mairie");
         pasDEchange("mairie");
     }
@@ -10312,9 +10317,15 @@ public final class TelephoneShots {
      */
     private static void voirPost(Minecraft mc, String nom, String auteur, boolean photo,
             java.util.function.Predicate<JsonObject> bon, @Nullable String image) {
+        // « auteur » peut porter, après un caractère nul, le texte exact de la publication cherchée.
+        int coupe = auteur.indexOf(0);
+        String qui = coupe < 0 ? auteur : auteur.substring(0, coupe);
+        String texte = coupe < 0 ? ""
+                : "&&p.querySelector('.ec-text').textContent==='" + auteur.substring(coupe + 1) + "'";
         String objet = "(function(){var a=Array.prototype.slice.call(document.querySelectorAll('#ec-list .ec-post'));"
-                + "var f=a.filter(function(p){return p.querySelector('.ec-name').textContent==='" + auteur
-                + "'&&!!p.querySelector('.ec-photo')===" + photo + ";});var p=f[0];if(!p){return{n:a.length,k:''};}"
+                + "var f=a.filter(function(p){return p.querySelector('.ec-name').textContent==='" + qui
+                + "'&&!!p.querySelector('.ec-photo')===" + photo + texte
+                + ";});var p=f[0];if(!p){return{n:a.length,k:''};}"
                 + "var i=p.querySelector('.ec-photo img');var l=p.querySelector('.ec-like');return{n:a.length,"
                 + "k:p.id.slice(8),t:p.querySelector('.ec-text').textContent,img:i?i.naturalWidth:0,"
                 + "v:!!p.querySelector('.ec-check'),likes:l.textContent,on:l.classList.contains('on')};})()";
