@@ -258,7 +258,7 @@ public final class InfectionGameTests {
         ServerPlayer p = j.joueur();
         String nom = p.getGameProfile().getName();
         InfectionService.infect(p, EnumPlayerPart.LEFT_FOOT);
-        tics(p, 100);
+        tics(p, 10);
         InfectionRules.State avant = etat(p, EnumPlayerPart.LEFT_FOOT);
         j.quitter();
         helper.runAfterDelay(80, () -> {
@@ -269,6 +269,9 @@ public final class InfectionGameTests {
                 helper.assertTrue(avant.equals(etat(r, EnumPlayerPart.LEFT_FOOT)),
                         "figée : " + avant + " puis " + etat(r, EnumPlayerPart.LEFT_FOOT));
                 helper.assertTrue(r.hasEffect(MedicalRegistry.INFECTED.get()), "l'icône au retour");
+                tics(r, 1);
+                helper.assertTrue(etat(r, EnumPlayerPart.LEFT_FOOT).ticks() == avant.ticks() + 1,
+                        "elle repart d'où elle était : " + etat(r, EnumPlayerPart.LEFT_FOOT));
             } finally {
                 BodyWounds.clear(retour.joueur());
                 retour.quitter();
