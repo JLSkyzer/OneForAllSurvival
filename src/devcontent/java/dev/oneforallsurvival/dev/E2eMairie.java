@@ -54,13 +54,25 @@ final class E2eMairie {
     private static final String MOTIF_TAXE = "financer le port";
     private static final String MOTIF_DEPENSE = "réparation du quai";
     private static final String TAXE_TITRE = "Taxe sur les ventes";
+    private static final String MOTIF_VERSEMENT = "prime de quai";
     private static final long PRIX = 100L;
+    private static final long VERSEMENT = 1000L;
+    private static final long SEUIL = 500L;
     private static final long DEUX_JOURS_MIN = 2L * 24 * 60;
 
     /** Les annonces reçues par Dev au chat : titre et texte. */
     private static final List<String> ANNONCES = new ArrayList<>();
     private static final List<String> ALERTES = new ArrayList<>();
     private static final List<String> LIGNES = new ArrayList<>();
+    /** Les avis d'impôt reçus par Dev au chat. */
+    private static final List<String> IMPOTS = new ArrayList<>();
+
+    private static BlockPos bureau;
+    private static long amendeFixee;
+    private static long porteAvantMinuit;
+    private static long absentPorte;
+    /** Ce qu'Absent porte avant minuit : l'argent de départ d'un nouveau venu en fait partie. */
+    private static long absentAvant;
 
     private static BlockPos depart;
     private static BlockPos m;
@@ -82,6 +94,8 @@ final class E2eMairie {
                 ANNONCES.add(message.getString());
             } else if (t.getKey().endsWith("townhall.spend_alert")) {
                 ALERTES.add(message.getString());
+            } else if (t.getKey().equals("message.oneforallsurvival.townhall.levy")) {
+                IMPOTS.add(message.getString());
             }
         }
         for (String ligne : message.getString().split("\n")) {
@@ -311,6 +325,8 @@ final class E2eMairie {
             rcon("fill " + E2eTelephone.xyz(m.offset(-8, -1, -6)) + " " + E2eTelephone.xyz(m.offset(14, -1, 8))
                     + " minecraft:stone");
             rcon("gamemode survival " + nom());
+            // Le frein des annonces automatiques (6 par heure) partait entamé par les étapes précédentes.
+            rcon("e2emairie frein");
             // Le maire de l'étape ne doit gagner aucun salaire : sa dette fausserait le rattrapage relu par la relance du
             // trésor (le taux est compté à la seconde, un taux nul ne laisse rien).
             salaireAvant = lire(rcon("e2emairie salaire")).get("maire");
@@ -349,21 +365,10 @@ final class E2eMairie {
                     exiger("12".equals(lire(reponse).get("stock")) && "DONE".equals(lire(reponse).get("offre")), reponse);
                     return reponse.replace(" FIN_E2E", "");
                 });
-        pas("2. Le maire : /townhall tax sales 5 « financer le port » : annonce automatique, taxe de demain à 5 %", () -> {
-            ANNONCES.clear();
-            reponse = rcon("e2emairie commande " + MAIRE + " townhall tax sales 5 " + MOTIF_TAXE);
-        }, () -> annoncesAvec(TAXE_TITRE, "5 %", MOTIF_TAXE) == 1 && E2eTelephone.ecoule() >= 1.0,
-                () -> reponse + " ; annonces " + ANNONCES, () -> {
-                    Map<String, String> e = etat();
-                    exiger("0".equals(e.get("taxe")) && "5".equals(e.get("demain")), e.toString());
-                    return "chat de Dev : " + ANNONCES.get(0).replace('\n', ' ') + " ; taxe du jour 0, demain 5";
-                });
+        auBureau(seule);
         acheter("2. Le même jour : ", 0L);
         if (seule) {
-            pas("3. Minuit (horloge de l'essai, e2etresor horloge frontiere) : la taxe de 5 % entre en vigueur",
-                    () -> reponse = rcon("e2etresor horloge frontiere 3"),
-                    () -> E2eTelephone.ecoule() >= 4.0 && "5".equals(etat().get("taxe")), () -> reponse + " ; " + etat(),
-                    () -> "taxe en vigueur " + etat().get("taxe") + " %");
+            minuit();
             acheter("3. Le lendemain : ", 5L);
         }
         pas("4. Le maire publie « " + TITRE + " » (/townhall announce) : Dev la lit au chat", () -> {
@@ -432,7 +437,7 @@ final class E2eMairie {
                     for (int i = 0; i < serveur.size(); i++) {
                         exiger(serveur.get(i).startsWith("n° " + (serveur.size() - i) + " "), "numero " + serveur.get(i));
                     }
-                    for (String attendu : new String[] {MOTIF_TAXE, TITRE, MOTIF_DEPENSE}) {
+                    for (String attendu : new String[] {MOTIF_TAXE, MOTIF_VERSEMENT, TITRE, MOTIF_DEPENSE}) {
                         exiger(serveur.stream().anyMatch(l -> l.contains(attendu)), "absent du registre : " + attendu);
                     }
                     rcon("op " + nom());
@@ -441,6 +446,7 @@ final class E2eMairie {
                 });
         pas("6. L'équipe retire le mandat (/role mayor remove) : annonce ; la taxe de 5 % reste", () -> {
             ANNONCES.clear();
+            rcon("e2emairie frein");
             rcon("role mayor remove");
         }, () -> mc().player.hasPermissions(2) && annoncesAvec("Fin de mandat du maire", MAIRE) == 1
                 && E2eTelephone.ecoule() >= 1.0, () -> "annonces " + ANNONCES, () -> {
@@ -463,13 +469,187 @@ final class E2eMairie {
         }
         finir("");
         if (seule) {
-            noter();
+            noter(true);
         } else {
             reecrire();
         }
     }
 
     private static final Map<String, String> VU_ETAT = new LinkedHashMap<>();
+
+    // ================================================================================================
+    // Au bureau du maire : Dev, maire, par l'écran (lot M2)
+    // ================================================================================================
+
+    private static Map<String, String> bureauDe(String nom) {
+        return lire(rcon("e2emairie bureau " + nom));
+    }
+
+    private static dev.oneforallsurvival.townhall.client.TownHallScreen ecran() {
+        return mc().screen instanceof dev.oneforallsurvival.townhall.client.TownHallScreen s ? s : null;
+    }
+
+    private static void clic(String id) {
+        var s = ecran();
+        var c = s.elementCenter(id).orElseThrow(() -> new IllegalStateException("pas d'element " + id));
+        s.mouseClicked(c[0], c[1], 0);
+        s.mouseReleased(c[0], c[1], 0);
+    }
+
+    /** Ouvre la saisie du bouton {@code id}, l'écrit, la confirme (et la seconde confirmation s'il y en a une). */
+    private static void decider(String legende, String onglet, String id, java.util.function.BooleanSupplier fait,
+            String... champs) {
+        pas(legende + " : onglet, bouton", () -> clic(onglet),
+                () -> ecran() != null && ecran().elementCenter(id).isPresent() && E2eTelephone.ecoule() >= 0.8,
+                () -> "ecran " + mc().screen, null);
+        pas(legende + " : saisie ouverte", () -> clic(id),
+                () -> mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskFormScreen
+                        && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+        pas(legende + " : saisie validée", () -> {
+            var f = (dev.oneforallsurvival.townhall.client.DeskFormScreen) mc().screen;
+            for (int i = 0; i < champs.length; i += 2) {
+                f.write(champs[i], champs[i + 1]);
+            }
+            int[] c = f.buttonCenter("confirm");
+            f.mouseClicked(c[0], c[1], 0);
+        }, () -> (mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen || ecran() != null)
+                && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+        pas(legende, () -> {
+            if (mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen k) {
+                int[] c = k.buttonCenter("confirm");
+                k.mouseClicked(c[0], c[1], 0);
+            }
+        }, () -> fait.getAsBoolean() && ecran() != null && E2eTelephone.ecoule() >= 1.0,
+                () -> "ecran " + mc().screen + " ; " + bureauDe(nom()), null);
+    }
+
+    private static void auBureau(boolean seule) {
+        pas("2. Absent (joueur simulé) entre puis sort : connu du serveur, hors ligne pour la suite", () -> {
+            reponse = rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+            rcon("e2emairie quitter " + ABSENT);
+        }, () -> E2eTelephone.ecoule() >= 1.5, () -> reponse, null);
+        pas("2. L'équipe nomme Dev maire (le vrai client), qui n'est plus opérateur : annonce automatique", () -> {
+            ANNONCES.clear();
+            bureau = position(lire(rcon("e2emairie tresor " + E2eTelephone.xyz(m.offset(-4, 0, 0)))).get("position")
+                    .replace(',', ' '));
+            rcon("role mayor set " + nom());
+        }, () -> annoncesAvec("Un nouveau maire", nom()) == 1 && E2eTelephone.ecoule() >= 1.0,
+                () -> "annonces " + ANNONCES, () -> "bureau en " + bureau.toShortString());
+        pas("2. Dev devant le Bureau du maire, simple citoyen", () -> {
+            E2eTelephone.fermer();
+            rcon("execute in minecraft:overworld run fill " + E2eTelephone.xyz(bureau.offset(-1, -1, 1)) + " "
+                    + E2eTelephone.xyz(bureau.offset(1, -1, 3)) + " minecraft:stone replace minecraft:air");
+            E2eTelephone.placerJoueur(bureau.south(2), 180, 30);
+            rcon("deop " + nom());
+        }, () -> E2eTelephone.ecoule() >= 2.0 && E2eTelephone.pres(bureau.south(2)) && !mc().player.hasPermissions(2)
+                && mc().level.getBlockState(bureau).is(EconomyRegistry.TREASURY.get()),
+                () -> "joueur en " + mc().player.blockPosition() + ", bloc " + mc().level.getBlockState(bureau), null);
+        pas("2. Dev ouvre le bureau par un clic droit réel (main vide)", () -> {
+            for (int i = 8; i >= 0; i--) {
+                if (mc().player.getInventory().getItem(i).isEmpty()) {
+                    mc().player.getInventory().selected = i;
+                    break;
+                }
+            }
+            Vec3 point = Vec3.atCenterOf(bureau).add(0, 0, 0.5);
+            mc().gameMode.useItemOn(mc().player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(point, Direction.SOUTH, bureau, false));
+        }, () -> ecran() != null && E2eTelephone.ecoule() >= 1.0, () -> "ecran " + mc().screen,
+                () -> "écran du bureau ouvert");
+        decider("2. Taxe sur les ventes à 5 % par l'écran, « " + MOTIF_TAXE + " »", "tab.taxes", "change.0",
+                () -> "5".equals(etat().get("demain")) && annoncesAvec(TAXE_TITRE, "5 %", MOTIF_TAXE) == 1,
+                "value", "5", "reason", MOTIF_TAXE);
+        if (seule) {
+            decider("2. Impôt à 2 % par l'écran", "tab.taxes", "change.3",
+                    () -> "2".equals(bureauDe(nom()).get("impotDemain")), "value", "2", "reason", MOTIF_TAXE);
+            pas("2. Barème : le montant en vigueur de la première amende est relevé",
+                    () -> amendeFixee = nombre(bureauDe(nom()), "amende") + 10L, () -> E2eTelephone.ecoule() >= 0.5,
+                    () -> "", () -> "nouveau montant " + amendeFixee);
+            pas("2. Barème : la première amende change par l'écran : saisie ouverte", () -> clic("change.6"),
+                    () -> mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskFormScreen
+                            && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+            pas("2. Barème : saisie validée", () -> {
+                var f = (dev.oneforallsurvival.townhall.client.DeskFormScreen) mc().screen;
+                f.write("value", Long.toString(amendeFixee));
+                f.write("reason", MOTIF_TAXE);
+                int[] c = f.buttonCenter("confirm");
+                f.mouseClicked(c[0], c[1], 0);
+            }, () -> (mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen || ecran() != null)
+                    && E2eTelephone.ecoule() >= 0.8, () -> "ecran " + mc().screen, null);
+            pas("2. Barème : montant du lendemain enregistré", () -> {
+                if (mc().screen instanceof dev.oneforallsurvival.townhall.client.DeskConfirmScreen k) {
+                    int[] c = k.buttonCenter("confirm");
+                    k.mouseClicked(c[0], c[1], 0);
+                }
+            }, () -> bureauDe(nom()).get("amendeDemain").equals(Long.toString(amendeFixee)) && ecran() != null
+                    && E2eTelephone.ecoule() >= 1.0, () -> bureauDe(nom()).toString(), null);
+        }
+        pas("3. Le trésor reçoit " + VERSEMENT + " cuivres (console), à verser", () -> {
+            tresorAvant = nombre(etat(), "tresor");
+            rcon("eco treasury give " + VERSEMENT + " Fonds de la ville");
+        }, () -> E2eTelephone.ecoule() >= 1.5, () -> "", () -> "trésor " + tresorAvant + " -> " + etat().get("tresor"));
+        // Au passage complet, des salaires dus (essai du trésor) sont réglés dès qu'un fonds arrive : on complète.
+        pas("3. Les salaires dus réglés, le trésor est complété", () -> {
+            long manque = tresorAvant + VERSEMENT - nombre(etat(), "tresor");
+            if (manque > 0L) {
+                rcon("eco treasury give " + manque + " Fonds de la ville");
+            }
+        }, () -> E2eTelephone.ecoule() >= 1.5 && nombre(etat(), "tresor") == tresorAvant + VERSEMENT,
+                () -> etat().toString(), () -> "trésor " + etat().get("tresor"));
+        decider("3. Dev verse " + VERSEMENT + " à Absent, hors ligne, par l'écran : ils l'attendent", "tab.treasury", "pay",
+                () -> nombre(bureauDe(ABSENT), "attente") == VERSEMENT && nombre(etat(), "tresor") == tresorAvant,
+                "name", ABSENT, "amount", Long.toString(VERSEMENT), "reason", MOTIF_VERSEMENT);
+        pas("L'écran fermé, Dev de nouveau opérateur ; l'équipe nomme Maire de nouveau", () -> {
+            E2eTelephone.fermer();
+            ANNONCES.clear();
+            rcon("op " + nom());
+            rcon("role mayor set " + MAIRE);
+        }, () -> annoncesAvec("Un nouveau maire", MAIRE) == 1 && mc().player.hasPermissions(2)
+                && E2eTelephone.ecoule() >= 1.0, () -> "annonces " + ANNONCES, null);
+    }
+
+    /** Étape seule : un minuit, l'impôt de Dev (présent) et celui d'Absent à sa connexion. */
+    private static void minuit() {
+        pas("3. Absent revient et reçoit le versement, puis 2000 cuivres ; Dev en reçoit 5000", () -> {
+            rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+            rcon("eco give " + ABSENT + " 2000 essai de la mairie");
+            rcon("eco give " + nom() + " 5000 essai de la mairie");
+        }, () -> E2eTelephone.ecoule() >= 2.0 && nombre(bureauDe(ABSENT), "porte") >= VERSEMENT + 2000L
+                && nombre(bureauDe(ABSENT), "attente") == 0L && valeur() >= 5000L,
+                () -> "Absent " + bureauDe(ABSENT) + ", Dev " + valeur(), () -> {
+                    absentAvant = nombre(bureauDe(ABSENT), "porte");
+                    return "Absent porte " + absentAvant + ", Dev " + valeur();
+                });
+        pas("3. Absent se déconnecte ; minuit (horloge de l'essai) : taxe 5 % et impôt 2 % en vigueur, Dev imposé et prévenu",
+                () -> {
+                    rcon("e2emairie quitter " + ABSENT);
+                    porteAvantMinuit = valeur();
+                    tresorAvant = nombre(etat(), "tresor");
+                    IMPOTS.clear();
+                    reponse = rcon("e2etresor horloge frontiere 3");
+                }, () -> E2eTelephone.ecoule() >= 5.0 && "5".equals(etat().get("taxe")) && IMPOTS.size() == 1,
+                () -> reponse + " ; " + etat() + " ; avis " + IMPOTS, () -> {
+                    long du = (porteAvantMinuit - SEUIL) * 2L / 100L;
+                    exiger(IMPOTS.get(0).contains(CoinMath.format(du).getString()), "avis " + IMPOTS.get(0) + ", du " + du);
+                    // Un salaire de quelques cuivres peut tomber au même minuit : la marge reste très sous l'impôt.
+                    long ecart = valeur() - (porteAvantMinuit - du);
+                    exiger(ecart >= 0L && ecart <= du / 4L, "Dev " + porteAvantMinuit + " -> " + valeur() + ", du " + du);
+                    exiger("2".equals(bureauDe(nom()).get("impot")), bureauDe(nom()).toString());
+                    return IMPOTS.get(0) + " ; Dev " + porteAvantMinuit + " -> " + valeur() + ", trésor " + tresorAvant
+                            + " -> " + etat().get("tresor");
+                });
+        pas("3. Absent se connecte : imposé sur ses pièces portées", () -> {
+            tresorAvant = nombre(etat(), "tresor");
+            reponse = rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+        }, () -> E2eTelephone.ecoule() >= 2.0, () -> reponse, () -> {
+            absentPorte = nombre(bureauDe(ABSENT), "porte");
+            long attendu = absentAvant - (absentAvant - SEUIL) * 2L / 100L;
+            exiger(absentPorte == attendu, "Absent porte " + absentPorte + " au lieu de " + attendu);
+            rcon("e2emairie quitter " + ABSENT);
+            return "Absent " + absentAvant + " -> " + absentPorte + ", trésor " + tresorAvant + " -> "
+                    + etat().get("tresor");
+        });
+    }
 
     private static int compte(String reponseEntree, String titre) {
         String liste = lire(reponseEntree).getOrDefault("annonces", "[]");
@@ -531,7 +711,7 @@ final class E2eMairie {
     }
 
     /** Étape seule : ce que la relance relit, et son horloge. */
-    private static void noter() {
+    private static void noter(boolean seule) {
         pas("Mairie : état d'avant l'arrêt écrit", () -> {
             Map<String, String> e = etat();
             long relance = Long.parseLong(lire(rcon("e2etresor horloge")).get("minutes")) + DEUX_JOURS_MIN;
@@ -541,6 +721,10 @@ final class E2eMairie {
             lignes.add("relance=" + relance);
             lignes.add("registre=" + String.join(" || ", registreServeur()));
             lignes.add("annonces=" + e.get("annonces"));
+            if (seule) {
+                lignes.add("amende=" + amendeFixee);
+                lignes.add("absent=" + absentPorte);
+            }
             try {
                 Files.write(fichier(), lignes, StandardCharsets.UTF_8);
             } catch (IOException ex) {
@@ -564,7 +748,7 @@ final class E2eMairie {
             exiger("0".equals(etat().get("tresor")), "le tresor n'est pas vide : " + etat());
             return "références réécrites : " + reponse;
         });
-        noter();
+        noter(false);
     }
 
     // ================================================================================================
@@ -588,8 +772,41 @@ final class E2eMairie {
             for (String titre : new String[] {TITRE, TAXE_TITRE}) {
                 exiger(e.get("annonces").contains(titre.replace(' ', '_')), "annonce perdue : " + titre + " ; " + e);
             }
+            String barreme = "";
+            if (lu.containsKey("amende")) {
+                Map<String, String> b = bureauDe(nom());
+                exiger("2".equals(b.get("impot")) && lu.get("amende").equals(b.get("amende")), "impot ou bareme " + b);
+                barreme = " ; impôt 2 % et amende " + b.get("amende") + " relus";
+            }
             return avant.length + " ligne(s) du registre relues à l'identique (numéros et motifs) sur " + registre.size()
-                    + " ; taxe en vigueur 5 %";
+                    + " ; taxe en vigueur 5 %" + barreme;
+        });
+        pas("Relance (mairie) : la marque d'impôt est relue : les deux jours nouveaux sont prélevés, pas celui déjà réglé",
+                () -> {}, () -> E2eTelephone.ecoule() >= 2.0, () -> "", () -> {
+                    if (!lireFichier().containsKey("absent")) {
+                        exiger(IMPOTS.isEmpty(), "impot sans taux : " + IMPOTS);
+                        return "passage complet : impôt à 0, aucun avis";
+                    }
+                    exiger(IMPOTS.size() == 2, "avis d'impot a la connexion : " + IMPOTS);
+                    return "avis reçus à la connexion : " + String.join(" / ", IMPOTS);
+                });
+        pas("Relance (mairie) : Absent revient : ses pièces ne sont prélevées que des deux jours nouveaux", () -> {
+            if (lireFichier().containsKey("absent")) {
+                reponse = rcon("e2emairie entrer " + ABSENT + " " + E2eTelephone.xyz(m.offset(2, 0, 2)));
+            }
+        }, () -> E2eTelephone.ecoule() >= 2.0, () -> reponse, () -> {
+            String lu = lireFichier().get("absent");
+            if (lu == null) {
+                return "passage complet : pas d'Absent imposé";
+            }
+            long attendu = Long.parseLong(lu);
+            for (int jour = 0; jour < 2; jour++) {
+                attendu -= (attendu - SEUIL) * 2L / 100L;
+            }
+            long porte = nombre(bureauDe(ABSENT), "porte");
+            exiger(porte == attendu, "Absent porte " + porte + " au lieu de " + attendu);
+            rcon("e2emairie quitter " + ABSENT);
+            return "Absent " + lu + " -> " + porte;
         });
         preparer("Relance : ");
         pas("Relance (mairie) : Tard, qui n'a jamais rien lu, se connecte : les annonces de plus de 24 h ne sont pas redites",

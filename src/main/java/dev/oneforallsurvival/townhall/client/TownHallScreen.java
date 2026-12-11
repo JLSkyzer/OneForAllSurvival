@@ -849,7 +849,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         if (tab == DeskTab.TAXES && taxes != null && at("list").contains(mx, my) && mx < at("list").x() + 140) {
             int index = scroll + (int) ((my - at("list").y() - 2) / DeskLayout.ROW_H);
             if (index >= 0 && index < taxes.settings().size()) {
-                g.renderTooltip(font, name(taxes.settings().get(index)), mx, my);
+                g.renderComponentTooltip(font, settingTooltip(taxes.settings().get(index)), mx, my);
             }
         }
         if (tab == DeskTab.TREASURY && treasury != null && at("moves").contains(mx, my)) {
@@ -859,6 +859,15 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                 g.renderComponentTooltip(font, moveTooltip(treasury.moves().get(index)), mx, my);
             }
         }
+    }
+
+    /** Le nom entier du réglage ; pour l'impôt, aussi ce qu'il touche et la part exemptée. */
+    private static List<Component> settingTooltip(TownDeskView.Setting setting) {
+        if (setting.action() != DeskAction.WEALTH_TAX) {
+            return List.of(name(setting));
+        }
+        return List.of(name(setting), Component.translatable(GUI + "wealth.what"),
+                Component.translatable(GUI + "wealth.exempt", CoinMath.format(number(setting.label()))));
     }
 
     private List<Component> moveTooltip(TownDeskView.Move move) {

@@ -144,7 +144,9 @@ public final class TownDeskViews {
                 next(power.nextTaxPercent()), EconomyConfig.powerTaxMaxPercent()));
         out.add(new TownDeskView.Setting(DeskAction.PHONE_TAX, "", "", phone.taxPercent(),
                 next(phone.nextTaxPercent()), PhoneConfig.phoneTaxMaxPercent()));
-        out.add(new TownDeskView.Setting(DeskAction.WEALTH_TAX, "", "", taxes.wealthPercent(),
+        // Le libellé porte la part exemptée : l'écran la dit au survol de la ligne.
+        out.add(new TownDeskView.Setting(DeskAction.WEALTH_TAX, "",
+                Long.toString(EconomyConfig.wealthTaxExemption()), taxes.wealthPercent(),
                 next(taxes.nextWealthPercent()), EconomyConfig.wealthTaxMaxPercent()));
         out.add(new TownDeskView.Setting(DeskAction.POWER_CAP, "",
                 Long.toString(EconomyConfig.powerPriceUnitFe()), power.priceCap(), next(power.nextPriceCap()),

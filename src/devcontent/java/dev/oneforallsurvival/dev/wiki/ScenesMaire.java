@@ -9,6 +9,14 @@ import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.client.TownBoardRenderer;
 import dev.oneforallsurvival.economy.client.TownFinancesCache;
+import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.townhall.TownFines;
+import dev.oneforallsurvival.townhall.TownLevy;
+import dev.oneforallsurvival.townhall.TownLevyData;
+import dev.oneforallsurvival.townhall.TownTaxes;
+import dev.oneforallsurvival.townhall.client.DeskConfirmScreen;
+import dev.oneforallsurvival.townhall.client.DeskFormScreen;
+import dev.oneforallsurvival.townhall.client.TownHallScreen;
 import dev.oneforallsurvival.economy.town.TownBoardBlock;
 import dev.oneforallsurvival.economy.town.TownFinances;
 import dev.oneforallsurvival.grid.GridRegistry;
@@ -20,6 +28,7 @@ import dev.oneforallsurvival.phone.net.AntennaBlock;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.townhall.Announcements;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +67,7 @@ public final class ScenesMaire implements Chapitre {
         alerte(atelier);
         annonceTableau(atelier);
         tableauAnnonce(atelier);
+        bureau(atelier);
     }
 
     // --- la taxe sur les ventes, les annonces, le registre, l'alerte (lot maire M1) --------------------------------
@@ -467,5 +477,179 @@ public final class ScenesMaire implements Chapitre {
                     ScenesEconomie.retours(lieu.serveur(), false);
                     ScenesEconomie.quitterFigurants();
                 });
+    }
+
+    // --- le bureau du maire (lot M2) : onglets, versement, taux, amendes, impôt -----------------------------------
+
+    /**
+     * Robin maire à son bureau, avec une ville qui a vécu : un fournisseur (Lucas), un opérateur (Maelle), des
+     * mouvements au trésor. Chaque onglet est pris en image, puis les gestes qui ouvrent une fenêtre.
+     */
+    private void bureau(Atelier atelier) {
+        Scene scene = atelier.scene("bureau")
+                .serveur("la mairie ; Robin maire ; Lucas fournisseur ; Maelle opérateur", lieu -> {
+                    mairieDecor(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    ServerPlayer robin = lieu.joueur();
+                    ScenesEconomie.console(lieu.serveur(), "role mayor set " + robin.getGameProfile().getName());
+                    remettreLaVille(lieu);
+                    TreasuryAccount.get(lieu.serveur()).setPosition(net.minecraft.core.GlobalPos.of(
+                            lieu.monde().dimension(), lieu.p(TRESOR.getX(), 0, TRESOR.getZ())));
+                    ScenesEconomie.console(lieu.serveur(), "eco treasury give 8400 Fonds de la ville");
+                    JoueurDeTest lucas = ScenesEconomie.figurant(lieu, LUCAS, new Vec3(9.5, 0, 5.5), 90F, true);
+                    ScenesEconomie.oublierFournisseur(lieu.serveur(), lucas.uuid());
+                    ScenesEconomie.poserPar(lucas.joueur(), new ItemStack(GridRegistry.POWER_STATION_ITEM.get()),
+                            lieu.p(8, -1, 4), Direction.UP);
+                    constat("poste de Lucas : "
+                            + PowerStationBlock.found(lucas.joueur(), lieu.p(8, 0, 4), FOURNISSEUR));
+                    PowerSuppliers r = PowerSuppliers.get(lieu.serveur());
+                    PowerSupplier f = r.byFounder(lucas.uuid()).orElseThrow();
+                    r.setNextPrice(f.id(), 18L);
+                    r.setNextSubscription(f.id(), 10L);
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(-8.5, 0, 5.5), 270F, true);
+                    dev.oneforallsurvival.dev.OperateurDEssai.oublier(lieu.serveur(), maelle.uuid());
+                    ScenesEconomie.poserPar(maelle.joueur(), new ItemStack(PhoneRegistry.ANTENNA_ITEM.get()),
+                            lieu.p(-8, -1, 4), Direction.UP);
+                    constat("antenne de Maelle : "
+                            + AntennaBlock.found(maelle.joueur(), lieu.p(-8, 0, 4), OPERATEUR));
+                    robin.getInventory().clearContent();
+                    robin.getInventory().setItem(9, new ItemStack(Coin.GOLD.item(), 12));
+                    robin.getInventory().setItem(10, new ItemStack(Coin.SILVER.item(), 7));
+                })
+                .camera(new Vec3(TRESOR.getX() + 1.6, 1.8, 0.9), new Vec3(TRESOR.getX() + 0.4, 0.6, TRESOR.getZ()))
+                .pause(1500)
+                .repereBloc("bureau", TRESOR, 0.5, 1.0, 0.5)
+                .prise("bureau-bloc")
+                .regarder(TRESOR, new Vec3(0.0, 0.8, 2.3))
+                .ouvrirBloc(TRESOR, Direction.SOUTH, TownHallScreen.class)
+                .pause(800)
+                .client("dépôt d'une pièce d'or", mc -> clicBureau(mc, "row.gold.1"))
+                .pause(1500)
+                .prise("bureau-tresor")
+                .client("« Verser à un joueur »", mc -> clicBureau(mc, "pay"))
+                .attendre("saisie", () -> Minecraft.getInstance().screen instanceof DeskFormScreen)
+                .client("saisie remplie", mc -> remplir(mc, "name", MAELLE, "amount", "1500", "reason",
+                        "réparation du quai"))
+                .pause(800)
+                .prise("bureau-verser")
+                .client("« Confirmer »", ScenesMaire::confirmer)
+                .attendre("confirmation", () -> Minecraft.getInstance().screen instanceof DeskConfirmScreen)
+                .pause(600)
+                .prise("bureau-verser-confirmer")
+                .client("« Confirmer » le versement", ScenesMaire::confirmer)
+                .attendre("retour au bureau", () -> Minecraft.getInstance().screen instanceof TownHallScreen)
+                .pause(1200)
+                .prise("bureau-verse")
+                .client("onglet Taxes", mc -> clicBureau(mc, "tab.taxes"))
+                .pause(1200)
+                .prise("bureau-taxes")
+                .client("changer la taxe des ventes", mc -> clicBureau(mc, "change.0"))
+                .attendre("saisie", () -> Minecraft.getInstance().screen instanceof DeskFormScreen)
+                .client("5 %", mc -> remplir(mc, "value", "5", "reason", "financer le port"))
+                .pause(600)
+                .prise("bureau-taux")
+                .client("« Confirmer »", ScenesMaire::confirmer)
+                .attendre("hausse à confirmer", () -> Minecraft.getInstance().screen instanceof DeskConfirmScreen)
+                .pause(600)
+                .prise("bureau-hausse")
+                .client("« Confirmer » la hausse", ScenesMaire::confirmer)
+                .attendre("retour au bureau", () -> Minecraft.getInstance().screen instanceof TownHallScreen)
+                .pause(1200)
+                .prise("bureau-taxes-demain")
+                .client("changer l'impôt", mc -> clicBureau(mc, "change.3"))
+                .attendre("saisie", () -> Minecraft.getInstance().screen instanceof DeskFormScreen)
+                .client("2 %", mc -> remplir(mc, "value", "2", "reason", "entretien des quais"))
+                .pause(600)
+                .prise("bureau-impot")
+                .client("« Confirmer »", ScenesMaire::confirmer)
+                .attendre("hausse à confirmer", () -> Minecraft.getInstance().screen instanceof DeskConfirmScreen)
+                .client("« Confirmer » la hausse", ScenesMaire::confirmer)
+                .attendre("retour au bureau", () -> Minecraft.getInstance().screen instanceof TownHallScreen)
+                .pause(800)
+                .client("défiler jusqu'aux amendes", mc -> {
+                    for (int i = 0; i < 12; i++) {
+                        mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, -1.0);
+                    }
+                })
+                .pause(800)
+                .prise("bureau-amendes")
+                .client("onglet Réseaux", mc -> clicBureau(mc, "tab.networks"))
+                .pause(1200)
+                .prise("bureau-reseaux")
+                .client("onglet Annonces", mc -> clicBureau(mc, "tab.announcements"))
+                .pause(800)
+                .client("annonce saisie", mc -> {
+                    TownHallScreen b = (TownHallScreen) mc.screen;
+                    b.mouseClicked(b.getGuiLeft() + 40, b.getGuiTop() + 35, 0);
+                    frapper(mc, TITRE_PORT);
+                    b.mouseClicked(b.getGuiLeft() + 40, b.getGuiTop() + 70, 0);
+                    frapper(mc, TEXTE_PORT);
+                })
+                .pause(800)
+                .prise("bureau-annonces")
+                .client("« Publier »", mc -> clicBureau(mc, "publish"))
+                .pause(1500)
+                .prise("bureau-annonce-publiee")
+                .client("onglet Registre", mc -> clicBureau(mc, "tab.record"))
+                .pause(1200)
+                .prise("bureau-registre")
+                .fermer()
+                .pause(500)
+                .client("chat visible et vidé", mc -> {
+                    ScenesEconomie.chatVisible(mc);
+                    mc.gui.getChat().clearMessages(false);
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 3.5, 14.0))
+                .serveur("un minuit d'essai : l'impôt à 2 % est prélevé", lieu -> {
+                    TownTaxes taxes = TownTaxes.get(lieu.serveur());
+                    taxes.applyNext();
+                    TownFines.get(lieu.serveur()).applyNext();
+                    ScenesEconomie.console(lieu.serveur(), "eco give " + lieu.joueur().getGameProfile().getName()
+                            + " 3000 captures du wiki");
+                    TownLevy.midnight(lieu.serveur(), java.time.LocalDate.now(), System.currentTimeMillis());
+                })
+                .attendre("avis de l'impôt", () -> ScenesEconomie.cle("message.oneforallsurvival.townhall.levy"))
+                .pause(1000)
+                .prise("impot-chat")
+                .client("chat masqué", ScenesEconomie::chatMasque)
+                .serveur("rangement", lieu -> {
+                    remettreLaVille(lieu);
+                    ScenesEconomie.console(lieu.serveur(), "role mayor remove");
+                    ScenesEconomie.quitterFigurants();
+                });
+    }
+
+    private static void remettreLaVille(Lieu lieu) {
+        TownTaxes.get(lieu.serveur()).resetForTests();
+        TownFines.get(lieu.serveur()).resetForTests();
+        TownLevyData.get(lieu.serveur()).resetForTests();
+        Announcements.get(lieu.serveur()).resetForTests();
+    }
+
+    private static void clicBureau(Minecraft mc, String id) {
+        int[] c = ((TownHallScreen) mc.screen).elementCenter(id)
+                .orElseThrow(() -> new IllegalStateException("aucun élément " + id + " au bureau"));
+        mc.screen.mouseClicked(c[0], c[1], 0);
+        mc.screen.mouseReleased(c[0], c[1], 0);
+    }
+
+    /** Des paires champ, texte, dans une fenêtre de saisie du bureau. */
+    private static void remplir(Minecraft mc, String... paires) {
+        DeskFormScreen f = (DeskFormScreen) mc.screen;
+        for (int i = 0; i + 1 < paires.length; i += 2) {
+            f.write(paires[i], paires[i + 1]);
+        }
+    }
+
+    private static void confirmer(Minecraft mc) {
+        int[] c = mc.screen instanceof DeskFormScreen f ? f.buttonCenter("confirm")
+                : ((DeskConfirmScreen) mc.screen).buttonCenter("confirm");
+        mc.screen.mouseClicked(c[0], c[1], 0);
+    }
+
+    private static void frapper(Minecraft mc, String texte) {
+        for (char c : texte.toCharArray()) {
+            mc.screen.charTyped(c, 0);
+        }
     }
 }

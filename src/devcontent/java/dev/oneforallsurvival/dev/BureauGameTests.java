@@ -375,7 +375,10 @@ public final class BureauGameTests {
             TownDeskView.Setting plafond = reglage(serveur, POWER_CAP, "");
             helper.assertTrue(plafond.now() == elec.priceCap() && plafond.next() == 17
                     && plafond.label().equals(Long.toString(EconomyConfig.powerPriceUnitFe())), "plafond : " + plafond);
-            for (DeskAction action : new DeskAction[] {POWER_TAX, PHONE_TAX, WEALTH_TAX, PHONE_CAP}) {
+            TownDeskView.Setting fortune = reglage(serveur, WEALTH_TAX, "");
+            helper.assertTrue(fortune.label().equals(Long.toString(EconomyConfig.wealthTaxExemption())),
+                    "part exemptée de l'impôt : " + fortune);
+            for (DeskAction action : new DeskAction[] {POWER_TAX, PHONE_TAX, PHONE_CAP}) {
                 reglage(serveur, action, "");
             }
             TownDeskView.Taxes taxes = (TownDeskView.Taxes) TownDeskViews.state(serveur, DeskTab.TAXES, 0, "", null)
