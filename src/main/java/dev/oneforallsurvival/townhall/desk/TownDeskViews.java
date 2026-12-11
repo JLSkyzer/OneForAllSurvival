@@ -36,7 +36,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class TownDeskViews {
 
     /** Les lignes du registre du trésor qui font bouger de l'argent. */
-    private static final Set<TreasuryLedger.Kind> MONEY = Set.of(TreasuryLedger.Kind.TAX, TreasuryLedger.Kind.DEPOSIT,
+    static final Set<TreasuryLedger.Kind> MONEY = Set.of(TreasuryLedger.Kind.TAX, TreasuryLedger.Kind.DEPOSIT,
             TreasuryLedger.Kind.SPEND, TreasuryLedger.Kind.INJECTION, TreasuryLedger.Kind.STAFF_TAKE,
             TreasuryLedger.Kind.SALARY_PAID, TreasuryLedger.Kind.POWER_TAX, TreasuryLedger.Kind.PHONE_TAX,
             TreasuryLedger.Kind.LEVY, TreasuryLedger.Kind.FINE);
