@@ -452,6 +452,37 @@ Plan : `docs/superpowers/plans/2026-12-05-lot-policier-1.md`.
 
 - **Aucun jar** : l'export attend ton accord ; le pack et le launcher du mini PC ne sont pas touchés.
 
+## Police (lot P2) : code des 10 et 11/12, pas encore dans un jar
+
+Ce que fait le lot : l'**établi de policier** (menottes, clé, matraque, sacs, carnet, porte de cellule ; seul un policier l'ouvre), le **taser** (établi
+d'ingénieur, 8 blocs, étourdit 5 s, 1 point, 6 000 FE à 1 000 FE le tir), les **contraventions** (barème du maire ou motif libre jusqu'à 1 000 cuivres,
+prélevées aussitôt, sinon à chaque minuit) et la **cellule** (porte verrouillable, incarcération de 1 à 30 minutes de temps connecté, parois protégées,
+évasion signalée). Plan : `docs/superpowers/plans/2026-12-10-lot-policier-2.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- Deux vrais clients, serveur dédié : établi et son refus à la citoyenne, taser, menottes, porte, escorte dans la cellule,
+  fouille et saisie, verrou, cellule de 5 minutes, parois qui résistent, déconnexion puis retour (le temps hors ligne ne
+  compte pas), fin de peine, contravention payée, casier et journal.
+- Visuels sur un vrai client (sans le pack) : taser chargé et vide, carnet, porte verrouillée et libre dans les quatre
+  sens, première et troisième personne, écrans.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Une vraie peine de 30 minutes** : trop long, trop court ? Le détenu a-t-il de quoi s'occuper et manger ? (jamais vécue en entier)
+- [ ] **Faim en cellule** : on ne peut pas passer de nourriture à travers les barreaux ; il faut ouvrir la porte. Gênant ?
+- [ ] **Taser contre un joueur qui fuit** : 8 blocs, 5 s d'étourdissement, 5 s entre deux tirs. Trop fort face à la matraque ?
+- [ ] **Évasions** : essaie de t'évader (perle, véhicule, piston, explosion, déconnexion au bon moment, lit). Une méthode que je n'ai pas imaginée ?
+- [ ] **Cellule avec un trou masqué** par un pot de fleurs ou une tige de l'End : elle compte comme fermée. Voulu ?
+- [ ] **Les visuels** à ton écran avec tes ombres : taser chargé et vide, carnet, porte verrouillée et libre dans les quatre sens.
+- [ ] **Le pack complet sur le mini PC** et **Mac** : jamais lancés.
+
+### C. Limites connues, laissées
+
+- Aucun geste de police sur ou par un joueur à terre ; un détenu à terre ne peut être libéré que par l'équipe.
+- Sans Create, le taser ne se fabrique pas.
+- Verrouiller et déverrouiller une porte ne s'écrivent pas au journal.
+
 ## Médecin (lot M3) : code du 10/12, pas encore dans un jar
 
 Avec le pack. Il faut le métier de médecin (donné par l'équipe) et un second joueur.

@@ -65,3 +65,51 @@ GameTest jetable `SondeP2GameTests` (jamais commité), avec les mods du pack, jo
 bloc ou une entité ne contourne pas : `onRightClickBlock` et `onEntityInteract` refusent aussi. Déjà essayé avec des
 boules de neige : `EtourdiGameTests` (l'étourdi) et `MenottesGameTests` (le menotté), verts à la passe complète de P1
 (1804 sur 1804). Le taser n'a donc rien à contrôler de ce côté, à condition de tirer depuis `Item.use`.
+
+## Tâches 1 à 7 (10 et 11/12/2026)
+
+| Tâche | Livré | Commit |
+|---|---|---|
+| 1 | établi de policier, recettes retirées de la table | `d194ea6` |
+| 2 | habillage de l'établi et modèle du bloc | `f47f2f8` |
+| 3 | taser à batterie | `4a9ab98` |
+| 4 | contraventions prélevées au profit du trésor | `4ce95d4` |
+| 5 | porte de cellule et détection du volume clos | `60a49d2` |
+| 6 | incarcération en temps connecté, évasion, parois protégées | `48f9720` |
+| 7 | écrans du carnet et de la cellule, protocole 26 | voir `task-7-report.md` |
+
+Les preuves de chaque tâche (essais rouges avant le code, mutations) sont dans leurs rapports.
+
+## Tâche 8 : visuels (11/12/2026)
+
+Taser, carnet et porte de cellule en volume ; porte verrouillée reconnaissable (barre jaune et noire, cadenas, témoin
+rouge). Un vrai client : 80 images à 1280 x 720 puis à l'échelle 4, 0 échec, regardées en planches.
+
+## Tâche 9 : deux vrais clients (11/12/2026)
+
+Banc `tools/minecraft/deux-clients.ps1`, mode `duo-police2` (Robin policier, Maelle citoyenne, serveur dédié neuf) :
+fabrication à l'établi, refus de l'établi à Maelle, témoin de minage, tir au taser, menottes, porte, escorte dans la
+cellule, fouille et saisie, verrou, incarcération de 5 min par l'écran, parois qui résistent, déconnexion de 25 s et
+retour (le temps hors ligne ne compte pas), fin de peine, sortie, contravention payée aussitôt, casier et journal.
+
+Premier passage : 15 échecs. Le tir **repoussait** la cible hors de portée des menottes (défaut du jeu, corrigé :
+`TaserItem.onKnockBack`, vérifié par un GameTest) ; deux attentes de l'essai étaient fausses (message de refus de
+l'établi, avis d'amende devenu reçu). Passage final : **tout passe** (69 et 45 pas).
+
+Bancs du téléphone rejoués au protocole 26 : voir le tableau ci-dessous.
+
+## Tâche 10 : revue critique (11/12/2026)
+
+Regardé : les 80 images de la tâche 8, les images des deux clients du parcours, les écrans en français.
+
+| Constat | Suite |
+|---|---|
+| Le tir du taser repoussait la cible hors de portée des menottes | corrigé (tâche 9) |
+| Porte verrouillée et déverrouillée identiques à l'image | corrigé (tâche 8) |
+| Carnet et porte réduits à un trait à la troisième personne | corrigé (tâche 8) |
+| Casier et extrait : « peine purgée (par <le détenu>) » se lit comme si le détenu s'était libéré | corrigé : une peine finie d'elle-même n'a plus d'auteur |
+| Façons de rester bloqué relues : mort (peine levée), porte détruite (peine levée), policier parti (la peine court), détenu à terre (la peine court), déconnexion (peine figée) | rien à corriger |
+| Verrouiller puis incarcérer demande : porte, escorte, porte, verrou, écran. Le geste est long à deux, mais chaque étape protège le détenu d'une incarcération à son insu | laissé, à juger par Killian en jeu |
+| Une cellule se contrôle en volume clos : un pot de fleurs ou une tige de l'End dans la paroi laisse un trou apparent | laissé (choix de la tâche 4/5, voir les questions) |
+| Motifs d'amende et « Trésor de la ville » en français chez un client anglais (texte du serveur) | existait avant ce lot, non traité |
+| Cahier : serrures, crochetage, mandats (P3), traces (P4), alarmes (P5) | hors de ce lot |
