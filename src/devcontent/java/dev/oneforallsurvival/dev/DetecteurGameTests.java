@@ -48,6 +48,16 @@ public final class DetecteurGameTests {
 
     private DetecteurGameTests() {}
 
+    /** Un détecteur tenu se décharge : la casse du bloc en cours ne doit pas repartir de zéro à chaque dépense. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void saDepenseNeRelancePasLaCasse(GameTestHelper helper) {
+        ItemStack avant = detecteur(1000);
+        helper.assertTrue(!avant.shouldCauseBlockBreakReset(detecteur(1000 - BLOC)),
+                "une charge qui change ne doit pas remettre la casse à zéro");
+        helper.assertTrue(avant.shouldCauseBlockBreakReset(ItemStack.EMPTY), "un autre objet en main remet la casse à zéro");
+        helper.succeed();
+    }
+
     private static JoueurDeTest joueur(GameTestHelper helper) {
         JoueurDeTest j = JoueurDeTest.rejoindre(helper.getLevel(), "Prospecteur",
                 helper.absoluteVec(Vec3.atBottomCenterOf(JOUEUR)));

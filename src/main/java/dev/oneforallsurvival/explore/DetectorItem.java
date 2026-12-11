@@ -152,6 +152,11 @@ public class DetectorItem extends Item {
     }
 
     @Override
+    public boolean shouldCauseBlockBreakReset(ItemStack oldStack, ItemStack newStack) {
+        return ItemBattery.resetsDig(oldStack, newStack);
+    }
+
+    @Override
     public boolean isBarVisible(ItemStack stack) {
         return true;
     }

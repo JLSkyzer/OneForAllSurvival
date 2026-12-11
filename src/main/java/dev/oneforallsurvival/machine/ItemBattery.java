@@ -78,6 +78,14 @@ public final class ItemBattery {
     }
 
     /**
+     * La charge change pendant qu'on tient l'objet (une fois par {@link #PERIOD} ticks) : sans cela, Forge reprendrait la casse
+     * du bloc en cours à zéro à chaque dépense, et rien de plus long qu'une période ne se casserait cet objet en main.
+     */
+    public static boolean resetsDig(ItemStack oldStack, ItemStack newStack) {
+        return oldStack.getItem() != newStack.getItem();
+    }
+
+    /**
      * Le geste de recharge d'un objet à batterie : accroupi, clic droit sur une source. Debout, ou sur un bloc qui n'a
      * pas d'énergie à rendre (ni machine du mod, ni capability qui laisse sortir), le clic passe : il ouvre l'écran
      * du bloc ou fait son usage normal, il ne le vide pas.
