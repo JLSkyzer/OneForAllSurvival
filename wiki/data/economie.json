@@ -534,6 +534,7 @@
             }
           ]
         },
+        {"type": "text", "text": "Quand le maire fixe un impôt, une part des pièces du coffre-fort et des poches part au trésor chaque nuit, au-delà de 500 cuivres. « Prélèvements » montre les derniers au chat.", "link": "#maire/impot"},
         {
           "type": "numbers",
           "list": [
@@ -572,7 +573,7 @@
       "staff": [
         "Le propriétaire ne le casse que vide ; l'équipe le casse plein, le contenu reste au nom du propriétaire et réapparaît dans son prochain coffre-fort.",
         "Un autre joueur sans droits ne peut ni l'ouvrir ni y retirer.",
-        "Le crochetage du policier et l'impôt du maire arrivent avec leurs lots : rien n'est codé.",
+        "L'impôt du maire prélève aussi ce compte à minuit (bouton « Prélèvements » : les derniers) ; le crochetage du policier arrive avec son lot.",
         "Bloc « incassable » (dureté -1) rendu cassable aux seuls ayants droit, aucun outil exigé ; résiste aux explosions, au Wither, au dragon et aux pistons."
       ]
     },
@@ -1116,7 +1117,7 @@
     },
     {
       "id": "tresor",
-      "title": "Le trésor de la ville",
+      "title": "Le trésor et le bureau du maire",
       "group": "La ville",
       "lead": "La seule caisse publique de l'île, tenue par le maire : la taxe y arrive, les salaires en partent.",
       "cover": "shots/economie/tresor-hero.webp",
@@ -1145,12 +1146,12 @@
         {
           "type": "hero",
           "img": "shots/economie/tresor-hero.webp",
-          "alt": "Le trésor de la ville posé devant le mur de la mairie, le tableau de la mairie à côté : « Solde : 0 cuivre », « Aucun salaire dû »",
+          "alt": "Le bureau du maire posé devant le mur de la mairie, le tableau de la mairie à côté : « Solde : 0 cuivre », « Aucun salaire dû »",
           "points": [
             {
               "at": "tresor",
-              "title": "Le trésor",
-              "text": "Clic droit du maire ou de l'équipe : son écran. Un citoyen lit « Le trésor est réservé au maire et à l'équipe »."
+              "title": "Le bureau du maire",
+              "text": "Clic droit du maire ou de l'équipe : son écran. Un citoyen lit « Le bureau du maire est réservé au maire et à l'équipe »."
             },
             {
               "at": "tableau",
@@ -1161,11 +1162,11 @@
         },
         {
           "type": "text",
-          "text": "L'équipe pose le trésor (il vient de l'onglet créatif) ; un second est refusé tant que le premier existe. Le maire, l'équipe ou un ingénieur (outil de maintenance en main) le déplacent : il garde contenu et registre."
+          "text": "Le trésor s'ouvre au bureau du maire, posé par l'équipe (onglet créatif), en un seul exemplaire. Le maire, l'équipe ou un ingénieur (outil de maintenance en main) le déplacent : il garde contenu et registre."
         },
         {
           "type": "text",
-          "text": "Le registre note chaque déplacement : « Trésor retiré », puis « Trésor posé »."
+          "text": "Le registre note chaque déplacement : « Bureau du maire retiré », puis « Bureau du maire posé »."
         },
         {
           "type": "text",
@@ -1179,7 +1180,7 @@
             {
               "type": "shot",
               "img": "shots/economie/tresor-ecran.webp",
-              "alt": "L'écran du trésor : 2 pièces d'or déposées, les lignes par coupure, le panneau Change",
+              "alt": "Le bureau du maire, onglet Trésor : 2 pièces d'or déposées, les lignes par coupure, le panneau Change, les derniers mouvements",
               "marks": [
                 {
                   "at": "lignes",
@@ -1193,7 +1194,7 @@
             },
             {
               "type": "text",
-              "text": "Le même écran que le coffre-fort. Un retrait est une dépense publique : la fenêtre « Motif de la dépense » le demande."
+              "text": "L'onglet Trésor du bureau. Un retrait est une dépense publique : la fenêtre « Motif de la dépense » le demande. Les autres onglets sont au chapitre Maire."
             }
           ],
           "actor": "toi",
@@ -1253,7 +1254,7 @@
                 {
                   "type": "shot",
                   "img": "shots/economie/tresor-registre.webp",
-                  "alt": "Le chat après /treasury log : le registre du trésor, dépôts, dépense « Lanternes de la place », trésor posé",
+                  "alt": "Le chat après /treasury log : le registre du trésor, dépôts, dépense « Lanternes de la place », bureau posé",
                   "title": "Maire et équipe"
                 }
               ]
@@ -1309,7 +1310,7 @@
           "type": "problems",
           "list": [
             {
-              "msg": "Seule l'équipe pose le trésor ; le maire et l'ingénieur le reposent s'il n'y en a plus",
+              "msg": "Seule l'équipe pose le bureau du maire ; le maire et l'ingénieur le reposent s'il n'y en a plus",
               "text": "Un maire ou un ingénieur (outil de maintenance en main) ne le repose qu'après un déplacement."
             },
             {
@@ -1322,7 +1323,7 @@
       "staff": [
         "/eco treasury : solde, emplacement, dettes. /eco treasury give|take <montant> <motif> : injection ou retrait de l'équipe (source déclarée, noté aux deux registres ; motif sans « § » ni caractère de contrôle). /eco treasury log [page].",
         "Config : treasuryLedgerLines (100 à 100 000), treasuryReasonMax (1 à 200).",
-        "En créatif, casser le trésor exige d'être accroupi, pour tout le monde ; reposer un trésor neuf de l'onglet reprend le trésor unique.",
+        "En créatif, casser le bureau du maire exige d'être accroupi, pour tout le monde ; reposer un bureau neuf de l'onglet reprend le trésor unique.",
         "Sans emplacement (bloc retiré), la taxe et les salaires continuent ; seule l'ouverture est impossible. Un bloc posé par /setblock hors de l'emplacement noté n'ouvre rien et, cassé, ne lâche rien.",
         "Insensible aux explosions, au Wither, au dragon et aux pistons. Le déplacer (casser, aucun outil exigé) : maire, équipe, ou ingénieur qui tient son outil de maintenance (lot T2) ; il lâche son bloc en survie, rien en créatif.",
         "Crochetage par le policier : lot du policier. Tableau de la mairie : posé par le maire, l'équipe ou, depuis la mise à jour du 28/11, l'ingénieur outillé, qui le casse et le repose (TownBlockRules.mayPlaceBoard ; avant, il le cassait sans pouvoir le reposer) ; /treasury board en donne un au maire ou à l'équipe seulement."

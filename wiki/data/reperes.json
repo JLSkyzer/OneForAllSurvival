@@ -262,7 +262,7 @@
  "shots/economie/tresor-ecran.webp": {
   "change": [
    87.5,
-   5.79
+   13.23
   ],
   "lignes": [
    27.18,
@@ -643,6 +643,12 @@
   "panne": [
    74.93,
    44.38
+  ]
+ },
+ "shots/maire/bureau-bloc.webp": {
+  "bureau": [
+   64.41,
+   33.65
   ]
  },
  "shots/maire/mairie.webp": {
