@@ -95,3 +95,37 @@ Conséquence pour la tâche 1 : avant de compter, annuler l'échange, fermer l'�
 - `DailyDebit.closeDueDays` : pour chaque jour dû, les émetteurs (`day` après `lastIssuedDay` seulement), puis les
   factures publiques, puis `setLastDebitDay` : une relance rattrape sans doubler. Un émetteur qui lève n'arrête ni les
   autres ni les factures.
+
+## Tâche 6 : le bloc « Bureau du maire »
+
+Commit `e19c5e2`. Modèle et textures engendrés par `tools/gen_bureau_maire.py` ; identifiant `oneforallsurvival:treasury`
+gardé. Forme par orientation (`TreasuryShape`), collision au meuble seul. Textes « Bureau du maire » ; « Trésor de la
+ville » reste le nom de l'argent. F6 : le maire casse antenne, poste, compteur et disjoncteur (GameTests complétés).
+
+- `TreasuryShapeTest` (le plan disait `TreasuryBlockShapeTest`), écrit après le code ; mutation (rotation en miroir) vue
+  rouge, 2 essais sur 3, puis rendue.
+- Capture sous verrou `10-190956` : 81 images, 0 échec (bloc aux quatre orientations, de près, en main, à l'inventaire ;
+  écran et son cadre). La précédente (`10-181154`) avait 5 échecs pendant un gel du serveur intégré de 10 s
+  (machine chargée), rejouée sans changement.
+
+## Tâche 7 : deux vrais clients, puis serveur dédié avec le pack
+
+Banc `duo-bureau` (`10-205413-deux-clients`, sans pack) : les deux clients « TOUT PASSE » (12 images et 38 étapes chez
+le maire, 17 images et 52 étapes chez le citoyen en client anglais), coupe-circuit sans alerte. Deux passages
+précédents rouges : écran fermé par le prélèvement de minuit (l'essai le rouvre) et condition d'attente fausse.
+Défaut trouvé aux images et corrigé (`5770b9e`) : au transfert d'un opérateur, le nouveau responsable lisait « fondé
+par » à la place de « auparavant à ».
+
+### Serveur dédié avec le pack
+
+Étape `MAIRIE` reprise sur l'écran du bureau : le maire n'est plus opérateur, ouvre le bureau d'un vrai clic droit, fixe
+la taxe (et, à l'étape seule, l'impôt à 2 % et une amende), verse 1000 cuivres à un absent.
+
+- Étape seule (`mairie-seule-10-231850`) : premier passage 30 PASS et relance 8 PASS, « TOUT PASSE » aux deux. 12 lignes
+  du registre relues à l'identique, taxe 5 %, impôt 2 % et amende 60 relus ; avis d'impôt 8s8c et 8s6c à la connexion ;
+  absent 3500 -> 3440 puis 3325 ; maire 5000 -> 4910. Un premier essai rouge supposait la somme de l'absent sans les 500
+  cuivres de départ.
+- Passage complet (`mairie-complet-11-035528`, monde `e2e-maire2-complet4`) : premier passage 622 PASS, 1 FAIL. Toute la
+  mairie passe ; l'échec est à la dernière étape, hors lot (« paillasse : établi d'ingénieur : clic droit : écran null »,
+  lot médecin M3). Passages précédents arrêtés sur un butin enterré non ramassé (instabilité déjà notée aux lots T2 et
+  T4) puis sur les salaires dus, qui avaient consommé le versement de l'essai (corrigé : le trésor est complété).

@@ -340,6 +340,39 @@ la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche co
 
 - **Aucun jar** : l'export attend ton accord ; il serait au protocole **19**, avec un `LISEZ-MOI.md`.
 
+## Mairie (lot M2) : code du 10 et 11/12, pas encore dans un jar
+
+Ce que fait le lot : le trésor est devenu le **bureau du maire** (un meuble de bois), à onglets : **Trésor** (déposer, retirer, change, salaires dus,
+derniers mouvements, **verser à un joueur**, même absent), **Taxes** (ventes, électricité, téléphone, **impôt sur les coffres-forts** de 0 à 5 %, plafonds,
+**barème des amendes**), **Réseaux** (prix, abonnement, responsable, suppression), **Annonces** et **Registre**. Tout geste demande un motif (sauf
+l'annonce) et s'inscrit au registre public. L'impôt est prélevé chaque nuit au-delà de 500 cuivres. Protocole **25**.
+Plan : `docs/superpowers/plans/2026-12-10-lot-maire-2.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+- [x] **GameTests et JUnit**, sans et avec le pack : voir [la vérification](verifications/lot-maire-2.md).
+- [x] **Serveur dédié avec le pack** : les gestes passés par l'écran du bureau, un absent payé et imposé à sa connexion, tout relu après redémarrage.
+- [x] **Deux vrais clients** (`duo-bureau`) : le maire au bureau, un citoyen en client anglais qui reçoit le versement, paie l'impôt et voit les taux changer.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Le meuble** : le modèle du bureau du maire te convient-il, dans ta mairie, avec tes ombres ?
+- [ ] **Les cinq onglets** à ta taille d'interface : trouves-tu tout sans qu'on t'explique ? Un onglet trop chargé est un défaut à me dire.
+- [ ] **Verser à un joueur** : le montant se saisit **en cuivres** (l'aperçu dit « Soit … » dessous). Assez clair, ou préfères-tu une saisie par coupure ?
+- [ ] **L'impôt** : 2 % un soir sur le mini PC, puis lire ce que dit le chat à minuit et à la connexion d'un absent.
+- [ ] **Minuit** : quand l'impôt est actif, l'écran ouvert (bureau compris) se ferme au prélèvement. Acceptable ?
+- [ ] **Un vrai minuit** (les essais avancent l'horloge) et **le pack complet sur le mini PC**, **Mac** : jamais lancés.
+
+### C. Limites connues, laissées
+
+- Les pièces posées au sol ou confiées à un autre joueur échappent à l'impôt.
+- Le registre écrit les sommes en cuivres (« 1500 cuivres »), comme au lot M1 ; le bureau les montre par coupures.
+- Le barème des amendes ne prélève rien : les amendes viendront avec la police.
+
+### D. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord. L'appli Mairie du téléphone et les mandats de perquisition : lots suivants.
+
 ## Mairie (lot M1) : code des 09 et 10/12, pas encore dans un jar
 
 Ce que fait le lot : chaque décision du maire (ou de l'équipe qui le remplace) s'inscrit au **registre public** (`/townhall log`), que tout le monde lit
