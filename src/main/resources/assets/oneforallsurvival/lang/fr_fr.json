@@ -2109,6 +2109,7 @@
   "command.oneforallsurvival.police.record.none": "Aucune ligne au casier de %s sur cette page.",
   "command.oneforallsurvival.police.record.header": "Casier de %s : %s ligne(s), page %s sur %s, les plus récentes d'abord :",
   "command.oneforallsurvival.police.record.line": "#%s [%s UTC] %s (par %s)",
+  "command.oneforallsurvival.police.record.line_self": "#%s [%s UTC] %s",
   "command.oneforallsurvival.police.record.note": "Note : %s",
   "command.oneforallsurvival.police.note.bad": "Note vide ou trop longue (%s caractères au plus).",
   "command.oneforallsurvival.police.note.done": "Note inscrite au casier de %s.",

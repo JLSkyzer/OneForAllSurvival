@@ -43,7 +43,7 @@ final class RecordExtract {
             entries.add(none);
         }
         for (int i = lines.size() - 1; i >= 0; i--) {
-            entries.add(entry(lines.get(i)));
+            entries.add(entry(lines.get(i), name));
         }
         ExtractLayout.Pages<Component> laid = ExtractLayout.paginate(entries, Component.empty());
 
@@ -74,7 +74,7 @@ final class RecordExtract {
         return book;
     }
 
-    private static List<ExtractLayout.Piece<Component>> entry(CriminalRecords.Line line) {
+    private static List<ExtractLayout.Piece<Component>> entry(CriminalRecords.Line line, String subject) {
         List<ExtractLayout.Piece<Component>> out = new ArrayList<>();
         plain(out, TIME.format(Instant.ofEpochMilli(line.time())));
         String text = line.action() == PoliceAction.RECORD_NOTE ? "Note : " + line.text() : line.text();
@@ -86,6 +86,9 @@ final class RecordExtract {
                     ExtractLayout.wrap(widest, ExtractLayout.WIDTH).size() + 1));
         } else {
             plain(out, text);
+        }
+        if (PoliceText.endedByItself(line, subject)) {
+            return out;
         }
         if (line.authorName().isEmpty()) {
             out.add(new ExtractLayout.Piece<>(Component.literal("par ").append(PoliceText.author(line)), 1));

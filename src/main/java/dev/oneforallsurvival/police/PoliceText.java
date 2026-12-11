@@ -42,6 +42,11 @@ final class PoliceText {
     }
 
     /** L'auteur d'une ligne du casier : « Inconnu masqué » s'il l'a écrite sous cagoule. */
+    /** Une peine finie d'elle-même (purgée, mort, cellule disparue) : son « auteur » est le détenu, on ne le nomme pas. */
+    static boolean endedByItself(CriminalRecords.Line line, String subject) {
+        return line.action() == PoliceAction.JAIL_END && line.authorName().equals(subject);
+    }
+
     static Component author(CriminalRecords.Line line) {
         return line.authorName().isEmpty() ? NameVisibility.maskedName() : Component.literal(line.authorName());
     }

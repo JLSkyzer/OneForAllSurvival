@@ -135,7 +135,8 @@ public final class PoliceCommands {
         source.sendSuccess(() -> Component.translatable(KEY + "record.header", who.getName(), total, page, pages), false);
         int from = (page - 1) * RECORD_PAGE;
         for (CriminalRecords.Line l : lines.subList(from, Math.min(total, from + RECORD_PAGE))) {
-            Component line = Component.translatable(KEY + "record.line", l.seq(),
+            String key = PoliceText.endedByItself(l, who.getName()) ? "record.line_self" : "record.line";
+            Component line = Component.translatable(KEY + key, l.seq(),
                     TIME.format(Instant.ofEpochMilli(l.time())), PoliceText.detail(l.action(), l.text()),
                     PoliceText.author(l));
             source.sendSuccess(() -> line, false);

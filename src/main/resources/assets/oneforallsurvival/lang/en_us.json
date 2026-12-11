@@ -2109,6 +2109,7 @@
   "command.oneforallsurvival.police.record.none": "No entry in %s's record on this page.",
   "command.oneforallsurvival.police.record.header": "%s's record: %s entry(ies), page %s of %s, newest first:",
   "command.oneforallsurvival.police.record.line": "#%s [%s UTC] %s (by %s)",
+  "command.oneforallsurvival.police.record.line_self": "#%s [%s UTC] %s",
   "command.oneforallsurvival.police.record.note": "Note: %s",
   "command.oneforallsurvival.police.note.bad": "Empty or too long note (%s characters at most).",
   "command.oneforallsurvival.police.note.done": "Note added to %s's record.",
