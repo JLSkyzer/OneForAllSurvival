@@ -107,3 +107,15 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
   `elleRalentitMarcheEtMinage`) étaient rouges depuis la tâche 4 (la chute qui met au plancher casse aussi les jambes) :
   reproduits seuls, corrigés (fractures retirées avant de mesurer « Blessé »). `unRefusNEcritRienEtNeReservePas`
   (photos), vert seul, comptait les écritures des essais voisins : corrigé. Passe complète avec le pack : 1920/1920.
+
+## Tâche 8 : voir et lire les blessures, protocole 28 (11/12)
+
+- Protocole **28** (le lot maire M3 avait pris le 27). Signes sur l'écran de soin (champ `signs` de `CarePackets.Open`),
+  blessures dans la fiche du stéthoscope, familles des pilules (paquet 64).
+- Q16 (décidé le 11/12) : les neuf pilules utiles n'ont plus les effets d'Hospitals ; `keepOriginalPillEffects` les rend.
+  Essai rouge sans le code (« minecraft:spider_eye : aucun effet d'origine, vu poison »), puis 31/31 essais ciblés verts
+  avec le pack.
+- Mutations vues rouges (fracture cachée envoyée, infection affichée) : 3 essais en échec.
+- JUnit complet vert après rebasage.
+- Vrai client (`-PsoinShots -PsoinShotsBlessures -PwithPack`) : « TOUT PASSE, 43 images », fiche, ligne du citoyen et
+  écran de soin à 1280x720 et 320x240.
