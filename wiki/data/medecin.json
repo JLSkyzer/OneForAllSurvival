@@ -121,7 +121,7 @@
         },
         {
           "type": "text",
-          "text": "Les objets de soin se fabriquent à la paillasse du médecin ; un citoyen les lui achète. Le bandage de fortune reste à la table, pour tous.",
+          "text": "Le médecin fabrique les soins à sa paillasse ou les distille à l'alambic, puis les vend. Le défibrillateur vient de l'ingénieur ; le bandage de fortune reste à la table, pour tous.",
           "link": "#medecin/paillasse"
         }
       ],
@@ -163,7 +163,7 @@
         {
           "type": "hero",
           "img": "shots/medecin/paillasse-hero.webp",
-          "alt": "Une paillasse de médecin posée sur le sable, un Générateur Créatif violet collé derrière",
+          "alt": "Une paillasse de médecin posée dans l'herbe près de la plage, un Générateur Créatif violet collé derrière",
           "points": [
             {
               "at": "plateau",
@@ -249,7 +249,7 @@
                 {
                   "type": "shot",
                   "img": "shots/medecin/paillasse-stock.webp",
-                  "alt": "L'écran « Stock de la paillasse » avec les pansements et la trousse fabriqués"
+                  "alt": "L'écran « Stock de la paillasse » : les pansements, la trousse et le flacon vide rendu par la fabrication"
                 },
                 {
                   "type": "text",
@@ -272,11 +272,11 @@
             },
             {
               "type": "text",
-              "text": "Restent à la table : le bandage de fortune et les blocs de décor d'Hospitals (sols, murs, carrelages, mobilier, signalétique). Là où il fallait un ordinateur ou une puce : une vitre, de la redstone."
+              "text": "Restent à la table : le bandage de fortune et le décor d'Hospitals (sols, murs, mobilier, signalétique, appareils sans fonction comme l'échographe). Là où il fallait un ordinateur ou une puce : une vitre, de la redstone."
             },
             {
               "type": "text",
-              "text": "Plus de recette : téléphone, tablette, ordinateur et puce d'Hospitals, testeur de groupe, œufs de docteur et d'infirmière. Les pilules ne se fabriquent pas encore : elles attendent la chaîne de pharmacie."
+              "text": "Plus de recette : téléphone, tablette, ordinateur et puce d'Hospitals, testeur de groupe, œufs de docteur et d'infirmière. Pilules d'Hospitals : pas encore. Celles de Medical Remedies : à la paillasse."
             }
           ]
         },
@@ -358,9 +358,9 @@
       ],
       "staff": [
         "Recettes de table d'Hospitals, Medical Remedies et First Aid retirées pour tous (`doctorMods`) ; le décor reste à la table par le tag `oneforallsurvival:table_decor`. Le tag `oneforallsurvival:bench/doctor` envoie un autre objet à la paillasse.",
-        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; aucune ne se fabrique d'ici là. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
+        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; aucune ne se fabrique d'ici là. Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
         "C'est une machine du mod : elle s'use et tombe en panne, l'ingénieur la répare ; sans courant elle fabrique à la main. La file avance même joueur parti.",
-        "Alambic : un non-médecin ne distille aucun objet médical ; un alambic seulement alimenté par entonnoirs n'en produit aucun. Un citoyen qui ouvre l'alambic d'un médecin en cours de distillation l'arrête (une unité de combustible perdue) : le médecin le rouvre.",
+        "Alambic : un non-médecin ne distille aucun objet médical ; un alambic jamais ouvert (rempli par entonnoirs) n'en produit aucun. Si un citoyen est le dernier à l'avoir ouvert quand une distillation se termine, elle échoue (une unité de combustible perdue) : le médecin le rouvre avant la fin.",
         "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette."
       ]
     },
@@ -462,11 +462,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Les soins reçus d'un autre joueur (soin, ou premier secours d'un citoyen, avec son nom et la partie), les mises à terre et les relevages. Chaque ligne porte le jour du monde et la date réelle."
+              "text": "Les soins reçus d'un autre joueur, et ceux faits sur toi par l'écran de soin du mod (bandage de fortune, Medical Remedies, garrot), avec le soignant et la partie. Les mises à terre et les relevages."
             },
             {
               "type": "text",
-              "text": "Jamais : le nom d'un agresseur, un groupe sanguin, ce que tu fais sur toi-même, ni les gestes propres à Hospitals (perfusion, seringue)."
+              "text": "Chaque ligne a le jour du monde et la date réelle. Jamais : un agresseur, un groupe sanguin, le pansement, le bandage ou la morphine de First Aid pris sur toi, la perfusion ni la seringue d'Hospitals."
             }
           ]
         },
@@ -1905,7 +1905,7 @@
       "num": 48,
       "name": "Chaîne de pharmacie",
       "lot": "Lot M6",
-      "what": "Quatre blocs d'Hospitals alimentés : seul moyen de fabriquer des pilules. Balance analytique : peser les ingrédients. Isolateur : une substance active par famille de pilules. Remplisseuses : substance en gélules, puis en flacon. Parcours : Balance → Isolateur → Gélules → Flacons. Blocs : 4.",
+      "what": "Quatre blocs d'Hospitals alimentés : seul moyen de fabriquer des pilules d'Hospitals. Balance analytique : peser les ingrédients. Isolateur : une substance active par famille de pilules. Remplisseuses : substance en gélules, puis en flacon. Parcours : Balance → Isolateur → Gélules → Flacons. Blocs : 4.",
       "staff": [
         "Ingrédients en données : fleurs, champignons, miel, os, sel…",
         "Repli possible à deux étapes : isolateur, puis remplissage.",

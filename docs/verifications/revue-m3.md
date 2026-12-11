@@ -52,3 +52,21 @@ séries de captures (le film du métier vient à la fin de ses lots).
 - Message de refus de la paillasse : « Seul un Médecin peut utiliser la paillasse. », avec une majuscule que les autres
   messages (« Seul un médecin sait faire ce soin. ») n'ont pas. C'est la forme commune des établis de métier : laissé.
 - Preuves et passes complètes : [lot-m3.md](lot-m3.md), « Tâches 9 et 10 ».
+
+## Relecture indépendante du wiki (11/12/2026)
+
+Chaque affirmation des pages du lot confrontée à `src/main` et aux recettes des jars. Aucun défaut de code trouvé.
+
+Écarts du wiki corrigés :
+
+- « Aucune pilule ne se fabrique » (dit aussi plus haut, « Constats ») : **faux** pour Medical Remedies. Son flacon et ses
+  cinq pilules (`pain`, `curative`, `panacea`, `antibiotic`, `vitamin`) sont à la paillasse ; seules les pilules
+  d'Hospitals attendent M6 (le cahier ne réserve que celles-là).
+- Dossier : « jamais ce que tu fais sur toi-même » était **faux** : un soin sur soi par l'écran de soin du mod (bandage de
+  fortune, Medical Remedies, garrot) s'écrit (`CareGate.takesOver` puis `TreatmentService.finish`). Seuls les gestes
+  hors de cet écran ne s'écrivent pas (limites de [lot-m3.md](lot-m3.md)). Lu dans le code, non essayé en jeu.
+- Métier : « les objets de soin se fabriquent à la paillasse » oubliait l'alambic et le défibrillateur (ingénieur).
+- Alambic : un citoyen qui l'ouvre n'arrête pas la distillation sur le coup, elle échoue à sa fin.
+- Images : couverture du dossier rognée au milieu des mots ; repères posés sur les libellés des boutons ; deux
+  légendes inexactes (herbe et non sable ; le flacon vide rendu au stock).
+

@@ -413,7 +413,7 @@
     {"sortie": "shots/medecin/paillasse-stock.webp", "source": "run-wiki/captures/medecin/paillasse-stock.png", "recadrage": [446, 126, 388, 468]},
     {"sortie": "shots/medecin/paillasse-refus.webp", "reperes": false, "source": "run/frames-duo/p07-a-paillasse-refusee.png", "recadrage": [0, 200, 1000, 500], "largeur": 800},
     {"sortie": "shots/medecin/sang-poche.webp", "source": "run-wiki/captures/medecin/sang-poche.png", "recadrage": [270, 250, 490, 210]},
-    {"sortie": "shots/medecin/dossier-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/dossier-ecran.png", "recadrage": [320, 130, 640, 300]},
+    {"sortie": "shots/medecin/dossier-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/dossier-ecran.png", "recadrage": [276, 120, 728, 341], "largeur": 640},
     {"sortie": "shots/medecin/dossier-planchette.webp", "source": "run-wiki/captures/medecin/dossier-planchette.png", "recadrage": [270, 260, 1000, 200]},
     {"sortie": "shots/medecin/dossier-geste.webp", "source": "run-wiki/captures/medecin/dossier-geste.png", "recadrage": [200, 130, 1080, 590]},
     {"sortie": "shots/medecin/dossier-ecran.webp", "source": "run-wiki/captures/medecin/dossier-ecran.png", "recadrage": [276, 120, 728, 490]},

@@ -693,8 +693,8 @@ public final class ScenesMedecin implements Chapitre {
                 .attendre("catalogue de la paillasse", () -> !BenchClientState.catalog().isEmpty())
                 .client("le pansement, par quatre", mc -> choisir(mc, PANSEMENT, 4))
                 .pause(800)
-                .repereInterface("crafter", mc -> point(mc, "crafter", -34, 0))
-                .repereInterface("stock", mc -> point(mc, "stock", 0, 16))
+                .repereInterface("crafter", mc -> point(mc, "crafter", 54, 0))
+                .repereInterface("stock", mc -> point(mc, "stock", 0, 28))
                 .prise("paillasse-ecran")
                 .client("commander", mc -> cliquerEcran(mc, "crafter"))
                 .attendre("file reçue", () -> !BenchClientState.queue().isEmpty(), 10_000)
@@ -729,10 +729,11 @@ public final class ScenesMedecin implements Chapitre {
         e.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
     }
 
-    private static double[] milieu(Minecraft mc, java.util.function.Function<RecordLayout.Layout,
+    /** Le bord gauche d'un bouton : un repère posé au milieu cacherait son libellé. */
+    private static double[] bordGauche(Minecraft mc, java.util.function.Function<RecordLayout.Layout,
             RecordLayout.Box> zone) {
         RecordLayout.Box b = zone.apply(((RecordScreen) mc.screen).layout());
-        return new double[] {b.x() + b.w() / 2.0, b.y() + b.h() / 2.0};
+        return new double[] {b.x() + 2, b.y() + b.h() / 2.0};
     }
 
     /** La planchette (son infobulle), le dossier d'une patiente, une note, la copie remise puis lue. */
@@ -785,8 +786,8 @@ public final class ScenesMedecin implements Chapitre {
                 })
                 .attendre("dossier ouvert", ScenesMedecin::ecranDossier)
                 .pause(600)
-                .repereInterface("note", mc -> milieu(mc, RecordLayout.Layout::add))
-                .repereInterface("copie", mc -> milieu(mc, RecordLayout.Layout::copy))
+                .repereInterface("note", mc -> bordGauche(mc, RecordLayout.Layout::add))
+                .repereInterface("copie", mc -> bordGauche(mc, RecordLayout.Layout::copy))
                 .prise("dossier-ecran")
                 .client("écrire une note", mc -> {
                     for (char c : "Choc à la tête : à revoir demain matin.".toCharArray()) {

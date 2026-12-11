@@ -149,3 +149,5 @@ python wiki/tools/shoot_wiki.py --essai-interactif
   absente de `recettes.json` tant que la passe `-PwikiSeul=_export` n'a pas tourné. `build_visuals.py --partiel` dure environ 20 min.
 
 - (10/12) « À 4 blocs » écrit d'après `actionReach` : un clic droit sur un joueur est limité à 3 blocs par le jeu (`forge.entity_reach`).
+- (11/12) « Les pilules ne se fabriquent pas » et « jamais ce que tu fais sur toi » : une règle vraie pour un mod ou un geste, écrite comme générale. Tout « aucun » ou « jamais » se vérifie sur la liste entière.
+- (11/12) Une couverture recadrée au milieu des mots, et des repères posés au centre des boutons : le repère se pose au bord, jamais sur le libellé.
