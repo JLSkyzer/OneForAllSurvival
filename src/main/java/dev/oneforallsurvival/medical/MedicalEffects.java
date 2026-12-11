@@ -29,7 +29,8 @@ public final class MedicalEffects {
     static boolean isOurs(MobEffect effect) {
         return effect == MedicalRegistry.WOUNDED.get() || effect == MedicalRegistry.DOWNED.get()
                 || effect == MedicalRegistry.CONVALESCENT.get() || effect == MedicalRegistry.BLEEDING.get()
-                || effect == MedicalRegistry.TOURNIQUET.get();
+                || effect == MedicalRegistry.TOURNIQUET.get() || effect == MedicalRegistry.FRACTURE.get()
+                || effect == MedicalRegistry.LIMB_STRAIN.get();
     }
 
     public static void onEffectRemove(MobEffectEvent.Remove event) {

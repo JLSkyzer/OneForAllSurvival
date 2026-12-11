@@ -74,6 +74,16 @@ public final class RecordText {
                 "revived." + how.name().toLowerCase(Locale.ROOT), List.of());
     }
 
+    /**
+     * Une étape d'une fracture : {@code found} (constatée), {@code cast} (plâtrée, seule signée), {@code healed}
+     * (consolidée).
+     */
+    public static RecordLine fracture(Stamp at, UUID author, String authorName, String step, String part) {
+        boolean signed = step.equals("cast");
+        return line(at, RecordKind.FRACTURE, signed ? author : RecordLine.NOBODY, signed ? authorName : "",
+                "fracture." + step, List.of(part));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -98,6 +108,7 @@ public final class RecordText {
                     : Component.translatable(line.textKey(), item(arg(line, 0)));
             case NOTE -> Component.translatable(line.textKey(), Component.literal(arg(line, 0)));
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
+            case FRACTURE -> Component.translatable(line.textKey(), Component.translatable(PART_KEY + arg(line, 0)));
         };
     }
 
@@ -111,6 +122,7 @@ public final class RecordText {
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
             case DOWNED -> false;
+            case FRACTURE -> line.textKey().equals(KEY + "fracture.cast");
         };
         return someone ? java.util.Optional.of(NameVisibility.maskedName()) : java.util.Optional.empty();
     }

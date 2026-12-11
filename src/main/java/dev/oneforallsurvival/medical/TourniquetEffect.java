@@ -8,8 +8,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * « Garrot » : la vue d'un membre sous garrot ({@link WoundViews}). La gêne de marche et d'attaque est posée en
- * modificateurs d'attribut ; le minage n'a pas d'attribut, le client le calcule d'après le niveau de l'effet
- * ({@link WoundViews#amplifier}).
+ * modificateurs d'attribut, celle du minage par {@link LimbStrainEffect}.
  */
 public final class TourniquetEffect extends MobEffect {
 

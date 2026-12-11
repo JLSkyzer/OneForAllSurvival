@@ -1,4 +1,7 @@
 {
   "replace": false,
-  "values": []
+  "values": [
+    "oneforallsurvival:medical_cast",
+    {"id": "#oneforallsurvival:test_bench_doctor", "required": false}
+  ]
 }

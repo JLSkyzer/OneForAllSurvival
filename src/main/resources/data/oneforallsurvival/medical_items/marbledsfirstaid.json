@@ -3,7 +3,7 @@
     "marbledsfirstaid:bandaid": {"treats": ["bleed_light"], "heal": 0.8, "use_ticks": 10, "own_flow": true},
     "marbledsfirstaid:bandaid_box": {"treats": ["bleed_light"], "heal": 0.8, "use_ticks": 10, "own_flow": true},
     "marbledsfirstaid:bandages": {"treats": ["bleed_light"], "heal": 2.4, "use_ticks": 30, "own_flow": true},
-    "marbledsfirstaid:splint": {"heal": 0.8, "use_ticks": 30, "own_flow": true,
+    "marbledsfirstaid:splint": {"treats": ["fracture_splint"], "heal": 0.8, "use_ticks": 30, "own_flow": true,
       "effects": [{"effect": "minecraft:speed", "ticks": 1200}],
       "clears": ["minecraft:slowness"]},
     "marbledsfirstaid:first_aid_kit": {"treats": ["bleed_light", "bleed_severe"], "heal": 3.2, "use_ticks": 100, "own_flow": true},

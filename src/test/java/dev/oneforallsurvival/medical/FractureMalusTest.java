@@ -30,6 +30,17 @@ class FractureMalusTest {
     }
 
     @Test
+    void laBorneDeLaGeneCumuleeSeLit() throws Exception {
+        assertEquals(new FractureMalus.Malus(-0.6f, -0.75f, -0.4f), FractureMalus.parseFloor(fichier(Files.readString(
+                Path.of("src/main/resources/data/oneforallsurvival/fracture_malus/default.json"),
+                StandardCharsets.UTF_8))));
+        assertEquals(new FractureMalus.Malus(-0.95f, -0.95f, -0.95f), FractureMalus.parseFloor(
+                fichier("{\"parts\":{}}")), "absente : rien ne borne");
+        assertThrows(IllegalArgumentException.class, () -> FractureMalus.parseFloor(
+                fichier("{\"parts\":{},\"max_total\":{\"vol\":-0.1}}")));
+    }
+
+    @Test
     void uneValeurAbsenteVautZero() {
         assertEquals(new FractureMalus.Malus(-0.1f, 0f, 0f), FractureMalus.parse(
                 fichier("{\"parts\":{\"left_leg\":{\"movement_speed\":-0.1}}}")).get(EnumPlayerPart.LEFT_LEG));

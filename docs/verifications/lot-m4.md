@@ -74,3 +74,19 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
   lecture non gardée d'un genre inconnu (`uneAncienneSauvegardeNEstPasCassee`, `uneValeurCorrompueEstIgnoree`).
 - Pour ne lancer que ces essais, l'espace de noms des tests et le filtre de Gradle ont été changés le temps des passes,
   puis rendus. Pas de passe sans le pack ni de passe complète (fin du lot).
+
+## Tâches 4 et 5 : fractures, attelle, plâtre, consolidation (11/12)
+
+- JUnit (`FractureRulesTest`, `ConsolidationRulesTest`, `FractureMalusTest`) : verts ; vus rouges sur des mutations
+  (8 en échec sur 193).
+- GameTests avec le pack : `FractureGameTests`, `FractureGestesGameTests`, `ConsolidationGameTests` (22). Souches : 18
+  rouges. Mutations : gêne levée à partie soignée, fracture cachée envoyée au client, petite chute qui casse,
+  consolidation comptée en temps connecté (13 rouges) ; puis plâtre ouvert à tous, mort qui n'efface pas, tête et torse
+  fracturables, plâtre à l'établi d'ingénieur (4 rouges).
+- Passe finale ciblée avec le pack, voisins compris (saignement, gestes, socle, dossier, écran de soin, paillasse) :
+  102/102.
+- Vrai client (`-PsoinShots -PsoinShotsBlessures -PwithPack`), pierre taillée à la pioche en bois, tics du client,
+  bloc confirmé disparu côté serveur : sain 31 ; bras cassé 62 (×2,00) ; attelé 42 (×1,35) ; fracture cachée 62 ;
+  guéri 31. Vus en image : gouttes de sang (soi de dos et blessé en face), les trois icônes à 1280×720 et 320×240, le
+  plâtre en main, de face, au sol et son infobulle.
+- Non fait : deux vrais clients, passe sans le pack, passe complète (fin du lot), wiki (tâche 11).

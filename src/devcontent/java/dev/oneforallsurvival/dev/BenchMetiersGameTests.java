@@ -94,7 +94,7 @@ public final class BenchMetiersGameTests {
 
     @GameTest(template = "test/plancher", batch = LOT)
     public static void uneRecetteVaAuBonCatalogue(GameTestHelper helper) {
-        // Le tag bench/doctor du contenu d'essai porte la boule d'argile : le tag passe avant le mod.
+        // Le tag test_bench_doctor, que bench/doctor inclut, porte la boule d'argile : le tag passe avant le mod.
         RecipeManager manager = new RecipeManager();
         manager.replaceRecipes(List.of(sansForme("r_ing", Items.COMPASS, Items.IRON_INGOT),
                 sansForme("r_med", Items.PAPER, Items.SUGAR_CANE),

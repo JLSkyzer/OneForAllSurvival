@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "minecraft:bone_meal"},
+    {"item": "minecraft:bone_meal"},
+    {"item": "minecraft:bone_meal"},
+    {"item": "minecraft:clay_ball"},
+    {"item": "minecraft:clay_ball"},
+    {"item": "oneforallsurvival:makeshift_bandage"},
+    {"item": "oneforallsurvival:makeshift_bandage"}
+  ],
+  "result": {"item": "oneforallsurvival:medical_cast"}
+}

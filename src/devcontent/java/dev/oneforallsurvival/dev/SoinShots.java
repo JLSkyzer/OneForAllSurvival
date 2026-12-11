@@ -88,6 +88,8 @@ public final class SoinShots {
      */
     private static final boolean BLESSE = Boolean.getBoolean("oneforallsurvival.soinShots.blesse");
     private static final boolean SAIGNEMENT = Boolean.getBoolean("oneforallsurvival.soinShots.saignement");
+    /** {@code -PsoinShotsBlessures} : minage, sang, icônes et plâtre au vrai client, voir {@link BlessuresVisuels}. */
+    private static final boolean BLESSURES = Boolean.getBoolean("oneforallsurvival.soinShots.blessures");
 
     /**
      * Mode d'acceptation du blessé (tâche 8, {@code -PsoinShotsAcceptation}) : témoins de marche et de sprint, chute de
@@ -454,6 +456,10 @@ public final class SoinShots {
         }
         if (ACCEPTATION) {
             acceptation();
+            return;
+        }
+        if (BLESSURES) {
+            BlessuresVisuels.composer();
             return;
         }
         if (SAIGNEMENT) {

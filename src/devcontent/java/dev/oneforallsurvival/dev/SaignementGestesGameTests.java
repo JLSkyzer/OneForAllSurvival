@@ -64,7 +64,7 @@ public final class SaignementGestesGameTests {
 
     // --- Aides -----------------------------------------------------------------------------------------------------
 
-    private static JoueurDeTest joueur(SoinsGameTests.Scene s, String nom, String role, double x) {
+    static JoueurDeTest joueur(SoinsGameTests.Scene s, String nom, String role, double x) {
         JoueurDeTest j = s.joueur(nom, role, new Vec3(x, 1, 3.5));
         BlesseGameTests.sansProtectionDEntree(j.joueur());
         BlesseGameTests.soigner(j.joueur());
@@ -72,7 +72,7 @@ public final class SaignementGestesGameTests {
     }
 
     /** Le soignant prend {@code n} objets et ouvre le soin du patient (accroupi, tourné vers lui, ou sur soi). */
-    private static void ouvrir(GameTestHelper helper, JoueurDeTest soignant, JoueurDeTest patient,
+    static void ouvrir(GameTestHelper helper, JoueurDeTest soignant, JoueurDeTest patient,
             ResourceLocation objet, int n) {
         TreatmentService.clear();
         ServerPlayer p = soignant.joueur();
@@ -89,13 +89,13 @@ public final class SaignementGestesGameTests {
                 "soin ouvert avec " + objet + " : " + ouverts);
     }
 
-    private static boolean choisir(JoueurDeTest soignant, JoueurDeTest patient, EnumPlayerPart part,
+    static boolean choisir(JoueurDeTest soignant, JoueurDeTest patient, EnumPlayerPart part,
             ResourceLocation objet) {
         return TreatmentService.choose(soignant.joueur(), patient.uuid(), part, InteractionHand.MAIN_HAND, objet);
     }
 
     /** Le soin choisi va à son terme (le serveur le tique ; ici, sans attendre). */
-    private static void finir(GameTestHelper helper, JoueurDeTest soignant) {
+    static void finir(GameTestHelper helper, JoueurDeTest soignant) {
         for (int i = 0; i < 1300 && TreatmentService.running(soignant.uuid()).isPresent(); i++) {
             TreatmentService.onServerTick(new net.minecraftforge.event.TickEvent.ServerTickEvent(
                     net.minecraftforge.event.TickEvent.Phase.END, () -> true,
@@ -104,7 +104,7 @@ public final class SaignementGestesGameTests {
         helper.assertTrue(TreatmentService.running(soignant.uuid()).isEmpty(), "soin fini");
     }
 
-    private static void soigner(GameTestHelper helper, JoueurDeTest soignant, JoueurDeTest patient,
+    static void soigner(GameTestHelper helper, JoueurDeTest soignant, JoueurDeTest patient,
             EnumPlayerPart part, ResourceLocation objet) {
         ouvrir(helper, soignant, patient, objet, 2);
         helper.assertTrue(choisir(soignant, patient, part, objet), objet + " sur " + part + " : le soin part");
@@ -116,7 +116,7 @@ public final class SaignementGestesGameTests {
                 .orElse(null);
     }
 
-    private static int enMain(JoueurDeTest j) {
+    static int enMain(JoueurDeTest j) {
         return j.joueur().getMainHandItem().getCount();
     }
 
@@ -129,7 +129,7 @@ public final class SaignementGestesGameTests {
         return w != null && (w.b() & BleedingRules.TOURNIQUET) != 0;
     }
 
-    private static boolean absent(String... mods) {
+    static boolean absent(String... mods) {
         for (String mod : mods) {
             if (!ModList.get().isLoaded(mod)) {
                 return true;

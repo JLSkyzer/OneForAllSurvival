@@ -191,6 +191,10 @@ minecraft {
             if (project.hasProperty('soinShotsSaignement')) {
                 property 'oneforallsurvival.soinShots.saignement', 'true'
             }
+            // `-PsoinShotsBlessures` (avec `-PsoinShots`) : minage ralenti, gouttes de sang, plâtre (lot M4, tâches 4, 5).
+            if (project.hasProperty('soinShotsBlessures')) {
+                property 'oneforallsurvival.soinShots.blessures', 'true'
+            }
             // `-PsoinShotsBlesse` (avec `-PsoinShots`) : le blessé au plancher (lot M1, tâche 6) : pas d'écran de mort,
             // effet « Blessé », sprint coupé, HUD et inventaire.
             if (project.hasProperty('soinShotsBlesse')) {

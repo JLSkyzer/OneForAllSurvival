@@ -28,6 +28,7 @@ public final class WoundsService {
     /** Un tic d'un joueur connecté qui porte des blessures. */
     private static void tick(ServerPlayer player, List<Wound> wounds) {
         BleedingService.tick(player);
+        ConsolidationService.tick(player);
     }
 
     /** Remet les vues d'après l'état (effets, ralentissements), perdues à la connexion, au clone, à la dimension. */
@@ -49,6 +50,8 @@ public final class WoundsService {
 
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            // Un plâtre a pu finir pendant l'absence.
+            ConsolidationService.tick(player);
             refresh(player);
         }
     }

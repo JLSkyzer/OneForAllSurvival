@@ -26,6 +26,10 @@ public final class MedicalRegistry {
     public static final RegistryObject<Item> MAKESHIFT_BANDAGE = ITEMS.register("makeshift_bandage",
             () -> new MakeshiftBandageItem(new Item.Properties()));
 
+    /** Le plâtre médical (37), réservé au médecin : il lance la consolidation d'une fracture. */
+    public static final RegistryObject<Item> MEDICAL_CAST = ITEMS.register("medical_cast",
+            () -> new CastItem(new Item.Properties()));
+
     /** Le défibrillateur (39) : batterie de l'ingénieur, geste du médecin ; relève un joueur à terre en une seconde. */
     public static final RegistryObject<Item> DEFIBRILLATOR = ITEMS.register("defibrillator",
             () -> new DefibrillatorItem(new Item.Properties().stacksTo(1)));
@@ -51,11 +55,17 @@ public final class MedicalRegistry {
     public static final RegistryObject<MobEffect> BLEEDING = EFFECTS.register("bleeding", BleedingEffect::new);
     public static final RegistryObject<MobEffect> TOURNIQUET = EFFECTS.register("tourniquet", TourniquetEffect::new);
 
+    /** « Fracture » (37) : vue des fractures connues du blessé. */
+    public static final RegistryObject<MobEffect> FRACTURE = EFFECTS.register("fracture", FractureEffect::new);
+    /** La gêne de minage d'un membre, porteur invisible ({@link LimbStrainEffect}). */
+    public static final RegistryObject<MobEffect> LIMB_STRAIN =
+            EFFECTS.register("limb_strain", LimbStrainEffect::new);
+
     private MedicalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(MAKESHIFT_BANDAGE, DEFIBRILLATOR, MEDICAL_COPY);
+        return List.of(MAKESHIFT_BANDAGE, MEDICAL_CAST, DEFIBRILLATOR, MEDICAL_COPY);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -88,6 +98,7 @@ public final class MedicalRegistry {
         forge.addListener(EventPriority.LOWEST, WoundEvents::onFirstAidDamage);
         // Après le plancher (même priorité, inscrit ensuite) : le saignement lit ce que le coup a vraiment retiré.
         forge.addListener(EventPriority.LOWEST, BleedingService::onFirstAidDamage);
+        forge.addListener(EventPriority.LOWEST, FractureService::onFirstAidDamage);
         forge.addListener(FractureMalus::onAddReloadListener);
         forge.addListener(WoundViews::onBreakSpeed);
         forge.addListener(WoundEvents::onServerTick);

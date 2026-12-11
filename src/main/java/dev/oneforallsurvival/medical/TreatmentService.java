@@ -161,8 +161,9 @@ public final class TreatmentService {
                 hand, care.useTicks(), care.choosesPart(), blocked(healer, patient, parts, care)));
         // Une partie grisée ne se clique pas : celui qui ne sait pas quoi faire d'un saignement grave l'apprend ici.
         for (PartState s : parts) {
-            if ("severe_bleeding".equals(refusal(healer, patient, s, care))) {
-                tell(healer, "severe_bleeding", BleedingService.at(s.part()));
+            String why = refusal(healer, patient, s, care);
+            if (why != null && TOLD_AT_OPEN.contains(why)) {
+                tell(healer, why, BleedingService.at(s.part()));
             }
         }
         if (!care.choosesPart() && !choose(healer, patient.getUUID(), WHOLE_BODY_PART, hand, care.item())) {
@@ -171,6 +172,10 @@ public final class TreatmentService {
         }
         return true;
     }
+
+    /** Les refus dits dès l'ouverture : la partie grisée ne se clique pas, et la raison guide le soignant. */
+    private static final java.util.Set<String> TOLD_AT_OPEN =
+            java.util.Set.of("severe_bleeding", "fracture_open", "fracture_hidden");
 
     /** Les parties auxquelles ce soin n'apporterait rien, un bit par partie ({@link #refusal}). */
     private static int blocked(ServerPlayer healer, ServerPlayer patient, List<PartState> parts, CareItem care) {
@@ -195,15 +200,28 @@ public final class TreatmentService {
         if (treated == BleedingRules.TreatResult.REFUSED) {
             return "tourniquet_limb";
         }
+        FractureService.Bone bone = FractureService.would(patient, s.part(), care);
+        String broken = switch (bone) {
+            case NO_FRACTURE -> "fracture_none";
+            case ALREADY_CAST -> "fracture_cast_already";
+            case HIDDEN -> "fracture_hidden";
+            case OPEN -> "fracture_open";
+            case NOTHING, SPLINT, CAST -> null;
+        };
+        if (broken != null) {
+            return broken;
+        }
         boolean stops = treated == BleedingRules.TreatResult.STOPPED
                 || treated == BleedingRules.TreatResult.TOURNIQUET;
         if (!stops && care.heal() > 0f && BleedingService.severeOpen(patient, s.part())) {
             return "severe_bleeding";
         }
-        if (treated != BleedingRules.TreatResult.NOTHING) {
+        if (treated != BleedingRules.TreatResult.NOTHING || bone != FractureService.Bone.NOTHING) {
             return null;
         }
-        return CareRules.brings(s.current(), s.max(), care.heal(), care.capFraction(), care.level(), care.hasEffects())
+        // Les effets d'une attelle ne la justifient pas à eux seuls : sur un membre intact elle n'est pas dépensée.
+        boolean effects = care.hasEffects() && !care.treats().contains(CareTreat.FRACTURE_SPLINT);
+        return CareRules.brings(s.current(), s.max(), care.heal(), care.capFraction(), care.level(), effects)
                 ? null : "no_need";
     }
 
@@ -482,6 +500,7 @@ public final class TreatmentService {
         }
         BleedingRules.TreatResult treated = BleedingService.treat(patient, t.part, care,
                 RoleGate.canDoDoctorWork(healer));
+        FractureService.Bone bone = FractureService.treat(patient, t.part, care, healer);
         float after = CareRules.healed(state.current(), state.max(), care.heal(), care.capFraction(), care.level());
         FirstAidBody.healTo(patient, t.part, after);
         for (CareItem.EffectGrant grant : care.effects()) {
@@ -506,7 +525,11 @@ public final class TreatmentService {
             case STOPPED -> "done_stopped";
             case SLOWED -> "done_slowed";
             case TOURNIQUET -> "done_tourniquet";
-            default -> "done";
+            default -> switch (bone) {
+                case SPLINT -> "done_splinted";
+                case CAST -> "done_cast";
+                default -> "done";
+            };
         };
         healer.displayClientMessage(t.whole ? Component.translatable(KEY + "done_whole")
                 : Component.translatable(KEY + done, partName(t.part)), true);

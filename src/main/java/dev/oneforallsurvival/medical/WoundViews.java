@@ -17,13 +17,14 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 
 /**
  * Ce que les blessures durables font voir et sentir, recalculé d'après l'état ({@link BodyWounds}) : les icônes
- * « Saignement » et « Garrot », et la gêne du membre sous garrot ({@link FractureMalus}). Les modificateurs d'attribut
+ * « Saignement », « Garrot » et « Fracture », et la gêne des membres garrottés ou cassés ({@link FractureMalus}), qui
+ * reste jouable (plancher des données). Les modificateurs d'attribut
  * sont passagers, à identifiant fixe par partie : le serveur les repose à la connexion, au clone et à la dimension.
  */
 public final class WoundViews {
 
     /**
-     * Le niveau de l'effet « Garrot » porte au client la part de minage perdue, en centièmes, au-dessus de cette base
+     * Le niveau de l'effet invisible de gêne porte au client la part de minage perdue, en centièmes, au-dessus de cette base
      * (au-delà de 9 le jeu n'écrit aucun chiffre romain à côté du nom ; le paquet tient sur un octet).
      */
     private static final int AMPLIFIER_BASE = 10;
@@ -36,32 +37,52 @@ public final class WoundViews {
 
     /** Repose les vues d'après l'état du joueur. */
     public static void refresh(ServerPlayer player) {
-        List<Wound> wounds = BodyWounds.get(player);
+        EnumPlayerPart[] parts = EnumPlayerPart.VALUES;
+        float[] movement = new float[parts.length];
+        float[] attack = new float[parts.length];
+        float[] mining = new float[parts.length];
         boolean bleeding = false;
-        List<EnumPlayerPart> tied = new ArrayList<>();
-        for (Wound w : wounds) {
+        boolean tied = false;
+        boolean broken = false;
+        for (Wound w : BodyWounds.get(player)) {
+            double strength = 0;
             if (w.kind().family() == WoundKind.Family.BLEEDING) {
                 if ((w.b() & BleedingRules.TOURNIQUET) != 0) {
-                    tied.add(w.part());
+                    tied = true;
+                    strength = 1;
                 } else {
                     bleeding = true;
                 }
+            } else if (w.kind() == WoundKind.FRACTURE) {
+                broken |= FractureService.isVisible(w);
+                strength = FractureRules.malus((w.a() & FractureRules.SPLINTED) != 0, MedicalConfig.splintReduction());
             }
+            // Un même membre garrotté et cassé ne cumule pas : la gêne la plus forte compte.
+            int i = FirstAidBody.index(w.part());
+            FractureMalus.Malus malus = FractureMalus.of(w.part());
+            movement[i] = Math.min(movement[i], (float) (malus.movement() * strength));
+            attack[i] = Math.min(attack[i], (float) (malus.attack() * strength));
+            mining[i] = Math.min(mining[i], (float) (malus.breaking() * strength));
         }
-        show(player, MedicalRegistry.BLEEDING.get(), bleeding, 0);
+        FractureMalus.Malus floor = FractureMalus.floor();
+        movement = FractureRules.capped(movement, floor.movement());
+        attack = FractureRules.capped(attack, floor.attack());
+        mining = FractureRules.capped(mining, floor.breaking());
         float breaking = 1f;
-        for (EnumPlayerPart part : EnumPlayerPart.VALUES) {
-            FractureMalus.Malus malus = tied.contains(part) ? FractureMalus.of(part) : FractureMalus.Malus.NONE;
-            breaking *= 1f + malus.breaking();
-            modifier(player, Attributes.MOVEMENT_SPEED, part, "speed", malus.movement());
-            modifier(player, Attributes.ATTACK_SPEED, part, "attack", malus.attack());
+        for (int i = 0; i < parts.length; i++) {
+            breaking *= 1f + mining[i];
+            modifier(player, Attributes.MOVEMENT_SPEED, parts[i], "speed", movement[i]);
+            modifier(player, Attributes.ATTACK_SPEED, parts[i], "attack", attack[i]);
         }
-        show(player, MedicalRegistry.TOURNIQUET.get(), !tied.isEmpty(), amplifier(breaking - 1f));
+        show(player, MedicalRegistry.BLEEDING.get(), bleeding, 0, true);
+        show(player, MedicalRegistry.TOURNIQUET.get(), tied, 0, true);
+        show(player, MedicalRegistry.FRACTURE.get(), broken, 0, true);
+        show(player, MedicalRegistry.LIMB_STRAIN.get(), breaking < 1f - 1e-4f, amplifier(breaking - 1f), false);
     }
 
-    /** L'identifiant du modificateur d'une partie (essais). */
+    /** L'identifiant du modificateur d'une partie (essais). Neutre : il ne dit pas ce qui gêne le membre. */
     public static UUID modifierId(EnumPlayerPart part, String what) {
-        return UUID.nameUUIDFromBytes(("oneforallsurvival:tourniquet/" + part.name().toLowerCase(Locale.ROOT) + "/"
+        return UUID.nameUUIDFromBytes(("oneforallsurvival:limb/" + part.name().toLowerCase(Locale.ROOT) + "/"
                 + what).getBytes(StandardCharsets.UTF_8));
     }
 
@@ -73,13 +94,14 @@ public final class WoundViews {
         }
         UUID id = modifierId(part, what);
         instance.removeModifier(id);
-        if (amount != 0f) {
-            instance.addTransientModifier(new AttributeModifier(id, "oneforallsurvival tourniquet", amount,
+        if (amount < -1e-4f) {
+            instance.addTransientModifier(new AttributeModifier(id, "oneforallsurvival limb", amount,
                     AttributeModifier.Operation.MULTIPLY_TOTAL));
         }
     }
 
-    private static void show(ServerPlayer player, MobEffect effect, boolean wanted, int amplifier) {
+    private static void show(ServerPlayer player, MobEffect effect, boolean wanted, int amplifier,
+            boolean icon) {
         MobEffectInstance has = player.getEffect(effect);
         if (has != null && (!wanted || has.getAmplifier() != amplifier)) {
             MedicalEffects.remove(player, effect);
@@ -87,15 +109,15 @@ public final class WoundViews {
         }
         if (wanted && has == null) {
             player.addEffect(new MobEffectInstance(effect, MobEffectInstance.INFINITE_DURATION, amplifier, false,
-                    false, true));
+                    false, icon));
         }
     }
 
-    /** Minage plus lent d'un bras sous garrot (des deux côtés : le client calcule aussi l'avancée du minage). */
+    /** Minage plus lent d'un bras gêné (des deux côtés : le client calcule aussi l'avancée du minage). */
     public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        MobEffectInstance tied = event.getEntity().getEffect(MedicalRegistry.TOURNIQUET.get());
-        if (tied != null) {
-            float lost = Math.max(0, tied.getAmplifier() - AMPLIFIER_BASE) / 100f;
+        MobEffectInstance strain = event.getEntity().getEffect(MedicalRegistry.LIMB_STRAIN.get());
+        if (strain != null) {
+            float lost = Math.max(0, strain.getAmplifier() - AMPLIFIER_BASE) / 100f;
             event.setNewSpeed(event.getNewSpeed() * (1f - lost));
         }
     }

@@ -22,9 +22,10 @@ import org.slf4j.Logger;
 
 /**
  * La gêne d'un membre blessé, par partie ({@code data/<ns>/fracture_malus/*.json}, rechargés avec {@code /reload}) :
- * partagée par le garrot et, ensuite, par la fracture. Format : {@code {"parts": {"left_arm": {"break_speed": -0.5,
+ * partagée par le garrot et la fracture. Format : {@code {"parts": {"left_arm": {"break_speed": -0.5,
  * "attack_speed": -0.2}, "left_leg": {"movement_speed": -0.3}}}}, des fractions ôtées dans [-0,95, 0]. La tête et le
- * torse n'en ont pas. Un fichier invalide laisse la table précédente en service.
+ * torse n'en ont pas. {@code max_total} borne la gêne
+ * cumulée de plusieurs membres. Un fichier invalide laisse la table précédente en service.
  */
 public final class FractureMalus extends SimpleJsonResourceReloadListener {
 
@@ -32,6 +33,7 @@ public final class FractureMalus extends SimpleJsonResourceReloadListener {
     private static final Gson GSON = new GsonBuilder().create();
     private static final Set<String> FIELDS = Set.of("movement_speed", "break_speed", "attack_speed");
     static final float MIN = -0.95f;
+    private static final String CAP = "max_total";
 
     /** Fractions ajoutées (négatives ou nulles) à la marche, au minage et à l'attaque. */
     public record Malus(float movement, float breaking, float attack) {
@@ -39,6 +41,7 @@ public final class FractureMalus extends SimpleJsonResourceReloadListener {
     }
 
     private static volatile Map<EnumPlayerPart, Malus> loaded = Map.of();
+    private static volatile Malus floor = new Malus(MIN, MIN, MIN);
 
     public FractureMalus() {
         super(GSON, "fracture_malus");
@@ -53,10 +56,17 @@ public final class FractureMalus extends SimpleJsonResourceReloadListener {
         return loaded.getOrDefault(part, Malus.NONE);
     }
 
+    /** La gêne totale la plus forte, tous membres confondus ({@code max_total}). */
+    public static Malus floor() {
+        return floor;
+    }
+
     @Override
     protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         try {
+            Malus cap = parseFloor(files);
             loaded = parse(files);
+            floor = cap;
             LOGGER.info("Blessures : {} membres lus dans {} fichiers fracture_malus", loaded.size(), files.size());
         } catch (IllegalArgumentException e) {
             LOGGER.error("Blessures : fracture_malus invalide, table precedente conservee : {}", e.getMessage());
@@ -69,20 +79,37 @@ public final class FractureMalus extends SimpleJsonResourceReloadListener {
         for (Map.Entry<ResourceLocation, JsonElement> file : new TreeMap<>(files).entrySet()) {
             String where = "fracture_malus/" + file.getKey();
             JsonObject root = object(file.getValue(), where);
-            if (!root.keySet().equals(Set.of("parts"))) {
-                throw new IllegalArgumentException(where + " : seul le champ « parts » est attendu");
+            if (!root.has("parts") || !Set.of("parts", CAP).containsAll(root.keySet())) {
+                throw new IllegalArgumentException(where + " : champs attendus « parts » et « max_total »");
             }
             for (Map.Entry<String, JsonElement> entry : object(root.get("parts"), where + " : parts").entrySet()) {
                 String at = where + " : " + entry.getKey();
                 JsonObject json = object(entry.getValue(), at);
-                if (!FIELDS.containsAll(json.keySet())) {
-                    throw new IllegalArgumentException(at + " : champ inconnu parmi " + json.keySet());
-                }
-                out.put(limb(entry.getKey(), at), new Malus(value(json, "movement_speed", at),
-                        value(json, "break_speed", at), value(json, "attack_speed", at)));
+                out.put(limb(entry.getKey(), at), malus(json, 0f, at));
             }
         }
         return Collections.unmodifiableMap(out);
+    }
+
+    /** La borne de la gêne totale : celle du dernier fichier qui la donne ; une valeur absente ne borne pas. */
+    static Malus parseFloor(Map<ResourceLocation, JsonElement> files) {
+        Malus out = new Malus(MIN, MIN, MIN);
+        for (Map.Entry<ResourceLocation, JsonElement> file : new TreeMap<>(files).entrySet()) {
+            String where = "fracture_malus/" + file.getKey() + " : " + CAP;
+            JsonObject root = object(file.getValue(), where);
+            if (root.has(CAP)) {
+                out = malus(object(root.get(CAP), where), MIN, where);
+            }
+        }
+        return out;
+    }
+
+    private static Malus malus(JsonObject json, float absent, String at) {
+        if (!FIELDS.containsAll(json.keySet())) {
+            throw new IllegalArgumentException(at + " : champ inconnu parmi " + json.keySet());
+        }
+        return new Malus(value(json, "movement_speed", absent, at), value(json, "break_speed", absent, at),
+                value(json, "attack_speed", absent, at));
     }
 
     private static EnumPlayerPart limb(String name, String at) {
@@ -95,9 +122,9 @@ public final class FractureMalus extends SimpleJsonResourceReloadListener {
         throw new IllegalArgumentException(at + " : membre inconnu");
     }
 
-    private static float value(JsonObject json, String field, String at) {
+    private static float value(JsonObject json, String field, float absent, String at) {
         if (!json.has(field)) {
-            return 0f;
+            return absent;
         }
         if (!(json.get(field) instanceof JsonPrimitive p) || !p.isNumber()) {
             throw new IllegalArgumentException(at + " : " + field + " attend un nombre");
