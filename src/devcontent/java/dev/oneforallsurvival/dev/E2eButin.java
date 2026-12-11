@@ -233,6 +233,36 @@ final class E2eButin {
         return mc.player.hasPermissions(2);
     }
 
+    /** Des régions encore jamais générées, au loin, pour un monde dont le départ n'a vu naître aucun animal. */
+    private static final int[][] AU_LOIN = {{1000, 0}, {-1000, 0}, {0, 1000}, {0, -1000}, {1500, 1500}, {-1500, -1500}};
+    private static int zonesForcees;
+    private static long derniereZoneNs;
+
+    private static String zone(int i) {
+        int x = o.getX() + AU_LOIN[i][0];
+        int z = o.getZ() + AU_LOIN[i][1];
+        return x + " " + z + " " + (x + 127) + " " + (z + 127);
+    }
+
+    /**
+     * Vrai dès qu'un animal né à la génération des chunks est relevé. La graine du monde peut n'en donner aucun autour du départ
+     * (désert, océan) : une région neuve de plus est alors générée toutes les 8 s, et le relevé refait.
+     */
+    private static boolean animalDeGeneration() {
+        if (Long.parseLong(lire(reponse).get("generation")) >= 1) {
+            return true;
+        }
+        long maintenant = System.nanoTime();
+        if (maintenant - derniereZoneNs >= (zonesForcees == 0 ? 300_000_000L : 8_000_000_000L)) {
+            derniereZoneNs = maintenant;
+            reponse = rcon("e2ebutin origines");
+            if (Long.parseLong(lire(reponse).get("generation")) < 1 && zonesForcees < AU_LOIN.length) {
+                rcon("forceload add " + zone(zonesForcees++));
+            }
+        }
+        return false;
+    }
+
     private static String rcon(String commandeConsole) {
         return E2eReseau.rcon(commandeConsole);
     }
@@ -463,6 +493,7 @@ final class E2eButin {
         pasD(40, legende, () -> {
             coups = 0;
             dernierCoup = 0;
+            rcon("e2ebutin coups-oublier");
             tenir(s -> s.is(Items.DIAMOND_SWORD));
         }, () -> {
             Bete b = mob(uuid.get());
@@ -497,7 +528,8 @@ final class E2eButin {
         StringBuilder s = new StringBuilder();
         for (String c : List.of("data get entity " + uuid + " Health", "data get entity " + uuid + " HurtTime",
                 "data get entity " + uuid + " HurtByTimestamp", "data get entity " + nom() + " Pos",
-                "data get entity " + nom() + " SelectedItem.id")) {
+                "data get entity " + nom() + " SelectedItem.id", "data get entity " + nom() + " playerGameType",
+                "e2ebutin coups " + uuid)) {
             s.append(" ; ").append(rcon(c).trim());
         }
         return s.toString();
@@ -664,9 +696,14 @@ final class E2eButin {
         }, () -> ecoule() >= 4 && chunksPrets(centre()), () -> "chunks de l'aire non recus, joueur en " + mc.player.blockPosition(),
                 () -> "aire du butin en " + o.toShortString() + " (joueur parti de " + depart.toShortString() + ") ; Dev porte "
                         + valeurPortee() + " cuivres, inventaire " + inventaireAvant);
-        pas("Origines du monde neuf : un animal apparu à la génération des chunks est marqué sauvage", () -> {
+        pasD(120, "Origines du monde neuf : un animal apparu à la génération des chunks est marqué sauvage", () -> {
             reponse = rcon("e2ebutin origines");
-        }, () -> ecoule() >= 0.3, () -> "", () -> {
+            zonesForcees = 0;
+            derniereZoneNs = System.nanoTime();
+        }, E2eButin::animalDeGeneration, () -> reponse + " ; zones forcees " + zonesForcees, () -> {
+            for (int i = 0; i < zonesForcees; i++) {
+                rcon("forceload remove " + zone(i));
+            }
             Map<String, String> r = lire(reponse);
             if (Long.parseLong(r.get("generationMarques")) < 1 || !r.get("generation").equals(r.get("generationMarques"))) {
                 throw new IllegalStateException(reponse);

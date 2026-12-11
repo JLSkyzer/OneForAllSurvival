@@ -22,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -34,7 +35,10 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.living.MobSpawnEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -69,6 +73,59 @@ public final class E2eButinServeur {
 
     private E2eButinServeur() {}
 
+    /**
+     * Les coups d'un joueur reçus par un mob, étape par étape du chemin du serveur : un combat qui échoue dit alors où le coup
+     * s'arrête (jamais arrivé à {@code Player.attack}, annulé, ou blessure refusée).
+     */
+    private static final class Coups {
+        private int attaques;
+        private int attaquesAnnulees;
+        private int blessuresDemandees;
+        private int blessuresAnnulees;
+        private int blessures;
+
+        @Override
+        public String toString() {
+            return "attaques=" + attaques + " attaquesAnnulees=" + attaquesAnnulees + " blessuresDemandees=" + blessuresDemandees
+                    + " blessuresAnnulees=" + blessuresAnnulees + " blessures=" + blessures;
+        }
+    }
+
+    private static final Map<UUID, Coups> COUPS = new ConcurrentHashMap<>();
+
+    private static Coups coupsDe(Entity cible) {
+        return COUPS.computeIfAbsent(cible.getUUID(), id -> new Coups());
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onAttackEntity(AttackEntityEvent event) {
+        if (event.getEntity() instanceof ServerPlayer && event.getTarget() instanceof Mob mob) {
+            Coups c = coupsDe(mob);
+            c.attaques++;
+            if (event.isCanceled()) {
+                c.attaquesAnnulees++;
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    public static void onLivingAttack(LivingAttackEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer && event.getEntity() instanceof Mob mob) {
+            Coups c = coupsDe(mob);
+            c.blessuresDemandees++;
+            if (event.isCanceled()) {
+                c.blessuresAnnulees++;
+            }
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onLivingHurt(LivingHurtEvent event) {
+        if (event.getSource().getEntity() instanceof ServerPlayer && event.getEntity() instanceof Mob mob) {
+            coupsDe(mob).blessures++;
+        }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFinalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         ORIGINES.put(event.getEntity().getUUID(), event.getSpawnType());
@@ -97,7 +154,14 @@ public final class E2eButinServeur {
                 .then(Commands.literal("sol").then(Commands.argument("de", BlockPosArgument.blockPos())
                         .then(Commands.argument("a", BlockPosArgument.blockPos()).executes(E2eButinServeur::sol))))
                 .then(Commands.literal("origines").executes(E2eButinServeur::origines))
-                .then(Commands.literal("registre").executes(E2eButinServeur::registre)));
+                .then(Commands.literal("registre").executes(E2eButinServeur::registre))
+                .then(Commands.literal("coups-oublier").executes(ctx -> {
+                    COUPS.clear();
+                    return dire(ctx, "COUPS oublies");
+                }))
+                .then(Commands.literal("coups").then(Commands.argument("uuid", StringArgumentType.word())
+                        .executes(ctx -> dire(ctx, "COUPS " + COUPS.getOrDefault(UUID.fromString(StringArgumentType.getString(ctx, "uuid")),
+                                new Coups()))))));
     }
 
     private static int dire(CommandContext<CommandSourceStack> ctx, String texte) {

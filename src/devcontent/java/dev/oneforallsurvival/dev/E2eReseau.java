@@ -480,7 +480,8 @@ final class E2eReseau {
         int port = Integer.parseInt(p.getProperty("rcon.port", "25575"));
         try (Socket s = new Socket()) {
             s.connect(new InetSocketAddress("127.0.0.1", port), 5000);
-            s.setSoTimeout(10000);
+            // 60 s : un serveur d'essai figé 25 s a déjà fait échouer un passage à 10 s (jamais de renvoi : la commande a pu jouer).
+            s.setSoTimeout(60_000);
             OutputStream out = s.getOutputStream();
             DataInputStream in = new DataInputStream(s.getInputStream());
             envoyerRcon(out, 1, 3, p.getProperty("rcon.password"));

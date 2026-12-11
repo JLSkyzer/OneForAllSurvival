@@ -96,6 +96,8 @@ final class E2eExploration {
     private static final List<Double> MOYENNES = new ArrayList<>();
     private static final List<Double> HAUTEURS = new ArrayList<>();
     private static int butin;
+    private static ItemStack tenuVu = ItemStack.EMPTY;
+    private static int tenuChange;
     private static BlockPos lampeCave;
     private static BlockPos lampeArret;
     private static boolean lampeArmee;
@@ -315,7 +317,27 @@ final class E2eExploration {
                 return;
             }
         }
+        // Barre pleine : jamais le détecteur ni la lampe, dont la charge (donc le NBT) change.
+        for (int i = 8; i >= 0; i--) {
+            ItemStack s = mc.player.getInventory().getItem(i);
+            if (!s.is(ExploreRegistry.METAL_DETECTOR.get()) && !s.is(ExploreRegistry.HEADLAMP.get())) {
+                mc.player.getInventory().selected = i;
+                return;
+            }
+        }
         mc.player.getInventory().selected = 8;
+    }
+
+    /** Ce que le client et le serveur voient de la main et du joueur quand la casse de la cache n'aboutit pas. */
+    private static String etatDeLaCasse() {
+        StringBuilder s = new StringBuilder(" ; client : case ").append(mc.player.getInventory().selected)
+                .append(", main ").append(mc.player.getMainHandItem()).append(' ').append(mc.player.getMainHandItem().getTag())
+                .append(", pile tenue vue changer ").append(tenuChange - 1).append(" fois, au sol ").append(mc.player.onGround())
+                .append(", dans l'eau ").append(mc.player.isInWater()).append(", etape de casse ").append(mc.gameMode.getDestroyStage());
+        for (String champ : new String[] {"SelectedItem", "OnGround", "playerGameType", "ActiveEffects", "Pos"}) {
+            s.append(" ; serveur : ").append(rcon("data get entity " + nom() + " " + champ).trim());
+        }
+        return s.toString();
     }
 
     private static void clic(BlockPos pos, Direction face) {
@@ -415,6 +437,19 @@ final class E2eExploration {
     static double intervalleMoyen(List<double[]> b) {
         int n = b.size();
         return (b.get(n - 1)[0] - b.get(1)[0]) / 50e6 / (n - 2);
+    }
+
+    /**
+     * Vrai si deux bips sont arrivés à moins de 2 ticks l'un de l'autre. La cadence la plus rapide du détecteur est de 5 ticks :
+     * seul un blocage (puis des paquets traités d'un coup) les rapproche ainsi.
+     */
+    static boolean bipsGroupes(List<double[]> b) {
+        for (int i = 1; i < b.size(); i++) {
+            if (b.get(i)[0] - b.get(i - 1)[0] < 100e6) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int butinTotal() {
@@ -544,6 +579,12 @@ final class E2eExploration {
                 if (!pres(cache().getX() + 0.5 - dx, cache().getZ() + 0.5) || ecoule() < 1.0) {
                     return false;
                 }
+                if (!silence && bipsGroupes(bips())) {
+                    // Deux bips arrivés ensemble : le client ou le serveur s'est figé un moment, la mesure ne vaut rien.
+                    LOG.warn("[e2e] bips arrives groupes (blocage passager) : mesure reprise");
+                    viderLesBips();
+                    return false;
+                }
                 return silence ? ecoule() >= 6 : bips().size() >= 7;
             }, () -> "bips " + bips().size() + " apres " + String.format("%.1f", ecoule()) + " s",
                     () -> {
@@ -592,6 +633,8 @@ final class E2eExploration {
             placerJoueur(cache().getX() - 0.35, cache().getZ() + 0.5, -90, 0);
             tenirVide();
             butin = butinTotal();
+            tenuVu = ItemStack.EMPTY;
+            tenuChange = 0;
         }, () -> {
             if (!pres(cache().getX() - 0.35, cache().getZ() + 0.5) || ecoule() < 1.0) {
                 return false;
@@ -599,9 +642,15 @@ final class E2eExploration {
             if (mc.level.getBlockState(cache()).isAir()) {
                 return true;
             }
+            // Une pile tenue qui change (NBT compris) peut remettre la casse à zéro : compté pour le message d'échec.
+            ItemStack tenu = mc.player.getMainHandItem();
+            if (!ItemStack.matches(tenu, tenuVu)) {
+                tenuVu = tenu.copy();
+                tenuChange++;
+            }
             mc.gameMode.continueDestroyBlock(cache(), Direction.WEST);
             return false;
-        }, () -> "bloc " + mc.level.getBlockState(cache()) + " apres " + String.format("%.1f", ecoule()) + " s",
+        }, () -> "bloc " + mc.level.getBlockState(cache()) + " apres " + String.format("%.1f", ecoule()) + " s" + etatDeLaCasse(),
                 () -> "cache cassee a la main en survie, en " + String.format("%.1f", ecoule()) + " s");
         pasCD(25, "Le butin tombe et le joueur le ramasse", () -> balaye = false, () -> {
             int auSol = mc.level.getEntitiesOfClass(ItemEntity.class, new AABB(cache()).inflate(6)).size();

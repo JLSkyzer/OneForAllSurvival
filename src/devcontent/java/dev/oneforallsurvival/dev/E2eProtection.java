@@ -134,6 +134,8 @@ final class E2eProtection {
     private static double vieZombie2Min;
     private static int coups;
     private static double zPrecedent;
+    private static int replacements;
+    private static boolean enReplacement;
     private static double vieJoueurAvant;
     private static double vieJoueurMin;
     private static boolean joueurMort;
@@ -899,6 +901,8 @@ final class E2eProtection {
             vieJoueurMin = mc.player.getHealth();
             zPrecedent = mc.player.getZ();
             derniereLecture = System.nanoTime();
+            replacements = 0;
+            enReplacement = false;
             mc.options.keyUp.setDown(true);
             LOG.info("[e2e] avant les chocs : {}", releve());
         }, () -> {
@@ -908,6 +912,23 @@ final class E2eProtection {
             }
             vieJoueurMin = Math.min(vieJoueurMin, mc.player.getHealth());
             double z = mc.player.getZ();
+            if (horsDuPoste()) {
+                // Sorti de devant la clôture : il finirait par tomber de la dalle (noyade observée). Il y est ramené.
+                if (!enReplacement) {
+                    enReplacement = true;
+                    replacements++;
+                    LOG.warn("[e2e] joueur sorti de devant la cloture en {} apres {} chocs : ramene", mc.player.position(), coups);
+                    mc.options.keyUp.setDown(false);
+                    rcon("tp " + nom() + " " + (elec2.getX() + 2.5) + " " + o.getY() + " " + (elec2.getZ() + 1.45) + " 180 0");
+                }
+                return false;
+            }
+            if (enReplacement) {
+                // Revenu : le retour n'est pas un repoussement.
+                enReplacement = false;
+                zPrecedent = z;
+                mc.options.keyUp.setDown(true);
+            }
             if (z - zPrecedent > 0.15) {
                 // Un repoussement : la clôture vient de frapper (blessé ou non).
                 coups++;
@@ -919,10 +940,18 @@ final class E2eProtection {
             }
             zPrecedent = z;
             return coups >= chocs && ecoule() >= secondes;
-        }, () -> "chocs vus " + coups + " sur " + chocs + ", vie minimale " + vieJoueurMin + ", mort " + joueurMort,
+        }, () -> "chocs vus " + coups + " sur " + chocs + ", vie minimale " + vieJoueurMin + ", mort " + joueurMort
+                + ", joueur en " + mc.player.position() + ", ramene " + replacements + " fois",
                 () -> coups + " chocs (repoussements) en " + String.format("%.0f", ecoule()) + " s, vie minimale " + vieJoueurMin
+                        + (replacements > 0 ? ", ramene " + replacements + " fois devant la cloture" : "")
                         + (joueurMort ? " ; LE JOUEUR EST MORT" : ""));
         pasC("Le joueur lâche la touche", () -> mc.options.keyUp.setDown(false), () -> ecoule() >= 1.5, () -> "", () -> "apres : " + releve());
+    }
+
+    /** Vrai si le joueur n'est plus devant la ligne de clôtures du joueur : passé de côté, au travers, ou tombé. */
+    private static boolean horsDuPoste() {
+        return Math.abs(mc.player.getX() - (elec2.getX() + 2.5)) > 1.2 || mc.player.getZ() < elec2.getZ() + 0.6
+                || mc.player.getZ() > elec2.getZ() + 3.5 || mc.player.getY() < o.getY() - 0.5;
     }
 
     private static void joueur() {
