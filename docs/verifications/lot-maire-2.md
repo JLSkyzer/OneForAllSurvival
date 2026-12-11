@@ -125,7 +125,50 @@ la taxe (et, à l'étape seule, l'impôt à 2 % et une amende), verse 1000 cuivr
   du registre relues à l'identique, taxe 5 %, impôt 2 % et amende 60 relus ; avis d'impôt 8s8c et 8s6c à la connexion ;
   absent 3500 -> 3440 puis 3325 ; maire 5000 -> 4910. Un premier essai rouge supposait la somme de l'absent sans les 500
   cuivres de départ.
-- Passage complet (`mairie-complet-11-035528`, monde `e2e-maire2-complet4`) : premier passage 622 PASS, 1 FAIL. Toute la
-  mairie passe ; l'échec est à la dernière étape, hors lot (« paillasse : établi d'ingénieur : clic droit : écran null »,
-  lot médecin M3). Passages précédents arrêtés sur un butin enterré non ramassé (instabilité déjà notée aux lots T2 et
-  T4) puis sur les salaires dus, qui avaient consommé le versement de l'essai (corrigé : le trésor est complété).
+- Passages complets avec le pack. `11-035528` (monde `e2e-maire2-complet4`) : 622 PASS, 1 FAIL à la dernière étape,
+  « paillasse : établi d'ingénieur : clic droit : écran null ». Cause : `run-server/ops.json` de la copie de travail
+  gardait un second opérateur (`Dev2`, origine non retrouvée), et la protection du point d'apparition
+  (`spawn-protection=16`) refuse alors en silence le clic d'un joueur désopé. Opérateur retiré.
+- `11-060913` (monde `e2e-maire2-complet5`, arbre fusionné à jour) : 673 PASS, 1 FAIL. Toute la mairie et la paillasse
+  passent. L'échec est hors lot (étape des vivres : « ragout sans date » après 10 s) ; la même étape passait à
+  `11-035528`. Cause non établie, pas de mode pour la rejouer seule.
+- Passages précédents arrêtés sur un butin enterré non ramassé (instabilité déjà notée aux lots T2 et T4) puis sur les
+  salaires dus, qui avaient consommé le versement de l'essai (corrigé : le trésor est complété).
+- Relance sur `e2e-maire2-complet5` (`11-064928`) : 79 PASS, 1 FAIL « les dettes d'avant l'arrêt ». Défaut du harnais,
+  introduit par ce lot : la mairie verse au trésor après la note du trésor, ce qui règle les salaires dus. La mairie
+  réécrit maintenant aussi les dettes, le dû, ce qu'Agent porte et le coffre-fort (`E2eTresor.renoterAvantArret`).
+- **Passage complet puis relance après cette correction** (`11-073104`, monde `e2e-maire2-complet6`, avec le pack) :
+  premier passage **674 PASS, 0 FAIL**, relance **193 PASS, 0 FAIL**, « TOUT PASSE » aux deux.
+
+## Tâche 8 : revue, wiki, passes complètes
+
+### Revue critique (captures des cinq onglets et des fenêtres, atelier `maire:bureau`)
+
+- Défaut : « Taxe sur la richesse » ne disait ni ce qui est taxé ni la part exemptée. Corrigé : « Impôt coffres-forts »
+  et une bulle qui dit ce qui est imposé et les 500 cuivres exemptés.
+- Laissé, à juger par Killian : montant d'un versement saisi en cuivres (aperçu en coupures dessous), registre écrit en
+  cuivres, écran fermé par le prélèvement de minuit, ligne « Refus d'obtempérer » juste à la largeur.
+
+### Passes
+
+- JUnit : 2542 essais, 0 échec (arbre `9772402`).
+- GameTests : 1845/1845 sans le pack et 1845/1845 avec (11/12, avant la fusion des derniers commits M4).
+
+### Wiki
+
+Page « Le bureau du maire », pages « L'impôt sur les coffres-forts » et « Le barème des amendes », étapes au bureau dans
+les réseaux, les taxes, les annonces et le registre. 24 images d'atelier (joueur Robin), regardées une à une.
+`check_wiki` 0 erreur ; `shoot_wiki` 205 pages, 0 défaut, essai interactif 0 défaut ; flux « Wiki » vert, page publiée
+relue (`data/maire.json` et une image). Pas de relecture indépendante (aucun sous-agent permis).
+
+L'export des recettes de l'atelier n'a pas été repris : il ne liste que les recettes de table et de l'établi
+d'ingénieur, et les objets de police sont passés à leur propre établi (lot P2 en cours), ce que `build_visuals` refuse
+tant que le chapitre Policier les montre comme recettes de table. À régler avec ce lot.
+
+## Non prouvé et limites
+
+- Aucun vrai minuit attendu : les essais avancent l'horloge.
+- Les pièces posées au sol ou confiées à un autre joueur échappent à l'impôt.
+- Banc à deux clients sans le pack ; l'opérateur téléphonique y est fondé par la console.
+- Forfait et responsable : joués à l'écran sur un opérateur (banc à deux clients), pas sur un fournisseur d'électricité.
+- Mac, pack complet sur le mini PC : jamais lancés. Aucun jar exporté.
