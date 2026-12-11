@@ -175,7 +175,8 @@ public final class TreatmentService {
 
     /** Les refus dits dès l'ouverture : la partie grisée ne se clique pas, et la raison guide le soignant. */
     private static final java.util.Set<String> TOLD_AT_OPEN =
-            java.util.Set.of("severe_bleeding", "fracture_open", "fracture_hidden");
+            java.util.Set.of("severe_bleeding", "fracture_open", "fracture_hidden", "infected",
+                    "wound_unhealthy");
 
     /** Les parties auxquelles ce soin n'apporterait rien, un bit par partie ({@link #refusal}). */
     private static int blocked(ServerPlayer healer, ServerPlayer patient, List<PartState> parts, CareItem care) {
@@ -218,6 +219,10 @@ public final class TreatmentService {
         }
         if (treated != BleedingRules.TreatResult.NOTHING || bone != FractureService.Bone.NOTHING) {
             return null;
+        }
+        if (care.heal() > 0f && InfectionService.infected(patient, s.part())) {
+            // Le blessé et le médecin lisent « infectée » ; un autre citoyen, seulement qu'il faut un médecin.
+            return healer == patient || RoleGate.canDoDoctorWork(healer) ? "infected" : "wound_unhealthy";
         }
         // Les effets d'une attelle ne la justifient pas à eux seuls : sur un membre intact elle n'est pas dépensée.
         boolean effects = care.hasEffects() && !care.treats().contains(CareTreat.FRACTURE_SPLINT);
@@ -491,17 +496,22 @@ public final class TreatmentService {
         CareItem care = CareItems.get(t.stack).orElseThrow();
         PartState state = FirstAidBody.part(patient, t.part).orElseThrow();
         // La blessure a pu changer pendant le geste : un objet qui la traite ne part pas pour rien.
-        String useless = care.treats().isEmpty() && !BleedingService.severeOpen(patient, t.part) ? null
-                : refusal(healer, patient, state, care);
+        String useless = care.treats().isEmpty() && !BleedingService.severeOpen(patient, t.part)
+                && !InfectionService.infected(patient, t.part) ? null : refusal(healer, patient, state, care);
         if (useless != null) {
             tell(healer, useless, BleedingService.at(t.part));
             send(healer, new CarePackets.Progress(t.patient, t.part, CarePackets.Status.REFUSED, 0, 0));
             return;
         }
+        // Lus avant le geste : le soin peut arrêter le saignement, mais la plaie était ouverte quand on l'a touchée.
+        boolean openWound = care.choosesPart() && InfectionService.openWound(patient, t.part);
+        boolean infected = InfectionService.infected(patient, t.part);
         BleedingRules.TreatResult treated = BleedingService.treat(patient, t.part, care,
                 RoleGate.canDoDoctorWork(healer));
         FractureService.Bone bone = FractureService.treat(patient, t.part, care, healer);
-        float after = CareRules.healed(state.current(), state.max(), care.heal(), care.capFraction(), care.level());
+        // Une partie infectée ne guérit plus : le geste (arrêter le sang, immobiliser) reste, sa vie ne monte pas.
+        float after = infected ? state.current()
+                : CareRules.healed(state.current(), state.max(), care.heal(), care.capFraction(), care.level());
         FirstAidBody.healTo(patient, t.part, after);
         for (CareItem.EffectGrant grant : care.effects()) {
             MobEffect effect = ForgeRegistries.MOB_EFFECTS.getValue(grant.effect());
@@ -516,6 +526,9 @@ public final class TreatmentService {
             }
         }
         consume(healer, t, care);
+        if (openWound) {
+            InfectionService.onTreatedOpenWound(healer, patient, t.part);
+        }
         RecordText.Author author = RecordText.Author.of(healer);
         MedicalRecords.write(patient, RecordText.care(RecordText.Stamp.now(healer.server), author.id(), author.name(),
                 care.level(), care.item(), t.whole ? null : t.part.name().toLowerCase(Locale.ROOT)));
@@ -664,19 +677,33 @@ public final class TreatmentService {
         boolean doctor = RoleGate.canDoDoctorWork(player);
         BleedingRules.TreatResult treated = BleedingService.would(player, part, item, doctor);
         if (BleedingService.severeOpen(player, part) && treated != BleedingRules.TreatResult.STOPPED) {
-            FirstAidBody.stopHealer(player, part);
-            if (fresh) {
-                if (!player.getAbilities().instabuild) {
-                    player.getInventory().placeItemBackInInventory(new ItemStack(healer.stack().getItem()));
-                }
-                tell(player, "severe_bleeding", BleedingService.at(part));
-            }
-            return false;
+            return refuseDressing(player, part, healer, fresh, "severe_bleeding");
+        }
+        if (treated != BleedingRules.TreatResult.STOPPED && treated != BleedingRules.TreatResult.SLOWED
+                && InfectionService.infected(player, part)) {
+            return refuseDressing(player, part, healer, fresh, "infected");
         }
         if (fresh) {
+            boolean openWound = InfectionService.openWound(player, part);
             BleedingService.treat(player, part, item, doctor);
+            if (openWound) {
+                InfectionService.onTreatedOpenWound(player, player, part);
+            }
         }
         return true;
+    }
+
+    /** Retire un pansement de First Aid qui ne peut rien : l'objet revient s'il venait d'être posé. Rend faux. */
+    private static boolean refuseDressing(ServerPlayer player, EnumPlayerPart part, FirstAidBody.ActiveHealer healer,
+            boolean fresh, String why) {
+        FirstAidBody.stopHealer(player, part);
+        if (fresh) {
+            if (!player.getAbilities().instabuild) {
+                player.getInventory().placeItemBackInInventory(new ItemStack(healer.stack().getItem()));
+            }
+            tell(player, why, BleedingService.at(part));
+        }
+        return false;
     }
 
     // --- Lecture ---------------------------------------------------------------------------------------------------

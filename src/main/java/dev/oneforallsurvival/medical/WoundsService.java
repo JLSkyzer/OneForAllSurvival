@@ -28,6 +28,7 @@ public final class WoundsService {
     /** Un tic d'un joueur connecté qui porte des blessures. */
     private static void tick(ServerPlayer player, List<Wound> wounds) {
         BleedingService.tick(player);
+        InfectionService.tick(player, FractureService.now(player));
         ConsolidationService.tick(player);
     }
 

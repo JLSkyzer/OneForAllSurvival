@@ -17,7 +17,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 
 /**
  * Ce que les blessures durables font voir et sentir, recalculé d'après l'état ({@link BodyWounds}) : les icônes
- * « Saignement », « Garrot » et « Fracture », et la gêne des membres garrottés ou cassés ({@link FractureMalus}), qui
+ * « Saignement », « Garrot », « Fracture » et « Infecté », et la gêne des membres garrottés ou cassés ({@link FractureMalus}), qui
  * reste jouable (plancher des données). Les modificateurs d'attribut
  * sont passagers, à identifiant fixe par partie : le serveur les repose à la connexion, au clone et à la dimension.
  */
@@ -44,7 +44,9 @@ public final class WoundViews {
         boolean bleeding = false;
         boolean tied = false;
         boolean broken = false;
+        boolean infected = false;
         for (Wound w : BodyWounds.get(player)) {
+            infected |= w.kind() == WoundKind.INFECTION;
             double strength = 0;
             if (w.kind().family() == WoundKind.Family.BLEEDING) {
                 if ((w.b() & BleedingRules.TOURNIQUET) != 0) {
@@ -77,6 +79,7 @@ public final class WoundViews {
         show(player, MedicalRegistry.BLEEDING.get(), bleeding, 0, true);
         show(player, MedicalRegistry.TOURNIQUET.get(), tied, 0, true);
         show(player, MedicalRegistry.FRACTURE.get(), broken, 0, true);
+        show(player, MedicalRegistry.INFECTED.get(), infected, 0, true);
         show(player, MedicalRegistry.LIMB_STRAIN.get(), breaking < 1f - 1e-4f, amplifier(breaking - 1f), false);
     }
 

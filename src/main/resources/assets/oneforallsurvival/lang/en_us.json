@@ -2387,5 +2387,21 @@
   "screen.oneforallsurvival.cell.none": "No detainee.",
   "screen.oneforallsurvival.cell.release": "Release",
   "screen.oneforallsurvival.cell.open": "Open the door",
-  "screen.oneforallsurvival.cell.close": "Close"
+  "screen.oneforallsurvival.cell.close": "Close",
+  "effect.oneforallsurvival.infected": "Infected",
+  "effect.oneforallsurvival.clean_hands": "Clean Hands",
+  "message.oneforallsurvival.hands.washed": "Your hands are clean for %s min.",
+  "message.oneforallsurvival.infection.local": "The wound %s is getting infected. You need antibiotics.",
+  "message.oneforallsurvival.infection.fever": "Your temperature rises: the infection %s is getting worse.",
+  "message.oneforallsurvival.infection.severe": "The infection %s is severe: surgery is required.",
+  "message.oneforallsurvival.infection.dose": "The antibiotic is working on the wound %s. You will need more.",
+  "message.oneforallsurvival.infection.healed": "The infection %s has healed.",
+  "message.oneforallsurvival.infection.surgery": "The infection %s is too advanced for antibiotics: surgery is required.",
+  "message.oneforallsurvival.care.infected": "Infected wound %s: it no longer heals. Antibiotics are needed.",
+  "message.oneforallsurvival.care.wound_unhealthy": "The wound %s looks bad and will not close: a doctor is needed.",
+  "record.oneforallsurvival.infection.local": "Infected wound (%s)",
+  "record.oneforallsurvival.infection.fever": "Infection with fever (%s)",
+  "record.oneforallsurvival.infection.severe": "Severe infection (%s)",
+  "record.oneforallsurvival.infection.healed": "Infection healed (%s)",
+  "death.attack.oneforallsurvival.infection": "%1$s died of an infection"
 }

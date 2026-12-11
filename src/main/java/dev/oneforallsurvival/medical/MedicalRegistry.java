@@ -61,6 +61,11 @@ public final class MedicalRegistry {
     public static final RegistryObject<MobEffect> LIMB_STRAIN =
             EFFECTS.register("limb_strain", LimbStrainEffect::new);
 
+    /** « Infecté » (43) : vue d'au moins une infection ; « Mains propres » : donnée par un lavabo ou un distributeur. */
+    public static final RegistryObject<MobEffect> INFECTED = EFFECTS.register("infected", InfectedEffect::new);
+    public static final RegistryObject<MobEffect> CLEAN_HANDS =
+            EFFECTS.register("clean_hands", CleanHandsEffect::new);
+
     private MedicalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -101,6 +106,7 @@ public final class MedicalRegistry {
         forge.addListener(EventPriority.LOWEST, FractureService::onFirstAidDamage);
         forge.addListener(FractureMalus::onAddReloadListener);
         forge.addListener(WoundViews::onBreakSpeed);
+        forge.addListener(HandWashing::onRightClickBlock);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundEvents::onBreakSpeed);

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "hospitals:scrub_sink", "required": false},
+    {"id": "hospitals:hand_sanitiser_dispenser", "required": false},
+    {"id": "#oneforallsurvival:test_hand_washing", "required": false}
+  ]
+}

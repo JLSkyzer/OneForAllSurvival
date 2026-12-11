@@ -76,6 +76,8 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue INFECTION_DIRTY_INSTRUMENT_FACTOR;
     private static final ForgeConfigSpec.IntValue INFECTION_LOCAL_MINUTES;
     private static final ForgeConfigSpec.IntValue INFECTION_FEVER_MINUTES;
+    private static final ForgeConfigSpec.IntValue INFECTION_SEVERE_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue INFECTION_LOSS_POINTS;
     private static final ForgeConfigSpec.IntValue ANTIBIOTIC_DOSES;
     private static final ForgeConfigSpec.IntValue DOSE_GAP_SECONDS;
     private static final ForgeConfigSpec.IntValue CLEAN_HANDS_MINUTES;
@@ -234,6 +236,12 @@ public final class MedicalConfig {
         INFECTION_FEVER_MINUTES = builder
                 .comment("Minutes connecté avant qu'une fièvre devienne une infection grave.")
                 .defineInRange("infectionFeverMinutes", 20, 1, 1440);
+        INFECTION_SEVERE_SECONDS = builder
+                .comment("Secondes entre deux pertes de vie au torse d'une infection grave.")
+                .defineInRange("infectionSevereSeconds", 10, 1, 600);
+        INFECTION_LOSS_POINTS = builder
+                .comment("Points perdus au torse à chaque intervalle d'une infection grave.")
+                .defineInRange("infectionLossPoints", 0.5, 0.1, 4.0);
         ANTIBIOTIC_DOSES = builder
                 .comment("Doses d'une famille d'antibiotiques pour guérir une infection locale ou fiévreuse.")
                 .defineInRange("antibioticDoses", 3, 1, 20);
@@ -528,6 +536,16 @@ public final class MedicalConfig {
     /** Minutes connecté avant qu'une fièvre devienne une infection grave. */
     public static int infectionFeverMinutes() {
         return read(INFECTION_FEVER_MINUTES, 20);
+    }
+
+    /** Secondes entre deux pertes d'une infection grave. */
+    public static int infectionSevereSeconds() {
+        return read(INFECTION_SEVERE_SECONDS, 10);
+    }
+
+    /** Points perdus à chaque intervalle d'une infection grave. */
+    public static float infectionLossPoints() {
+        return read(INFECTION_LOSS_POINTS, 0.5);
     }
 
     /** Doses d'une famille d'antibiotiques pour guérir une infection locale ou fiévreuse. */

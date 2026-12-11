@@ -174,7 +174,7 @@ public final class BleedingService {
             int interval = BleedingRules.intervalTicks(next.kind(), (next.b() & BleedingRules.SLOWED) != 0,
                     intervals());
             if (next.a() % interval == 0) {
-                lose(player, next.part());
+                drain(player, next.part(), damageType(next.part()), MedicalConfig.bleedLossPoints());
                 if (next.a() % (3 * interval) == 0) {
                     MedicalSounds.bloodDrop(player);
                 }
@@ -185,8 +185,11 @@ public final class BleedingService {
         }
     }
 
-    /** Une perte de sang sur cette partie, si elle en a encore à perdre au-dessus du plancher. */
-    private static void lose(ServerPlayer player, EnumPlayerPart part) {
+    /**
+     * Une perte de vie sur cette partie par sa source de dégâts, si elle en a encore à perdre au-dessus du plancher
+     * (saignement, et infection grave au torse).
+     */
+    static void drain(ServerPlayer player, EnumPlayerPart part, ResourceKey<DamageType> type, float points) {
         List<PartState> parts = FirstAidBody.parts(player);
         if (parts.isEmpty()) {
             return;
@@ -200,13 +203,12 @@ public final class BleedingService {
             sumMax += max[i];
         }
         float amount = BleedingRules.loss(current, max, FirstAidBody.index(part),
-                WoundEvents.floorPoints(player, sumMax), MedicalConfig.criticalLimbFloor(),
-                MedicalConfig.bleedLossPoints());
+                WoundEvents.floorPoints(player, sumMax), MedicalConfig.criticalLimbFloor(), points);
         if (amount <= 0f) {
             return;
         }
         DamageSource source = new DamageSource(player.level().registryAccess()
-                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(damageType(part)));
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
         // Une goutte de sang ne protège pas du coup suivant : le délai d'invincibilité est rendu tel qu'il était.
         int invulnerable = player.invulnerableTime;
         player.hurt(source, amount);

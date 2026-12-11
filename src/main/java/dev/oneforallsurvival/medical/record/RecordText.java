@@ -84,6 +84,11 @@ public final class RecordText {
                 "fracture." + step, List.of(part));
     }
 
+    /** Une étape d'une infection : {@code local}, {@code fever}, {@code severe} (atteinte) ou {@code healed}. */
+    public static RecordLine infection(Stamp at, String step, String part) {
+        return line(at, RecordKind.INFECTION, RecordLine.NOBODY, "", "infection." + step, List.of(part));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -108,7 +113,8 @@ public final class RecordText {
                     : Component.translatable(line.textKey(), item(arg(line, 0)));
             case NOTE -> Component.translatable(line.textKey(), Component.literal(arg(line, 0)));
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
-            case FRACTURE -> Component.translatable(line.textKey(), Component.translatable(PART_KEY + arg(line, 0)));
+            case FRACTURE, INFECTION -> Component.translatable(line.textKey(),
+                    Component.translatable(PART_KEY + arg(line, 0)));
         };
     }
 
@@ -121,7 +127,7 @@ public final class RecordText {
             case CARE, FIRST_AID, NOTE -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
-            case DOWNED -> false;
+            case DOWNED, INFECTION -> false;
             case FRACTURE -> line.textKey().equals(KEY + "fracture.cast");
         };
         return someone ? java.util.Optional.of(NameVisibility.maskedName()) : java.util.Optional.empty();

@@ -30,7 +30,8 @@ public final class MedicalEffects {
         return effect == MedicalRegistry.WOUNDED.get() || effect == MedicalRegistry.DOWNED.get()
                 || effect == MedicalRegistry.CONVALESCENT.get() || effect == MedicalRegistry.BLEEDING.get()
                 || effect == MedicalRegistry.TOURNIQUET.get() || effect == MedicalRegistry.FRACTURE.get()
-                || effect == MedicalRegistry.LIMB_STRAIN.get();
+                || effect == MedicalRegistry.LIMB_STRAIN.get() || effect == MedicalRegistry.INFECTED.get()
+                || effect == MedicalRegistry.CLEAN_HANDS.get();
     }
 
     public static void onEffectRemove(MobEffectEvent.Remove event) {

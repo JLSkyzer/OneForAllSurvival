@@ -1,0 +1,14 @@
+{
+  "type": "firstaid:static",
+  "damageTypes": [
+    "oneforallsurvival:infection"
+  ],
+  "algorithm": {
+    "type": "firstaid:standard",
+    "partMap": {
+      "chest": [
+        "body"
+      ]
+    }
+  }
+}

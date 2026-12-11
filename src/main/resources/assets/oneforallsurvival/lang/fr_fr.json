@@ -2387,5 +2387,21 @@
   "screen.oneforallsurvival.cell.none": "Aucun détenu.",
   "screen.oneforallsurvival.cell.release": "Libérer",
   "screen.oneforallsurvival.cell.open": "Ouvrir la porte",
-  "screen.oneforallsurvival.cell.close": "Fermer"
+  "screen.oneforallsurvival.cell.close": "Fermer",
+  "effect.oneforallsurvival.infected": "Infecté",
+  "effect.oneforallsurvival.clean_hands": "Mains propres",
+  "message.oneforallsurvival.hands.washed": "Vous avez les mains propres pour %s min.",
+  "message.oneforallsurvival.infection.local": "La plaie %s s'infecte. Il faut des antibiotiques.",
+  "message.oneforallsurvival.infection.fever": "La fièvre monte : l'infection %s s'aggrave.",
+  "message.oneforallsurvival.infection.severe": "L'infection %s est grave : il faut une opération.",
+  "message.oneforallsurvival.infection.dose": "L'antibiotique agit sur la plaie %s. Il en faudra encore.",
+  "message.oneforallsurvival.infection.healed": "L'infection %s est guérie.",
+  "message.oneforallsurvival.infection.surgery": "L'infection %s est trop avancée pour les antibiotiques : il faut une opération.",
+  "message.oneforallsurvival.care.infected": "Plaie infectée %s : elle ne guérit plus. Il faut des antibiotiques.",
+  "message.oneforallsurvival.care.wound_unhealthy": "La plaie %s est vilaine et ne se referme pas : il faut un médecin.",
+  "record.oneforallsurvival.infection.local": "Plaie infectée (%s)",
+  "record.oneforallsurvival.infection.fever": "Infection avec fièvre (%s)",
+  "record.oneforallsurvival.infection.severe": "Infection grave (%s)",
+  "record.oneforallsurvival.infection.healed": "Infection guérie (%s)",
+  "death.attack.oneforallsurvival.infection": "%1$s est mort d'une infection"
 }
