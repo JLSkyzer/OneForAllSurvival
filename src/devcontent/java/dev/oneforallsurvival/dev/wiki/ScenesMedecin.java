@@ -1,9 +1,26 @@
 package dev.oneforallsurvival.dev.wiki;
 
+import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.bloc;
 import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.constat;
 import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.ile;
 
+import dev.oneforallsurvival.bench.BenchKind;
+import dev.oneforallsurvival.bench.BenchRegistry;
+import dev.oneforallsurvival.bench.JobBenchBlock;
+import dev.oneforallsurvival.bench.client.BenchClientState;
+import dev.oneforallsurvival.bench.client.BenchScreen;
+import dev.oneforallsurvival.bench.client.BenchStockScreen;
 import dev.oneforallsurvival.dev.JoueurDeTest;
+import dev.oneforallsurvival.medical.CareLevel;
+import dev.oneforallsurvival.medical.record.MedicalRecords;
+import dev.oneforallsurvival.medical.record.RecordService;
+import dev.oneforallsurvival.medical.record.RecordText;
+import dev.oneforallsurvival.medical.record.client.RecordLayout;
+import dev.oneforallsurvival.medical.record.client.RecordScreen;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.Items;
 import dev.oneforallsurvival.machine.ItemBattery;
 import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.medical.FirstAidBody;
@@ -63,6 +80,9 @@ public final class ScenesMedecin implements Chapitre {
         releve(atelier);
         defibrillateur(atelier);
         stethoscope(atelier);
+        paillasse(atelier);
+        dossier(atelier);
+        sang(atelier);
     }
 
     // --- outils ----------------------------------------------------------------------------------------------------
@@ -592,5 +612,248 @@ public final class ScenesMedecin implements Chapitre {
                     ScenesEconomie.quitterFigurants();
                     remettre(lieu.joueur());
                 });
+    }
+
+    // --- la paillasse (lot M3) ---------------------------------------------------------------------------------------
+
+    private static final BlockPos PAILLASSE = BlockPos.ZERO;
+    private static final ResourceLocation PANSEMENT = new ResourceLocation("firstaid", "plaster");
+    private static final ResourceLocation TROUSSE = new ResourceLocation("marbledsfirstaid", "first_aid_kit");
+    private static final String SOURCE = "createaddition:creative_energy";
+
+    private static ItemStack pile(String id, int nombre) {
+        var item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(id));
+        if (item == null || item == Items.AIR) {
+            throw new IllegalStateException(id + " absent (pack non chargé ?)");
+        }
+        return new ItemStack(item, nombre);
+    }
+
+    private static void poserPaillasse(Lieu lieu) {
+        lieu.poser(0, 0, 0, BenchRegistry.block(BenchKind.DOCTOR).defaultBlockState()
+                .setValue(JobBenchBlock.FACING, Direction.SOUTH));
+    }
+
+    private static BenchScreen ecranPaillasse(Minecraft mc) {
+        if (mc.screen instanceof BenchScreen e) {
+            return e;
+        }
+        throw new IllegalStateException("écran de la paillasse absent : " + mc.screen);
+    }
+
+    /** Choisit à la paillasse la recette de {@code resultat} et la quantité. */
+    private static void choisir(Minecraft mc, ResourceLocation resultat, int fois) {
+        var recette = BenchClientState.catalog().stream()
+                .filter(r -> resultat.equals(ForgeRegistries.ITEMS.getKey(r.result().getItem())))
+                .findFirst().orElseThrow(() -> new IllegalStateException("recette absente : " + resultat));
+        BenchScreen e = ecranPaillasse(mc);
+        if (!e.selectById(recette.id())) {
+            throw new IllegalStateException("recette introuvable dans la liste : " + recette.id());
+        }
+        e.setQuantity(fois);
+    }
+
+    private static void cliquerEcran(Minecraft mc, String zone) {
+        BenchScreen e = ecranPaillasse(mc);
+        int[] p = e.hoverPoint(zone);
+        e.mouseClicked(p[0], p[1], 0);
+    }
+
+    private static double[] point(Minecraft mc, String zone, double dx, double dy) {
+        int[] p = ecranPaillasse(mc).hoverPoint(zone);
+        return new double[] {p[0] + dx, p[1] + dy};
+    }
+
+    /** La paillasse : le bloc sous courant, l'écran, une commande, la file, le stock. */
+    private void paillasse(Atelier atelier) {
+        atelier.scene("paillasse")
+                .serveur("paillasse alimentée, Robin médecin et ses matières", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    poserPaillasse(lieu);
+                    lieu.poser(0, 0, -1, bloc(SOURCE).defaultBlockState());
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                    j.getInventory().add(new ItemStack(Items.STRING, 32));
+                    j.getInventory().add(new ItemStack(Items.WHITE_WOOL, 16));
+                    j.getInventory().add(new ItemStack(Items.LEATHER, 4));
+                    j.getInventory().add(pile("marbledsfirstaid:bandaid", 8));
+                    j.getInventory().add(pile("marbledsfirstaid:morphine", 4));
+                })
+                .pause(1500)
+                .camera(new Vec3(1.7, 1.55, 2.4), new Vec3(0.4, 0.6, 0.2))
+                .repereBloc("plateau", PAILLASSE, 0.5, 1.0, 0.7)
+                .repereBloc("courant", new BlockPos(0, 0, -1), 0.95, 0.75, 0.5)
+                .prise("paillasse-hero")
+                .echelle(2)
+                .regarder(PAILLASSE, new Vec3(0.0, 0.7, 2.4))
+                .ouvrirBloc(PAILLASSE, Direction.SOUTH, BenchScreen.class)
+                .attendre("catalogue de la paillasse", () -> !BenchClientState.catalog().isEmpty())
+                .client("le pansement, par quatre", mc -> choisir(mc, PANSEMENT, 4))
+                .pause(800)
+                .repereInterface("crafter", mc -> point(mc, "crafter", -34, 0))
+                .repereInterface("stock", mc -> point(mc, "stock", 0, 16))
+                .prise("paillasse-ecran")
+                .client("commander", mc -> cliquerEcran(mc, "crafter"))
+                .attendre("file reçue", () -> !BenchClientState.queue().isEmpty(), 10_000)
+                .client("la trousse, une de plus", mc -> choisir(mc, TROUSSE, 1))
+                .pause(500)
+                .client("commander la trousse", mc -> cliquerEcran(mc, "crafter"))
+                .pause(1200)
+                .prise("paillasse-file")
+                .attendre("tout est fabriqué", () -> BenchClientState.queue().isEmpty()
+                        && BenchClientState.stockItems() >= 5, 60_000)
+                .client("ouvrir le stock", mc -> cliquerEcran(mc, "stock"))
+                .attendre("stock ouvert", () -> Minecraft.getInstance().screen instanceof BenchStockScreen, 8_000)
+                .pause(800)
+                .prise("paillasse-stock")
+                .client("constat", mc -> constat("paillasse : " + BenchClientState.catalog().size()
+                        + " recettes, " + BenchClientState.stockItems() + " objets au stock"))
+                .fermer();
+    }
+
+    // --- le dossier médical (lot M3) ---------------------------------------------------------------------------------
+
+    private static final ItemStack[] VUS = new ItemStack[2];
+
+    private static boolean ecranDossier() {
+        return Minecraft.getInstance().screen instanceof RecordScreen e && e.layout() != null;
+    }
+
+    private static void cliquerDossier(Minecraft mc, java.util.function.Function<RecordLayout.Layout,
+            RecordLayout.Box> zone) {
+        RecordScreen e = (RecordScreen) mc.screen;
+        RecordLayout.Box b = zone.apply(e.layout());
+        e.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+    }
+
+    private static double[] milieu(Minecraft mc, java.util.function.Function<RecordLayout.Layout,
+            RecordLayout.Box> zone) {
+        RecordLayout.Box b = zone.apply(((RecordScreen) mc.screen).layout());
+        return new double[] {b.x() + b.w() / 2.0, b.y() + b.h() / 2.0};
+    }
+
+    /** La planchette (son infobulle), le dossier d'une patiente, une note, la copie remise puis lue. */
+    private void dossier(Atelier atelier) {
+        atelier.scene("dossier")
+                .serveur("Robin médecin, planchette en main, Maelle à deux blocs, son dossier déjà commencé", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.4), 180F, true);
+                    remettre(maelle.joueur());
+                    tiquer(lieu, maelle);
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 12F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    medecin(j);
+                    j.getInventory().setItem(0, pile("hospitals:clipboard", 1));
+                    j.getInventory().selected = 0;
+                    ServerPlayer m = maelle.joueur();
+                    long jour = lieu.monde().getDayTime();
+                    long heure = System.currentTimeMillis();
+                    MedicalRecords.write(m, RecordText.care(new RecordText.Stamp(1, jour, heure - 7_200_000L),
+                            UUID.randomUUID(), "Lucas", CareLevel.FIRST_AID, BANDAGE, "left_arm"));
+                    MedicalRecords.write(m, RecordText.downed(new RecordText.Stamp(2, jour, heure - 3_600_000L)));
+                    MedicalRecords.write(m, RecordText.revived(new RecordText.Stamp(3, jour, heure - 3_400_000L),
+                            DownedService.Revival.GUARD, dev.oneforallsurvival.medical.record.RecordLine.NOBODY, ""));
+                    RecordService.forgetDelays(j.getUUID());
+                    RecordService.forgetDelays(m.getUUID());
+                })
+                .client("la case de la planchette", mc -> mc.player.getInventory().selected = 0)
+                .attendre("planchette en main", () -> Minecraft.getInstance().player != null
+                        && !Minecraft.getInstance().player.getMainHandItem().isEmpty())
+                .echelle(3)
+                .client("la planchette", mc -> VUS[0] = mc.player.getMainHandItem().copy())
+                .ouvrir("infobulle de la planchette", () -> new ScenesElectricite.Infobulle(VUS[0]))
+                .pause(500)
+                .prise("dossier-planchette")
+                .fermer()
+                .echelle(2)
+                .client("main et réticule", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.elements(VanillaGuiOverlay.CROSSHAIR);
+                    WikiStudio.reticule(true);
+                })
+                .pause(1200)
+                .prise("dossier-geste")
+                .client("interface masquée, clic droit sur Maelle", mc -> {
+                    WikiStudio.ath(mc, false);
+                    clicDroit(mc);
+                })
+                .attendre("dossier ouvert", ScenesMedecin::ecranDossier)
+                .pause(600)
+                .repereInterface("note", mc -> milieu(mc, RecordLayout.Layout::add))
+                .repereInterface("copie", mc -> milieu(mc, RecordLayout.Layout::copy))
+                .prise("dossier-ecran")
+                .client("écrire une note", mc -> {
+                    for (char c : "Choc à la tête : à revoir demain matin.".toCharArray()) {
+                        mc.screen.charTyped(c, 0);
+                    }
+                })
+                .pause(600)
+                .client("ajouter la note", mc -> cliquerDossier(mc, RecordLayout.Layout::add))
+                .attendre("note ajoutée", () -> ecranDossier()
+                        && ((RecordScreen) Minecraft.getInstance().screen).page().total() >= 4, 8_000)
+                .pause(600)
+                .prise("dossier-note")
+                .client("remettre une copie", mc -> cliquerDossier(mc, RecordLayout.Layout::copy))
+                .pause(1500)
+                .prise("dossier-copie-remise")
+                .fermer()
+                .serveur("la copie passe dans la main de Robin", lieu -> {
+                    ServerPlayer m = lieu.monde().getServer().getPlayerList().getPlayers().stream()
+                            .filter(p -> MAELLE.equals(p.getGameProfile().getName())).findFirst().orElseThrow();
+                    ServerPlayer j = lieu.joueur();
+                    var sac = m.getInventory();
+                    boolean trouvee = false;
+                    for (int i = 0; i < sac.getContainerSize(); i++) {
+                        if (sac.getItem(i).is(MedicalRegistry.MEDICAL_COPY.get())) {
+                            j.getInventory().setItem(1, sac.removeItemNoUpdate(i));
+                            j.getInventory().selected = 1;
+                            trouvee = true;
+                        }
+                    }
+                    if (!trouvee) {
+                        throw new IllegalStateException("la patiente n'a pas reçu de copie");
+                    }
+                    j.inventoryMenu.broadcastChanges();
+                })
+                .attendre("copie en main", () -> Minecraft.getInstance().player.getInventory().getItem(1)
+                        .is(MedicalRegistry.MEDICAL_COPY.get()))
+                .client("tenir la copie", mc -> mc.player.getInventory().selected = 1)
+                .echelle(3)
+                .client("la copie", mc -> VUS[1] = mc.player.getInventory().getItem(1).copy())
+                .ouvrir("infobulle de la copie", () -> new ScenesElectricite.Infobulle(VUS[1]))
+                .pause(500)
+                .prise("dossier-copie-objet")
+                .fermer()
+                .echelle(2)
+                .client("lire la copie : clic droit", mc -> clicDroit(mc))
+                .attendre("copie ouverte", ScenesMedecin::ecranDossier)
+                .pause(800)
+                .prise("dossier-copie-lue")
+                .fermer()
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** Une poche de sang : le même nom pour toutes, aucun groupe. */
+    private void sang(Atelier atelier) {
+        atelier.scene("sang")
+                .serveur("une poche de sang", lieu -> {
+                    ile(lieu);
+                    VUS[0] = pile("hospitals:bloodbagapositive", 1);
+                })
+                .echelle(3)
+                .ouvrir("infobulle de la poche", () -> new ScenesElectricite.Infobulle(VUS[0]))
+                .pause(500)
+                .prise("sang-poche")
+                .client("constat", mc -> constat("poche : " + VUS[0].getHoverName().getString()))
+                .fermer();
     }
 }

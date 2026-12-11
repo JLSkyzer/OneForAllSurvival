@@ -390,15 +390,17 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
             case FAULT -> "gui.oneforallsurvival.bench.speed.fault";
             default -> "gui.oneforallsurvival.bench.speed.manual";
         };
-        double speed = currentSpeed();
-        String text = Component.translatable(key, BenchFormat.speed(speed, Locale.getDefault())).getString();
+        String speed = BenchFormat.speed(currentSpeed(), Locale.getDefault());
+        String text = Component.translatable(key, speed).getString();
         int lampColor = switch (state) {
             case RUNNING -> style.colors().textOk();
             case NO_POWER, FAULT -> style.colors().textBad();
             default -> style.colors().textDim();
         };
         int room = stockX - 6 - (leftPos + FRAME + 3 + font.width(name) + 8) - 9;
-        String shownText = BenchTheme.ellipsize(font, text, room);
+        // Petit écran : un libellé plus court, jamais un chiffre coupé.
+        String shownText = BenchTheme.ellipsize(font, BenchFormat.firstFit(font::width, room, text,
+                Component.translatable(key + ".short", speed).getString(), "x" + speed), room);
         speedW = font.width(shownText) + 9;
         speedX = stockX - 8 - speedW;
         g.fill(speedX, ty + 3, speedX + 6, ty + 9, style.colors().outline());
@@ -447,7 +449,10 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> {
             String hint = Component.translatable("gui.oneforallsurvival.bench.search").getString();
             // Le curseur « _ » du champ en cours de saisie couvrait la première lettre de l'invite (« Bechercher »).
             int caret = search.isFocused() ? font.width("_") + 1 : 0;
-            g.drawString(font, BenchTheme.ellipsize(font, hint, search.getWidth() - 2 - caret), search.getX() + caret,
+            int space = search.getWidth() - 2 - caret;
+            hint = BenchFormat.firstFit(font::width, space, hint,
+                    Component.translatable("gui.oneforallsurvival.bench.search.short").getString());
+            g.drawString(font, BenchTheme.ellipsize(font, hint, space), search.getX() + caret,
                     search.getY() + 1, style.colors().searchHint(), false);
         }
         search.render(g, mx, my, 0);

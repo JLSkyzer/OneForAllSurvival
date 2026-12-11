@@ -95,7 +95,7 @@ final class QueuePane extends BenchPane {
                         screen.queueMax()).getString();
         g.drawString(font, count, x + 6 + font.width(title) + 6, y + 4,
                 screen.queueFree() <= 0 ? colors().textBad() : colors().textDim(), false);
-        renderRefusal(g);
+        renderRefusal(g, 6 + font.width(title) + 6 + font.width(count) + 8);
         style().rule(g, x + 4, y + 13, w - 8);
 
         if (queue.isEmpty()) {
@@ -111,13 +111,14 @@ final class QueuePane extends BenchPane {
         renderWaiting(g, mx, my, queue);
     }
 
-    private void renderRefusal(GuiGraphics g) {
+    /** Le dernier refus, à droite, sur toute la place que laissent le titre et le compte ({@code taken} pixels). */
+    private void renderRefusal(GuiGraphics g, int taken) {
         String refusal = BenchClientState.lastRefusal();
         long age = (System.nanoTime() - BenchClientState.lastRefusalNs()) / 1_000_000L;
         if (refusal.isEmpty() || age > REFUSAL_MS) {
             return;
         }
-        String shown = BenchTheme.ellipsize(font, refusal, w - 24 - 160);
+        String shown = BenchTheme.ellipsize(font, refusal, w - 8 - taken);
         g.drawString(font, shown, x + w - 8 - font.width(shown), y + 4, colors().textBad(), false);
     }
 

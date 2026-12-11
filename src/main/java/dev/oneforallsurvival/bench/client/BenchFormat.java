@@ -26,6 +26,19 @@ public final class BenchFormat {
         return duration((long) Math.ceil(Math.max(0, ticks) / 20.0));
     }
 
+    /**
+     * Le premier libellé qui tient dans {@code room} pixels, du plus long au plus court ; aucun : le dernier. Un petit
+     * écran montre un libellé plus court plutôt qu'un libellé coupé (revue du lot M3).
+     */
+    public static String firstFit(java.util.function.ToIntFunction<String> width, int room, String... labels) {
+        for (String label : labels) {
+            if (width.applyAsInt(label) <= room) {
+                return label;
+            }
+        }
+        return labels[labels.length - 1];
+    }
+
     /** « 4 » pour 4.0, « 2,5 » pour 2.5 (virgule décimale à la française selon la langue demandée). */
     public static String speed(double speed, Locale locale) {
         if (Math.abs(speed - Math.rint(speed)) < 1e-9) {

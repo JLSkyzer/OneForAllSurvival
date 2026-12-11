@@ -54,7 +54,7 @@ import org.joml.Matrix4f;
  * <p>Recettes : celles de la table (gestionnaire de recettes du serveur, après le passage de l'établi) qui fabriquent
  * un objet du mod, un objet cité par une fiche du wiki ({@code wiki/data/*.json}) ou un objet de
  * {@code wiki/tools/recettes-en-plus.json} ; et tout le catalogue de l'établi ({@link BenchCatalog}). Format : liste
- * de {@code {"recette", "sortie", "nombre", "poste": "table"|"etabli", "grille"?, "ingredients", "secondes"?}} ; la
+ * de {@code {"recette", "sortie", "nombre", "poste": "table"|"etabli"|"paillasse", "grille"?, "ingredients", "secondes"?}} ; la
  * grille (3 × 3, recette en forme seulement) porte l'identifiant de l'objet ou {@code null} ; un ingrédient donné par
  * une étiquette prend son premier objet et le dit ({@code "etiquette"}). Réglages par défaut du dossier
  * {@code run-wiki} (configuration de l'établi comprise).
@@ -144,17 +144,21 @@ public final class WikiExports implements Chapitre {
             liste.add(o);
         }
         int etabli = 0;
-        for (BenchRecipe r : BenchCatalog.current().recipes(dev.oneforallsurvival.bench.BenchKind.ENGINEER)) {
-            ResourceLocation id = cle(r.result().getItem());
-            if (essai(r.id()) || essai(id)) {
-                continue;
+        // L'établi d'ingénieur (« etabli ») et la paillasse du médecin (« paillasse ») : tout leur catalogue.
+        for (var metier : Map.of(dev.oneforallsurvival.bench.BenchKind.ENGINEER, "etabli",
+                dev.oneforallsurvival.bench.BenchKind.DOCTOR, "paillasse").entrySet()) {
+            for (BenchRecipe r : BenchCatalog.current().recipes(metier.getKey())) {
+                ResourceLocation id = cle(r.result().getItem());
+                if (essai(r.id()) || essai(id)) {
+                    continue;
+                }
+                JsonObject o = entete(r.id(), r.result(), metier.getValue());
+                o.add("ingredients", ingredients(r.ingredients(), tous));
+                o.addProperty("secondes", r.seconds());
+                tous.add(id);
+                liste.add(o);
+                etabli++;
             }
-            JsonObject o = entete(r.id(), r.result(), "etabli");
-            o.add("ingredients", ingredients(r.ingredients(), tous));
-            o.addProperty("secondes", r.seconds());
-            tous.add(id);
-            liste.add(o);
-            etabli++;
         }
         liste.sort(Comparator.comparing((JsonObject o) -> o.get("poste").getAsString())
                 .thenComparing(o -> o.get("sortie").getAsString()).thenComparing(o -> o.get("recette").getAsString()));
@@ -164,7 +168,7 @@ public final class WikiExports implements Chapitre {
         tous.removeIf(id -> ForgeRegistries.ITEMS.getValue(id) == null || ForgeRegistries.ITEMS.getValue(id) == Items.AIR);
         recettes = a;
         objets = tous;
-        WikiStudio.journal("recettes : " + (liste.size() - etabli) + " de table, " + etabli + " de l'établi, "
+        WikiStudio.journal("recettes : " + (liste.size() - etabli) + " de table, " + etabli + " des établis de métier, "
                 + ignorees + " spéciale(s) ignorée(s) ; " + tous.size() + " objets à exporter ; objets voulus hors du mod "
                 + voulus);
     }

@@ -8,6 +8,15 @@ import org.junit.jupiter.api.Test;
 class BenchFormatTest {
 
     @Test
+    void lePremierLibelleQuiTientEstChoisiSinonLeDernier() {
+        java.util.function.ToIntFunction<String> six = text -> text.length() * 6;
+        assertEquals("À la main : x1", BenchFormat.firstFit(six, 90, "À la main : x1", "Main : x1", "x1"));
+        assertEquals("Main : x1", BenchFormat.firstFit(six, 60, "À la main : x1", "Main : x1", "x1"));
+        assertEquals("x1", BenchFormat.firstFit(six, 20, "À la main : x1", "Main : x1", "x1"));
+        assertEquals("x1", BenchFormat.firstFit(six, 2, "À la main : x1", "x1"));
+    }
+
+    @Test
     void duree() {
         assertEquals("0 s", BenchFormat.duration(0));
         assertEquals("8 s", BenchFormat.duration(8));
