@@ -782,6 +782,37 @@
   "secondes": 14
  },
  {
+  "recette": "oneforallsurvival:taser",
+  "sortie": "oneforallsurvival:taser",
+  "nombre": 1,
+  "poste": "etabli",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:battery_cell",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:coil",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:aviation_wire",
+    "nombre": 1,
+    "etiquette": "oneforallsurvival:wire"
+   },
+   {
+    "item": "create:iron_sheet",
+    "nombre": 2,
+    "etiquette": "forge:plates/iron"
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   }
+  ],
+  "secondes": 14
+ },
+ {
   "recette": "oneforallsurvival:tester",
   "sortie": "oneforallsurvival:tester",
   "nombre": 1,
@@ -904,6 +935,116 @@
    }
   ],
   "secondes": 9
+ },
+ {
+  "recette": "oneforallsurvival:cell_door",
+  "sortie": "oneforallsurvival:cell_door",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_bars",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3
+   }
+  ],
+  "secondes": 10
+ },
+ {
+  "recette": "oneforallsurvival:evidence_bag",
+  "sortie": "oneforallsurvival:evidence_bag",
+  "nombre": 2,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:paper",
+    "nombre": 7
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   }
+  ],
+  "secondes": 12
+ },
+ {
+  "recette": "oneforallsurvival:fine_book",
+  "sortie": "oneforallsurvival:fine_book",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:ink_sac",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:leather",
+    "nombre": 1
+   }
+  ],
+  "secondes": 7
+ },
+ {
+  "recette": "oneforallsurvival:handcuffs",
+  "sortie": "oneforallsurvival:handcuffs",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 4
+   },
+   {
+    "item": "minecraft:chain",
+    "nombre": 1
+   }
+  ],
+  "secondes": 9
+ },
+ {
+  "recette": "oneforallsurvival:handcuffs_key",
+  "sortie": "oneforallsurvival:handcuffs_key",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_nugget",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 1
+   }
+  ],
+  "secondes": 6
+ },
+ {
+  "recette": "oneforallsurvival:police_baton",
+  "sortie": "oneforallsurvival:police_baton",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:stick",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:leather",
+    "nombre": 1
+   }
+  ],
+  "secondes": 7
  },
  {
   "recette": "oneforallsurvival:cagoule",
@@ -1151,6 +1292,48 @@
   ]
  },
  {
+  "recette": "oneforallsurvival:police_bench",
+  "sortie": "oneforallsurvival:police_bench",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:paper",
+    "minecraft:lantern",
+    "minecraft:paper"
+   ],
+   [
+    "minecraft:oak_planks",
+    "minecraft:oak_planks",
+    "minecraft:oak_planks"
+   ],
+   [
+    "minecraft:iron_ingot",
+    null,
+    "minecraft:iron_ingot"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:paper",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:lantern",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 3,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 2
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:purse",
   "sortie": "oneforallsurvival:purse",
   "nombre": 1,
@@ -1253,142 +1436,6 @@
    },
    {
     "item": "minecraft:redstone",
-    "nombre": 1
-   }
-  ]
- },
- {
-  "recette": "oneforallsurvival:evidence_bag",
-  "sortie": "oneforallsurvival:evidence_bag",
-  "nombre": 2,
-  "poste": "table",
-  "grille": [
-   [
-    "minecraft:paper",
-    "minecraft:string",
-    "minecraft:paper"
-   ],
-   [
-    "minecraft:paper",
-    null,
-    "minecraft:paper"
-   ],
-   [
-    "minecraft:paper",
-    "minecraft:paper",
-    "minecraft:paper"
-   ]
-  ],
-  "ingredients": [
-   {
-    "item": "minecraft:paper",
-    "nombre": 7
-   },
-   {
-    "item": "minecraft:string",
-    "nombre": 1
-   }
-  ]
- },
- {
-  "recette": "oneforallsurvival:handcuffs",
-  "sortie": "oneforallsurvival:handcuffs",
-  "nombre": 1,
-  "poste": "table",
-  "grille": [
-   [
-    "minecraft:iron_ingot",
-    null,
-    "minecraft:iron_ingot"
-   ],
-   [
-    "minecraft:iron_ingot",
-    "minecraft:chain",
-    "minecraft:iron_ingot"
-   ],
-   [
-    null,
-    null,
-    null
-   ]
-  ],
-  "ingredients": [
-   {
-    "item": "minecraft:iron_ingot",
-    "nombre": 4
-   },
-   {
-    "item": "minecraft:chain",
-    "nombre": 1
-   }
-  ]
- },
- {
-  "recette": "oneforallsurvival:handcuffs_key",
-  "sortie": "oneforallsurvival:handcuffs_key",
-  "nombre": 1,
-  "poste": "table",
-  "grille": [
-   [
-    "minecraft:iron_nugget",
-    null,
-    null
-   ],
-   [
-    "minecraft:iron_ingot",
-    null,
-    null
-   ],
-   [
-    null,
-    null,
-    null
-   ]
-  ],
-  "ingredients": [
-   {
-    "item": "minecraft:iron_nugget",
-    "nombre": 1
-   },
-   {
-    "item": "minecraft:iron_ingot",
-    "nombre": 1
-   }
-  ]
- },
- {
-  "recette": "oneforallsurvival:police_baton",
-  "sortie": "oneforallsurvival:police_baton",
-  "nombre": 1,
-  "poste": "table",
-  "grille": [
-   [
-    "minecraft:iron_ingot",
-    null,
-    null
-   ],
-   [
-    "minecraft:stick",
-    null,
-    null
-   ],
-   [
-    "minecraft:leather",
-    null,
-    null
-   ]
-  ],
-  "ingredients": [
-   {
-    "item": "minecraft:iron_ingot",
-    "nombre": 1
-   },
-   {
-    "item": "minecraft:stick",
-    "nombre": 1
-   },
-   {
-    "item": "minecraft:leather",
     "nombre": 1
    }
   ]

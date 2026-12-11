@@ -451,6 +451,20 @@
     {"sortie": "shots/policier/sac-scelle.webp", "reperes": false, "source": "run/frames-duo/p11-a-sac-scelle.png", "recadrage": [0, 300, 1000, 370], "largeur": 800},
     {"sortie": "shots/policier/sac-infobulle.webp", "reperes": false, "source": "run/frames-duo/p13-a-infobulle-sac.png", "recadrage": [546, 456, 448, 200], "largeur": 448},
     {"sortie": "shots/policier/casier.webp", "reperes": false, "source": "run/frames-duo/p14-a-casier.png", "recadrage": [0, 366, 660, 276], "largeur": 660},
-    {"sortie": "shots/policier/extrait.webp", "reperes": false, "source": "run/frames-duo/p15-a-extrait.png", "recadrage": [480, 0, 320, 370], "largeur": 320}
+    {"sortie": "shots/policier/extrait.webp", "reperes": false, "source": "run/frames-duo/p15-a-extrait.png", "recadrage": [480, 0, 320, 370], "largeur": 320},
+    {"sortie": "shots/policier/etabli.webp", "reperes": false, "source": "run/frames-duo/pa01-etabli.png", "recadrage": [200, 90, 882, 540], "largeur": 800},
+    {"sortie": "shots/policier/etabli-refus.webp", "reperes": false, "source": "run-client2/frames-duo/pb01-etabli-refuse.png", "recadrage": [0, 180, 1000, 520], "largeur": 800},
+    {"sortie": "shots/policier/taser-tir.webp", "reperes": false, "source": "run/frames-duo/pa05-tir.png", "recadrage": [160, 100, 1000, 560], "largeur": 800},
+    {"sortie": "shots/policier/taser-etourdie.webp", "reperes": false, "source": "run-client2/frames-duo/pb02-etourdie.png", "recadrage": [140, 80, 1000, 580], "largeur": 800},
+    {"sortie": "shots/policier/taser-vide.webp", "reperes": false, "source": "run/frames-police-p2t8/echelle4-m-c-inventaire.png", "recadrage": [636, 515, 292, 82]},
+    {"sortie": "shots/policier/carnet.webp", "reperes": false, "source": "run/frames-duo/pa16-carnet.png", "recadrage": [336, 135, 610, 452]},
+    {"sortie": "shots/policier/carnet-confirmation.webp", "reperes": false, "source": "run/frames-duo/pa17-carnet-confirmation.png", "recadrage": [336, 135, 610, 452]},
+    {"sortie": "shots/policier/amende-avis.webp", "reperes": false, "source": "run-client2/frames-duo/pb10-avis.png", "recadrage": [240, 150, 800, 540]},
+    {"sortie": "shots/policier/casier-amende.webp", "reperes": false, "source": "run/frames-duo/pa19-casier.png", "recadrage": [0, 360, 660, 290]},
+    {"sortie": "shots/policier/cellule.webp", "reperes": false, "source": "run/frames-duo/pa14-detenue-derriere-la-porte.png", "recadrage": [300, 60, 700, 600], "largeur": 700},
+    {"sortie": "shots/policier/cellule-verrou.webp", "reperes": false, "source": "run/frames-police-p2t8/1280x720-n-porte-north.png", "recadrage": [130, 220, 630, 390], "largeur": 630},
+    {"sortie": "shots/policier/cellule-ecran.webp", "reperes": false, "source": "run/frames-duo/pa12-ecran-cellule.png", "recadrage": [335, 230, 610, 280]},
+    {"sortie": "shots/policier/cellule-detenu.webp", "reperes": false, "source": "run-client2/frames-duo/pb05-paroi.png", "recadrage": [140, 60, 1000, 620], "largeur": 800},
+    {"sortie": "shots/policier/cellule-libre.webp", "reperes": false, "source": "run-client2/frames-duo/pb07-libre.png", "recadrage": [0, 130, 1000, 590], "largeur": 800}
   ]
 }

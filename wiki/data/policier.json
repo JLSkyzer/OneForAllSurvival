@@ -2,7 +2,7 @@
   "v": 2,
   "id": "policier",
   "title": "Policier",
-  "tagline": "Il interpelle, menotte, escorte, fouille et tient le casier, sans arme létale. Le mod ne désigne jamais le coupable.",
+  "tagline": "Il interpelle, menotte, fouille, verbalise et incarcère, sans arme létale. Le mod ne désigne jamais le coupable.",
   "icon": "oneforallsurvival:handcuffs",
   "cover": "shots/policier/cover.webp",
   "articles": [
@@ -10,7 +10,7 @@
       "id": "le-metier",
       "title": "Le métier de policier",
       "group": "Le métier",
-      "lead": "Interpeller, menotter, escorter, fouiller, saisir sous scellé, tenir le casier. Aucune arme létale.",
+      "lead": "Interpeller, menotter, escorter, fouiller, tenir le casier, verbaliser et incarcérer. Aucune arme létale.",
       "cover": "shots/policier/metier.webp",
       "covers": [
         "metier-policier"
@@ -22,7 +22,7 @@
         },
         {
           "k": "Fabrique le matériel",
-          "v": "Tous"
+          "v": "Policier, établi"
         },
         {
           "k": "S’en sert",
@@ -105,6 +105,11 @@
           "text": "Le mod ne code aucune loi : ce qui est permis ou non se décide en RP. La police n’a **aucun geste** sur un joueur à terre, et un policier à terre n’en a aucun."
         },
         {
+          "type": "text",
+          "text": "Matraque, menottes, clé et sacs se fabriquent à l’**établi de policier**.",
+          "link": "#policier/etabli-de-policier"
+        },
+        {
           "type": "recipe",
           "item": "oneforallsurvival:police_baton",
           "title": "Matraque"
@@ -123,10 +128,6 @@
           "type": "recipe",
           "item": "oneforallsurvival:evidence_bag",
           "title": "Sacs de preuves (par 2)"
-        },
-        {
-          "type": "text",
-          "text": "Pour l’instant, tout se fabrique à la table de craft, par tout le monde. L’établi de policier n’est pas encore en jeu."
         },
         {
           "type": "text",
@@ -157,6 +158,93 @@
         "Nommer un policier : `/role set <joueur> policier` (opérateur niveau 2). Jamais le maire.",
         "Chaque geste réservé s’inscrit au journal de la police, lu par `/police journal [joueur] [page]` (niveau 2) ; l’équipe (niveau 2) garde un contournement ; un faux joueur (déployeur) est refusé.",
         "Réglages : `oneforallsurvival-police.toml` du serveur."
+      ]
+    },
+    {
+      "id": "etabli-de-policier",
+      "title": "L’établi de policier",
+      "group": "Le métier",
+      "lead": "Tout l’équipement de police se fabrique ici, et seul un policier s’en sert.",
+      "cover": "shots/policier/etabli.webp",
+      "covers": [
+        "etabli-policier"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Tous, à la table"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier, équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:police_bench",
+          "title": "Établi de policier"
+        },
+        {
+          "type": "step",
+          "title": "Clic droit sur l’établi",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/etabli.webp",
+              "alt": "L’établi de policier ouvert : les recettes de police à gauche, la file à droite"
+            },
+            {
+              "type": "text",
+              "text": "Choisis une recette, puis « Fabriquer ». La file avance seule ; le bouton du stock rend ce qui est prêt."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Sans le métier, il reste fermé",
+          "actor": "autre",
+          "actorLabel": "Maelle, citoyenne",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/etabli-refus.webp",
+              "alt": "Chez Maelle, citoyenne : « Réservé au métier de policier. »"
+            },
+            {
+              "type": "text",
+              "text": "« Réservé au métier de policier. » Le bloc se pose et se casse, mais ne s’ouvre pas."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "L’établi fabrique : menottes, clé, matraque, sacs de preuves, carnet de contraventions et porte de cellule."
+        },
+        {
+          "type": "text",
+          "text": "Le taser, lui, se bricole à l’établi d’**ingénieur** : voir « Le taser ».",
+          "link": "#policier/taser"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Réservé au métier de policier.",
+              "text": "Demande le métier à l’équipe, ou fais fabriquer par un policier."
+            },
+            {
+              "msg": "Il vous manque des ingrédients.",
+              "text": "Les matières se prennent dans ton inventaire : ajoute ce qui manque."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Recettes de l’établi : tag `oneforallsurvival:bench/police` ; elles quittent la table de craft.",
+        "File et stock sont liés au joueur ; annuler rembourse."
       ]
     },
     {
@@ -278,6 +366,135 @@
         "Dégâts par le type `oneforallsurvival:police_baton`, répartis par First Aid ; vie plancher 2 points, tête et torse gardent un point.",
         "Chaque étourdissement va au journal avec la chance tirée.",
         "Réglables : `batonDamage`, `batonStun…`, `batonComboSeconds`, `stunSeconds`, `batonSafeHealth`."
+      ]
+    },
+    {
+      "id": "taser",
+      "title": "Le taser",
+      "group": "Interpeller",
+      "lead": "Un tir à 8 blocs qui étourdit 5 secondes et fait à peine mal. Une batterie, six tirs.",
+      "cover": "shots/policier/taser-tir.webp",
+      "covers": [
+        "taser"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Ingénieur"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier, équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:taser",
+          "title": "Taser"
+        },
+        {
+          "type": "step",
+          "title": "Vise et clic droit",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/taser-tir.webp",
+              "alt": "Le tir du taser : deux fils de cuivre et des étincelles vers la personne"
+            },
+            {
+              "type": "text",
+              "text": "Jusqu’à 8 blocs, jamais à travers un mur ou des barreaux. Tout tir parti coûte 1 000 FE, même manqué."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "La cible est étourdie 5 secondes",
+          "actor": "autre",
+          "actorLabel": "Maelle, la cible",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/taser-etourdie.webp",
+              "alt": "Chez Maelle : étourdie par le taser"
+            },
+            {
+              "type": "text",
+              "text": "C’est le moment de la menotter. Le tir ne met jamais à terre."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Vide : le voyant passe au rouge",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/taser-vide.webp",
+              "alt": "Deux tasers à l’inventaire : voyant vert pour le chargé, rouge pour le vide"
+            },
+            {
+              "type": "text",
+              "text": "Accroupi + clic droit sur une source d’énergie pour le recharger."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "Le taser",
+          "list": [
+            {
+              "k": "Portée",
+              "v": "8 blocs"
+            },
+            {
+              "k": "Étourdi",
+              "v": "5 s"
+            },
+            {
+              "k": "Entre deux tirs",
+              "v": "5 s"
+            },
+            {
+              "k": "Batterie",
+              "v": "6 000 FE"
+            },
+            {
+              "k": "Par tir",
+              "v": "1 000 FE"
+            },
+            {
+              "k": "Dégâts",
+              "v": "1 point"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Taser déchargé.",
+              "text": "Recharge-le accroupi sur une source d’énergie."
+            },
+            {
+              "msg": "Rien à récupérer sur ce bloc.",
+              "text": "La source est vide, ou elle ne rend pas son énergie."
+            },
+            {
+              "msg": "Réservé au métier de policier.",
+              "text": "Le taser ne tire que dans les mains d’un policier ou de l’équipe."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Réglages : `taserCapacity`, `taserShotCost`, `taserRange`, `taserCooldownSeconds`, `taserStunSeconds`, `taserDamage`.",
+        "Sa recette demande Create : sans lui, le taser ne se fabrique pas.",
+        "Chaque tir parti va au journal et, s’il touche un joueur, à son casier."
       ]
     },
     {
@@ -840,67 +1057,309 @@
         "Lecture, extrait et effacement vont au journal, pas au casier. Les textes gardés restent en français.",
         "Effacer une ligne : `/police erase <pseudo> <n°>` (niveau 2)."
       ]
-    }
-  ],
-  "planned": [
-    {
-      "id": "etabli-policier",
-      "name": "Établi de policier",
-      "what": "Fabrique tout l'équipement de police ; seul un policier l'utilise.",
-      "lot": "Lot P2",
-      "staff": [
-        "Recettes de police retirées de la table, du forgeron et de Create.",
-        "Restent à la table : le crochet et la copie de clé.",
-        "Taser, lampe UV, transmetteur et enregistreur : établi d'ingénieur.",
-        "Bureau de police récupéré : bleu nuit, gris acier, jaune.",
-        "Gestes prévus : Choisir une recette : catégories, recherche, coût, temps. File d'attente et stock liés au joueur, annulation rembourse. Lent à la main, rapide sous courant.",
-        "Chiffres prévus : Stock Sans limite.",
-        "Qui : fabrique : Table de craft, utilise : Policier."
-      ]
     },
     {
-      "id": "taser",
-      "name": "Taser bricolé",
-      "what": "Arme à distance sur batterie qui étourdit sa cible.",
-      "lot": "Lot P2",
-      "num": 54,
+      "id": "contraventions",
+      "title": "Dresser une contravention",
+      "group": "Sanctionner",
+      "lead": "Carnet en main, clic droit sur la personne : le motif, le montant, et la ville est payée aussitôt si elle a de quoi.",
+      "cover": "shots/policier/carnet.webp",
+      "covers": [
+        "carnet-contraventions"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Policier, établi"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier, équipe"
+        },
+        {
+          "k": "Montants",
+          "v": "Le maire"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:fine_book",
+          "title": "Carnet de contraventions"
+        },
+        {
+          "type": "step",
+          "title": "Carnet en main, clic droit sur elle",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/carnet.webp",
+              "alt": "Le carnet ouvert : Tapage, Dégradation, Vol, Agression, Refus, avec leur montant"
+            },
+            {
+              "type": "text",
+              "text": "De près (environ 3 blocs). Les montants viennent du barème du maire."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Choisis le motif, puis « Dresser »",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/carnet-confirmation.webp",
+              "alt": "La confirmation : Vol, 5 or, bouton Dresser"
+            },
+            {
+              "type": "text",
+              "text": "« Autre motif » : tu écris le motif et tu fixes le montant, 1 000 cuivres au plus."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "La personne reçoit son avis",
+          "actor": "autre",
+          "actorLabel": "Maelle, verbalisée",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/amende-avis.webp",
+              "alt": "Chez Maelle : le reçu de la contravention dans son inventaire"
+            },
+            {
+              "type": "text",
+              "text": "Payée aussitôt, l’avis devient un reçu. Faute de pièces, l’amende reste due et se représente chaque nuit."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Au casier : impayée, puis payée",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/casier-amende.webp",
+              "alt": "Le casier de Maelle au chat : contravention, impayée puis payée"
+            },
+            {
+              "type": "text",
+              "text": "`/police fine list <pseudo>` liste les amendes. `/police fine paid <numéro>` note un règlement fait en main propre."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le barème se règle à la mairie.",
+          "link": "#maire/amendes"
+        },
+        {
+          "type": "numbers",
+          "title": "Les amendes",
+          "list": [
+            {
+              "k": "Motif libre",
+              "v": "≤ 1 000 cuivres"
+            },
+            {
+              "k": "Entre deux",
+              "v": "10 s"
+            },
+            {
+              "k": "Portée",
+              "v": "≈ 3 blocs"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Visage caché : ôtez d'abord la cagoule à la fouille.",
+              "text": "Confisque la cagoule, puis verbalise."
+            },
+            {
+              "msg": "Attendez un instant avant la contravention suivante.",
+              "text": "Dix secondes entre deux contraventions d’un même policier."
+            },
+            {
+              "msg": "<pseudo> a déjà trop d'amendes impayées.",
+              "text": "Fais régler les anciennes d’abord."
+            },
+            {
+              "msg": "Le barème ne prévoit aucune amende pour <motif>.",
+              "text": "Le maire a mis ce motif à zéro."
+            },
+            {
+              "msg": "Montant entre 1 cuivre et <maximum>.",
+              "text": "Motif libre : reste sous le plafond."
+            }
+          ]
+        }
+      ],
       "staff": [
-        "Charge par tir et délai entre tirs non précisés.",
-        "Déchargé, il ne fait rien.",
-        "Gestes prévus : Viser un joueur ou un mob à portée. Chaque tir consomme une charge. Recharger en FE, comme le poste à souder.",
-        "Chiffres prévus : Portée 8 blocs.",
-        "Qui : fabrique : Établi d'ingénieur, utilise : Policier uniquement."
-      ]
-    },
-    {
-      "id": "carnet-contraventions",
-      "name": "Carnet de contraventions",
-      "what": "Dresser une amende avec un motif et un montant.",
-      "lot": "Lot P2",
-      "num": 60,
-      "staff": [
-        "Avec l'économie : prélèvement automatique, inventaire puis coffre-fort.",
-        "Avec le maire : montant tiré de son barème, sauf motif libre.",
-        "Liste des motifs en config.",
-        "Gestes prévus : Viser un joueur proche, choisir motif et montant. Le contrevenant reçoit un avis ; casier : impayée. Marquée payée après règlement en RP.",
-        "Qui : fabrique : Établi de policier, utilise : Policier."
+        "Facture publique de genre `fine`, au profit du trésor, présentée aussitôt puis à chaque minuit.",
+        "Réglages : `freeFineMaxAmount`, `fineCooldownSeconds`, `fineMotifs` (barème de départ).",
+        "Un joueur à cagoule ne peut pas être verbalisé ; aucune amende sur ou par un joueur à terre."
       ]
     },
     {
       "id": "cellule",
-      "name": "Cellule",
-      "what": "Une porte de cellule fermée définit une pièce où incarcérer un menotté.",
-      "lot": "Lot P2",
-      "num": 61,
+      "title": "La cellule",
+      "group": "Détention",
+      "lead": "Une pièce close derrière une porte de cellule. On y incarcère un menotté, 30 minutes de jeu au plus.",
+      "cover": "shots/policier/cellule.webp",
+      "covers": [
+        "cellule"
+      ],
+      "chips": [
+        {
+          "k": "La porte",
+          "v": "Établi de policier"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier, équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:cell_door",
+          "title": "Porte de cellule"
+        },
+        {
+          "type": "step",
+          "title": "Accroupi, main vide : tu verrouilles",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/cellule-verrou.webp",
+              "alt": "La porte de cellule déverrouillée, voyants verts, et verrouillée, barre jaune et voyants rouges"
+            },
+            {
+              "type": "text",
+              "text": "Seul un policier verrouille. Verrouillée : barre jaune et noire, voyants rouges. Libre : voyants verts."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Porte fermée à clé, clic droit",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/cellule-ecran.webp",
+              "alt": "L’écran de la cellule : le menotté et les durées 5, 10, 15, 20 et 30 minutes"
+            },
+            {
+              "type": "text",
+              "text": "Le menotté doit être dedans. Choisis la durée : ses menottes tombent, la peine commence."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le détenu ne casse aucune paroi",
+          "actor": "autre",
+          "actorLabel": "Maelle, détenue",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/cellule-detenu.webp",
+              "alt": "Chez Maelle, détenue : la porte reste verrouillée"
+            },
+            {
+              "type": "text",
+              "text": "Murs, sol, plafond et porte lui résistent. Sortir quand même est une évasion : la police est prévenue."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "À la fin, la porte se déverrouille",
+          "actor": "autre",
+          "actorLabel": "Maelle, libre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/cellule-libre.webp",
+              "alt": "Chez Maelle : « Votre peine est purgée : vous êtes libre. »"
+            },
+            {
+              "type": "text",
+              "text": "Seul le temps **connecté** compte. La mort met aussi fin à la peine."
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "La cellule",
+          "list": [
+            {
+              "k": "Peine",
+              "v": "1 à 30 min"
+            },
+            {
+              "k": "Volume",
+              "v": "96 blocs au plus"
+            },
+            {
+              "k": "Distance",
+              "v": "6 blocs de la porte"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Écran de la cellule : « Libérer » met fin à une peine, « Ouvrir la porte » l’ouvre sans la libérer : sortir par là reste une évasion."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "La cellule n'est pas fermée : il manque une paroi.",
+              "text": "Ferme chaque trou, plafond compris."
+            },
+            {
+              "msg": "La pièce est trop grande pour une cellule.",
+              "text": "96 blocs d’air au plus : cloisonne."
+            },
+            {
+              "msg": "Fermez d'abord la porte.",
+              "text": "La porte doit être fermée et verrouillée."
+            },
+            {
+              "msg": "La cellule a une autre porte, trappe ou portillon.",
+              "text": "Une seule ouverture : la porte de cellule."
+            },
+            {
+              "msg": "Cette porte ne ferme pas la pièce où se trouve <pseudo>.",
+              "text": "Fais entrer la personne derrière cette porte."
+            },
+            {
+              "msg": "<pseudo> n'est pas menotté.",
+              "text": "Menotte-la avant de l’incarcérer."
+            }
+          ]
+        }
+      ],
       "staff": [
-        "Peine en temps connecté : figée à la déconnexion.",
-        "Le détenu ne peut casser aucune paroi.",
-        "L'équipe libère à tout moment ; commande non précisée.",
-        "Gestes prévus : Fermer la porte : le volume clos devient cellule. Incarcérer un menotté présent, durée sous plafond. Fin de peine : la porte se déverrouille.",
-        "Chiffres prévus : Plafond 30 min.",
-        "Qui : fabrique : Établi de policier, utilise : Policier."
+        "Réglages : `cellMaxVolume`, `cellMaxMinutes`, `cellEscapeGraceSeconds` (5 s hors de la cellule avant l’évasion).",
+        "Libérer : écran de la cellule, ou `/police release <joueur>` (niveau 2).",
+        "La porte ignore la redstone ; la perle et le chorus d’un détenu sont annulés."
       ]
-    },
+    }
+  ],
+  "planned": [
     {
       "id": "serrures-crochetage",
       "name": "Serrures et crochetage",

@@ -139,6 +139,10 @@
   "icone": "img/objets/minecraft__item_frame.png",
   "nom": "Cadre"
  },
+ "minecraft:lantern": {
+  "icone": "img/objets/minecraft__lantern.png",
+  "nom": "Lanterne"
+ },
  "minecraft:leather": {
   "icone": "img/objets/minecraft__leather.png",
   "nom": "Cuir"
@@ -227,6 +231,10 @@
   "icone": "img/objets/oneforallsurvival__canteen_pot.png",
   "nom": "Marmite de cantine"
  },
+ "oneforallsurvival:cell_door": {
+  "icone": "img/objets/oneforallsurvival__cell_door.png",
+  "nom": "Porte de cellule"
+ },
  "oneforallsurvival:cleaning_kit": {
   "icone": "img/objets/oneforallsurvival__cleaning_kit.png",
   "nom": "Kit de nettoyage"
@@ -286,6 +294,10 @@
  "oneforallsurvival:evidence_bag": {
   "icone": "img/objets/oneforallsurvival__evidence_bag.png",
   "nom": "Sac de preuves"
+ },
+ "oneforallsurvival:fine_book": {
+  "icone": "img/objets/oneforallsurvival__fine_book.png",
+  "nom": "Carnet de contraventions"
  },
  "oneforallsurvival:fridge": {
   "icone": "img/objets/oneforallsurvival__fridge.png",
@@ -371,6 +383,10 @@
   "icone": "img/objets/oneforallsurvival__police_baton.png",
   "nom": "Matraque"
  },
+ "oneforallsurvival:police_bench": {
+  "icone": "img/objets/oneforallsurvival__police_bench.png",
+  "nom": "Établi de policier"
+ },
  "oneforallsurvival:potable_water_bottle": {
   "icone": "img/objets/oneforallsurvival__potable_water_bottle.png",
   "nom": "Bouteille d'eau potable"
@@ -434,6 +450,10 @@
  "oneforallsurvival:surge_arrester": {
   "icone": "img/objets/oneforallsurvival__surge_arrester.png",
   "nom": "Parafoudre"
+ },
+ "oneforallsurvival:taser": {
+  "icone": "img/objets/oneforallsurvival__taser.png",
+  "nom": "Taser bricolé"
  },
  "oneforallsurvival:tester": {
   "icone": "img/objets/oneforallsurvival__tester.png",
