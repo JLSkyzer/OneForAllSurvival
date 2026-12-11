@@ -680,19 +680,23 @@ final class E2ePolice {
                     + (z + 2) + " minecraft:air");
             rcon("clear " + nom() + " oneforallsurvival:taser");
             rcon("clear " + nom() + " oneforallsurvival:fine_book");
+            // L'incarcération a rendu à Dev les menottes du prévenu : la clé, ensuite, en rend une paire à lui seul.
+            rcon("clear " + nom() + " oneforallsurvival:handcuffs");
             return true;
         }, () -> ecarts, () -> "l'equipe libere le detenu ; cellule retiree");
     }
 
     /** Dev libère le figurant à la clé, puis tout est rendu : rôle, droits, objets, dalle. */
     private static void liberer(String prefixe) {
+        // La cellule a emmené Dev loin du figurant : les deux reviennent à portée de main.
         pas(prefixe + " : cle en main", () -> {
+            rcon("tp " + SUSPECT + " " + place(0.5, 2.5));
+            rcon("tp " + nom() + " " + place(0.5, 0.5) + " 0 10");
             tenir(PoliceRegistry.HANDCUFFS_KEY.get());
-            regarder();
         }, () -> {
             regarder();
-            return ecoule() > 1;
-        }, () -> "", () -> "Dev vise le figurant avec la cle");
+            return ecoule() > 1.5 && suspect() != null && mc.player.distanceTo(suspect()) < 2.8;
+        }, () -> "figurant " + suspect(), () -> "Dev vise le figurant avec la cle");
         pas(prefixe + " : ouvrir les menottes", E2ePolice::clicDroit,
                 () -> conforme("e2epolice etat " + SUSPECT, Map.of("menotte", "false"))
                         && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 1,
