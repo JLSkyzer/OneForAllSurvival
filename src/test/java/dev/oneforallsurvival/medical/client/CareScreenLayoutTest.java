@@ -275,7 +275,10 @@ class CareScreenLayoutTest {
         assertEquals(List.of(), CareScreenLayout.signKeys(0));
         // Une partie pleine qui porte un signe ne se lit jamais « Intacte ».
         assertEquals(CareScreenLayout.KEY_INTACT, CareScreenLayout.statusKey(true, 0));
-        assertEquals(CareScreenLayout.KEY_STABILIZED, CareScreenLayout.statusKey(false, WoundSigns.BLEEDING));
+        // Entamée et qui saigne : c'est le saignement qui la grise, pas un soin déjà fait.
+        assertEquals(CareScreenLayout.KEY_SIGN_BLEEDING, CareScreenLayout.statusKey(false, WoundSigns.BLEEDING));
+        assertEquals(CareScreenLayout.KEY_STABILIZED, CareScreenLayout.statusKey(false, 0));
+        assertEquals(CareScreenLayout.KEY_STABILIZED, CareScreenLayout.statusKey(false, WoundSigns.FRACTURE));
         assertEquals(CareScreenLayout.KEY_SIGN_BLEEDING,
                 CareScreenLayout.statusKey(true, WoundSigns.BLEEDING | WoundSigns.FRACTURE));
         assertEquals(CareScreenLayout.KEY_SIGN_TOURNIQUET, CareScreenLayout.statusKey(true, WoundSigns.TOURNIQUET));

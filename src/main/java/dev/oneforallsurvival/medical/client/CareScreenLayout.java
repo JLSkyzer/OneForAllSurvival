@@ -244,13 +244,16 @@ public final class CareScreenLayout {
         return keys;
     }
 
-    /** Le mot d'une partie grisée : stabilisée, intacte, ou ce qui s'y voit encore si sa vie est pleine. */
+    /**
+     * Le mot d'une partie grisée. Une partie qui saigne le dit toujours : c'est le saignement qui la grise. Sinon,
+     * entamée, elle est stabilisée ; pleine, elle est intacte ou montre ce qui s'y voit encore.
+     */
     public static String statusKey(boolean full, int signs) {
-        if (!full) {
-            return KEY_STABILIZED;
-        }
         if ((signs & WoundSigns.BLEEDING) != 0) {
             return KEY_SIGN_BLEEDING;
+        }
+        if (!full) {
+            return KEY_STABILIZED;
         }
         if ((signs & WoundSigns.TOURNIQUET) != 0) {
             return KEY_SIGN_TOURNIQUET;
