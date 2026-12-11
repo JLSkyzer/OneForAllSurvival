@@ -39,7 +39,7 @@ public final class TownDeskViews {
     private static final Set<TreasuryLedger.Kind> MONEY = Set.of(TreasuryLedger.Kind.TAX, TreasuryLedger.Kind.DEPOSIT,
             TreasuryLedger.Kind.SPEND, TreasuryLedger.Kind.INJECTION, TreasuryLedger.Kind.STAFF_TAKE,
             TreasuryLedger.Kind.SALARY_PAID, TreasuryLedger.Kind.POWER_TAX, TreasuryLedger.Kind.PHONE_TAX,
-            TreasuryLedger.Kind.LEVY);
+            TreasuryLedger.Kind.LEVY, TreasuryLedger.Kind.FINE);
 
     private TownDeskViews() {}
 

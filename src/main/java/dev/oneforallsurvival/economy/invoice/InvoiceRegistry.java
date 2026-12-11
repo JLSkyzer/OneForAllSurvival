@@ -230,6 +230,22 @@ public final class InvoiceRegistry extends SavedData {
         return true;
     }
 
+    /**
+     * Due → réglée de main à main, pour une facture <b>publique</b> dont le créancier est {@code creditor} : son genre a
+     * vérifié que le geste est permis. Aucune pièce ne bouge, elle n'est plus présentée.
+     */
+    public boolean settlePublicByHand(UUID id, UUID creditor, long now) {
+        Invoice invoice = invoices.get(id);
+        if (invoice == null || invoice.status() != Status.DUE || !invoice.isPublic()
+                || !invoice.issuer().equals(creditor)) {
+            return false;
+        }
+        invoices.put(id, invoice.settled(Status.SETTLED_BY_HAND, now));
+        refusedUnseen.remove(id);
+        setDirty();
+        return true;
+    }
+
     /** Note où sont allées les pièces d'une facture payée, et que son émetteur doit encore en être avisé. */
     public void noticeLater(UUID id, CommerceDelivery.Destination destination) {
         if (invoices.containsKey(id)) {

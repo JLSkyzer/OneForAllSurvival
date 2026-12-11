@@ -301,7 +301,7 @@ public final class TreasuryCommands {
             return Component.empty();
         }
         String sign = switch (line.kind()) {
-            case TAX, DEPOSIT, INJECTION, POWER_TAX, PHONE_TAX -> "+";
+            case TAX, DEPOSIT, INJECTION, POWER_TAX, PHONE_TAX, FINE -> "+";
             case SPEND, STAFF_TAKE, SALARY_PAID -> "-";
             default -> "";
         };

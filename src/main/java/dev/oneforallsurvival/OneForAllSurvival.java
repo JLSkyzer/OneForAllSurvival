@@ -161,6 +161,9 @@ public final class OneForAllSurvival {
         // Lot T6 : l'abonnement, créancier du genre « phone » ; ses factures sont émises par la clôture du téléphone.
         dev.oneforallsurvival.phone.net.PhoneBilling.install(dev.oneforallsurvival.phone.net.PhoneBilling.SERVER);
         dev.oneforallsurvival.phone.net.OperatorDay.install(dev.oneforallsurvival.phone.net.OperatorDay.SERVER);
+        // Lot P2 : les contraventions, factures publiques au profit du trésor (sans émetteur quotidien).
+        dev.oneforallsurvival.economy.debit.DebitPayees.register(dev.oneforallsurvival.police.FinePayee.KIND,
+                dev.oneforallsurvival.police.FinePayee.INSTANCE);
         // Après l'électricité et le téléphone : la taxe sur les ventes du lendemain (mairie).
         dev.oneforallsurvival.townhall.TownDay.install();
         // Les jours d'impôt manqués se règlent avant toute livraison à la connexion (sinon l'attente serait imposée deux fois).

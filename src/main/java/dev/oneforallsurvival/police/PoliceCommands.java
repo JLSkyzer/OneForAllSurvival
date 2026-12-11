@@ -8,7 +8,9 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.EconomyClock;
+import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.phone.message.MessageRules;
 import dev.oneforallsurvival.role.RoleGate;
@@ -35,7 +37,8 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 /**
  * {@code /police}. Au métier (ou à l'équipe) : {@code record <joueur> [page]} lit un casier,
  * {@code note <joueur> <texte>} y écrit, {@code extract <joueur>} en remet un extrait (livre écrit). À l'équipe seule
- * (niveau 2) : {@code erase <joueur> <n°>}, {@code journal [joueur] [page]}, {@code release <joueur>}.
+ * (niveau 2) : {@code erase <joueur> <n°>}, {@code journal [joueur] [page]}, {@code release <joueur>}. Au métier aussi :
+ * {@code fine list <joueur>} et {@code fine paid <n°>} (contraventions).
  *
  * <p>Un casier se désigne par un pseudo, présent ou non, jamais par un sélecteur : {@code @p} désignerait un masqué.
  */
@@ -75,6 +78,10 @@ public final class PoliceCommands {
                 .then(Commands.argument("code", StringArgumentType.word()).executes(PoliceCommands::surrender)));
         root.then(Commands.literal("release").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(PoliceCommands::release)));
+        root.then(Commands.literal("fine")
+                .then(Commands.literal("list").then(name().executes(PoliceCommands::fineList)))
+                .then(Commands.literal("paid").then(Commands.argument("numero", StringArgumentType.word())
+                        .executes(PoliceCommands::finePaid))));
         dispatcher.register(root);
     }
 
@@ -199,6 +206,50 @@ public final class PoliceCommands {
         PoliceJournal.record(source, who.getId(), who.getName(), PoliceAction.RECORD_ERASE,
                 "ligne #" + seq + " (" + line.action().name().toLowerCase(Locale.ROOT) + ")");
         source.sendSuccess(() -> Component.translatable(KEY + "erase.done", seq, who.getName()), true);
+        return 1;
+    }
+
+    // --- Les contraventions ----------------------------------------------------------------------------------------
+
+    /** Les contraventions d'une personne, la plus récente d'abord. */
+    private static int fineList(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        if (!allowed(source)) {
+            return 0;
+        }
+        GameProfile who = subject(ctx);
+        if (who == null) {
+            return 0;
+        }
+        List<InvoiceRegistry.Invoice> fines = new ArrayList<>(InvoiceRegistry.get(source.getServer())
+                .owedBy(who.getId()).stream().filter(i -> FinePayee.KIND.equals(i.payeeKind())).toList());
+        Collections.reverse(fines);
+        if (fines.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(KEY + "fine.none", who.getName()), false);
+            return 1;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "fine.header", who.getName(), fines.size()), false);
+        for (InvoiceRegistry.Invoice fine : fines.subList(0, Math.min(fines.size(), RECORD_PAGE))) {
+            Component line = Component.translatable(KEY + "fine.line", fine.shortId(),
+                    FineRules.label(fine.reason()), CoinMath.format(fine.amount()), Component.translatable(
+                            KEY + "fine.status." + fine.status().name().toLowerCase(Locale.ROOT)));
+            source.sendSuccess(() -> line, false);
+        }
+        return fines.size();
+    }
+
+    private static int finePaid(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        CommandSourceStack source = ctx.getSource();
+        ServerPlayer police = source.getPlayerOrException();
+        if (!allowed(source)) {
+            return 0;
+        }
+        String number = StringArgumentType.getString(ctx, "numero");
+        if (!FineService.settleByHand(police, number)) {
+            source.sendFailure(Component.translatable(KEY + "fine.paid.unknown", number));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "fine.paid.done", number), false);
         return 1;
     }
 

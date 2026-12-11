@@ -25,7 +25,9 @@ public final class TreasuryLedger {
         /** Taxe sur le téléphone, retenue sur une facture d'abonnement payée (lot T6). */
         PHONE_TAX,
         /** Impôt sur les coffres-forts et les pièces portées (lot M2). */
-        LEVY
+        LEVY,
+        /** Contravention payée (police, lot P2). */
+        FINE
     }
 
     /** Lignes par page de {@link #page}. */

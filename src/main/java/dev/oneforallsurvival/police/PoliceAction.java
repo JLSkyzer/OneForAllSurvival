@@ -41,7 +41,13 @@ public enum PoliceAction {
     /** Menottes ouvertes parce que le menotté est mis à terre (le médecin doit pouvoir le soigner). */
     UNCUFF_DOWNED,
     /** Un tir de taser parti, touché ou manqué. */
-    TASE;
+    TASE,
+    /** Une contravention dressée (« impayée » au casier). */
+    FINE,
+    /** Une contravention prélevée ou payée avec son avis. */
+    FINE_PAID,
+    /** Une contravention notée payée à la main. */
+    FINE_SETTLED;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {

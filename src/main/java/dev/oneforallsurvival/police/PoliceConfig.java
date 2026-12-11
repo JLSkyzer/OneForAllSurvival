@@ -33,6 +33,8 @@ public final class PoliceConfig {
     static final int DEFAULT_TASER_COOLDOWN_SECONDS = 5;
     static final int DEFAULT_TASER_STUN_SECONDS = 5;
     static final double DEFAULT_TASER_DAMAGE = 1.0;
+    static final int DEFAULT_FREE_FINE_MAX_AMOUNT = 1000;
+    static final int DEFAULT_FINE_COOLDOWN_SECONDS = 10;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -60,6 +62,8 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.IntValue TASER_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue TASER_STUN_SECONDS;
     private static final ForgeConfigSpec.DoubleValue TASER_DAMAGE;
+    private static final ForgeConfigSpec.IntValue FREE_FINE_MAX_AMOUNT;
+    private static final ForgeConfigSpec.IntValue FINE_COOLDOWN_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -139,6 +143,13 @@ public final class PoliceConfig {
         TASER_DAMAGE = builder
                 .comment("Dégât d'un tir de taser au torse, en points (jamais sous le plancher de la matraque).")
                 .defineInRange("taserDamage", DEFAULT_TASER_DAMAGE, 0.0, 20.0);
+        FREE_FINE_MAX_AMOUNT = builder
+                .comment("Montant maximal d'une contravention à motif libre, en cuivres (les motifs du barème ont leur",
+                        "propre montant, réglé par le maire).")
+                .defineInRange("freeFineMaxAmount", DEFAULT_FREE_FINE_MAX_AMOUNT, 1, 1_000_000_000);
+        FINE_COOLDOWN_SECONDS = builder
+                .comment("Secondes entre deux contraventions d'un même policier.")
+                .defineInRange("fineCooldownSeconds", DEFAULT_FINE_COOLDOWN_SECONDS, 0, 3600);
         builder.pop();
         SPEC = builder.build();
     }
@@ -239,6 +250,14 @@ public final class PoliceConfig {
 
     public static float taserDamage() {
         return (float) readDouble(TASER_DAMAGE, DEFAULT_TASER_DAMAGE);
+    }
+
+    public static int freeFineMaxAmount() {
+        return readInt(FREE_FINE_MAX_AMOUNT, DEFAULT_FREE_FINE_MAX_AMOUNT);
+    }
+
+    public static int fineCooldownSeconds() {
+        return readInt(FINE_COOLDOWN_SECONDS, DEFAULT_FINE_COOLDOWN_SECONDS);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {

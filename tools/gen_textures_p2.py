@@ -318,6 +318,40 @@ def objet_taser():
     return img
 
 
+# ---------------------------------------------------------------------------------------------------
+# Objet : le carnet de contraventions (16 x 16, provisoire)
+# ---------------------------------------------------------------------------------------------------
+# Couverture bleu nuit, tranche de papier, étiquette kraft et élastique rouge.
+CARNET = (
+    "................",
+    "...KKKKKKKKKK...",
+    "..KNNNNNNNRNNK..",
+    "..KNNNNNNNRNNKP.",
+    "..KNTTTTTTRNNKP.",
+    "..KNTLLLLTRNNKP.",
+    "..KNTTTTTTRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "..KNNNNNNNRNNKP.",
+    "...KKKKKKKKKKKP.",
+    "....PPPPPPPPPP..",
+    "................",
+)
+CARNET_COULEURS = {"K": "101828", "N": "24375C", "T": "B98F55", "L": "5C4526", "R": "B01E1E", "P": "E9E2CE"}
+
+
+def objet_carnet():
+    img = image()
+    for y, ligne in enumerate(CARNET):
+        for x, c in enumerate(ligne):
+            if c != ".":
+                point(img, x, y, CARNET_COULEURS[c])
+    return img
+
+
 # La lampe de chaque état et son éclairage propre : les mêmes que l'établi.
 ETATS = {
     "stopped": {"lamp": "engineer_bench_lamp_off", "forge": None},
@@ -406,6 +440,9 @@ def ecrire_tout():
     ecrire_png(objet_taser(), ASSETS / "textures/item/taser.png")
     ecrire_json({"parent": "item/handheld", "textures": {"layer0": f"{MOD}:item/taser"}},
                 ASSETS / "models/item/taser.json")
+    ecrire_png(objet_carnet(), ASSETS / "textures/item/fine_book.png")
+    ecrire_json({"parent": "item/generated", "textures": {"layer0": f"{MOD}:item/fine_book"}},
+                ASSETS / "models/item/fine_book.json")
 
 
 if __name__ == "__main__":
