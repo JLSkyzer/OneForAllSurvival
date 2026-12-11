@@ -356,7 +356,7 @@ public final class OperatorActions {
     }
 
     /** Prévient ce joueur : tout de suite s'il est en ligne, sinon à sa connexion (avis gardé au registre). */
-    static void notify(MinecraftServer server, PhoneOperators registry, UUID player, Component message) {
+    public static void notify(MinecraftServer server, PhoneOperators registry, UUID player, Component message) {
         ServerPlayer online = server.getPlayerList().getPlayer(player);
         if (online != null) {
             online.sendSystemMessage(message);

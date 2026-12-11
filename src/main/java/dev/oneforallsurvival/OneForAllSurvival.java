@@ -142,6 +142,9 @@ public final class OneForAllSurvival {
         // Lot E6, tâche 3 : compteurs et disjoncteurs jumelés à un fournisseur, accord des clients.
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.grid.supplier.PowerPairing::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.grid.supplier.PowerPairing::onLoggedIn);
+        // Lot maire M3 : le bris d'un bloc de réseau par la mairie, au registre ; en dernier, un bris annulé n'arrive pas.
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
+                dev.oneforallsurvival.townhall.FieldDecisions::onBreak);
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.grid.supplier.PowerCommands());
         // Lot E6, tâche 4 : la facture quotidienne d'électricité, créancier et émetteur du prélèvement de minuit ; les
         // impayés des clients rappelés au fondateur à sa connexion.

@@ -96,6 +96,36 @@ public final class RecordText {
             case MAYOR_REMOVED -> "Fin de mandat du maire : " + e.target();
             case ANNOUNCEMENT -> "Annonce publiée : « " + e.target() + " »";
             case CORRECTION -> "Correction de la ligne n° " + e.corrects();
+            case FIELD_ACTION -> "Sur le terrain : " + field(e);
+        };
+    }
+
+    /** Un geste de terrain : la cible est le réseau, « avant » la personne touchée, « après » le nom du geste. */
+    private static String field(TownRecord.Entry e) {
+        String p = e.before();
+        String t = "« " + e.target() + " »";
+        FieldGesture gesture = FieldGesture.byName(e.after());
+        if (gesture == null) {
+            return e.after() + " (" + p + ", " + t + ")";
+        }
+        return switch (gesture) {
+            case ACCEPT_CLIENT -> "raccordement de " + p + " accepté chez " + t;
+            case REFUSE_CLIENT -> "demande de " + p + " refusée chez " + t;
+            case CUT -> "courant de " + p + " coupé (fournisseur " + t + ")";
+            case RESTORE -> "courant de " + p + " rétabli (fournisseur " + t + ")";
+            case DETACH -> "compteur de " + p + " détaché de " + t;
+            case PAIR_METER -> "compteur de " + p + " jumelé à " + t;
+            case PAIR_BREAKER -> "disjoncteur de " + p + " jumelé à " + t;
+            case BREAKER_OPEN -> "disjoncteur de " + p + " ouvert (fournisseur " + t + ")";
+            case BREAKER_CLOSE -> "disjoncteur de " + p + " refermé (fournisseur " + t + ")";
+            case BREAK_STATION -> "poste de " + t + " démonté";
+            case BREAK_METER -> "compteur de " + p + " démonté (fournisseur " + t + ")";
+            case BREAK_BREAKER -> "disjoncteur de " + p + " démonté (fournisseur " + t + ")";
+            case BREAK_ANTENNA -> "antenne de " + t + " démontée";
+            case PLACE_STATION -> "poste de " + t + " reposé";
+            case PLACE_ANTENNA -> "antenne de " + t + " reposée";
+            case FOUND_SUPPLIER -> "fournisseur " + t + " fondé au nom de " + p;
+            case FOUND_OPERATOR -> "opérateur " + t + " fondé au nom de " + p;
         };
     }
 

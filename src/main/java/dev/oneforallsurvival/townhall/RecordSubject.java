@@ -28,7 +28,8 @@ public enum RecordSubject {
     ANNOUNCEMENT,
     CORRECTION,
     WEALTH_TAX,
-    FINE_SCALE;
+    FINE_SCALE,
+    FIELD_ACTION;
 
     /** Le sujet de ce nom, ou nul s'il est inconnu de cette version. */
     @Nullable

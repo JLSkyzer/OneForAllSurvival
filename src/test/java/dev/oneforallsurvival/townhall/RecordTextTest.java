@@ -118,6 +118,40 @@ class RecordTextTest {
     }
 
     @Test
+    void chaqueGesteDeTerrainAEnPhraseEnClair() {
+        assertEquals(17, FieldGesture.values().length, "un geste neuf a sa phrase ici");
+        assertTerrain(FieldGesture.ACCEPT_CLIENT, "raccordement de Maelle accepté chez « Soleil »");
+        assertTerrain(FieldGesture.REFUSE_CLIENT, "demande de Maelle refusée chez « Soleil »");
+        assertTerrain(FieldGesture.CUT, "courant de Maelle coupé (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.RESTORE, "courant de Maelle rétabli (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.DETACH, "compteur de Maelle détaché de « Soleil »");
+        assertTerrain(FieldGesture.PAIR_METER, "compteur de Maelle jumelé à « Soleil »");
+        assertTerrain(FieldGesture.PAIR_BREAKER, "disjoncteur de Maelle jumelé à « Soleil »");
+        assertTerrain(FieldGesture.BREAKER_OPEN, "disjoncteur de Maelle ouvert (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.BREAKER_CLOSE, "disjoncteur de Maelle refermé (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.BREAK_STATION, "poste de « Soleil » démonté");
+        assertTerrain(FieldGesture.BREAK_METER, "compteur de Maelle démonté (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.BREAK_BREAKER, "disjoncteur de Maelle démonté (fournisseur « Soleil »)");
+        assertTerrain(FieldGesture.BREAK_ANTENNA, "antenne de « Soleil » démontée");
+        assertTerrain(FieldGesture.PLACE_STATION, "poste de « Soleil » reposé");
+        assertTerrain(FieldGesture.PLACE_ANTENNA, "antenne de « Soleil » reposée");
+        assertTerrain(FieldGesture.FOUND_SUPPLIER, "fournisseur « Soleil » fondé au nom de Maelle");
+        assertTerrain(FieldGesture.FOUND_OPERATOR, "opérateur « Soleil » fondé au nom de Maelle");
+    }
+
+    private static void assertTerrain(FieldGesture geste, String attendu) {
+        assertEquals("Sur le terrain : " + attendu,
+                phrase(RecordSubject.FIELD_ACTION, "Soleil", "Maelle", geste.name(), 0, ""), geste.name());
+    }
+
+    @Test
+    void unGesteDeTerrainInconnuResteBrut() {
+        String t = phrase(RecordSubject.FIELD_ACTION, "Soleil", "Maelle", "GESTE_FUTUR", 0, "");
+        assertTrue(t.startsWith("Sur le terrain : ") && t.contains("GESTE_FUTUR") && t.contains("Maelle")
+                && t.contains("Soleil"), t);
+    }
+
+    @Test
     void unSujetDeLAvenirSAffichePourCeQuIlEst() {
         String t = RecordText.line(ligne(3, ROBIN, "FUTUR", "Cible", "1", "2", 0, "", "m", -1), PARIS);
         assertTrue(t.contains("FUTUR") && t.contains("Cible") && t.contains("1 → 2"), t);

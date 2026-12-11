@@ -3,6 +3,8 @@ package dev.oneforallsurvival.grid.supplier;
 import com.mojang.logging.LogUtils;
 import dev.oneforallsurvival.grid.GridRegistry;
 import dev.oneforallsurvival.machine.InlineEnergyBlock;
+import dev.oneforallsurvival.townhall.FieldDecisions;
+import dev.oneforallsurvival.townhall.FieldGesture;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -185,6 +187,10 @@ public final class PowerStationBlock extends InlineEnergyBlock {
             registry.setStation(supplier.get().id(), GlobalPos.of(server.dimension(), pos));
             LOGGER.info("Electricite : {} a pose le poste du fournisseur {} en {} ({})", player.getGameProfile().getName(),
                     supplier.get().name(), pos.toShortString(), server.dimension().location());
+            if (FieldDecisions.townHand(player, supplier.get().founder())) {
+                FieldDecisions.record(player, FieldGesture.PLACE_STATION, supplier.get().name(),
+                        supplier.get().founder(), null, supplier.get().founderName(), "");
+            }
         } else {
             // Un poste neuf ne garde aucun identifiant venu de l'objet (un BlockEntityTag copié en créatif).
             be.setSupplierId(null);
@@ -221,6 +227,10 @@ public final class PowerStationBlock extends InlineEnergyBlock {
             registry.setStation(result.supplier().id(), GlobalPos.of(level.dimension(), pos));
             LOGGER.info("Electricite : fournisseur {} fonde par {} pour {}, poste en {}", result.supplier().name(),
                     actor.getGameProfile().getName(), founderName, pos.toShortString());
+            if (FieldDecisions.townPanel(actor, founder)) {
+                FieldDecisions.record(actor, FieldGesture.FOUND_SUPPLIER, result.supplier().name(), founder, null,
+                        founderName, "");
+            }
         }
         return Optional.of(result);
     }

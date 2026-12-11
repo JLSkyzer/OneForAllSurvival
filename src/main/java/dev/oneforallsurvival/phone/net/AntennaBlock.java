@@ -5,6 +5,8 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import dev.oneforallsurvival.repair.RepairRegistry;
+import dev.oneforallsurvival.townhall.FieldDecisions;
+import dev.oneforallsurvival.townhall.FieldGesture;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -178,6 +180,10 @@ public final class AntennaBlock extends ElectricMachineBlock {
             LOGGER.info("Telephone : {} a pose une antenne de l'operateur {} en {} ({})",
                     player.getGameProfile().getName(), operator.get().name(), pos.toShortString(),
                     server.dimension().location());
+            if (FieldDecisions.townHand(player, operator.get().founder())) {
+                FieldDecisions.record(player, FieldGesture.PLACE_ANTENNA, operator.get().name(),
+                        operator.get().founder(), null, operator.get().founderName(), "");
+            }
         }
     }
 
@@ -229,6 +235,10 @@ public final class AntennaBlock extends ElectricMachineBlock {
             registry.setMainAntenna(result.operator().id(), be.antennaId());
             LOGGER.info("Telephone : operateur {} fonde par {} pour {}, antenne en {}", result.operator().name(),
                     actor.getGameProfile().getName(), founderName, pos.toShortString());
+            if (FieldDecisions.townPanel(actor, founder)) {
+                FieldDecisions.record(actor, FieldGesture.FOUND_OPERATOR, result.operator().name(), founder, null,
+                        founderName, "");
+            }
         }
         return Optional.of(result);
     }

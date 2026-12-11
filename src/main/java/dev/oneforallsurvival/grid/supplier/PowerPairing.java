@@ -7,6 +7,8 @@ import dev.oneforallsurvival.grid.BreakerBlock;
 import dev.oneforallsurvival.grid.BreakerBlockEntity;
 import dev.oneforallsurvival.grid.GridRegistry;
 import dev.oneforallsurvival.grid.MeterBlockEntity;
+import dev.oneforallsurvival.townhall.FieldDecisions;
+import dev.oneforallsurvival.townhall.FieldGesture;
 import java.lang.reflect.Method;
 import java.util.HashSet;
 import java.util.List;
@@ -298,6 +300,10 @@ public final class PowerPairing {
                 }
                 LOGGER.info("Electricite : {} jumelle le compteur {} au fournisseur {} pour {} (accord attendu)",
                         actor.getGameProfile().getName(), meter.serial(), supplier.name(), client.playerName());
+                if (FieldDecisions.townHand(actor, supplier.founder())) {
+                    FieldDecisions.record(actor, FieldGesture.PAIR_METER, supplier.name(), supplier.founder(),
+                            client.player(), client.playerName(), "");
+                }
                 result = PairResult.PAIRED;
             }
         }
@@ -351,6 +357,10 @@ public final class PowerPairing {
                 }
                 LOGGER.info("Electricite : {} jumelle un disjoncteur au client {} du fournisseur {}",
                         actor.getGameProfile().getName(), target.playerName(), supplier.name());
+                if (FieldDecisions.townHand(actor, supplier.founder())) {
+                    FieldDecisions.record(actor, FieldGesture.PAIR_BREAKER, supplier.name(), supplier.founder(),
+                            target.player(), target.playerName(), "");
+                }
                 result = PairResult.PAIRED;
             }
         }

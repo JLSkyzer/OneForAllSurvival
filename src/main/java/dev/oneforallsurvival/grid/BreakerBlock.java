@@ -5,6 +5,8 @@ import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.machine.InlineEnergyBlock;
 import dev.oneforallsurvival.role.RoleGate;
+import dev.oneforallsurvival.townhall.FieldDecisions;
+import dev.oneforallsurvival.townhall.FieldGesture;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -131,6 +133,10 @@ public final class BreakerBlock extends InlineEnergyBlock {
         }
         level.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.3F, nowClosed ? 0.6F : 0.5F);
         player.displayClientMessage(Component.translatable(MESSAGE + (nowClosed ? "closed" : "cut")), true);
+        if (level instanceof ServerLevel serverLevel) {
+            FieldDecisions.onPaired(player, serverLevel, pos,
+                    nowClosed ? FieldGesture.BREAKER_CLOSE : FieldGesture.BREAKER_OPEN);
+        }
     }
 
     /** Accroupi, main vide : retirer le scellé s'il y en a un, sinon inscrire l'abonné. Réservé à l'ingénieur. */
