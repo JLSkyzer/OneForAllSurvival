@@ -24,6 +24,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -187,6 +188,9 @@ public final class BlessuresVisuels {
 
         infectionEtPilules();
 
+        voirEtLire("1280x720", 1280, 720, 2);
+        voirEtLire("320x240", 640, 480, 2);
+
         // Le plâtre : en main (première et troisième personne), au sol, en infobulle.
         ETAPES.add(new SoinShots.Etape(0.5, "plâtre en main", mc -> {
             mc.getWindow().setWindowed(1280, 720);
@@ -231,6 +235,128 @@ public final class BlessuresVisuels {
         ETAPES.add(new SoinShots.Etape(0.5, "infobulle image",
                 mc -> capturer(mc, "m4-platre-infobulle", "inventaire, infobulle du plâtre")));
         ETAPES.add(new SoinShots.Etape(0.2, "fin", mc -> mc.setScreen(null)));
+    }
+
+    /** Les blessures chargées de la démonstration « voir et lire » : trois signes sur un même bras, et chaque état. */
+    private static void toutBlesse(ServerPlayer j) {
+        guerir(j);
+        for (var e : java.util.List.copyOf(j.getActiveEffects())) {
+            dev.oneforallsurvival.medical.MedicalEffects.remove(j, e.getEffect());
+        }
+        SaignementGameTests.saigne(j, EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_SEVERE);
+        poser(j, EnumPlayerPart.LEFT_ARM, WoundKind.FRACTURE, FractureRules.SPLINTED, 0);
+        dev.oneforallsurvival.medical.InfectionService.infect(j, EnumPlayerPart.LEFT_ARM);
+        poser(j, EnumPlayerPart.LEFT_LEG, WoundKind.FRACTURE, FractureRules.OPEN, 0);
+        poser(j, EnumPlayerPart.RIGHT_LEG, WoundKind.FRACTURE, FractureRules.CAST, 0);
+        poser(j, EnumPlayerPart.RIGHT_FOOT, WoundKind.BLEED_SEVERE, 0, BleedingRules.TOURNIQUET);
+        poser(j, EnumPlayerPart.BODY, WoundKind.BLEED_INTERNAL, 0, BleedingRules.SLOWED);
+        poser(j, EnumPlayerPart.RIGHT_ARM, WoundKind.FRACTURE, FractureRules.HIDDEN, 0);
+    }
+
+    private static void role(ServerPlayer joueur, String role) {
+        dev.oneforallsurvival.role.RoleSavedData.get(joueur.server).book().assign(joueur.getUUID(), role);
+    }
+
+    private static void ecouter(String t, boolean medecin) {
+        ETAPES.add(new SoinShots.Etape(0.8, t + " écoute : préparer", mc -> {
+            SoinShots.effacerBarres();
+            surLeServeur(mc, joueur -> {
+                role(joueur, medecin ? dev.oneforallsurvival.role.RoleBook.DOCTOR_ROLE_ID
+                        : dev.oneforallsurvival.role.RoleBook.DEFAULT_ROLE_ID);
+                joueur.getInventory().selected = 0;
+                joueur.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SoinShots.stethoscope()));
+            });
+        }));
+        ETAPES.add(new SoinShots.Etape(0.8, t + " écoute : clic", mc -> surLeServeur(mc, joueur -> {
+            dev.oneforallsurvival.medical.StethoscopeService.forget(joueur.getUUID());
+            joueur.interactOn(SoinShots.patient.joueur(), InteractionHand.MAIN_HAND);
+        })));
+    }
+
+    /** Lot M4, tâche 8 : la fiche du stéthoscope, la ligne du citoyen et les signes de l'écran de soin. */
+    private static void voirEtLire(String t, int largeur, int hauteur, int echelle) {
+        ResourceLocation bandage = new ResourceLocation("oneforallsurvival", "makeshift_bandage");
+        ETAPES.add(new SoinShots.Etape(0.8, t + " voir : scène", mc -> {
+            mc.getWindow().setWindowed(largeur, hauteur);
+            mc.options.guiScale().set(echelle); // en mémoire seulement
+            mc.resizeDisplay();
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            surLeServeur(mc, joueur -> {
+                ServerPlayer p = SoinShots.patient.joueur();
+                BlesseGameTests.sansProtectionDEntree(p);
+                var monde = joueur.serverLevel();
+                p.teleportTo(monde, joueur.getX(), joueur.getY(), joueur.getZ() + 2.0, 180f, 0f);
+                joueur.teleportTo(monde, joueur.getX(), joueur.getY(), joueur.getZ(), 0f, 25f);
+                joueur.removeAllEffects();
+                joueur.getInventory().clearContent();
+                toutBlesse(p);
+            });
+        }));
+        ecouter(t, true);
+        ETAPES.add(new SoinShots.Etape(1.0, t + " fiche", mc -> {
+            capturer(mc, "m4-" + t + "-fiche", "fiche du médecin, blessures");
+            if (!(mc.screen instanceof dev.oneforallsurvival.medical.client.DiagnosisScreen)) {
+                echec(t + " fiche", "fiche absente : " + mc.screen);
+            }
+        }));
+        for (EnumPlayerPart part : new EnumPlayerPart[] {EnumPlayerPart.LEFT_ARM, EnumPlayerPart.RIGHT_ARM}) {
+            ETAPES.add(new SoinShots.Etape(0.5, t + " fiche survol " + part, mc -> {
+                if (mc.screen instanceof dev.oneforallsurvival.medical.client.DiagnosisScreen e) {
+                    var b = e.layout().rows().get(part).zone();
+                    souris(mc, b.x() + b.w() / 2.0, b.y() + b.h() / 2.0);
+                }
+            }));
+            ETAPES.add(new SoinShots.Etape(0.5, t + " fiche détail " + part, mc -> capturer(mc,
+                    "m4-" + t + "-fiche-" + part.name().toLowerCase(Locale.ROOT), "fiche, détail survolé")));
+        }
+        ETAPES.add(new SoinShots.Etape(0.2, t + " fiche fermer", mc -> mc.setScreen(null)));
+        ecouter(t, false);
+        ETAPES.add(new SoinShots.Etape(1.0, t + " citoyen", mc -> {
+            capturer(mc, "m4-" + t + "-citoyen", "ligne lue par un citoyen");
+            if (mc.screen != null) {
+                echec(t + " citoyen", "aucune fiche attendue : " + mc.screen);
+            }
+        }));
+        // L'écran de soin sur le blessé (accroupi) puis sur soi (le regard en l'air).
+        for (boolean soi : new boolean[] {false, true}) {
+            String cas = t + (soi ? " soin sur soi" : " soin d'autrui");
+            String image = "m4-" + t + (soi ? "-soin-soi" : "-soin-autrui");
+            ETAPES.add(new SoinShots.Etape(0.8, cas + " : préparer", mc -> {
+                mc.options.keyShift.setDown(!soi);
+                surLeServeur(mc, joueur -> {
+                    if (soi) {
+                        toutBlesse(joueur);
+                    }
+                    joueur.getInventory().selected = 0;
+                    joueur.setItemInHand(InteractionHand.MAIN_HAND,
+                            new ItemStack(net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(bandage), 4));
+                });
+                mc.player.getInventory().selected = 0;
+                mc.player.setYRot(0f);
+                mc.player.setXRot(soi ? -80f : 20f);
+            }));
+            ETAPES.add(new SoinShots.Etape(1.0, cas + " : clic", SoinShots::clicSouris));
+            ETAPES.add(new SoinShots.Etape(1.0, cas + " : image", mc -> {
+                capturer(mc, image, "écran de soin, signes");
+                if (mc.screen instanceof dev.oneforallsurvival.medical.client.CareScreen e && e.layout() != null) {
+                    var b = e.layout().figure().get(EnumPlayerPart.LEFT_ARM);
+                    souris(mc, b.x() + b.w() / 2.0, b.y() + b.h() / 2.0);
+                } else {
+                    echec(cas, "écran de soin absent : " + mc.screen);
+                }
+            }));
+            ETAPES.add(new SoinShots.Etape(0.5, cas + " : survol",
+                    mc -> capturer(mc, image + "-survol", "écran de soin, bras survolé")));
+            ETAPES.add(new SoinShots.Etape(0.3, cas + " : fermer", mc -> {
+                mc.setScreen(null);
+                mc.options.keyShift.setDown(false);
+            }));
+        }
+        ETAPES.add(new SoinShots.Etape(0.5, t + " voir : rangement", mc -> surLeServeur(mc, joueur -> {
+            guerir(joueur);
+            guerir(SoinShots.patient.joueur());
+            joueur.getInventory().clearContent();
+        })));
     }
 
     /** Un bloc de pierre taillée devant les yeux, miné à la pioche en bois après {@code etat} ; durée en tics. */

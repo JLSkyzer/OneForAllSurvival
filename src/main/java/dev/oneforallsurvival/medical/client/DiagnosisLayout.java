@@ -1,9 +1,18 @@
 package dev.oneforallsurvival.medical.client;
 
+import dev.oneforallsurvival.medical.BleedingRules;
 import dev.oneforallsurvival.medical.Diagnosis.EffectLine;
+import dev.oneforallsurvival.medical.Diagnosis.WoundLine;
+import dev.oneforallsurvival.medical.FractureRules;
+import dev.oneforallsurvival.medical.InfectionRules;
+import dev.oneforallsurvival.medical.WoundKind;
+import dev.oneforallsurvival.medical.client.CareScreenLayout.Box;
+import dev.oneforallsurvival.medical.client.CareScreenLayout.Row;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.ToIntFunction;
+import net.minecraft.network.chat.Component;
 
 /**
  * Le texte de la fiche du stéthoscope (lot M2, tâche 7), pur : le nom d'un effet avec son niveau et son temps, et la
@@ -24,7 +33,104 @@ public final class DiagnosisLayout {
     public static final String KEY_NO_EFFECTS = "screen.oneforallsurvival.diagnosis.no_effects";
     public static final String KEY_CLOSE = "screen.oneforallsurvival.diagnosis.close";
 
+    public static final String KEY_HOVER = "screen.oneforallsurvival.diagnosis.hover";
+    /** Racine des libellés courts (dans la ligne) et longs (dans l'infobulle) d'une blessure. */
+    public static final String SHORT = "screen.oneforallsurvival.diagnosis.wound.";
+    public static final String LONG = "screen.oneforallsurvival.diagnosis.detail.";
+
+    /** Largeur de la vie en cœurs, et écart avant les blessures. */
+    public static final int HEARTS_WIDTH = 34;
+    /** Écart entre l'icône et son texte, puis entre deux blessures d'une ligne. */
+    public static final int ICON_GAP = 2;
+    public static final int WOUND_GAP = 5;
+
     private static final String SEPARATOR = ", ";
+
+    /** La vie en cœurs : à la place de la barre (la silhouette dit déjà la vie par sa couleur). */
+    public static Box hearts(Row row) {
+        return new Box(row.bar().x(), row.status().y(), HEARTS_WIDTH, row.status().h());
+    }
+
+    /** La place des blessures : le reste de la ligne. */
+    public static Box wounds(Row row) {
+        int x = row.bar().x() + HEARTS_WIDTH + 2;
+        return new Box(x, row.status().y(), row.zone().x() + row.zone().w() - 2 - x, row.status().h());
+    }
+
+    /** Vrai si les blessures d'une partie tiennent avec leurs mots ; sinon la ligne n'en montre que les icônes. */
+    public static boolean fits(List<Integer> labelWidths, int iconWidth, int width) {
+        int total = labelWidths.stream().mapToInt(w -> iconWidth + ICON_GAP + w).sum()
+                + Math.max(0, labelWidths.size() - 1) * WOUND_GAP;
+        return total <= width;
+    }
+
+    /** Fracture que l'œil ne voit pas, pas encore immobilisée : le médecin la lit « à confirmer » (cahier, 40). */
+    public static boolean suspected(WoundLine w) {
+        return w.kind() == WoundKind.FRACTURE && (w.state() & FractureRules.HIDDEN) != 0
+                && (w.state() & (FractureRules.SPLINTED | FractureRules.CAST)) == 0;
+    }
+
+    private static boolean tourniquet(WoundLine w) {
+        return (w.state() & BleedingRules.TOURNIQUET) != 0;
+    }
+
+    private static InfectionRules.Stage stage(WoundLine w) {
+        InfectionRules.Stage[] stages = InfectionRules.Stage.values();
+        return stages[Math.min(w.state(), stages.length - 1)];
+    }
+
+    /** Le mot de la ligne, à côté de l'icône. */
+    public static Component shortLabel(WoundLine w) {
+        return switch (w.kind()) {
+            case BLEED_LIGHT, BLEED_SEVERE, BLEED_INTERNAL -> Component.translatable(SHORT
+                    + (tourniquet(w) ? "tourniquet" : w.kind().name().toLowerCase(Locale.ROOT)));
+            case FRACTURE -> {
+                if ((w.state() & FractureRules.CAST) != 0) {
+                    yield Component.translatable(SHORT + "cast", clock(w.seconds()));
+                }
+                String key = (w.state() & FractureRules.SPLINTED) != 0 ? "splint"
+                        : (w.state() & FractureRules.OPEN) != 0 ? "open"
+                                : suspected(w) ? "suspected" : "fracture";
+                yield Component.translatable(SHORT + key);
+            }
+            case INFECTION -> Component.translatable(SHORT + "infection_" + stage(w).name().toLowerCase(Locale.ROOT));
+        };
+    }
+
+    /** Les phrases de l'infobulle : ce qu'est la blessure, ce qui la tient, les doses comptées. */
+    public static List<Component> longLabels(WoundLine w) {
+        List<Component> out = new ArrayList<>();
+        switch (w.kind()) {
+            case BLEED_LIGHT, BLEED_SEVERE, BLEED_INTERNAL -> {
+                out.add(Component.translatable(LONG + w.kind().name().toLowerCase(Locale.ROOT)));
+                if (tourniquet(w)) {
+                    out.add(Component.translatable(LONG + "tourniquet"));
+                } else if ((w.state() & BleedingRules.SLOWED) != 0) {
+                    out.add(Component.translatable(LONG + "slowed"));
+                }
+            }
+            case FRACTURE -> {
+                boolean open = (w.state() & FractureRules.OPEN) != 0;
+                out.add(Component.translatable(LONG + (open ? "fracture_open"
+                        : (w.state() & FractureRules.HIDDEN) != 0 ? "fracture_suspected" : "fracture")));
+                if ((w.state() & FractureRules.CAST) != 0) {
+                    out.add(Component.translatable(LONG + "cast", clock(w.seconds())));
+                } else if ((w.state() & FractureRules.SPLINTED) != 0) {
+                    out.add(Component.translatable(LONG + "splint"));
+                }
+                if (w.doses() > 0) {
+                    out.add(Component.translatable(LONG + "corticoid", w.doses()));
+                }
+            }
+            case INFECTION -> {
+                out.add(Component.translatable(LONG + "infection_" + stage(w).name().toLowerCase(Locale.ROOT)));
+                if (stage(w) != InfectionRules.Stage.SEVERE) {
+                    out.add(Component.translatable(LONG + "antibiotic", w.doses(), w.needed()));
+                }
+            }
+        }
+        return out;
+    }
 
     private DiagnosisLayout() {}
 

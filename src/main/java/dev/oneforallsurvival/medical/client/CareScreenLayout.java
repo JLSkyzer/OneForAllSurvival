@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.medical.client;
 
+import dev.oneforallsurvival.medical.WoundSigns;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,6 +29,12 @@ public final class CareScreenLayout {
     public static final String KEY_HINT_RUNNING = "screen.oneforallsurvival.care.hint.running";
     public static final String KEY_HINT_WHOLE = "screen.oneforallsurvival.care.hint.whole";
     public static final String KEY_HINT_CANCEL = "screen.oneforallsurvival.care.hint.cancel";
+
+    public static final String KEY_SIGN_BLEEDING = "screen.oneforallsurvival.care.sign.bleeding";
+    public static final String KEY_SIGN_TOURNIQUET = "screen.oneforallsurvival.care.sign.tourniquet";
+    public static final String KEY_SIGN_FRACTURE = "screen.oneforallsurvival.care.sign.fracture";
+    public static final String KEY_SIGN_SPLINT = "screen.oneforallsurvival.care.sign.splint";
+    public static final String KEY_SIGN_CAST = "screen.oneforallsurvival.care.sign.cast";
 
     /** L'ordre des lignes : de la tête aux pieds, gauche avant droite. */
     public static final List<EnumPlayerPart> ORDER = List.of(EnumPlayerPart.HEAD, EnumPlayerPart.BODY,
@@ -197,6 +205,43 @@ public final class CareScreenLayout {
             return Integer.toString((int) rounded);
         }
         return String.format(Locale.ROOT, "%.1f", rounded).replace('.', separator);
+    }
+
+    /**
+     * La place des icônes (8 x 8) sur une partie de la silhouette : au milieu, côte à côte si elle est assez large,
+     * l'une sous l'autre si elle est assez haute, sinon (un pied) en diagonale d'un coin à l'autre.
+     */
+    public static List<Box> icons(Box part, int count) {
+        List<Box> out = new ArrayList<>();
+        boolean side = part.w() >= count * 9 - 1;
+        boolean stack = part.h() >= count * 9 - 1;
+        for (int i = 0; i < count; i++) {
+            int x = side ? part.x() + (part.w() - (count * 9 - 1)) / 2 + i * 9
+                    : stack ? part.x() + (part.w() - 8) / 2 : part.x() + i * (part.w() - 8);
+            int y = side ? part.y() + (part.h() - 8) / 2
+                    : stack ? part.y() + (part.h() - (count * 9 - 1)) / 2 + i * 9 : part.y() + i * (part.h() - 8);
+            out.add(new Box(x, y, 8, 8));
+        }
+        return out;
+    }
+
+    /** Les lignes d'infobulle de ce qui se voit sur une partie ({@link WoundSigns}). */
+    public static List<String> signKeys(int signs) {
+        List<String> keys = new ArrayList<>();
+        if ((signs & WoundSigns.BLEEDING) != 0) {
+            keys.add(KEY_SIGN_BLEEDING);
+        }
+        if ((signs & WoundSigns.TOURNIQUET) != 0) {
+            keys.add(KEY_SIGN_TOURNIQUET);
+        }
+        if ((signs & WoundSigns.CAST) != 0) {
+            keys.add(KEY_SIGN_CAST);
+        } else if ((signs & WoundSigns.SPLINT) != 0) {
+            keys.add(KEY_SIGN_SPLINT);
+        } else if ((signs & WoundSigns.FRACTURE) != 0) {
+            keys.add(KEY_SIGN_FRACTURE);
+        }
+        return keys;
     }
 
     /** La clé du nom d'une partie. */

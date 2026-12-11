@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.oneforallsurvival.medical.CarePackets;
+import dev.oneforallsurvival.medical.WoundSigns;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Box;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Layout;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Row;
@@ -244,5 +245,37 @@ class CareScreenLayoutTest {
     /** La durée maximale d'un geste, pour le pire libellé de durée. */
     private static final class CarePacketsMax {
         static final int TICKS = 1200;
+    }
+
+    /** Lot M4 : à 320 x 240, la goutte et l'os (8 x 8) tiennent sur chaque partie, et leurs mots existent. */
+    @Test
+    void lesSignesTiennentSurLaSilhouetteEtSeDisent() throws IOException {
+        for (int[] s : SIZES) {
+            Layout l = CareScreenLayout.compute(s[0], s[1]);
+            for (Box b : figure(l)) {
+                assertTrue(b.w() >= 8 && b.h() >= 8, "une icône tient : " + b);
+                for (int n = 1; n <= 2; n++) {
+                    List<Box> icones = CareScreenLayout.icons(b, n);
+                    assertEquals(n, icones.size());
+                    for (Box i : icones) {
+                        assertTrue(i.inside(b), "l'icône reste sur la partie : " + i + " / " + b);
+                    }
+                    // Au pied, les deux icônes se touchent d'un pixel au plus, en diagonale.
+                    assertTrue(n == 1 || Math.abs(icones.get(0).x() - icones.get(1).x()) >= 7
+                            || Math.abs(icones.get(0).y() - icones.get(1).y()) >= 8, "elles restent lisibles : " + icones);
+                }
+            }
+        }
+        JsonObject lang = french();
+        int tout = WoundSigns.BLEEDING | WoundSigns.TOURNIQUET | WoundSigns.FRACTURE | WoundSigns.SPLINT;
+        assertEquals(List.of(CareScreenLayout.KEY_SIGN_BLEEDING, CareScreenLayout.KEY_SIGN_TOURNIQUET,
+                CareScreenLayout.KEY_SIGN_SPLINT), CareScreenLayout.signKeys(tout));
+        assertEquals(List.of(CareScreenLayout.KEY_SIGN_CAST),
+                CareScreenLayout.signKeys(WoundSigns.FRACTURE | WoundSigns.CAST));
+        assertEquals(List.of(), CareScreenLayout.signKeys(0));
+        for (String k : new String[] {CareScreenLayout.KEY_SIGN_BLEEDING, CareScreenLayout.KEY_SIGN_TOURNIQUET,
+                CareScreenLayout.KEY_SIGN_FRACTURE, CareScreenLayout.KEY_SIGN_SPLINT, CareScreenLayout.KEY_SIGN_CAST}) {
+            fr(lang, k);
+        }
     }
 }

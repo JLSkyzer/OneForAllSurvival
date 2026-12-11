@@ -12,6 +12,13 @@ import dev.oneforallsurvival.bench.client.BenchScreen;
 import dev.oneforallsurvival.bench.client.BenchStockScreen;
 import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.medical.CareLevel;
+import dev.oneforallsurvival.medical.BleedingRules;
+import dev.oneforallsurvival.medical.BodyWounds;
+import dev.oneforallsurvival.medical.FractureRules;
+import dev.oneforallsurvival.medical.InfectionService;
+import dev.oneforallsurvival.medical.Wound;
+import dev.oneforallsurvival.medical.WoundKind;
+import dev.oneforallsurvival.medical.WoundsService;
 import dev.oneforallsurvival.medical.record.MedicalRecords;
 import dev.oneforallsurvival.medical.record.RecordService;
 import dev.oneforallsurvival.medical.record.RecordText;
@@ -36,6 +43,7 @@ import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleSavedData;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.lang.reflect.Method;
+import java.lang.reflect.Field;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -50,6 +58,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -83,6 +92,10 @@ public final class ScenesMedecin implements Chapitre {
         paillasse(atelier);
         dossier(atelier);
         sang(atelier);
+        saignement(atelier);
+        fracture(atelier);
+        infection(atelier);
+        pilules(atelier);
     }
 
     // --- outils ----------------------------------------------------------------------------------------------------
@@ -309,6 +322,7 @@ public final class ScenesMedecin implements Chapitre {
         MedicalEffects.remove(j, MedicalRegistry.CONVALESCENT.get());
         MedicalEffects.remove(j, MedicalRegistry.WOUNDED.get());
         j.removeAllEffects();
+        WoundsService.cure(j, w -> true);
         soigne(j);
         RoleSavedData.get(j.server).book().assign(j.getUUID(), RoleBook.DEFAULT_ROLE_ID);
     }
@@ -586,6 +600,10 @@ public final class ScenesMedecin implements Chapitre {
                     ServerPlayer m = maelle.joueur();
                     blesser(m);
                     m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 1800, 1));
+                    blessure(m, EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_SEVERE, 0, BleedingRules.TOURNIQUET);
+                    blessure(m, EnumPlayerPart.RIGHT_LEG, WoundKind.FRACTURE, FractureRules.HIDDEN, 0);
+                    blessure(m, EnumPlayerPart.LEFT_FOOT, WoundKind.FRACTURE, FractureRules.OPEN, 0);
+                    InfectionService.infect(m, EnumPlayerPart.HEAD);
                     DownedService.knockDown(m, null, m.damageSources().generic());
                 })
                 .attendre("Maelle couchée, stéthoscope en main", () -> {
@@ -604,6 +622,12 @@ public final class ScenesMedecin implements Chapitre {
                 .attendre("fiche de diagnostic", () -> Minecraft.getInstance().screen instanceof DiagnosisScreen)
                 .pause(800)
                 .prise("stethoscope-fiche")
+                .client("survol de la jambe droite", mc -> {
+                    var b = ((DiagnosisScreen) mc.screen).layout().rows().get(EnumPlayerPart.RIGHT_LEG).zone();
+                    souris(mc, b.x() + b.w() / 2.0, b.y() + b.h() / 2.0);
+                })
+                .pause(600)
+                .prise("stethoscope-detail")
                 .client("fermer, interface masquée", mc -> {
                     WikiStudio.fermerEcran(mc);
                     WikiStudio.ath(mc, false);
@@ -841,6 +865,227 @@ public final class ScenesMedecin implements Chapitre {
                     ScenesEconomie.quitterFigurants();
                     remettre(lieu.joueur());
                 });
+    }
+
+    // --- les blessures (lot M4) -------------------------------------------------------------------------------------
+
+    /** La position que le jeu croit au curseur (coordonnées d'interface), sans toucher au curseur du système. */
+    private static void souris(Minecraft mc, double gx, double gy) {
+        double f = mc.getWindow().getGuiScale();
+        try {
+            for (String[] c : new String[][] {{"xpos", Double.toString(gx * f)}, {"ypos", Double.toString(gy * f)}}) {
+                Field champ = mc.mouseHandler.getClass().getDeclaredField(c[0]);
+                champ.setAccessible(true);
+                champ.setDouble(mc.mouseHandler, Double.parseDouble(c[1]));
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void rafraichir(ServerPlayer j) {
+        WoundsService.onChangedDimension(new PlayerEvent.PlayerChangedDimensionEvent(j, j.level().dimension(),
+                j.level().dimension()));
+    }
+
+    private static void blessure(ServerPlayer j, EnumPlayerPart part, WoundKind kind, int a, int b) {
+        BodyWounds.add(j, new Wound(part, kind, j.server.overworld().getGameTime(), a, b));
+        rafraichir(j);
+    }
+
+    /** Robin accroupi face à Maelle (qui tique), un objet de soin en main, rôle au choix. */
+    private static JoueurDeTest face(Lieu lieu, String objet, boolean docteur) {
+        ile(lieu);
+        ScenesEconomie.quitterFigurants();
+        JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.0), 180F, true);
+        remettre(maelle.joueur());
+        tiquer(lieu, maelle);
+        auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 14F);
+        ServerPlayer j = lieu.joueur();
+        j.getInventory().clearContent();
+        remettre(j);
+        if (docteur) {
+            medecin(j);
+        }
+        j.getInventory().setItem(0, pile(objet, 4));
+        j.getInventory().selected = 0;
+        return maelle;
+    }
+
+    private static boolean enMain(String objet) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getMainHandItem().is(
+                ForgeRegistries.ITEMS.getValue(new ResourceLocation(objet)));
+    }
+
+    /** Le saignement : ce que voit le blessé (gouttes, icône), puis le garrot posé sur Maelle. */
+    private void saignement(Atelier atelier) {
+        String garrot = "hospitals:tourniquet";
+        atelier.scene("saignement")
+                .serveur("Robin saigne du bras gauche", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 22F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    blessure(j, EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_SEVERE, 0, 0);
+                })
+                .client("vu de dos, interface masquée", mc -> {
+                    WikiStudio.ath(mc, false);
+                    mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+                })
+                .pause(1600)
+                .prise("saignement-gouttes")
+                .client("première personne, interface complète", mc -> {
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.reticule(false);
+                })
+                .echelle(3)
+                .pause(800)
+                .prise("saignement-hud")
+                .echelle(2)
+                .client("fin", mc -> WikiStudio.ath(mc, false))
+                .serveur("rangement", lieu -> remettre(lieu.joueur()));
+        atelier.scene("garrot")
+                .serveur("Maelle saigne beaucoup, Robin a un garrot", lieu -> {
+                    JoueurDeTest m = face(lieu, garrot, false);
+                    blessure(m.joueur(), EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_SEVERE, 0, 0);
+                })
+                .client("accroupi", mc -> mc.options.keyShift.setDown(true))
+                .attendre("garrot en main", () -> enMain(garrot) && Minecraft.getInstance().player.isShiftKeyDown())
+                .pause(1200)
+                .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
+                .attendre("écran de soin", () -> ecranSoin(Minecraft.getInstance()))
+                .pause(600)
+                .repereInterface("bras", mc -> centre(mc, EnumPlayerPart.LEFT_ARM))
+                .prise("garrot-ecran")
+                .client("clic sur le bras", mc -> cliquer(mc, EnumPlayerPart.LEFT_ARM))
+                .attendre("garrot posé, écran fermé", () -> !(Minecraft.getInstance().screen instanceof CareScreen),
+                        15_000)
+                .pause(600)
+                .client("de nouveau", ScenesMedecin::clicDroit)
+                .attendre("écran de soin", () -> ecranSoin(Minecraft.getInstance()))
+                .pause(600)
+                .repereInterface("bras", mc -> centre(mc, EnumPlayerPart.LEFT_ARM))
+                .prise("garrot-pose")
+                .client("fermer, debout", mc -> {
+                    soin(mc).onClose();
+                    mc.options.keyShift.setDown(false);
+                })
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** La fracture : l'icône chez le blessé, puis le plâtre posé par le médecin. */
+    private void fracture(Atelier atelier) {
+        String platre = "oneforallsurvival:medical_cast";
+        atelier.scene("fracture")
+                .serveur("Robin a la jambe droite cassée", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 10F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                    blessure(j, EnumPlayerPart.RIGHT_LEG, WoundKind.FRACTURE, 0, 0);
+                })
+                .client("inventaire : l'effet", mc -> mc.setScreen(new InventoryScreen(mc.player)))
+                .attendre("inventaire", () -> Minecraft.getInstance().screen instanceof InventoryScreen)
+                .pause(800)
+                .prise("fracture-effet")
+                .client("fermer", WikiStudio::fermerEcran)
+                .serveur("rangement", lieu -> remettre(lieu.joueur()));
+        atelier.scene("platre")
+                .serveur("Maelle jambe cassée, Robin médecin avec un plâtre", lieu -> {
+                    JoueurDeTest m = face(lieu, platre, true);
+                    blessure(m.joueur(), EnumPlayerPart.RIGHT_LEG, WoundKind.FRACTURE, 0, 0);
+                })
+                .client("accroupi", mc -> mc.options.keyShift.setDown(true))
+                .attendre("plâtre en main", () -> enMain(platre) && Minecraft.getInstance().player.isShiftKeyDown())
+                .pause(1200)
+                .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
+                .attendre("écran de soin", () -> ecranSoin(Minecraft.getInstance()))
+                .pause(600)
+                .repereInterface("jambe", mc -> centre(mc, EnumPlayerPart.RIGHT_LEG))
+                .prise("platre-ecran")
+                .client("clic sur la jambe", mc -> cliquer(mc, EnumPlayerPart.RIGHT_LEG))
+                .attendre("plâtre posé, écran fermé", () -> !(Minecraft.getInstance().screen instanceof CareScreen),
+                        15_000)
+                .pause(600)
+                .client("de nouveau", ScenesMedecin::clicDroit)
+                .attendre("écran de soin", () -> ecranSoin(Minecraft.getInstance()))
+                .pause(600)
+                .repereInterface("jambe", mc -> centre(mc, EnumPlayerPart.RIGHT_LEG))
+                .prise("platre-pose")
+                .client("fermer, debout", mc -> {
+                    soin(mc).onClose();
+                    mc.options.keyShift.setDown(false);
+                })
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    remettre(lieu.joueur());
+                });
+    }
+
+    /** Se laver les mains au lavabo d'Hospitals, puis ce que voit un joueur dont la plaie s'infecte. */
+    private void infection(Atelier atelier) {
+        atelier.scene("infection")
+                .serveur("un lavabo devant Robin", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    var lavabo = ForgeRegistries.BLOCKS.getValue(new ResourceLocation("hospitals", "scrub_sink"));
+                    lieu.poser(0, 0, 2, lavabo.defaultBlockState());
+                    auSol(lieu, new Vec3(0.5, 0, 0.5), 0F, 24F);
+                    ServerPlayer j = lieu.joueur();
+                    j.getInventory().clearContent();
+                    remettre(j);
+                })
+                .client("interface complète", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.reticule(true);
+                })
+                .echelle(3)
+                .pause(1200)
+                .client("clic droit sur le lavabo", ScenesMedecin::clicDroit)
+                .attendre("mains propres", () -> Minecraft.getInstance().player.hasEffect(
+                        MedicalRegistry.CLEAN_HANDS.get()))
+                .pause(300)
+                .prise("mains-propres")
+                .echelle(2)
+                .serveur("la plaie du bras s'infecte", lieu -> InfectionService.infect(lieu.joueur(),
+                        EnumPlayerPart.LEFT_ARM))
+                .client("inventaire : les effets", mc -> mc.setScreen(new InventoryScreen(mc.player)))
+                .attendre("inventaire", () -> Minecraft.getInstance().screen instanceof InventoryScreen)
+                .pause(800)
+                .prise("infection-effets")
+                .client("fermer, interface masquée", mc -> {
+                    WikiStudio.fermerEcran(mc);
+                    WikiStudio.ath(mc, false);
+                })
+                .serveur("rangement", lieu -> remettre(lieu.joueur()));
+    }
+
+    /** L'infobulle d'une pilule utile : sa famille. */
+    private void pilules(Atelier atelier) {
+        atelier.scene("pilules")
+                .serveur("un antalgique et un antibiotique", lieu -> {
+                    ile(lieu);
+                    VUS[0] = pile("hospitals:pill_1", 1);
+                    VUS[1] = pile("hospitals:pill_11", 1);
+                })
+                .echelle(3)
+                .ouvrir("infobulle de l'antalgique", () -> new ScenesElectricite.Infobulle(VUS[0]))
+                .pause(500)
+                .prise("pilule-antalgique")
+                .fermer()
+                .ouvrir("infobulle de l'antibiotique", () -> new ScenesElectricite.Infobulle(VUS[1]))
+                .pause(500)
+                .prise("pilule-antibiotique")
+                .fermer();
     }
 
     /** Une poche de sang : le même nom pour toutes, aucun groupe. */

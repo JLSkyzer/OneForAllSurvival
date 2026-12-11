@@ -39,7 +39,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import org.slf4j.Logger;
 
 /**
- * Le canal réseau du mod (né avec l'établi), protocole « 27 » : client et serveur doivent concorder. Chaque paquet du
+ * Le canal réseau du mod (né avec l'établi), protocole « 28 » : client et serveur doivent concorder. Chaque paquet du
  * client est traité sur le thread du serveur, et revalide tout : rôle, distance, menu ouvert. Un client
  * n'est jamais cru sur parole.
  */
@@ -47,6 +47,9 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 28 » depuis les blessures durables à l'écran (lot M4, tâche 8, une seule montée pour le lot : signes sur
+     * l'ouverture du soin, blessures dans la fiche du stéthoscope, genres « fracture » et « infection » du dossier,
+     * familles des pilules, paquet 64) ;
      * « 27 » depuis le motif aux panneaux du poste et de l'antenne (lot maire M3, tâche 2) ;
      * « 26 » depuis les écrans du carnet et de la cellule (lot police P2) ;
      * « 25 » depuis le bureau du maire à l'écran (lot maire M2, tâche 4, une seule montée pour le lot : paquets 58 et
@@ -74,7 +77,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "27";
+    private static final String PROTOCOL = "28";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -174,6 +177,8 @@ public final class BenchNetwork {
     public static final int ID_FINE_ISSUE = 61;
     public static final int ID_CELL_OPEN = 62;
     public static final int ID_CELL_ACTION = 63;
+    /** Lot M4, tâche 8 : les familles des pilules utiles, pour les infobulles (serveur vers client). */
+    public static final int ID_PILL_FAMILIES = 64;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -383,6 +388,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.medical.CarePackets.Takeover::encode)
                 .decoder(dev.oneforallsurvival.medical.CarePackets.Takeover::decode)
                 .consumerMainThread(dev.oneforallsurvival.medical.CarePackets.Takeover::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.PillFamiliesPacket.class, ID_PILL_FAMILIES,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.medical.PillFamiliesPacket::encode)
+                .decoder(dev.oneforallsurvival.medical.PillFamiliesPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.PillFamiliesPacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.medical.DownedMarkersPacket.class, ID_DOWNED_MARKERS,
                         NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(dev.oneforallsurvival.medical.DownedMarkersPacket::encode)

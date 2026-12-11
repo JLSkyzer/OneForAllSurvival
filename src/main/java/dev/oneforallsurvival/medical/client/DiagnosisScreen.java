@@ -3,8 +3,10 @@ package dev.oneforallsurvival.medical.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.oneforallsurvival.medical.Diagnosis;
 import dev.oneforallsurvival.medical.Diagnosis.EffectLine;
+import dev.oneforallsurvival.medical.Diagnosis.WoundLine;
 import dev.oneforallsurvival.medical.DiagnosisPacket;
 import dev.oneforallsurvival.medical.PartState;
+import dev.oneforallsurvival.medical.WoundKind;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Box;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Layout;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Row;
@@ -14,6 +16,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -21,8 +24,9 @@ import net.minecraft.network.chat.Component;
 
 /**
  * La fiche du stéthoscope (lot M2, tâche 7) : l'écran de soin sans rien à cliquer. Même silhouette des huit parties et
- * mêmes lignes (nom, barre, vie en cœurs) que {@link CareScreen}, avec en haut l'état (à terre et le temps avant de se
- * relever seul, blessé, ou rien) et la convalescence, en bas les effets en cours. N'affiche que ce que le serveur a
+ * mêmes lignes que {@link CareScreen} (nom, vie en cœurs, puis les blessures durables du lot M4 à la place de la barre),
+ * avec en haut l'état (à terre et le temps avant de se
+ * relever seul, blessé, ou rien) et la convalescence, en bas les effets en cours ; le détail d'une partie au survol. N'affiche que ce que le serveur a
  * envoyé, une seule fois : la fiche est celle de l'instant de l'écoute.
  */
 public final class DiagnosisScreen extends Screen {
@@ -102,6 +106,13 @@ public final class DiagnosisScreen extends Screen {
                 : CareScreenLayout.cut(packet.name(), patient.w() - font.width(label), font::width);
         g.drawString(font, label, patient.x(), patient.y(), CareScreen.TEXT_DIM, false);
         g.drawString(font, name, patient.x() + font.width(label), patient.y(), CareScreen.TEXT, false);
+        if (!d.wounds().isEmpty()) {
+            Component hover = Component.translatable(DiagnosisLayout.KEY_HOVER);
+            int x = patient.x() + patient.w() - font.width(hover);
+            if (x > patient.x() + font.width(label) + font.width(name) + 6) {
+                g.drawString(font, hover, x, patient.y(), CareScreen.TEXT_DIM, false);
+            }
+        }
 
         int stateX = l.itemIcon().x();
         int stateW = l.duration().x() + l.duration().w() - stateX;
@@ -137,9 +148,16 @@ public final class DiagnosisScreen extends Screen {
 
         if (hovered != null && parts.containsKey(hovered)) {
             PartState s = parts.get(hovered);
-            g.renderTooltip(font, Component.translatable(CareScreenLayout.KEY_HEALTH,
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.translatable(CareScreenLayout.KEY_HEALTH,
                     Component.translatable(CareScreenLayout.partKey(hovered)), CareScreenLayout.hearts(s.current(), sep),
-                    CareScreenLayout.hearts(s.max(), sep)), mx, my);
+                    CareScreenLayout.hearts(s.max(), sep)));
+            for (WoundLine w : wounds(hovered)) {
+                for (Component c : DiagnosisLayout.longLabels(w)) {
+                    lines.add(c.copy().withStyle(ChatFormatting.GRAY));
+                }
+            }
+            g.renderComponentTooltip(font, lines, mx, my);
         }
         super.render(g, mx, my, partial);
     }
@@ -161,20 +179,36 @@ public final class DiagnosisScreen extends Screen {
         }
         g.drawString(font, Component.translatable(CareScreenLayout.partKey(p)), r.name().x(), r.name().y(),
                 CareScreen.TEXT, false);
-        Box bar = r.bar();
-        g.fill(bar.x(), bar.y(), bar.x() + bar.w(), bar.y() + bar.h(), CareScreen.AQUA_DARK);
-        g.fill(bar.x() + 1, bar.y() + 1, bar.x() + bar.w() - 1, bar.y() + bar.h() - 1, CareScreen.WELL);
-        int filled = Math.round((bar.w() - 2) * Math.max(0f, Math.min(1f, fraction(p))));
-        if (filled > 0) {
-            g.fill(bar.x() + 1, bar.y() + 1, bar.x() + 1 + filled, bar.y() + bar.h() - 1,
-                    CareScreen.healthColor(fraction(p)));
-        }
         PartState s = parts.get(p);
         if (s != null) {
+            Box h = DiagnosisLayout.hearts(r);
             String hearts = CareScreenLayout.hearts(s.current(), sep) + "/" + CareScreenLayout.hearts(s.max(), sep);
-            g.drawString(font, CareScreenLayout.cut(hearts, r.status().w(), font::width), r.status().x(), r.status().y(),
-                    CareScreen.TEXT_DIM, false);
+            g.drawString(font, CareScreenLayout.cut(hearts, h.w(), font::width), h.x(), h.y(), CareScreen.TEXT_DIM,
+                    false);
         }
+        List<WoundLine> wounds = wounds(p);
+        if (wounds.isEmpty()) {
+            return;
+        }
+        Box b = DiagnosisLayout.wounds(r);
+        List<Component> labels = wounds.stream().map(DiagnosisLayout::shortLabel).toList();
+        boolean words = DiagnosisLayout.fits(labels.stream().map(font::width).toList(), CareScreen.ICON, b.w());
+        int x = b.x();
+        for (int i = 0; i < wounds.size(); i++) {
+            WoundKind kind = wounds.get(i).kind();
+            CareScreen.icon(g, x, b.y(), kind == WoundKind.FRACTURE ? CareScreen.ICON_FRACTURE
+                    : kind == WoundKind.INFECTION ? CareScreen.ICON_INFECTION : CareScreen.ICON_BLEED);
+            x += CareScreen.ICON + DiagnosisLayout.ICON_GAP;
+            if (words) {
+                g.drawString(font, labels.get(i), x, b.y(), CareScreen.TEXT, false);
+                x += font.width(labels.get(i));
+            }
+            x += DiagnosisLayout.WOUND_GAP;
+        }
+    }
+
+    private List<WoundLine> wounds(EnumPlayerPart p) {
+        return packet.diagnosis().wounds().stream().filter(w -> w.part() == p).toList();
     }
 
     /** Les effets en cours, en deux lignes au pied de la fiche (le reste est compté, « +N »). */

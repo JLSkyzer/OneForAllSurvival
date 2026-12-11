@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.oneforallsurvival.medical.Diagnosis.EffectLine;
+import dev.oneforallsurvival.medical.Diagnosis.WoundLine;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import io.netty.buffer.Unpooled;
 import io.netty.handler.codec.DecoderException;
@@ -42,13 +43,15 @@ class DiagnosisPacketTest {
     @Test
     void uneFicheCompleteSeRelitTelleQuelle() {
         Diagnosis d = Diagnosis.forDoctor(parts(), true, 4321, 987,
-                List.of(new EffectLine("effect.minecraft.speed", 1, 90), new EffectLine("effect.minecraft.glowing", 0, -1)));
+                List.of(new EffectLine("effect.minecraft.speed", 1, 90), new EffectLine("effect.minecraft.glowing", 0, -1)),
+                List.of(new WoundLine(EnumPlayerPart.LEFT_LEG, WoundKind.FRACTURE, FractureRules.CAST, 750, 2, 0),
+                        new WoundLine(EnumPlayerPart.BODY, WoundKind.INFECTION, 1, 0, 1, 3)));
         assertEquals(paquet(d), relu(paquet(d)));
     }
 
     @Test
     void unJoueurSainSansEffetSeRelitTelQuel() {
-        Diagnosis d = Diagnosis.forDoctor(parts(), false, -1, 0, List.of());
+        Diagnosis d = Diagnosis.forDoctor(parts(), false, -1, 0, List.of(), List.of());
         DiagnosisPacket back = relu(paquet(d));
         assertEquals(OptionalInt.empty(), back.diagnosis().downedSeconds());
         assertEquals(OptionalInt.empty(), back.diagnosis().convalescenceSeconds());
@@ -58,14 +61,14 @@ class DiagnosisPacketTest {
 
     @Test
     void zeroSecondeNEstPasUnTempsAbsent() {
-        Diagnosis d = Diagnosis.forDoctor(parts(), false, 0, 0, List.of());
+        Diagnosis d = Diagnosis.forDoctor(parts(), false, 0, 0, List.of(), List.of());
         assertEquals(OptionalInt.of(0), relu(paquet(d)).diagnosis().downedSeconds());
     }
 
     @Test
     void unNomTropLongEstCoupeEtLeToStringMasque() {
         DiagnosisPacket p = new DiagnosisPacket(UUID.randomUUID(), "x".repeat(200),
-                Diagnosis.forDoctor(parts(), false, -1, 0, List.of()));
+                Diagnosis.forDoctor(parts(), false, -1, 0, List.of(), List.of()));
         assertEquals(DiagnosisPacket.MAX_NAME, p.name().length());
         assertFalse(p.toString().contains(p.patient().toString()));
         assertFalse(p.toString().contains("xxx"));
@@ -90,6 +93,27 @@ class DiagnosisPacketTest {
         duree.writeBoolean(false);
         duree.writeVarInt(Diagnosis.MAX_SECONDS + 5);
         assertThrows(DecoderException.class, () -> DiagnosisPacket.decode(duree));
-        assertTrue(true);
+    }
+
+    @Test
+    void laLectureRefuseTropDeBlessuresEtUneBlessureInconnue() {
+        for (int[] cas : new int[][] {{Diagnosis.MAX_WOUNDS + 1, 0, 0}, {1, 8, 0}, {1, 0, 9}}) {
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
+            buf.writeUUID(UUID.randomUUID());
+            buf.writeUtf("a", 64);
+            buf.writeVarInt(0);
+            buf.writeBoolean(false);
+            buf.writeVarInt(0);
+            buf.writeVarInt(0);
+            buf.writeVarInt(0);
+            buf.writeVarInt(cas[0]);
+            buf.writeByte(cas[1]);
+            buf.writeByte(cas[2]);
+            buf.writeByte(0);
+            buf.writeVarInt(0);
+            buf.writeByte(0);
+            buf.writeByte(0);
+            assertThrows(DecoderException.class, () -> DiagnosisPacket.decode(buf));
+        }
     }
 }

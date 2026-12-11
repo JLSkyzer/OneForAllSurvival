@@ -374,6 +374,7 @@ public final class TelephoneShots {
                         case "duo-police" -> composerDuoPolice(mc);
                         case "duo-police2" -> composerDuoPolice2(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
+                        case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-bureau" -> composerDuoBureau(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
@@ -6531,6 +6532,178 @@ public final class TelephoneShots {
     }
 
 
+    private static final ResourceLocation STETHOSCOPE_ESSAI = new ResourceLocation("oneforallsurvival", "test_stethoscope");
+
+    /** La fiche du stéthoscope affichée, ou nulle. */
+    @Nullable
+    private static dev.oneforallsurvival.medical.client.DiagnosisScreen fiche(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.medical.client.DiagnosisScreen e ? e : null;
+    }
+
+    /** La souris du jeu (pas celle du système) posée au milieu d'une boîte de l'écran, pour son infobulle. */
+    private static void survoler(Minecraft mc, dev.oneforallsurvival.medical.client.CareScreenLayout.Box b) {
+        double f = mc.getWindow().getGuiScale();
+        try {
+            Field x = mc.mouseHandler.getClass().getDeclaredField("xpos");
+            Field y = mc.mouseHandler.getClass().getDeclaredField("ypos");
+            x.setAccessible(true);
+            y.setAccessible(true);
+            x.setDouble(mc.mouseHandler, (b.x() + b.w() / 2.0) * f);
+            y.setDouble(mc.mouseHandler, (b.y() + b.h() / 2.0) * f);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static boolean signesDesTroisBlessures(Minecraft mc) {
+        var e = ecranSoin(mc);
+        if (e == null) {
+            return false;
+        }
+        long s = e.opening().signs();
+        var bras = ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM;
+        var jambe = ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_LEG;
+        var infecte = ichttt.mods.firstaid.api.enums.EnumPlayerPart.RIGHT_ARM;
+        return dev.oneforallsurvival.medical.WoundSigns.at(s, bras) == dev.oneforallsurvival.medical.WoundSigns.BLEEDING
+                && dev.oneforallsurvival.medical.WoundSigns.at(s, jambe)
+                        == dev.oneforallsurvival.medical.WoundSigns.FRACTURE
+                && dev.oneforallsurvival.medical.WoundSigns.at(s, infecte) == 0;
+    }
+
+    /**
+     * Mode {@code duo-blessures} (lot M4, tâche 9), serveur dédié sans le pack : a (Robin, citoyen) a une hémorragie au
+     * bras, une jambe cassée et un bras infecté ; b (Maëlle) les lit au stéthoscope en médecin, les voit sur l'écran de
+     * soin (jamais l'infection), puis, redevenue citoyenne, ne lit que « saigne » et « boite » ; a se voit sur son propre
+     * écran de soin.
+     */
+    private static void composerDuoBlessures(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("bl-pret", () -> {
+            journal("duo-blessures : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("bl-attente-b", "b_pret", 300);
+            pas("bl-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 149 " + (z - 4) + " " + (x + 6) + " 149 " + (z + 4) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 4) + " 150 " + (z - 4) + " " + (x + 6) + " 153 " + (z + 4) + " minecraft:air"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " 90 5"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomB + " " + STETHOSCOPE_ESSAI + " 1"),
+                        E2eReseau.rcon("give " + nomB + " " + BANDAGE_FORTUNE + " 2"),
+                        E2eReseau.rcon("give " + nomB + " minecraft:spider_eye 1"),
+                        E2eReseau.rcon("give " + nomA + " " + BANDAGE_FORTUNE + " 2"),
+                        E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB),
+                        E2eReseau.rcon("e2eblessures blesser " + nomA));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(2.0) && mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.BLEEDING.get())
+                    && mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.FRACTURE.get())
+                    && mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.INFECTED.get()), 20,
+                    "bl00-a-trois-blessures");
+            pas("bl-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("bl-attente-scene", "a_scene", 300);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (!DUO_A) {
+            pas("bl-infobulle", () -> {}, () -> {
+                for (int i = 0; i < 36; i++) {
+                    var pile = mc.player.getInventory().getItem(i);
+                    if (pile.is(Items.SPIDER_EYE)) {
+                        String texte = pile.getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.Default.NORMAL)
+                                .stream().map(Component::getString).collect(java.util.stream.Collectors.joining(" / "));
+                        journal("infobulle d'une pilule classée : " + texte);
+                        return texte.contains("antibiotique") || texte.contains("antibiotic");
+                    }
+                }
+                return false;
+            }, 10, null);
+            viserDuo(mc, "bl-b-viser", STETHOSCOPE_ESSAI);
+            pas("bl-b-ecoute", () -> clicDroitDuo(mc), () -> fiche(mc) != null && attendu(1.0), 8,
+                    "bl01-b-fiche-medecin");
+            pas("bl-b-fiche", () -> {
+                var lues = fiche(mc).packet().diagnosis().wounds().stream().map(w -> w.kind() + "@" + w.part()).sorted()
+                        .toList();
+                journal("fiche lue par la médecin : " + fiche(mc).packet().diagnosis().wounds());
+                if (!lues.equals(List.of("BLEED_SEVERE@LEFT_ARM", "FRACTURE@LEFT_LEG", "INFECTION@RIGHT_ARM"))) {
+                    echec("bl-b-fiche", "blessures lues : " + lues);
+                }
+                survoler(mc, fiche(mc).layout().rows().get(ichttt.mods.firstaid.api.enums.EnumPlayerPart.RIGHT_ARM).zone());
+            }, () -> attendu(1.0), 6, "bl02-b-fiche-survol-infection");
+            pas("bl-b-ferme", () -> mc.setScreen(null), () -> attendu(0.5), 5, null);
+            viserDuo(mc, "bl-b-viser-bandage", BANDAGE_FORTUNE);
+            pas("bl-b-clic-bandage", () -> clicDroitDuo(mc), () -> soinSurLAutre(mc) && attendu(1.0), 8,
+                    "bl03-b-soin-de-a");
+            pas("bl-b-signes", () -> {
+                if (!signesDesTroisBlessures(mc)) {
+                    echec("bl-b-signes", "signes " + Long.toHexString(ecranSoin(mc).opening().signs()));
+                }
+                survoler(mc, ecranSoin(mc).layout().figure().get(ichttt.mods.firstaid.api.enums.EnumPlayerPart.LEFT_ARM));
+            }, () -> attendu(1.0), 6, "bl04-b-soin-survol-bras");
+            pas("bl-b-lu", () -> {
+                mc.setScreen(null);
+                mc.options.keyShift.setDown(false);
+                poser("b_lu");
+            }, () -> true, 5, null);
+            attendreDrapeau("bl-attente-citoyenne", "a_citoyenne", 180);
+            viserDuo(mc, "bl-b-viser-citoyenne", STETHOSCOPE_ESSAI);
+            pas("bl-b-ecoute-citoyenne", () -> {
+                BARRES_RECUES.clear();
+                clicDroitDuo(mc);
+            }, () -> barreRecue("message.oneforallsurvival.stethoscope.citizen") && attendu(0.5), 8,
+                    "bl06-b-citoyenne");
+            pas("bl-b-citoyenne", () -> {
+                mc.options.keyShift.setDown(false);
+                String barre = BARRES_RECUES.stream()
+                        .filter(b -> b.startsWith("message.oneforallsurvival.stethoscope.citizen|")).findFirst().orElse("");
+                journal("citoyenne : " + barre + " ; écran " + mc.screen);
+                if (fiche(mc) != null || !(barre.contains("Saigne et boite.") || barre.contains("Bleeding and limping."))) {
+                    echec("bl-b-citoyenne", barre + " ; écran " + mc.screen);
+                }
+                poser("b_citoyenne_lue");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("bl-attente-lu", "b_lu", 180);
+            pas("bl-a-bandage", () -> {
+                if (!tenirDuo(mc, BANDAGE_FORTUNE)) {
+                    echec("bl-a-bandage", "pas de bandage");
+                }
+                mc.options.keyShift.setDown(false);
+                mc.player.setXRot(-80f);
+            }, () -> attendu(1.0), 5, null);
+            pas("bl-a-clic", () -> clicDroitDuo(mc), () -> ecranSoin(mc) != null && attendu(1.0), 8,
+                    "bl05-a-soin-sur-soi");
+            pas("bl-a-signes", () -> {
+                if (!signesDesTroisBlessures(mc)) {
+                    echec("bl-a-signes", "signes " + Long.toHexString(ecranSoin(mc).opening().signs()));
+                }
+                mc.setScreen(null);
+                noteServeur = E2eReseau.rcon("role set " + nomB + " citoyen");
+                poser("a_citoyenne");
+            }, () -> true, 5, null);
+            attendreDrapeau("bl-attente-citoyenne-lue", "b_citoyenne_lue", 180);
+        }
+        pas("bl-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("bl-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
     private static final ResourceLocation DEFIB_ID = new ResourceLocation("oneforallsurvival", "defibrillator");
     private static final ResourceLocation POMME_ID = new ResourceLocation("minecraft", "apple");
 
@@ -6716,8 +6889,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "27", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "28", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------

@@ -158,7 +158,8 @@ public final class TreatmentService {
         CareItem care = item.get();
         List<PartState> parts = FirstAidBody.parts(patient);
         send(healer, new CarePackets.Open(patient.getUUID(), patient.getGameProfile().getName(), parts, care.item(),
-                hand, care.useTicks(), care.choosesPart(), blocked(healer, patient, parts, care)));
+                hand, care.useTicks(), care.choosesPart(), blocked(healer, patient, parts, care),
+                WoundSigns.pack(BodyWounds.get(patient))));
         // Une partie grisée ne se clique pas : celui qui ne sait pas quoi faire d'un saignement grave l'apprend ici.
         for (PartState s : parts) {
             String why = refusal(healer, patient, s, care);

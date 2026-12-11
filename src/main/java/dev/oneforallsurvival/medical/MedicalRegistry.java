@@ -111,7 +111,9 @@ public final class MedicalRegistry {
         forge.addListener(WoundViews::onBreakSpeed);
         forge.addListener(HandWashing::onRightClickBlock);
         forge.addListener(PillFamilies::onAddReloadListener);
+        forge.addListener(PillFamilies::onDatapackSync);
         forge.addListener(PillService::onUseItemFinish);
+        forge.addListener(PillService::onUseItemTick);
         forge.addListener(PillService::onApplicable);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);

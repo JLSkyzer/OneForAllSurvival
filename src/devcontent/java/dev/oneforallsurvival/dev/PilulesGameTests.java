@@ -18,6 +18,7 @@ import dev.oneforallsurvival.medical.PillRules;
 import dev.oneforallsurvival.role.RoleBook;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
@@ -30,7 +31,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -294,5 +297,96 @@ public final class PilulesGameTests {
                     "pas à la table : " + id);
         }
         helper.succeed();
+    }
+
+    // --- Les effets d'origine (décision du 11/12 : une pilule utile ne fait que ce que le mod lui fait faire) --------
+
+    private static final String ORIGINE = "medecin_pilules_origine";
+    private static final String ORIGINE_RENDUE = "medecin_pilules_origine_rendue";
+
+    private static void garderOrigine(boolean garder) {
+        try {
+            Field f = MedicalConfig.class.getDeclaredField("KEEP_ORIGINAL_PILL_EFFECTS");
+            f.setAccessible(true);
+            ((ForgeConfigSpec.BooleanValue) f.get(null)).set(garder);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @AfterBatch(batch = ORIGINE)
+    public static void apresOrigine(ServerLevel level) {
+        SoinsGameTests.apres(level);
+    }
+
+    @BeforeBatch(batch = ORIGINE_RENDUE)
+    public static void avantRendue(ServerLevel level) {
+        garderOrigine(true);
+    }
+
+    @AfterBatch(batch = ORIGINE_RENDUE)
+    public static void apresRendue(ServerLevel level) {
+        garderOrigine(false);
+        SoinsGameTests.apres(level);
+    }
+
+    /** Ce que le joueur porte après la prise, en dehors de nos propres effets d'état. */
+    private static List<MobEffectInstance> effetsRecus(ServerPlayer p) {
+        return p.getActiveEffects().stream().filter(e -> e.getEffect() != MedicalRegistry.PAINKILLER.get()).toList();
+    }
+
+    /** Chaque pilule classée (les pilules d'essai, et les neuf d'Hospitals avec le pack), avalée une à une. */
+    @GameTest(template = "test/plancher", batch = ORIGINE, timeoutTicks = 200)
+    public static void unePiluleUtileNeFaitQueCeQueLeModLuiFaitFaire(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = joueur(s, "pi_origine", RoleBook.DEFAULT_ROLE_ID, 3.5).joueur();
+            BlesseGameTests.sansProtectionDEntree(p);
+            int avalees = 0;
+            for (Map.Entry<ResourceLocation, PillRules.Family> pilule : PillFamilies.all().entrySet()) {
+                if (!ForgeRegistries.ITEMS.containsKey(pilule.getKey())) {
+                    continue;
+                }
+                p.getPersistentData().remove(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+                MedicalEffects.remove(p, MedicalRegistry.PAINKILLER.get());
+                p.removeAllEffects();
+                avaler(helper, p, pilule.getKey().toString());
+                avalees++;
+                List<MobEffectInstance> recus = effetsRecus(p);
+                if (pilule.getValue() == PillRules.Family.OPIOID) {
+                    helper.assertTrue(recus.size() == 1 && recus.get(0).getEffect() == MobEffects.CONFUSION
+                            && recus.get(0).getAmplifier() == 0 && recus.get(0).getDuration() <= 100,
+                            pilule.getKey() + " : la seule nausée du mod, vu " + recus);
+                } else {
+                    helper.assertTrue(recus.isEmpty(), pilule.getKey() + " : aucun effet d'origine, vu " + recus);
+                }
+                boolean antalgie = pilule.getValue() == PillRules.Family.ANTALGIC
+                        || pilule.getValue() == PillRules.Family.OPIOID;
+                helper.assertTrue(antalgique(p) == antalgie, pilule.getKey() + " : l'effet du mod, lui, reste");
+            }
+            int attendues = ModList.get().isLoaded("hospitals") ? 13 : 4;
+            helper.assertTrue(avalees == attendues, "pilules avalées : " + avalees + " sur " + attendues);
+            // Hors d'une prise, rien n'est retenu : une potion passe, même une pilule en main.
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SPIDER_EYE));
+            helper.assertTrue(p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 40)), "une potion passe");
+            helper.succeed();
+        } finally {
+            s.ranger();
+        }
+    }
+
+    /** Le réglage remet les effets du mod d'origine. */
+    @GameTest(template = "test/plancher", batch = ORIGINE_RENDUE, timeoutTicks = 200)
+    public static void leReglageRendLesEffetsDOrigine(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = joueur(s, "pi_rendue", RoleBook.DEFAULT_ROLE_ID, 3.5).joueur();
+            BlesseGameTests.sansProtectionDEntree(p);
+            avaler(helper, p, ANTIBIOTIQUE);
+            helper.assertTrue(p.hasEffect(MobEffects.POISON), "l'effet d'origine de l'objet revient");
+            helper.succeed();
+        } finally {
+            s.ranger();
+        }
     }
 }

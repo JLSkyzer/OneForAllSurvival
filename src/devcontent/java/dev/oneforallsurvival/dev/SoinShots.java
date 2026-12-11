@@ -2206,7 +2206,7 @@ public final class SoinShots {
 
     // --- Le stéthoscope (lot M2, tâche 7) --------------------------------------------------------------------------
 
-    private static net.minecraft.world.item.Item stethoscope() {
+    static net.minecraft.world.item.Item stethoscope() {
         ResourceLocation vrai = new ResourceLocation("hospitals", "stethoscope");
         return ModList.get().isLoaded("hospitals") ? ForgeRegistries.ITEMS.getValue(vrai)
                 : ForgeRegistries.ITEMS.getValue(new ResourceLocation("oneforallsurvival", "test_stethoscope"));

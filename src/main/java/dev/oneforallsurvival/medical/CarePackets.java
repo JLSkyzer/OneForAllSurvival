@@ -67,9 +67,12 @@ public final class CarePackets {
      * soin seul, l'écran n'en montre que l'avancement. {@code blocked} : un bit par partie ({@link
      * EnumPlayerPart#ordinal()}) à laquelle le soin n'apporterait rien ({@link CareRules#brings}), grisée par l'écran
      * et refusée par le serveur.
+     *
+     * <p>Lot M4, tâche 8 : {@code signs}, ce qui se voit sur le patient ({@link WoundSigns}). Dans ce paquet plutôt que
+     * dans un second : même instant, même destinataire, et l'écran ne peut pas les montrer sans les parties.
      */
     public record Open(UUID patient, String patientName, List<PartState> parts, ResourceLocation item,
-            InteractionHand hand, int useTicks, boolean choosePart, int blocked) {
+            InteractionHand hand, int useTicks, boolean choosePart, int blocked, long signs) {
 
         public Open {
             Objects.requireNonNull(patient, "patient");
@@ -79,6 +82,7 @@ public final class CarePackets {
             parts = PacketBounds.first(parts, MAX_PARTS).stream().map(CarePackets::bounded).toList();
             useTicks = Math.max(0, Math.min(CareItems.MAX_USE_TICKS, useTicks));
             blocked &= ALL_PARTS;
+            signs &= WoundSigns.ALL;
         }
 
         /** Le soin n'apporterait rien à cette partie : grisée. */
@@ -89,7 +93,8 @@ public final class CarePackets {
         @Override
         public String toString() {
             return "CarePackets.Open[patient=<masqué>, parts=" + parts.size() + ", item=" + item + ", hand=" + hand
-                    + ", useTicks=" + useTicks + ", choosePart=" + choosePart + ", blocked=" + blocked + "]";
+                    + ", useTicks=" + useTicks + ", choosePart=" + choosePart + ", blocked=" + blocked + ", signs="
+                    + Long.toHexString(signs) + "]";
         }
 
         public void encode(FriendlyByteBuf buf) {
@@ -104,6 +109,7 @@ public final class CarePackets {
             buf.writeVarInt(useTicks);
             buf.writeBoolean(choosePart);
             buf.writeByte(blocked);
+            buf.writeVarLong(signs);
         }
 
         public static Open decode(FriendlyByteBuf buf) {
@@ -128,7 +134,11 @@ public final class CarePackets {
             if ((blocked & ~ALL_PARTS) != 0) {
                 throw new DecoderException("parties grisées hors bornes : " + blocked);
             }
-            return new Open(patient, name, parts, item, hand, useTicks, choosePart, blocked);
+            long signs = buf.readVarLong();
+            if ((signs & ~WoundSigns.ALL) != 0) {
+                throw new DecoderException("signes hors bornes");
+            }
+            return new Open(patient, name, parts, item, hand, useTicks, choosePart, blocked, signs);
         }
 
         public static void handle(Open packet, Supplier<NetworkEvent.Context> context) {

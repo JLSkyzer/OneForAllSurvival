@@ -353,6 +353,8 @@ public final class JoueurDeTest {
                     dossiers.add(dev.oneforallsurvival.medical.record.RecordPackets.Open.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_RECORD_NOTICE) {
                     avisDossier.add(dev.oneforallsurvival.medical.record.RecordPackets.Notice.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PILL_FAMILIES) {
+                    pilules.add(dev.oneforallsurvival.medical.PillFamiliesPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
                     reprises.add(dev.oneforallsurvival.medical.CarePackets.Takeover.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
@@ -442,6 +444,16 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.CarePackets.Takeover> out = new ArrayList<>(reprises);
         reprises.clear();
+        return out;
+    }
+
+    private final List<dev.oneforallsurvival.medical.PillFamiliesPacket> pilules = new ArrayList<>();
+
+    /** Les listes des pilules classées reçues depuis l'entrée en jeu (comprise), puis oubliées. */
+    public List<dev.oneforallsurvival.medical.PillFamiliesPacket> pilulesRecues() {
+        lire();
+        List<dev.oneforallsurvival.medical.PillFamiliesPacket> out = new ArrayList<>(pilules);
+        pilules.clear();
         return out;
     }
 

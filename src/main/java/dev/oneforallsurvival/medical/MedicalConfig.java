@@ -84,6 +84,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue PAINKILLER_SECONDS;
     private static final ForgeConfigSpec.IntValue OPIOID_SECONDS;
     private static final ForgeConfigSpec.IntValue PILL_REPEAT_SECONDS;
+    private static final ForgeConfigSpec.BooleanValue KEEP_ORIGINAL_PILL_EFFECTS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -260,6 +261,10 @@ public final class MedicalConfig {
         PILL_REPEAT_SECONDS = builder
                 .comment("Écart sous lequel la même famille de pilules ne fait rien de plus et donne la nausée.")
                 .defineInRange("pillRepeatSeconds", 120, 0, 3600);
+        KEEP_ORIGINAL_PILL_EFFECTS = builder
+                .comment("Vrai : les pilules utiles gardent en plus les effets que leur mod d'origine leur donne",
+                        "(régénération, force, bonus de vie…). Faux : elles ne font que ce que ce mod définit.")
+                .define("keepOriginalPillEffects", false);
         builder.pop();
         SPEC = builder.build();
     }
@@ -576,6 +581,15 @@ public final class MedicalConfig {
     /** Écart sous lequel la même famille de pilules ne fait rien de plus et donne la nausée. */
     public static int pillRepeatSeconds() {
         return read(PILL_REPEAT_SECONDS, 120);
+    }
+
+    /** Vrai si les pilules utiles gardent les effets de leur mod d'origine. */
+    public static boolean keepOriginalPillEffects() {
+        try {
+            return KEEP_ORIGINAL_PILL_EFFECTS.get();
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 
     private static int read(ForgeConfigSpec.IntValue value, int fallback) {

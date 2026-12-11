@@ -1,7 +1,9 @@
 package dev.oneforallsurvival.medical;
 
 import dev.oneforallsurvival.medical.Diagnosis.EffectLine;
+import dev.oneforallsurvival.medical.Diagnosis.WoundLine;
 import dev.oneforallsurvival.phone.social.PacketBounds;
+import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
@@ -66,6 +68,15 @@ public record DiagnosisPacket(UUID patient, String name, Diagnosis diagnosis) {
             buf.writeVarInt(e.amplifier());
             buf.writeVarInt(e.seconds() + 1);
         }
+        buf.writeVarInt(d.wounds().size());
+        for (WoundLine w : d.wounds()) {
+            buf.writeByte(w.part().ordinal());
+            buf.writeByte(w.kind().ordinal());
+            buf.writeByte(w.state());
+            buf.writeVarInt(w.seconds());
+            buf.writeByte(w.doses());
+            buf.writeByte(w.needed());
+        }
     }
 
     public static DiagnosisPacket decode(FriendlyByteBuf buf) {
@@ -97,7 +108,26 @@ public record DiagnosisPacket(UUID patient, String name, Diagnosis diagnosis) {
             }
             effects.add(new EffectLine(key, amplifier, seconds));
         }
-        return new DiagnosisPacket(patient, name, new Diagnosis(parts, wounded, downed, convalescence, effects));
+        int lines = buf.readVarInt();
+        if (lines < 0 || lines > Diagnosis.MAX_WOUNDS) {
+            throw new DecoderException("trop de blessures : " + lines);
+        }
+        List<WoundLine> wounds = new ArrayList<>(lines);
+        for (int i = 0; i < lines; i++) {
+            EnumPlayerPart part = PacketBounds.pick(EnumPlayerPart.VALUES, buf.readUnsignedByte(), "partie");
+            WoundKind kind = PacketBounds.pick(WoundKind.values(), buf.readUnsignedByte(), "blessure");
+            int state = buf.readUnsignedByte();
+            int seconds = buf.readVarInt();
+            int doses = buf.readUnsignedByte();
+            int needed = buf.readUnsignedByte();
+            if (seconds < 0 || seconds > Diagnosis.MAX_SECONDS || doses > Diagnosis.MAX_WOUND_DOSES
+                    || needed > Diagnosis.MAX_WOUND_DOSES) {
+                throw new DecoderException("blessure hors bornes");
+            }
+            wounds.add(new WoundLine(part, kind, state, seconds, doses, needed));
+        }
+        return new DiagnosisPacket(patient, name,
+                new Diagnosis(parts, wounded, downed, convalescence, effects, wounds));
     }
 
     public static void handle(DiagnosisPacket packet, Supplier<NetworkEvent.Context> context) {

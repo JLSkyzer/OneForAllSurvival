@@ -5,13 +5,17 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.medical.CarePackets;
 import dev.oneforallsurvival.medical.PartState;
+import dev.oneforallsurvival.medical.WoundSigns;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Box;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Layout;
 import dev.oneforallsurvival.medical.client.CareScreenLayout.Row;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -40,6 +44,17 @@ public final class CareScreen extends Screen {
     static final int TEX_W = 64;
     static final int TEX_H = 32;
     static final int CORNER = 5;
+
+    /** Les icônes des blessures, 8 x 8 chacune : goutte, os, germe. */
+    static final ResourceLocation WOUNDS =
+            new ResourceLocation(OneForAllSurvival.MODID, "textures/gui/care_wounds.png");
+    static final int ICON = 8;
+    static final int ICON_BLEED = 0;
+    static final int ICON_FRACTURE = 8;
+    static final int ICON_INFECTION = 16;
+    private static final int WOUNDS_W = 32;
+    private static final int TOURNIQUET_BAND = 0xFF7A1F17;
+    private static final int CAST_BAND = 0xFFF4EEDE;
 
     static final int TEXT = 0xFF2E2A26;
     static final int TEXT_DIM = 0xFF7A736B;
@@ -182,12 +197,22 @@ public final class CareScreen extends Screen {
         hint(g, l.hint());
         progressBar(g, l.bar(), partial);
 
+        // Les signes par-dessus les huit parties : ils ne doivent rien à la couleur de la vie.
+        for (EnumPlayerPart p : CareScreenLayout.ORDER) {
+            signs(g, l.figure().get(p), WoundSigns.at(open.signs(), p));
+        }
+
         EnumPlayerPart under = l.partAt(mx, my);
         if (under != null && parts.containsKey(under)) {
             PartState s = parts.get(under);
-            g.renderTooltip(font, Component.translatable(CareScreenLayout.KEY_HEALTH,
+            List<Component> lines = new ArrayList<>();
+            lines.add(Component.translatable(CareScreenLayout.KEY_HEALTH,
                     Component.translatable(CareScreenLayout.partKey(under)), CareScreenLayout.hearts(s.current(), sep),
-                    CareScreenLayout.hearts(s.max(), sep)), mx, my);
+                    CareScreenLayout.hearts(s.max(), sep)));
+            for (String key : CareScreenLayout.signKeys(WoundSigns.at(open.signs(), under))) {
+                lines.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
+            }
+            g.renderComponentTooltip(font, lines, mx, my);
         }
         super.render(g, mx, my, partial);
     }
@@ -287,6 +312,34 @@ public final class CareScreen extends Screen {
         if (hover || active(p) || (!state.choosePart() && state.running())) {
             g.renderOutline(b.x() - 1, b.y() - 1, b.w() + 2, b.h() + 2, BLUE);
         }
+    }
+
+    /** Ce qui se voit sur cette partie : la bande du garrot ou du plâtre, puis la goutte et l'os, au milieu. */
+    private static void signs(GuiGraphics g, Box b, int signs) {
+        if (signs == 0) {
+            return;
+        }
+        if ((signs & WoundSigns.TOURNIQUET) != 0) {
+            g.fill(b.x(), b.y() + 2, b.x() + b.w(), b.y() + 4, TOURNIQUET_BAND);
+        }
+        if ((signs & WoundSigns.CAST) != 0) {
+            g.fill(b.x(), b.y() + b.h() - 5, b.x() + b.w(), b.y() + b.h() - 2, CAST_BAND);
+        }
+        List<Integer> icons = new ArrayList<>();
+        if ((signs & (WoundSigns.BLEEDING | WoundSigns.TOURNIQUET)) != 0) {
+            icons.add(ICON_BLEED);
+        }
+        if ((signs & WoundSigns.FRACTURE) != 0) {
+            icons.add(ICON_FRACTURE);
+        }
+        List<Box> places = CareScreenLayout.icons(b, icons.size());
+        for (int i = 0; i < icons.size(); i++) {
+            icon(g, places.get(i).x(), places.get(i).y(), icons.get(i));
+        }
+    }
+
+    static void icon(GuiGraphics g, int x, int y, int u) {
+        g.blit(WOUNDS, x, y, u, 0, ICON, ICON, WOUNDS_W, ICON);
     }
 
     private void row(GuiGraphics g, Row r, EnumPlayerPart p, boolean hover) {

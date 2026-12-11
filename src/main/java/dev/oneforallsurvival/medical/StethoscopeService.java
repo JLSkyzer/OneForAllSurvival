@@ -108,8 +108,9 @@ public final class StethoscopeService {
                     new DiagnosisPacket(patient.getUUID(), name, diagnose(patient)));
         } else {
             Component who = healer == patient ? Component.translatable(KEY + "you") : Component.literal(name);
-            healer.displayClientMessage(Component.translatable(KEY + "citizen", who,
-                    Diagnosis.forCitizen(DownedService.isDowned(patient))), true);
+            long signs = WoundSigns.pack(BodyWounds.get(patient));
+            healer.displayClientMessage(Component.translatable(KEY + "citizen", who, Diagnosis.forCitizen(
+                    DownedService.isDowned(patient), WoundSigns.bleeding(signs), WoundSigns.limping(signs))), true);
         }
         return true;
     }
@@ -135,14 +136,18 @@ public final class StethoscopeService {
         MobEffectInstance convalescence = patient.getEffect(MedicalRegistry.CONVALESCENT.get());
         List<EffectLine> effects = new ArrayList<>();
         for (MobEffectInstance e : patient.getActiveEffects()) {
-            if (MedicalEffects.isOurs(e.getEffect())) {
+            // Les effets d'état du mod ont leurs lignes à part ; l'antalgique, lui, explique un blessé qui ne boite plus.
+            if (MedicalEffects.isOurs(e.getEffect()) && e.getEffect() != MedicalRegistry.PAINKILLER.get()) {
                 continue;
             }
             effects.add(new EffectLine(e.getEffect().getDescriptionId(), e.getAmplifier(),
                     e.isInfiniteDuration() ? Diagnosis.INFINITE : Diagnosis.secondsOf(e.getDuration())));
         }
         return Diagnosis.forDoctor(FirstAidBody.parts(patient), WoundEvents.isWounded(patient), downedTicks,
-                convalescence == null ? 0 : convalescence.getDuration(), effects);
+                convalescence == null ? 0 : convalescence.getDuration(), effects,
+                Diagnosis.woundLines(BodyWounds.get(patient), FractureService.now(patient),
+                        MedicalConfig.consolidationMinutes(), MedicalConfig.corticoidBonusMinutes(),
+                        MedicalConfig.antibioticDoses()));
     }
 
     /** Pour les essais : oublie le dernier geste de ce joueur (le délai entre deux clics ne compte pas pour le test suivant). */

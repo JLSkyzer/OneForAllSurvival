@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
+import dev.oneforallsurvival.bench.BenchNetwork;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -17,6 +18,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
 /**
@@ -38,6 +41,16 @@ public final class PillFamilies extends SimpleJsonResourceReloadListener {
 
     public static void onAddReloadListener(AddReloadListenerEvent event) {
         event.addListener(new PillFamilies());
+    }
+
+    /** À l'entrée en jeu et à chaque {@code /reload} : la liste part au client, pour les infobulles. */
+    public static void onDatapackSync(OnDatapackSyncEvent event) {
+        PillFamiliesPacket packet = new PillFamiliesPacket(loaded);
+        if (event.getPlayer() != null) {
+            BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), packet);
+        } else {
+            BenchNetwork.CHANNEL.send(PacketDistributor.ALL.noArg(), packet);
+        }
     }
 
     /** La famille de cet objet ; vide pour une pilule sans effet et pour tout autre objet. */

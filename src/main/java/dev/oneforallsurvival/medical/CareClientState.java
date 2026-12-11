@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.medical;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -16,6 +18,7 @@ public final class CareClientState {
     private static volatile CarePackets.Progress lastProgress;
     private static volatile Set<ResourceLocation> takeoverSelf = Set.of();
     private static volatile Set<ResourceLocation> takeoverOthers = Set.of();
+    private static volatile Map<ResourceLocation, PillRules.Family> pills = Map.of();
 
     private CareClientState() {}
 
@@ -40,12 +43,22 @@ public final class CareClientState {
         return item != null && (self ? takeoverSelf : takeoverOthers).contains(item);
     }
 
+    static void pills(PillFamiliesPacket packet) {
+        pills = packet.families();
+    }
+
+    /** La famille d'une pilule d'après la dernière liste reçue ; vide avant toute liste. */
+    public static Optional<PillRules.Family> family(@Nullable ResourceLocation item) {
+        return item == null ? Optional.empty() : Optional.ofNullable(pills.get(item));
+    }
+
     /** Oublie tout (déconnexion). */
     public static void clear() {
         lastOpen = null;
         lastProgress = null;
         takeoverSelf = Set.of();
         takeoverOthers = Set.of();
+        pills = Map.of();
     }
 
     @Nullable
