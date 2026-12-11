@@ -1235,7 +1235,11 @@ final class E2eTresor {
         Map<String, String> pa = paie();
         lu.put("dettes", pa.get("dettes"));
         lu.put("du", pa.get("du"));
-        lu.put("agent", agentEtat().get("porte"));
+        // Agent déjà reparti : ce qu'il portait à sa sortie reste la référence.
+        String porte = agentEtat().get("porte");
+        if (porte != null) {
+            lu.put("agent", porte);
+        }
         lu.put("coffre", "" + coffreDe("Dev"));
         List<String> lignes = new ArrayList<>();
         lu.forEach((k, v) -> lignes.add(k + "=" + v));

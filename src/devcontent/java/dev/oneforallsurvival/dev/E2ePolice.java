@@ -3,6 +3,9 @@ package dev.oneforallsurvival.dev;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.SearchMenu;
 import dev.oneforallsurvival.police.SearchService;
+import dev.oneforallsurvival.police.client.CellScreen;
+import dev.oneforallsurvival.police.client.FineScreen;
+import dev.oneforallsurvival.police.client.PoliceLayout;
 import dev.oneforallsurvival.police.client.SearchScreen;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -31,12 +34,18 @@ import org.apache.logging.log4j.Logger;
  * l'étourdissement, les menottes, l'escorte et son rattrapage, la fouille et la confiscation par l'écran, le casier. Étape
  * seule ({@code E2E_POLICE_SEULE}) : le figurant reste menotté, quitte avant l'arrêt ; la relance le relit menotté, son
  * temps de contrainte n'ayant pas couru hors ligne, puis Dev le libère avec la clé.
+ *
+ * <p>Lot P2 (tâche 9), avec un second figurant : le taser sous First Aid, deux contraventions du carnet (l'une reste due,
+ * l'autre est prélevée et créditée au trésor), la cellule et cinq minutes par l'écran. Étape seule : il reste détenu avec
+ * son amende due, et la relance les relit, temps de peine figé hors ligne. Passage complet : tout est soldé dans le même
+ * passage, et les références de relance que l'amende a changées sont réécrites.
  */
 final class E2ePolice {
 
     private static final Logger LOG = LogManager.getLogger("oneforallsurvival-e2e");
     private static final String FICHIER = "e2e-police.txt";
     private static final String SUSPECT = "Suspect";
+    private static final String PREVENU = "Prevenu";
     private static final Pattern CLE_VALEUR = Pattern.compile("(\\w+)=([^\\s]+)");
     private static final int Y_DALLE = 200;
     private static final int RAYON = 14;
@@ -62,6 +71,9 @@ final class E2ePolice {
     private static float sommeAvant;
     private static int coups;
     private static int lignesJournal;
+    private static long reste;
+    private static String amendes = "";
+    private static long tresorAvant;
 
     private E2ePolice() {}
 
@@ -206,7 +218,8 @@ final class E2ePolice {
     private static void ecrireFichier() {
         try {
             Files.writeString(fichier(), "role=" + role + "\nregen=" + regen + "\nx=" + origine.getX() + "\ny="
-                    + origine.getY() + "\nz=" + origine.getZ() + "\ncompte=" + compte + "\njournal=" + lignesJournal + "\n",
+                    + origine.getY() + "\nz=" + origine.getZ() + "\ncompte=" + compte + "\njournal=" + lignesJournal
+                    + "\nreste=" + reste + "\n",
                     StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOG.error("[e2e] {} non ecrit", FICHIER, e);
@@ -228,6 +241,7 @@ final class E2ePolice {
         regen = p.getProperty("regen", "true");
         compte = Long.parseLong(p.getProperty("compte", "0"));
         lignesJournal = Integer.parseInt(p.getProperty("journal", "0"));
+        reste = Long.parseLong(p.getProperty("reste", "0"));
         origine = new BlockPos(Integer.parseInt(p.getProperty("x")), Integer.parseInt(p.getProperty("y")),
                 Integer.parseInt(p.getProperty("z")));
     }
@@ -400,20 +414,274 @@ final class E2ePolice {
                 Map.of("lignes", "[CUFF;ESCORT_START;ESCORT_END;SEARCH;CONFISCATE]")), () -> ecarts,
                 () -> "casier du figurant : " + lu.get("lignes"));
 
+        lotP2();
+
         if (etapeSeule) {
             pas("police : le figurant menotte quitte avant l'arret", () -> {
                 compte = (long) reel(lire("e2epolice etat " + SUSPECT), "compte");
                 lignesJournal = (int) reel(lire("e2epolice journal " + SUSPECT), "n");
+                reste = (long) reel(lire("e2epolice detention " + PREVENU), "reste");
                 ecrireFichier();
                 rcon("e2eaterre ranger");
                 rcon("e2epolice avec-paie");
                 rcon("op " + nom());
             }, () -> ecoule() > 1 && mc.player.hasPermissions(2) && suspect() == null, () -> "op "
                     + mc.player.hasPermissions(2), () -> "le figurant, menotte depuis " + compte
-                    + " ms, est parti ; journal " + lignesJournal + " lignes ; Dev operateur pour l'arret");
+                    + " ms, est parti ; journal " + lignesJournal + " lignes ; Dev operateur pour l'arret ; "
+                    + PREVENU + " detenu (" + reste + " ms restants) avec son amende due");
             return;
         }
+        solder("police");
         liberer("police");
+        // Une amende prélevée crédite le trésor et déplace des pièces : les références des relances, déjà notées par
+        // les étapes d'avant, sont réécrites.
+        pas("police : references de relance reecrites (monnaie, commerce, tresor)", () -> {
+            String stats = rcon("eco stats").trim().replace('\n', '|');
+            String ledger = rcon("eco ledger").split("\n")[0].trim();
+            long coffre = E2eTresor.renoterAvantArret(mc);
+            E2eCommerce.noterStatsAvantArret(mc, stats);
+            E2eMonnaie.noterCoffreAvantArret(mc, coffre, stats, ledger);
+        }, () -> ecoule() >= 1.0, () -> "", () -> "references reecrites apres l'amende");
+    }
+
+    // --- Lot P2 : taser, contraventions, cellule ---------------------------------------------------------------------
+
+    private static Player prevenu() {
+        for (Player p : mc.level.players()) {
+            if (p != mc.player && PREVENU.equals(p.getGameProfile().getName())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static void viser(Vec3 point) {
+        Vec3 d = point.subtract(mc.player.getEyePosition());
+        double h = Math.sqrt(d.x * d.x + d.z * d.z);
+        mc.player.setYRot((float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, h)));
+        mc.player.setYHeadRot(mc.player.getYRot());
+    }
+
+    private static void viserPrevenu() {
+        Player p = prevenu();
+        if (p != null) {
+            viser(p.getBoundingBox().getCenter());
+        }
+    }
+
+    private static BlockPos porteCellule() {
+        return new BlockPos(origine.getX() - 7, Y_DALLE + 1, origine.getZ());
+    }
+
+    /** La place du détenu, au milieu de la cellule. */
+    private static String dedans() {
+        return place(-8.5, 0.5);
+    }
+
+    private static void figurantPrevenu(String ou) {
+        rcon("e2eaterre figurant " + PREVENU + " " + ou + " false");
+    }
+
+    private static long tresor() {
+        return (long) reel(lire("e2etresor tresor"), "total");
+    }
+
+    /** Une contravention par le vrai carnet : clic sur la personne, ligne du barème, confirmation. */
+    private static void verbaliser(int ligne, String attendu, String quoi) {
+        pas("police P2 : carnet, " + quoi, () -> {
+            tenir(PoliceRegistry.FINE_BOOK.get());
+            viserPrevenu();
+        }, () -> {
+            viserPrevenu();
+            return ecoule() > 11;
+        }, () -> "", () -> "delai des contraventions passe, " + PREVENU + " vise");
+        pas("police P2 : carnet ouvert, " + quoi, () -> {
+            Player p = prevenu();
+            if (p != null) {
+                mc.gameMode.interact(mc.player, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }
+        }, () -> mc.screen instanceof FineScreen && ecoule() > 1, () -> "ecran " + mc.screen,
+                () -> "le carnet s'ouvre sur le bareme");
+        pas("police P2 : motif choisi, " + quoi, () -> {
+            var b = PoliceLayout.fine(mc.screen.width, mc.screen.height).rows().get(ligne);
+            mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+        }, () -> ecoule() > 0.8, () -> "", () -> "confirmation affichee");
+        pas("police P2 : contravention dressee, " + quoi, () -> {
+            var b = PoliceLayout.fine(mc.screen.width, mc.screen.height).other();
+            mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+            dernierNs = 0;
+        }, () -> conforme("e2epolice amende " + PREVENU, Map.of("statuts", attendu)), () -> ecarts,
+                () -> quoi + " : amendes " + lu.get("statuts") + " de " + lu.get("montants") + " cuivres");
+        pas("police P2 : carnet ferme, " + quoi, () -> {
+            if (mc.screen != null) {
+                mc.setScreen(null);
+            }
+        }, () -> mc.screen == null, () -> "ecran " + mc.screen, () -> "ecran ferme");
+    }
+
+    private static void lotP2() {
+        pas("police P2 : second figurant, la cellule, taser et carnet", () -> {
+            int x = origine.getX();
+            int z = origine.getZ();
+            String porte = "oneforallsurvival:cell_door[facing=west,locked=true,half=";
+            rcon("fill " + (x - 11) + " " + (Y_DALLE + 1) + " " + (z - 2) + " " + (x - 7) + " " + (Y_DALLE + 3) + " "
+                    + (z + 2) + " minecraft:stone_bricks");
+            rcon("fill " + (x - 10) + " " + (Y_DALLE + 1) + " " + (z - 1) + " " + (x - 8) + " " + (Y_DALLE + 2) + " "
+                    + (z + 1) + " minecraft:air");
+            rcon("setblock " + (x - 7) + " " + (Y_DALLE + 1) + " " + z + " " + porte + "lower]");
+            rcon("setblock " + (x - 7) + " " + (Y_DALLE + 2) + " " + z + " " + porte + "upper]");
+            figurantPrevenu(place(0.5, -4.5));
+            rcon("role set " + PREVENU + " citoyen");
+            rcon("clear " + PREVENU);
+            rcon("e2esoins soigner " + PREVENU);
+            rcon("clear " + nom() + " oneforallsurvival:taser");
+            rcon("clear " + nom() + " oneforallsurvival:fine_book");
+            rcon("give " + nom() + " oneforallsurvival:taser{energy:6000}");
+            rcon("give " + nom() + " oneforallsurvival:fine_book");
+            rcon("tp " + nom() + " " + place(0.5, -0.5) + " 180 10");
+        }, () -> ecoule() > 3 && prevenu() != null && compteObjet(PoliceRegistry.TASER.get()) == 1
+                && compteObjet(PoliceRegistry.FINE_BOOK.get()) == 1, () -> "figurant " + prevenu(),
+                () -> PREVENU + " a quatre blocs, porte de cellule posee verrouillee");
+
+        pas("police P2 : taser sous First Aid", () -> {
+            sommeAvant = (float) reel(lire("e2esoins parties " + PREVENU), "somme");
+            tenir(PoliceRegistry.TASER.get());
+            clicNs = 0;
+            dernierNs = 0;
+        }, () -> {
+            viserPrevenu();
+            if (ecoule() > 1.5 && clicNs == 0) {
+                clicDroit();
+                clicNs = System.nanoTime();
+            }
+            return clicNs != 0 && conforme("e2epolice etat " + PREVENU, Map.of("etourdi", "true"));
+        }, () -> ecarts, () -> "un vrai tir : le figurant est etourdi");
+        pas("police P2 : membres apres le tir", () -> dernierNs = 0, () -> {
+            if (ecoule() < 1.0) {
+                return false;
+            }
+            lu = lire("e2esoins parties " + PREVENU);
+            int charge = dev.oneforallsurvival.machine.ItemBattery.stored(mc.player.getMainHandItem(), 6000);
+            return "true".equals(lu.get("vivant")) && reel(lu, "HEAD") >= 1 && reel(lu, "BODY") >= 1
+                    && reel(lu, "somme") <= sommeAvant && reel(lu, "somme") >= sommeAvant - 1.5 && charge == 5000;
+        }, () -> "avant " + sommeAvant + ", lu " + lu, () -> "sous First Aid : vivant, somme " + sommeAvant + " -> "
+                + lu.get("somme") + ", torse " + lu.get("BODY") + " ; batterie 6000 -> 5000");
+
+        pas("police P2 : menotter le prevenu", () -> {
+            rcon("e2epolice matraque 0");
+            rcon("clear " + nom() + " oneforallsurvival:handcuffs");
+            rcon("give " + nom() + " oneforallsurvival:handcuffs 1");
+            clicNs = 0;
+            dernierNs = 0;
+        }, () -> {
+            viserPrevenu();
+            // L'étourdissement du taser est passé le temps de recevoir les menottes : la personne est de nouveau tirée.
+            if (ecoule() > 6 && clicNs == 0 && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 1) {
+                tenir(PoliceRegistry.TASER.get());
+                clicDroit();
+                clicNs = System.nanoTime();
+            }
+            if (clicNs != 0 && System.nanoTime() - clicNs > 800_000_000L
+                    && compteObjet(PoliceRegistry.HANDCUFFS.get()) == 1) {
+                Player p = prevenu();
+                if (p != null && mc.player.distanceTo(p) > 2.5) {
+                    rcon("tp " + nom() + " " + place(0.5, -2.5) + " 180 10");
+                } else {
+                    tenir(PoliceRegistry.HANDCUFFS.get());
+                    clicDroit();
+                }
+                clicNs = System.nanoTime() - 400_000_000L;
+            }
+            return clicNs != 0 && conforme("e2epolice etat " + PREVENU, Map.of("menotte", "true"));
+        }, () -> ecarts, () -> "menottes posees sur le figurant etourdi par le taser");
+
+        pas("police P2 : tresor releve", () -> tresorAvant = tresor(), () -> true, () -> "",
+                () -> "tresor " + tresorAvant);
+        verbaliser(2, "[DUE]", "sans une piece, l'amende reste due");
+        pas("police P2 : le prevenu a de quoi payer", () -> rcon("give " + PREVENU + " oneforallsurvival:silver_coin 64"),
+                () -> ecoule() > 1, () -> "", () -> "640 cuivres en poche");
+        verbaliser(0, "[DUE;PAID]", "avec des pieces, l'amende est prelevee");
+        pas("police P2 : le tresor est credite", () -> rcon("clear " + PREVENU), () -> ecoule() > 1
+                && tresor() > tresorAvant, () -> "tresor " + tresor() + ", avant " + tresorAvant,
+                () -> "tresor " + tresorAvant + " -> " + tresor() + " ; poches du figurant videes, l'autre amende reste due");
+
+        pas("police P2 : incarceration, la porte", () -> {
+            rcon("tp " + PREVENU + " " + dedans());
+            rcon("tp " + nom() + " " + place(-5.0, 0.5) + " 90 10");
+            tenir(null);
+        }, () -> {
+            viser(Vec3.atCenterOf(porteCellule()).add(0.4, 0.4, 0));
+            return ecoule() > 1.5;
+        }, () -> "", () -> "Dev devant la porte verrouillee, le menotte derriere");
+        pas("police P2 : ecran de la cellule", E2ePolice::clicDroit,
+                () -> mc.screen instanceof CellScreen && ecoule() > 1, () -> "ecran " + mc.screen,
+                () -> "l'ecran de la cellule s'ouvre par un vrai clic sur la porte verrouillee");
+        pas("police P2 : cinq minutes", () -> {
+            var b = PoliceLayout.cell(mc.screen.width, mc.screen.height, 1, 0, 5).durations().get(0);
+            mc.screen.mouseClicked(b.x() + b.w() / 2.0, b.y() + b.h() / 2.0, 0);
+            dernierNs = 0;
+        }, () -> conforme("e2epolice detention " + PREVENU, Map.of("detenu", "true", "duree", "300000", "verrou",
+                "true")), () -> ecarts, () -> "detention de cinq minutes, reste " + lu.get("reste") + " ms");
+        pas("police P2 : ecran ferme", () -> {
+            if (mc.screen != null) {
+                mc.setScreen(null);
+            }
+        }, () -> mc.screen == null, () -> "ecran " + mc.screen, () -> "ecran ferme");
+    }
+
+    private static void relancerP2() {
+        pas("police P2 : relance, le detenu revient", () -> {
+            rcon("tp " + nom() + " " + place(-5.0, 0.5) + " 90 10");
+            figurantPrevenu(dedans());
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && prevenu() != null && conforme("e2epolice detention " + PREVENU, Map.of("detenu",
+                "true", "verrou", "true")) && reel(lu, "reste") <= reste && reste - reel(lu, "reste") < 6000,
+                () -> ecarts + " ; avant l'arret " + reste + " ms", () -> "toujours detenu apres la relance : " + reste
+                        + " ms avant l'arret, " + lu.get("reste") + " ms au retour");
+        pas("police P2 : l'amende due relue", () -> dernierNs = 0, () -> conforme("e2epolice amende " + PREVENU,
+                Map.of("statuts", "[DUE;PAID]")), () -> ecarts, () -> "amendes relues : " + lu.get("statuts") + " de "
+                + lu.get("montants"));
+        pas("police P2 : la peine ne court pas hors ligne", () -> {
+            reste = (long) reel(lire("e2epolice detention " + PREVENU), "reste");
+            rcon("e2eaterre ranger");
+        }, () -> ecoule() > 12, () -> "", () -> "detenu deconnecte douze secondes");
+        pas("police P2 : retour du detenu", () -> {
+            figurantPrevenu(dedans());
+            figurant();
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && prevenu() != null && suspect() != null
+                && conforme("e2epolice detention " + PREVENU, Map.of("detenu", "true")) && reel(lu, "reste") <= reste
+                && reste - reel(lu, "reste") < 6000, () -> ecarts + " ; avant " + reste + " ms",
+                () -> reste + " -> " + lu.get("reste") + " ms apres douze secondes hors ligne");
+    }
+
+    /** L'amende due notée payée à la main, la peine levée par l'équipe, la cellule retirée. */
+    private static void solder(String prefixe) {
+        pas(prefixe + " P2 : amende due notee payee a la main", () -> {
+            String ids = lire("e2epolice amende " + PREVENU).getOrDefault("ids", "[]");
+            String premier = ids.replace("[", "").replace("]", "").split(";")[0];
+            mc.player.connection.sendCommand("police fine paid " + premier);
+            dernierNs = 0;
+        }, () -> {
+            lu = lire("e2epolice amende " + PREVENU);
+            return !lu.getOrDefault("statuts", "DUE").contains("DUE");
+        }, () -> "amendes " + lu, () -> "plus d'amende due : " + lu.get("statuts"));
+        pas(prefixe + " P2 : peine levee, cellule retiree", () -> {
+            rcon("police release " + PREVENU);
+            dernierNs = 0;
+        }, () -> {
+            if (!conforme("e2epolice detention " + PREVENU, Map.of("detenu", "false"))) {
+                return false;
+            }
+            int x = origine.getX();
+            int z = origine.getZ();
+            rcon("fill " + (x - 11) + " " + (Y_DALLE + 1) + " " + (z - 2) + " " + (x - 7) + " " + (Y_DALLE + 3) + " "
+                    + (z + 2) + " minecraft:air");
+            rcon("clear " + nom() + " oneforallsurvival:taser");
+            rcon("clear " + nom() + " oneforallsurvival:fine_book");
+            return true;
+        }, () -> ecarts, () -> "l'equipe libere le detenu ; cellule retiree");
     }
 
     /** Dev libère le figurant à la clé, puis tout est rendu : rôle, droits, objets, dalle. */
@@ -481,6 +749,8 @@ final class E2ePolice {
                 && (int) reel(lire("e2epolice journal " + SUSPECT), "n") == lignesJournal, () -> ecarts
                 + " ; journal " + lire("e2epolice journal " + SUSPECT), () -> "casier relu : " + lu.get("lignes")
                 + " ; journal " + lignesJournal + " lignes, comme avant l'arret");
+        relancerP2();
+        solder("police relance");
         liberer("police relance");
     }
 
