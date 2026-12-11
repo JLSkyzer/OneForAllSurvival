@@ -528,6 +528,8 @@ Avec le pack. Protocole **28** : client et serveur se mettent à jour ensemble.
   sur sa silhouette, **jamais** l'infection.
 - [ ] Attelle, puis plâtre par un médecin ; garrot sur un membre qui saigne ; antibiotiques (3 doses espacées de 2 min).
 - [ ] Une plaie laissée ou soignée les mains sales peut s'infecter ; se laver au lavabo d'Hospitals avant de soigner.
+- [ ] L'hôpital ne doit pas être dans la protection d'apparition (`spawn-protection` de `server.properties`) : un joueur
+  sans droits n'y peut ni se laver ni ouvrir la paillasse.
 
 ### B. Les durées et les chances (jamais réglées par un joueur)
 
