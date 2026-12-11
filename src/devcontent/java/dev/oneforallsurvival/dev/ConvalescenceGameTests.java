@@ -169,6 +169,7 @@ public final class ConvalescenceGameTests {
             helper.assertTrue(Math.abs(lent / pierre - 0.85f) < 1e-4, "minage à 85 % : " + pierre + " → " + lent);
             BlesseGameTests.frapper(p, BlesseGameTests.type(p, DamageTypes.FALL), 1000f);
             BlesseGameTests.auPlancher(helper, p, "chute", 6.8f);
+            BlesseGameTests.sansFractures(p);
             helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - marcheAvant * 0.72) < 1e-6,
                     "blessé et convalescent : 72 % : " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
             float les2 = p.getDestroySpeed(Blocks.STONE.defaultBlockState());

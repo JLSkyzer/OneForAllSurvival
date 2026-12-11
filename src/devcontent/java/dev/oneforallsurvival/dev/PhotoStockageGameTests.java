@@ -362,8 +362,10 @@ public final class PhotoStockageGameTests {
         JoueurDeTest auteur = joueur(helper, "PhotoRefus");
         PhotoStore.Engine moteur = moteur(helper);
         helper.startSequence()
+                // Les essais voisins du même lot écrivent sur le même moteur : on attend la fin de leurs écritures.
+                .thenWaitUntil(() -> helper.assertTrue(moteur.pendingWrites() == 0, "écritures en cours"))
                 .thenExecute(() -> {
-                    int fichiers = moteur.files().present().size();
+                    var fichiers = moteur.files().present();
                     int attente = moteur.pendingWrites();
                     byte[] fausse = "ceci n'est pas une image".getBytes();
                     byte[] trop = new byte[PhoneConfig.photoMaxBytes() + 1];
@@ -376,7 +378,7 @@ public final class PhotoStockageGameTests {
                     }
                     helper.assertTrue(moteur.index().countBy(auteur.uuid()) == 0, "rien inscrit");
                     helper.assertTrue(moteur.pendingWrites() == attente, "aucune écriture lancée");
-                    helper.assertTrue(moteur.files().present().size() == fichiers, "aucun fichier");
+                    helper.assertTrue(fichiers.containsAll(moteur.files().present()), "aucun fichier de plus");
                     auteur.quitter();
                 })
                 .thenSucceed();

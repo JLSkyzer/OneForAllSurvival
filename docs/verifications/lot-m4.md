@@ -90,3 +90,20 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
   guéri 31. Vus en image : gouttes de sang (soi de dos et blessé en face), les trois icônes à 1280×720 et 320×240, le
   plâtre en main, de face, au sol et son infobulle.
 - Non fait : deux vrais clients, passe sans le pack, passe complète (fin du lot), wiki (tâche 11).
+
+## Tâches 6 et 7 : infection, mains propres, pilules (11/12)
+
+- JUnit (`InfectionRulesTest`, `PillRulesTest`, `PillFamiliesTest`) : verts ; vus rouges sur des mutations.
+- GameTests avec le pack, mutants posés ensemble puis retirés : 7 rouges (infection qui tue, qui avance hors
+  connexion, mains propres sans effet, partie infectée soignée, pilule sans famille, famille qui se cumule, et un essai
+  à corriger : First Aid ne pose ses malus qu'après de vrais dégâts) ; puis antalgique qui guérit et recette retirée
+  (2 rouges).
+- Passes ciblées, voisins compris : 130/130 avec le pack, 130/130 sans, puis 131/131 avec le pack (essai des recettes
+  ajouté). L'espace de noms des essais était changé le temps des passes, puis rendu.
+- Vrai client (`-PsoinShots -PsoinShotsBlessures -PwithPack`, 27 images, aucun échec) : clic au lavabo d'Hospitals,
+  paracétamol avalé, icônes « Infecté », « Mains propres » et « Antalgique » au HUD et dans l'inventaire.
+- Non fait : deux vrais clients, wiki (tâche 11).
+- Après ces tâches : trois essais d'avant le lot (`lesEffetsSontPosesAuPlancher`, `aucunEffetAuDessusDuPlancher`,
+  `elleRalentitMarcheEtMinage`) étaient rouges depuis la tâche 4 (la chute qui met au plancher casse aussi les jambes) :
+  reproduits seuls, corrigés (fractures retirées avant de mesurer « Blessé »). `unRefusNEcritRienEtNeReservePas`
+  (photos), vert seul, comptait les écritures des essais voisins : corrigé. Passe complète avec le pack : 1920/1920.

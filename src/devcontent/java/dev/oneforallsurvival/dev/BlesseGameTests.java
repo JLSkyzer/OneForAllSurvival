@@ -201,6 +201,15 @@ public final class BlesseGameTests {
         }
     }
 
+    /**
+     * Une chute assez forte pour mettre au plancher casse aussi les jambes (lot M4), et la gêne d'une fracture se
+     * multiplie avec celle du blessé : retirée par les essais qui mesurent la seconde seule.
+     */
+    static void sansFractures(ServerPlayer p) {
+        dev.oneforallsurvival.medical.BodyWounds.clear(p);
+        FractureGameTests.rafraichir(p);
+    }
+
     /** Exactement au plancher (6,8), tête et torse à 2 : blessé par la somme seule. */
     static void poserAuPlancher(ServerPlayer p) {
         FirstAidBody.set(p, EnumPlayerPart.HEAD, 2f);
@@ -461,6 +470,7 @@ public final class BlesseGameTests {
             double marcheAvant = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
             frapper(p, type(p, DamageTypes.FALL), 1000f);
             auPlancher(helper, p, "chute", PLANCHER);
+            sansFractures(p);
             double marche = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
             helper.assertTrue(Math.abs(marche - marcheAvant * 0.8) < 1e-6, "marche à 80 % : " + marcheAvant + " → "
                     + marche);
@@ -492,6 +502,7 @@ public final class BlesseGameTests {
                 .thenExecute(() -> {
                     frapper(p, type(p, DamageTypes.FALL), 1000f);
                     auPlancher(helper, p, "chute", PLANCHER);
+                    sansFractures(p);
                     poserAuPlancher(p);
                     FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 0.8f); // 6,9
                     poserAuPlancher(juste);
