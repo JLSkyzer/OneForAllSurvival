@@ -367,7 +367,7 @@ Plan : `docs/superpowers/plans/2026-12-10-lot-maire-2.md`.
 
 - Les pièces posées au sol ou confiées à un autre joueur échappent à l'impôt.
 - Le registre écrit les sommes en cuivres (« 1500 cuivres »), comme au lot M1 ; le bureau les montre par coupures.
-- Le barème des amendes ne prélève rien : les amendes viendront avec la police.
+- Le barème des amendes ne prélève rien tout seul : les contraventions de la police (lot P2, en cours) reprennent ses montants.
 
 ### D. Pas encore fait
 

@@ -253,7 +253,7 @@
       "title": "Le barème des amendes",
       "covers": ["taxe-ventes-amendes"],
       "group": "Les décisions",
-      "lead": "Le maire fixe le montant de chaque motif d'amende, jusqu'à 5 000 cuivres, à partir du lendemain. Les amendes viendront avec la police.",
+      "lead": "Le maire fixe chaque montant d'amende, jusqu'à 5 000 cuivres, dès le lendemain. Les contraventions de la police les reprennent, au profit du trésor.",
       "cover": "shots/maire/bureau-amendes.webp",
       "chips": [{"k": "Fixe", "v": "Maire, équipe"}, {"k": "Lit", "v": "Tous"}, {"k": "Effet", "v": "À minuit"}],
       "blocks": [
@@ -263,7 +263,7 @@
       ],
       "staff": [
         "Motifs en config (fineMotifs : « identifiant;libellé;montant », 32 au plus) ; le maire ne règle que les montants. Borne fineMaxAmount (5 000).",
-        "Le barème ne prélève rien : les amendes viendront avec le policier."
+        "Le barème ne prélève rien tout seul : les contraventions du policier reprennent le montant du motif."
       ]
     },
     {
