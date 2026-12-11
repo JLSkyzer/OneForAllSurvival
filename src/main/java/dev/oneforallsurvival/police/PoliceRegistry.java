@@ -2,6 +2,8 @@ package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import dev.oneforallsurvival.police.cell.CellProtection;
+import dev.oneforallsurvival.police.cell.CellService;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -120,6 +122,19 @@ public final class PoliceRegistry {
         forge.addListener(EventPriority.LOW, EvidenceBagItem::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockBreak);
         forge.addListener(CellDoorBlock::onBreak);
+        forge.addListener(CellService::onServerTick);
+        forge.addListener(CellService::onLoggedIn);
+        forge.addListener(CellService::onLoggedOut);
+        forge.addListener(EventPriority.LOWEST, CellService::onDeath);
+        forge.addListener(CellService::onServerStopped);
+        forge.addListener(CellProtection::onBreak);
+        forge.addListener(CellProtection::onDetonate);
+        forge.addListener(CellProtection::onEnderPearl);
+        forge.addListener(CellProtection::onChorusFruit);
+        forge.addListener(CellProtection::onMount);
+        forge.addListener(CellProtection::onPlace);
+        forge.addListener(CellProtection::onRightClickBlock);
+        forge.addListener(CellProtection::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockPlace);
         forge.addListener(PoliceRestraints::onUseItemStart);
         forge.addListener(PoliceRestraints::onSwapHands);

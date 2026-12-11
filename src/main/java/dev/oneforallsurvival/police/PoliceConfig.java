@@ -36,6 +36,8 @@ public final class PoliceConfig {
     static final int DEFAULT_FREE_FINE_MAX_AMOUNT = 1000;
     static final int DEFAULT_FINE_COOLDOWN_SECONDS = 10;
     static final int DEFAULT_CELL_MAX_VOLUME = 96;
+    static final int DEFAULT_CELL_MAX_MINUTES = 30;
+    static final int DEFAULT_CELL_ESCAPE_GRACE_SECONDS = 5;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -66,6 +68,8 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.IntValue FREE_FINE_MAX_AMOUNT;
     private static final ForgeConfigSpec.IntValue FINE_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue CELL_MAX_VOLUME;
+    private static final ForgeConfigSpec.IntValue CELL_MAX_MINUTES;
+    private static final ForgeConfigSpec.IntValue CELL_ESCAPE_GRACE_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -155,6 +159,12 @@ public final class PoliceConfig {
         CELL_MAX_VOLUME = builder
                 .comment("Nombre de cases au plus à l'intérieur d'une cellule (une salle de 4 x 4 x 6).")
                 .defineInRange("cellMaxVolume", DEFAULT_CELL_MAX_VOLUME, 2, 4096);
+        CELL_MAX_MINUTES = builder
+                .comment("Peine de cellule au plus, en minutes de temps connecté.")
+                .defineInRange("cellMaxMinutes", DEFAULT_CELL_MAX_MINUTES, 1, 240);
+        CELL_ESCAPE_GRACE_SECONDS = builder
+                .comment("Secondes passées hors de la cellule avant que la peine s'arrête (évasion).")
+                .defineInRange("cellEscapeGraceSeconds", DEFAULT_CELL_ESCAPE_GRACE_SECONDS, 0, 60);
         builder.pop();
         SPEC = builder.build();
     }
@@ -267,6 +277,14 @@ public final class PoliceConfig {
 
     public static int cellMaxVolume() {
         return readInt(CELL_MAX_VOLUME, DEFAULT_CELL_MAX_VOLUME);
+    }
+
+    public static int cellMaxMinutes() {
+        return readInt(CELL_MAX_MINUTES, DEFAULT_CELL_MAX_MINUTES);
+    }
+
+    public static int cellEscapeGraceSeconds() {
+        return readInt(CELL_ESCAPE_GRACE_SECONDS, DEFAULT_CELL_ESCAPE_GRACE_SECONDS);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {

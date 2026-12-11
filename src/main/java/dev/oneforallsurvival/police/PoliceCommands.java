@@ -13,6 +13,7 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.phone.message.MessageRules;
+import dev.oneforallsurvival.police.cell.CellService;
 import dev.oneforallsurvival.role.RoleGate;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -282,11 +283,14 @@ public final class PoliceCommands {
     private static int release(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer target = EntityArgument.getPlayer(ctx, "joueur");
         ServerPlayer by = ctx.getSource().getPlayer();
-        if (!RestraintService.release(target, RestraintService.Reason.STAFF, by)) {
+        boolean cuffed = RestraintService.release(target, RestraintService.Reason.STAFF, by);
+        boolean jailed = CellService.release(target, CellService.CellRelease.STAFF, by);
+        if (!cuffed && !jailed) {
             ctx.getSource().sendFailure(Component.translatable(KEY + "release.not_cuffed", target.getDisplayName()));
             return 0;
         }
-        ctx.getSource().sendSuccess(() -> Component.translatable(KEY + "release.done", target.getDisplayName()), true);
+        ctx.getSource().sendSuccess(() -> Component.translatable(KEY + (jailed ? "release.done_cell" : "release.done"),
+                target.getDisplayName()), true);
         return 1;
     }
 

@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.bench.BenchNetwork;
+import dev.oneforallsurvival.police.cell.CellService;
 import dev.oneforallsurvival.role.RoleGate;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,7 +46,7 @@ public final class RestraintService {
     public enum Outcome { DONE, NOT_ALLOWED, TOO_FAR, ALREADY, STANDING, ASKED }
 
     /** Pourquoi les menottes s'ouvrent. */
-    public enum Reason { KEY, STRUGGLE, TIMEOUT, DEATH, STAFF }
+    public enum Reason { KEY, STRUGGLE, TIMEOUT, DEATH, STAFF, JAILED }
 
     private static final String KEY = PoliceRestraints.KEY;
     private static final String SPEED_MODIFIER_ID = "5d1f0e3a-92c4-4b6e-8a71-3c0b94e2f6d8";
@@ -222,9 +223,13 @@ public final class RestraintService {
      * joueur. Une ligne au journal et au casier, un avis aux personnes connectées. Faux si rien n'était posé.
      */
     public static boolean release(ServerPlayer target, Reason reason, ServerPlayer by) {
-        Optional<Restraint> was = unlock(target, reason == Reason.KEY ? by : null, true);
+        Optional<Restraint> was = unlock(target, reason == Reason.KEY || reason == Reason.JAILED ? by : null, true);
         if (was.isEmpty()) {
             return false;
+        }
+        // L'incarcération parle et s'écrit d'elle-même (CellService).
+        if (reason == Reason.JAILED) {
+            return true;
         }
         PoliceAction action = switch (reason) {
             case KEY -> PoliceAction.UNCUFF_KEY;
@@ -232,6 +237,7 @@ public final class RestraintService {
             case TIMEOUT -> PoliceAction.UNCUFF_TIMEOUT;
             case DEATH -> PoliceAction.UNCUFF_DEATH;
             case STAFF -> PoliceAction.UNCUFF_STAFF;
+            case JAILED -> PoliceAction.JAIL;
         };
         ServerPlayer author = by != null ? by : target;
         PoliceLog.gesture(author, target, action, switch (reason) {
@@ -240,6 +246,7 @@ public final class RestraintService {
             case TIMEOUT -> "menottes ouvertes au délai";
             case DEATH -> "menottes ouvertes par la mort";
             case STAFF -> "menottes ouvertes par l'équipe";
+            case JAILED -> "menottes ouvertes à l'incarcération";
         });
         if (reason != Reason.DEATH) {
             target.sendSystemMessage(Component.translatable(KEY + "released_" + reason.name().toLowerCase(java.util.Locale.ROOT)));
@@ -349,7 +356,9 @@ public final class RestraintService {
                 continue;
             }
             Long last = LAST.get(player.getUUID());
-            long gap = last == null ? 0L : Math.min(Math.max(0L, now - last), MAX_GAP_MILLIS);
+            // En cellule le délai est suspendu : les menottes d'un détenu ne s'ouvrent pas d'elles-mêmes.
+            long gap = last == null || CellService.isJailed(player) ? 0L
+                    : Math.min(Math.max(0L, now - last), MAX_GAP_MILLIS);
             LAST.put(player.getUUID(), now);
             long connected = restraint.connectedMillis() + gap;
             syncSpeed(player);
@@ -392,7 +401,7 @@ public final class RestraintService {
     static void loggedOut(ServerPlayer player) {
         Restraint.read(player).ifPresent(restraint -> {
             Long last = LAST.get(player.getUUID());
-            if (last != null) {
+            if (last != null && !CellService.isJailed(player)) {
                 long gap = Math.min(Math.max(0L, clock.getAsLong() - last), MAX_GAP_MILLIS);
                 Restraint.write(player, restraint.withConnectedMillis(restraint.connectedMillis() + gap));
             }

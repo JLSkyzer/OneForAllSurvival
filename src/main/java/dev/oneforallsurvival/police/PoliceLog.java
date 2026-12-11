@@ -10,11 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
  * porte sur une personne, une ligne à son casier ({@link CriminalRecords#noteAbout} : rien pour un masqué, et un auteur
  * masqué n'y est pas nommé).
  */
-final class PoliceLog {
+public final class PoliceLog {
 
     private PoliceLog() {}
 
-    static void gesture(ServerPlayer author, @Nullable ServerPlayer target, PoliceAction action, String detail) {
+    public static void gesture(ServerPlayer author, @Nullable ServerPlayer target, PoliceAction action, String detail) {
         PoliceJournal.record(author, target, action, detail);
         if (target != null) {
             CriminalRecords.noteAbout(target, action, author, detail);
@@ -22,7 +22,7 @@ final class PoliceLog {
     }
 
     /** Le nom d'une personne tel que le policier le lit : « Inconnu masqué » sous cagoule. */
-    static Component visibleName(ServerPlayer target) {
+    public static Component visibleName(ServerPlayer target) {
         return NameVisibility.hidesName(target) ? NameVisibility.maskedName() : target.getDisplayName();
     }
 }

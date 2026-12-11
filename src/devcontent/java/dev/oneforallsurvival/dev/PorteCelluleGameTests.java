@@ -72,7 +72,7 @@ public final class PorteCelluleGameTests {
     }
 
     /** La coque : barreaux au nord, vitres au sud, pierre ailleurs ; la porte à l'ouest. */
-    private static void salle(GameTestHelper helper) {
+    static void salle(GameTestHelper helper) {
         for (int x = 1; x <= 4; x++) {
             for (int y = 1; y <= 4; y++) {
                 for (int z = 1; z <= 4; z++) {

@@ -47,7 +47,13 @@ public enum PoliceAction {
     /** Une contravention prélevée ou payée avec son avis. */
     FINE_PAID,
     /** Une contravention notée payée à la main. */
-    FINE_SETTLED;
+    FINE_SETTLED,
+    /** Un menotté incarcéré. */
+    JAIL,
+    /** Une peine finie : purgée, levée, ou la cellule disparue. */
+    JAIL_END,
+    /** Un détenu sorti de sa cellule fermée à clé. */
+    JAIL_ESCAPE;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {
