@@ -21,6 +21,8 @@ import dev.oneforallsurvival.economy.stall.StallOwnerMenu;
 import dev.oneforallsurvival.economy.town.TownBoardBlock;
 import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
 import dev.oneforallsurvival.economy.town.TreasuryBlock;
+import dev.oneforallsurvival.grid.supplier.PowerSupplier;
+import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.echo.EchoBook;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
@@ -108,6 +110,8 @@ public final class E2eMairieServeur {
                 }))
                 .then(Commands.literal("operateur").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eMairieServeur::operateur)))
+                .then(Commands.literal("fournisseur").then(Commands.argument("nom", StringArgumentType.word())
+                        .executes(E2eMairieServeur::fournisseur)))
                 .then(Commands.literal("telephone").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eMairieServeur::telephone))));
     }
@@ -314,6 +318,24 @@ public final class E2eMairieServeur {
         var o = PhoneOperators.get(ctx.getSource().getServer()).byName(nom(ctx)).orElse(null);
         return dire(ctx, o == null ? "OPERATEUR existe=false" : "OPERATEUR existe=true fondateur=" + o.founderName()
                 + " tarif=" + o.tariff() + " tarifDemain=" + (o.nextTariff() != null ? o.nextTariff() : o.tariff()));
+    }
+
+    /**
+     * Un fournisseur (banc {@code duo-reseaux}) : fondateur, tarifs, plafond de demain, caisse et chaque client
+     * ({@code abonné:état:coupé}).
+     */
+    private static int fournisseur(CommandContext<CommandSourceStack> ctx) {
+        PowerSuppliers registre = PowerSuppliers.get(ctx.getSource().getServer());
+        PowerSupplier f = registre.byName(nom(ctx)).orElse(null);
+        long plafondDemain = registre.nextPriceCap().orElse(registre.priceCap());
+        if (f == null) {
+            return dire(ctx, "FOURNISSEUR existe=false plafondDemain=" + plafondDemain);
+        }
+        String clients = registre.clients(f.id()).stream()
+                .map(c -> c.subscriber() + ":" + c.state() + ":" + c.cut()).collect(Collectors.joining(";"));
+        return dire(ctx, "FOURNISSEUR existe=true fondateur=" + f.founderName() + " prix=" + f.price() + " prixDemain="
+                + (f.nextPrice() != null ? f.nextPrice() : f.price()) + " abonnement=" + f.subscription()
+                + " plafondDemain=" + plafondDemain + " caisse=" + f.tillValue() + " clients=[" + clients + "]");
     }
 
     /** Une page du registre public (la plus récente d'abord), telle que {@code /townhall log} l'écrit. */

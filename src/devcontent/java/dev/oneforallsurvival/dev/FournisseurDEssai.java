@@ -2,6 +2,7 @@ package dev.oneforallsurvival.dev;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.oneforallsurvival.grid.BreakerBlockEntity;
 import dev.oneforallsurvival.grid.MeterBlockEntity;
 import dev.oneforallsurvival.grid.supplier.PowerClient;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
@@ -29,7 +30,9 @@ import net.minecraftforge.fml.common.Mod;
  * preuve reste celle du lot 4 ; le raccordement lui-même est prouvé par {@code RaccordementGameTests}.
  *
  * <p>Pour l'essai de bout en bout (client sur serveur dédié), la console a {@code fournisseurdessai raccorder x y z
- * [joueur]} et {@code fournisseurdessai detacher x y z} (niveau 4, donc RCON).
+ * [joueur]} et {@code fournisseurdessai detacher x y z} (niveau 4, donc RCON). Le banc à deux clients
+ * {@code duo-reseaux} a aussi {@code fournisseurdessai abonner <fournisseur> <compteur> <disjoncteur> <nom>} : un client
+ * simulé, raccordé et coupable à distance, chez un fournisseur fondé en jeu.
  */
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FournisseurDEssai {
@@ -122,6 +125,15 @@ public final class FournisseurDEssai {
                                 .executes(ctx -> raccorderConsole(ctx.getSource(),
                                         BlockPosArgument.getLoadedBlockPos(ctx, "pos"),
                                         StringArgumentType.getString(ctx, "joueur"))))))
+                .then(Commands.literal("abonner").then(Commands.argument("fournisseur", StringArgumentType.word())
+                        .then(Commands.argument("compteur", BlockPosArgument.blockPos())
+                                .then(Commands.argument("disjoncteur", BlockPosArgument.blockPos())
+                                        .then(Commands.argument("nom", StringArgumentType.word())
+                                                .executes(ctx -> abonnerConsole(ctx.getSource(),
+                                                        StringArgumentType.getString(ctx, "fournisseur"),
+                                                        BlockPosArgument.getLoadedBlockPos(ctx, "compteur"),
+                                                        BlockPosArgument.getLoadedBlockPos(ctx, "disjoncteur"),
+                                                        StringArgumentType.getString(ctx, "nom"))))))))
                 .then(Commands.literal("detacher").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(ctx -> detacherConsole(ctx.getSource(), BlockPosArgument.getLoadedBlockPos(ctx, "pos"))))));
     }
@@ -135,6 +147,33 @@ public final class FournisseurDEssai {
         boolean defait = PowerSuppliers.get(source.getServer()).removeClient(compteur.serial()).isPresent();
         PowerPairing.refreshMeter(source.getServer(), compteur.serial());
         source.sendSuccess(() -> Component.literal((defait ? "detache" : "deja detache") + " : compteur " + pos.toShortString()), true);
+        return 1;
+    }
+
+    /** Le client simulé d'un fournisseur déjà fondé : compteur et disjoncteur jumelés, raccordement accepté. */
+    private static int abonnerConsole(CommandSourceStack source, String nomFournisseur, BlockPos posCompteur,
+            BlockPos posDisjoncteur, String nom) {
+        MinecraftServer serveur = source.getServer();
+        PowerSuppliers registre = PowerSuppliers.get(serveur);
+        PowerSupplier fournisseur = registre.byName(nomFournisseur).orElse(null);
+        if (fournisseur == null || !(source.getLevel().getBlockEntity(posCompteur) instanceof MeterBlockEntity compteur)
+                || !(source.getLevel().getBlockEntity(posDisjoncteur) instanceof BreakerBlockEntity disjoncteur)) {
+            source.sendFailure(Component.literal("fournisseur, compteur ou disjoncteur absent"));
+            return 0;
+        }
+        compteur.setSubscriber(nom);
+        disjoncteur.setSubscriber(nom);
+        UUID joueur = UUID.nameUUIDFromBytes(("OfflinePlayer:" + nom).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        registre.putClient(new PowerClient(compteur.serial(), fournisseur.id(), joueur, nom, nom,
+                PowerClient.State.ACTIVE, 0L, 0L, Set.of(disjoncteur.serial()), false));
+        GlobalPos ici = GlobalPos.of(source.getLevel().dimension(), posCompteur);
+        registre.setPairedAt(compteur.serial(), ici);
+        registre.noteMeterLoaded(compteur.serial(), ici);
+        GlobalPos la = GlobalPos.of(source.getLevel().dimension(), posDisjoncteur);
+        registre.setPairedAt(disjoncteur.serial(), la);
+        registre.noteBreakerLoaded(disjoncteur.serial(), la);
+        PowerPairing.refreshMeter(serveur, compteur.serial());
+        source.sendSuccess(() -> Component.literal("abonne : " + nom + " chez " + fournisseur.name()), true);
         return 1;
     }
 

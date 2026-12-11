@@ -2344,6 +2344,7 @@
   "gui.oneforallsurvival.desk.network.power.terms": "Price %s · fee %s · clients: %s",
   "gui.oneforallsurvival.desk.network.phone.terms": "Tariff %s · SIM cards: %s · antennas: %s",
   "gui.oneforallsurvival.desk.networks.caps": "Caps: power %s per %s FE, tariff %s",
+  "gui.oneforallsurvival.desk.networks.caps_next": "Tomorrow: power %s per %s FE, tariff %s",
   "gui.oneforallsurvival.desk.networks.none": "No supplier or operator.",
   "gui.oneforallsurvival.desk.cap.power": "Power price cap",
   "gui.oneforallsurvival.desk.cap.phone": "Phone tariff cap",

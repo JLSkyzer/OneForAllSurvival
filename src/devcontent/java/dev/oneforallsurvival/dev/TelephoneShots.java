@@ -377,6 +377,7 @@ public final class TelephoneShots {
                         case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-bureau" -> composerDuoBureau(mc);
+                        case "duo-reseaux" -> composerDuoReseaux(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
@@ -5982,7 +5983,7 @@ public final class TelephoneShots {
         }
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
-            if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE)) {
+            if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -12338,6 +12339,673 @@ public final class TelephoneShots {
             }
             poser("a_lu");
         }, () -> true, 5, null);
+    }
+
+    // --- Les réseaux vus par le maire, à deux vrais clients (lot maire M3, tâche 5) --------------------------------
+
+    private static final String DZ_FOURNISSEUR = "Quai";
+    private static final String DZ_OPERATEUR = "Ondes";
+    private static final String DZ_MOTIF = "payer le ponton";
+    private static final String DZ_TIERS = "Tiers";
+
+    private static Map<String, String> dzFournisseur() {
+        return rconLu("e2emairie fournisseur " + DZ_FOURNISSEUR);
+    }
+
+    private static Map<String, String> dzOperateur() {
+        return rconLu("e2emairie operateur " + DZ_OPERATEUR);
+    }
+
+    private static boolean dzAvis(String... cles) {
+        for (String cle : cles) {
+            if (!CHAT_RECU.contains("message.oneforallsurvival." + cle)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void dzDevant(String moi, BlockPos bloc, int recul, int pitch) {
+        E2eReseau.rcon("tp " + moi + " " + (bloc.getX() + 0.5) + " 150 " + (bloc.getZ() + recul + 0.5) + " 180 " + pitch);
+    }
+
+    /** Un vrai clic à ce point de l'écran. */
+    private static void dzClic(Minecraft mc, double x, double y) {
+        mc.screen.mouseClicked(x, y, 0);
+        if (mc.screen != null) {
+            mc.screen.mouseReleased(x, y, 0);
+        }
+    }
+
+    private static void dzClic(Minecraft mc, dev.oneforallsurvival.grid.supplier.client.PowerPanelLayout.Rect r) {
+        dzClic(mc, r.x() + r.w() / 2.0, r.y() + r.h() / 2.0);
+    }
+
+    private static dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen dzPoste(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.grid.supplier.client.PowerPanelScreen s ? s : null;
+    }
+
+    private static boolean dzPosteOuvert(Minecraft mc) {
+        var s = dzPoste(mc);
+        return s != null && s.layout() != null;
+    }
+
+    /** Un clic dans le champ puis le texte tapé touche par touche. */
+    private static void dzEcrire(Minecraft mc, dev.oneforallsurvival.grid.supplier.client.PowerPanelLayout.Rect champ,
+            String texte) {
+        dzClic(mc, champ);
+        taperEcran(mc, texte);
+    }
+
+    /** Le rang du client abonné {@code nom} dans la liste du panneau, ou -1. */
+    private static int dzRang(Minecraft mc, String nom) {
+        var s = dzPoste(mc);
+        if (s != null) {
+            for (int i = 0; i < s.state().clients().size(); i++) {
+                if (s.state().clients().get(i).subscriber().equals(nom)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /** Le bouton {@code b} (0 : accepter, couper ou rétablir) de la ligne de ce client. */
+    private static void dzBouton(Minecraft mc, String client, int b) {
+        int i = dzRang(mc, client);
+        if (i < 0) {
+            throw new IllegalStateException("client absent du panneau : " + client);
+        }
+        dzClic(mc, dzPoste(mc).layout().rows().get(i).buttons().get(b));
+    }
+
+    private static boolean dzCoupe(Minecraft mc, String client, boolean coupe) {
+        int i = dzRang(mc, client);
+        return i >= 0 && dzPoste(mc).state().clients().get(i).cut() == coupe;
+    }
+
+    private static boolean dzDisjoncteurFerme(Minecraft mc, BlockPos pos) {
+        var etat = mc.level.getBlockState(pos);
+        return etat.hasProperty(dev.oneforallsurvival.grid.BreakerBlock.CLOSED)
+                && etat.getValue(dev.oneforallsurvival.grid.BreakerBlock.CLOSED);
+    }
+
+    private static OperatorPanelScreen dzAntenne(Minecraft mc) {
+        return mc.screen instanceof OperatorPanelScreen s ? s : null;
+    }
+
+    /** Les champs visibles du panneau de l'antenne, du haut vers le bas (le motif est le premier). */
+    private static List<net.minecraft.client.gui.components.EditBox> dzChamps(Minecraft mc) {
+        return mc.screen.children().stream()
+                .filter(c -> c instanceof net.minecraft.client.gui.components.EditBox e && e.visible)
+                .map(c -> (net.minecraft.client.gui.components.EditBox) c)
+                .sorted(Comparator.comparingInt((net.minecraft.client.gui.components.EditBox e) -> e.getY())).toList();
+    }
+
+    private static void dzClicAntenne(Minecraft mc, double[] c) {
+        if (c == null) {
+            throw new IllegalStateException("élément absent du panneau de l'antenne");
+        }
+        dzClic(mc, c[0], c[1]);
+    }
+
+    private static boolean dzBloc(Minecraft mc, BlockPos pos, String id) {
+        return mc.level.getBlockState(pos).is(ForgeRegistries.BLOCKS.getValue(
+                new ResourceLocation("oneforallsurvival", id)));
+    }
+
+    /** Pose réelle : l'objet de la barre, un clic droit sur le sol. */
+    private static void dzPoser(Minecraft mc, String nom, String moi, String id, BlockPos pos) {
+        pas(nom + "-devant", () -> {
+            if (mc.screen != null) {
+                mc.setScreen(null);
+            }
+            dzDevant(moi, pos, 2, 40);
+        }, () -> attendu(2.0), 10, null);
+        pas(nom + "-tenir", () -> {
+            if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", id))) {
+                echec(nom + "-tenir", "pas de " + id + " dans la barre");
+            }
+        }, () -> attendu(0.8), 5, null);
+        pas(nom, () -> clicBloc(mc, pos.below(), net.minecraft.core.Direction.UP),
+                () -> dzBloc(mc, pos, id) && attendu(1.0), 10, null);
+    }
+
+    /** Le clic droit main vide sur ce bloc. */
+    private static void dzOuvrir(Minecraft mc, BlockPos pos) {
+        mainVide(mc);
+        clicBloc(mc, pos, net.minecraft.core.Direction.SOUTH);
+    }
+
+    private static void dzFermer(Minecraft mc, String nom) {
+        pas(nom, () -> {
+            if (mc.screen != null) {
+                mc.screen.onClose();
+            }
+        }, () -> mc.screen == null && attendu(0.6), 5, null);
+    }
+
+    private static void dzBureau(Minecraft mc, String nom, String moi, BlockPos bureau, String image) {
+        pas(nom + "-devant", () -> dzDevant(moi, bureau, 2, 35), () -> attendu(1.8), 10, null);
+        pas(nom + "-ouvrir", () -> dzOuvrir(mc, bureau), () -> bureauOuvert(mc) != null && attendu(1.0), 10, null);
+        pas(nom + "-reseaux", () -> clicElement(mc, "tab.networks"),
+                () -> element(mc, "cap.power") && attendu(1.5), 10, image);
+    }
+
+    private static void dzTchat(Minecraft mc, String nom, String image) {
+        pas(nom, () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")), () -> attendu(1.0), 5, image);
+        pas(nom + "-ferme", () -> mc.setScreen(null), () -> mc.screen == null && attendu(0.5), 5, null);
+    }
+
+    private static BlockPos dzPosAntenne(BlockPos o) {
+        return o.offset(-5, 0, -2);
+    }
+
+    private static BlockPos dzPosBureau(BlockPos o) {
+        return o.offset(4, 0, 0);
+    }
+
+    private static BlockPos dzPosTableau(BlockPos o) {
+        return o.offset(10, 0, 0);
+    }
+
+    private static BlockPos dzPosCompteur(BlockPos o) {
+        return o.offset(-1, 0, 4);
+    }
+
+    private static BlockPos dzPosCompteurTiers(BlockPos o) {
+        return o.offset(-4, 0, 4);
+    }
+
+    private static BlockPos dzPosDisjoncteur(BlockPos o) {
+        return o.offset(-5, 0, 4);
+    }
+
+    /**
+     * Mode {@code duo-reseaux}, serveur dédié sans le pack : a (Robin, ingénieur, client anglais) fonde un fournisseur et
+     * un opérateur ; b (Maëlle, la maire, sans droits) est sa cliente et agit sur ses réseaux depuis le bureau, les deux
+     * panneaux et à la main. a lit ce qu'on lui dit. Chaque attente de l'autre passe par un drapeau.
+     */
+    private static void composerDuoReseaux(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String autre = AUTRE;
+        BlockPos o = mairieAire();
+        pas("dz-pret", () -> {
+            journal("duo-reseaux : rôle " + ROLE + ", moi " + moi + ", l'autre " + autre + ", langue "
+                    + mc.getLanguageManager().getSelected());
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (DUO_A) {
+            dzFondateur(mc, moi, autre, o);
+        } else {
+            dzMaire(mc, moi, autre, o);
+        }
+        pas("dz-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("dz-attente-fin-autre", autreRole() + "_fin", 300);
+    }
+
+    // --- a : Robin, le fondateur -----------------------------------------------------------------------------------
+
+    private static void dzFondateur(Minecraft mc, String moi, String nomB, BlockPos o) {
+        BlockPos poste = o;
+        BlockPos antenne = dzPosAntenne(o);
+        BlockPos bureau = dzPosBureau(o);
+        BlockPos tableau = dzPosTableau(o);
+        BlockPos compteur = dzPosCompteur(o);
+        attendreDrapeau("dz-a-attente-b", "b_pret", 300);
+        pas("dz-a-transfert", () -> noteServeur = String.join(" | ",
+                E2eReseau.rcon("deop " + moi), E2eReseau.rcon("deop " + nomB),
+                E2eReseau.rcon("gamemode spectator " + moi), E2eReseau.rcon("gamemode spectator " + nomB),
+                E2eReseau.rcon("tp " + moi + " " + xyz(o.offset(0, 1, 5))),
+                E2eReseau.rcon("tp " + nomB + " " + xyz(o.offset(4, 1, 3)))),
+                () -> mc.level.getChunkSource().hasChunk(o.getX() >> 4, o.getZ() >> 4) && attendu(4.0), 20, null);
+        pas("dz-a-scene", () -> {
+            noteServeur = String.join(" | ",
+                    E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                    E2eReseau.rcon("time set noon"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                    E2eReseau.rcon("weather clear"),
+                    E2eReseau.rcon("fill " + xyz(o.offset(-8, -1, -4)) + " " + xyz(o.offset(14, -1, 8))
+                            + " minecraft:smooth_stone"),
+                    E2eReseau.rcon("fill " + xyz(o.offset(-8, 0, -4)) + " " + xyz(o.offset(14, 3, 8)) + " minecraft:air"),
+                    E2eReseau.rcon("gamemode survival " + moi), E2eReseau.rcon("gamemode survival " + nomB),
+                    E2eReseau.rcon("tp " + moi + " " + (poste.getX() + 0.5) + " 150 " + (poste.getZ() + 2.5) + " 180 40"),
+                    E2eReseau.rcon("tp " + nomB + " " + (bureau.getX() + 0.5) + " 150 " + (bureau.getZ() + 2.5) + " 180 35"),
+                    E2eReseau.rcon("role set " + moi + " ingenieur"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                    E2eReseau.rcon("clear " + moi), E2eReseau.rcon("clear " + nomB),
+                    E2eReseau.rcon("eco salary set mayor 0"), E2eReseau.rcon("eco salary set engineer 0"),
+                    E2eReseau.rcon("give " + moi + " oneforallsurvival:power_station"),
+                    E2eReseau.rcon("give " + moi + " oneforallsurvival:antenna"),
+                    E2eReseau.rcon("give " + moi + " oneforallsurvival:tester"),
+                    E2eReseau.rcon("give " + nomB + " oneforallsurvival:treasury"),
+                    E2eReseau.rcon("give " + nomB + " oneforallsurvival:meter"),
+                    E2eReseau.rcon("give " + nomB + " minecraft:diamond_pickaxe"),
+                    E2eReseau.rcon("eco give " + nomB + " 100 argent de l'essai"),
+                    E2eReseau.rcon("setblock " + xyz(dzPosCompteurTiers(o)) + " oneforallsurvival:meter"),
+                    E2eReseau.rcon("setblock " + xyz(dzPosDisjoncteur(o)) + " oneforallsurvival:breaker"),
+                    E2eReseau.rcon("e2emairie tableau " + xyz(tableau)),
+                    E2eReseau.rcon("role mayor set " + nomB));
+            journal("scène : " + noteServeur);
+        }, () -> dzBloc(mc, tableau, "town_board") && attendu(2.0), 20, null);
+        pas("dz-a-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        attendreDrapeau("dz-a-attente-pose", "b_pose", 200);
+
+        // 1. a fonde son fournisseur (poste) et son opérateur (antenne), par leurs panneaux.
+        dzPoser(mc, "dz-a-poste", moi, "power_station", poste);
+        pas("dz-a-poste-ouvrir", () -> dzOuvrir(mc, poste), () -> dzPosteOuvert(mc) && attendu(1.0), 10, null);
+        pas("dz-a-poste-nom", () -> {
+            taperEcran(mc, DZ_FOURNISSEUR);
+            mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        }, () -> "true".equals(dzFournisseur().get("existe")) && attendu(1.5), 10, "r01-a-poste-fonde");
+        dzFermer(mc, "dz-a-poste-ferme");
+        dzPoser(mc, "dz-a-antenne", moi, "antenna", antenne);
+        pas("dz-a-antenne-ouvrir", () -> dzOuvrir(mc, antenne), () -> dzAntenne(mc) != null && attendu(1.0), 10, null);
+        pas("dz-a-antenne-nom", () -> {
+            taperEcran(mc, DZ_OPERATEUR);
+            mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        }, () -> "true".equals(dzOperateur().get("existe")) && attendu(1.5), 10, "r02-a-antenne-fondee");
+        dzFermer(mc, "dz-a-antenne-ferme");
+
+        // b est raccordée comme abonnée : a inscrit son nom sur le compteur posé par b, puis jumelle au testeur.
+        pas("dz-a-compteur-devant", () -> dzDevant(moi, compteur, 2, 40), () -> attendu(2.0), 10, null);
+        pas("dz-a-inscrire", () -> dzOuvrir(mc, compteur),
+                () -> mc.screen instanceof dev.oneforallsurvival.grid.client.SubscriberNameScreen && attendu(1.0), 10,
+                null);
+        pas("dz-a-inscrit", () -> {
+            taperEcran(mc, nomB);
+            mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        }, () -> mc.screen == null && attendu(1.0), 10, null);
+        pas("dz-a-testeur-devant", () -> dzDevant(moi, poste, 2, 40), () -> attendu(2.0), 10, null);
+        pas("dz-a-testeur-poste", () -> {
+            if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", "tester"))) {
+                echec("dz-a-testeur-poste", "pas de testeur dans la barre");
+            }
+            clicBloc(mc, poste, net.minecraft.core.Direction.SOUTH);
+        }, () -> dzAvis("power.hold") && attendu(0.5), 10, null);
+        pas("dz-a-testeur-devant-compteur", () -> dzDevant(moi, compteur, 2, 40), () -> attendu(1.5), 10, null);
+        pas("dz-a-jumeler", () -> clicBloc(mc, compteur, net.minecraft.core.Direction.SOUTH),
+                () -> dzAvis("power.paired") && attendu(1.0), 10, "r03-a-jumele");
+        pas("dz-a-jumele", () -> {
+            viderChat(mc);
+            poser("a_jumele");
+        }, () -> true, 5, null);
+        attendreDrapeau("dz-a-attente-accord", "b_accord", 120);
+        pas("dz-a-accepter-devant", () -> dzDevant(moi, poste, 2, 40), () -> attendu(2.0), 10, null);
+        pas("dz-a-accepter-ouvrir", () -> dzOuvrir(mc, poste),
+                () -> dzPosteOuvert(mc) && dzRang(mc, nomB) >= 0 && attendu(1.0), 10, "r04-a-demande");
+        pas("dz-a-accepter", () -> dzBouton(mc, nomB, 0),
+                () -> dzFournisseur().getOrDefault("clients", "").contains(nomB + ":ACTIVE") && attendu(1.0), 10, null);
+        // L'abonné simulé (état imposé par la console), puis le tarif du fondateur : chez lui, aucun motif.
+        pas("dz-a-tiers", () -> journal("tiers : " + E2eReseau.rcon("fournisseurdessai abonner " + DZ_FOURNISSEUR + " "
+                        + xyz(dzPosCompteurTiers(o)) + " " + xyz(dzPosDisjoncteur(o)) + " " + DZ_TIERS)),
+                () -> dzFournisseur().getOrDefault("clients", "").contains(DZ_TIERS + ":ACTIVE") && attendu(0.5), 10,
+                null);
+        pas("dz-a-prix", () -> {
+            if (dzPoste(mc).layout().reasonField() != null) {
+                echec("dz-a-prix", "le fondateur ne doit pas avoir de champ « Motif » chez lui");
+            }
+            dzEcrire(mc, dzPoste(mc).layout().price().box(), "10");
+            dzClic(mc, dzPoste(mc).layout().price().button());
+        }, () -> "10".equals(dzFournisseur().get("prixDemain")) && attendu(1.2), 10, null);
+        pas("dz-a-abonnement", () -> {
+            dzEcrire(mc, dzPoste(mc).layout().subscription().box(), "5");
+            dzClic(mc, dzPoste(mc).layout().subscription().button());
+        }, () -> attendu(1.5), 10, "r05-a-tarif-regle");
+        dzFermer(mc, "dz-a-tarif-ferme");
+        pas("dz-a-minuit-1", () -> journal("minuit 1 : " + E2eReseau.rcon("e2etresor horloge frontiere 3")),
+                () -> attendu(5.0) && "10".equals(dzFournisseur().get("prix"))
+                        && "5".equals(dzFournisseur().get("abonnement")), 30, null);
+        pas("dz-a-prix-pose", () -> {
+            journal("après minuit 1 : " + dzFournisseur());
+            viderChat(mc);
+            poser("a_prix");
+        }, () -> true, 5, null);
+
+        // 2. La maire abaisse le plafond du courant.
+        attendreDrapeau("dz-a-attente-plafond", "b_plafond", 200);
+        pas("dz-a-plafond", () -> {}, () -> dzAvis("power.cap_lowered") && attendu(1.5), 15, null);
+        dzTchat(mc, "dz-a-plafond-tchat", "r09-a-prevenu-plafond");
+        pas("dz-a-plafond-lu", () -> {
+            viderChat(mc);
+            poser("a_plafond");
+        }, () -> true, 5, null);
+
+        // 3. Le forfait réglé par la maire au panneau de l'antenne : a lit le registre.
+        attendreDrapeau("dz-a-attente-forfait", "b_forfait", 200);
+        pas("dz-a-forfait-avis", () -> {}, () -> dzAvis("operator.tariff_by_mayor") && attendu(1.0), 15, null);
+        pas("dz-a-registre-forfait", () -> {
+            viderChat(mc);
+            mc.player.connection.sendCommand("townhall log");
+        }, () -> chatContient(DZ_OPERATEUR, DZ_MOTIF) && attendu(1.5), 10, null);
+        dzTchat(mc, "dz-a-registre-tchat", "r13-a-registre-forfait");
+        pas("dz-a-forfait-lu", () -> {
+            viderChat(mc);
+            poser("a_forfait");
+        }, () -> true, 5, null);
+
+        // 4. Coupure puis rétablissement de l'abonné simulé.
+        attendreDrapeau("dz-a-attente-coupe", "b_coupe", 200);
+        pas("dz-a-coupe", () -> {}, () -> dzAvis("townhall.field.cut", "townhall.field.restore") && attendu(1.0), 15,
+                null);
+        dzTchat(mc, "dz-a-coupe-tchat", "r17-a-prevenu-coupure");
+        pas("dz-a-coupe-lu", () -> {
+            viderChat(mc);
+            poser("a_coupe");
+        }, () -> true, 5, null);
+
+        // 5. L'antenne cassée : a est prévenu et lit le tableau de la mairie.
+        attendreDrapeau("dz-a-attente-casse", "b_casse", 200);
+        pas("dz-a-casse", () -> {}, () -> dzAvis("townhall.field.break_antenna") && attendu(1.0), 15, null);
+        pas("dz-a-tableau-devant", () -> {
+            mainVide(mc);
+            dzDevant(moi, tableau, 3, -8);
+        }, () -> attendu(2.5), 10, null);
+        pas("dz-a-tableau", () -> {
+            viderChat(mc);
+            mainVide(mc);
+            clicBloc(mc, tableau, net.minecraft.core.Direction.SOUTH);
+        }, () -> chatContient("Sur le terrain", "antenne") && attendu(1.5), 10, null);
+        pas("dz-a-tableau-lu", () -> journal("tableau de la mairie : " + String.join(" / ", TEXTES_RECUS)
+                .replace('\n', '/')), () -> true, 5, null);
+        dzTchat(mc, "dz-a-tableau-tchat", "r20-a-tableau-sur-le-terrain");
+        pas("dz-a-casse-lue", () -> {
+            viderChat(mc);
+            poser("a_casse");
+        }, () -> true, 5, null);
+
+        // 6. Le fournisseur passe à la maire, puis revient.
+        attendreDrapeau("dz-a-attente-chef", "b_chef", 200);
+        pas("dz-a-perdu", () -> {}, () -> dzAvis("power.owner_lost") && attendu(1.0), 15, null);
+        pas("dz-a-perdu-lu", () -> poser("a_chef"), () -> true, 5, null);
+        attendreDrapeau("dz-a-attente-rendu", "b_rendu", 200);
+        pas("dz-a-rendu", () -> {}, () -> dzAvis("power.owner_new") && attendu(1.0), 15, null);
+        dzTchat(mc, "dz-a-rendu-tchat", "r23-a-deux-avis-de-responsable");
+        pas("dz-a-rendu-lu", () -> {
+            viderChat(mc);
+            poser("a_rendu");
+        }, () -> true, 5, null);
+
+        // 7. Minuit : le prix est ramené au plafond.
+        attendreDrapeau("dz-a-attente-minuit", "b_minuit", 200);
+        pas("dz-a-minuit", () -> {}, () -> dzAvis("power.price_capped") && attendu(1.0), 15, null);
+        dzTchat(mc, "dz-a-minuit-tchat", "r25-a-prix-ramene");
+        pas("dz-a-minuit-lu", () -> {
+            viderChat(mc);
+            poser("a_minuit");
+        }, () -> true, 5, null);
+
+        // 8. Suppression de l'opérateur (a présent), puis du fournisseur (a absent).
+        attendreDrapeau("dz-a-attente-op", "b_op", 200);
+        pas("dz-a-op", () -> {}, () -> dzAvis("operator.removed_founder")
+                && chatContient(DZ_OPERATEUR, DZ_MOTIF) && attendu(1.0), 15, null);
+        dzTchat(mc, "dz-a-op-tchat", "r28-a-operateur-supprime");
+        long[] avant = new long[1];
+        pas("dz-a-depart", () -> {
+            avant[0] = valeurMairie(mc);
+            journal("avant de partir, a porte " + avant[0] + " ; serveur " + etatBureau(moi) + " ; fournisseur "
+                    + dzFournisseur());
+            horsLigneVoulu = true;
+            poser("a_parti");
+            mc.tell(() -> {
+                if (mc.level != null) {
+                    mc.level.disconnect();
+                }
+                mc.clearLevel(new GenericDirtMessageScreen(Component.translatable("menu.savingLevel")));
+                mc.setScreen(new TitleScreen());
+            });
+        }, () -> mc.level == null && attendu(2.0), 20, null);
+        attendreDrapeau("dz-a-attente-fo", "b_fo", 200);
+        pas("dz-a-reconnexion", () -> {
+            viderChat(mc);
+            mc.tell(() -> ConnectScreen.startConnecting(new TitleScreen(), mc, ServerAddress.parseString(SERVEUR),
+                    new ServerData("Lost Island (essai du téléphone)", SERVEUR, false), false));
+        }, () -> mc.player != null && mc.level != null && mc.screen == null && mc.levelRenderer.hasRenderedAllChunks()
+                && attendu(4.0), 90, null);
+        pas("dz-a-revenu", () -> horsLigneVoulu = false, () -> true, 1, null);
+        pas("dz-a-caisse-recue", () -> {}, () -> dzAvis("power.supplier_removed_founder")
+                && valeurMairie(mc) == avant[0] + 5L && attendu(1.0), 15, null);
+        pas("dz-a-caisse-lue", () -> journal("de retour, a porte " + valeurMairie(mc) + " (avant : " + avant[0] + ")"),
+                () -> true, 5, null);
+        dzTchat(mc, "dz-a-retour-tchat", "r31-a-fournisseur-supprime-au-retour");
+        pas("dz-a-revenu-pose", () -> poser("a_revenu"), () -> true, 5, null);
+
+        // 9. a se voit refuser le bureau.
+        attendreDrapeau("dz-a-attente-libre", "b_libre", 200);
+        // À côté de b, qui se tient devant le bureau : au même endroit, l'image serait prise de l'intérieur de son corps.
+        pas("dz-a-bureau-devant", () -> E2eReseau.rcon("tp " + moi + " " + (bureau.getX() + 2.0) + " 150 "
+                + (bureau.getZ() + 2.5) + " 145 35"), () -> attendu(2.0), 10, null);
+        pas("dz-a-refus", () -> {
+            BARRES_RECUES.clear();
+            dzOuvrir(mc, bureau);
+        }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
+                "r32-a-bureau-refuse");
+        pas("dz-a-refus-pose", () -> poser("a_refus"), () -> true, 5, null);
+    }
+
+    // --- b : Maëlle, la maire --------------------------------------------------------------------------------------
+
+    private static void dzMaire(Minecraft mc, String moi, String nomA, BlockPos o) {
+        BlockPos poste = o;
+        BlockPos antenne = dzPosAntenne(o);
+        BlockPos bureau = dzPosBureau(o);
+        BlockPos compteur = dzPosCompteur(o);
+        attendreDrapeau("dz-b-attente-scene", "a_scene", 300);
+        dzPoser(mc, "dz-b-bureau", moi, "treasury", bureau);
+        dzPoser(mc, "dz-b-compteur", moi, "meter", compteur);
+        pas("dz-b-pose", () -> {
+            viderChat(mc);
+            poser("b_pose");
+        }, () -> true, 5, null);
+
+        // 1. L'accord, par le lien du tchat.
+        attendreDrapeau("dz-b-attente-jumele", "a_jumele", 200);
+        pas("dz-b-tchat", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")), () -> attendu(1.0), 5,
+                "r04-b-demande-de-raccordement");
+        pas("dz-b-accord", () -> {
+            var chat = mc.gui.getChat();
+            for (int y = mc.getWindow().getGuiScaledHeight() - 20; y > 20; y--) {
+                for (int x = 2; x < 340; x += 2) {
+                    var style = chat.getClickedComponentStyleAt(x, y);
+                    if (style != null && style.getClickEvent() != null
+                            && style.getClickEvent().getValue().startsWith("/power consent")) {
+                        journal("lien d'accord cliqué en " + x + " " + y);
+                        mc.screen.mouseClicked(x, y, 0);
+                        return;
+                    }
+                }
+            }
+            echec("dz-b-accord", "lien d'accord introuvable au tchat");
+        }, () -> dzFournisseur().getOrDefault("clients", "").contains(moi + ":AWAITING_ACCEPT") && attendu(0.8), 10, null);
+        pas("dz-b-tchat-ferme", () -> mc.setScreen(null), () -> attendu(0.8), 5, null);
+        pas("dz-b-accord-pose", () -> poser("b_accord"), () -> true, 5, null);
+
+        // 2. Le plafond du courant, depuis l'onglet Réseaux.
+        attendreDrapeau("dz-b-attente-prix", "a_prix", 200);
+        dzBureau(mc, "dz-b-plafond", moi, bureau, "r06-b-reseaux-avant");
+        pas("dz-b-plafond-saisie", () -> clicElement(mc, "cap.power"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("dz-b-plafond-saisi", () -> saisir(mc, "value", "3", "reason", DZ_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, "r07-b-plafond-confirmation");
+        pas("dz-b-plafond-fixe", () -> accepterConfirmation(mc),
+                () -> "3".equals(dzFournisseur().get("plafondDemain")) && element(mc, "cap.power") && attendu(2.0), 10,
+                "r08-b-reseaux-prix-de-demain");
+        dzFermer(mc, "dz-b-plafond-ferme");
+        pas("dz-b-plafond-pose", () -> poser("b_plafond"), () -> true, 5, null);
+
+        // 3. Le forfait, au panneau de l'antenne de a : sans motif puis avec.
+        attendreDrapeau("dz-b-attente-plafond-lu", "a_plafond", 200);
+        pas("dz-b-antenne-devant", () -> dzDevant(moi, antenne, 2, 30), () -> attendu(2.0), 10, null);
+        pas("dz-b-antenne-ouvrir", () -> dzOuvrir(mc, antenne), () -> dzAntenne(mc) != null && attendu(1.0), 10, null);
+        String[] forfaitAvant = new String[1];
+        pas("dz-b-onglet-tarif", () -> {
+            forfaitAvant[0] = dzOperateur().get("tarifDemain");
+            dzClicAntenne(mc, dzAntenne(mc).centreOf(OperatorPanelLayout.Tab.TARIFF, null, ""));
+        }, () -> dzAntenne(mc).tab() == OperatorPanelLayout.Tab.TARIFF && dzChamps(mc).size() == 2 && attendu(0.8), 10,
+                null);
+        pas("dz-b-forfait-sans-motif", () -> {
+            dzClicAntenne(mc, dzAntenne(mc).centreOf(null, null, ""));
+            taperEcran(mc, "7");
+            dzClicAntenne(mc, dzAntenne(mc).centreOf(null, OperatorActionPacket.Action.SET_TARIFF, ""));
+        }, () -> attendu(2.0), 10, "r10-b-forfait-sans-motif");
+        pas("dz-b-forfait-refuse", () -> {
+            String lu = dzOperateur().get("tarifDemain");
+            journal("forfait après « Fixer » sans motif : " + forfaitAvant[0] + " -> " + lu);
+            if (!forfaitAvant[0].equals(lu) || "7".equals(lu)) {
+                echec("dz-b-forfait-refuse", "le forfait a bougé sans motif : " + lu);
+            }
+        }, () -> true, 5, null);
+        pas("dz-b-forfait-motif", () -> {
+            var motif = dzChamps(mc).get(0);
+            dzClic(mc, motif.getX() + motif.getWidth() / 2.0, motif.getY() + 4);
+            taperEcran(mc, DZ_MOTIF);
+        }, () -> attendu(1.0), 5, "r11-b-forfait-motif-ecrit");
+        pas("dz-b-forfait-fixe", () -> dzClicAntenne(mc,
+                        dzAntenne(mc).centreOf(null, OperatorActionPacket.Action.SET_TARIFF, "")),
+                () -> "7".equals(dzOperateur().get("tarifDemain")) && attendu(1.5), 10, "r12-b-forfait-regle");
+        dzFermer(mc, "dz-b-antenne-ferme");
+        pas("dz-b-forfait-pose", () -> poser("b_forfait"), () -> true, 5, null);
+
+        // 4. Couper puis rétablir l'abonné simulé, au poste de a.
+        attendreDrapeau("dz-b-attente-forfait-lu", "a_forfait", 200);
+        pas("dz-b-poste-devant", () -> dzDevant(moi, poste, 2, 40), () -> attendu(2.0), 10, null);
+        pas("dz-b-poste-ouvrir", () -> dzOuvrir(mc, poste),
+                () -> dzPosteOuvert(mc) && dzRang(mc, DZ_TIERS) >= 0 && dzPoste(mc).layout().reasonField() != null
+                        && attendu(1.0), 10, "r14-b-poste-motif-vide");
+        pas("dz-b-couper-sans-motif", () -> dzBouton(mc, DZ_TIERS, 0), () -> attendu(2.0), 10, null);
+        pas("dz-b-pas-coupe", () -> {
+            String lu = dzFournisseur().get("clients");
+            journal("clients après « Couper » sans motif : " + lu);
+            if (!lu.contains(DZ_TIERS + ":ACTIVE:false")) {
+                echec("dz-b-pas-coupe", "coupé sans motif : " + lu);
+            }
+        }, () -> true, 5, null);
+        pas("dz-b-motif", () -> dzEcrire(mc, dzPoste(mc).layout().reasonField(), DZ_MOTIF), () -> attendu(0.8), 5, null);
+        pas("dz-b-couper", () -> dzBouton(mc, DZ_TIERS, 0),
+                () -> dzCoupe(mc, DZ_TIERS, true) && dzFournisseur().get("clients").contains(DZ_TIERS + ":ACTIVE:true")
+                        && !dzDisjoncteurFerme(mc, dzPosDisjoncteur(o)) && attendu(1.5), 10, "r15-b-coupe");
+        pas("dz-b-retablir", () -> dzBouton(mc, DZ_TIERS, 0),
+                () -> dzCoupe(mc, DZ_TIERS, false)
+                        && dzFournisseur().get("clients").contains(DZ_TIERS + ":ACTIVE:false")
+                        && dzDisjoncteurFerme(mc, dzPosDisjoncteur(o)) && attendu(1.5), 10, "r16-b-retabli");
+        dzFermer(mc, "dz-b-poste-ferme");
+        pas("dz-b-coupe-pose", () -> poser("b_coupe"), () -> true, 5, null);
+
+        // 5. Casser l'antenne de a, accroupie, à la pioche (clic gauche tenu).
+        attendreDrapeau("dz-b-attente-coupe-lue", "a_coupe", 200);
+        pas("dz-b-casse-devant", () -> dzDevant(moi, antenne, 2, 30), () -> attendu(2.5), 10, null);
+        pas("dz-b-casse-tenir", () -> {
+            if (!tenirDuo(mc, new ResourceLocation("minecraft", "diamond_pickaxe"))) {
+                echec("dz-b-casse-tenir", "pas de pioche dans la barre");
+            }
+        }, () -> attendu(1.0), 5, "r18-b-devant-l-antenne");
+        long[] tic = {-1L};
+        pas("dz-b-casser", () -> {
+            // Sous un écran vide : sans souris prise, le jeu annule à chaque tic un minage tenu.
+            mc.setScreen(new Screen(Component.empty()) {});
+            mc.options.keyShift.setDown(true);
+            tic[0] = -1L;
+        }, () -> {
+            if (dzBloc(mc, antenne, "antenna")) {
+                long t = mc.level.getGameTime();
+                if (t != tic[0]) {
+                    if (tic[0] < 0L) {
+                        mc.gameMode.startDestroyBlock(antenne, net.minecraft.core.Direction.SOUTH);
+                    } else {
+                        mc.gameMode.continueDestroyBlock(antenne, net.minecraft.core.Direction.SOUTH);
+                    }
+                    mc.player.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+                    tic[0] = t;
+                }
+                return false;
+            }
+            return attendu(3.0);
+        }, 30, null);
+        pas("dz-b-cassee", () -> {
+            mc.options.keyShift.setDown(false);
+            mc.setScreen(null);
+        }, () -> !dzBloc(mc, antenne, "antenna") && attendu(1.5), 5, "r19-b-antenne-cassee");
+        pas("dz-b-casse-pose", () -> poser("b_casse"), () -> true, 5, null);
+
+        // 6. Le fournisseur passe à la maire, puis est rendu à a.
+        attendreDrapeau("dz-b-attente-casse-lue", "a_casse", 200);
+        dzBureau(mc, "dz-b-chef", moi, bureau, null);
+        pas("dz-b-chef-saisie", () -> clicElement(mc, "owner.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("dz-b-chef-saisi", () -> saisir(mc, "name", moi, "reason", DZ_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, "r21-b-responsable-confirmation");
+        pas("dz-b-chef-fait", () -> accepterConfirmation(mc),
+                () -> moi.equals(dzFournisseur().get("fondateur")) && element(mc, "owner.0") && attendu(1.5), 10,
+                "r22-b-responsable-change");
+        pas("dz-b-chef-pose", () -> poser("b_chef"), () -> true, 5, null);
+        attendreDrapeau("dz-b-attente-chef-lu", "a_chef", 200);
+        pas("dz-b-rendre-saisie", () -> clicElement(mc, "owner.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("dz-b-rendre-saisi", () -> saisir(mc, "name", nomA, "reason", DZ_MOTIF),
+                () -> confirmation(mc) && attendu(0.8), 5, null);
+        pas("dz-b-rendu-fait", () -> accepterConfirmation(mc),
+                () -> nomA.equals(dzFournisseur().get("fondateur")) && attendu(1.5), 10, null);
+        dzFermer(mc, "dz-b-rendre-ferme");
+        pas("dz-b-rendu-pose", () -> poser("b_rendu"), () -> true, 5, null);
+
+        // 7. Minuit : le prix ramené au plafond, la cliente prévenue et prélevée de son abonnement.
+        attendreDrapeau("dz-b-attente-rendu-lu", "a_rendu", 200);
+        long[] avant = new long[1];
+        pas("dz-b-minuit", () -> {
+            viderChat(mc);
+            avant[0] = valeurMairie(mc);
+            journal("minuit 2 : " + E2eReseau.rcon("e2etresor horloge frontiere 3"));
+        }, () -> attendu(5.0) && "3".equals(dzFournisseur().get("prix")) && dzAvis("power.tariff")
+                && valeurMairie(mc) == avant[0] - 5L && "5".equals(dzFournisseur().get("caisse")), 30, null);
+        pas("dz-b-minuit-lu", () -> journal("après minuit 2 : " + dzFournisseur() + " ; b porte " + valeurMairie(mc)
+                + " (avant " + avant[0] + ")"), () -> true, 5, null);
+        dzTchat(mc, "dz-b-minuit-tchat", "r24-b-prevenue-du-tarif");
+        dzBureau(mc, "dz-b-apres-minuit", moi, bureau, "r26-b-reseaux-au-plafond");
+        pas("dz-b-minuit-pose", () -> poser("b_minuit"), () -> true, 5, null);
+
+        // 8. Suppression de l'opérateur (a présent), puis du fournisseur (a absent), en deux temps.
+        attendreDrapeau("dz-b-attente-minuit-lu", "a_minuit", 200);
+        pas("dz-b-op-motif", () -> clicElement(mc, "remove.1"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("dz-b-op-confirmation", () -> saisir(mc, "reason", DZ_MOTIF), () -> confirmation(mc) && attendu(1.0), 10,
+                "r27-b-suppression-operateur");
+        pas("dz-b-op-supprime", () -> accepterConfirmation(mc),
+                () -> "false".equals(dzOperateur().get("existe")) && element(mc, "remove.0") && attendu(1.5), 10, null);
+        pas("dz-b-op-pose", () -> poser("b_op"), () -> true, 5, null);
+        attendreDrapeau("dz-b-attente-parti", "a_parti", 200);
+        pas("dz-b-a-absent", () -> {}, () -> "false".equals(etatBureau(nomA).get("present")) && attendu(1.0), 30, null);
+        pas("dz-b-fo-motif", () -> clicElement(mc, "remove.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("dz-b-fo-confirmation", () -> saisir(mc, "reason", DZ_MOTIF), () -> confirmation(mc) && attendu(1.0), 10,
+                "r29-b-suppression-fournisseur");
+        pas("dz-b-fo-supprime", () -> accepterConfirmation(mc),
+                () -> "false".equals(dzFournisseur().get("existe")) && attendu(2.0), 10, "r30-b-reseaux-vides");
+        pas("dz-b-fo-lu", () -> journal("a absent après la suppression : " + etatBureau(nomA)), () -> true, 5, null);
+        dzFermer(mc, "dz-b-fo-ferme");
+        pas("dz-b-fo-pose", () -> poser("b_fo"), () -> true, 5, null);
+        attendreDrapeau("dz-b-attente-revenu", "a_revenu", 200);
+        long[] libre = new long[1];
+        pas("dz-b-minuit-3", () -> {
+            viderChat(mc);
+            libre[0] = valeurMairie(mc);
+            journal("minuit 3 : " + E2eReseau.rcon("e2etresor horloge frontiere 3"));
+        }, () -> attendu(8.0), 20, null);
+        pas("dz-b-libre", () -> {
+            journal("après le minuit suivant, b porte " + valeurMairie(mc) + " (avant " + libre[0] + "), avis " + CHAT_RECU);
+            if (valeurMairie(mc) != libre[0] || CHAT_RECU.stream().anyMatch(c -> c.contains(".debit."))) {
+                echec("dz-b-libre", "b a encore payé : " + valeurMairie(mc) + " / " + libre[0]);
+            }
+            poser("b_libre");
+        }, () -> true, 5, null);
+
+        // 9. Le grade retiré par l'équipe : le bureau ouvert se ferme et ne se rouvre plus.
+        attendreDrapeau("dz-b-attente-refus", "a_refus", 200);
+        dzBureau(mc, "dz-b-fin", moi, bureau, null);
+        pas("dz-b-grade-retire", () -> journal("grade : " + E2eReseau.rcon("role mayor remove")),
+                () -> mc.screen == null && attendu(1.5), 10, "r33-b-ecran-ferme");
+        pas("dz-b-refus", () -> {
+            BARRES_RECUES.clear();
+            dzOuvrir(mc, bureau);
+        }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
+                "r34-b-refus");
     }
 
     // --- Pas -------------------------------------------------------------------------------------------------------

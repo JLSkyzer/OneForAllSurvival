@@ -183,6 +183,8 @@ final class TelephoneBilan {
             case "duo-mairie" -> List.of("dm-pret", "dm-fin", "dm-attente-fin-autre");
             // Le bureau du maire à deux vrais clients (lot maire M2, tâche 7).
             case "duo-bureau" -> List.of("db-pret", "db-fin", "db-attente-fin-autre");
+            // Les réseaux vus par le maire, à deux vrais clients (lot maire M3, tâche 5).
+            case "duo-reseaux" -> List.of("dz-pret", "duo-protocole", "dz-fin", "dz-attente-fin-autre");
             case "duo-aterre" -> List.of("da-pret", "duo-protocole", "da-depart", "da-fin", "da-attente-fin-autre");
             // Les cas limites du joueur à terre et le garde-fou au délai réel (lot M2, tâche 11).
             case "duo-paillasse" -> List.of("pp-pret", "duo-protocole", "pp-depart", "pp-echange-releve", "pp-fin",

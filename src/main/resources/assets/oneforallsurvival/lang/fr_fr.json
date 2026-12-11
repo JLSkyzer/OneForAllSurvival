@@ -2344,6 +2344,7 @@
   "gui.oneforallsurvival.desk.network.power.terms": "Prix %s · abo. %s · clients : %s",
   "gui.oneforallsurvival.desk.network.phone.terms": "Forfait %s · cartes SIM : %s · antennes : %s",
   "gui.oneforallsurvival.desk.networks.caps": "Plafonds : courant %s par %s FE, forfait %s",
+  "gui.oneforallsurvival.desk.networks.caps_next": "Demain : courant %s par %s FE, forfait %s",
   "gui.oneforallsurvival.desk.networks.none": "Aucun fournisseur ni opérateur.",
   "gui.oneforallsurvival.desk.cap.power": "Plafond du courant",
   "gui.oneforallsurvival.desk.cap.phone": "Plafond du forfait",

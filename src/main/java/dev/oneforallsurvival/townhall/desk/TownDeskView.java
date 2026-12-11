@@ -169,6 +169,15 @@ public sealed interface TownDeskView {
             entries = first(entries, NETWORKS_PER_PAGE);
         }
 
+        /**
+         * La clé de l'en-tête des plafonds : {@code priceMax} et {@code tariffMax} sont ceux de demain, à dire tel quel
+         * dès qu'un des deux a un changement annoncé.
+         */
+        public String capsKey() {
+            boolean pending = caps.stream().anyMatch(s -> s.next() >= 0L);
+            return "gui.oneforallsurvival.desk.networks." + (pending ? "caps_next" : "caps");
+        }
+
         @Override
         public DeskTab tab() {
             return DeskTab.NETWORKS;

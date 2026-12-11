@@ -669,7 +669,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
         if (networks == null) {
             return;
         }
-        label(g, "note", Component.translatable(GUI + "networks.caps", CoinMath.format(networks.priceMax()),
+        label(g, "note", Component.translatable(networks.capsKey(), CoinMath.format(networks.priceMax()),
                 networks.priceUnit(), CoinMath.format(networks.tariffMax())), BenchTheme.TEXT_DIM);
         if (networks.entries().isEmpty()) {
             DeskLayout.Box list = at("list");

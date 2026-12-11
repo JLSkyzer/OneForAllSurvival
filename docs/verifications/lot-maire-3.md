@@ -60,3 +60,44 @@ supposait qu'il recevait déjà l'avis du geste). Il est donc prévenu pour ces 
 `BenchNetwork.PROTOCOL` vaut `"25"` sur `724146d` et sur `origin/main` au 11/12. Pendant les tâches 0 et 1, le lot police P2 a pris `"26"`. La tâche qui ajoute `reason` prend la
 valeur libre suivante au moment de son rebase, et corrige les lectures des bancs (liste de la leçon sur le protocole dans
 `tasks/lessons.md`). Les tâches 0 et 1 ne changent aucun paquet.
+
+## Tâche 5 : à deux vrais clients (mode `duo-reseaux`, 11/12)
+
+Serveur dédié sans le pack, protocole `28`. a = Robin (fondateur et ingénieur, client `en_us`), b = Maëlle (maire sans
+droits d'équipe, `fr_fr`). Lancement : `deux-clients.ps1 -Mode duo-reseaux -LangueA en_us`. Deux passages, chacun
+`TOUT PASSE` des deux côtés (93 pas et 14 images pour a, 97 pas et 21 images pour b), `guet.log` à 0 alerte
+(`11-124138` avant la correction ci-dessous, `11-133743` après).
+
+**Joué par de vrais gestes dans les deux clients** (pose, clic droit, touches tapées, clics aux boutons et au lien du
+tchat, bris tenu) : pose du poste et de l'antenne et fondation ; compteur posé, abonné inscrit, jumelage au testeur,
+accord, acceptation ; tarif et abonnement du fondateur ; plafond du courant depuis Réseaux avec confirmation ; forfait au
+panneau de l'antenne de a (« Fixer » sans motif : rien ; avec : 7 cuivres) ; coupure puis rétablissement au poste de a
+(« Couper » sans motif : rien) ; antenne de a cassée accroupie à la pioche ; registre (`/townhall log`) et tableau de la
+mairie lus par a (« Sur le terrain ») ; fournisseur confié à la maire puis rendu ; suppressions en deux temps de
+l'opérateur puis du fournisseur, a déconnecté puis reconnecté (avis lu, 5 cuivres reçus) ; bureau refusé à a ; bureau de
+b fermé au retrait du grade et plus rouvert.
+
+**Imposé au serveur** (RCON), donc pas prouvé comme geste : terrain, grades, objets donnés, 100 cuivres donnés à b,
+tableau posé, salaires à zéro, compteur et disjoncteur du tiers posés par `setblock`, le client simulé « Tiers »
+(`fournisseurdessai abonner`), trois minuits forcés (`e2etresor horloge frontiere 3`), retrait du grade, téléportations.
+Les relevés d'état (`e2emairie fournisseur` et `operateur`) ne font que lire.
+
+**Chiffres relevés** : minuit 2, prix ramené de 1 argent à 3 cuivres, b débitée de 5 (100 -> 95), caisse du fournisseur
+à 5 ; la facture du tiers (sans argent) reste due et a en est prévenu ; après les suppressions, le minuit 3 ne prélève
+rien à b.
+
+**Défaut trouvé et corrigé.** L'en-tête de l'onglet Réseaux affichait « Plafonds : courant 3 cuivres » dès la
+confirmation, alors que le plafond du jour était encore de 2 argent (le panneau du poste, lui, dit bien « Demain »).
+Les valeurs de l'en-tête sont celles de demain : il commence désormais par « Demain : » dès qu'un des deux plafonds a un
+changement annoncé. `TownDeskCapsHeaderTest` : 1 échec sur 2 avant, vert après ; images `r08` (annoncé) et `r26` (après
+minuit) au second passage. Suite JUnit complète verte (2591 essais).
+
+**Vu, non corrigé** (antérieur au lot) :
+
+- depuis le bureau, une suppression écrit aussi au tchat le message de la commande avec son lien « Confirmer la
+  suppression », en plus de l'écran de confirmation ;
+- la suppression d'un opérateur à la caisse vide dit « paid to you into your safe » à un fondateur sans coffre-fort ;
+- les textes enregistrés (registre, annonces) restent en français chez le client anglais : voulu.
+
+**Non vérifié** : avec le pack ; le panneau d'antenne et le poste à d'autres échelles d'interface ; un second abonné
+humain (le tiers est simulé) ; l'effet sur une consommation non nulle (0 FE pendant tout le banc).
