@@ -66,6 +66,11 @@ public abstract class PhoneFallbackApp {
         /** Les identifiants des applis installées, d'après le dernier état. */
         List<String> installed();
 
+        /** L'appli Mairie de ce téléphone est celle du maire : elle ne se désinstalle pas (lot Maire M4). */
+        default boolean mayorApp() {
+            return false;
+        }
+
         /** Ouvre une autre appli (nom de page : {@code notes}, {@code ads}, {@code map}). */
         void open(String page);
 

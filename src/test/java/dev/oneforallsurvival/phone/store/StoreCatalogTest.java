@@ -32,6 +32,20 @@ class StoreCatalogTest {
         assertEquals(StoreCatalog.MAX_PRICE, c.price(StoreApp.MAP).getAsLong());
     }
 
+    /** Lot Maire M4 : seule l'appli Mairie peut être publiée gratuite, et le prix 0 survit au disque. */
+    @Test
+    void seuleLaMairieEstGratuite() {
+        StoreCatalog c = new StoreCatalog();
+        for (StoreApp app : StoreApp.values()) {
+            assertEquals(app == StoreApp.MAIRIE, StoreCatalog.validPrice(app, 0L), app.name());
+        }
+        assertFalse(c.publish(StoreApp.MAIRIE, -1));
+        assertTrue(c.publish(StoreApp.MAIRIE, 0));
+        StoreCatalog back = StoreCatalog.load(c.save(new CompoundTag()));
+        assertEquals(0L, back.price(StoreApp.MAIRIE).getAsLong());
+        assertTrue(back.published(StoreApp.MAIRIE));
+    }
+
     @Test
     void changerLePrixEtRetirer() {
         StoreCatalog c = new StoreCatalog();

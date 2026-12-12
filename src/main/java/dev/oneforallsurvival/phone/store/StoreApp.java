@@ -7,7 +7,7 @@ import javax.annotation.Nullable;
 /**
  * Les applis que l'App Store connaît, fixées par le code (lot T5) : l'équipe publie ou retire une appli du catalogue, elle
  * n'en invente pas. L'identifiant ({@link #id()}) est ce que la page et les paquets portent ; il se compare en
- * {@link Locale#ROOT}. L'appli « Mairie » du maire (lot M4) viendra s'ajouter ici, hors lot T5.
+ * {@link Locale#ROOT}. Une appli s'ajoute toujours à la fin : son rang voyage dans les paquets.
  */
 public enum StoreApp {
     /** Petites annonces. */
@@ -15,7 +15,12 @@ public enum StoreApp {
     /** Carte des antennes captées. */
     MAP("carte", "carte"),
     /** Notes liées au téléphone. */
-    NOTES("notes", "notes");
+    NOTES("notes", "notes"),
+    /**
+     * La mairie (lot Maire M4) : posée d'office sur le téléphone du maire, et publiée par l'équipe, en lecture, pour les
+     * autres. Seule appli qui peut être gratuite.
+     */
+    MAIRIE("mairie", "mairie");
 
     /** Longueur au plus d'un identifiant d'appli lu dans un paquet : au-delà, il n'est pas même comparé. */
     public static final int MAX_ID_LENGTH = 16;

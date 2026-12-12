@@ -22,7 +22,7 @@ import dev.oneforallsurvival.phone.net.SignalMath;
 import dev.oneforallsurvival.phone.net.SimCard;
 import dev.oneforallsurvival.phone.net.SimNumbers;
 import dev.oneforallsurvival.phone.shadow.ShadowUpdates;
-import dev.oneforallsurvival.phone.store.PhoneApps;
+import dev.oneforallsurvival.townhall.app.TownApp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -751,8 +751,9 @@ public final class PhoneService {
 
     /** Les applis installées sur ce téléphone et les pastilles d'Écho (compte du joueur) et d'Ombre (téléphone). */
     private static PhoneHomeView homeView(ServerPlayer viewer, UUID phoneId) {
-        return new PhoneHomeView(List.copyOf(PhoneApps.get(viewer.server).installed(phoneId)),
-                EchoService.unreadMentions(viewer.getUUID(), viewer.server), ShadowUpdates.unread(phoneId));
+        return new PhoneHomeView(List.copyOf(TownApp.installedApps(viewer, phoneId)),
+                EchoService.unreadMentions(viewer.getUUID(), viewer.server), ShadowUpdates.unread(phoneId),
+                TownApp.auto(viewer, phoneId));
     }
 
     /**

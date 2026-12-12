@@ -85,6 +85,11 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private final ShadowRefs shadow = new ShadowRefs();
     /** Lot T5, tâche 12 : les numéros et les morceaux de l'App Store et de ses applis. */
     private final StoreRefs store = new StoreRefs();
+    private final TownController town = new TownController(() -> state.session(), PhoneClient::sendTown,
+            (key, args) -> net.minecraft.client.resources.language.I18n.get(key, args),
+            amount -> dev.oneforallsurvival.economy.CoinMath.format(amount).getString(),
+            millis -> TownTimes.when(millis, state.zoneOffsetSeconds()),
+            dev.oneforallsurvival.economy.EconomyConfig::treasuryReasonMax);
     /** Lot T5 : le brouillon de notes gardé a été rendu à cette page. */
     private boolean draftGiven;
     /** Lot T5 : la photo ouverte en entier dans Écho, ou nulle. */
@@ -210,6 +215,19 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
             run(WebScript.call("phone.shadow", ShadowBridgeMessages.state(next.body(), shadow,
                     dev.oneforallsurvival.phone.PhoneConfig.shadowMaxText(),
                     dev.oneforallsurvival.phone.PhoneConfig.shadowKeepHours())));
+        }
+    }
+
+    /** Lot Maire M4 : la réponse de l'appli Mairie ; la page reçoit l'écran tout écrit ({@link TownController}). */
+    @Override
+    public void showTown(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket next) {
+        town.accept(next);
+        pushTown();
+    }
+
+    private void pushTown() {
+        if (isReady()) {
+            run(WebScript.call("phone.town", TownBridgeMessages.screen(town.screen())));
         }
     }
 
@@ -756,6 +774,11 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                     // Le brouillon d'une note reste chez le client : rien n'en part au serveur.
                     StoreBridgeMessages.toDraft(message, store)
                             .ifPresent(k -> PhoneClient.noteSlot(() -> state).keep(k.draft()));
+                } else if (TownBridgeMessages.isTown(a)) {
+                    // Lot Maire M4 : l'appli Mairie ; le serveur juge chaque geste.
+                    if (TownBridgeMessages.handle(message, town)) {
+                        pushTown();
+                    }
                 } else if (StoreBridgeMessages.isStore(a)) {
                     // Lot T5, tâche 12 : App Store, Annonces, Carte, Notes ; le serveur rejoue tout.
                     StoreBridgeMessages.toActions(message, state.session(), store).forEach(this::sendToServer);

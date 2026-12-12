@@ -84,7 +84,7 @@ public final class StoreCommands {
         StoreService.Publish result = StoreService.publish(source.getServer(), app.get(), price, staffOf(source));
         switch (result) {
             case BAD_PRICE -> {
-                source.sendFailure(Component.translatable(KEY + "bad_price", StoreCatalog.MIN_PRICE,
+                source.sendFailure(Component.translatable(KEY + "bad_price", StoreCatalog.minPrice(app.get()),
                         StoreCatalog.MAX_PRICE));
                 return 0;
             }

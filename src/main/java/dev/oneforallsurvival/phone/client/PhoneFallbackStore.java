@@ -232,7 +232,11 @@ public final class PhoneFallbackStore extends PhoneFallbackApp {
                 body.add(row(Btn.of("store-get-" + id, tr("store.downloading"), () -> {}).active(false)));
             } else if (item.installed()) {
                 body.add(row(Btn.of("store-open-" + id, tr("store.open"), () -> host.open(id))));
-                body.add(row(Btn.of("store-del-" + id, tr("store.remove"), () -> remove(app)).active(!running)));
+                if (app == StoreApp.MAIRIE && host.mayorApp()) {
+                    body.add(centered(tr("store.grade"), SOFT)); // posée d'office : elle ne s'ôte pas
+                } else {
+                    body.add(row(Btn.of("store-del-" + id, tr("store.remove"), () -> remove(app)).active(!running)));
+                }
             } else {
                 body.add(row(Btn.of("store-get-" + id, tr(item.owned() ? "store.install" : "store.get"),
                         () -> buy(item)).active(!off)));

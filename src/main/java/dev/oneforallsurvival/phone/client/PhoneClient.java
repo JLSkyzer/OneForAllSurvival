@@ -65,6 +65,8 @@ public final class PhoneClient {
 
         /** Lot T5 : un état de l'App Store et de ses applis ; la page le prendra (tâche 12). */
         default void showStore(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket store) {}
+
+        default void showTown(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket town) {}
     }
 
     @Nullable private static PhoneStatePacket last;
@@ -239,6 +241,14 @@ public final class PhoneClient {
         }
     }
 
+    /** La réponse de l'appli Mairie (lot Maire M4) : à l'écran du téléphone ouvert seulement. */
+    public static void acceptTown(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket town) {
+        Shown shown = shown(Minecraft.getInstance().screen);
+        if (shown != null) {
+            shown.showTown(town);
+        }
+    }
+
     /** La liste « Partager mon numéro » : à l'écran du téléphone ouvert seulement (écran fermé, rien). */
     public static void acceptShare(dev.oneforallsurvival.phone.call.PhoneSharePacket share) {
         Shown shown = shown(Minecraft.getInstance().screen);
@@ -385,6 +395,13 @@ public final class PhoneClient {
 
     /** Envoie un geste de l'App Store ou d'une de ses applis (repli, lot T5, tâche 13 ; sans effet hors connexion). */
     static void sendStore(dev.oneforallsurvival.phone.store.PhoneStoreActionPacket packet) {
+        if (Minecraft.getInstance().getConnection() != null) {
+            BenchNetwork.CHANNEL.sendToServer(packet);
+        }
+    }
+
+    /** Envoie un geste de l'appli Mairie (lot Maire M4 ; sans effet hors connexion). */
+    static void sendTown(dev.oneforallsurvival.townhall.app.PhoneTownActionPacket packet) {
         if (Minecraft.getInstance().getConnection() != null) {
             BenchNetwork.CHANNEL.sendToServer(packet);
         }

@@ -47,6 +47,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 30 » depuis l'appli Mairie du téléphone (lot maire M4 : paquets 72 et 73, appli d'office dans la vue du
+     * téléphone) ;
      * « 29 » depuis les blocs d'Hospitals devenus des stations du coffret électrique (lot M5, tâche 2, une seule montée pour
      * le lot : liste des stations envoyée au client, gestes des stations, paquets 65 et suivants) ;
      * « 28 » depuis les blessures durables à l'écran (lot M4, tâche 8, une seule montée pour le lot : signes sur
@@ -79,7 +81,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "29";
+    private static final String PROTOCOL = "30";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -192,6 +194,9 @@ public final class BenchNetwork {
     public static final int ID_OPERATION_CONSENT = 69;
     public static final int ID_OPERATION_STEP = 70;
     public static final int ID_OPERATION_STATE = 71;
+    /** L'appli Mairie du téléphone (lot Maire M4). */
+    public static final int ID_TOWN_APP_ACTION = 72;
+    public static final int ID_TOWN_APP_STATE = 73;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -482,6 +487,16 @@ public final class BenchNetwork {
                 .decoder(dev.oneforallsurvival.police.cell.CellActionPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.cell.CellActionPacket::handle).add();
         dev.oneforallsurvival.hospital.HospitalPackets.register();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.townhall.app.PhoneTownActionPacket.class, ID_TOWN_APP_ACTION,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.townhall.app.PhoneTownActionPacket::encode)
+                .decoder(dev.oneforallsurvival.townhall.app.PhoneTownActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.townhall.app.PhoneTownActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket.class, ID_TOWN_APP_STATE,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::encode)
+                .decoder(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

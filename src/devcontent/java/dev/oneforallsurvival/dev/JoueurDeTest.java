@@ -77,6 +77,8 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEcho = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbre = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> etatsStore = new ArrayList<>();
+    /** Les réponses de l'appli Mairie (lot Maire M4), décodées depuis les octets réellement envoyés. */
+    private final List<dev.oneforallsurvival.townhall.app.PhoneTownStatePacket> etatsMairie = new ArrayList<>();
     private final List<dev.oneforallsurvival.medical.CarePackets.Open> soinsOuverts = new ArrayList<>();
     private final List<dev.oneforallsurvival.medical.CarePackets.Progress> soinsAvances = new ArrayList<>();
     /** Les listes d'objets repris par le soin ciblé (lot M1, tâche 4), entrée en jeu comprise. */
@@ -339,6 +341,8 @@ public final class JoueurDeTest {
                     etatsOmbre.add(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_STORE_STATE) {
                     etatsStore.add(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_TOWN_APP_STATE) {
+                    etatsMairie.add(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_OPEN) {
                     soinsOuverts.add(dev.oneforallsurvival.medical.CarePackets.Open.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_PROGRESS) {
@@ -437,6 +441,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> out = new ArrayList<>(etatsStore);
         etatsStore.clear();
+        return out;
+    }
+
+    /** Les réponses de l'appli Mairie reçues depuis le dernier appel, retirées. */
+    public List<dev.oneforallsurvival.townhall.app.PhoneTownStatePacket> etatsMairieRecus() {
+        lire();
+        List<dev.oneforallsurvival.townhall.app.PhoneTownStatePacket> out = new ArrayList<>(etatsMairie);
+        etatsMairie.clear();
         return out;
     }
 

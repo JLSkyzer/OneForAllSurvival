@@ -68,6 +68,8 @@ public final class PhoneViewJson {
             state.home().apps().forEach(app -> apps.add(app.id()));
         }
         v.add("apps", apps);
+        // Lot Maire M4 : l'appli Mairie posée d'office ne se désinstalle pas.
+        v.addProperty("mayorApp", unlocked && state.home().mayorApp());
         return v;
     }
 

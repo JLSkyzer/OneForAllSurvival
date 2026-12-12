@@ -83,10 +83,10 @@ class StorePageTest {
         int debut = js.indexOf("      add('app-phone');");
         assertTrue(debut > 0, "boîtes de l'accueil absentes");
         String accueil = js.substring(debut, js.indexOf("} else if (state.screen === 'settings')", debut));
-        for (String id : new String[] {"app-store", "app-ads", "app-map", "app-notes"}) {
+        for (String id : new String[] {"app-store", "app-ads", "app-map", "app-notes", "app-town"}) {
             assertTrue(accueil.contains("add('" + id + "');"), "sans sa boîte, le jeu ne trouve pas " + id);
         }
-        assertTrue(js.contains("t.closest('#app-store, #app-ads, #app-map, #app-notes')"), "les icônes n'ouvrent rien");
+        assertTrue(js.contains("t.closest('#app-store, #app-ads, #app-map, #app-notes, #app-town')"), "les icônes n'ouvrent rien");
         assertTrue(js.contains("miRects(add);") && js.contains("miTap(t);") && js.contains("|| miKey(e)")
                 && js.contains("miView(v);") && js.contains("store: onStore"), "section non branchée");
         int chrome = js.indexOf("function paintChrome()");

@@ -9,6 +9,7 @@ import dev.oneforallsurvival.phone.net.PhoneNetwork;
 import dev.oneforallsurvival.phone.social.ModerationLog;
 import dev.oneforallsurvival.phone.social.SocialGate;
 import dev.oneforallsurvival.phone.social.SocialThrottle;
+import dev.oneforallsurvival.townhall.app.TownApp;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -75,7 +76,8 @@ public final class StoreService {
         for (StoreApp app : catalog.apps()) {
             OptionalLong price = catalog.price(app);
             if (price.isPresent()) {
-                out.add(new StoreView(app, price.getAsLong(), apps.isInstalled(phone, app), apps.owned(phone, app)));
+                out.add(new StoreView(app, price.getAsLong(), TownApp.installed(player, phone, app),
+                        apps.owned(phone, app)));
             }
         }
         return out;
@@ -108,7 +110,7 @@ public final class StoreService {
         }
         StoreApp app = found.get();
         PhoneApps apps = PhoneApps.get(server);
-        if (apps.isInstalled(phone, app)) {
+        if (TownApp.installed(player, phone, app)) {
             return Buy.ALREADY;
         }
         long price = catalog.price(app).orElse(-1L);
@@ -124,6 +126,11 @@ public final class StoreService {
         }
         if (owned) {
             apps.install(phone, app, false);
+            PhoneNetwork.uplinkSent(server, gate.route(), PhoneConfig.antennaDownloadFe());
+            return Buy.INSTALLED;
+        }
+        if (price == 0L) {
+            apps.install(phone, app, true);
             PhoneNetwork.uplinkSent(server, gate.route(), PhoneConfig.antennaDownloadFe());
             return Buy.INSTALLED;
         }
@@ -146,7 +153,8 @@ public final class StoreService {
     public static boolean uninstall(ServerPlayer player, int session, String appId) {
         SocialGate.Checked gate = SocialGate.check(player, session, false);
         Optional<StoreApp> app = StoreApp.fromId(appId);
-        if (!gate.ok() || app.isEmpty()) {
+        if (!gate.ok() || app.isEmpty()
+                || app.get() == StoreApp.MAIRIE && TownApp.auto(player, gate.held().session().phoneId())) {
             return false;
         }
         return PhoneApps.get(player.server).uninstall(gate.held().session().phoneId(), app.get());
@@ -158,7 +166,7 @@ public final class StoreService {
         if (!gate.ok()) {
             return Set.of();
         }
-        return PhoneApps.get(player.server).installed(gate.held().session().phoneId());
+        return TownApp.installedApps(player, gate.held().session().phoneId());
     }
 
     /** Le téléphone est remis à zéro par l'équipe : ses applis et achats s'effacent. */
@@ -183,7 +191,7 @@ public final class StoreService {
      * {@link StoreCatalog#MAX_PRICE}) : rien n'est écrit. Chaque changement est au journal de modération.
      */
     public static Publish publish(MinecraftServer server, StoreApp app, long price, UUID staff) {
-        if (!StoreCatalog.validPrice(price)) {
+        if (!StoreCatalog.validPrice(app, price)) {
             return Publish.BAD_PRICE;
         }
         StoreCatalog catalog = StoreCatalog.get(server);

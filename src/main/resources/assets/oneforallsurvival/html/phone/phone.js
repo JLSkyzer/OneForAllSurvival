@@ -299,7 +299,8 @@
       net: cleanNet(v.net, unlocked),
       echoUnread: unlocked ? num(v.echoUnread, 0, 999999, 0) : 0,
       shadowNew: unlocked && v.shadowNew === true,
-      apps: unlocked ? cleanApps(v.apps) : []
+      apps: unlocked ? cleanApps(v.apps) : [],
+      mayorApp: unlocked && v.mayorApp === true
     };
   }
 
@@ -3025,7 +3026,7 @@
   // réseau. Tout texte venu du jeu ou d'un joueur est posé comme du texte.
   var MI_WAIT_MS = 4000; // sans réponse (geste trop rapproché ignoré par le serveur), la page le dit
   var MI_SILENT = 'Pas de réponse : réessaie.';
-  var MI_APPS = { annonces: 'ads', carte: 'map', notes: 'notes' }; // l'identifiant de l'appli, le nom de sa page
+  var MI_APPS = { annonces: 'ads', carte: 'map', notes: 'notes', mairie: 'town' }; // l'identifiant de l'appli, le nom de sa page
   var MI_ISSUES = {
     UNKNOWN: 'Cette appli n’est plus en vente.',
     PRICE_CHANGED: 'Le prix a changé.',
@@ -3044,7 +3045,8 @@
     SERVER_FULL: 'Il n’y a plus de place.'
   };
   var mi = {
-    open: '', // '' ou le nom de la page ouverte ('store', 'notes', 'ads', 'map')
+    mayorApp: false, // l'appli Mairie de ce téléphone est celle du maire
+    open: '', // '' ou le nom de la page ouverte ('store', 'notes', 'ads', 'map', 'town')
     installed: [], // les identifiants des applis installées, d'après la vue
     reach: null // le dernier état du réseau vu dans la vue
   };
@@ -3126,8 +3128,10 @@
 
   /** La vue du jeu : les icônes installées ; une appli désinstallée se ferme ; le réseau qui change se redemande. */
   function miView(v) {
-    var changedApps = mi.installed.join() !== v.apps.join();
+    var changedApps = mi.installed.join() !== v.apps.join() || mi.mayorApp !== v.mayorApp;
+    var changedGrade = mi.mayorApp !== v.mayorApp;
     mi.installed = v.apps;
+    mi.mayorApp = v.mayorApp;
     for (var id in MI_APPS) {
       $('app-' + MI_APPS[id]).classList.toggle('gone', v.apps.indexOf(id) < 0);
     }
@@ -3146,6 +3150,9 @@
     }
     if (changedApps && mi.open === 'store') {
       paintStore();
+    }
+    if (changedGrade && !changed && mi.open === 'town') {
+      miPages.town.reach(); // nommé ou démis : les droits affichés changent
     }
   }
 
@@ -3197,11 +3204,12 @@
 
   // --- Le magasin ---
 
-  var STORE_NAMES = { annonces: 'Annonces', carte: 'Carte', notes: 'Notes' };
+  var STORE_NAMES = { annonces: 'Annonces', carte: 'Carte', notes: 'Notes', mairie: 'Mairie' };
   var STORE_DESCS = {
     annonces: 'Les petites annonces de l’île',
     carte: 'Les antennes captées par ce téléphone',
-    notes: 'Tes notes, gardées avec ce téléphone'
+    notes: 'Tes notes, gardées avec ce téléphone',
+    mairie: 'Les taxes, les annonces et le registre de la ville'
   };
   var STORE_BAR_MS = 1000; // la barre du téléchargement ; rien d'autre n'en dépend
   var sts = {
@@ -3290,7 +3298,11 @@
       storeButton(side, item.app, 'get', '…', 'store-btn busy'); // la boîte reste : un second toucher ne fait rien
     } else if (item.installed) {
       storeButton(side, item.app, 'open', 'Ouvrir', 'store-btn');
-      storeButton(side, item.app, 'del', 'Désinstaller', 'store-del' + (busy ? ' busy' : ''));
+      if (item.app === 'mairie' && mi.mayorApp) {
+        side.appendChild(el('span', 'store-kept', 'Avec le grade')); // posée d'office : elle ne s'ôte pas
+      } else {
+        storeButton(side, item.app, 'del', 'Désinstaller', 'store-del' + (busy ? ' busy' : ''));
+      }
     } else {
       storeButton(side, item.app, 'get', item.owned ? 'Installer' : 'Obtenir', 'store-btn');
     }
@@ -7185,6 +7197,7 @@
       add('app-ads'); // sans boîte tant que l'icône est cachée
       add('app-map');
       add('app-notes');
+      add('app-town');
       if (!$('app-antenna').classList.contains('gone')) {
         add('app-antenna');
       }
@@ -7313,7 +7326,7 @@
       openShadow();
       return;
     }
-    var mini = t.closest('#app-store, #app-ads, #app-map, #app-notes');
+    var mini = t.closest('#app-store, #app-ads, #app-map, #app-notes, #app-town');
     if (mini) {
       openMini(mini.id.slice(4));
       return;
@@ -7553,6 +7566,203 @@
     $('nav').classList.toggle('solid', $('settings-scroll').scrollTop > 36);
     scheduleLayout(150);
   }
+
+  // ------------------------------------------------------------------------------------------- Application Mairie (lot Maire M4)
+
+  // Le jeu écrit tout l'écran (window.phone.town) ; la page le dessine et ne renvoie que des rangs et ce qui est tapé.
+  var tw = {
+    view: null, // le dernier écran reçu
+    serial: 0 // le formulaire dont les champs sont posés
+  };
+
+  function twList(list) {
+    return Array.isArray(list) ? list : [];
+  }
+
+  function twButton(id, act, cls) {
+    var b = el('span', 'tw-btn' + (cls || '') + (act.danger ? ' danger' : '') + (act.active === false ? ' off' : ''),
+      String(act.label));
+    b.id = id;
+    return b;
+  }
+
+  function twActs(box, acts) {
+    twList(acts).forEach(function (act) {
+      if (act && finite(act.k)) {
+        box.appendChild(twButton('tw-act-' + act.k, act));
+      }
+    });
+  }
+
+  function paintTown() {
+    var v = tw.view || {};
+    var form = v.form && typeof v.form === 'object' ? v.form : null;
+    var ask = v.confirm && typeof v.confirm === 'object' ? v.confirm : null;
+    miClass('town', 'form', !!form && !ask);
+    miClass('town', 'confirm', !!ask);
+    var tabs = $('tw-tabs');
+    clearBox(tabs);
+    twList(v.tabs).forEach(function (t) {
+      var tab = el('span', t.on ? 'tw-tab on' : 'tw-tab', String(t.label));
+      tab.id = 'tw-tab-' + String(t.id).toLowerCase(); // les boîtes relevées n’admettent que les minuscules
+      tabs.appendChild(tab);
+    });
+    var head = $('tw-head');
+    clearBox(head);
+    twList(v.head).forEach(function (line) { head.appendChild(el('div', '', String(line))); });
+    setText('tw-status', v.status ? String(v.status) : '');
+    $('tw-status').classList.toggle('bad', v.bad === true);
+    setText('tw-message', tw.view ? String(v.message || '') : 'Chargement…');
+    var list = $('tw-list');
+    clearBox(list);
+    twList(v.items).forEach(function (item) {
+      var row = el('div', 'tw-item');
+      if (item.title) {
+        row.appendChild(el('div', 'tw-name', String(item.title)));
+      }
+      row.appendChild(el('div', 'tw-detail', String(item.detail || '')));
+      var acts = el('div', 'tw-acts');
+      twActs(acts, item.acts);
+      row.appendChild(acts);
+      list.appendChild(row);
+    });
+    var foot = $('tw-foot');
+    clearBox(foot);
+    twActs(foot, v.foot);
+    paintTownForm(form);
+    var lines = $('tw-ask-lines');
+    clearBox(lines);
+    setText('tw-ask-title', ask ? String(ask.title) : '');
+    setText('tw-ok', ask ? String(ask.ok) : '');
+    setText('tw-no', ask ? String(ask.cancel) : '');
+    $('tw-ok').classList.toggle('danger', !!ask && ask.danger === true);
+    if (ask) {
+      twList(ask.lines).forEach(function (line) { lines.appendChild(el('div', 'tw-line', String(line))); });
+    }
+    scheduleLayout(150);
+  }
+
+  /** Les champs ne sont reposés que pour un nouveau formulaire : ce qui est tapé survit aux nouveaux écrans. */
+  function paintTownForm(form) {
+    var box = $('tw-fields');
+    setText('tw-form-title', form ? String(form.title) : '');
+    setText('tw-submit', form ? String(form.submit) : '');
+    setText('tw-error', form ? String(form.error || '') : '');
+    if (!form) {
+      clearBox(box);
+      tw.serial = 0;
+      return;
+    }
+    if (tw.serial === form.serial) {
+      return;
+    }
+    tw.serial = form.serial;
+    clearBox(box);
+    $('mi-town').querySelector('.mi-body').scrollTop = 0;
+    twList(form.fields).forEach(function (field) {
+      box.appendChild(el('div', 'tw-label', String(field.label)));
+      var input = el(field.kind === 'area' ? 'textarea' : 'input', field.kind === 'area' ? 'ad-field ad-area' : 'ad-field');
+      input.id = 'tw-f-' + field.id;
+      input.setAttribute('data-field', field.id);
+      input.maxLength = num(field.max, 1, 1000, 100);
+      if (field.kind !== 'area') {
+        input.type = 'text';
+        input.setAttribute('autocomplete', 'off');
+      }
+      input.setAttribute('spellcheck', 'false');
+      box.appendChild(input);
+    });
+  }
+
+  function twSubmit() {
+    var message = { a: 'townSubmit' };
+    var fields = $('tw-fields').querySelectorAll('[data-field]');
+    for (var i = 0; i < fields.length; i++) {
+      message[fields[i].getAttribute('data-field')] = fields[i].value;
+    }
+    send(message);
+  }
+
+  /** Java appelle window.phone.town(écran). */
+  function onTown(raw) {
+    if (!raw || typeof raw !== 'object' || mi.open !== 'town') {
+      return;
+    }
+    tw.view = raw;
+    paintTown();
+  }
+
+  miPages.town = {
+    enter: function () {
+      tw.view = null;
+      $('mi-town').querySelector('.mi-body').scrollTop = 0;
+      paintTown();
+      send({ a: 'townOpen' });
+    },
+    leave: function () {
+      send({ a: 'townLeave' });
+    },
+    forget: function () {
+      tw.view = null;
+      tw.serial = 0;
+      clearBox($('tw-fields'));
+    },
+    reach: function () {
+      send({ a: 'townAsk' });
+    },
+    rects: function (add) {
+      var form = $('mi-town').classList.contains('is-form');
+      var ask = $('mi-town').classList.contains('is-confirm');
+      var clip = miClip('town');
+      if (!form && !ask) {
+        add('tw-close');
+      }
+      if (form) {
+        add('tw-cancel');
+        add('tw-submit', clip);
+      } else if (ask) {
+        add('tw-ok', clip);
+        add('tw-no', clip);
+      }
+      var zones = $('mi-town').querySelectorAll('[id^="tw-tab-"], [id^="tw-act-"], [id^="tw-f-"]');
+      for (var i = 0; i < zones.length; i++) {
+        add(zones[i].id, clip);
+      }
+    },
+    tap: function (t) {
+      var b;
+      if (t.closest('#tw-close')) {
+        closeMini();
+      } else if (t.closest('#tw-cancel') || t.closest('#tw-no')) {
+        send({ a: 'townCancel' });
+      } else if (t.closest('#tw-submit')) {
+        twSubmit();
+      } else if (t.closest('#tw-ok')) {
+        send({ a: 'townConfirm' });
+      } else if ((b = t.closest('[id^="tw-tab-"]'))) {
+        send({ a: 'townTab', tab: b.id.slice(7).toUpperCase() });
+        $('mi-town').querySelector('.mi-body').scrollTop = 0;
+      } else if ((b = t.closest('[id^="tw-act-"]'))) {
+        if (!b.classList.contains('off')) {
+          send({ a: 'townAct', k: Number(b.id.slice(7)) });
+        }
+      }
+    },
+    /** Entrée dans un texte à plusieurs lignes passe à la ligne, comme aux Annonces. */
+    key: function (e) {
+      var input = document.activeElement;
+      if (!input || input.tagName !== 'TEXTAREA' || !$('tw-fields').contains(input)
+        || phoneEl.classList.contains('alert-open') || call.shown || !(e.key === 'Enter' || (e.keyCode || e.which) === 13)) {
+        return false;
+      }
+      e.preventDefault();
+      if (input.value.length < input.maxLength) {
+        input.setRangeText('\n', input.selectionStart, input.selectionEnd, 'end');
+      }
+      return true;
+    },
+    state: function () {}
+  };
 
   // ------------------------------------------------------------------------------------------- Faux serveur (#mock)
 
@@ -8445,7 +8655,7 @@
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
     key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho,
-    shadow: onShadow, store: onStore };
+    shadow: onShadow, store: onStore, town: onTown };
 
   function start() {
     $('pad').classList.add('pad-park');

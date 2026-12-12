@@ -13,7 +13,7 @@ import net.minecraft.world.level.saveddata.SavedData;
 
 /**
  * Le catalogue de l'App Store (lot T5) : parmi les applis connues du code ({@link StoreApp}), celles que l'équipe a
- * publiées, avec leur prix en cuivres. Vide au départ : rien n'est à vendre tant que l'équipe n'a rien publié
+ * publiées, avec leur prix en cuivres. L'appli Mairie peut l'être à 0 (lot Maire M4). Vide au départ : rien n'est à vendre tant que l'équipe n'a rien publié
  * ({@code /phone store publier}). Le prix est borné ({@value #MIN_PRICE} à {@value #MAX_PRICE}) à l'écriture comme à la
  * relecture ; une appli inconnue du code, un prix hors bornes ou une ligne illisible sont ignorés au chargement.
  * Fil du serveur seulement.
@@ -33,13 +33,18 @@ public final class StoreCatalog extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(StoreCatalog::load, StoreCatalog::new, KEY);
     }
 
-    public static boolean validPrice(long price) {
-        return price >= MIN_PRICE && price <= MAX_PRICE;
+    /** Le prix le plus bas de cette appli : {@value #MIN_PRICE}, sauf la Mairie, qui peut être gratuite. */
+    public static long minPrice(StoreApp app) {
+        return app == StoreApp.MAIRIE ? 0L : MIN_PRICE;
+    }
+
+    public static boolean validPrice(StoreApp app, long price) {
+        return app != null && price >= minPrice(app) && price <= MAX_PRICE;
     }
 
     /** Publie l'appli à ce prix, ou change son prix si elle l'était déjà. Faux (rien fait) si le prix est hors bornes. */
     public boolean publish(StoreApp app, long price) {
-        if (app == null || !validPrice(price)) {
+        if (!validPrice(app, price)) {
             return false;
         }
         Long old = prices.put(app, price);
@@ -105,7 +110,7 @@ public final class StoreCatalog extends SavedData {
             CompoundTag t = list.getCompound(i);
             StoreApp.fromId(t.getString("app")).ifPresent(app -> {
                 long price = t.getLong("price");
-                if (validPrice(price)) {
+                if (validPrice(app, price)) {
                     catalog.prices.put(app, price);
                 }
             });

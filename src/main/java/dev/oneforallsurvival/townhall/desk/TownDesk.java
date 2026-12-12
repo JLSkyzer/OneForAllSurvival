@@ -64,6 +64,15 @@ public final class TownDesk {
         if (allowed != Result.DONE) {
             return allowed;
         }
+        return run(player, action, target, value, text, reason);
+    }
+
+    /**
+     * Le geste lui-même, motif compris : le bureau ({@link #apply}) et l'appli Mairie du téléphone (lot M4) passent par
+     * ici. L'appelant a déjà jugé d'où le joueur agit ; chaque commande rejuge le droit.
+     */
+    public static Result run(ServerPlayer player, DeskAction action, @Nullable String target, long value,
+            @Nullable String text, @Nullable String reason) {
         String name = target == null ? "" : target;
         String body = text == null ? "" : text;
         String why = "";

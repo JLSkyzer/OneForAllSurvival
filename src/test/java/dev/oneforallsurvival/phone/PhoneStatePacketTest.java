@@ -93,8 +93,9 @@ class PhoneStatePacketTest {
     @Test
     void lAccueilNExisteQuEcranDeverrouille() {
         PhoneHomeView accueil = new PhoneHomeView(List.of(dev.oneforallsurvival.phone.store.StoreApp.NOTES,
-                dev.oneforallsurvival.phone.store.StoreApp.ADS, dev.oneforallsurvival.phone.store.StoreApp.NOTES), 3, true);
-        assertEquals(2, accueil.apps().size());
+                dev.oneforallsurvival.phone.store.StoreApp.ADS, dev.oneforallsurvival.phone.store.StoreApp.NOTES,
+                dev.oneforallsurvival.phone.store.StoreApp.MAIRIE), 3, true, true);
+        assertEquals(3, accueil.apps().size());
         for (PhoneStatePacket.Lock lock : PhoneStatePacket.Lock.values()) {
             PhoneStatePacket p = new PhoneStatePacket(1, PhoneStatePacket.Kind.UPDATE, lock, 50, 0L, 0, "aube", false,
                     false, "", 5, 0, PhoneStatePacket.Result.NONE, PhoneStatePacket.CloseReason.NONE,

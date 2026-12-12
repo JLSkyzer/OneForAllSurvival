@@ -3,7 +3,7 @@ package dev.oneforallsurvival.phone.apps;
 import dev.oneforallsurvival.phone.PhoneService;
 import dev.oneforallsurvival.phone.net.RelayPlanner;
 import dev.oneforallsurvival.phone.social.SocialGate;
-import dev.oneforallsurvival.phone.store.PhoneApps;
+import dev.oneforallsurvival.townhall.app.TownApp;
 import dev.oneforallsurvival.phone.store.StoreApp;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -42,7 +42,7 @@ final class AppGate {
         if (!local.ok()) {
             return refused(of(local.gate()));
         }
-        if (!PhoneApps.get(player.server).isInstalled(local.held().session().phoneId(), app)) {
+        if (!TownApp.installed(player, local.held().session().phoneId(), app)) {
             return refused(AppOutcome.UNKNOWN_APP);
         }
         if (!needsNetwork) {

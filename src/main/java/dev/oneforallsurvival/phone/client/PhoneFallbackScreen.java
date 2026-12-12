@@ -1040,6 +1040,10 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             case "ads" -> new PhoneFallbackAds(appHost(), PhoneClient::sendStore, PhoneConfig::adsActivePerPlayer,
                     PhoneConfig::adsKeepDays);
             case "map" -> new PhoneFallbackMap(appHost(), PhoneClient::sendStore);
+            case "mairie" -> new PhoneFallbackTown(appHost(), PhoneClient::sendTown,
+                    (key, args) -> net.minecraft.client.resources.language.I18n.get(key, args),
+                    amount -> CoinMath.format(amount).getString(),
+                    dev.oneforallsurvival.economy.EconomyConfig::treasuryReasonMax);
             case "echo" -> new PhoneFallbackEcho(appHost(), PhoneClient::sendEcho, pictures(), PhoneConfig::echoMaxText);
             case "shadow" -> new PhoneFallbackShadow(appHost(), PhoneClient::sendShadow, PhoneConfig::shadowMaxText,
                     PhoneConfig::shadowKeepHours);
@@ -1113,6 +1117,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             }
 
             @Override
+            public boolean mayorApp() {
+                return state.home().mayorApp();
+            }
+
+            @Override
             public void open(String name) {
                 openApp(name);
             }
@@ -1142,9 +1151,14 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         return s.lock() != Lock.UNLOCKED ? "" : s.airplane() ? "plane" : s.net().bars() > 0 ? "on" : "none";
     }
 
+    /** Le dernier grade vu dans la vue (lot Maire M4). */
+    private boolean mayorSeen;
+
     /** Un nouvel état du téléphone : le réseau qui change se redemande, une appli désinstallée se ferme. */
     private void appView(PhoneStatePacket next) {
         String now = reachOf(next);
+        boolean graded = next.home().mayorApp() != mayorSeen;
+        mayorSeen = next.home().mayorApp();
         boolean changed = !now.isEmpty() && !reach.isEmpty() && !now.equals(reach);
         reach = now;
         PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
@@ -1157,7 +1171,8 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 return;
             }
         }
-        if (changed) {
+        // Nommé ou démis, l'appli Mairie restée ouverte redemande ce qu'elle a le droit de montrer.
+        if (changed || graded && open instanceof PhoneFallbackTown) {
             open.reach();
             appDirty = true;
         }
@@ -1507,6 +1522,15 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         for (int dy = -radius; dy < radius; dy++) {
             int half = (int) Math.round(Math.sqrt(Math.max(0.0, (double) radius * radius - (dy + 0.5) * (dy + 0.5))));
             g.fill(cx - half, cy + dy, cx + half, cy + dy + 1, color);
+        }
+    }
+
+    @Override
+    public void showTown(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket next) {
+        PhoneFallbackApp open = page == Page.APP ? apps.get(appName) : null;
+        if (open instanceof PhoneFallbackTown town) {
+            town.accept(next);
+            flushApp();
         }
     }
 

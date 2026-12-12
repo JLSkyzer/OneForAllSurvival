@@ -13,6 +13,7 @@ import java.util.UUID;
 import dev.oneforallsurvival.townhall.RecordAuthor;
 import dev.oneforallsurvival.townhall.RecordSubject;
 import dev.oneforallsurvival.townhall.TownHall;
+import dev.oneforallsurvival.townhall.app.TownApp;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -259,6 +260,8 @@ public final class RoleCommands {
         Optional<UUID> previous = data.book().appointMayor(profile.getId());
         data.setDirty();
         RoleEvents.refreshAll(server);
+        // L'appli Mairie arrive sur le téléphone du nouveau maire et quitte celui de l'ancien (lot Maire M4).
+        TownApp.gradeChanged(server, previous.orElse(null), profile.getId());
         TownHall.decided(server, author, RecordSubject.MAYOR_APPOINTED, profile.getName(),
                 previous.map(old -> playerName(server, old)).orElse(""), profile.getName(), 0L, reason.get());
         Component message = previous
@@ -279,6 +282,7 @@ public final class RoleCommands {
         }
         data.setDirty();
         RoleEvents.refreshAll(server);
+        TownApp.gradeChanged(server, removed.get());
         String name = playerName(server, removed.get());
         TownHall.decided(server, author, RecordSubject.MAYOR_REMOVED, name, name, "", 0L, "");
         ctx.getSource().sendSuccess(

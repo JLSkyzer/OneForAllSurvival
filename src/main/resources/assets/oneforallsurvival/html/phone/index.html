@@ -182,6 +182,16 @@
           </div>
           <div class="app-name">Notes</div>
         </div>
+        <div class="app gone" id="app-town">
+          <div class="app-icon icon-town">
+            <svg viewBox="0 0 60 60" aria-hidden="true">
+              <path d="M30 10L10 21v3h40v-3z" fill="#fff"/>
+              <path d="M15 28v14M25 28v14M35 28v14M45 28v14" fill="none" stroke="#fff" stroke-width="4.5"/>
+              <path d="M10 46h40v5H10z" fill="#fff"/>
+            </svg>
+          </div>
+          <div class="app-name">Mairie</div>
+        </div>
       </div>
     </div>
   </section>
@@ -762,6 +772,35 @@
         <div class="ad-line"><span>Joindre mon numéro</span><span class="switch" id="ad-number" role="switch"><span class="knob"></span></span></div>
       </div>
       <div class="mi-note" id="ad-note"></div>
+    </div>
+  </section>
+
+  <!-- Mairie (lot Maire M4) : tout l'écran est écrit par le jeu (window.phone.town) ; classes is-form, is-confirm. -->
+  <section id="mi-town" class="layer mi-app">
+    <div class="mi-head">
+      <span class="ant-close" id="tw-close">Accueil</span>
+      <span class="mi-action mi-left" id="tw-cancel">Annuler</span>
+      <div class="mi-title">Mairie</div>
+    </div>
+    <div class="mi-body">
+      <div class="tw-tabs" id="tw-tabs"></div>
+      <div class="tw-head" id="tw-head"></div>
+      <div class="tw-status" id="tw-status"></div>
+      <div class="tw-message" id="tw-message"></div>
+      <div class="tw-list" id="tw-list"></div>
+      <div class="tw-foot" id="tw-foot"></div>
+      <div class="tw-form">
+        <div class="tw-title" id="tw-form-title"></div>
+        <div id="tw-fields"></div>
+        <div class="mi-error" id="tw-error"></div>
+        <span class="tw-btn tw-main" id="tw-submit"></span>
+      </div>
+      <div class="tw-confirm">
+        <div class="tw-title" id="tw-ask-title"></div>
+        <div id="tw-ask-lines"></div>
+        <span class="tw-btn tw-main" id="tw-ok"></span>
+        <span class="tw-btn" id="tw-no"></span>
+      </div>
     </div>
   </section>
 
