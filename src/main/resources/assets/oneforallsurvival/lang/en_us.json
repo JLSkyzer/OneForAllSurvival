@@ -2467,5 +2467,10 @@
   "record.oneforallsurvival.infection.healed": "Infection healed (%s)",
   "death.attack.oneforallsurvival.infection": "%1$s died of an infection",
   "effect.oneforallsurvival.painkiller": "Painkiller",
-  "message.oneforallsurvival.pill.too_soon": "Too soon: another pill of this kind does nothing more."
+  "message.oneforallsurvival.pill.too_soon": "Too soon: another pill of this kind does nothing more.",
+  "block.oneforallsurvival.medical_cabinet": "Medical Electrical Cabinet",
+  "message.oneforallsurvival.hospital.cabinet.running": "Cabinet: %1$s blocks powered, %2$s/%3$s FE.",
+  "message.oneforallsurvival.hospital.cabinet.no_power": "No power: %1$s blocks cut off.",
+  "message.oneforallsurvival.hospital.cabinet.empty": "Cabinet idle: no block within %1$s blocks.",
+  "message.oneforallsurvival.hospital.cabinet.fault": "Cabinet broken: room cut off."
 }

@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "particle": "oneforallsurvival:block/medical_cabinet_side",
+    "front": "oneforallsurvival:block/medical_cabinet_front_fault",
+    "side": "oneforallsurvival:block/medical_cabinet_side",
+    "top": "oneforallsurvival:block/medical_cabinet_top"
+  }
+}

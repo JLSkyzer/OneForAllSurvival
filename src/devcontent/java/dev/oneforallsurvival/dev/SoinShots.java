@@ -173,6 +173,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsPaillasse} : l'essai réel à un client du lot M3 (tâche 8), voir {@link PaillasseVisuels}. */
     private static final boolean PAILLASSE = Boolean.getBoolean("oneforallsurvival.soinShots.paillasse");
 
+    /** {@code -PsoinShotsCoffret} : le coffret électrique médical à l'écran (lot M5, tâche 1), voir {@link CoffretVisuels}. */
+    private static final boolean COFFRET = Boolean.getBoolean("oneforallsurvival.soinShots.coffret");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -406,6 +409,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (COFFRET) {
+            CoffretVisuels.composer();
+            return;
+        }
         if (PAILLASSE) {
             PaillasseVisuels.composer();
             return;

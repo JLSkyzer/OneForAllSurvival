@@ -1,0 +1,59 @@
+package dev.oneforallsurvival.hospital;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.power.CabinetBlock;
+import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
+import dev.oneforallsurvival.hospital.power.PoweredRooms;
+import java.util.List;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/**
+ * Inscriptions de l'hôpital alimenté (lot M5) : le coffret électrique médical aujourd'hui, puis les stations, le
+ * cliché, l'autoclave, les effets et les menus des tâches suivantes (qui s'ajoutent ici).
+ */
+public final class HospitalRegistry {
+
+    private static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, OneForAllSurvival.MODID);
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, OneForAllSurvival.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, OneForAllSurvival.MODID);
+
+    /** Le coffret électrique médical : alimente, dans son rayon, les blocs d'Hospitals du tag {@code powered_medical}. */
+    public static final RegistryObject<Block> CABINET = BLOCKS.register("medical_cabinet",
+            () -> new CabinetBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(3.0F).sound(SoundType.METAL).requiresCorrectToolForDrops()));
+    public static final RegistryObject<Item> CABINET_ITEM = ITEMS.register("medical_cabinet",
+            () -> new BlockItem(CABINET.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<CabinetBlockEntity>> CABINET_BE =
+            BLOCK_ENTITIES.register("medical_cabinet", () -> BlockEntityType.Builder
+                    .of(CabinetBlockEntity::new, CABINET.get()).build(null));
+
+    private HospitalRegistry() {}
+
+    /** Les objets que l'onglet créatif affiche, dans l'ordre. */
+    public static List<RegistryObject<? extends Item>> tabItems() {
+        return List.of(CABINET_ITEM);
+    }
+
+    public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        IEventBus forge = MinecraftForge.EVENT_BUS;
+        forge.addListener(PoweredRooms::onBlockPlaced);
+        forge.addListener(PoweredRooms::onBlockBroken);
+    }
+}

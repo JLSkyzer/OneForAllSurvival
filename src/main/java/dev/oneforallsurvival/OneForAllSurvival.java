@@ -76,6 +76,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.medical.MedicalRegistry.register(modEventBus);
         // Lot P1 : réserve par rôle, journal et casier de la police, matériel.
         dev.oneforallsurvival.police.PoliceRegistry.register(modEventBus);
+        // Lot M5 : le coffret électrique médical et l'hôpital qui dépend du courant.
+        dev.oneforallsurvival.hospital.HospitalRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
@@ -106,6 +108,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.nickname.NicknameConfig.SPEC, "oneforallsurvival-nickname.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.medical.MedicalConfig.SPEC, "oneforallsurvival-medical.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.police.PoliceConfig.SPEC, "oneforallsurvival-police.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.hospital.HospitalConfig.SPEC, "oneforallsurvival-hospital.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

@@ -1,0 +1,41 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "hospitals:x_ray_machine",
+      "required": false
+    },
+    {
+      "id": "hospitals:xray_bucky_stand",
+      "required": false
+    },
+    {
+      "id": "hospitals:xray_light_box_blank",
+      "required": false
+    },
+    {
+      "id": "hospitals:operating_table",
+      "required": false
+    },
+    {
+      "id": "hospitals:anaesthetic_machine",
+      "required": false
+    },
+    {
+      "id": "hospitals:centrifuge",
+      "required": false
+    },
+    {
+      "id": "hospitals:refridgerated_centrifuge",
+      "required": false
+    },
+    {
+      "id": "hospitals:purifier",
+      "required": false
+    },
+    {
+      "id": "#oneforallsurvival:test_powered_medical",
+      "required": false
+    }
+  ]
+}

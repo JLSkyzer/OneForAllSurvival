@@ -255,3 +255,20 @@ de 65. Ce relevé vaut pour `origin/main` du 12/12/2026 (`239a659`).
   rescan sur un serveur de GameTest, pas sous charge.
 - F7 : seringue « mixte » vers poche non essayée ; la seconde branche de `CentrifugeLogicProcedure` (seringues vers poche)
   est lue au bytecode, non rejouée ; les menus d'Hospitals n'ont pas été ouverts avec leurs vraies cases.
+
+## Tâche 1 : le coffret électrique médical (12/12/2026)
+
+**Code** : `hospital/power/` (`CabinetRules` pur, `CabinetBlockEntity`, `PoweredRooms`, `CabinetBlock`), `hospital/client/CabinetRenderer`,
+config `oneforallsurvival-hospital.toml` (capacité 6000, réception max 200, rayon 8, veille 2, relevé toutes les 40 tics),
+étiquette `oneforallsurvival:powered_medical` (les 8 blocs d'Hospitals du lot ; étiquette d'essai `test_powered_medical` côté devcontent).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `CabinetRulesTest` | rouge vu (souche : 10 échecs sur 11), vert 11/11 |
+| GameTests `hopital_coffret_*` (9 essais, 8 de rayon/coupure/panne/réparation/conso/relevé/deux coffrets/fil + 1 recette) | **9/9** sans le pack, **9/9** avec `-PwithPack` ; passés sous un espace de noms temporaire (technique de la tâche 0) : le rejeu sous `oneforallsurvival` est reporté au passage complet de la tâche 13 |
+| Mutations vues rouges | rayon +1, propriétaire le plus loin au lieu du plus proche, `supplier` qui ignore l'état du coffret, charge déclarée ignorée : 6 essais sur 9 échouent ; sources restaurées ensuite |
+| Fuite à la casse, propriétaire unique (F2, C6) | établi avec le vrai coffret : `unBlocCasseSortDeLaSalle`, `deuxCoffretsNeServentPasDeuxFois` |
+| **F6 : voyants sur des blocs voisins jusqu'à 8 blocs** | **établi** sur un vrai client avec le pack (`-PsoinShotsCoffret`, `CoffretVisuels`) : 7 blocs de salle dont 2 à 8 blocs, voyants verts, rouges, rouges clignotants visibles (captures regardées en 1280 x 720 et 640 x 480 / interface 320 x 240) ; coût mesuré : 592 rendus du coffret en 5 s, 4 144 voyants, **5,83 ms au total (9,9 µs par rendu, ~0,1 % du temps)** à 119 images/s |
+| Messages d'état | raccourcis après une première capture qui débordait à 320 x 240 ; relus à l'écran en marche et en panne |
+
+Limites : mesure F6 faite sur un client seul avec un PC partagé (valeur indicative) ; le rendu hors de 96 blocs et le rendu avec un second client ne sont pas essayés.

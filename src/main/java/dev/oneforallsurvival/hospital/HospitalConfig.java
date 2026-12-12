@@ -1,0 +1,92 @@
+package dev.oneforallsurvival.hospital;
+
+import net.minecraftforge.common.ForgeConfigSpec;
+
+/**
+ * Réglages de l'hôpital alimenté (lot M5). Fichier SERVER ({@code oneforallsurvival-hospital.toml}), section
+ * {@code hospital}, rechargé sans redémarrage ; les lecteurs retombent sur les valeurs de départ tant que le fichier
+ * n'est pas chargé.
+ */
+public final class HospitalConfig {
+
+    static final int DEFAULT_CABINET_CAPACITY = 6000;
+    static final int DEFAULT_CABINET_MAX_RECEIVE = 200;
+    static final int DEFAULT_CABINET_RADIUS = 8;
+    static final int DEFAULT_CABINET_STANDBY = 2;
+    static final int DEFAULT_CABINET_SCAN_TICKS = 40;
+
+    public static final ForgeConfigSpec SPEC;
+
+    private static final ForgeConfigSpec.IntValue CABINET_CAPACITY;
+    private static final ForgeConfigSpec.IntValue CABINET_MAX_RECEIVE;
+    private static final ForgeConfigSpec.IntValue CABINET_RADIUS;
+    private static final ForgeConfigSpec.IntValue CABINET_STANDBY;
+    private static final ForgeConfigSpec.IntValue CABINET_SCAN_TICKS;
+
+    static {
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        builder.comment("Hôpital : coffret électrique médical et blocs alimentés (lot M5).").push("hospital");
+        CABINET_CAPACITY = builder
+                .comment("Réserve du coffret électrique médical, en FE. Lue à la pose : un coffret déjà posé garde la sienne",
+                        "jusqu'à son rechargement.")
+                .defineInRange("cabinetCapacity", DEFAULT_CABINET_CAPACITY, 1, 1_000_000);
+        CABINET_MAX_RECEIVE = builder
+                .comment("FE par tick que le coffret accepte de recevoir (comme les autres machines de la ville : 200).",
+                        "Lue à la pose, comme la réserve.")
+                .defineInRange("cabinetMaxReceive", DEFAULT_CABINET_MAX_RECEIVE, 1, 1_000_000);
+        CABINET_RADIUS = builder
+                .comment("Rayon, en blocs, dans lequel le coffret alimente les blocs du tag oneforallsurvival:powered_medical",
+                        "(distance entre le centre du coffret et celui du bloc, bornes comprises).")
+                .defineInRange("cabinetRadius", DEFAULT_CABINET_RADIUS, 1, 32);
+        CABINET_STANDBY = builder
+                .comment("FE par tick que le coffret consomme tant qu'au moins un bloc alimentable est dans son rayon.")
+                .defineInRange("cabinetStandby", DEFAULT_CABINET_STANDBY, 0, 10_000);
+        CABINET_SCAN_TICKS = builder
+                .comment("Ticks entre deux relevés des blocs de la salle (un bloc posé ou cassé à portée en demande aussi un).")
+                .defineInRange("cabinetScanTicks", DEFAULT_CABINET_SCAN_TICKS, 5, 1200);
+        builder.pop();
+        SPEC = builder.build();
+    }
+
+    private HospitalConfig() {}
+
+    public static int cabinetCapacity() {
+        try {
+            return CABINET_CAPACITY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CABINET_CAPACITY;
+        }
+    }
+
+    public static int cabinetMaxReceive() {
+        try {
+            return CABINET_MAX_RECEIVE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CABINET_MAX_RECEIVE;
+        }
+    }
+
+    public static int cabinetRadius() {
+        try {
+            return CABINET_RADIUS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CABINET_RADIUS;
+        }
+    }
+
+    public static int cabinetStandby() {
+        try {
+            return CABINET_STANDBY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CABINET_STANDBY;
+        }
+    }
+
+    public static int cabinetScanTicks() {
+        try {
+            return CABINET_SCAN_TICKS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CABINET_SCAN_TICKS;
+        }
+    }
+}
