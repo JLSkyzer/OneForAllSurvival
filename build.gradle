@@ -184,6 +184,10 @@ minecraft {
             if (project.hasProperty('soinShotsAutoclave')) {
                 property 'oneforallsurvival.soinShots.autoclave', 'true'
             }
+            // `-PsoinShotsCentrifuge` (avec `-PsoinShots -PwithPack`) : l'écran de la centrifugeuse et du purificateur (lot M5, tâche 8).
+            if (project.hasProperty('soinShotsCentrifuge')) {
+                property 'oneforallsurvival.soinShots.centrifuge', 'true'
+            }
             if (project.hasProperty('soinShotsCoffret')) {
                 property 'oneforallsurvival.soinShots.coffret', 'true'
             }

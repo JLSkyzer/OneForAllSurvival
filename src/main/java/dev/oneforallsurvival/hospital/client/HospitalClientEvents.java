@@ -26,7 +26,10 @@ public final class HospitalClientEvents {
 
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
-            event.enqueueWork(() -> MenuScreens.register(HospitalRegistry.AUTOCLAVE_MENU.get(), AutoclaveScreen::new));
+            event.enqueueWork(() -> {
+                MenuScreens.register(HospitalRegistry.AUTOCLAVE_MENU.get(), AutoclaveScreen::new);
+                MenuScreens.register(HospitalRegistry.STATION_MENU.get(), StationScreen::new);
+            });
         }
     }
 }

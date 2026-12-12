@@ -2,6 +2,7 @@ package dev.oneforallsurvival.hospital.power;
 
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
+import dev.oneforallsurvival.hospital.station.CentrifugeService;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationData;
 import dev.oneforallsurvival.hospital.station.StationKind;
@@ -189,12 +190,31 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
         }
         long now = level.getGameTime();
         loads.values().removeIf(load -> now - load.tick() > 1);
+        if (level instanceof ServerLevel serverLevel) {
+            tickStations(serverLevel);
+        }
         if (scanRequested || now >= nextScan) {
             scanRequested = false;
             nextScan = now + HospitalConfig.cabinetScanTicks();
             if (level instanceof ServerLevel serverLevel) {
                 rescan(serverLevel);
             }
+        }
+    }
+
+    /**
+     * Fait avancer les traitements des stations de ce coffret (centrifugeuse, purificateur) : sous courant seulement ;
+     * une coupure suspend sans rien perdre. Un tick de retard sur la charge déclarée, comme toutes les charges.
+     */
+    private void tickStations(ServerLevel level) {
+        boolean changed = false;
+        for (Map.Entry<BlockPos, StationData> entry : stations.entrySet()) {
+            if (entry.getValue().running()) {
+                changed |= CentrifugeService.tickStation(level, this, entry.getKey(), entry.getValue());
+            }
+        }
+        if (changed) {
+            setChanged();
         }
     }
 

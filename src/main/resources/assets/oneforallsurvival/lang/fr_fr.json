@@ -2519,5 +2519,17 @@
   "gui.oneforallsurvival.autoclave.energy.short": "%s FE",
   "gui.oneforallsurvival.autoclave.cycle": "%s %%",
   "gui.oneforallsurvival.autoclave.water": "Eau potable : %s / %s mB (un cycle : %s mB)",
-  "gui.oneforallsurvival.autoclave.dirty": "Instruments sales : %s"
+  "gui.oneforallsurvival.autoclave.dirty": "Instruments sales : %s",
+  "message.oneforallsurvival.centrifuge.busy": "Un traitement est déjà en cours.",
+  "message.oneforallsurvival.centrifuge.nothing": "Rien à traiter : ces cases ne correspondent à aucun traitement, ou les cases de sortie ne sont pas vides.",
+  "gui.oneforallsurvival.station.start": "Lancer",
+  "gui.oneforallsurvival.station.inputs": "Entrées",
+  "gui.oneforallsurvival.station.outputs": "Sorties",
+  "gui.oneforallsurvival.station.percent": "%s %%",
+  "gui.oneforallsurvival.station.status.empty": "Posez de quoi traiter",
+  "gui.oneforallsurvival.station.status.invalid": "Rien à traiter ici",
+  "gui.oneforallsurvival.station.status.ready": "Prêt : appuyez sur Lancer",
+  "gui.oneforallsurvival.station.status.running": "En cours : %s s restantes",
+  "gui.oneforallsurvival.station.status.paused": "Sans courant : pause (%s s)",
+  "gui.oneforallsurvival.station.status.done": "Terminé : à reprendre"
 }

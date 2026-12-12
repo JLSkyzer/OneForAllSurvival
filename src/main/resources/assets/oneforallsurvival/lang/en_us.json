@@ -2519,5 +2519,17 @@
   "gui.oneforallsurvival.autoclave.energy.short": "%s FE",
   "gui.oneforallsurvival.autoclave.cycle": "%s %%",
   "gui.oneforallsurvival.autoclave.water": "Potable water: %s / %s mB (one cycle: %s mB)",
-  "gui.oneforallsurvival.autoclave.dirty": "Dirty instruments: %s"
+  "gui.oneforallsurvival.autoclave.dirty": "Dirty instruments: %s",
+  "message.oneforallsurvival.centrifuge.busy": "A treatment is already under way.",
+  "message.oneforallsurvival.centrifuge.nothing": "Nothing to process: these slots match no treatment, or the output slots are not empty.",
+  "gui.oneforallsurvival.station.start": "Start",
+  "gui.oneforallsurvival.station.inputs": "Input",
+  "gui.oneforallsurvival.station.outputs": "Output",
+  "gui.oneforallsurvival.station.percent": "%s %%",
+  "gui.oneforallsurvival.station.status.empty": "Load something to process",
+  "gui.oneforallsurvival.station.status.invalid": "Nothing to process here",
+  "gui.oneforallsurvival.station.status.ready": "Ready: press Start",
+  "gui.oneforallsurvival.station.status.running": "Running: %s s left",
+  "gui.oneforallsurvival.station.status.paused": "No power: paused (%s s)",
+  "gui.oneforallsurvival.station.status.done": "Done: take the products"
 }

@@ -1,0 +1,31 @@
+{
+  "pairs": [
+    { "bag": "minecraft:gold_ingot", "syringe": "minecraft:gold_nugget" }
+  ],
+  "recipes": [
+    {
+      "id": "test_fonte",
+      "machines": ["CENTRIFUGE"],
+      "inputs": [
+        { "slot": 0, "item": "minecraft:gold_ingot", "count": 1 },
+        { "slot": 1, "item": "minecraft:iron_ingot", "count": 2 }
+      ],
+      "outputs": [
+        { "slot": 2, "item": "minecraft:copper_ingot", "count": 1 },
+        { "slot": 3, "counterpart_of": 0, "count": 2 }
+      ]
+    },
+    {
+      "id": "test_purification",
+      "machines": ["PURIFIER"],
+      "inputs": [
+        { "slot": 0, "item": "minecraft:emerald", "count": 1 },
+        { "slot": 1, "item": "minecraft:diamond", "count": 1 }
+      ],
+      "outputs": [
+        { "slot": 2, "random_of": "oneforallsurvival:test_purified", "count": 1 },
+        { "slot": 3, "same_as": 2, "count": 1 }
+      ]
+    }
+  ]
+}

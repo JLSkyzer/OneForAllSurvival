@@ -1,0 +1,158 @@
+{
+  "pairs": [
+    {
+      "bag": "hospitals:bloodbagonegative",
+      "syringe": "hospitals:syringe_blood_o_negative"
+    },
+    {
+      "bag": "hospitals:bloodbagopositive",
+      "syringe": "hospitals:syringe_blood_o_positive"
+    },
+    {
+      "bag": "hospitals:bloodbagbnegative",
+      "syringe": "hospitals:syringe_blood_b_negative"
+    },
+    {
+      "bag": "hospitals:bloodbagbpositive",
+      "syringe": "hospitals:syringe_blood_b_positive"
+    },
+    {
+      "bag": "hospitals:bloodbaganegative",
+      "syringe": "hospitals:syringe_blood_a_negative"
+    },
+    {
+      "bag": "hospitals:bloodbagapositive",
+      "syringe": "hospitals:syringe_blood_a_positive"
+    },
+    {
+      "bag": "hospitals:bloodbagabnegative",
+      "syringe": "hospitals:syringe_blood_ab_negative"
+    },
+    {
+      "bag": "hospitals:bloodbagabpositive",
+      "syringe": "hospitals:syringe_blood_ab_positive"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "bag_to_syringes",
+      "machines": [
+        "CENTRIFUGE"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "tag": "hospitals:blood_bags",
+          "count": 1
+        },
+        {
+          "slot": 1,
+          "item": "hospitals:empty_syringe",
+          "count": 4
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 2,
+          "item": "hospitals:bloodbagempty",
+          "count": 1
+        },
+        {
+          "slot": 3,
+          "counterpart_of": 0,
+          "count": 4
+        }
+      ]
+    },
+    {
+      "id": "syringes_to_bag",
+      "machines": [
+        "CENTRIFUGE"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "tag": "hospitals:syringes_excluding_mixed",
+          "count": 4
+        },
+        {
+          "slot": 1,
+          "item": "hospitals:bloodbagempty",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 2,
+          "item": "hospitals:empty_syringe",
+          "count": 4
+        },
+        {
+          "slot": 3,
+          "counterpart_of": 0,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mixed_syringes_purified",
+      "machines": [
+        "PURIFIER"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "item": "hospitals:syringe_blood_mixed",
+          "count": 1
+        },
+        {
+          "slot": 1,
+          "item": "hospitals:syringe_blood_mixed",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 2,
+          "random_of": "hospitals:syringes",
+          "count": 1
+        },
+        {
+          "slot": 3,
+          "same_as": 2,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "id": "mixed_bucket_purified",
+      "machines": [
+        "PURIFIER"
+      ],
+      "inputs": [
+        {
+          "slot": 0,
+          "item": "hospitals:mixed_blood_bucket",
+          "count": 1
+        },
+        {
+          "slot": 1,
+          "item": "hospitals:bloodbagempty",
+          "count": 1
+        }
+      ],
+      "outputs": [
+        {
+          "slot": 2,
+          "random_of": "hospitals:blood_bags",
+          "count": 1
+        },
+        {
+          "slot": 3,
+          "item": "minecraft:bucket",
+          "count": 1
+        }
+      ]
+    }
+  ]
+}

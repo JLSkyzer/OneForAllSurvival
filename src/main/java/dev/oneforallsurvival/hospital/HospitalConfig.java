@@ -24,6 +24,11 @@ public final class HospitalConfig {
     static final int DEFAULT_AUTOCLAVE_CYCLE_TICKS = 400;
     static final int DEFAULT_AUTOCLAVE_ENERGY = 20;
     static final int DEFAULT_AUTOCLAVE_WATER = 250;
+    static final int DEFAULT_CENTRIFUGE_SECONDS = 30;
+    static final double DEFAULT_REFRIGERATED_FACTOR = 0.7;
+    static final int DEFAULT_CENTRIFUGE_LOAD = 15;
+    static final int DEFAULT_PURIFIER_SECONDS = 20;
+    static final int DEFAULT_PURIFIER_LOAD = 8;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -42,6 +47,11 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue AUTOCLAVE_CYCLE_TICKS;
     private static final ForgeConfigSpec.IntValue AUTOCLAVE_ENERGY;
     private static final ForgeConfigSpec.IntValue AUTOCLAVE_WATER;
+    private static final ForgeConfigSpec.IntValue CENTRIFUGE_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue REFRIGERATED_FACTOR;
+    private static final ForgeConfigSpec.IntValue CENTRIFUGE_LOAD;
+    private static final ForgeConfigSpec.IntValue PURIFIER_SECONDS;
+    private static final ForgeConfigSpec.IntValue PURIFIER_LOAD;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -99,6 +109,24 @@ public final class HospitalConfig {
         AUTOCLAVE_WATER = builder
                 .comment("Eau potable, en mB, qu'un cycle de l'autoclave consomme (sa cuve en tient 2 000).")
                 .defineInRange("autoclaveWater", DEFAULT_AUTOCLAVE_WATER, 1, 2000);
+        CENTRIFUGE_SECONDS = builder
+                .comment("Durée, en secondes, d'un traitement de la centrifugeuse. Il n'avance que sous courant : une coupure le",
+                        "suspend sans rien perdre. Au plus 1 500 s : le menu envoie la durée au client sur 16 bits.")
+                .defineInRange("centrifugeSeconds", DEFAULT_CENTRIFUGE_SECONDS, 1, 1500);
+        REFRIGERATED_FACTOR = builder
+                .comment("Part de la durée que prend la centrifugeuse réfrigérée (0,7 : 30 % plus rapide que la centrifugeuse).")
+                .defineInRange("refrigeratedFactor", DEFAULT_REFRIGERATED_FACTOR, 0.05, 1.0);
+        CENTRIFUGE_LOAD = builder
+                .comment("FE par tick que la centrifugeuse consomme pendant un traitement, en plus de la veille du coffret",
+                        "(rien avant ni après le traitement, rien pendant une coupure).")
+                .defineInRange("centrifugeLoad", DEFAULT_CENTRIFUGE_LOAD, 0, 10_000);
+        PURIFIER_SECONDS = builder
+                .comment("Durée, en secondes, d'un traitement du purificateur (même règle que la centrifugeuse).",
+                        "Au plus 1 500 s : le menu envoie la durée au client sur 16 bits.")
+                .defineInRange("purifierSeconds", DEFAULT_PURIFIER_SECONDS, 1, 1500);
+        PURIFIER_LOAD = builder
+                .comment("FE par tick que le purificateur consomme pendant un traitement, en plus de la veille du coffret.")
+                .defineInRange("purifierLoad", DEFAULT_PURIFIER_LOAD, 0, 10_000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -222,6 +250,46 @@ public final class HospitalConfig {
             return AUTOCLAVE_WATER.get();
         } catch (IllegalStateException e) {
             return DEFAULT_AUTOCLAVE_WATER;
+        }
+    }
+
+    public static int centrifugeSeconds() {
+        try {
+            return CENTRIFUGE_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CENTRIFUGE_SECONDS;
+        }
+    }
+
+    public static double refrigeratedFactor() {
+        try {
+            return REFRIGERATED_FACTOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_REFRIGERATED_FACTOR;
+        }
+    }
+
+    public static int centrifugeLoad() {
+        try {
+            return CENTRIFUGE_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CENTRIFUGE_LOAD;
+        }
+    }
+
+    public static int purifierSeconds() {
+        try {
+            return PURIFIER_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PURIFIER_SECONDS;
+        }
+    }
+
+    public static int purifierLoad() {
+        try {
+            return PURIFIER_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_PURIFIER_LOAD;
         }
     }
 }

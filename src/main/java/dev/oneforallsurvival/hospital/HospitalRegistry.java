@@ -8,8 +8,11 @@ import dev.oneforallsurvival.hospital.lying.LyingService;
 import dev.oneforallsurvival.hospital.power.CabinetBlock;
 import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
+import dev.oneforallsurvival.hospital.station.CentrifugeRecipes;
+import dev.oneforallsurvival.hospital.station.CentrifugeService;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
+import dev.oneforallsurvival.hospital.station.StationMenu;
 import dev.oneforallsurvival.hospital.sterile.AutoclaveBlock;
 import dev.oneforallsurvival.hospital.sterile.AutoclaveBlockEntity;
 import dev.oneforallsurvival.hospital.sterile.AutoclaveMenu;
@@ -75,6 +78,10 @@ public final class HospitalRegistry {
     public static final RegistryObject<MenuType<AutoclaveMenu>> AUTOCLAVE_MENU =
             MENUS.register("autoclave", () -> IForgeMenuType.create(AutoclaveMenu::fromNetwork));
 
+    /** Le menu à quatre cases de la centrifugeuse (réfrigérée comprise) et du purificateur (tâche 8). */
+    public static final RegistryObject<MenuType<StationMenu>> STATION_MENU =
+            MENUS.register("station", () -> IForgeMenuType.create(StationMenu::fromNetwork));
+
     /** Le cliché d'une radiographie : un par pose, pile de 1, il garde ce qu'il montre (tâche 4). Hors de l'onglet créatif. */
     public static final RegistryObject<Item> CLICHE = ITEMS.register("cliche",
             () -> new ClicheItem(new Item.Properties().stacksTo(1)));
@@ -119,6 +126,7 @@ public final class HospitalRegistry {
         forge.addListener(PoweredRooms::onExplosion);
         forge.addListener(StationCatalog::onAddReloadListener);
         forge.addListener(StationCatalog::onDatapackSync);
+        forge.addListener(CentrifugeRecipes::onAddReloadListener);
         forge.addListener(EventPriority.HIGH, StationEvents::onRightClickBlock);
         // Allongé (tâche 3) : le geste de la table, l'état, ses gestes coupés.
         LyingService.bindTable();
@@ -142,5 +150,7 @@ public final class HospitalRegistry {
         XrayService.bindMachine();
         ClicheService.bindLightBox();
         forge.addListener(XrayService::onServerTick);
+        // Centrifugeuse et purificateur (tâche 8) : le geste, le menu ; le temps est celui du coffret.
+        CentrifugeService.bind();
     }
 }
