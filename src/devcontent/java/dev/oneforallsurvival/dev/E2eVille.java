@@ -650,6 +650,17 @@ final class E2eVille {
             rcon("op " + nom());
             placerJoueur(o.getX() + 15.5, o.getZ() + 3.5, 0, 0);
         }, () -> operateur() && ecoule() >= 1.5, () -> "operateur " + operateur(), () -> "op par RCON, hasPermissions(2) = " + operateur());
+        // Le /damage de la douche laisse Dev blessé (First Aid répartit le dégât au hasard : un bras touché donne Faiblesse
+        // et Fatigue de minage) et la régénération naturelle reste coupée jusqu'à l'arrêt : sans ce pas, tout geste qui
+        // mine plus loin dans le passage (l'antenne du maire, 150 tics à pleine vitesse) dépasse son délai quand le dégât a
+        // touché un bras. Le pas rend Dev soigné, comme l'étape du joueur à terre.
+        pasC("Dev est soigné (console RCON : e2esoins soigner) : plus de blessure, de faiblesse ni de fatigue de minage", () -> {
+            rcon("e2esoins soigner " + nom());
+        }, () -> ecoule() >= 1.5 && !mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.WOUNDED.get())
+                && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.DIG_SLOWDOWN)
+                && !mc.player.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS),
+                () -> "Dev encore blessé : " + mc.player.getActiveEffects() + " | " + releve(),
+                () -> "Dev soigné : " + releve() + " ; effets " + mc.player.getActiveEffects());
     }
 
     // ---------------------------------------------------------------------------------------------- phare

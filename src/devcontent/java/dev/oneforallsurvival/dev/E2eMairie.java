@@ -640,6 +640,31 @@ final class E2eMairie {
         return m.offset(6, 0, 6);
     }
 
+    /**
+     * Ce qui borne le minage tenu de l'antenne, lu à l'instant (échec comme réussite) : un minage de dureté 5 sans outil
+     * adapté demande 150 tics, donc 7,5 s à 20 tics par seconde ; la marge sur le délai du pas ne tient qu'à la cadence
+     * du serveur et à ce qui ralentit le joueur.
+     */
+    private static String diagnosticMinage() {
+        var joueur = mc().player;
+        var etat = mc().level.getBlockState(antenneDuPasseur());
+        StringBuilder effets = new StringBuilder();
+        for (var effet : joueur.getActiveEffects()) {
+            effets.append(effet.getEffect().getDescriptionId()).append('x').append(effet.getAmplifier()).append(' ');
+        }
+        String cadence;
+        try {
+            cadence = rcon("forge tps").replace("\n", " | ");
+        } catch (RuntimeException e) {
+            cadence = "(" + e.getMessage() + ")";
+        }
+        return "vitesse de minage " + joueur.getDigSpeed(etat, antenneDuPasseur()) + ", au sol " + joueur.onGround()
+                + ", mode " + mc().gameMode.getPlayerMode() + ", vie " + joueur.getHealth() + ", main "
+                + joueur.getMainHandItem() + ", case " + joueur.getInventory().selected + ", écran " + mc().screen
+                + ", effets [" + effets + "], progression client " + etat.getDestroyProgress(joueur, mc().level,
+                        antenneDuPasseur()) + ", serveur : " + cadence;
+    }
+
     private static Map<String, String> fournisseur() {
         return lire(rcon("e2emairie fournisseur " + FOURNISSEUR));
     }
@@ -897,7 +922,9 @@ final class E2eMairie {
                 return false;
             }
             return E2eTelephone.ecoule() >= 3.0;
-        }, () -> "bloc " + mc().level.getBlockState(antenneDuPasseur()), null);
+        }, () -> "bloc " + mc().level.getBlockState(antenneDuPasseur()) + " ; " + diagnosticMinage(),
+                () -> "antenne démontée en " + String.format("%.1f", E2eTelephone.ecoule()) + " s (délai du pas 25 s) ; "
+                        + diagnosticMinage());
         pas("7. L'antenne est démontée", () -> {
             mc().options.keyShift.setDown(false);
             mc().setScreen(null);
