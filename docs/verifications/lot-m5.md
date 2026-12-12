@@ -467,3 +467,56 @@ puis le patient (médecin d'essai côté serveur, clic sur « Accepter » par `m
 Limites : un seul vrai client (le parcours à deux clients reste à jouer en fin de lot) ; la fiche « sans courant » est
 rouverte par le code (la machine sans courant ne répond pas) ; la fermeture à la déconnexion n'est pas jouée.
 Wiki restant (tâche 13) : la fiche du médecin, la proposition (Accepter, Refuser, Échap refuse), l'écran noir.
+
+## Tâche 11 : essais réels (12/12/2026)
+
+Trois parcours ajoutés (contenu de développement, jamais empaqueté) :
+
+- un client, `runClient -PwithPack -PsoinShotsHopital` (`HopitalScene`, `HopitalVisuels`) : coffret câblé par un vrai fil
+  depuis une source, vrais blocs d'Hospitals, radiographie, négatoscope allumé puis coupé, table, anesthésie, opération
+  complète, convalescence, autoclave rempli par un vrai tuyau de Create (pompe, moteur, réservoir), centrifugeuse lancée
+  d'un vrai clic sur « Lancer » ;
+- deux clients, `deux-clients.ps1 -Mode duo-hopital -AvecPack` : B (médecin) radiographie A, affiche le cliché, propose
+  l'opération, A accepte d'un clic, écran noir chez A et fiche chez B, courant coupé en pleine opération puis rétabli,
+  A (citoyen) refusé sur la centrifugeuse ; chaque attente se fait par drapeau ;
+- E2E sur serveur dédié avec le pack, étape `HOPITAL` (`E2eHopital`, `E2eHopitalServeur`), relance comprise.
+
+| Preuve | Résultat |
+|---|---|
+| Un client (`12-221915`) | « TOUT PASSE », 16 images, 0 alerte |
+| Banc `duo-hopital` (`12-235513`, après le correctif) | A « TOUT PASSE » (35 pas), B « TOUT PASSE » (49 pas), 7 images de chaque côté, une seule « suspendue » puis une seule « reprend », 0 alerte |
+| Banc `duo-aterre` (`12-232417`) | « TOUT PASSE » des deux côtés ; pas ajouté `da-b-pose-a` : l'autre client voit la pose du joueur à terre |
+| Bancs `duo-soins` (`12-233159`) et `duo` (`12-233821`) | « TOUT PASSE » des deux côtés |
+| GameTests avec le pack (`12-231134`) | 2 040 sur 2 040, dont `uneAlimentationQuiTremblePrevientUneSeuleFois` |
+| E2E, étape seule puis relance (`12-225440`) | « TOUT PASSE » aux deux |
+| E2E, passage complet puis relance (`13-000541`, monde `e2e-m5-complet`, avec le pack) | premier passage 748 PASS, 0 FAIL ; relance 197 PASS, 0 FAIL ; « TOUT PASSE » aux deux |
+
+### Défaut du mod trouvé et corrigé
+
+À la coupure, le fil finit de se vider par à-coups : le médecin recevait trois fois « suspendue » puis « reprend » en une
+seconde (banc `12-230209`), et une source trop faible aurait fait de même sans fin. La suspension reste immédiate ; la
+reprise attend désormais une seconde de courant d'affilée (`AnesthesiaRules.RESUME_TICKS`), et aucun instrument ne compte
+tant que l'opération est suspendue. JUnit `unCourantQuiTrembleNeFaitPasReprendre` : rouge (40 bascules), puis vert.
+
+### Ce qui n'était pas prouvé et l'est maintenant
+
+- Le second client voit le patient allongé sur la table et le cliché allumé au négatoscope (images `dh02` et `dh03` de B).
+- La pose « à terre » est vue par les autres joueurs (la remarque de la tâche 3 n'était pas un défaut).
+- Le vrai clic sur « Lancer » démarre la centrifugeuse.
+
+### Non prouvé
+
+- Le son, et l'éclair de la radiographie : jamais entendu ni vu sur une image.
+- La relance du serveur en pleine opération (le réveil du patient est essayé par les GameTests, pas par une vraie relance).
+- La fermeture des écrans à la déconnexion.
+- Les délais d'abandon de 30 s et 300 s à leur vraie durée.
+- Les bancs ont tourné pendant que Killian jouait pour une partie d'entre eux : aucune mesure de performance n'en est tirée.
+
+### Constats sur l'outillage
+
+- `deux-clients.ps1` : si le serveur ne répond pas en 6 minutes (machine chargée), le verrou est rendu mais le serveur
+  reste lancé ; il a fallu l'arrêter à la main (`12-220606`). Non corrigé ici.
+- Machine chargée : un tick de 60 s a fait arrêter le serveur par sa sentinelle (`12-215319`). La copie de travail de cet
+  essai a `max-tick-time=-1` et des distances d'affichage à 6 (fichiers non versionnés).
+
+Wiki restant (tâche 13) : après une coupure, l'opération reprend une seconde après le retour du courant.
