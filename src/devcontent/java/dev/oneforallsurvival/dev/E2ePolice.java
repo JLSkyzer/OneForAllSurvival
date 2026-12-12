@@ -435,13 +435,15 @@ final class E2ePolice {
         liberer("police");
         // Une amende prélevée crédite le trésor et déplace des pièces : les références des relances, déjà notées par
         // les étapes d'avant, sont réécrites.
-        pas("police : references de relance reecrites (monnaie, commerce, tresor)", () -> {
+        pas("police : references de relance reecrites (monnaie, commerce, tresor, electricite)", () -> {
             String stats = rcon("eco stats").trim().replace('\n', '|');
             String ledger = rcon("eco ledger").split("\n")[0].trim();
             long coffre = E2eTresor.renoterAvantArret(mc);
             E2eCommerce.noterStatsAvantArret(mc, stats);
             E2eMonnaie.noterCoffreAvantArret(mc, coffre, stats, ledger);
-        }, () -> ecoule() >= 1.0, () -> "", () -> "references reecrites apres l'amende");
+            // L'amende créditée au trésor a changé le total public que l'électricité compare après minuit.
+            E2eElectricite.renoterRegistre(mc);
+        }, () -> ecoule() >= 1.0, () -> "", () -> "references reecrites apres l'amende (monnaie, commerce, tresor, electricite)");
     }
 
     // --- Lot P2 : taser, contraventions, cellule ---------------------------------------------------------------------
@@ -605,6 +607,14 @@ final class E2ePolice {
         pas("police P2 : le tresor est credite", () -> rcon("clear " + PREVENU), () -> ecoule() > 1
                 && tresor() > tresorAvant, () -> "tresor " + tresor() + ", avant " + tresorAvant,
                 () -> "tresor " + tresorAvant + " -> " + tresor() + " ; poches du figurant videes, l'autre amende reste due");
+        // Le trésor revient à son niveau d'avant : l'étape du trésor, relue après minuit, attend le même solde qu'avant (vide).
+        pas("police P2 : le tresor est rendu a son niveau d'avant", () -> {
+            long recu = tresor() - tresorAvant;
+            if (recu > 0) {
+                rcon("eco treasury take " + recu + " Amende de l'essai rendue");
+            }
+        }, () -> ecoule() > 1 && tresor() == tresorAvant, () -> "tresor " + tresor() + ", avant " + tresorAvant,
+                () -> "tresor revenu a " + tresor());
 
         pas("police P2 : incarceration, la porte", () -> {
             rcon("tp " + PREVENU + " " + dedans());

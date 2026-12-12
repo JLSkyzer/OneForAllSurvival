@@ -1034,6 +1034,8 @@ public final class E2eClient {
                     if (SEULE_BLESSURES) {
                         passer(Phase.ARRET);
                     } else {
+                        // Les blessures ont écrit des lignes au dossier de Dev que la paillasse relit après la relance.
+                        E2ePaillasse.renoterDossier(mc);
                         E2eProtection.premierePhase();
                         passer(Phase.PROTECTION);
                     }

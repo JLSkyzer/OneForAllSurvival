@@ -137,6 +137,9 @@ final class E2eButin {
         return p(2, 0, 7);
     }
 
+    /** Le dernier clic de l'œuf d'apparition (rejoué tant que l'œuf est en main). */
+    private static long dernierClicOeuf;
+
     private static BlockPos poseOeuf() {
         return p(6, 0, 7);
     }
@@ -779,7 +782,17 @@ final class E2eButin {
         pas("Clic droit sur le sol avec l'œuf", () -> {
             tenir(s -> s.is(Items.ZOMBIE_SPAWN_EGG));
             clic(poseOeuf().below(), Direction.UP);
-        }, () -> chercher(b -> "zombie".equals(b.type()) && "SPAWN_EGG".equals(b.origine())) != null,
+            dernierClicOeuf = System.nanoTime();
+        }, () -> {
+            // Un clic qui arrive avant que la téléportation du joueur soit prise en compte par le serveur est refusé en
+            // silence (SUCCESS côté client, œuf toujours en main) : il est rejoué toutes les cinq secondes.
+            if (ecoule() > 5 && compter(Items.ZOMBIE_SPAWN_EGG) == 1 && System.nanoTime() - dernierClicOeuf > 5_000_000_000L) {
+                tenir(s -> s.is(Items.ZOMBIE_SPAWN_EGG));
+                clic(poseOeuf().below(), Direction.UP);
+                dernierClicOeuf = System.nanoTime();
+            }
+            return chercher(b -> "zombie".equals(b.type()) && "SPAWN_EGG".equals(b.origine())) != null;
+        },
                 () -> "oeufs " + compter(Items.ZOMBIE_SPAWN_EGG) + ", mobs " + mobs(), () -> {
                     rcon("e2ebutin figer " + boite());
                     Bete c = chercher(x -> "zombie".equals(x.type()) && "SPAWN_EGG".equals(x.origine()));

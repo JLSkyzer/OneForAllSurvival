@@ -379,6 +379,36 @@ final class E2eElectricite {
         return Minecraft.getInstance().gameDirectory.toPath().resolve(FICHIER);
     }
 
+    /**
+     * Passage complet : une étape jouée après celle de l'électricité a bougé l'argent public (une amende créditée au
+     * trésor) ; les lignes {@code r_*} du registre d'avant l'arrêt et son instant sont réécrites d'après le registre d'aujourd'hui, comme
+     * les autres références de relance. Sans fichier (étape seule), rien.
+     */
+    static void renoterRegistre(Minecraft minecraft) {
+        Path chemin = minecraft.gameDirectory.toPath().resolve(FICHIER);
+        if (!Files.exists(chemin)) {
+            return;
+        }
+        try {
+            Map<String, String> r = lire(E2eReseau.rcon("e2eelec registre"));
+            List<String> lignes = new ArrayList<>();
+            for (String l : Files.readAllLines(chemin, StandardCharsets.UTF_8)) {
+                int i = l.indexOf('=');
+                if (l.startsWith("r_") && i > 2 && r.containsKey(l.substring(2, i))) {
+                    lignes.add(l.substring(0, i + 1) + r.get(l.substring(2, i)));
+                } else if (l.startsWith("arret=") && r.containsKey("reel")) {
+                    // Le journal « depuis l'arrêt » ne compte plus que les lignes écrites après cette référence.
+                    lignes.add("arret=" + r.get("reel"));
+                } else {
+                    lignes.add(l);
+                }
+            }
+            Files.write(chemin, lignes, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private static Map<String, String> lireFichier() {
         Map<String, String> lu = new LinkedHashMap<>();
         try {

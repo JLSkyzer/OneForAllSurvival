@@ -393,6 +393,21 @@ final class E2ePaillasse {
                         + " " + recetteIngenieur + ", " + MEMOIRE.getProperty("lignes") + " ligne(s) de dossier");
     }
 
+    /**
+     * Passage complet : l'étape des blessures, jouée après celle-ci, écrit des lignes (fracture, infection) au dossier de
+     * Dev. Le nombre de lignes et de notes de la référence de relance est réécrit d'après le dossier d'aujourd'hui.
+     */
+    static void renoterDossier(Minecraft minecraft) {
+        mc = minecraft;
+        if (!Files.exists(fichier())) {
+            return;
+        }
+        Map<String, String> dossier = lire(rcon("e2epaillasse dossier " + nom()));
+        MEMOIRE.setProperty("notes", dossier.getOrDefault("notes", "-1"));
+        MEMOIRE.setProperty("lignes", dossier.getOrDefault("lignes", "-1"));
+        ecrireFichier();
+    }
+
     /** Dev rendu à son sac, à son rôle, opérateur, ramené à l'origine ; la dalle et ses établis retirés. */
     private static void ranger() {
         rcon("op " + nom());
