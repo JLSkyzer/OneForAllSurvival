@@ -153,3 +153,17 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
 - Le pack complet du mini PC n'a pas été joué ; les essais utilisent le pack du dépôt (`-PwithPack`).
 - Mac non essayé. Un instrument sale (pas seulement des mains sales) n'est pas branché sur l'infection.
 - Film de présentation du médecin (Q5) : pas tourné ici.
+
+## Passes finales (12/12)
+
+- JUnit complet : 2592 essais, 0 échec, 0 erreur, 1 ignoré (dont `PillTooltipTest`, `WoundSignsTest`).
+- GameTests complets : « All 1938 required tests passed » sans le pack (06:22) et avec le pack (07:35).
+- Bancs à deux clients, protocole 28 : `duo-soins` (code 0), `duo-aterre` « TOUT PASSE » (A 15 pas, B 16), `duo-paillasse`
+  avec le pack « TOUT PASSE » (A 41 pas, B 41).
+- Wiki : atelier rejoué (55 fichiers dont garrot et plâtre), images regardées ; `check_wiki` 0 erreur, `--versions`,
+  `shoot_wiki` 225 pages 0 défaut, `--essai-interactif` 5 pages 0 défaut. Limite : les « poses » du garrot et du plâtre
+  ne montrent que l'écran de soin sur soi, pas la bande sur le membre : non publiées ; la capture d'infection garde
+  « Mains propres » (scène enchaînée après le lavabo).
+- E2E complet (08:14 à 08:36) : 501 passés, 1 échec à l'étape du maire (« le maire démonte l'antenne d'un autre : bloc
+  antenna state=no_power »), qui précède l'étape blessures : celle-ci n'a donc pas rejoué dans le passage complet ; elle
+  a passé seule, premier passage et relance (11/12).
