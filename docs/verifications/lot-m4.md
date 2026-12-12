@@ -139,3 +139,17 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
 - E2E complet du 11/12 : arrêté à l'étape de police P2 (`liberer` : « menotte : lu true, attendu false »), qui n'avait
   jamais tourné et n'est pas de ce lot ; l'étape blessures, après elle, n'a pas joué dans ce passage. Elle a passé seule,
   premier passage et relance.
+
+## Non prouvé et limites (12/12)
+
+- Le wiki du médecin (articles saigner, fractures, infection, pilules) est écrit mais ses captures finales, la
+  conversion des visuels et les contrôles du wiki ne sont comptés ici qu'une fois passés : voir la ligne « wiki »
+  de `tasks/todo.md`.
+- États qui dépendent du lot M5 (fracture ouverte ou cachée, radiographie, opération, infection grave guérie) : les
+  refus et les messages sont testés, jamais la guérison.
+- Les recettes provisoires des neuf pilules (`recipes/interim`) seront retirées par la chaîne de pharmacie (lot M6).
+- Les seuils (vitesses de saignement, gêne des fractures, 60 minutes de plâtre, 2 % d'infection) sont ceux du plan ;
+  aucun joueur humain ne les a encore ressentis : réserve notée dans `docs/a-tester-par-killian.md`.
+- Le pack complet du mini PC n'a pas été joué ; les essais utilisent le pack du dépôt (`-PwithPack`).
+- Mac non essayé. Un instrument sale (pas seulement des mains sales) n'est pas branché sur l'infection.
+- Film de présentation du médecin (Q5) : pas tourné ici.
