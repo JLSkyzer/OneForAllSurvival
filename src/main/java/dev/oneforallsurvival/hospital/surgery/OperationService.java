@@ -96,6 +96,7 @@ public final class OperationService {
         int mistakes;
         int absent;
         int unpowered;
+        int poweredTicks;
         boolean dirty;
 
         Operation(UUID doctor, UUID patient, String dimension, BlockPos table, BlockPos machine, OperationType type,
@@ -464,7 +465,7 @@ public final class OperationService {
             doctor.displayClientMessage(Component.translatable(KEY + "too_far"), true);
             return true;
         }
-        if (!powered(level, op)) {
+        if (op.suspended() || !powered(level, op)) {
             doctor.displayClientMessage(Component.translatable(KEY + "suspended_step"), true);
             return true;
         }
@@ -637,7 +638,8 @@ public final class OperationService {
         op.absent = AnesthesiaRules.absentTicks(op.absent, gone, roleLost);
         boolean wasSuspended = op.suspended();
         boolean powered = powered(level, op);
-        op.unpowered = AnesthesiaRules.unpoweredTicks(op.unpowered, powered);
+        op.poweredTicks = AnesthesiaRules.poweredTicks(op.poweredTicks, powered);
+        op.unpowered = AnesthesiaRules.unpoweredTicks(op.unpowered, powered, op.poweredTicks);
         int limit = abandonTicks();
         if (AnesthesiaRules.mustWake(op.unpowered, maxUnpoweredTicks(), op.absent, limit)) {
             abandon(server, op, op.absent >= limit ? Abandon.DOCTOR : Abandon.POWER);

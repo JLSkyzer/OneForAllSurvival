@@ -125,6 +125,36 @@ public final class OperationReveilGameTests {
         }).thenSucceed();
     }
 
+    /** Un fil qui se vide par à-coups ou une source trop faible : un seul message, l'opération reste suspendue. */
+    @GameTest(template = "test/plancher", batch = LOT_COUPURE, timeoutTicks = 200)
+    public static void uneAlimentationQuiTremblePrevientUneSeuleFois(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        OperationGameTests.types();
+        CabinetBlockEntity coffret = OperationGameTests.salle(helper);
+        JoueurDeTest med = OperationGameTests.medecin(s, "Chir", OperationGameTests.MEDECIN);
+        JoueurDeTest pat = OperationGameTests.patient(s, "Opere");
+        int[] tic = {0};
+        helper.startSequence().thenExecuteAfter(5, () -> {
+            OperationGameTests.salleEnMarche(helper, coffret);
+            OperationGameTests.hemorragie(pat.joueur());
+            OperationGameTests.commencer(helper, med, pat);
+            med.clesRecues();
+        }).thenExecuteFor(60, () -> {
+            if (tic[0]++ % 6 < 3) {
+                coffret.energy().receiveEnergy(200, false);
+            } else {
+                coffret.drainEnergy(Integer.MAX_VALUE);
+            }
+        }).thenExecute(() -> {
+            List<String> cles = med.clesRecues();
+            long suspensions = cles.stream().filter((OperationGameTests.KEY + "suspended")::equals).count();
+            long reprises = cles.stream().filter((OperationGameTests.KEY + "resumed")::equals).count();
+            helper.assertTrue(suspensions == 1 && reprises == 0,
+                    "suspensions " + suspensions + ", reprises " + reprises);
+            helper.assertTrue(endormi(pat), "le patient dort toujours");
+        }).thenSucceed();
+    }
+
     @GameTest(template = "test/plancher", batch = LOT_LONGUE, timeoutTicks = 300)
     public static void unTropLongSansCourantReveille(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);

@@ -13,9 +13,24 @@ public final class AnesthesiaRules {
         return doctorGone || doctorRoleLost ? previous + 1 : 0;
     }
 
-    /** Les tics sans courant d'affilée : zéro sous courant. */
-    public static int unpoweredTicks(int previous, boolean powered) {
-        return powered ? 0 : previous + 1;
+    /** Les tics de courant d'affilée après lesquels une opération suspendue reprend (une seconde). */
+    public static final int RESUME_TICKS = 20;
+
+    /** Les tics de courant d'affilée : zéro dès qu'il manque. */
+    public static int poweredTicks(int previous, boolean powered) {
+        return powered ? Math.min(previous + 1, RESUME_TICKS) : 0;
+    }
+
+    /**
+     * Les tics sans courant d'une opération (au-dessus de zéro : elle est suspendue). La suspension est immédiate ; la
+     * reprise attend {@link #RESUME_TICKS} de courant d'affilée, sinon un fil qui finit de se vider ou une source trop
+     * faible la ferait suspendre et reprendre plusieurs fois par seconde.
+     */
+    public static int unpoweredTicks(int previous, boolean powered, int poweredTicks) {
+        if (!powered) {
+            return previous + 1;
+        }
+        return poweredTicks >= RESUME_TICKS ? 0 : previous;
     }
 
     /**

@@ -21,8 +21,32 @@ class AnesthesiaRulesTest {
 
     @Test
     void leCourantRemetAZeroEtSaCoupureCompte() {
-        assertEquals(0, AnesthesiaRules.unpoweredTicks(5000, true));
-        assertEquals(5001, AnesthesiaRules.unpoweredTicks(5000, false));
+        assertEquals(0, AnesthesiaRules.unpoweredTicks(5000, true, AnesthesiaRules.RESUME_TICKS));
+        assertEquals(5000, AnesthesiaRules.unpoweredTicks(5000, true, AnesthesiaRules.RESUME_TICKS - 1));
+        assertEquals(5001, AnesthesiaRules.unpoweredTicks(5000, false, 0));
+        // Une opération qui n'a jamais manqué de courant n'attend rien.
+        assertEquals(0, AnesthesiaRules.unpoweredTicks(0, true, 1));
+    }
+
+    /**
+     * Vu au banc à deux clients : à la coupure, le fil finit de se vider par à-coups ; le courant revenait un tic et le
+     * médecin recevait « suspendue », « reprend », « suspendue » en une seconde.
+     */
+    @Test
+    void unCourantQuiTrembleNeFaitPasReprendre() {
+        int sansCourant = 0;
+        int sousCourant = 0;
+        int bascules = 0;
+        for (int tic = 0; tic < 60; tic++) {
+            boolean avant = sansCourant > 0;
+            boolean courant = tic % 3 == 2;
+            sousCourant = AnesthesiaRules.poweredTicks(sousCourant, courant);
+            sansCourant = AnesthesiaRules.unpoweredTicks(sansCourant, courant, sousCourant);
+            if (avant != sansCourant > 0) {
+                bascules++;
+            }
+        }
+        assertEquals(1, bascules, "une seule suspension, aucune fausse reprise");
     }
 
     @Test
