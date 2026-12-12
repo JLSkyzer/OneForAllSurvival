@@ -60,7 +60,7 @@ public final class TownDeskViews {
     }
 
     /** L'instantané d'un onglet, page bornée. */
-    public static TownDeskStatePacket state(MinecraftServer server, DeskTab tab, int page, String query,
+    public static TownDeskStatePacket state(MinecraftServer server, DeskTab tab, int page, @Nullable String query,
             @Nullable TownDesk.Result last) {
         int pages = 1;
         TownDeskView view;
@@ -107,7 +107,7 @@ public final class TownDeskViews {
             }
         }
         long owed = dev.oneforallsurvival.economy.payroll.Payroll.get(server).owedTotal();
-        return new TownDeskView.Treasury(owed, moves, names(server, query));
+        return new TownDeskView.Treasury(owed, moves, query == null ? List.of() : names(server, query));
     }
 
     /** Les noms connus qui commencent par {@code query} (casse ignorée) : les connectés d'abord, puis les absents. */

@@ -47,6 +47,8 @@ final class TownController {
     @Nullable private Removal removal;
     private String formError = "";
     private int serial;
+    /** Une annonce envoyée, sa réponse attendue : la saisie reste tant que le serveur ne l’a pas publiée. */
+    private boolean awaiting;
 
     private record Pending(String title, List<TownScreen.Field> fields, String submit,
             java.util.function.Function<Map<String, String>, String> submitted) {}
@@ -123,7 +125,7 @@ final class TownController {
 
     /** Envoie le formulaire ouvert ; une saisie refusée le garde ouvert et dit pourquoi. */
     void submit(Map<String, String> values) {
-        if (form == null) {
+        if (form == null || awaiting) {
             return;
         }
         formError = "";
@@ -138,7 +140,7 @@ final class TownController {
         String refused = sent.submitted().apply(values);
         if (refused != null) {
             formError = refused;
-        } else if (form == sent) {
+        } else if (form == sent && !awaiting) {
             form = null;
         }
     }
@@ -155,6 +157,7 @@ final class TownController {
         form = null;
         confirm = null;
         removal = null;
+        awaiting = false;
         formError = "";
     }
 
@@ -169,6 +172,19 @@ final class TownController {
             page = next.desk().page();
         }
         state = next;
+        if (next.desk() == null) {
+            removal = null; // refusé avant le serveur du bureau : rien à confirmer plus tard
+        }
+        if (awaiting && (next.desk() == null || next.desk().last() != null)) {
+            awaiting = false;
+            if (next.desk() == null) {
+                formError = text(APP + "issue." + lower(next.issue()));
+            } else if (next.desk().last() == TownDesk.Result.DONE) {
+                form = null;
+            } else {
+                formError = text(DESK + "result." + lower(next.desk().last()));
+            }
+        }
         if (removal != null && next.desk() != null && next.desk().last() != null) {
             Removal asked = removal;
             removal = null;
@@ -177,8 +193,18 @@ final class TownController {
             }
         }
         if (!next.write()) {
-            form = null;
+            // Un refus passager (réseau, frein) garde la saisie ; le droit perdu la ferme.
+            if (next.desk() != null || next.issue() == PhoneTownStatePacket.Issue.NOT_ALLOWED) {
+                form = null;
+                awaiting = false;
+            }
             confirm = null;
+        }
+        if (next.desk() == null && next.issue() == PhoneTownStatePacket.Issue.NOT_ALLOWED && tab == DeskTab.NETWORKS) {
+            tab = DeskTab.TREASURY; // l’onglet n’existe plus pour ce lecteur
+            page = 0;
+            state = null;
+            ask();
         }
     }
 
@@ -330,6 +356,8 @@ final class TownController {
     private void openForm(String title, List<TownScreen.Field> fields, String submit,
             java.util.function.Function<Map<String, String>, String> submitted) {
         confirm = null;
+        removal = null;
+        awaiting = false;
         formError = "";
         serial++;
         form = new Pending(title, fields, submit, submitted);
@@ -441,6 +469,7 @@ final class TownController {
                 new TownScreen.Field("title", text(DESK + "title"), "line", view.titleMax()),
                 new TownScreen.Field("text", text(DESK + "text"), "area", view.textMax())), text(DESK + "publish"),
                 v -> {
+                    awaiting = true;
                     act(DeskAction.ANNOUNCE, v.get("title").strip(), 0L, v.get("text").strip(), "");
                     return null;
                 });

@@ -65,7 +65,7 @@ public final class TownAppService {
                 PhoneNetwork.uplinkSent(player.server, gate.route(), PhoneConfig.antennaMessageFe());
             }
         }
-        TownDeskStatePacket state = TownDeskViews.state(player.server, tab, packet.page(), "", last);
+        TownDeskStatePacket state = TownDeskViews.state(player.server, tab, packet.page(), null, last); // aucun nom au téléphone
         long balance = CoinMath.valueOf(TreasuryAccount.get(player.server).balance());
         return new PhoneTownStatePacket(session, PhoneTownStatePacket.Issue.OK, write, balance,
                 trimmed(state, write));
@@ -83,7 +83,7 @@ public final class TownAppService {
     private static TownDeskStatePacket trimmed(TownDeskStatePacket state, boolean write) {
         TownDeskView view = state.view();
         if (view instanceof TownDeskView.Treasury t) {
-            view = new TownDeskView.Treasury(t.owed(), write ? t.moves() : List.of(), List.of());
+            view = new TownDeskView.Treasury(t.owed(), write ? t.moves() : List.of(), t.names());
         } else if (!write && view instanceof TownDeskView.Announcements a) {
             view = new TownDeskView.Announcements(0, a.perDay(), a.titleMax(), a.textMax(), a.notes());
         }

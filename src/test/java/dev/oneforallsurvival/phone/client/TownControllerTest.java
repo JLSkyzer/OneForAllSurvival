@@ -161,6 +161,38 @@ class TownControllerTest {
         assertEquals(DeskAction.ANNOUNCE, last().desk().action());
         assertEquals("Marché", last().desk().target());
         assertEquals("Samedi.", last().desk().text());
+        int envois = sent.size();
+        town.submit(Map.of("title", "Marché", "text", "Samedi."));
+        assertEquals(envois, sent.size(), "pas deux annonces pour deux touchers");
+        answer(true, new TownDeskView.Announcements(0, 3, 40, 200, List.of()), TownDesk.Result.DAILY_LIMIT);
+        assertNotNull(town.screen().form(), "refusée : la saisie reste");
+        assertEquals(DESK + "result.daily_limit", town.screen().form().error());
+        town.submit(Map.of("title", "Marché", "text", "Samedi."));
+        town.accept(new PhoneTownStatePacket(4, PhoneTownStatePacket.Issue.NO_NETWORK, false, 0L, null));
+        assertNotNull(town.screen().form(), "réseau perdu : la saisie reste");
+        town.submit(Map.of("title", "Marché", "text", "Samedi."));
+        answer(true, new TownDeskView.Announcements(1, 3, 40, 200, List.of()), TownDesk.Result.DONE);
+        assertNull(town.screen().form());
+    }
+
+    @Test
+    void uneSuppressionRefuseeAvantLeBureauNeRevientPas() {
+        town.open();
+        town.tab("NETWORKS");
+        answer(true, networks(), null);
+        town.press(act(town.screen(), DESK + "network.remove"));
+        town.submit(Map.of("reason", "panne"));
+        town.accept(new PhoneTownStatePacket(4, PhoneTownStatePacket.Issue.NO_NETWORK, false, 0L, null));
+        answer(true, networks(), TownDesk.Result.DONE);
+        assertNull(town.screen().confirm(), "un autre geste réussi ne ressort pas la suppression");
+    }
+
+    @Test
+    void lOngletReseauxRefuseRevientAuTresor() {
+        town.open();
+        town.tab("NETWORKS");
+        town.accept(new PhoneTownStatePacket(4, PhoneTownStatePacket.Issue.NOT_ALLOWED, false, 0L, null));
+        assertEquals(DeskTab.TREASURY.ordinal(), last().desk().tab());
     }
 
     @Test
