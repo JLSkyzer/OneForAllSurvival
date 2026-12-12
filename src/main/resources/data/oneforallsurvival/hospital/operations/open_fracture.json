@@ -1,0 +1,10 @@
+{
+  "treats": "open_fracture",
+  "steps": [
+    "hospitals:tourniquet",
+    "hospitals:surgicalmarker",
+    "hospitals:scalpel",
+    "hospitals:retractor",
+    "hospitals:forceps"
+  ]
+}

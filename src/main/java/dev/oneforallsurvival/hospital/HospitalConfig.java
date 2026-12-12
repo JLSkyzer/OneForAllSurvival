@@ -29,6 +29,12 @@ public final class HospitalConfig {
     static final int DEFAULT_CENTRIFUGE_LOAD = 15;
     static final int DEFAULT_PURIFIER_SECONDS = 20;
     static final int DEFAULT_PURIFIER_LOAD = 8;
+    static final double DEFAULT_OPERATION_WRONG_COST = 1.0;
+    static final int DEFAULT_OPERATION_ABANDON_SECONDS = 30;
+    static final int DEFAULT_ANESTHESIA_RANGE = 3;
+    static final int DEFAULT_OPERATION_REACH = 6;
+    static final int DEFAULT_ANAESTHESIA_LOAD = 10;
+    static final int DEFAULT_ANAESTHESIA_MAX_NO_POWER = 300;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -52,6 +58,12 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue CENTRIFUGE_LOAD;
     private static final ForgeConfigSpec.IntValue PURIFIER_SECONDS;
     private static final ForgeConfigSpec.IntValue PURIFIER_LOAD;
+    private static final ForgeConfigSpec.DoubleValue OPERATION_WRONG_COST;
+    private static final ForgeConfigSpec.IntValue OPERATION_ABANDON_SECONDS;
+    private static final ForgeConfigSpec.IntValue ANESTHESIA_RANGE;
+    private static final ForgeConfigSpec.IntValue OPERATION_REACH;
+    private static final ForgeConfigSpec.IntValue ANAESTHESIA_LOAD;
+    private static final ForgeConfigSpec.IntValue ANAESTHESIA_MAX_NO_POWER;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -127,6 +139,28 @@ public final class HospitalConfig {
         PURIFIER_LOAD = builder
                 .comment("FE par tick que le purificateur consomme pendant un traitement, en plus de la veille du coffret.")
                 .defineInRange("purifierLoad", DEFAULT_PURIFIER_LOAD, 0, 10_000);
+        OPERATION_WRONG_COST = builder
+                .comment("Points de partie que coûte un mauvais instrument en opération (à la partie la plus touchée, jamais",
+                        "sous le plancher des blessés). Un type d'opération peut avoir le sien (wrong_cost).")
+                .defineInRange("operationWrongCost", DEFAULT_OPERATION_WRONG_COST, 0.0, 100.0);
+        OPERATION_ABANDON_SECONDS = builder
+                .comment("Secondes pendant lesquelles le médecin peut manquer (parti, déconnecté, sans rôle) avant que le patient",
+                        "se réveille ; aussi le temps que le patient a pour accepter l'anesthésie.")
+                .defineInRange("operationAbandonSeconds", DEFAULT_OPERATION_ABANDON_SECONDS, 1, 3600);
+        ANESTHESIA_RANGE = builder
+                .comment("Distance maximale, en blocs, entre la table d'opération et la machine d'anesthésie.")
+                .defineInRange("anesthesiaRange", DEFAULT_ANESTHESIA_RANGE, 1, 16);
+        OPERATION_REACH = builder
+                .comment("Distance maximale, en blocs, entre le médecin et la table pendant l'opération (et pour y placer un",
+                        "blessé à terre).")
+                .defineInRange("operationReach", DEFAULT_OPERATION_REACH, 1, 32);
+        ANAESTHESIA_LOAD = builder
+                .comment("FE par tick que la machine d'anesthésie consomme pendant une opération, en plus de la veille du coffret.")
+                .defineInRange("anaesthesiaLoad", DEFAULT_ANAESTHESIA_LOAD, 0, 10_000);
+        ANAESTHESIA_MAX_NO_POWER = builder
+                .comment("Secondes sans courant au bout desquelles un patient anesthésié est réveillé (garde-fou) ; une coupure",
+                        "plus courte suspend l'opération.")
+                .defineInRange("anaesthesiaMaxSecondsNoPower", DEFAULT_ANAESTHESIA_MAX_NO_POWER, 1, 3600);
         builder.pop();
         SPEC = builder.build();
     }
@@ -290,6 +324,54 @@ public final class HospitalConfig {
             return PURIFIER_LOAD.get();
         } catch (IllegalStateException e) {
             return DEFAULT_PURIFIER_LOAD;
+        }
+    }
+
+    public static double operationWrongCost() {
+        try {
+            return OPERATION_WRONG_COST.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_OPERATION_WRONG_COST;
+        }
+    }
+
+    public static int operationAbandonSeconds() {
+        try {
+            return OPERATION_ABANDON_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_OPERATION_ABANDON_SECONDS;
+        }
+    }
+
+    public static int anesthesiaRange() {
+        try {
+            return ANESTHESIA_RANGE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANESTHESIA_RANGE;
+        }
+    }
+
+    public static int operationReach() {
+        try {
+            return OPERATION_REACH.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_OPERATION_REACH;
+        }
+    }
+
+    public static int anaesthesiaLoad() {
+        try {
+            return ANAESTHESIA_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANAESTHESIA_LOAD;
+        }
+    }
+
+    public static int anaesthesiaMaxSecondsNoPower() {
+        try {
+            return ANAESTHESIA_MAX_NO_POWER.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ANAESTHESIA_MAX_NO_POWER;
         }
     }
 }

@@ -412,3 +412,38 @@ Décisions prises seul : `next` reçoit le genre de station (le plan ne le prév
 
 Limites : essais écrits en même temps que le code pour le menu (rouge par souche pour `start`, par mutations pour le reste) ; les trois branches du purificateur et le retour seringues → poche sont lus dans le bytecode d'Hospitals, jamais rejoués dans Hospitals lui-même (les essais jouent notre table sur les vrais objets) ; un seul vrai client, pas de clic réel sur « Lancer » en client (paquet joué côté serveur) ; classes jouées sous l'espace de noms temporaire, rejeu sous `oneforallsurvival` à la passe complète de fin de lot ; charge déclarée avec un tic de retard (C2).
 Wiki restant (tâche 13) : écran de la centrifugeuse et du purificateur (cases, « Lancer », barre, états), durées 30 s / 20 s / -30 % réfrigérée, charges 15 et 8 FE/tic, réservé au médecin, ce qu'elle fabrique (poche ↔ seringues par groupe ; purification), messages « Rien à traiter ici » et « déjà en cours », clés `centrifuge*` / `purifier*` / `refrigeratedFactor` de la config.
+
+## Tâche 9 : les opérations, côté serveur (12/12/2026)
+
+**Code** : `hospital/surgery/` (`OperationType`, `OperationTypes` : données rechargeables `data/<ns>/hospital/operations/*.json`,
+`OperationRules` et `AnesthesiaRules` purs, `OperationService`, `OperationPackets`), `hospital/client/OperationClient` (ce que le
+client retient, sans écran). Trois opérations : `internal_bleeding`, `open_fracture`, `severe_infection`. Paquets 68 (proposition,
+serveur vers patient), 69 (réponse, patient vers serveur), 70 (geste, vers le médecin), 71 (fiche, vers le médecin) ; protocole « 29 »
+inchangé, prochain identifiant libre : 72. Réglages (`oneforallsurvival-hospital.toml`) : `operationWrongCost` 1,
+`operationAbandonSeconds` 30, `anesthesiaRange` 3, `operationReach` 6, `anaesthesiaLoad` 10, `anaesthesiaMaxSecondsNoPower` 300.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `OperationRulesTest` (10), `AnesthesiaRulesTest` (4) | rouge vu (12 sur 14 avec des souches), vert 14/14 |
+| GameTests `OperationGameTests` (8), `OperationReveilGameTests` (8), `OperationInstrumentsGameTests` (5), un lot par essai | rouge vu (19 sur 21, machine, instruments et placement débranchés) ; puis **21/21 sans pack** et **21/21 avec `-PwithPack`** sous l'espace de noms temporaire `m5op` |
+| Passe complète sous `oneforallsurvival`, sans pack | **2 039 sur 2 039** (4 min 51 s de Gradle) |
+| Mutations vues rouges (9 essais sur 21) | mauvais instrument sous le plancher : `unMauvaisInstrumentBlesseSansTuer`, `lePatientNeMeurtJamais` (« HEAD sous son plancher : 0.0 ») ; coupure ignorée : `uneCoupureSuspendEtReprend`, `unTropLongSansCourantReveille` ; patient jamais réveillé : départ du médecin, table cassée, déconnexion, serveur qui oublie ; sources restaurées (aucune marque restante) |
+
+Règles tenues : le serveur revérifie tout à la réponse du patient ; une réponse sans proposition ne fait rien ; la suite des
+instruments ne part qu'au médecin (Q1) ; le patient ne meurt jamais (la perte passe par la source du saignement de la partie,
+qui respecte le plancher) ; une coupure suspend ; médecin absent 30 s, table disparue, patient parti ou 300 s sans courant :
+réveil et abandon ; un patient marqué que le serveur n'opère plus est réveillé à la connexion et toutes les secondes.
+
+Décisions prises seul : un blessé à terre placé sur la table est **relevé** par le médecin (accroupi, main vide) puis endormi sans
+consentement ; l'opération **referme** la fracture ouverte, qui reste une fracture à plâtrer (tâche 0) ; « partie la plus
+touchée » = la plus basse en proportion parmi celles qui peuvent encore perdre ; un instrument compte selon sa propreté
+d'avant le geste, puis sort sale, réussi ou non ; d'une pile, un seul exemplaire est sali ; sur la table, un objet en main ne
+couche plus personne ; le stéthoscope montrait déjà l'effet « Anesthésié » parmi les effets : aucun format changé, un essai
+l'affirme ; la proposition expire au même délai que l'abandon.
+
+Limites : aucun essai sur un vrai client (écrans : tâche 10) ; l'arrêt du serveur est simulé par `OperationService.reset()` ;
+les délais de 30 s et 300 s sont raccourcis dans les essais (`OperationService.useTimeouts`) et leurs valeurs par défaut ne
+sont pas jouées en temps réel ; les essais ont été écrits après le service (rouge obtenu en le débranchant, puis par mutations).
+Wiki restant (tâche 13) : s'allonger sur la table, machine d'anesthésie (médecin, à 3 blocs, alimentée), consentement, placer un
+blessé à terre, les trois opérations et leur suite d'instruments (selon Q1, ne pas la donner au patient), mauvais instrument,
+instruments sales, coupure et réveil, messages, les six réglages, ligne « Opération » au dossier.

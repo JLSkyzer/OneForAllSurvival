@@ -355,6 +355,12 @@ public final class JoueurDeTest {
                     avisDossier.add(dev.oneforallsurvival.medical.record.RecordPackets.Notice.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_STATION_CATALOG) {
                     stations.add(dev.oneforallsurvival.hospital.HospitalPackets.Catalog.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_OPERATION_OFFER) {
+                    offresOperation.add(dev.oneforallsurvival.hospital.surgery.OperationPackets.Offer.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_OPERATION_STEP) {
+                    gestesOperation.add(dev.oneforallsurvival.hospital.surgery.OperationPackets.Step.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_OPERATION_STATE) {
+                    fichesOperation.add(dev.oneforallsurvival.hospital.surgery.OperationPackets.State.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_LYING_MARK) {
                     marquesAllonge.add(dev.oneforallsurvival.hospital.HospitalPackets.LyingMark.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PILL_FAMILIES) {
@@ -455,6 +461,34 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> stations = new ArrayList<>();
 
     private final List<dev.oneforallsurvival.hospital.HospitalPackets.LyingMark> marquesAllonge = new ArrayList<>();
+
+    private final List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Offer> offresOperation = new ArrayList<>();
+    private final List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Step> gestesOperation = new ArrayList<>();
+    private final List<dev.oneforallsurvival.hospital.surgery.OperationPackets.State> fichesOperation = new ArrayList<>();
+
+    /** Les propositions d'opération reçues depuis le dernier appel, retirées (lot M5, tâche 9). */
+    public List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Offer> offresOperationRecues() {
+        lire();
+        List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Offer> out = new ArrayList<>(offresOperation);
+        offresOperation.clear();
+        return out;
+    }
+
+    /** Les gestes d'opération reçus depuis le dernier appel, retirés. */
+    public List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Step> gestesOperationRecus() {
+        lire();
+        List<dev.oneforallsurvival.hospital.surgery.OperationPackets.Step> out = new ArrayList<>(gestesOperation);
+        gestesOperation.clear();
+        return out;
+    }
+
+    /** Les fiches d'opération reçues depuis le dernier appel, retirées. */
+    public List<dev.oneforallsurvival.hospital.surgery.OperationPackets.State> fichesOperationRecues() {
+        lire();
+        List<dev.oneforallsurvival.hospital.surgery.OperationPackets.State> out = new ArrayList<>(fichesOperation);
+        fichesOperation.clear();
+        return out;
+    }
 
     /** Les marques « allongé / relevé » reçues depuis le dernier appel, retirées (lot M5, tâche 3). */
     public List<dev.oneforallsurvival.hospital.HospitalPackets.LyingMark> marquesAllongeRecues() {

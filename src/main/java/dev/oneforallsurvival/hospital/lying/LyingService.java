@@ -7,6 +7,7 @@ import dev.oneforallsurvival.hospital.HospitalRegistry;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
 import dev.oneforallsurvival.hospital.station.StationKind;
+import dev.oneforallsurvival.hospital.surgery.OperationService;
 import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.medical.TreatmentService;
 import dev.oneforallsurvival.phone.PhoneItem;
@@ -422,7 +423,16 @@ public final class LyingService {
     private static final class TableHandler implements StationEvents.Handler {
         @Override
         public void use(ServerPlayer player, ServerLevel level, BlockPos pos, StationKind kind) {
-            if (isLying(player) || player.isShiftKeyDown()) {
+            if (isLying(player)) {
+                return;
+            }
+            // Un médecin accroupi y place d'office un blessé à terre (lot M5, tâche 9).
+            if (player.isShiftKeyDown()) {
+                OperationService.placeDowned(player, level, pos);
+                return;
+            }
+            // Main vide seulement : un instrument (ou tout autre objet) tenu ne couche personne.
+            if (!player.getMainHandItem().isEmpty()) {
                 return;
             }
             if (isOccupied(level, pos, player)) {

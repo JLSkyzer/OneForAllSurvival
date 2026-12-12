@@ -176,6 +176,21 @@ public final class FractureService {
         return revealed;
     }
 
+    /**
+     * Ferme la fracture ouverte de cette partie (opération, lot M5) : elle reste une fracture, que le plâtre peut
+     * désormais consolider. Faux s'il n'y a pas de fracture ouverte à cette partie ; rien ne change alors.
+     */
+    public static boolean close(ServerPlayer patient, EnumPlayerPart part) {
+        Optional<Wound> wound = find(patient, part);
+        if (wound.isEmpty() || (wound.get().a() & FractureRules.OPEN) == 0) {
+            return false;
+        }
+        Wound w = wound.get();
+        BodyWounds.replace(patient, new Wound(part, w.kind(), w.sinceGameTime(), w.a() & ~FractureRules.OPEN, w.b()));
+        WoundsService.refresh(patient);
+        return true;
+    }
+
     /** Immobilise la fracture de cette partie ; faux s'il n'y en a pas ou si elle l'est déjà. */
     public static boolean splint(ServerPlayer patient, EnumPlayerPart part) {
         Optional<Wound> wound = find(patient, part);

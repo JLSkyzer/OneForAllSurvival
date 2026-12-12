@@ -1,0 +1,10 @@
+{
+  "treats": "internal_bleeding",
+  "steps": [
+    "hospitals:surgicalmarker",
+    "hospitals:scalpel",
+    "hospitals:retractor",
+    "hospitals:forceps",
+    "hospitals:surgicalscissors"
+  ]
+}

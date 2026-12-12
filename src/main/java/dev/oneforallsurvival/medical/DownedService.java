@@ -235,8 +235,11 @@ public final class DownedService {
         return true;
     }
 
-    /** Tout relevage laisse la convalescence : la durée pleine au plus, jamais la somme avec celle qui court (45). */
-    private static void giveConvalescence(ServerPlayer patient) {
+    /**
+     * Tout relevage (et toute opération, lot M5) laisse la convalescence : la durée pleine au plus, jamais la somme avec
+     * celle qui court (45).
+     */
+    public static void giveConvalescence(ServerPlayer patient) {
         MobEffect effect = MedicalRegistry.CONVALESCENT.get();
         MobEffectInstance has = patient.getEffect(effect);
         int duration = ConvalescenceRules.durationAfter(has == null ? 0 : has.getDuration(),

@@ -189,7 +189,7 @@ public final class BleedingService {
      * Une perte de vie sur cette partie par sa source de dégâts, si elle en a encore à perdre au-dessus du plancher
      * (saignement, et infection grave au torse).
      */
-    static void drain(ServerPlayer player, EnumPlayerPart part, ResourceKey<DamageType> type, float points) {
+    public static void drain(ServerPlayer player, EnumPlayerPart part, ResourceKey<DamageType> type, float points) {
         List<PartState> parts = FirstAidBody.parts(player);
         if (parts.isEmpty()) {
             return;

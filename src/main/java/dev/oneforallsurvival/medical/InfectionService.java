@@ -199,6 +199,20 @@ public final class InfectionService {
         return counted;
     }
 
+    /**
+     * Guérit l'infection de cette partie, quel que soit son stade (l'opération du stade grave, lot M5) : le patient
+     * l'apprend et le dossier la dit guérie. Faux s'il n'y a pas d'infection à cette partie.
+     */
+    public static boolean cure(ServerPlayer patient, EnumPlayerPart part) {
+        if (BodyWounds.remove(patient, x -> x.part() == part && x.kind() == WoundKind.INFECTION) == 0) {
+            return false;
+        }
+        tell(patient, "healed", part);
+        record(patient, "healed", part);
+        WoundsService.refresh(patient);
+        return true;
+    }
+
     private static void record(ServerPlayer patient, String step, EnumPlayerPart part) {
         MedicalRecords.write(patient, RecordText.infection(RecordText.Stamp.now(patient.server), step,
                 part.name().toLowerCase(Locale.ROOT)));

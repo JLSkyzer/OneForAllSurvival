@@ -1,0 +1,10 @@
+{
+  "treats": "severe_infection",
+  "steps": [
+    "hospitals:surgicalmarker",
+    "hospitals:scalpel",
+    "hospitals:retractor",
+    "hospitals:surgicalscissors",
+    "hospitals:forceps"
+  ]
+}

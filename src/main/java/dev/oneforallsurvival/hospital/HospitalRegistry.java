@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.hospital;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.surgery.OperationService;
+import dev.oneforallsurvival.hospital.surgery.OperationTypes;
 import dev.oneforallsurvival.hospital.lying.AnesthetisedEffect;
 import dev.oneforallsurvival.hospital.lying.HospitalEffects;
 import dev.oneforallsurvival.hospital.lying.LyingEffect;
@@ -152,5 +154,14 @@ public final class HospitalRegistry {
         forge.addListener(XrayService::onServerTick);
         // Centrifugeuse et purificateur (tâche 8) : le geste, le menu ; le temps est celui du coffret.
         CentrifugeService.bind();
+        // Opérations (tâche 9) : la machine d'anesthésie, les instruments (avant les stations), le temps et les réveils.
+        OperationService.bindMachine();
+        forge.addListener(OperationTypes::onAddReloadListener);
+        forge.addListener(EventPriority.HIGHEST, OperationService::onRightClickBlock);
+        forge.addListener(EventPriority.HIGHEST, OperationService::onRightClickItem);
+        forge.addListener(EventPriority.HIGHEST, OperationService::onEntityInteract);
+        forge.addListener(OperationService::onServerTick);
+        forge.addListener(OperationService::onLoggedIn);
+        forge.addListener(OperationService::onServerStopped);
     }
 }

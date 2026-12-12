@@ -95,6 +95,11 @@ public final class RecordText {
                 count == 0 ? List.of() : List.of(Integer.toString(count)));
     }
 
+    /** Une opération réussie, signée du médecin : {@code type} est le nom du type ({@code internal_bleeding}). */
+    public static RecordLine operation(Stamp at, UUID author, String authorName, String type, String part) {
+        return line(at, RecordKind.OPERATION, author, authorName, "operation." + type, List.of(part));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -119,7 +124,7 @@ public final class RecordText {
                     : Component.translatable(line.textKey(), item(arg(line, 0)));
             case NOTE -> Component.translatable(line.textKey(), Component.literal(arg(line, 0)));
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
-            case FRACTURE, INFECTION -> Component.translatable(line.textKey(),
+            case FRACTURE, INFECTION, OPERATION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
             case XRAY -> line.args().isEmpty() ? Component.translatable(line.textKey())
                     : Component.translatable(line.textKey(), arg(line, 0));
@@ -132,7 +137,7 @@ public final class RecordText {
             return java.util.Optional.of(Component.literal(line.authorName()));
         }
         boolean someone = switch (line.kind()) {
-            case CARE, FIRST_AID, NOTE, XRAY -> true;
+            case CARE, FIRST_AID, NOTE, XRAY, OPERATION -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
             case DOWNED, INFECTION -> false;
