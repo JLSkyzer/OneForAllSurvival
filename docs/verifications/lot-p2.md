@@ -136,15 +136,25 @@ Vidéo courte du parcours (montée depuis le banc filmé, deux points de vue à 
 
 - JUnit : 2 584 essais, 0 échec, 1 ignoré.
 - GameTests **avec** le pack : 1 938 sur 1 938.
-- GameTests **sans** le pack : **pas rejoués sur l'arbre final**. Seule passe, avant le rebase : 1 897 essais, 3 échecs
-  dans `ConvalescenceGameTests` du médecin (vitesse de marche ; supposé venir de la fracture de chute du lot M4, dont
-  les essais ont été corrigés depuis dans `5cee184` ; non revérifié sans le pack). Tous les essais de police passaient.
-- E2E sur serveur dédié avec le pack : **pas lancé**. L'étape de police P2 d'`E2ePolice` est écrite et compile, jamais
-  jouée.
+- GameTests **sans** le pack, arbre final (12/12/2026, `e95abce` + correctifs E2E) : **1 938 sur 1 938, 0 échec**, 2 min 24 s
+  (journal `build/lancements-minecraft/12-160058`). Les 3 échecs de `ConvalescenceGameTests` vus avant le rebase ne se
+  reproduisent plus (corrigés par `5cee184`, constat : la passe complète est verte).
+- E2E sur serveur dédié avec le pack (12/12/2026, journal `build/lancements-minecraft/12-152434-e2e-complet`) :
+  premier passage **725 passés, 0 échec** (« TOUT PASSE » à 15:53) ; relance après avance d'horloge **194 passés, 0 échec**
+  (« TOUT PASSE » à 15:59). Durée du dernier passage complet : environ 35 min.
+- Défauts trouvés en jouant l'E2E, tous dans l'essai et non dans le jeu, corrigés puis rejoués : la clé des menottes
+  cliquée trop loin du figurant (Dev éloigné par l'étape de la cellule) ; les menottes rendues par la cellule faussaient
+  le décompte ; l'amende créditée au trésor faussait les références de l'électricité (`r_*`, `arret`) et le solde du
+  trésor attendu à zéro à la relance (l'amende est maintenant rendue par `/eco treasury take`) ; les lignes de dossier
+  ajoutées par M4 après la paillasse (référence `lignes` réécrite) ; clic de l'œuf d'apparition de l'étape du butin
+  rejoué toutes les 5 s.
+- Échecs intermittents non attribués : `E2eVivres` « ragoût sans date » une fois (13:07, passé aux passages suivants sans
+  changement, cause non trouvée) ; œuf du butin non consommé une fois (05:05, cause non prouvée, clic maintenant rejoué).
 
 ## Non prouvé et limites
 
-- E2E de police P2 (premier passage et relance) et passage complet : à lancer.
-- GameTests sans le pack sur l'arbre final : à lancer.
+- Mode « police seule » de l'E2E (persistance hors ligne de la détention, de l'amende et du temps de menottes,
+  `relancerP2`) : non rejoué dans cette passe. Le passage complet joue les étapes de P2 mais pas cette relance dédiée.
+- Cause des deux échecs intermittents ci-dessus (ragoût, œuf) non trouvée.
 - Peine de 30 minutes jamais vécue en entier ; équilibrage du taser ; évasions non imaginées ; Mac ; jar de production ;
   pack complet sur le mini PC ; relecture du wiki par un autre agent.
