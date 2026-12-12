@@ -689,12 +689,18 @@
  },
  "shots/medecin/dossier-ecran.webp": {
   "copie": [
-   45.2,
+   45.06,
    91.84
   ],
   "note": [
-   3.35,
+   3.3,
    91.84
+  ]
+ },
+ "shots/medecin/garrot-ecran.webp": {
+  "bras": [
+   5.16,
+   50.41
   ]
  },
  "shots/medecin/paillasse-ecran.webp": {
@@ -715,6 +721,12 @@
   "plateau": [
    45.54,
    37.22
+  ]
+ },
+ "shots/medecin/platre-ecran.webp": {
+  "jambe": [
+   17.66,
+   70.65
   ]
  },
  "shots/medecin/soigner-ecran.webp": {

@@ -358,7 +358,7 @@
       ],
       "staff": [
         "Recettes de table d'Hospitals, Medical Remedies et First Aid retirées pour tous (`doctorMods`) ; le décor reste à la table par le tag `oneforallsurvival:table_decor`. Le tag `oneforallsurvival:bench/doctor` envoie un autre objet à la paillasse.",
-        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; aucune ne se fabrique d'ici là. Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
+        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; d'ici là, seules les neuf pilules qui servent se fabriquent à la paillasse (recettes provisoires). Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
         "C'est une machine du mod : elle s'use et tombe en panne, l'ingénieur la répare ; sans courant elle fabrique à la main. La file avance même joueur parti.",
         "Alambic : un non-médecin ne distille aucun objet médical ; un alambic jamais ouvert (rempli par entonnoirs) n'en produit aucun. Si un citoyen est le dernier à l'avoir ouvert quand une distillation se termine, elle échoue (une unité de combustible perdue) : le médecin le rouvre avant la fin.",
         "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette."
@@ -647,6 +647,14 @@
         },
         {
           "type": "text",
+          "text": "Sur la silhouette : une goutte (saigne), un os (fracture), une bande (garrot ou plâtre). L'infection ne s'y voit jamais. Survole une partie pour lire les signes.",
+          "link": {
+            "href": "#medecin/hemorragie",
+            "label": "Voir : saigner"
+          }
+        },
+        {
+          "type": "text",
           "text": "Un objet sans soin chiffré (collyre, adrénaline) n'a pas de partie à choisir : « Ce soin agit sur tout le corps. » Il se fait et se consomme de la même façon."
         },
         {
@@ -878,11 +886,16 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Médecin ou équipe : la fiche Diagnostic, en lecture seule (Échap pour fermer)."
+              "text": "Médecin ou équipe : la fiche Diagnostic. Chaque partie montre ses cœurs et ses blessures ; le survol donne le détail (temps de plâtre, doses)."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/stethoscope-detail.webp",
+              "alt": "La fiche Diagnostic, une partie survolée : le détail de sa blessure"
             },
             {
               "type": "text",
-              "text": "Tout autre joueur : une seule ligne en barre d'action, « Maelle : respire. » ou, si elle est à terre, « Maelle : respire faiblement, à terre, a besoin d'un médecin. » Sur soi : « Vous ». Aucune fiche."
+              "text": "Tout autre joueur : une seule ligne en barre d'action : « respire », avec « Saigne. », « Boite. » ou « Saigne et boite. » ; à terre, « respire faiblement ». Aucune fiche."
             }
           ]
         },
@@ -904,7 +917,447 @@
       "staff": [
         "L'objet est celui d'Hospitals (`hospitals:stethoscope`), sans geste à lui. Tag `oneforallsurvival:stethoscopes` (le pack est facultatif : un objet d'essai tient lieu du vrai).",
         "Il est sorti de la réserve des soins médicaux (tag `medical_care`) : un citoyen l'utilise, avec la seule ligne de barre d'action. Un faux joueur (déployeur) n'ausculte pas.",
-        "Seules les lignes saignement, fracture suspectée et infection manquent : elles viendront avec le lot M4."
+        "Une fracture cachée et une infection ne sont jamais envoyées à un citoyen, ni dans la ligne ni sur l'écran de soin (protocole 28)."
+      ]
+    },
+    {
+      "id": "hemorragie",
+      "title": "Saigner : l'arrêter à temps",
+      "group": "Les blessures",
+      "lead": "Un coup assez fort fait saigner la partie touchée : elle perd de la vie tant que rien ne l'arrête.",
+      "cover": "shots/medecin/hemorragie-cover.webp",
+      "covers": [
+        "hemorragie"
+      ],
+      "chips": [
+        {
+          "k": "Causes",
+          "v": "Arme, flèche, mob, explosion"
+        },
+        {
+          "k": "Visible",
+          "v": "Gouttes de sang"
+        },
+        {
+          "k": "Garrot",
+          "v": "Bras, jambe, pied"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/saignement-gouttes.webp",
+          "alt": "Robin vu de dos, des gouttes de sang près de son bras gauche",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Ce que tu vois",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/saignement-hud.webp",
+              "alt": "L'écran de jeu avec l'icône « Saignement »"
+            },
+            {
+              "type": "text",
+              "text": "Un message dit où tu saignes et quoi faire. L'icône « Saignement » reste, et les autres voient les gouttes."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le blessé"
+        },
+        {
+          "type": "step",
+          "title": "Arrêter un saignement léger",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un pansement, un bandage ou le bandage de fortune suffit : choisis la partie sur l'écran « Soins ». Une partie qui saigne se lit « Saigne » sur cet écran."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Poser un garrot",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/garrot-ecran.webp",
+              "alt": "L'écran Soins, garrot en main : une goutte de sang sur le bras gauche de Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête, mais le membre reste gêné tant qu'un médecin ne l'a pas soigné."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Léger",
+              "v": "0,5 point toutes les 8 s"
+            },
+            {
+              "k": "Important (membre)",
+              "v": "0,5 point toutes les 4 s"
+            },
+            {
+              "k": "Interne (torse)",
+              "v": "0,5 point toutes les 6 s ; pansé, 3 fois plus lent"
+            },
+            {
+              "k": "Déclenchement",
+              "v": "3 points retirés d'un coup : léger ; 4 : important ou interne"
+            },
+            {
+              "k": "Limite",
+              "v": "le saignement ne tue pas et ne met pas à terre"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Ça saigne beaucoup (la partie) : il faut d'abord un garrot ou un médecin.",
+              "text": "Un pansement ne suffit pas à un saignement important."
+            },
+            {
+              "msg": "Un garrot ne se pose que sur un bras, une jambe ou un pied.",
+              "text": "La tête et le torse ne se garrottent pas."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Causes : tag `oneforallsurvival:bleeding_causes`. Réglages `bleed*` et `internalSlowFactor` dans `oneforallsurvival-medical.toml`.",
+        "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. L'hémorragie interne attend l'opération (lot M5)."
+      ]
+    },
+    {
+      "id": "fractures",
+      "title": "Fractures : attelle et plâtre",
+      "group": "Les blessures",
+      "lead": "Une chute ou un coup violent peut casser un membre : tu boites ou tu travailles moins vite jusqu'à la consolidation.",
+      "cover": "shots/medecin/fractures-cover.webp",
+      "covers": [
+        "fractures"
+      ],
+      "chips": [
+        {
+          "k": "Causes",
+          "v": "Chute, coup violent"
+        },
+        {
+          "k": "Attelle",
+          "v": "Tout joueur"
+        },
+        {
+          "k": "Plâtre",
+          "v": "Médecin"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/fracture-effet.webp",
+          "alt": "L'inventaire avec l'effet « Fracture »",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Ce que tu sens",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Jambe ou pied : tu marches moins vite. Bras : tu mines et frappes moins vite. Un message dit quoi faire. Une fracture cachée ne donne qu'une douleur sourde, sans icône."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le blessé"
+        },
+        {
+          "type": "step",
+          "title": "Soulager : l'attelle",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Une attelle, posée par n'importe qui sur l'écran « Soins », réduit la gêne de moitié. Elle ne répare pas l'os."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Réparer : le plâtre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/platre-ecran.webp",
+              "alt": "L'écran Soins, plâtre en main : un os sur la jambe droite de Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Accroupi, clic droit sur le blessé avec le plâtre médical, puis clique la jambe cassée. La consolidation dure 60 minutes, même déconnecté ; le médecin lit ce qui reste sur la fiche du stéthoscope."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Jambe ou pied",
+              "v": "marche : −30 % par membre"
+            },
+            {
+              "k": "Bras",
+              "v": "minage : −50 %, attaque : −20 %"
+            },
+            {
+              "k": "Au plus",
+              "v": "marche −60 %, minage −75 %"
+            },
+            {
+              "k": "Plâtre",
+              "v": "60 min ; chaque corticoïde en retire 6 (3 au plus)"
+            },
+            {
+              "k": "Chute",
+              "v": "3 points retirés à une jambe ou un pied"
+            },
+            {
+              "k": "Coup",
+              "v": "4 points retirés à un membre"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Fracture ouverte (la partie) : une opération est nécessaire.",
+              "text": "Le plâtre est refusé : les opérations arrivent au lot M5."
+            },
+            {
+              "msg": "Quelque chose ne va pas (la partie) : une radiographie est nécessaire.",
+              "text": "La fracture est cachée : la radio arrive au lot M5."
+            },
+            {
+              "msg": "Pas de fracture à plâtrer (la partie).",
+              "text": "Ce membre n'est pas cassé."
+            },
+            {
+              "msg": "Déjà plâtré (la partie) : il faut laisser consolider.",
+              "text": "Attends la fin, ou donne un corticoïde."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; gênes par partie dans `fracture_malus/*.json`.",
+        "Une fracture ouverte ou cachée ne se soigne pas avant le lot M5."
+      ]
+    },
+    {
+      "id": "infection",
+      "title": "Infection : laver, puis soigner",
+      "group": "Les blessures",
+      "lead": "Une plaie ouverte, ou touchée avec des mains sales, peut s'infecter. Seuls les antibiotiques l'arrêtent.",
+      "cover": "shots/medecin/infection-cover.webp",
+      "covers": [
+        "infection"
+      ],
+      "chips": [
+        {
+          "k": "Se laver",
+          "v": "Lavabo ou distributeur"
+        },
+        {
+          "k": "Dure",
+          "v": "5 min"
+        },
+        {
+          "k": "Remède",
+          "v": "3 antibiotiques"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/mains-propres.webp",
+          "alt": "Un lavabo d'hôpital et le message « Vous avez les mains propres pour 5 min. »",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Avant de soigner",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit, debout, sur un lavabo ou un gel d'Hospitals : « Mains propres » 5 minutes. Sans elles, une plaie ouverte soignée s'infecte 3 fois plus. Près du point d'apparition, un non-opérateur peut être refusé."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le soignant"
+        },
+        {
+          "type": "step",
+          "title": "Si la plaie s'infecte",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/infection-effets.webp",
+              "alt": "L'inventaire avec l'effet « Infecté »"
+            },
+            {
+              "type": "text",
+              "text": "Un message le dit. La partie ne remonte plus. Au bout de 20 minutes de jeu la fièvre monte, 20 minutes plus tard l'infection est grave et ronge le torse."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le blessé"
+        },
+        {
+          "type": "step",
+          "title": "Guérir",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Trois antibiotiques, espacés d'au moins 2 minutes. Une infection grave demande une opération (lot M5)."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Plaie ouverte",
+              "v": "2 % de risque par minute"
+            },
+            {
+              "k": "Soin d'une plaie ouverte",
+              "v": "2 % mains propres, 6 % sinon"
+            },
+            {
+              "k": "Stades",
+              "v": "locale 20 min, fièvre 20 min, puis grave"
+            },
+            {
+              "k": "Grave",
+              "v": "0,5 point au torse toutes les 10 s, jusqu'au plancher des blessés"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "La plaie (la partie) est vilaine et ne se referme pas : il faut un médecin.",
+              "text": "Un citoyen ne lit pas le mot « infection » : un médecin le lit."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Blocs : tag `oneforallsurvival:hand_washing`. Réglages `infection*`, `antibioticDoses`, `doseGapSeconds`, `cleanHandsMinutes`."
+      ]
+    },
+    {
+      "id": "pilules",
+      "title": "Les pilules qui servent",
+      "group": "Les blessures",
+      "lead": "Neuf pilules d'Hospitals ont un vrai effet. Leur infobulle dit la famille, jamais la dose.",
+      "cover": "shots/medecin/pilules-cover.webp",
+      "covers": [
+        "pilules-utiles"
+      ],
+      "chips": [
+        {
+          "k": "Utilise",
+          "v": "Tout joueur"
+        },
+        {
+          "k": "Fabrique",
+          "v": "Médecin, à la paillasse"
+        },
+        {
+          "k": "Répéter",
+          "v": "Après 2 min"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "shot",
+          "img": "shots/medecin/pilule-antalgique.webp",
+          "alt": "Infobulle d'une pilule : « Famille : antalgique »"
+        },
+        {
+          "type": "shot",
+          "img": "shots/medecin/pilule-antibiotique.webp",
+          "alt": "Infobulle d'une pilule : « Famille : antibiotique »",
+          "note": "La ligne « Effect » d'Hospitals n'y est plus : elle annonçait des effets que la pilule ne donne plus."
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Antalgique",
+              "v": "90 s sans les malus de First Aid ni la gêne des fractures"
+            },
+            {
+              "k": "Opioïde",
+              "v": "240 s, avec 5 s de nausée"
+            },
+            {
+              "k": "Antibiotique",
+              "v": "une dose contre l'infection"
+            },
+            {
+              "k": "Corticoïde",
+              "v": "le plâtre finit 6 min plus tôt"
+            },
+            {
+              "k": "Trop tôt",
+              "v": "la même famille avant 2 min : nausée, rien de plus"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Ces neuf pilules ne donnent plus les effets d'Hospitals : seulement ceux ci-dessus. Les autres pilules n'ont pas changé."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Trop tôt : une autre pilule de ce genre ne fait rien de plus.",
+              "text": "Attends 2 minutes avant la même famille."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Familles : `pill_families/*.json` (antalgiques `pill_1`, `pill_2` ; antibiotiques `pill_11` à `13` ; corticoïdes `pill_18`, `19` ; opioïdes `pill_22`, `23`).",
+        "`keepOriginalPillEffects = true` rend les effets d'Hospitals (et leur ligne d'infobulle). Recettes provisoires `recipes/interim`, retirées par la chaîne de pharmacie (M6)."
       ]
     },
     {
@@ -1785,48 +2238,14 @@
       ]
     },
     {
-      "id": "pilules-utiles",
-      "num": 34,
-      "name": "Pilules utiles",
-      "lot": "Lot M4",
-      "what": "Certaines pilules d'Hospitals reçoivent un vrai effet selon leur famille. Antalgiques et opioïdes suspendent les malus de First Aid. Antibiotiques contre l'infection ; corticoïdes accélèrent la consolidation. Les autres : placebo. Abus d'une même famille : nausée.",
-      "staff": [
-        "Association pilule → effet dans un fichier de données.",
-        "L'infobulle montre la famille, pas la posologie."
-      ]
-    },
-    {
       "id": "degats-repartis",
       "num": 35,
       "name": "Nos dégâts répartis par First Aid",
       "lot": "Lot M1",
-      "what": "Les dégâts du mod touchent des parties précises du corps. Livré au lot M1 : la clôture électrique touche les bras (et ne tue plus), puis fatigue le minage 5 s ; voir « La clôture électrique ». Prévu : flammes d'une machine en panne (pieds, jambes, torse), saignement (la partie qui saigne), infection grave (torse).",
+      "what": "Les dégâts du mod touchent des parties précises du corps. Livré au lot M1 : la clôture électrique touche les bras (et ne tue plus), puis fatigue le minage 5 s ; voir « La clôture électrique ». Prévu : flammes d'une machine en panne (pieds, jambes, torse), déjà là : saignement (la partie qui saigne) et infection grave (torse).",
       "staff": [
         "Répartitions First Aid en JSON (`data/oneforallsurvival/firstaid/damage_distributions/`) : seule `electric_fence` existe.",
         "Tous les dégâts du mod passent par une source normale."
-      ]
-    },
-    {
-      "id": "hemorragie",
-      "num": 36,
-      "name": "Hémorragie",
-      "lot": "Lot M4",
-      "what": "Un coup violent fait saigner une partie ; le saignement mène à terre. Léger : un premier secours l'arrête. Grave sur un membre : garrot, puis soin du médecin. Interne au torse : seule une opération l'arrête. Parcours : Coup violent → Saignement → Garrot ou soin → Arrêté.",
-      "staff": [
-        "Seuil et types de dégâts concernés réglables.",
-        "Ne tue jamais directement : mène à l'état à terre."
-      ]
-    },
-    {
-      "id": "fractures",
-      "num": 37,
-      "name": "Fractures",
-      "lot": "Lot M4",
-      "what": "Chute ou coup violent casse un membre ; seuls plâtre et temps guérissent. Attelle : atténue le malus, tout le monde peut la poser. Plâtre médical posé par le médecin, puis consolidation. Ouverte : opérer d'abord. Cachée : radiographier d'abord. Parcours : Fracture → Attelle → Plâtre médical → Consolidation. Consolidation : une session RP (départ).",
-      "staff": [
-        "Consolidation comptée sur le temps du monde.",
-        "Seuils et chance de fracture ouverte réglables.",
-        "Les corticoïdes accélèrent la consolidation."
       ]
     },
     {
@@ -1851,18 +2270,6 @@
       "staff": [
         "Le cliché s'affiche en image sur le négatoscope.",
         "Sinon, cliché lisible en infobulle ou dans un écran."
-      ]
-    },
-    {
-      "id": "infection",
-      "num": 43,
-      "name": "Infection des plaies",
-      "lot": "Lot M4",
-      "what": "Une plaie mal soignée ou touchée sale s'infecte, en trois stades. Lavabo chirurgical ou gel : « mains propres » quelques minutes. Locale, fièvre, grave : guérison bloquée, faiblesse, perte de vie. Traitement : antibiotiques, plus opération au stade grave. Parcours : Plaie → Locale → Fièvre → Grave. Stades : 3.",
-      "staff": [
-        "Progresse seulement quand le joueur est connecté.",
-        "Ne tue jamais directement ; le stade grave peut mener à terre.",
-        "Plaies concernées : saignement, fracture ouverte, opération."
       ]
     },
     {
