@@ -447,3 +447,23 @@ sont pas jouées en temps réel ; les essais ont été écrits après le service
 Wiki restant (tâche 13) : s'allonger sur la table, machine d'anesthésie (médecin, à 3 blocs, alimentée), consentement, placer un
 blessé à terre, les trois opérations et leur suite d'instruments (selon Q1, ne pas la donner au patient), mauvais instrument,
 instruments sales, coupure et réveil, messages, les six réglages, ligne « Opération » au dossier.
+
+
+## Tâche 10 : les opérations, côté client (12/12/2026)
+
+**Code** : `hospital/client/` : `OperationLayout` (pur), `OperationScreen` (fiche du médecin), `ConsentScreen`,
+`AnesthesiaOverlay` (écran noir sous le chat, silhouette de First Aid coupée, F1 sans effet), `OperationPaint`,
+`OperationClient` (ouvre les écrans, oublie tout à la déconnexion). Six noms d'instruments d'Hospitals et le marteau
+ajoutés en français aux langues du mod (Hospitals n'a que l'anglais ; son jar n'est pas modifié).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `OperationLayoutTest` (4) : textes français, 320 x 240 et 640 x 360, aucune ligne coupée, sans chevauchement | rouge vu (4 sur 4 avec des souches), vert 4/4 |
+| Vrai client (`-PwithPack -PsoinShots -PsoinShotsOperation`), 16 images regardées, bilan « TOUT PASSE » | fiche au début, étape faite (barre d'action puis fiche), mauvais instrument, sans courant, consentement, écran noir, réveil ; 1280 x 720 et interface 320 x 240, chat plein. La proposition revient si un autre écran la remplace, Échap refuse, F1 ne lève pas l'écran noir |
+
+Le client joue d'abord le médecin (vrais clics sur la machine et la table, patient d'essai qui accepte par le vrai paquet),
+puis le patient (médecin d'essai côté serveur, clic sur « Accepter » par `mouseClicked`).
+
+Limites : un seul vrai client (le parcours à deux clients reste à jouer en fin de lot) ; la fiche « sans courant » est
+rouverte par le code (la machine sans courant ne répond pas) ; la fermeture à la déconnexion n'est pas jouée.
+Wiki restant (tâche 13) : la fiche du médecin, la proposition (Accepter, Refuser, Échap refuse), l'écran noir.

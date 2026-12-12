@@ -188,6 +188,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsCentrifuge} : la centrifugeuse et le purificateur à l'écran (lot M5, tâche 8), voir {@link CentrifugeVisuels}. */
     private static final boolean CENTRIFUGE = Boolean.getBoolean("oneforallsurvival.soinShots.centrifuge");
 
+    /** {@code -PsoinShotsOperation} : l'opération à l'écran (lot M5, tâche 10), voir {@link OperationVisuels}. */
+    private static final boolean OPERATION = Boolean.getBoolean("oneforallsurvival.soinShots.operation");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -421,6 +424,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (OPERATION) {
+            OperationVisuels.composer();
+            return;
+        }
         if (CENTRIFUGE) {
             CentrifugeVisuels.composer();
             return;

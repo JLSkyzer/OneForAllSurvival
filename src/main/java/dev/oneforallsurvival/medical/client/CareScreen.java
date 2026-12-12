@@ -56,12 +56,12 @@ public final class CareScreen extends Screen {
     private static final int TOURNIQUET_BAND = 0xFF7A1F17;
     private static final int CAST_BAND = 0xFFF4EEDE;
 
-    static final int TEXT = 0xFF2E2A26;
-    static final int TEXT_DIM = 0xFF7A736B;
-    static final int BLUE = 0xFF2F6DB5;
-    static final int AQUA = 0xFF5FA89A;
-    static final int AQUA_DARK = 0xFF3A766C;
-    static final int HOVER = 0x4D5FA89A;
+    public static final int TEXT = 0xFF2E2A26;
+    public static final int TEXT_DIM = 0xFF7A736B;
+    public static final int BLUE = 0xFF2F6DB5;
+    public static final int AQUA = 0xFF5FA89A;
+    public static final int AQUA_DARK = 0xFF3A766C;
+    public static final int HOVER = 0x4D5FA89A;
     static final int GREYED = 0xFFB4B2AA;
     static final int WELL = 0xFFDCD6C8;
 
@@ -227,7 +227,7 @@ public final class CareScreen extends Screen {
     }
 
     /** Le panneau : toile répétée, ruban vert d'eau cousu tout autour (coins de 5 pixels). */
-    static void panel(GuiGraphics g, Box b) {
+    public static void panel(GuiGraphics g, Box b) {
         for (int y = b.y(); y < b.y() + b.h(); y += 16) {
             for (int x = b.x(); x < b.x() + b.w(); x += 16) {
                 g.blit(TEXTURE, x, y, 16, 0, Math.min(16, b.x() + b.w() - x), Math.min(16, b.y() + b.h() - y), TEX_W,

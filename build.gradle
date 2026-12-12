@@ -188,6 +188,10 @@ minecraft {
             if (project.hasProperty('soinShotsCentrifuge')) {
                 property 'oneforallsurvival.soinShots.centrifuge', 'true'
             }
+            // `-PsoinShotsOperation` (avec `-PsoinShots -PwithPack`) : fiche, consentement et écran noir de l'opération (lot M5, tâche 10).
+            if (project.hasProperty('soinShotsOperation')) {
+                property 'oneforallsurvival.soinShots.operation', 'true'
+            }
             if (project.hasProperty('soinShotsCoffret')) {
                 property 'oneforallsurvival.soinShots.coffret', 'true'
             }
