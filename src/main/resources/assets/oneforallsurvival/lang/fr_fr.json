@@ -2503,5 +2503,6 @@
   "message.oneforallsurvival.xray.interrupted.doctor": "Le médecin n'est plus à la machine : radiographie annulée.",
   "message.oneforallsurvival.xray.interrupted.device": "La machine ou son support a disparu : radiographie annulée.",
   "message.oneforallsurvival.xray.done": "Radiographie terminée : le cliché est dans votre inventaire.",
-  "message.oneforallsurvival.xray.done_patient": "Radiographie terminée, vous pouvez bouger."
+  "message.oneforallsurvival.xray.done_patient": "Radiographie terminée, vous pouvez bouger.",
+  "message.oneforallsurvival.cliche.blank": "Ce cliché est vierge : il n'y a rien à afficher."
 }

@@ -285,6 +285,17 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   affiché ; sous cagoule le nom est masqué comme au Tab.
 - **C15. Allongé** : état `lying` (effet infini caché du joueur, pose `SLEEPING`) ; on s'en relève en s'accroupissant,
   sauf sous anesthésie.
+- **C16. Cliché sur le négatoscope (tâche 5)** : **lecture libre** (l'image est dessinée sur le bloc, tout le monde la voit ;
+  un cliché en main s'ouvre en grand par un clic droit dans le vide, sans droit) ; **pose et reprise au médecin** (clic droit
+  cliché en main pour poser, main vide pour reprendre ; un citoyen reçoit « Seul un médecin peut faire cela. »). Un cliché sans
+  image (vierge) n'est pas posé. Le négatoscope vide est un cadre accroché (`ClicheFrameEntity`) dans le bloc même : il part
+  avec le bloc (contrôle toutes les 5 ticks) et l'objet cliché tombe ; un cadre n'est jamais frappé (`hurt` ne cède qu'au vide
+  et à `/kill`).
+- **C17. Éclairage** : alimenté (`PoweredRooms.isPowered`, relevé toutes les 5 ticks et à la pose, donnée synchronisée), la plaque
+  est dessinée à pleine lumière ; sans courant, un aplat sombre **identique pour tous les clichés** (rien ne s'y lit, rien du
+  cliché ne fuit) à la lumière de la pièce. Une coupure n'enlève pas le cliché, elle l'éteint.
+- **C18. Image** : 44 x 40 pixels (plaque de verre 44 x 40, film 24 de large au milieu), tirée des seules marques : le nom et la
+  date n'y entrent pas ; fracture cachée = halo rose, fracture ouverte = écharde ; dessinée par `ClicheImage` (pur).
 
 ### Task 0: Preuves préalables (aucun code de production)
 

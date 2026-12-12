@@ -10,10 +10,14 @@ import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
+import dev.oneforallsurvival.hospital.xray.ClicheFrameEntity;
 import dev.oneforallsurvival.hospital.xray.ClicheItem;
+import dev.oneforallsurvival.hospital.xray.ClicheService;
 import dev.oneforallsurvival.hospital.xray.XrayService;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -55,6 +59,18 @@ public final class HospitalRegistry {
     public static final RegistryObject<Item> CLICHE = ITEMS.register("cliche",
             () -> new ClicheItem(new Item.Properties().stacksTo(1)));
 
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, OneForAllSurvival.MODID);
+
+    /**
+     * Le cadre du cliché sur un négatoscope vide (tâche 5) : une entité accrochée, suivie de loin (10 chunks, comme un
+     * tableau), mise à jour par ses données synchronisées plutôt que par son déplacement (jamais).
+     */
+    public static final RegistryObject<EntityType<ClicheFrameEntity>> CLICHE_FRAME = ENTITIES.register("cliche_frame",
+            () -> EntityType.Builder.<ClicheFrameEntity>of(ClicheFrameEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F).clientTrackingRange(10).updateInterval(Integer.MAX_VALUE)
+                    .build(OneForAllSurvival.MODID + ":cliche_frame"));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -75,6 +91,7 @@ public final class HospitalRegistry {
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
         EFFECTS.register(modEventBus);
+        ENTITIES.register(modEventBus);
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(PoweredRooms::onBlockPlaced);
         forge.addListener(PoweredRooms::onBlockBroken);
@@ -102,6 +119,7 @@ public final class HospitalRegistry {
         forge.addListener(LyingService::onBreakSpeed);
         // Radiographie (tâche 4) : le geste de la machine et le déroulé de la pose.
         XrayService.bindMachine();
+        ClicheService.bindLightBox();
         forge.addListener(XrayService::onServerTick);
     }
 }

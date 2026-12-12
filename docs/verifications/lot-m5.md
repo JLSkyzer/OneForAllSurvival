@@ -335,3 +335,27 @@ Choix : la pose se fait si patient et médecin sont à moins de `stationReach` ;
 
 Non prouvé : la radiographie jouée par un vrai client (clic sur la vraie machine d'Hospitals à l'écran, son, éclair) ; le son et l'éclair (`ParticleTypes.FLASH`, `ELECTRIC_SPARK`) ne sont pas vus ; la pose avec une machine d'Hospitals dont la taille de bloc dépasse un cube n'est essayée que par le serveur.
 Wiki restant (tâche 13) : geste (médecin clique la machine, patient debout devant le support, 3 s sans bouger), messages « Ne bougez plus », interruptions, objet cliché et son infobulle, ligne au dossier, fractures cachées révélées, réglages `xray*`.
+
+## Tâche 5 : cliché affiché, négatoscope rétroéclairé (12/12/2026)
+
+**Code** : `hospital/xray/` : `ClicheImage` (pur : `pixels(ClicheData, powered) : int[]`, 44 x 40, ARGB, sans identifiant ; éteint = aplat sombre identique pour tous),
+`ClicheFrameEntity extends HangingEntity` (`plate()`, `data()`, `isPowered()`, `refreshPower()`, `survives()` = le bloc est un `LIGHT_BOX`, contrôle **toutes les 5 ticks**, `removeForTaking()`,
+paquet d'ajout et `recreateFromPacket` qui portent la direction), `ClicheService` (`bindLightBox()`, `place`, `take`, `frameAt`, `Result {DONE, NO_ROLE, NOT_A_LIGHT_BOX, OCCUPIED, EMPTY, NO_CLICHE, DOWNED}`) ;
+`hospital/client/` : `ClicheRenderer` (une plaque dessinée sur le verre du négatoscope, à pleine lumière quand il est alimenté), `ClicheTextures` (cache de 32 `DynamicTexture`, clé = marques + courant), `ClicheScreen` (lecture seule, même image + lignes de l'infobulle), `ClicheClient`.
+Entité `oneforallsurvival:cliche_frame` (`HospitalRegistry.CLICHE_FRAME`). `ClicheItem.use` ouvre l'écran côté client. Texte : `message.oneforallsurvival.cliche.blank`. **Aucun paquet nouveau** (prochain id libre : 68), protocole inchangé « 29 ».
+Choix de l'auteur C16, C17, C18 (plan) : lecture libre, pose et reprise au médecin, éclairé / éteint, image sans identifiant.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `ClicheImageTest` (10) | rouge vu avec une souche (7 sur 10), puis vert ; mutation (courant ignoré) : 1 rouge, restaurée |
+| GameTests `ClicheGameTests` (8, un lot chacun `hopital_cliche_*`) | **8/8 sans pack et 8/8 avec `-PwithPack`** (négatoscope vide d'Hospitals réel), espace de noms temporaire `m5cliche` comme les tâches 1 et 4 ; classe remise sous `oneforallsurvival` (rejeu complet à la passe finale du lot) |
+| Mutations vues rouges (ensemble) | `survives()` toujours vrai (entité sans bloc) : `casserLeBlocRendLeCliche` rouge ; courant toujours vrai : `sansCourantLeClicheEstSombre` rouge ; rôle non vérifié : `unCitoyenPeutLeLireMaisPasLePoserOuLePrendre` rouge ; sources restaurées |
+| **F4 côté client** (vrai client, `ClicheVisuels`, `-PwithPack -PsoinShots -PsoinShotsCliche`, 0 échec, 15 images) | **établi** : le vrai clic droit du médecin (cliché en main) pose le cadre, le client le reçoit (données : 3 marques, alimenté), il regarde le bon côté, s'éteint quand le coffret disparaît, se rallume, est repris main vide ; la lecture en grand s'ouvre par un clic droit dans le vide |
+| Visuels regardés (1280 x 720 et 640 x 480, interface 320 x 240) | négatoscope allumé de près, de loin (onze blocs), de biais, éteint de près et de loin, écran de lecture en grand : lisibles ; image bien posée sur le verre, derrière le rebord |
+
+**Trouvailles** : (1) `HangingEntity` nu n'envoie pas sa direction au client (ni `getAddEntityPacket` ni `recreateFromPacket` redéfinis) : le client la lit « sud » et recalcule la position du cadre du mauvais côté du bloc (image posée devant le bloc au lieu de sur la plaque) ; corrigé en reprenant ce que fait le cadre d'objet (`ClientboundAddEntityPacket(this, direction.get3DDataValue(), getPos())`).
+(2) Le modèle du négatoscope vide d'Hospitals est une plaque fine au fond de sa case (profondeur 14 à 16 sur 16, verre à 14,125, rebord à 13,875) : le cadre est dans la case et l'image se dessine à 14.
+(3) Un prédicat de banc ne lit pas un bloc-entité du serveur depuis le fil de rendu : relire sur le fil du serveur (`serveur(mc, ...)`), la valeur arrive une image plus tard.
+(4) Un bloc d'essai sans propriété `facing` (essais sans pack) prend le côté d'où le joueur le regarde ; les essais font donc regarder le joueur vers le négatoscope.
+Limites : les GameTests ont été écrits après le code (rouge obtenu par mutations, pas par souche) ; un seul vrai client, le cliché lu par un second joueur sur le même négatoscope n'est pas joué ; le rétroéclairage ne modifie pas la lumière des blocs voisins (image à pleine lumière seulement).
+Wiki restant (tâche 13) : poser le cliché sur le négatoscope (médecin, clic droit cliché en main), le reprendre (main vide), lecture libre, lecture en grand (clic droit dans le vide), image allumée / éteinte sans courant, message « cliché vierge ».

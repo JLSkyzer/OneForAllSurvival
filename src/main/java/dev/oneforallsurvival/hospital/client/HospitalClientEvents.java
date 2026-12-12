@@ -19,6 +19,7 @@ public final class HospitalClientEvents {
         @SubscribeEvent
         public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
             event.registerBlockEntityRenderer(HospitalRegistry.CABINET_BE.get(), CabinetRenderer::new);
+            event.registerEntityRenderer(HospitalRegistry.CLICHE_FRAME.get(), ClicheRenderer::new);
         }
     }
 }
