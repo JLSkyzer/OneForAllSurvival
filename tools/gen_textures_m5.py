@@ -4,7 +4,10 @@
 Tout est dessiné ici, sans aucune ressource téléchargée, et reproductible. Style du lot : du matériel d'hôpital récupéré
 et bricolé par l'ingénieur : boîtier métallique blanc cassé, bande vert d'eau, croix rouge, voyants.
 
-    python tools/gen_textures_m5.py        écrit les PNG, les modèles et l'état du bloc
+    python tools/gen_textures_m5.py        écrit les PNG, les modèles et l'état des blocs (coffret, autoclave)
+
+L'autoclave (tâche 7) : une marmite d'inox bricolée (corps octogonal, couvercle à vis avec sa croix de serrage, manomètre
+et voyant de face, manchon de tuyau sur le côté est), quatre textures de face (une par état de la machine).
 """
 import json
 from pathlib import Path
@@ -162,6 +165,126 @@ def cliche():
     return img
 
 
+INOX = "B9C6C4"
+INOX_CLAIR = "DCE6E4"
+INOX_SOMBRE = "8E9F9B"
+CUIVRE = "B9743A"
+CUIVRE_SOMBRE = "7F4A22"
+CADRAN = "F4F8F6"
+AIGUILLE = "2A2624"
+
+
+def autoclave_flanc():
+    """Le flanc d'inox : deux cordons de soudure en travers, des rivets, un reflet vertical."""
+    img = toile(INOX)
+    rect(img, 0, 0, 0, 15, INOX_SOMBRE)
+    rect(img, 15, 0, 15, 15, INOX_SOMBRE)
+    rect(img, 3, 0, 3, 15, INOX_CLAIR)
+    for y in (6, 11):
+        rect(img, 0, y, 15, y, INOX_SOMBRE)
+        rect(img, 0, y + 1, 15, y + 1, INOX_CLAIR)
+        for x in (2, 6, 10, 14):
+            point(img, x, y, METAL_SOMBRE)
+    # Une bande vert d'eau, la marque de la clinique, entre les deux cordons.
+    rect(img, 0, 8, 15, 9, VERT_EAU)
+    rect(img, 0, 9, 15, 9, VERT_EAU_SOMBRE)
+    return img
+
+
+def autoclave_dessus():
+    """Le couvercle vu de dessus : un joint sombre, huit boulons en couronne, la place de la vis centrale."""
+    img = toile(INOX)
+    rect(img, 0, 0, 15, 15, METAL_SOMBRE)
+    rect(img, 1, 1, 14, 14, INOX)
+    rect(img, 1, 1, 14, 1, INOX_CLAIR)
+    rect(img, 1, 1, 1, 14, INOX_CLAIR)
+    rect(img, 14, 2, 14, 14, INOX_SOMBRE)
+    rect(img, 2, 14, 14, 14, INOX_SOMBRE)
+    for x, y in ((3, 3), (8, 2), (12, 3), (2, 8), (13, 8), (3, 12), (8, 13), (12, 12)):
+        point(img, x, y, METAL_SOMBRE)
+    rect(img, 6, 6, 9, 9, INOX_SOMBRE)
+    rect(img, 7, 7, 8, 8, METAL_SOMBRE)
+    return img
+
+
+def autoclave_face(etat):
+    """La face : le manomètre au centre, un voyant d'état et un petit afficheur dessous. Les repères sont ceux du bloc."""
+    img = toile(INOX)
+    # Le panneau du corps (x 3 à 12, y 4 à 13 de la texture) : blanc cassé, liseré sombre.
+    rect(img, 3, 4, 12, 13, METAL_SOMBRE)
+    rect(img, 4, 5, 11, 12, BLANC)
+    rect(img, 4, 5, 11, 5, BLANC_CLAIR)
+    # Le manomètre (une bague de cuivre sur le panneau) : cadran blanc, graduations, aiguille.
+    rect(img, 5, 5, 10, 9, CUIVRE_SOMBRE)
+    rect(img, 6, 6, 9, 8, CADRAN)
+    rect(img, 5, 5, 10, 5, CUIVRE)
+    point(img, 6, 6, ROUGE)
+    point(img, 9, 6, VERT_EAU_SOMBRE)
+    aiguille = {"stopped": ((6, 8), (7, 7)), "running": ((8, 8), (9, 7)), "no_power": ((6, 8), (6, 7)),
+                "fault": ((7, 8), (7, 7))}[etat]
+    for x, y in aiguille:
+        point(img, x, y, AIGUILLE)
+    # Le voyant (rouge sans courant et en panne, vert en marche, gris à l'arrêt) et l'afficheur.
+    principal, reflet = VOYANT[etat]
+    rect(img, 5, 11, 6, 12, principal)
+    if etat != "stopped":
+        point(img, 5, 11, reflet)
+    rect(img, 8, 11, 10, 12, BLEU if etat == "running" else METAL_SOMBRE)
+    if etat == "running":
+        point(img, 9, 11, "9FD2F0")
+    if etat == "fault":
+        # Cadran fêlé et suie : le manomètre a sauté.
+        for x, y in ((7, 6), (8, 7), (7, 8), (9, 8)):
+            point(img, x, y, SUIE)
+        for x, y in ((11, 5), (11, 6), (10, 5), (4, 12), (4, 11)):
+            point(img, x, y, SUIE)
+    if etat == "no_power":
+        rect(img, 8, 11, 10, 12, SUIE)
+    return img
+
+
+def autoclave_modele(etat):
+    """Le modèle d'un état : marmite octogonale (deux dalles croisées), pied, couvercle, vis à croix, manomètre, manchon."""
+    side = {"texture": "#side"}
+    return {
+        "parent": "minecraft:block/block",
+        "textures": {
+            "particle": f"{MOD}:block/autoclave_side",
+            "side": f"{MOD}:block/autoclave_side",
+            "top": f"{MOD}:block/autoclave_top",
+            "front": f"{MOD}:block/autoclave_front_{etat}",
+        },
+        "elements": [
+            # Le pied.
+            {"from": [1, 0, 1], "to": [15, 2, 15],
+             "faces": {"north": side, "south": side, "west": side, "east": side, "down": side}},
+            # Le corps : une dalle nord-sud et une dalle est-ouest, ce qui coupe les angles.
+            {"from": [3, 2, 2], "to": [13, 12, 14],
+             "faces": {"north": {"uv": [3, 4, 13, 14], "texture": "#front"}, "south": side, "west": side, "east": side}},
+            {"from": [2, 2, 3], "to": [14, 12, 13],
+             "faces": {"north": side, "south": side, "west": side, "east": side}},
+            # Le couvercle.
+            {"from": [2, 12, 2], "to": [14, 14, 14],
+             "faces": {"north": side, "south": side, "west": side, "east": side,
+                       "up": {"texture": "#top"}, "down": side}},
+            # La vis de serrage et sa croix.
+            {"from": [7, 14, 7], "to": [9, 16, 9],
+             "faces": {"north": side, "south": side, "west": side, "east": side, "up": {"texture": "#top", "uv": [6, 6, 10, 10]}}},
+            {"from": [4, 15, 7.5], "to": [12, 16, 8.5],
+             "faces": {"north": side, "south": side, "west": side, "east": side, "up": {"texture": "#top", "uv": [4, 7, 12, 9]}}},
+            {"from": [7.5, 15, 4], "to": [8.5, 16, 12],
+             "faces": {"north": side, "south": side, "west": side, "east": side, "up": {"texture": "#top", "uv": [7, 4, 9, 12]}}},
+            # Le manomètre, en saillie sur la face.
+            {"from": [5, 6, 1], "to": [11, 11, 2],
+             "faces": {"north": {"uv": [5, 5, 11, 10], "texture": "#front"}, "west": side, "east": side,
+                       "up": side, "down": side}},
+            # Le manchon du tuyau, côté est.
+            {"from": [14, 4, 6], "to": [16, 8, 10],
+             "faces": {"north": side, "south": side, "up": side, "down": side, "east": side}},
+        ],
+    }
+
+
 def ecrire_png(chemin, img):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     img.save(chemin)
@@ -196,12 +319,32 @@ def main():
             variantes[f"facing={nom},state={etat}"] = valeur
     ecrire_json(ASSETS / "blockstates/medical_cabinet.json", {"variants": variantes})
     ecrire_json(ASSETS / "models/item/medical_cabinet.json", {"parent": f"{MOD}:block/medical_cabinet_stopped"})
+    autoclave()
     # Le cliché de radiographie (tâche 4).
     ecrire_png(ASSETS / "textures/item/cliche.png", cliche())
     ecrire_json(ASSETS / "models/item/cliche.json", {
         "parent": "minecraft:item/generated",
         "textures": {"layer0": f"{MOD}:item/cliche"},
     })
+
+
+def autoclave():
+    """Textures, quatre modèles, état de bloc et modèle d'objet de l'autoclave (tâche 7)."""
+    textures = ASSETS / "textures/block"
+    ecrire_png(textures / "autoclave_side.png", autoclave_flanc())
+    ecrire_png(textures / "autoclave_top.png", autoclave_dessus())
+    for etat in ETATS:
+        ecrire_png(textures / f"autoclave_front_{etat}.png", autoclave_face(etat))
+        ecrire_json(ASSETS / f"models/block/autoclave_{etat}.json", autoclave_modele(etat))
+    variantes = {}
+    for etat in ETATS:
+        for nom, angle in ROTATIONS:
+            valeur = {"model": f"{MOD}:block/autoclave_{etat}"}
+            if angle:
+                valeur["y"] = angle
+            variantes[f"facing={nom},state={etat}"] = valeur
+    ecrire_json(ASSETS / "blockstates/autoclave.json", {"variants": variantes})
+    ecrire_json(ASSETS / "models/item/autoclave.json", {"parent": f"{MOD}:block/autoclave_stopped"})
 
 
 if __name__ == "__main__":

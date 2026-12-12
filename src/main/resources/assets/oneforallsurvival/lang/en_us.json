@@ -2506,5 +2506,18 @@
   "message.oneforallsurvival.xray.done_patient": "X-ray done, you may move.",
   "message.oneforallsurvival.cliche.blank": "This plate is blank: there is nothing to display.",
   "tooltip.oneforallsurvival.sterility.dirty": "Dirty: greatly raises the risk of infection",
-  "tooltip.oneforallsurvival.sterility.clean": "Sterile"
+  "tooltip.oneforallsurvival.sterility.clean": "Sterile",
+  "block.oneforallsurvival.autoclave": "Autoclave",
+  "gui.oneforallsurvival.autoclave.state": "State: %s",
+  "gui.oneforallsurvival.autoclave.state.stopped": "Idle",
+  "gui.oneforallsurvival.autoclave.state.nothing": "Nothing to sterilise",
+  "gui.oneforallsurvival.autoclave.state.no_water": "Out of water",
+  "gui.oneforallsurvival.autoclave.state.running": "Sterilising",
+  "gui.oneforallsurvival.autoclave.state.no_power": "No power",
+  "gui.oneforallsurvival.autoclave.state.fault": "Broken down",
+  "gui.oneforallsurvival.autoclave.energy": "%s / %s FE",
+  "gui.oneforallsurvival.autoclave.energy.short": "%s FE",
+  "gui.oneforallsurvival.autoclave.cycle": "%s %%",
+  "gui.oneforallsurvival.autoclave.water": "Potable water: %s / %s mB (one cycle: %s mB)",
+  "gui.oneforallsurvival.autoclave.dirty": "Dirty instruments: %s"
 }

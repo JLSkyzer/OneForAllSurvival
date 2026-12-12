@@ -2506,5 +2506,18 @@
   "message.oneforallsurvival.xray.done_patient": "Radiographie terminée, vous pouvez bouger.",
   "message.oneforallsurvival.cliche.blank": "Ce cliché est vierge : il n'y a rien à afficher.",
   "tooltip.oneforallsurvival.sterility.dirty": "Sale : risque d'infection fortement accru",
-  "tooltip.oneforallsurvival.sterility.clean": "Stérile"
+  "tooltip.oneforallsurvival.sterility.clean": "Stérile",
+  "block.oneforallsurvival.autoclave": "Autoclave",
+  "gui.oneforallsurvival.autoclave.state": "État : %s",
+  "gui.oneforallsurvival.autoclave.state.stopped": "À l'arrêt",
+  "gui.oneforallsurvival.autoclave.state.nothing": "Rien à stériliser",
+  "gui.oneforallsurvival.autoclave.state.no_water": "Manque d'eau",
+  "gui.oneforallsurvival.autoclave.state.running": "Stérilise",
+  "gui.oneforallsurvival.autoclave.state.no_power": "Sans courant",
+  "gui.oneforallsurvival.autoclave.state.fault": "En panne",
+  "gui.oneforallsurvival.autoclave.energy": "%s / %s FE",
+  "gui.oneforallsurvival.autoclave.energy.short": "%s FE",
+  "gui.oneforallsurvival.autoclave.cycle": "%s %%",
+  "gui.oneforallsurvival.autoclave.water": "Eau potable : %s / %s mB (un cycle : %s mB)",
+  "gui.oneforallsurvival.autoclave.dirty": "Instruments sales : %s"
 }

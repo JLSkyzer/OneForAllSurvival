@@ -180,6 +180,10 @@ minecraft {
             if (project.hasProperty('soinShotsAllonge')) {
                 property 'oneforallsurvival.soinShots.allonge', 'true'
             }
+            // `-PsoinShotsAutoclave` (avec `-PsoinShots -PwithPack`) : l'autoclave dans ses quatre états et son écran (lot M5, tâche 7).
+            if (project.hasProperty('soinShotsAutoclave')) {
+                property 'oneforallsurvival.soinShots.autoclave', 'true'
+            }
             if (project.hasProperty('soinShotsCoffret')) {
                 property 'oneforallsurvival.soinShots.coffret', 'true'
             }

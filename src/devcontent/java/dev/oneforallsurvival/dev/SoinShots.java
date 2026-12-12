@@ -182,6 +182,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsCliche} : le cliché de radiographie à l'écran (lot M5, tâche 4), voir {@link ClicheVisuels}. */
     private static final boolean CLICHE = Boolean.getBoolean("oneforallsurvival.soinShots.cliche");
 
+    /** {@code -PsoinShotsAutoclave} : l'autoclave à l'écran (lot M5, tâche 7), voir {@link AutoclaveVisuels}. */
+    private static final boolean AUTOCLAVE = Boolean.getBoolean("oneforallsurvival.soinShots.autoclave");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -415,6 +418,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (AUTOCLAVE) {
+            AutoclaveVisuels.composer();
+            return;
+        }
         if (COFFRET) {
             CoffretVisuels.composer();
             return;

@@ -10,6 +10,9 @@ import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
+import dev.oneforallsurvival.hospital.sterile.AutoclaveBlock;
+import dev.oneforallsurvival.hospital.sterile.AutoclaveBlockEntity;
+import dev.oneforallsurvival.hospital.sterile.AutoclaveMenu;
 import dev.oneforallsurvival.hospital.xray.ClicheFrameEntity;
 import dev.oneforallsurvival.hospital.xray.ClicheItem;
 import dev.oneforallsurvival.hospital.xray.ClicheService;
@@ -18,6 +21,7 @@ import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -26,6 +30,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -55,6 +60,21 @@ public final class HospitalRegistry {
             BLOCK_ENTITIES.register("medical_cabinet", () -> BlockEntityType.Builder
                     .of(CabinetBlockEntity::new, CABINET.get()).build(null));
 
+    private static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(ForgeRegistries.MENU_TYPES, OneForAllSurvival.MODID);
+
+    /** L'autoclave (tâche 7) : rend stériles les instruments sales. Libre à tous ; sa recette est celle de l'établi d'ingénieur. */
+    public static final RegistryObject<Block> AUTOCLAVE = BLOCKS.register("autoclave",
+            () -> new AutoclaveBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(3.0F).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()));
+    public static final RegistryObject<Item> AUTOCLAVE_ITEM = ITEMS.register("autoclave",
+            () -> new BlockItem(AUTOCLAVE.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<AutoclaveBlockEntity>> AUTOCLAVE_BE =
+            BLOCK_ENTITIES.register("autoclave", () -> BlockEntityType.Builder
+                    .of(AutoclaveBlockEntity::new, AUTOCLAVE.get()).build(null));
+    public static final RegistryObject<MenuType<AutoclaveMenu>> AUTOCLAVE_MENU =
+            MENUS.register("autoclave", () -> IForgeMenuType.create(AutoclaveMenu::fromNetwork));
+
     /** Le cliché d'une radiographie : un par pose, pile de 1, il garde ce qu'il montre (tâche 4). Hors de l'onglet créatif. */
     public static final RegistryObject<Item> CLICHE = ITEMS.register("cliche",
             () -> new ClicheItem(new Item.Properties().stacksTo(1)));
@@ -83,13 +103,14 @@ public final class HospitalRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(CABINET_ITEM);
+        return List.of(CABINET_ITEM, AUTOCLAVE_ITEM);
     }
 
     public static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
+        MENUS.register(modEventBus);
         EFFECTS.register(modEventBus);
         ENTITIES.register(modEventBus);
         IEventBus forge = MinecraftForge.EVENT_BUS;

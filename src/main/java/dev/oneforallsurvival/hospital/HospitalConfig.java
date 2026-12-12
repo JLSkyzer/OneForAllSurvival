@@ -20,6 +20,10 @@ public final class HospitalConfig {
     static final int DEFAULT_XRAY_STAND_RANGE = 6;
     static final double DEFAULT_XRAY_FRONT_RANGE = 1.5;
     static final int DEFAULT_XRAY_LOAD = 25;
+    static final int DEFAULT_AUTOCLAVE_CAPACITY = 4000;
+    static final int DEFAULT_AUTOCLAVE_CYCLE_TICKS = 400;
+    static final int DEFAULT_AUTOCLAVE_ENERGY = 20;
+    static final int DEFAULT_AUTOCLAVE_WATER = 250;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -34,6 +38,10 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue XRAY_STAND_RANGE;
     private static final ForgeConfigSpec.DoubleValue XRAY_FRONT_RANGE;
     private static final ForgeConfigSpec.IntValue XRAY_LOAD;
+    private static final ForgeConfigSpec.IntValue AUTOCLAVE_CAPACITY;
+    private static final ForgeConfigSpec.IntValue AUTOCLAVE_CYCLE_TICKS;
+    private static final ForgeConfigSpec.IntValue AUTOCLAVE_ENERGY;
+    private static final ForgeConfigSpec.IntValue AUTOCLAVE_WATER;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -77,6 +85,20 @@ public final class HospitalConfig {
                 .comment("FE par tick que la machine de radiographie consomme pendant la pose, en plus de la veille du coffret",
                         "(rien avant ni après la pose).")
                 .defineInRange("xrayLoad", DEFAULT_XRAY_LOAD, 0, 10_000);
+        AUTOCLAVE_CAPACITY = builder
+                .comment("Réserve d'énergie de l'autoclave, en FE (lue à la pose : un autoclave déjà posé garde la sienne jusqu'à son",
+                        "rechargement). Au plus 30 000 : le menu envoie ce nombre au client sur 16 bits.")
+                .defineInRange("autoclaveCapacity", DEFAULT_AUTOCLAVE_CAPACITY, 20, 30_000);
+        AUTOCLAVE_CYCLE_TICKS = builder
+                .comment("Durée d'un cycle de l'autoclave, en ticks de travail (20 = 1 s) : à la fin, tous les instruments sales",
+                        "présents deviennent stériles. Le temps n'avance que sous courant.")
+                .defineInRange("autoclaveCycleTicks", DEFAULT_AUTOCLAVE_CYCLE_TICKS, 1, 72_000);
+        AUTOCLAVE_ENERGY = builder
+                .comment("FE par tick que l'autoclave consomme en travaillant. Au plus 200 : c'est ce que sa réserve reçoit par tick.")
+                .defineInRange("autoclaveEnergy", DEFAULT_AUTOCLAVE_ENERGY, 1, 200);
+        AUTOCLAVE_WATER = builder
+                .comment("Eau potable, en mB, qu'un cycle de l'autoclave consomme (sa cuve en tient 2 000).")
+                .defineInRange("autoclaveWater", DEFAULT_AUTOCLAVE_WATER, 1, 2000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -168,6 +190,38 @@ public final class HospitalConfig {
             return XRAY_LOAD.get();
         } catch (IllegalStateException e) {
             return DEFAULT_XRAY_LOAD;
+        }
+    }
+
+    public static int autoclaveCapacity() {
+        try {
+            return AUTOCLAVE_CAPACITY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_AUTOCLAVE_CAPACITY;
+        }
+    }
+
+    public static int autoclaveCycleTicks() {
+        try {
+            return AUTOCLAVE_CYCLE_TICKS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_AUTOCLAVE_CYCLE_TICKS;
+        }
+    }
+
+    public static int autoclaveEnergy() {
+        try {
+            return AUTOCLAVE_ENERGY.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_AUTOCLAVE_ENERGY;
+        }
+    }
+
+    public static int autoclaveWater() {
+        try {
+            return AUTOCLAVE_WATER.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_AUTOCLAVE_WATER;
         }
     }
 }
