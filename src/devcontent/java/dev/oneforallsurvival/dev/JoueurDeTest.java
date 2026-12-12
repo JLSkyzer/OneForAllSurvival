@@ -355,6 +355,8 @@ public final class JoueurDeTest {
                     avisDossier.add(dev.oneforallsurvival.medical.record.RecordPackets.Notice.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_STATION_CATALOG) {
                     stations.add(dev.oneforallsurvival.hospital.HospitalPackets.Catalog.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_LYING_MARK) {
+                    marquesAllonge.add(dev.oneforallsurvival.hospital.HospitalPackets.LyingMark.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PILL_FAMILIES) {
                     pilules.add(dev.oneforallsurvival.medical.PillFamiliesPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
@@ -451,6 +453,16 @@ public final class JoueurDeTest {
 
     private final List<dev.oneforallsurvival.medical.PillFamiliesPacket> pilules = new ArrayList<>();
     private final List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> stations = new ArrayList<>();
+
+    private final List<dev.oneforallsurvival.hospital.HospitalPackets.LyingMark> marquesAllonge = new ArrayList<>();
+
+    /** Les marques « allongé / relevé » reçues depuis le dernier appel, retirées (lot M5, tâche 3). */
+    public List<dev.oneforallsurvival.hospital.HospitalPackets.LyingMark> marquesAllongeRecues() {
+        lire();
+        List<dev.oneforallsurvival.hospital.HospitalPackets.LyingMark> out = new ArrayList<>(marquesAllonge);
+        marquesAllonge.clear();
+        return out;
+    }
 
     /** Les listes de stations d'Hospitals reçues depuis l'entrée en jeu (comprise), puis oubliées (lot M5, tâche 2). */
     public List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> stationsRecues() {

@@ -296,3 +296,23 @@ Choix : accroupi avec un objet en main, le clic garde son sens ordinaire (poser 
 Une station qui passe d'un coffret à un autre (coffret plus proche posé) rend son contenu au monde plutôt que de le transférer.
 Limites : sauvegarde éprouvée par aller-retour NBT du coffret (la persistance par chunk est celle de F2) ; le client lit la liste des stations (non exécuté sur un vrai client) ; le JUnit a été écrit après le code (rouge obtenu par mutation, pas par souche).
 Wiki restant (tâche 13) : messages « sans courant » et « seul un médecin », réservation centrifugeuse/purificateur, réglage `stationReach`.
+
+## Tâche 3 : s'allonger sur un bloc d'hôpital (12/12/2026)
+
+**Code** : `hospital/lying/` (`LyingService` : `lie`, `stop`, `isLying`, `anchor`, `isAnaesthetised`, `bindTable()` ; `LyingRules` ; `LyingState` ; effets `lying` et `anesthetised` ;
+`HospitalEffects` : les deux effets ne s'enlèvent que par le service), `hospital/client/LyingClient`, paquet `LyingMark` (**id 67**, protocole inchangé « 29 » ; prochain id libre : 68).
+Table d'opération : `StationEvents.register` pour `OPERATING_TABLE`, clic droit main vide ; seul s'allonger / se relever est branché ici. Réglage `lyingMaxDistance` (2,5).
+`TreatmentService.stopInvolving` est devenu `public` (fichier existant, un seul mot changé).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `LyingRulesTest` (5) | rouge vu avec une souche (2 sur 5), puis vert ; mutation (l'anesthésie ignorée) : 1 rouge |
+| GameTests `AllongeGameTests` (8) et `AllongeReseauGameTests` (2) | passes complètes **1 968 sur 1 968 sans le pack et avec `-PwithPack`** ; mutations (effets enlevables, anesthésie ignorée, annonce coupée) : 3 essais rouges vus, sources restaurées |
+| F3 sur un vrai client (banc `AlongeVisuels`, 14 images, 0 échec) | joueur du client : pose SLEEPING forcée, hauteur 0,20, marche/saut/sprint coupés, accroupi le relève, retenu sous anesthésie ; **vu par un autre joueur** (patient d'essai suivi par le vrai client, pose SLEEPING, corps centré dans l'axe de la table, face en haut) ; sans saut d'image |
+| Icônes | regardées au HUD (1280x720 et 320x240 interface) et dans l'inventaire : lisibles |
+
+**Trouvailles** : (1) `forcedPose` est local au client : un joueur distant recalcule sa pose chaque tic, donc sans le paquet `LyingMark` les autres voient le patient debout. La pose de **M2 (joueur à terre)** n'a probablement pas ce relais (non vérifié).
+(2) Sans lit, `getBedOrientation()` vaut `up` : Forge fige le cap du corps couché, `yBodyRot` n'y change rien ; la pile de dessin est tournée et décalée (`RenderPlayerEvent.Pre/Post`).
+(3) Ouvrir un écran dans un automate de client relâche toutes les touches : ré-appuyer sur accroupi après.
+Limites : pas de second vrai client (JVM) : le patient d'essai, suivi par le vrai client par de vrais paquets, en tient lieu ; les GameTests ont été écrits après le code (rouge obtenu par mutations) ; le sens de la tête sur la table réelle (pieds vers le cap `facing`) est un choix, à confirmer à la tâche 9.
+Wiki restant (tâche 13) : messages « Vous êtes allongé… », effets Allongé / Anesthésié, réglage `lyingMaxDistance`, geste (clic droit main vide sur la table, accroupi pour se relever, anesthésie qui retient).

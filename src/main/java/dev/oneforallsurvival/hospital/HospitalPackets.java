@@ -9,11 +9,14 @@ import dev.oneforallsurvival.phone.social.PacketBounds;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkEvent;
 
@@ -36,6 +39,33 @@ public final class HospitalPackets {
                 .encoder(Catalog::encode).decoder(Catalog::decode).consumerMainThread(Catalog::handle).add();
         BenchNetwork.CHANNEL.messageBuilder(Action.class, BenchNetwork.ID_STATION_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(Action::encode).decoder(Action::decode).consumerMainThread(Action::handle).add();
+        BenchNetwork.CHANNEL.messageBuilder(LyingMark.class, BenchNetwork.ID_LYING_MARK, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(LyingMark::encode).decoder(LyingMark::decode).consumerMainThread(LyingMark::handle).add();
+    }
+
+    /**
+     * Serveur vers client : ce joueur est allongé (cap {@code yaw}, la direction où il regarde, du côté des pieds) ou ne
+     * l'est plus. La pose couchée, elle, voyage par les données synchronisées de l'entité ; ce paquet ne sert qu'à
+     * dessiner le corps dans l'axe de son bloc ({@link dev.oneforallsurvival.hospital.client.LyingClient}). Envoyé aux
+     * clients qui le suivent (lui compris) à l'allongement et au relèvement, et à celui qui commence à le suivre.
+     */
+    public record LyingMark(UUID player, boolean lying, float yaw) {
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(player);
+            buf.writeBoolean(lying);
+            buf.writeFloat(yaw);
+        }
+
+        public static LyingMark decode(FriendlyByteBuf buf) {
+            return new LyingMark(buf.readUUID(), buf.readBoolean(), buf.readFloat());
+        }
+
+        public static void handle(LyingMark packet, Supplier<NetworkEvent.Context> context) {
+            context.get().setPacketHandled(true);
+            DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                    () -> () -> dev.oneforallsurvival.hospital.client.LyingClient.receive(packet));
+        }
     }
 
     /** Serveur vers client : les blocs qui sont des stations, pour que le client écarte les clics d'Hospitals. */

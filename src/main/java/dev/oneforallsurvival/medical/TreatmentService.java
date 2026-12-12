@@ -622,7 +622,7 @@ public final class TreatmentService {
     }
 
     /** Interrompt tout soin dont ce joueur est le soignant ou le patient. */
-    static void stopInvolving(ServerPlayer player) {
+    public static void stopInvolving(ServerPlayer player) {
         UUID id = player.getUUID();
         for (UUID healerId : new ArrayList<>(RUNNING.keySet())) {
             Treatment t = RUNNING.get(healerId);

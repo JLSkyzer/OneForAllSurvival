@@ -2474,5 +2474,12 @@
   "message.oneforallsurvival.hospital.cabinet.empty": "Coffret en veille : aucun bloc à %1$s blocs.",
   "message.oneforallsurvival.hospital.cabinet.fault": "Coffret en panne : salle coupée.",
   "message.oneforallsurvival.hospital.no_power": "Sans courant : cet appareil ne répond pas.",
-  "message.oneforallsurvival.hospital.doctor_only": "Seul un médecin peut se servir de cet appareil."
+  "message.oneforallsurvival.hospital.doctor_only": "Seul un médecin peut se servir de cet appareil.",
+  "effect.oneforallsurvival.lying": "Allongé",
+  "effect.oneforallsurvival.anesthetised": "Anesthésié",
+  "message.oneforallsurvival.lying.lie": "Vous êtes allongé. Accroupissez-vous pour vous relever.",
+  "message.oneforallsurvival.lying.no_action": "Vous êtes allongé : accroupissez-vous pour vous relever.",
+  "message.oneforallsurvival.lying.no_action_anaesthetised": "Vous êtes sous anesthésie.",
+  "message.oneforallsurvival.lying.anchor_lost": "Votre appui a disparu : vous vous relevez.",
+  "message.oneforallsurvival.lying.occupied": "Cette table est déjà occupée."
 }

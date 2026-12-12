@@ -2474,5 +2474,12 @@
   "message.oneforallsurvival.hospital.cabinet.empty": "Cabinet idle: no block within %1$s blocks.",
   "message.oneforallsurvival.hospital.cabinet.fault": "Cabinet broken: room cut off.",
   "message.oneforallsurvival.hospital.no_power": "No power: this device does not respond.",
-  "message.oneforallsurvival.hospital.doctor_only": "Only a doctor can use this device."
+  "message.oneforallsurvival.hospital.doctor_only": "Only a doctor can use this device.",
+  "effect.oneforallsurvival.lying": "Lying Down",
+  "effect.oneforallsurvival.anesthetised": "Anaesthetised",
+  "message.oneforallsurvival.lying.lie": "You are lying down. Sneak to get up.",
+  "message.oneforallsurvival.lying.no_action": "You are lying down: sneak to get up.",
+  "message.oneforallsurvival.lying.no_action_anaesthetised": "You are under anaesthesia.",
+  "message.oneforallsurvival.lying.anchor_lost": "Your support is gone: you get up.",
+  "message.oneforallsurvival.lying.occupied": "This table is already taken."
 }

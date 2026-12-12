@@ -185,6 +185,8 @@ public final class BenchNetwork {
     /** Lot M5, tâche 2 : les stations d'Hospitals (liste vers le client, gestes vers le serveur). */
     public static final int ID_STATION_CATALOG = 65;
     public static final int ID_STATION_ACTION = 66;
+    /** Lot M5, tâche 3 : un joueur allongé (ou relevé), vu des autres joueurs (serveur vers client). */
+    public static final int ID_LYING_MARK = 67;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;

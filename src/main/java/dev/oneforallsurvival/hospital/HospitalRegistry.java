@@ -1,12 +1,17 @@
 package dev.oneforallsurvival.hospital;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.lying.AnesthetisedEffect;
+import dev.oneforallsurvival.hospital.lying.HospitalEffects;
+import dev.oneforallsurvival.hospital.lying.LyingEffect;
+import dev.oneforallsurvival.hospital.lying.LyingService;
 import dev.oneforallsurvival.hospital.power.CabinetBlock;
 import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
 import java.util.List;
+import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -44,6 +49,14 @@ public final class HospitalRegistry {
             BLOCK_ENTITIES.register("medical_cabinet", () -> BlockEntityType.Builder
                     .of(CabinetBlockEntity::new, CABINET.get()).build(null));
 
+    private static final DeferredRegister<MobEffect> EFFECTS =
+            DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
+
+    /** « Allongé » : la vue de l'état posé par {@link LyingService} (table d'opération, puis lit au lot M6). */
+    public static final RegistryObject<MobEffect> LYING = EFFECTS.register("lying", LyingEffect::new);
+    /** « Anesthésié » : posé par l'opération (tâche 9) ; le patient ne se relève pas sous son effet. */
+    public static final RegistryObject<MobEffect> ANAESTHETISED = EFFECTS.register("anesthetised", AnesthetisedEffect::new);
+
     private HospitalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -55,6 +68,7 @@ public final class HospitalRegistry {
         BLOCKS.register(modEventBus);
         ITEMS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);
+        EFFECTS.register(modEventBus);
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(PoweredRooms::onBlockPlaced);
         forge.addListener(PoweredRooms::onBlockBroken);
@@ -62,5 +76,23 @@ public final class HospitalRegistry {
         forge.addListener(StationCatalog::onAddReloadListener);
         forge.addListener(StationCatalog::onDatapackSync);
         forge.addListener(EventPriority.HIGH, StationEvents::onRightClickBlock);
+        // Allongé (tâche 3) : le geste de la table, l'état, ses gestes coupés.
+        LyingService.bindTable();
+        forge.addListener(EventPriority.HIGHEST, HospitalEffects::onEffectRemove);
+        forge.addListener(LyingService::onServerTick);
+        forge.addListener(LyingService::onLoggedIn);
+        forge.addListener(LyingService::onLoggedOut);
+        forge.addListener(LyingService::onStartTracking);
+        forge.addListener(LyingService::onLivingDeath);
+        forge.addListener(LyingService::onRightClickItem);
+        forge.addListener(LyingService::onRightClickBlock);
+        forge.addListener(LyingService::onEntityInteract);
+        forge.addListener(LyingService::onEntityInteractSpecific);
+        forge.addListener(LyingService::onLeftClickBlock);
+        forge.addListener(LyingService::onAttackEntity);
+        forge.addListener(LyingService::onBlockBreak);
+        forge.addListener(LyingService::onBlockPlace);
+        forge.addListener(LyingService::onUseItemStart);
+        forge.addListener(LyingService::onBreakSpeed);
     }
 }

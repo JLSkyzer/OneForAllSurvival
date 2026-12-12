@@ -176,6 +176,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsCoffret} : le coffret électrique médical à l'écran (lot M5, tâche 1), voir {@link CoffretVisuels}. */
     private static final boolean COFFRET = Boolean.getBoolean("oneforallsurvival.soinShots.coffret");
 
+    /** {@code -PsoinShotsAllonge} : s'allonger sur la table d'opération (lot M5, tâche 3), voir {@link AlongeVisuels}. */
+    private static final boolean ALLONGE = Boolean.getBoolean("oneforallsurvival.soinShots.allonge");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -411,6 +414,10 @@ public final class SoinShots {
     private static void composer() {
         if (COFFRET) {
             CoffretVisuels.composer();
+            return;
+        }
+        if (ALLONGE) {
+            AlongeVisuels.composer();
             return;
         }
         if (PAILLASSE) {

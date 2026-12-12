@@ -172,6 +172,10 @@ minecraft {
             }
             // `-PsoinShotsDossier` (avec `-PsoinShots`) : le dossier médical à l'écran (lot M3, tâche 7).
             // `-PsoinShotsPaillasse` (avec `-PsoinShots -PwithPack`) : la paillasse à un vrai client (lot M3, tâche 8).
+            // `-PsoinShotsAllonge` (avec `-PsoinShots -PwithPack`) : s'allonger sur la table d'opération (lot M5, tâche 3).
+            if (project.hasProperty('soinShotsAllonge')) {
+                property 'oneforallsurvival.soinShots.allonge', 'true'
+            }
             if (project.hasProperty('soinShotsCoffret')) {
                 property 'oneforallsurvival.soinShots.coffret', 'true'
             }

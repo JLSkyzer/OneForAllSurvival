@@ -1,0 +1,166 @@
+package dev.oneforallsurvival.hospital.client;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.HospitalPackets;
+import dev.oneforallsurvival.hospital.HospitalRegistry;
+import dev.oneforallsurvival.phone.PhoneItem;
+import net.minecraft.client.Minecraft;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.HashSet;
+import java.util.Set;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraft.world.entity.Pose;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Côté client, le joueur allongé (lot M5, tâche 3). Le client ne sait qu'une chose : l'effet {@code lying} que le
+ * serveur lui a posé ({@link dev.oneforallsurvival.hospital.lying.LyingService} fait foi). D'après lui : pose couchée
+ * forcée (le mouvement du joueur local est piloté par le client, la pose du serveur ne lui suffit pas, fait E4/F3 du
+ * lot M2), marche et saut coupés (l'accroupi reste : c'est lui qui relève), clics refusés avant même de lancer
+ * l'animation, sauf le téléphone du mod quand le joueur n'est pas anesthésié. Les autres joueurs, eux, voient la pose
+ * que le serveur synchronise (un joueur distant n'a pas de calcul de pose propre : {@code RemotePlayer.updatePlayerPose}
+ * est vide) ; le paquet {@link HospitalPackets.LyingMark} ne leur donne que le cap du corps, pour le dessiner couché
+ * sur son bloc comme un lit le fait (sans lit, le jeu ne centre ni n'oriente le corps couché).
+ */
+@Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, value = Dist.CLIENT)
+public final class LyingClient {
+
+    /** Vrai tant que la pose forcée en cours vient de nous (pour ne rendre que celle-là). */
+    private static boolean posed;
+    /** Les joueurs que le serveur dit allongés (autres joueurs, et soi-même), avec le cap de leur corps. */
+    private static final Map<UUID, Float> MARKS = new HashMap<>();
+    /** Les joueurs dont la pile de dessin a été décalée avant rendu (à rétablir après). */
+    private static final Set<UUID> SHIFTED = new HashSet<>();
+    /** Distance dont on recule le corps couché : le milieu du modèle (1,8 de haut, pivot aux pieds) revient sur le joueur. */
+    private static final double CENTER_SHIFT = 0.9;
+    /** Cap (degrés) vers lequel pointe la tête d'un modèle couché dessiné sans lit (mesuré en jeu : l'ouest). */
+    private static final float BASE_HEAD_YAW = 90f;
+
+    private LyingClient() {}
+
+    public static boolean isLying(LocalPlayer player) {
+        return player != null && player.hasEffect(HospitalRegistry.LYING.get());
+    }
+
+    private static boolean anaesthetised(LocalPlayer player) {
+        return player.hasEffect(HospitalRegistry.ANAESTHETISED.get());
+    }
+
+    /** Pose couchée tant que l'effet dure, rendue (pose libre) dès qu'il disparaît. */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) {
+            return;
+        }
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            posed = false;
+            return;
+        }
+        if (isLying(player)) {
+            if (player.getForcedPose() != Pose.SLEEPING) {
+                player.setForcedPose(Pose.SLEEPING);
+            }
+            posed = true;
+        } else if (posed) {
+            player.setForcedPose(null);
+            posed = false;
+        }
+    }
+
+    /** Le serveur dit qu'un joueur s'allonge ou se relève (paquet {@link HospitalPackets.LyingMark}). */
+    public static void receive(HospitalPackets.LyingMark mark) {
+        if (mark.lying()) {
+            MARKS.put(mark.player(), mark.yaw());
+        } else {
+            MARKS.remove(mark.player());
+        }
+    }
+
+    /**
+     * Dessine un joueur couché sur son bloc : le jeu, sans lit, couche le corps toujours du même côté ({@code
+     * getBedOrientation} vaut {@code up} et fige le cap). On tourne donc la pile de dessin pour mettre la tête du côté
+     * opposé au cap du serveur, et on recule le corps de la moitié de sa longueur pour qu'il soit centré sur le bloc.
+     * Rétabli après le dessin.
+     */
+    @SubscribeEvent
+    public static void onRenderPre(RenderPlayerEvent.Pre event) {
+        Player player = event.getEntity();
+        Float yaw = MARKS.get(player.getUUID());
+        if (yaw == null || player.getPose() != Pose.SLEEPING) {
+            return;
+        }
+        float headYaw = yaw + 180f;
+        double radians = Math.toRadians(headYaw);
+        PoseStack stack = event.getPoseStack();
+        stack.pushPose();
+        stack.translate(Math.sin(radians) * CENTER_SHIFT, 0.0, -Math.cos(radians) * CENTER_SHIFT);
+        stack.mulPose(Axis.YP.rotationDegrees(BASE_HEAD_YAW - headYaw));
+        SHIFTED.add(player.getUUID());
+    }
+
+    @SubscribeEvent
+    public static void onRenderPost(RenderPlayerEvent.Post event) {
+        if (SHIFTED.remove(event.getEntity().getUUID())) {
+            event.getPoseStack().popPose();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        posed = false;
+        MARKS.clear();
+        SHIFTED.clear();
+    }
+
+    /** Ni marche ni saut : la décision du joueur est coupée avant qu'elle ne serve ; l'accroupi passe. */
+    @SubscribeEvent
+    public static void onMovementInput(MovementInputUpdateEvent event) {
+        if (event.getEntity() instanceof LocalPlayer player && isLying(player)) {
+            var input = event.getInput();
+            input.jumping = false;
+            input.up = false;
+            input.down = false;
+            input.left = false;
+            input.right = false;
+            input.forwardImpulse = 0f;
+            input.leftImpulse = 0f;
+        }
+    }
+
+    /** Un clic (casser, poser, utiliser, choisir un bloc) ne lance rien ni n'anime la main, sauf le téléphone en main. */
+    @SubscribeEvent
+    public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (!isLying(player)) {
+            return;
+        }
+        if (event.isUseItem() && player.getItemInHand(event.getHand()).getItem() instanceof PhoneItem
+                && !anaesthetised(player)) {
+            return;
+        }
+        event.setCanceled(true);
+        event.setSwingHand(false);
+    }
+
+    /** Un coup qu'on garde enfoncé sur un bloc : pas d'attaque, pas de progression de minage. */
+    @SubscribeEvent
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide() && event.getEntity() instanceof LocalPlayer player && isLying(player)) {
+            event.setCanceled(true);
+        }
+    }
+}
