@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "hospitals:scalpel", "required": false},
+    {"id": "hospitals:forceps", "required": false},
+    {"id": "hospitals:retractor", "required": false},
+    {"id": "hospitals:surgicalscissors", "required": false},
+    {"id": "hospitals:surgicalmarker", "required": false},
+    {"id": "hospitals:percussionhammer", "required": false},
+    {"id": "#oneforallsurvival:test_surgical_instruments", "required": false}
+  ]
+}

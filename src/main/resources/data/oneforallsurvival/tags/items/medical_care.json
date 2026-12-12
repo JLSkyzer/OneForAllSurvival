@@ -40,6 +40,7 @@
     {"id": "hospitals:forceps", "required": false},
     {"id": "hospitals:retractor", "required": false},
     {"id": "hospitals:surgicalscissors", "required": false},
+    {"id": "hospitals:surgicalmarker", "required": false},
     {"id": "hospitals:percussionhammer", "required": false},
     {"id": "#oneforallsurvival:test_medical_care", "required": false}
   ]

@@ -526,9 +526,11 @@ public final class TreatmentService {
                 patient.removeEffect(effect);
             }
         }
+        // Lu avant que la consommation ne vide la pile : un instrument sale compte dans le risque (lot M5).
+        boolean dirtyTool = dev.oneforallsurvival.hospital.sterile.Sterility.isDirty(t.stack);
         consume(healer, t, care);
         if (openWound) {
-            InfectionService.onTreatedOpenWound(healer, patient, t.part);
+            InfectionService.onTreatedOpenWound(healer, patient, t.part, dirtyTool);
         }
         RecordText.Author author = RecordText.Author.of(healer);
         MedicalRecords.write(patient, RecordText.care(RecordText.Stamp.now(healer.server), author.id(), author.name(),

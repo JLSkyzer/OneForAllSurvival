@@ -2504,5 +2504,7 @@
   "message.oneforallsurvival.xray.interrupted.device": "La machine ou son support a disparu : radiographie annulée.",
   "message.oneforallsurvival.xray.done": "Radiographie terminée : le cliché est dans votre inventaire.",
   "message.oneforallsurvival.xray.done_patient": "Radiographie terminée, vous pouvez bouger.",
-  "message.oneforallsurvival.cliche.blank": "Ce cliché est vierge : il n'y a rien à afficher."
+  "message.oneforallsurvival.cliche.blank": "Ce cliché est vierge : il n'y a rien à afficher.",
+  "tooltip.oneforallsurvival.sterility.dirty": "Sale : risque d'infection fortement accru",
+  "tooltip.oneforallsurvival.sterility.clean": "Stérile"
 }

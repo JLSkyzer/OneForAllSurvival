@@ -104,6 +104,8 @@ public final class DevBlocks {
             // Lot M2, tâche 7 : un stéthoscope d'essai (le tag oneforallsurvival:stethoscopes le range avec le vrai).
             helper.register(new ResourceLocation("oneforallsurvival", "test_stethoscope"), new Item(new Item.Properties().stacksTo(1)));
             helper.register(new ResourceLocation("oneforallsurvival", "test_record_tool"), new Item(new Item.Properties().stacksTo(1)));
+            // Lot M5, tâche 6 : un instrument chirurgical d'essai (tag test_surgical_instruments), qui s'empile.
+            helper.register(new ResourceLocation("oneforallsurvival", "test_instrument"), new Item(new Item.Properties()));
         });
     }
 

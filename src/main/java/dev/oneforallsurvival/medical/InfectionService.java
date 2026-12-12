@@ -76,8 +76,17 @@ public final class InfectionService {
 
     /** Le soignant vient de toucher une plaie ouverte : ses mains décident du risque. */
     public static void onTreatedOpenWound(ServerPlayer healer, ServerPlayer patient, EnumPlayerPart part) {
+        onTreatedOpenWound(healer, patient, part, false);
+    }
+
+    /**
+     * Le même geste avec un instrument qui peut être sale (lot M5, tâche 6) : un instrument sale multiplie le risque
+     * ({@code infectionDirtyInstrumentFactor}), en plus des mains.
+     */
+    public static void onTreatedOpenWound(ServerPlayer healer, ServerPlayer patient, EnumPlayerPart part,
+            boolean dirtyInstrument) {
         boolean dirty = !healer.hasEffect(MedicalRegistry.CLEAN_HANDS.get());
-        risk(patient, part, InfectionRules.chance(dirty, false, config()));
+        risk(patient, part, InfectionRules.chance(dirty, dirtyInstrument, config()));
     }
 
     private static void risk(ServerPlayer patient, EnumPlayerPart part, double chance) {

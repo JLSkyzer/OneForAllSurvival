@@ -2504,5 +2504,7 @@
   "message.oneforallsurvival.xray.interrupted.device": "The machine or its stand is gone: X-ray cancelled.",
   "message.oneforallsurvival.xray.done": "X-ray done: the plate is in your inventory.",
   "message.oneforallsurvival.xray.done_patient": "X-ray done, you may move.",
-  "message.oneforallsurvival.cliche.blank": "This plate is blank: there is nothing to display."
+  "message.oneforallsurvival.cliche.blank": "This plate is blank: there is nothing to display.",
+  "tooltip.oneforallsurvival.sterility.dirty": "Dirty: greatly raises the risk of infection",
+  "tooltip.oneforallsurvival.sterility.clean": "Sterile"
 }
