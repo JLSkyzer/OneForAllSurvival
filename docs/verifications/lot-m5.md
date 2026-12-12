@@ -316,3 +316,22 @@ Table d'opération : `StationEvents.register` pour `OPERATING_TABLE`, clic droit
 (3) Ouvrir un écran dans un automate de client relâche toutes les touches : ré-appuyer sur accroupi après.
 Limites : pas de second vrai client (JVM) : le patient d'essai, suivi par le vrai client par de vrais paquets, en tient lieu ; les GameTests ont été écrits après le code (rouge obtenu par mutations) ; le sens de la tête sur la table réelle (pieds vers le cap `facing`) est un choix, à confirmer à la tâche 9.
 Wiki restant (tâche 13) : messages « Vous êtes allongé… », effets Allongé / Anesthésié, réglage `lyingMaxDistance`, geste (clic droit main vide sur la table, accroupi pour se relever, anesthésie qui retient).
+
+
+## Tâche 4 : radiographie et cliché (12/12/2026)
+
+**Code** : `hospital/xray/` (`XrayRules` pur : `patientFront`, `standInReach`, `marks` ; `XrayService` : `start(doctor, machine) : Result {STARTED, NO_STAND, NO_PATIENT, NO_POWER, NO_ROLE, BUSY}`, `bindMachine()`, `isPosing`, `reset()`, `facingOf` ; `ClicheData` (NBT `cliche` : nom affiché, jour du monde, date réelle, marques ; aucun identifiant) ; `ClicheItem` (pile de 1, infobulle en clair, `lines(ClicheData)`)). Objet `oneforallsurvival:cliche` (texture `tools/gen_textures_m5.py`, modèle `item/generated`), hors onglet créatif.
+`StationEvents.register(XRAY_MACHINE)` par `XrayService.bindMachine()` ; le support (`XRAY_STAND`) reste passif (aucun geste, il se lit par sa propriété `facing`, le nord pour un bloc d'essai).
+Réglages `oneforallsurvival-hospital.toml` : `xrayPoseTicks` 60, `xrayStandRange` 6, `xrayFrontRange` 1,5, `xrayLoad` 25. Q2 : seulement des FE (aucun film vierge).
+`RecordKind.XRAY` ajouté **à la fin** (l'ordre est celui des paquets) ; `RecordText.xray` (`xray.marks` avec le nombre, `xray.none`), signée du médecin. `FractureService.reveal(patient, part)` et `revealAll(patient)` écrits : ils effacent le drapeau `HIDDEN`, préviennent le patient (`message...fracture.revealed`) et écrivent la ligne « fracture constatée » ; le plâtre médical passe de `Bone.HIDDEN` à `Bone.CAST` (prouvé).
+Choix : la pose se fait si patient et médecin sont à moins de `stationReach` ; **une coupure de courant en pleine pose l'annule** (pas de reprise, contrairement à l'opération) ; un joueur à terre, le médecin lui-même et un patient déjà en pose ne sont pas radiographiés ; une radiographie à la fois par machine (`BUSY`) ; le patient masqué donne un cliché au nom vide (« Inconnu masqué » à l'infobulle).
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `XrayRulesTest` (10) | rouge vu avec une souche (6 sur 10), puis vert ; mutation (fractures cachées omises) : 1 rouge |
+| GameTests `RadiographieGameTests` (8, un lot chacun `hopital_radio_*`) | **8/8 sans pack et 8/8 avec `-PwithPack`** (espace de noms temporaire `m5radio`, comme la tâche 1 ; rejeu sous `oneforallsurvival` reporté à la tâche 13). Mesure : pendant la pose le coffret perd (veille + 25) FE par tick, après la pose la veille seule ; interrompue : aucun FE de plus |
+| Mutations vues rouges | marques cachées omises, support ignoré (la pose part sans patient devant), interruption par déplacement retirée, révélation retirée : 4 essais rouges (`cachee`, `place`, `bouge`, `dossier`) ; sources restaurées |
+| Visuels (client réel, `-PsoinShotsCliche`, `ClicheVisuels`) | icône en main et en inventaire, infobulle (nom, date, 3 marques dont la cachée en rouge) regardées en 1280 x 720 et 640 x 480 (interface 320 x 240) : lisibles ; à 320 x 240 la ligne de la fracture cachée passe sur deux lignes |
+
+Non prouvé : la radiographie jouée par un vrai client (clic sur la vraie machine d'Hospitals à l'écran, son, éclair) ; le son et l'éclair (`ParticleTypes.FLASH`, `ELECTRIC_SPARK`) ne sont pas vus ; la pose avec une machine d'Hospitals dont la taille de bloc dépasse un cube n'est essayée que par le serveur.
+Wiki restant (tâche 13) : geste (médecin clique la machine, patient debout devant le support, 3 s sans bouger), messages « Ne bougez plus », interruptions, objet cliché et son infobulle, ligne au dossier, fractures cachées révélées, réglages `xray*`.

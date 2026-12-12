@@ -16,6 +16,10 @@ public final class HospitalConfig {
     static final int DEFAULT_CABINET_SCAN_TICKS = 40;
     static final int DEFAULT_STATION_REACH = 8;
     static final double DEFAULT_LYING_MAX_DISTANCE = 2.5;
+    static final int DEFAULT_XRAY_POSE_TICKS = 60;
+    static final int DEFAULT_XRAY_STAND_RANGE = 6;
+    static final double DEFAULT_XRAY_FRONT_RANGE = 1.5;
+    static final int DEFAULT_XRAY_LOAD = 25;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -26,6 +30,10 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue CABINET_SCAN_TICKS;
     private static final ForgeConfigSpec.IntValue STATION_REACH;
     private static final ForgeConfigSpec.DoubleValue LYING_MAX_DISTANCE;
+    private static final ForgeConfigSpec.IntValue XRAY_POSE_TICKS;
+    private static final ForgeConfigSpec.IntValue XRAY_STAND_RANGE;
+    private static final ForgeConfigSpec.DoubleValue XRAY_FRONT_RANGE;
+    private static final ForgeConfigSpec.IntValue XRAY_LOAD;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -56,6 +64,19 @@ public final class HospitalConfig {
                 .comment("Distance maximale, en blocs, entre un joueur allongé et son point d'ancrage (table, lit) : au-delà,",
                         "poussé ou téléporté, il est libéré (lot M5, tâche 3).")
                 .defineInRange("lyingMaxDistance", DEFAULT_LYING_MAX_DISTANCE, 0.5, 16.0);
+        XRAY_POSE_TICKS = builder
+                .comment("Durée de la pose d'une radiographie, en ticks (20 = 1 s) : le patient ne doit pas bouger pendant ce temps.")
+                .defineInRange("xrayPoseTicks", DEFAULT_XRAY_POSE_TICKS, 1, 1200);
+        XRAY_STAND_RANGE = builder
+                .comment("Distance maximale, en blocs, entre la machine de radiographie et le support devant lequel se tient le patient.")
+                .defineInRange("xrayStandRange", DEFAULT_XRAY_STAND_RANGE, 1, 32);
+        XRAY_FRONT_RANGE = builder
+                .comment("Distance maximale, en blocs, entre le centre du support de radiographie et le patient, du côté où le support regarde.")
+                .defineInRange("xrayFrontRange", DEFAULT_XRAY_FRONT_RANGE, 0.6, 8.0);
+        XRAY_LOAD = builder
+                .comment("FE par tick que la machine de radiographie consomme pendant la pose, en plus de la veille du coffret",
+                        "(rien avant ni après la pose).")
+                .defineInRange("xrayLoad", DEFAULT_XRAY_LOAD, 0, 10_000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -115,6 +136,38 @@ public final class HospitalConfig {
             return LYING_MAX_DISTANCE.get();
         } catch (IllegalStateException e) {
             return DEFAULT_LYING_MAX_DISTANCE;
+        }
+    }
+
+    public static int xrayPoseTicks() {
+        try {
+            return XRAY_POSE_TICKS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_XRAY_POSE_TICKS;
+        }
+    }
+
+    public static int xrayStandRange() {
+        try {
+            return XRAY_STAND_RANGE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_XRAY_STAND_RANGE;
+        }
+    }
+
+    public static double xrayFrontRange() {
+        try {
+            return XRAY_FRONT_RANGE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_XRAY_FRONT_RANGE;
+        }
+    }
+
+    public static int xrayLoad() {
+        try {
+            return XRAY_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_XRAY_LOAD;
         }
     }
 }

@@ -179,6 +179,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsAllonge} : s'allonger sur la table d'opération (lot M5, tâche 3), voir {@link AlongeVisuels}. */
     private static final boolean ALLONGE = Boolean.getBoolean("oneforallsurvival.soinShots.allonge");
 
+    /** {@code -PsoinShotsCliche} : le cliché de radiographie à l'écran (lot M5, tâche 4), voir {@link ClicheVisuels}. */
+    private static final boolean CLICHE = Boolean.getBoolean("oneforallsurvival.soinShots.cliche");
+
     private enum Phase { ATTENTE_TITRE, ENTREE, ATTENTE_JOUEUR, JEU, SORTIE, RETOUR, FIN }
 
     /**
@@ -414,6 +417,10 @@ public final class SoinShots {
     private static void composer() {
         if (COFFRET) {
             CoffretVisuels.composer();
+            return;
+        }
+        if (CLICHE) {
+            ClicheVisuels.composer();
             return;
         }
         if (ALLONGE) {

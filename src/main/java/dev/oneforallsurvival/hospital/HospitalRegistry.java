@@ -10,6 +10,8 @@ import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationEvents;
+import dev.oneforallsurvival.hospital.xray.ClicheItem;
+import dev.oneforallsurvival.hospital.xray.XrayService;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.BlockItem;
@@ -48,6 +50,10 @@ public final class HospitalRegistry {
     public static final RegistryObject<BlockEntityType<CabinetBlockEntity>> CABINET_BE =
             BLOCK_ENTITIES.register("medical_cabinet", () -> BlockEntityType.Builder
                     .of(CabinetBlockEntity::new, CABINET.get()).build(null));
+
+    /** Le cliché d'une radiographie : un par pose, pile de 1, il garde ce qu'il montre (tâche 4). Hors de l'onglet créatif. */
+    public static final RegistryObject<Item> CLICHE = ITEMS.register("cliche",
+            () -> new ClicheItem(new Item.Properties().stacksTo(1)));
 
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
@@ -94,5 +100,8 @@ public final class HospitalRegistry {
         forge.addListener(LyingService::onBlockPlace);
         forge.addListener(LyingService::onUseItemStart);
         forge.addListener(LyingService::onBreakSpeed);
+        // Radiographie (tâche 4) : le geste de la machine et le déroulé de la pose.
+        XrayService.bindMachine();
+        forge.addListener(XrayService::onServerTick);
     }
 }

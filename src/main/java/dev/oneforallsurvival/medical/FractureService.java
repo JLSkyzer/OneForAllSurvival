@@ -148,6 +148,34 @@ public final class FractureService {
         return bone;
     }
 
+    /**
+     * Révèle la fracture cachée de cette partie (radiographie, lot M5) : le blessé la connaît, elle entre au dossier et
+     * un médecin peut la plâtrer. Faux s'il n'y a pas de fracture cachée à cette partie ; rien ne change alors.
+     */
+    public static boolean reveal(ServerPlayer patient, EnumPlayerPart part) {
+        Optional<Wound> wound = find(patient, part);
+        if (wound.isEmpty() || wound.get().kind() != WoundKind.FRACTURE || (wound.get().a() & FractureRules.HIDDEN) == 0) {
+            return false;
+        }
+        Wound w = wound.get();
+        BodyWounds.replace(patient, new Wound(part, w.kind(), w.sinceGameTime(), w.a() & ~FractureRules.HIDDEN, w.b()));
+        tell(patient, "revealed", part);
+        record(patient, null, "found", part);
+        WoundsService.refresh(patient);
+        return true;
+    }
+
+    /** Révèle toutes les fractures cachées de ce patient ; rend les parties révélées, dans l'ordre du corps. */
+    public static java.util.List<EnumPlayerPart> revealAll(ServerPlayer patient) {
+        java.util.List<EnumPlayerPart> revealed = new java.util.ArrayList<>();
+        for (EnumPlayerPart part : EnumPlayerPart.VALUES) {
+            if (reveal(patient, part)) {
+                revealed.add(part);
+            }
+        }
+        return revealed;
+    }
+
     /** Immobilise la fracture de cette partie ; faux s'il n'y en a pas ou si elle l'est déjà. */
     public static boolean splint(ServerPlayer patient, EnumPlayerPart part) {
         Optional<Wound> wound = find(patient, part);

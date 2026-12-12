@@ -89,6 +89,12 @@ public final class RecordText {
         return line(at, RecordKind.INFECTION, RecordLine.NOBODY, "", "infection." + step, List.of(part));
     }
 
+    /** Une radiographie faite, signée du médecin : {@code count} fractures marquées sur le cliché (cachées comprises). */
+    public static RecordLine xray(Stamp at, UUID author, String authorName, int count) {
+        return line(at, RecordKind.XRAY, author, authorName, count == 0 ? "xray.none" : "xray.marks",
+                count == 0 ? List.of() : List.of(Integer.toString(count)));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -115,6 +121,8 @@ public final class RecordText {
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
             case FRACTURE, INFECTION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
+            case XRAY -> line.args().isEmpty() ? Component.translatable(line.textKey())
+                    : Component.translatable(line.textKey(), arg(line, 0));
         };
     }
 
@@ -124,7 +132,7 @@ public final class RecordText {
             return java.util.Optional.of(Component.literal(line.authorName()));
         }
         boolean someone = switch (line.kind()) {
-            case CARE, FIRST_AID, NOTE -> true;
+            case CARE, FIRST_AID, NOTE, XRAY -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
             case DOWNED, INFECTION -> false;

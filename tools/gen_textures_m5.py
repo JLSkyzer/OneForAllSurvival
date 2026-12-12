@@ -129,6 +129,39 @@ def dessus():
     return img
 
 
+FILM = "1B2B3A"
+FILM_CLAIR = "2C4358"
+OS = "DCE8EE"
+OS_OMBRE = "9FB4C0"
+
+
+def cliche():
+    """Le cliché : une plaque de film sombre à coin coupé, un squelette en négatif, une marque rouge sur un os."""
+    img = toile()
+    rect(img, 2, 1, 13, 14, METAL_SOMBRE)
+    rect(img, 3, 2, 12, 13, FILM)
+    rect(img, 3, 2, 12, 2, FILM_CLAIR)
+    rect(img, 3, 2, 3, 13, FILM_CLAIR)
+    # Le coin coupé, en haut à droite, comme sur un vrai film.
+    for x, y in ((13, 1), (12, 1), (13, 2)):
+        img.putpixel((x, y), (0, 0, 0, 0))
+    for x, y in ((11, 1), (12, 2), (13, 3)):
+        point(img, x, y, METAL_SOMBRE)
+    # Colonne, côtes, bassin : un squelette de deux couleurs.
+    rect(img, 7, 3, 8, 12, OS)
+    rect(img, 8, 3, 8, 12, OS_OMBRE)
+    for y in (4, 6, 8):
+        rect(img, 5, y, 10, y, OS)
+        point(img, 10, y, OS_OMBRE)
+    rect(img, 5, 11, 10, 11, OS)
+    rect(img, 4, 12, 11, 12, OS_OMBRE)
+    # La marque d'une fracture : un petit trait rouge en travers d'un os.
+    rect(img, 9, 7, 11, 7, ROUGE)
+    point(img, 10, 6, ROUGE)
+    point(img, 10, 8, ROUGE_SOMBRE)
+    return img
+
+
 def ecrire_png(chemin, img):
     chemin.parent.mkdir(parents=True, exist_ok=True)
     img.save(chemin)
@@ -163,6 +196,12 @@ def main():
             variantes[f"facing={nom},state={etat}"] = valeur
     ecrire_json(ASSETS / "blockstates/medical_cabinet.json", {"variants": variantes})
     ecrire_json(ASSETS / "models/item/medical_cabinet.json", {"parent": f"{MOD}:block/medical_cabinet_stopped"})
+    # Le cliché de radiographie (tâche 4).
+    ecrire_png(ASSETS / "textures/item/cliche.png", cliche())
+    ecrire_json(ASSETS / "models/item/cliche.json", {
+        "parent": "minecraft:item/generated",
+        "textures": {"layer0": f"{MOD}:item/cliche"},
+    })
 
 
 if __name__ == "__main__":
