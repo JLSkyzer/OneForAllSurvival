@@ -379,6 +379,7 @@ public final class TelephoneShots {
                         case "duo-bureau" -> composerDuoBureau(mc);
                         case "duo-reseaux" -> composerDuoReseaux(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
+                        case "duo-hopital" -> composerDuoHopital(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
@@ -6572,6 +6573,289 @@ public final class TelephoneShots {
     }
 
     /**
+     * Mode {@code duo-hopital} (lot M5, tâche 11), serveur dédié avec le pack : a (Robin, citoyen) est le patient, b
+     * (Maëlle) le médecin, sans droits. La salle de {@link HopitalScene}, coffret alimenté par son fil. b radiographie a
+     * d'un vrai clic, pose le cliché au négatoscope, a le voit allumé ; a s'allonge sur la table (b le voit couché), b
+     * propose d'un vrai clic sur la machine d'anesthésie, a accepte à l'écran (écran noir), b opère avec ses
+     * instruments, courant coupé en plein geste puis rétabli ; a se réveille ; citoyen, il est refusé sur la
+     * centrifugeuse. Chaque attente passe par un drapeau.
+     */
+    private static void composerDuoHopital(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("dh-pret", () -> {
+            journal("duo-hopital : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("dh-attente-b", "b_pret", 300);
+            pas("dh-scene", () -> {
+                BlockPos ici = mc.player.blockPosition();
+                hopitalO = new BlockPos(ici.getX(), 150, ici.getZ());
+                BlockPos o = hopitalO;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("setworldspawn " + (o.getX() + 2000) + " 150 " + o.getZ()),
+                        E2eReseau.rcon("e2ehopital origine " + o.getX() + " " + o.getY() + " " + o.getZ()),
+                        E2eReseau.rcon("e2ehopital scene"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (o.getX() + 0.5) + " 150 " + (o.getZ() + 0.5) + " 0 10"),
+                        E2eReseau.rcon("tp " + nomB + " " + (o.getX() + 1.5) + " 150 " + (o.getZ() + 0.5) + " 0 10"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(3.0), 20, null);
+            pas("dh-fil", () -> journal("fil : " + E2eReseau.rcon("e2ehopital fil")), () -> attendu(0.5), 10, null);
+            pas("dh-courant", () -> {}, () -> {
+                Map<String, String> e = hopitalEtat();
+                return entierDe(e, "energie") >= 1000 && entierDe(e, "salle") >= 5;
+            }, 40, null);
+            pas("dh-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("dh-attente-scene", "a_scene", 300);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (!DUO_A) {
+            pas("dh-b-origine", () -> {
+                Map<String, String> lu = rconLu("e2ehopital etat");
+                journal("salle vue de b : " + lu);
+                BlockPos ici = mc.player.blockPosition();
+                hopitalO = new BlockPos(ici.getX() - 1, 150, ici.getZ());
+            }, () -> attendu(0.5), 5, null);
+        }
+
+        if (DUO_A) {
+            // a devant le support, face à lui : le patient.
+            pas("dh-a-support", () -> hopitalPlacer(moi, HopitalScene.SUPPORT, -1.0, 0f, 10f), () -> attendu(1.5), 10, null);
+            pas("dh-a-devant", () -> poser("a_devant"), () -> true, 5, null);
+            attendreDrapeau("dh-a-attente-radio", "b_radio", 120);
+            pas("dh-a-pose-recue", () -> {
+                verifier("dh-a-pose-recue", CHAT_RECU.contains("message.oneforallsurvival.xray.hold_still")
+                        && CHAT_RECU.contains("message.oneforallsurvival.xray.done_patient"),
+                        "messages reçus par le patient : " + CHAT_RECU);
+                poser("a_radio_lue");
+            }, () -> attendu(1.0), 5, "dh01-a-radio");
+            attendreDrapeau("dh-a-attente-cliche", "b_cliche", 120);
+            pas("dh-a-vers-negatoscope", () -> hopitalPlacer(moi, HopitalScene.NEGATOSCOPE, -1.7, 0f, 5f),
+                    () -> attendu(1.5), 10, null);
+            pas("dh-a-voit-cliche", () -> viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.NEGATOSCOPE))),
+                    () -> attendu(1.5), 10, "dh02-a-negatoscope");
+            pas("dh-a-cadre", () -> {
+                var cadre = hopitalCadre(mc);
+                verifier("dh-a-cadre", cadre != null && cadre.isPowered(), "cadre vu par le citoyen : "
+                        + (cadre == null ? "aucun" : "allumé " + cadre.isPowered()));
+                CHAT_RECU.clear();
+                mc.player.getInventory().selected = 8;
+                clicDroitDuo(mc);
+            }, () -> attendu(1.0), 10, null);
+            pas("dh-a-cadre-refus", () -> {
+                verifier("dh-a-cadre-refus", CHAT_RECU.contains("message.oneforallsurvival.hospital.doctor_only")
+                        && hopitalCadre(mc) != null, "citoyen à main nue sur le cadre : " + CHAT_RECU);
+                poser("a_cliche_vu");
+            }, () -> true, 5, null);
+            // La table.
+            pas("dh-a-blesse", () -> journal("blessure : " + E2eReseau.rcon("e2ehopital blesser " + moi)),
+                    () -> attendu(0.5), 5, null);
+            pas("dh-a-table", () -> hopitalPlacer(moi, HopitalScene.TABLE, -1.0, 0f, 40f), () -> attendu(1.5), 10, null);
+            pas("dh-a-clic-table", () -> {
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atBottomCenterOf(hopitalO.offset(HopitalScene.TABLE))
+                        .add(0, 0.7, 0));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-a-allonge", () -> clicDroitDuo(mc), () -> mc.player.hasEffect(
+                    dev.oneforallsurvival.hospital.HospitalRegistry.LYING.get()) && attendu(1.0), 10, null);
+            pas("dh-a-couche", () -> {
+                verifier("dh-a-couche", mc.player.getPose() == net.minecraft.world.entity.Pose.SLEEPING,
+                        "pose de a " + mc.player.getPose());
+                poser("a_couche");
+            }, () -> true, 5, "dh03-a-couche");
+            attendreDrapeau("dh-a-attente-propose", "b_propose", 120);
+            pas("dh-a-consentement", () -> {}, () -> mc.screen instanceof dev.oneforallsurvival.hospital.client.ConsentScreen
+                    && attendu(1.0), 15, "dh04-a-consentement");
+            pas("dh-a-accepte", () -> {
+                if (mc.screen instanceof dev.oneforallsurvival.hospital.client.ConsentScreen ecran) {
+                    var bouton = ecran.layout().accept();
+                    ecran.mouseClicked(bouton.x() + bouton.w() / 2.0, bouton.y() + bouton.h() / 2.0, 0);
+                } else {
+                    echec("dh-a-accepte", "pas d'écran de consentement : " + mc.screen);
+                }
+            }, () -> mc.player.hasEffect(dev.oneforallsurvival.hospital.HospitalRegistry.ANAESTHETISED.get())
+                    && attendu(1.5), 10, null);
+            pas("dh-a-noir", () -> {
+                verifier("dh-a-noir", mc.screen == null, "écran " + mc.screen + ", endormi");
+                poser("a_endormi");
+            }, () -> true, 5, "dh05-a-ecran-noir");
+            attendreDrapeau("dh-a-attente-opere", "b_opere", 240);
+            pas("dh-a-reveil", () -> {}, () -> !mc.player.hasEffect(
+                    dev.oneforallsurvival.hospital.HospitalRegistry.ANAESTHETISED.get()) && attendu(1.5), 15, "dh06-a-reveil");
+            pas("dh-a-convalescence", () -> {
+                Map<String, String> lu = rconLu("e2ehopital blessures " + moi);
+                boolean conv = mc.player.hasEffect(dev.oneforallsurvival.medical.MedicalRegistry.CONVALESCENT.get());
+                verifier("dh-a-convalescence", "0".equals(lu.get("blessures")) && conv, "blessures " + lu
+                        + ", convalescent " + conv);
+            }, () -> true, 5, null);
+            // Citoyen : refusé sur la centrifugeuse.
+            pas("dh-a-centri", () -> hopitalPlacer(moi, HopitalScene.CENTRIFUGEUSE, -1.3, 0f, 25f), () -> attendu(1.5),
+                    10, null);
+            pas("dh-a-centri-viser", () -> {
+                CHAT_RECU.clear();
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.CENTRIFUGEUSE)));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-a-centri-clic", () -> clicDroitDuo(mc), () -> attendu(1.5), 10, "dh07-a-refus");
+            pas("dh-a-centri-refus", () -> {
+                verifier("dh-a-centri-refus", CHAT_RECU.contains("message.oneforallsurvival.hospital.doctor_only")
+                        && mc.screen == null, "messages " + CHAT_RECU + ", écran " + mc.screen);
+                poser("a_refus");
+            }, () -> true, 5, null);
+            attendreDrapeau("dh-a-attente-fin-b", "b_fin_vue", 120);
+        } else {
+            var instruments = HOPITAL_INSTRUMENTS;
+            attendreDrapeau("dh-b-attente-a", "a_devant", 120);
+            pas("dh-b-machine", () -> {
+                E2eReseau.rcon("clear " + moi);
+                int i = 1;
+                for (ResourceLocation id : instruments) {
+                    E2eReseau.rcon("item replace entity " + moi + " hotbar." + i++ + " with " + id);
+                }
+                hopitalPlacer(moi, HopitalScene.RADIO, -1.3, 0f, 25f);
+            }, () -> attendu(1.5), 15, null);
+            pas("dh-b-viser-radio", () -> {
+                CHAT_RECU.clear();
+                mc.player.getInventory().selected = 0;
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.RADIO)));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-b-radio", () -> clicDroitDuo(mc), () -> compteDuo(mc, CLICHE_ID) >= 1 && attendu(1.0), 20, "dh01-b-cliche");
+            pas("dh-b-radio-lue", () -> {
+                verifier("dh-b-radio-lue", CHAT_RECU.contains("message.oneforallsurvival.xray.posing"),
+                        "messages " + CHAT_RECU);
+                poser("b_radio");
+            }, () -> true, 5, null);
+            attendreDrapeau("dh-b-attente-radio-lue", "a_radio_lue", 120);
+            pas("dh-b-negatoscope", () -> hopitalPlacer(moi, HopitalScene.NEGATOSCOPE, -1.6, 0f, 5f), () -> attendu(1.5),
+                    10, null);
+            pas("dh-b-viser-negatoscope", () -> {
+                tenirDuo(mc, CLICHE_ID);
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.NEGATOSCOPE)));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-b-pose", () -> clicDroitDuo(mc), () -> hopitalCadre(mc) != null && hopitalCadre(mc).isPowered()
+                    && compteDuo(mc, CLICHE_ID) == 0 && attendu(1.5), 15, "dh02-b-negatoscope");
+            pas("dh-b-pose-lue", () -> {
+                hopitalPlacer(moi, HopitalScene.NEGATOSCOPE, -2.4, 0f, 5f);
+                poser("b_cliche");
+            }, () -> attendu(1.0), 5, null);
+            attendreDrapeau("dh-b-attente-couche", "a_couche", 180);
+            pas("dh-b-vers-table", () -> hopitalPlacer(moi, HopitalScene.ANESTHESIE, -1.5, 0f, 25f), () -> attendu(1.5),
+                    10, null);
+            pas("dh-b-voit-couche", () -> viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.TABLE))),
+                    () -> lAutre(mc) != null && lAutre(mc).getPose() == net.minecraft.world.entity.Pose.SLEEPING && attendu(1.5),
+                    15, "dh03-b-patient-couche");
+            pas("dh-b-viser-machine", () -> {
+                mc.player.getInventory().selected = 0;
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(HopitalScene.ANESTHESIE)));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-b-propose", () -> clicDroitDuo(mc), () -> attendu(1.0), 10, null);
+            pas("dh-b-propose-poser", () -> poser("b_propose"), () -> true, 5, null);
+            attendreDrapeau("dh-b-attente-endormi", "a_endormi", 120);
+            pas("dh-b-fiche", () -> {}, () -> mc.screen instanceof dev.oneforallsurvival.hospital.client.OperationScreen
+                    && attendu(1.5), 15, "dh04-b-fiche");
+            pas("dh-b-fermer", () -> mc.setScreen(null), () -> attendu(0.5), 5, null);
+            hopitalEtape(mc, moi, 0, 1, "dh-b-etape1");
+            pas("dh-b-couper", () -> journal("coupure : " + E2eReseau.rcon("e2ehopital couper")),
+                    () -> hopitalOperation() != null && hopitalOperation().suspended() && attendu(1.0), 20, null);
+            pas("dh-b-tenir-suspendu", () -> {
+                tenirDuo(mc, instruments.get(1));
+                hopitalPlacer(moi, HopitalScene.TABLE, -1.3, 0f, 30f);
+            }, () -> attendu(1.2), 10, null);
+            pas("dh-b-viser-suspendu", () -> {
+                BARRES_RECUES.clear();
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atBottomCenterOf(hopitalO.offset(HopitalScene.TABLE)).add(0, 0.7, 0));
+            }, () -> attendu(0.6), 5, null);
+            pas("dh-b-clic-suspendu", () -> clicDroitDuo(mc), () -> attendu(1.5), 10, "dh05-b-sans-courant");
+            pas("dh-b-suspendu-lu", () -> verifier("dh-b-suspendu-lu", barreRecue("message.oneforallsurvival.operation.suspended_step")
+                    && hopitalOperation() != null && hopitalOperation().done() == 1,
+                    "barres " + BARRES_RECUES + ", opération " + hopitalOperation()), () -> true, 5, null);
+            pas("dh-b-retablir", () -> journal("rétablissement : " + E2eReseau.rcon("e2ehopital retablir")),
+                    () -> hopitalOperation() != null && !hopitalOperation().suspended() && attendu(1.0), 30, null);
+            for (int k = 1; k < instruments.size(); k++) {
+                hopitalEtape(mc, moi, k, k + 1 == instruments.size() ? -1 : k + 1, "dh-b-etape" + (k + 1));
+            }
+            pas("dh-b-fin-operation", () -> {
+                verifier("dh-b-fin-operation", CHAT_RECU.contains("message.oneforallsurvival.operation.done"),
+                        "messages " + CHAT_RECU + ", opération " + hopitalOperation());
+                poser("b_opere");
+            }, () -> attendu(1.0), 10, "dh06-b-fin");
+            attendreDrapeau("dh-b-attente-refus", "a_refus", 180);
+            pas("dh-b-fin-vue", () -> {
+                E2eReseau.rcon("gamerule doDaylightCycle true");
+                poser("b_fin_vue");
+            }, () -> true, 5, null);
+        }
+        pas("dh-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("dh-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    /** Les instruments de l'opération « hémorragie interne », dans l'ordre (les types sont lus côté serveur seulement). */
+    private static final List<ResourceLocation> HOPITAL_INSTRUMENTS = List.of(
+            new ResourceLocation("hospitals", "surgicalmarker"), new ResourceLocation("hospitals", "scalpel"),
+            new ResourceLocation("hospitals", "retractor"), new ResourceLocation("hospitals", "forceps"),
+            new ResourceLocation("hospitals", "surgicalscissors"));
+    private static BlockPos hopitalO;
+    private static final ResourceLocation CLICHE_ID = new ResourceLocation("oneforallsurvival", "cliche");
+
+    /** b : tient l'instrument de l'étape {@code rang}, vise la table et clique ; attend la progression (-1 : finie). */
+    private static void hopitalEtape(Minecraft mc, String moi, int rang, int attendue, String nom) {
+        pas(nom + "-tenir", () -> {
+            tenirDuo(mc, HOPITAL_INSTRUMENTS.get(rang));
+            hopitalPlacer(moi, HopitalScene.TABLE, -1.3, 0f, 30f);
+        }, () -> attendu(1.2), 10, null);
+        pas(nom + "-viser", () -> viserPoint(mc, net.minecraft.world.phys.Vec3.atBottomCenterOf(hopitalO.offset(HopitalScene.TABLE))
+                .add(0, 0.7, 0)), () -> attendu(0.6), 5, null);
+        pas(nom, () -> clicDroitDuo(mc), () -> {
+            var op = hopitalOperation();
+            return (attendue < 0 ? op == null : op != null && op.done() == attendue) && attendu(0.8);
+        }, 15, rang == 0 ? "dh04b-b-instrument" : null);
+    }
+
+    private static dev.oneforallsurvival.hospital.surgery.OperationPackets.State hopitalOperation() {
+        return dev.oneforallsurvival.hospital.client.OperationClient.state();
+    }
+
+    private static dev.oneforallsurvival.hospital.xray.ClicheFrameEntity hopitalCadre(Minecraft mc) {
+        return mc.level.getEntitiesOfClass(dev.oneforallsurvival.hospital.xray.ClicheFrameEntity.class,
+                new net.minecraft.world.phys.AABB(hopitalO.offset(HopitalScene.NEGATOSCOPE)).inflate(0.2))
+                .stream().findFirst().orElse(null);
+    }
+
+    /** Place un joueur à {@code recul} blocs au nord du centre du bloc (positif vers le sud), face au sud. */
+    private static void hopitalPlacer(String nom, BlockPos relatif, double recul, float lacet, float tangage) {
+        BlockPos p = hopitalO.offset(relatif);
+        E2eReseau.rcon("tp " + nom + " " + (p.getX() + 0.5) + " " + hopitalO.getY() + " " + (p.getZ() + 0.5 + recul) + " "
+                + lacet + " " + tangage);
+    }
+
+    private static Map<String, String> hopitalEtat() {
+        return rconLu("e2ehopital etat");
+    }
+
+    private static int entierDe(Map<String, String> lu, String cle) {
+        try {
+            return Integer.parseInt(lu.getOrDefault(cle, "-1"));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
      * Mode {@code duo-blessures} (lot M4, tâche 9), serveur dédié sans le pack : a (Robin, citoyen) a une hémorragie au
      * bras, une jambe cassée et un bras infecté ; b (Maëlle) les lit au stéthoscope en médecin, les voit sur l'écran de
      * soin (jamais l'infection), puis, redevenue citoyenne, ne lit que « saigne » et « boite » ; a se voit sur son propre
@@ -7037,6 +7321,8 @@ public final class TelephoneShots {
             }, () -> attendu(1.0), 5, "da03-a-releve");
         } else {
             attendreDrapeau("da-b-attente-aterre", "a_aterre", 120);
+            pas("da-b-pose-a", () -> {}, () -> lAutre(mc) != null && lAutre(mc).getPose() == net.minecraft.world.entity.Pose.SWIMMING
+                    && attendu(1.0), 15, null);
             pas("da-b-balise", () -> {}, () -> dev.oneforallsurvival.medical.client.DownedMarkersClient.markers().stream()
                     .anyMatch(m -> m.name().equals(nomA)), 15, null);
             pas("da-b-balise-lue", () -> {
@@ -10597,7 +10883,20 @@ public final class TelephoneShots {
     /** Un relevé du serveur lu par la console et comparé clé par clé ; un écart est un échec, les pas suivants se jouent. */
     private static void releveDuo(String nom, String commande, Map<String, String> attendu) {
         pas(nom, () -> {
-            List<String> ecarts = TelephoneBilan.ecarts(rconLu(commande), attendu);
+            Map<String, String> lu = rconLu(commande);
+            // La réponse de console est un tampon partagé : pendant que l'autre client relève les drapeaux, on peut lire la
+            // sienne. Le relevé du protocole ne fait que lire, il se redemande ; les autres commandes, non.
+            for (int essai = 0; essai < 5 && commande.equals("e2etel protocole")
+                    && !lu.keySet().containsAll(attendu.keySet()); essai++) {
+                try {
+                    Thread.sleep(170);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                lu = rconLu(commande);
+            }
+            List<String> ecarts = TelephoneBilan.ecarts(lu, attendu);
             if (!ecarts.isEmpty()) {
                 echec(nom, String.join(" ; ", ecarts));
             }
