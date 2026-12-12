@@ -119,3 +119,23 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
 - JUnit complet vert après rebasage.
 - Vrai client (`-PsoinShots -PsoinShotsBlessures -PwithPack`) : « TOUT PASSE, 43 images », fiche, ligne du citoyen et
   écran de soin à 1280x720 et 320x240.
+
+## Tâche 9 : essais réels (11/12)
+
+- Banc à deux vrais clients `duo-blessures`, avec le pack, serveur dédié : « TOUT PASSE » des deux côtés (blessé
+  28 pas, médecin 53 pas). Le citoyen arrête lui-même un saignement léger, le plâtre et le dossier lui sont refusés
+  (aucun paquet de dossier reçu) ; le médecin plâtre la jambe, voit la consolidation descendre sur sa fiche (3599 s
+  puis 3591 s sur un passage), lit le dossier, se lave, panse une plaie sans l'infecter (jet imposé à 0,04) puis, mains
+  sales, en infecte une autre, donne un antibiotique que le blessé ramasse et avale (dose 1 sur 3, pas de poison).
+- Ce que les premiers passages ont montré : « Déjà stabilisée » sur un bras qui saigne (corrigé) ; la protection
+  d'apparition du serveur refuse le lavabo à qui n'est pas opérateur (le banc déplace le point d'apparition).
+- E2E sur serveur dédié avec le pack, étape « blessures » seule : « TOUT PASSE » au premier passage et après relance
+  (blessures intactes après déconnexion et après relance, plâtre et pilules commandés à la paillasse, aucune recette à
+  la table, paracétamol avalé, toujours vivant).
+- Non-régression du protocole 28 : banc `duo` (lot M4 tâche 4) rejoué sans le pack, « TOUT PASSE » des deux côtés
+  (A 42 images, 228 pas ; B 21 images, 133 pas).
+- GameTests complets sans le pack : « All 1938 required tests passed » (11/12, avant les retouches de l'infobulle des
+  pilules).
+- E2E complet du 11/12 : arrêté à l'étape de police P2 (`liberer` : « menotte : lu true, attendu false »), qui n'avait
+  jamais tourné et n'est pas de ce lot ; l'étape blessures, après elle, n'a pas joué dans ce passage. Elle a passé seule,
+  premier passage et relance.

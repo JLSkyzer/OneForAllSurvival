@@ -45,7 +45,7 @@ public final class PillFamilies extends SimpleJsonResourceReloadListener {
 
     /** À l'entrée en jeu et à chaque {@code /reload} : la liste part au client, pour les infobulles. */
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        PillFamiliesPacket packet = new PillFamiliesPacket(loaded);
+        PillFamiliesPacket packet = new PillFamiliesPacket(loaded, MedicalConfig.keepOriginalPillEffects());
         if (event.getPlayer() != null) {
             BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(event::getPlayer), packet);
         } else {

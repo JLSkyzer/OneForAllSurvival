@@ -4,6 +4,8 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.medical.CareClientState;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -24,9 +26,21 @@ public final class PillTooltip {
         if (event.getItemStack().isEmpty()) {
             return;
         }
-        CareClientState.family(ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem())).ifPresent(family -> event
-                .getToolTip().add(1, Component.translatable("tooltip.oneforallsurvival.pill_family",
-                        Component.translatable("tooltip.oneforallsurvival.pill_family." + family.id()))
-                        .withStyle(ChatFormatting.AQUA)));
+        ResourceLocation id = ForgeRegistries.ITEMS.getKey(event.getItemStack().getItem());
+        CareClientState.family(id).ifPresent(family -> {
+            if (!CareClientState.keepOriginalEffects()) {
+                // La ligne « Effect: … » d'Hospitals annonce des effets que la pilule ne donne plus.
+                event.getToolTip().removeIf(line -> line.getContents() instanceof TranslatableContents t
+                        && isOriginalEffectLine(id, t.getKey()));
+            }
+            event.getToolTip().add(1, Component.translatable("tooltip.oneforallsurvival.pill_family",
+                    Component.translatable("tooltip.oneforallsurvival.pill_family." + family.id()))
+                    .withStyle(ChatFormatting.AQUA));
+        });
+    }
+
+    /** La clé de langue de la ligne « Effect: … » qu'Hospitals écrit sous sa pilule ({@code description_2}). */
+    public static boolean isOriginalEffectLine(ResourceLocation item, String key) {
+        return key.equals("item." + item.getNamespace() + "." + item.getPath() + ".description_2");
     }
 }

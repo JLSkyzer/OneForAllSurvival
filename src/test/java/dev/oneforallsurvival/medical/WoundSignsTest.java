@@ -87,8 +87,10 @@ class WoundSignsTest {
         familles.put(new ResourceLocation("hospitals", "red_pill"), PillRules.Family.ANTIBIOTIC);
         familles.put(new ResourceLocation("hospitals", "blue_pill"), PillRules.Family.OPIOID);
         FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
-        new PillFamiliesPacket(familles).encode(buf);
-        assertEquals(familles, PillFamiliesPacket.decode(buf).families());
+        new PillFamiliesPacket(familles, true).encode(buf);
+        PillFamiliesPacket lu = PillFamiliesPacket.decode(buf);
+        assertEquals(familles, lu.families());
+        assertTrue(lu.keepOriginal());
         assertEquals(0, buf.readableBytes());
 
         FriendlyByteBuf trop = new FriendlyByteBuf(Unpooled.buffer());

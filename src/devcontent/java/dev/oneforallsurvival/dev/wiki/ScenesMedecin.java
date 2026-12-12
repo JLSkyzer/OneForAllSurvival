@@ -321,6 +321,7 @@ public final class ScenesMedecin implements Chapitre {
         }
         MedicalEffects.remove(j, MedicalRegistry.CONVALESCENT.get());
         MedicalEffects.remove(j, MedicalRegistry.WOUNDED.get());
+        MedicalEffects.remove(j, MedicalRegistry.CLEAN_HANDS.get());
         j.removeAllEffects();
         WoundsService.cure(j, w -> true);
         soigne(j);
@@ -953,7 +954,11 @@ public final class ScenesMedecin implements Chapitre {
                     JoueurDeTest m = face(lieu, garrot, false);
                     blessure(m.joueur(), EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_SEVERE, 0, 0);
                 })
-                .client("accroupi", mc -> mc.options.keyShift.setDown(true))
+                // Le serveur a posé l'objet en case 0 : la case choisie du client, elle, ne bouge que par lui.
+                .client("accroupi, case 0", mc -> {
+                    mc.options.keyShift.setDown(true);
+                    mc.player.getInventory().selected = 0;
+                })
                 .attendre("garrot en main", () -> enMain(garrot) && Minecraft.getInstance().player.isShiftKeyDown())
                 .pause(1200)
                 .client("clic droit sur Maelle", ScenesMedecin::clicDroit)
@@ -1004,7 +1009,11 @@ public final class ScenesMedecin implements Chapitre {
                     JoueurDeTest m = face(lieu, platre, true);
                     blessure(m.joueur(), EnumPlayerPart.RIGHT_LEG, WoundKind.FRACTURE, 0, 0);
                 })
-                .client("accroupi", mc -> mc.options.keyShift.setDown(true))
+                // Le serveur a posé l'objet en case 0 : la case choisie du client, elle, ne bouge que par lui.
+                .client("accroupi, case 0", mc -> {
+                    mc.options.keyShift.setDown(true);
+                    mc.player.getInventory().selected = 0;
+                })
                 .attendre("plâtre en main", () -> enMain(platre) && Minecraft.getInstance().player.isShiftKeyDown())
                 .pause(1200)
                 .client("clic droit sur Maelle", ScenesMedecin::clicDroit)

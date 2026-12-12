@@ -19,6 +19,7 @@ public final class CareClientState {
     private static volatile Set<ResourceLocation> takeoverSelf = Set.of();
     private static volatile Set<ResourceLocation> takeoverOthers = Set.of();
     private static volatile Map<ResourceLocation, PillRules.Family> pills = Map.of();
+    private static volatile boolean keepOriginalEffects;
 
     private CareClientState() {}
 
@@ -45,6 +46,12 @@ public final class CareClientState {
 
     static void pills(PillFamiliesPacket packet) {
         pills = packet.families();
+        keepOriginalEffects = packet.keepOriginal();
+    }
+
+    /** Le serveur laisse-t-il aux pilules utiles les effets d'Hospitals ? Faux avant toute liste. */
+    public static boolean keepOriginalEffects() {
+        return keepOriginalEffects;
     }
 
     /** La famille d'une pilule d'après la dernière liste reçue ; vide avant toute liste. */
@@ -59,6 +66,7 @@ public final class CareClientState {
         takeoverSelf = Set.of();
         takeoverOthers = Set.of();
         pills = Map.of();
+        keepOriginalEffects = false;
     }
 
     @Nullable
