@@ -1,0 +1,257 @@
+# Lot M5 (médecin) : vérification
+
+[Plan](../superpowers/plans/2026-12-10-lot-medecin-5.md).
+
+## Inventaire des 161 blocs (tâche 0, 12/12/2026)
+
+Relevé en lecture seule du jar `hospitals-h2fZRbSr.jar` (version du pack, sha `46c9b9eb…`, identique au jar de
+développement : [vérification M1](lot-m1.md)) par `javap -p -c` ; rien d'Hospitals n'a été modifié. Base du dépôt :
+`239a659`. Hospitals n'est exécuté que par la sonde de la section suivante.
+
+### Faits relus dans le jar (E1 à E7 du plan)
+
+| # | Résultat | Relevé |
+|---|---|---|
+| E1 | **établi** | `HospitalsModBlocks.<clinit>` enregistre **161** blocs (liste ci-dessous). Le jar compte 185 classes dans `block/` (blocs, classes internes et auxiliaires), **aucun dossier `block/entity`**, aucune classe de bloc-entité ; seule entité : `entity/DoctorEntity` |
+| E2 | **établi** | Huit blocs ont un `use` : `CentrifugeBlock`, `PurifierBlock`, `IDCardScannerBlock` (aussi des signaux de redstone), `RoomFlagsBlock` et `RoomFlags2Block` à `RoomFlags5Block`. Les menus de la centrifugeuse et du purificateur (`CentrifugeGUIMenu`, `PurifierGuiMenu`) sont sans bloc ; `CentrifugeLogicProcedure.execute(Entity)` lit `containerMenu` comme `HospitalsModMenus.MenuAccessor` et convertit sur l'instant (sorties vides exigées) |
+| E3 | **établi** | `RefridgeratedCentrifugeBlock` : `FACING`, forme, lumière, aucun `use` |
+| E4 | **établi** | `XRayMachineBlock`, `XRAYBuckyStandBlock`, `XRAYLightBoxBlankBlock`, `OperatingTableBlock`, `AnaestheticMachineBlock` : `FACING`, formes, lumière (le négatoscope vide a un niveau de lumière), rien d'autre |
+| E5 | **établi, précisé** | `ScalpelItem extends SwordItem` (une arme, avec `appendHoverText`) ; `ForcepsItem`, `RetractorItem`, `SurgicalscissorsItem`, `SurgicalmarkerItem`, `TourniquetItem`, `PercussionhammerItem` sont des `Item` sans code. `hospitals:surgicalmarker` n'est ni dans `tags/items/medical_care.json` ni dans `medical_items/hospitals.json` (les six autres y sont, `tourniquet` avec son flux propre) |
+| E6 | **établi** | `Player.setForcedPose(Pose)` / `getForcedPose()` existent (Forge 47.4.28 mappé) ; `LivingEntity.getBedOrientation()` rend `Direction.UP` quand il n'y a pas de position de sommeil (`orElse(null)` puis repli) : le rendu d'une pose couchée sans lit ne plante pas ; son aspect reste à voir (F3) |
+| E7 | **établi** | `MobEffectEvent.Remove` porte `@Cancelable` (bytecode) |
+
+### Les 161 blocs
+
+Verdicts : **8** fonctionnels à faire dans ce lot, **2** fonctionnels faits en M4 (lavabo et gel : tag `hand_washing`),
+**8** fonctionnels en M6, **6** déjà fonctionnels dans Hospitals et non touchés, **137** décoratifs (60 sols, murs,
+plafonds et cloisons, 33 mobilier et rangement, 12 salle d'opération, 9 appareils et écrans, 10 signalétique, 6 négatoscopes
+imprimés et `x_ray_light`, 7 blocs pleins et sang). Le total fait bien 8 + 2 + 8 + 6 + 137 = 161.
+
+| # | Identifiant | Classe | Verdict | Justification |
+|---|---|---|---|---|
+| 1 | `hospitals:th_block` | `THBlockBlock` | décoration | bloc plein de décor (aucune logique) |
+| 2 | `hospitals:ph_block` | `PHBlockBlock` | décoration | bloc plein de décor (aucune logique) |
+| 3 | `hospitals:ra_block` | `RABlockBlock` | décoration | bloc plein de décor (aucune logique) |
+| 4 | `hospitals:wa_block` | `WABlockBlock` | décoration | bloc plein de décor (aucune logique) |
+| 5 | `hospitals:fa_block` | `FABlockBlock` | décoration | bloc plein de décor (aucune logique) |
+| 6 | `hospitals:medical_cross` | `MedicalCrossBlock` | décoration | signalétique et sécurité |
+| 7 | `hospitals:anaesthetic_machine` | `AnaestheticMachineBlock` | fonctionnel à faire, ce lot | 41 opérations : la machine d'anesthésie, alimentée, à 3 blocs de la table |
+| 8 | `hospitals:surgical_refridgerated_cabinet` | `SurgicalRefridgeratedCabinetBlock` | décoration | salle d'opération (ambiance) |
+| 9 | `hospitals:surgical_worktop_table` | `SurgicalWorktopTableBlock` | décoration | salle d'opération (ambiance) |
+| 10 | `hospitals:surgical_instrument_trolley` | `SurgicalInstrumentTrolleyBlock` | décoration | salle d'opération (ambiance) |
+| 11 | `hospitals:operating_table` | `OperatingTableBlock` | fonctionnel à faire, ce lot | 41 opérations : la table où l'on s'allonge |
+| 12 | `hospitals:scrub_sink` | `ScrubSinkBlock` | fonctionnel, fait en M4 | 43 mains propres : déjà branché (tag `oneforallsurvival:hand_washing`, `HandWashing`) |
+| 13 | `hospitals:wall_storage_tubs_red` | `WallStorageTubsRedBlock` | décoration | mobilier et rangement |
+| 14 | `hospitals:wall_storage_tubs_yellow` | `WallStorageTubsYellowBlock` | décoration | mobilier et rangement |
+| 15 | `hospitals:surgical_lamp` | `SurgicalLampBlock` | décoration | salle d'opération (ambiance) |
+| 16 | `hospitals:surgical_trolley` | `SurgicalTrolleyBlock` | décoration | salle d'opération (ambiance) |
+| 17 | `hospitals:sterile_worktop` | `SterileWorktopBlock` | décoration | salle d'opération (ambiance) |
+| 18 | `hospitals:sterile_work_counter_with_shelf` | `SterileWorkCounterWithShelfBlock` | décoration | salle d'opération (ambiance) |
+| 19 | `hospitals:surgical_workstation` | `SurgicalWorkstationBlock` | décoration | salle d'opération (ambiance) |
+| 20 | `hospitals:operating_room_control_panel` | `OperatingRoomControlPanelBlock` | décoration | salle d'opération (ambiance) |
+| 21 | `hospitals:surgical_instruments` | `SurgicalInstrumentsBlock` | décoration | salle d'opération (ambiance) |
+| 22 | `hospitals:medical_gas_ceiling_mounted` | `MedicalGasCeilingMountedBlock` | décoration | salle d'opération (ambiance) |
+| 23 | `hospitals:illuminated_pharmacy_sign` | `IlluminatedPharmacySignBlock` | décoration | signalétique et sécurité |
+| 24 | `hospitals:store_shelf_empty` | `StoreShelfEmptyBlock` | décoration | mobilier et rangement |
+| 25 | `hospitals:store_shelf_stocked` | `StoreShelfStockedBlock` | décoration | mobilier et rangement |
+| 26 | `hospitals:compounding_isolator` | `CompoundingIsolatorBlock` | fonctionnel, lot M6 | 48 chaîne de pharmacie |
+| 27 | `hospitals:analytical_balance` | `AnalyticalBalanceBlock` | fonctionnel, lot M6 | 48 chaîne de pharmacie |
+| 28 | `hospitals:refridgerated_centrifuge` | `RefridgeratedCentrifugeBlock` | fonctionnel à faire, ce lot | 46 : aucune fonction dans Hospitals (E3), même fonction que la centrifugeuse en plus rapide (C3) |
+| 29 | `hospitals:worktop_with_shelf` | `WorktopWithShelfBlock` | décoration | mobilier et rangement |
+| 30 | `hospitals:worktop` | `WorktopBlock` | décoration | mobilier et rangement |
+| 31 | `hospitals:laboratory_fridge` | `LaboratoryFridgeBlock` | décoration | mobilier et rangement |
+| 32 | `hospitals:capsule_filling_machine` | `CapsuleFillingMachineBlock` | fonctionnel, lot M6 | 48 chaîne de pharmacie |
+| 33 | `hospitals:bottle_filling_machine` | `BottleFillingMachineBlock` | fonctionnel, lot M6 | 48 chaîne de pharmacie |
+| 34 | `hospitals:medication_drawers` | `MedicationDrawersBlock` | décoration | mobilier et rangement |
+| 35 | `hospitals:prescription_shelf` | `PrescriptionShelfBlock` | décoration | mobilier et rangement |
+| 36 | `hospitals:epos_cashier_system` | `EPOSCashierSystemBlock` | décoration | mobilier et rangement |
+| 37 | `hospitals:prescription_basket_empty` | `PrescriptionBasketEmptyBlock` | décoration | mobilier et rangement |
+| 38 | `hospitals:prescription_basket` | `PrescriptionBasketBlock` | décoration | mobilier et rangement |
+| 39 | `hospitals:pharmacy_counter_stocked` | `PharmacyCounterStockedBlock` | décoration | mobilier et rangement |
+| 40 | `hospitals:pharmacy_counterwith_logo` | `PharmacyCounterwithLogoBlock` | décoration | mobilier et rangement |
+| 41 | `hospitals:pharmacy_counter` | `PharmacyCounterBlock` | décoration | mobilier et rangement |
+| 42 | `hospitals:decorative_divide` | `DecorativeDivideBlock` | décoration | sol, mur, plafond, cloison |
+| 43 | `hospitals:ultrasound` | `UltrasoundBlock` | décoration | appareil ou écran de décor |
+| 44 | `hospitals:x_ray_light` | `XRayLightBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 45 | `hospitals:xray_light_box_blank` | `XRAYLightBoxBlankBlock` | fonctionnel à faire, ce lot | 42 radiographie : seul le négatoscope vide reçoit un cliché (C8) |
+| 46 | `hospitals:xray_light_box_chest` | `XRAYLightBoxChestBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 47 | `hospitals:xray_light_box_feet` | `XRAYLightBoxFeetBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 48 | `hospitals:xray_light_box_hands` | `XRAYLightBoxHandsBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 49 | `hospitals:xray_light_box_arms` | `XRAYLightBoxArmsBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 50 | `hospitals:xray_light_box_neck` | `XRAYLightBoxNeckBlock` | décoration | négatoscope imprimé (image fixe, C8) ou lumière |
+| 51 | `hospitals:x_ray_machine` | `XRayMachineBlock` | fonctionnel à faire, ce lot | 42 radiographie : la machine |
+| 52 | `hospitals:xray_bucky_stand` | `XRAYBuckyStandBlock` | fonctionnel à faire, ce lot | 42 radiographie : le support devant lequel se tient le patient |
+| 53 | `hospitals:computer_ct_scan_viewer` | `ComputerCTScanViewerBlock` | décoration | appareil ou écran de décor |
+| 54 | `hospitals:computer_x_ray_viewer` | `ComputerXRayViewerBlock` | décoration | appareil ou écran de décor |
+| 55 | `hospitals:computer_screen_2_ct_scan_viewer` | `ComputerScreen2CTScanViewerBlock` | décoration | appareil ou écran de décor |
+| 56 | `hospitals:computer_screen_2_xray_viewer` | `ComputerScreen2XRAYViewerBlock` | décoration | appareil ou écran de décor |
+| 57 | `hospitals:bedside_head_unit` | `BedsideHeadUnitBlock` | fonctionnel, lot M6 | 44 repos, bonus |
+| 58 | `hospitals:ward_storage_drawers` | `WardStorageDrawersBlock` | décoration | mobilier et rangement |
+| 59 | `hospitals:fetal_monitoring_workstation` | `FetalMonitoringWorkstationBlock` | décoration | appareil ou écran de décor |
+| 60 | `hospitals:hospital_bed` | `HospitalBedBlock` | fonctionnel, lot M6 | 44 repos, bonus |
+| 61 | `hospitals:iv_stand` | `IVStandBlock` | fonctionnel, lot M6 | 44 perfusion |
+| 62 | `hospitals:medical_workstation_cart` | `MedicalWorkstationCartBlock` | décoration | appareil ou écran de décor |
+| 63 | `hospitals:life_support_syringe_pumps` | `LifeSupportSyringePumpsBlock` | décoration | appareil ou écran de décor |
+| 64 | `hospitals:heart_rate_monitor` | `HeartRateMonitorBlock` | fonctionnel, lot M6 | 44 moniteur |
+| 65 | `hospitals:ward_resus_trolley` | `WardResusTrolleyBlock` | décoration | appareil ou écran de décor |
+| 66 | `hospitals:medical_gas_alarm_panel` | `MedicalGasAlarmPanelBlock` | décoration | salle d'opération (ambiance) |
+| 67 | `hospitals:hand_sanitiser_dispenser` | `HandSanitiserDispenserBlock` | fonctionnel, fait en M4 | 43 mains propres : déjà branché (tag `oneforallsurvival:hand_washing`, `HandWashing`) |
+| 68 | `hospitals:rack_shelving_empty` | `RackShelvingEmptyBlock` | décoration | mobilier et rangement |
+| 69 | `hospitals:rack_shelves_linen` | `RackShelvesLinenBlock` | décoration | mobilier et rangement |
+| 70 | `hospitals:fire_exit_sign_ceiling_mounted` | `FireExitSignCeilingMountedBlock` | décoration | signalétique et sécurité |
+| 71 | `hospitals:fire_exit_sign_wall_mounted` | `FireExitSignWallMountedBlock` | décoration | signalétique et sécurité |
+| 72 | `hospitals:fire_extinguisher` | `FireExtinguisherBlock` | décoration | signalétique et sécurité |
+| 73 | `hospitals:patient_informaiton_point` | `PatientInformaitonPointBlock` | décoration | signalétique et sécurité |
+| 74 | `hospitals:roll_cage_storage` | `RollCageStorageBlock` | décoration | mobilier et rangement |
+| 75 | `hospitals:suspended_ceiling` | `SuspendedCeilingBlock` | décoration | sol, mur, plafond, cloison |
+| 76 | `hospitals:vinyl_floor_blue_type_1` | `VinylFloorBlueType1Block` | décoration | sol, mur, plafond, cloison |
+| 77 | `hospitals:vinyl_floor_grey_type_1` | `VinylFloorGreyType1Block` | décoration | sol, mur, plafond, cloison |
+| 78 | `hospitals:vinyl_floor_white_type_1` | `VinylFloorWhiteType1Block` | décoration | sol, mur, plafond, cloison |
+| 79 | `hospitals:vinyl_floor_light_blue_type_1` | `VinylFloorLightBlueType1Block` | décoration | sol, mur, plafond, cloison |
+| 80 | `hospitals:vinyl_floor_green_type_1` | `VinylFloorGreenType1Block` | décoration | sol, mur, plafond, cloison |
+| 81 | `hospitals:vinyl_floor_aqua_type_1` | `VinylFloorAquaType1Block` | décoration | sol, mur, plafond, cloison |
+| 82 | `hospitals:vinyl_floor_red_type_1` | `VinylFloorRedType1Block` | décoration | sol, mur, plafond, cloison |
+| 83 | `hospitals:vinyl_wall_blue_type_1` | `VinylWallBlueType1Block` | décoration | sol, mur, plafond, cloison |
+| 84 | `hospitals:vinyl_wall_grey_type_1` | `VinylWallGreyType1Block` | décoration | sol, mur, plafond, cloison |
+| 85 | `hospitals:vinyl_wall_white_type_1` | `VinylWallWhiteType1Block` | décoration | sol, mur, plafond, cloison |
+| 86 | `hospitals:vinyl_wall_light_blue_type_1` | `VinylWallLightBlueType1Block` | décoration | sol, mur, plafond, cloison |
+| 87 | `hospitals:vinyl_wall_green_type_1` | `VinylWallGreenType1Block` | décoration | sol, mur, plafond, cloison |
+| 88 | `hospitals:vinyl_wall_aqua_type_1` | `VinylWallAquaType1Block` | décoration | sol, mur, plafond, cloison |
+| 89 | `hospitals:vinyl_wall_red_type_1` | `VinylWallRedType1Block` | décoration | sol, mur, plafond, cloison |
+| 90 | `hospitals:vinyl_floor_blue_type_2` | `VinylFloorBlueType2Block` | décoration | sol, mur, plafond, cloison |
+| 91 | `hospitals:vinyl_floor_beige_type_2` | `VinylFloorBeigeType2Block` | décoration | sol, mur, plafond, cloison |
+| 92 | `hospitals:vinyl_floor_grey_type_2` | `VinylFloorGreyType2Block` | décoration | sol, mur, plafond, cloison |
+| 93 | `hospitals:vinyl_floor_aqua_type_2` | `VinylFloorAquaType2Block` | décoration | sol, mur, plafond, cloison |
+| 94 | `hospitals:vinyl_floor_salmon_type_2` | `VinylFloorSalmonType2Block` | décoration | sol, mur, plafond, cloison |
+| 95 | `hospitals:vinyl_wall_blue_type_2` | `VinylWallBlueType2Block` | décoration | sol, mur, plafond, cloison |
+| 96 | `hospitals:vinyl_wall_beige_type_2` | `VinylWallBeigeType2Block` | décoration | sol, mur, plafond, cloison |
+| 97 | `hospitals:vinyl_wall_grey_type_2` | `VinylWallGreyType2Block` | décoration | sol, mur, plafond, cloison |
+| 98 | `hospitals:vinyl_wall_aqua_type_2` | `VinylWallAquaType2Block` | décoration | sol, mur, plafond, cloison |
+| 99 | `hospitals:vinyl_wall_salmon_type_2` | `VinylWallSalmonType2Block` | décoration | sol, mur, plafond, cloison |
+| 100 | `hospitals:brick_beige` | `BrickBeigeBlock` | décoration | sol, mur, plafond, cloison |
+| 101 | `hospitals:brick_grey` | `BrickGreyBlock` | décoration | sol, mur, plafond, cloison |
+| 102 | `hospitals:brick_dark` | `BrickDarkBlock` | décoration | sol, mur, plafond, cloison |
+| 103 | `hospitals:brick_red` | `BrickRedBlock` | décoration | sol, mur, plafond, cloison |
+| 104 | `hospitals:smooth_concrete` | `SmoothConcreteBlock` | décoration | sol, mur, plafond, cloison |
+| 105 | `hospitals:plastered_wall_beige` | `PlasteredWallBeigeBlock` | décoration | sol, mur, plafond, cloison |
+| 106 | `hospitals:plastered_wall_blue` | `PlasteredWallBlueBlock` | décoration | sol, mur, plafond, cloison |
+| 107 | `hospitals:plastered_wall_green` | `PlasteredWallGreenBlock` | décoration | sol, mur, plafond, cloison |
+| 108 | `hospitals:plastered_wall_grey` | `PlasteredWallGreyBlock` | décoration | sol, mur, plafond, cloison |
+| 109 | `hospitals:plastered_wall_lime` | `PlasteredWallLimeBlock` | décoration | sol, mur, plafond, cloison |
+| 110 | `hospitals:plastered_wall_sky_blue` | `PlasteredWallSkyBlueBlock` | décoration | sol, mur, plafond, cloison |
+| 111 | `hospitals:plastered_wall_white` | `PlasteredWallWhiteBlock` | décoration | sol, mur, plafond, cloison |
+| 112 | `hospitals:ventilation` | `VentilationBlock` | décoration | sol, mur, plafond, cloison |
+| 113 | `hospitals:cardboard_box` | `CardboardBoxBlock` | décoration | mobilier et rangement |
+| 114 | `hospitals:vinyl_floor_grey` | `VinylFloorGreyBlock` | décoration | sol, mur, plafond, cloison |
+| 115 | `hospitals:cladding_stone_effect` | `CladdingStoneEffectBlock` | décoration | sol, mur, plafond, cloison |
+| 116 | `hospitals:blue_desk_tray` | `BlueDeskTrayBlock` | décoration | mobilier et rangement |
+| 117 | `hospitals:red_desk_tray` | `RedDeskTrayBlock` | décoration | mobilier et rangement |
+| 118 | `hospitals:drinks_fridge` | `DrinksFridgeBlock` | décoration | mobilier et rangement |
+| 119 | `hospitals:cleaning_trolley` | `CleaningTrolleyBlock` | décoration | mobilier et rangement |
+| 120 | `hospitals:wet_floor_sign` | `WetFloorSignBlock` | décoration | signalétique et sécurité |
+| 121 | `hospitals:office_wall_phone` | `OfficeWallPhoneBlock` | décoration | mobilier et rangement |
+| 122 | `hospitals:office_desk_phone` | `OfficeDeskPhoneBlock` | décoration | mobilier et rangement |
+| 123 | `hospitals:office_printer` | `OfficePrinterBlock` | décoration | mobilier et rangement |
+| 124 | `hospitals:office_desk` | `OfficeDeskBlock` | décoration | mobilier et rangement |
+| 125 | `hospitals:office_desk_with_back` | `OfficeDeskWithBackBlock` | décoration | mobilier et rangement |
+| 126 | `hospitals:waste_bin_domestic_waste` | `WasteBinDomesticWasteBlock` | décoration | mobilier et rangement |
+| 127 | `hospitals:waste_bin_clinical_waste` | `WasteBinClinicalWasteBlock` | décoration | mobilier et rangement |
+| 128 | `hospitals:light_block` | `LightBlockBlock` | décoration | sol, mur, plafond, cloison |
+| 129 | `hospitals:block_of_stainless_steel` | `BlockOfStainlessSteelBlock` | décoration | sol, mur, plafond, cloison |
+| 130 | `hospitals:warning` | `WarningBlock` | décoration | signalétique et sécurité |
+| 131 | `hospitals:mixed_blood` | `MixedBloodBlock` | décoration | décor de sang |
+| 132 | `hospitals:mini_tiles` | `MiniTilesBlock` | décoration | sol, mur, plafond, cloison |
+| 133 | `hospitals:largedarktiles` | `LargedarktilesBlock` | décoration | sol, mur, plafond, cloison |
+| 134 | `hospitals:largelightbluetiles` | `LargelightbluetilesBlock` | décoration | sol, mur, plafond, cloison |
+| 135 | `hospitals:labtiles_1` | `Labtiles1Block` | décoration | sol, mur, plafond, cloison |
+| 136 | `hospitals:labtiles_2` | `Labtiles2Block` | décoration | sol, mur, plafond, cloison |
+| 137 | `hospitals:labtiles_3` | `Labtiles3Block` | décoration | sol, mur, plafond, cloison |
+| 138 | `hospitals:labtiles_4` | `Labtiles4Block` | décoration | sol, mur, plafond, cloison |
+| 139 | `hospitals:darklabtiles_1` | `Darklabtiles1Block` | décoration | sol, mur, plafond, cloison |
+| 140 | `hospitals:darklabtiles_2` | `Darklabtiles2Block` | décoration | sol, mur, plafond, cloison |
+| 141 | `hospitals:purifier` | `PurifierBlock` | fonctionnel à faire, ce lot | 46 : traitement alimenté (C4) ; son `use` d'Hospitals est écarté |
+| 142 | `hospitals:centrifuge` | `CentrifugeBlock` | fonctionnel à faire, ce lot | 46 : traitement alimenté et qui prend du temps ; son `use` d'Hospitals est écarté |
+| 143 | `hospitals:babybluextiles` | `BabybluextilesBlock` | décoration | sol, mur, plafond, cloison |
+| 144 | `hospitals:classic_floortiles` | `ClassicFloortilesBlock` | décoration | sol, mur, plafond, cloison |
+| 145 | `hospitals:high_gloss_flooring` | `HighGlossFlooringBlock` | décoration | sol, mur, plafond, cloison |
+| 146 | `hospitals:boringflooring` | `BoringflooringBlock` | décoration | sol, mur, plafond, cloison |
+| 147 | `hospitals:shattered_wall_tiles` | `ShatteredWallTilesBlock` | décoration | sol, mur, plafond, cloison |
+| 148 | `hospitals:strippedoakwallpanels` | `StrippedoakwallpanelsBlock` | décoration | sol, mur, plafond, cloison |
+| 149 | `hospitals:strippedsprucewallpanels` | `StrippedsprucewallpanelsBlock` | décoration | sol, mur, plafond, cloison |
+| 150 | `hospitals:institutionalwalltile` | `InstitutionalwalltileBlock` | décoration | sol, mur, plafond, cloison |
+| 151 | `hospitals:room_flags` | `RoomFlagsBlock` | déjà fonctionnel dans Hospitals, non touché | panneau de salle |
+| 152 | `hospitals:room_flags_2` | `RoomFlags2Block` | déjà fonctionnel dans Hospitals, non touché | panneau de salle |
+| 153 | `hospitals:room_flags_3` | `RoomFlags3Block` | déjà fonctionnel dans Hospitals, non touché | panneau de salle |
+| 154 | `hospitals:room_flags_4` | `RoomFlags4Block` | déjà fonctionnel dans Hospitals, non touché | panneau de salle |
+| 155 | `hospitals:room_flags_5` | `RoomFlags5Block` | déjà fonctionnel dans Hospitals, non touché | panneau de salle |
+| 156 | `hospitals:do_not_enter_sign` | `DonotentersignBlock` | décoration | signalétique et sécurité |
+| 157 | `hospitals:spilledblood` | `SpilledbloodBlock` | décoration | décor de sang |
+| 158 | `hospitals:paper_stack` | `PaperStackBlock` | décoration | mobilier et rangement |
+| 159 | `hospitals:chair` | `ChairBlock` | décoration | mobilier et rangement |
+| 160 | `hospitals:doorsign` | `DoorsignBlock` | décoration | signalétique et sécurité |
+| 161 | `hospitals:id_card_scanner` | `IDCardScannerBlock` | déjà fonctionnel dans Hospitals, non touché | lecteur de badge (redstone), reste indépendant du coffret |
+
+## Preuves préalables (tâche 0)
+
+Les faits d'exécution viennent d'une **sonde GameTest jetable**, `SondeM5GameTests` (copie dans
+`.superpowers/sdd/2026-12-10-lot-medecin-5/task-0-SondeM5GameTests.java.txt`, hors dépôt ; retirée avant le commit), jouée
+**avec le pack** sur le serveur de GameTests, sous le verrou Minecraft (`runGameTestServer -PwithPack`, joueurs d'essai
+`JoueurDeTest`, monde plat). Méthode pour ne lancer qu'elle (sans les 1 900 essais du mod) : la classe porte un
+`@GameTestHolder("m5sonde")`, la propriété `forge.enabledGameTestNamespaces` de `build.gradle` est passée par
+`-PgtNs=m5sonde` (modification locale jetée) et le gabarit `test/plancher` est copié sous
+`data/m5sonde/structures/test/` (il est cherché sous l'espace de noms de la classe). Passages : `12-161446` tombé sur
+l'espace de noms du gabarit (erreur de la sonde) ; `12-161604` : tous les faits joués, F8 « faux » à cause d'un contrôle
+faux de la sonde elle-même (`slots.size() >= 42`, alors que son menu n'a pas de cases de joueur) ; `12-161726` après
+correction : « All 6 required tests passed », F1, F2, F4, F5, F7, F8 « établi ». Le journal de ce dernier passage est
+gardé hors dépôt (`task-0-sonde-gradle.log`).
+
+| # | Verdict | Preuve |
+|---|---|---|
+| F1 | **établi** (serveur exécuté, client lu) | Un écouteur `HIGH` sur `PlayerInteractEvent.RightClickBlock`, qui annule (résultat `SUCCESS`) et ouvre le menu de la sonde à la main principale, empêche le menu d'Hospitals. **Témoin** sans écouteur : `ServerPlayerGameMode.useItemOn` sur un `hospitals:centrifuge` ouvre `CentrifugeGUIMenu`. Avec l'écouteur : main vide, objet en main, accroupi avec un objet, accroupi main vide donnent tous `SondeMenu` (jamais `CentrifugeGUIMenu`) ; à la main secondaire le menu reste l'inventaire (rien d'Hospitals non plus). **Côté client** (`MultiPlayerGameMode`, `javap`) : le lambda de `useItemOn` appelle `performUseItemOn`, qui poste `ForgeHooks.onRightClickBlock` et rend le résultat d'annulation, puis **envoie quand même** `ServerboundUseItemOnPacket` : l'événement est vu des deux côtés et le serveur décide. Non exécuté côté client. Conséquence : pas de Mixin |
+| F2 | **établi** pour la persistance et le coût ; fuite et propriétaire **à prouver (tâche 1)** | Persistance : un coffre du chunk `[1000, 1000]` porte une pile dont le NBT liste trois « stations » (x, y, z, progression, bloc) ; chunk forcé puis libéré, `ServerChunkCache.save(true)`, déchargement constaté (`hasChunk` faux), puis `getBlockEntity` : l'état relu est identique (progressions 11, 22, 33 ; z 0, -7, -14). Un coffre vanilla tient lieu de coffret (il n'existe pas encore). Coût : 4 coffrets × 4 913 positions = 19 652 lectures de `getBlockState` en zone chargée, **2,5 à 3,5 ms** pour l'ensemble (125 à 177 ns par position, trois tours) ; le budget d'un scan toutes les 40 ticks est très large : aucun repli par section de chunk. Mesuré sur un serveur de GameTest, Windows, JVM ordinaire |
+| F3 | **à prouver (tâche 3)** | Demande un client (et un second pour le voir) ; `setForcedPose` existe (E6) |
+| F4 | **établi côté serveur** ; client **à prouver (tâche 5)** | `SondeFrame extends HangingEntity` (type enregistré par la sonde), `survives()` redéfini (le bloc d'appui n'est pas de l'air), accrochée au `hospitals:xray_light_box_blank` (bloc non plein) : pose acceptée, `survives()` vrai, sauvegarde NBT puis `EntityType.create` relit la même entité (position, direction `SOUTH`), `getAddEntityPacket()` rend un `ClientboundAddEntityPacket` ; **110 ticks bloc en place : toujours là, `dropItem` non appelé** ; bloc retiré puis **110 ticks : retirée, `dropItem` appelé une fois**. `HangingEntity` ne contrôle que tous les 100 ticks : la tâche 5 contrôle plus souvent |
+| F5 | **établi** | `ForgeEventFactory.onItemTooltip` sur un `hospitals:scalpel` portant un NBT : la ligne ajoutée par un écouteur apparaît (une ligne), pas sur un scalpel neuf ; même objet, `ItemStack.isSameItem` vrai, `Ingredient.of(scalpel).test` vrai, `isSameItemSameTags` faux (donc jamais empilés), `getAttributeModifiers(MAINHAND)`, `getUseAnimation` et `getMaxStackSize` identiques. Le dessin de l'infobulle à l'écran n'est pas essayé |
+| F6 | **à prouver (tâche 1)** | Demande un client |
+| F7 | **établi** | `BloodBagItemToSyringeItemProcedure.execute(ItemStack)` et `SyringeItemToBloodBagItemProcedure.execute(ItemStack)` appelées par réflexion hors menu : les 8 poches de groupe donnent la seringue du même groupe (`x1`) et reviennent à la même poche ; `bloodbagempty` et `bloodbagused` rendent une pile vide, comme un bâton ou une pile vide ; la pile d'entrée n'est pas modifiée. Aucun joueur ni groupe dans l'appel : c'est une table d'objets. Objets de sang d'Hospitals : poches `bloodbag{o,a,b,ab}{positive,negative}`, `bloodbagempty`, `bloodbagused` ; seringues `syringe_blood_{o,a,b,ab}_{positive,negative}` et `syringe_blood_mixed`. Retour de `syringe_blood_mixed` : non essayé |
+| F8 | **établi** | `NetworkHooks.openScreen` (position en données) ouvre un menu à 6 cases et un `ContainerData` de 8 entiers lié à une position **sans bloc-entité** (bloc d'or) ; `stillValid` vrai : il reste ouvert au `doTick` ; bloc retiré, **le `doTick` suivant le ferme** (`containerMenu == inventoryMenu`) ; la case de données 7 relue à 42 |
+| F9 | **établi, avec corrections** | Tableau ci-dessous |
+
+### F9 : notions de M3 et de M4, classes réelles
+
+| Notion | Classe réelle (paquet `dev.oneforallsurvival.medical`, sauf mention) | Signature ou valeur utile à M5 |
+|---|---|---|
+| Dossier médical, écrire une ligne | `record.MedicalRecords` (`SavedData`), `record.RecordLine`, `record.RecordText`, `record.RecordKind` | `static void write(ServerPlayer patient, RecordLine line)` (retient le nom, puis `append`) ; `void append(UUID patient, RecordLine line)` ; `static MedicalRecords get(MinecraftServer)` ; `RecordLine(long gameTime, long dayTime, long epochMillis, RecordKind kind, UUID author, String authorName, String textKey, List<String> args)` ; fabriques `RecordText.fracture(Stamp, UUID, String, String step, String part)`, `infection(Stamp, String step, String part)`, `care(...)`, `downed`, `revived`, `note` ; `RecordText.Stamp.now(MinecraftServer)`. **`RecordKind` : `CARE, FIRST_AID, DOWNED, REVIVED, NOTE, FRACTURE, INFECTION`** (aucun genre « opération », « cliché » ni « stérilisation » : à ajouter) |
+| Blessures durables | `BodyWounds` (données du joueur, clé `oneforallsurvival_wounds`), `Wound`, `WoundKind`, `WoundRules`, `WoundsService`, `WoundSigns` | `record Wound(EnumPlayerPart part, WoundKind kind, long sinceGameTime, int a, int b)` ; `WoundKind` = `BLEED_LIGHT, BLEED_SEVERE, BLEED_INTERNAL, FRACTURE, INFECTION` ; `BodyWounds.get/of/add/replace/remove/clear` ; `WoundsService.cure(ServerPlayer, Predicate<Wound>) : int` (retire et rafraîchit) |
+| Fracture cachée | `FractureRules.HIDDEN = 2` dans `Wound.a()` du genre `FRACTURE` ; `FractureService.isVisible(Wound)`, `FractureService.find(ServerPlayer, EnumPlayerPart)` | `FractureService.Bone` = `NOTHING, SPLINT, CAST, NO_FRACTURE, ALREADY_CAST, HIDDEN, OPEN` ; le plâtre d'une cachée rend `Bone.HIDDEN` ; **aucune méthode ne la révèle** : `FractureService.reveal` est à écrire (tâche 4) |
+| Fracture ouverte | `FractureRules.OPEN = 1` ; `InfectionService.openWound(ServerPlayer, EnumPlayerPart)` | le plâtre d'une ouverte rend `Bone.OPEN` ; la fermer = `BodyWounds.replace` sans le drapeau (tâche 9) |
+| Saignement interne | `WoundKind.BLEED_INTERNAL` ; `BleedingRules`, `BleedingService` | `BleedingRules.treat` : un soin léger ou grave le ralentit seulement (`SLOWED`) ; le guérir = `WoundsService.cure` (tâche 9) |
+| Infection grave | `InfectionRules.Stage` = `LOCAL, FEVER, SEVERE` ; `InfectionRules.stage(Wound) : Optional<Stage>` ; `InfectionRules.Dose.SURGERY` | `InfectionService.infect/find/infected/dose` ; `dose` rend `SURGERY` au stade grave (« une opération est nécessaire ») |
+| Risque d'infection, instrument sale | `InfectionRules.chance(boolean dirtyHands, boolean dirtyInstrument, Config)` ; `InfectionRules.Config(baseChance, dirtyHandsFactor, dirtyInstrumentFactor, localTicks, feverTicks, doses, gapTicks)` ; `MedicalConfig.infectionDirtyInstrumentFactor()` (5) | `InfectionService.onTreatedOpenWound(ServerPlayer healer, ServerPlayer patient, EnumPlayerPart part)` passe **`false`** pour l'instrument : la tâche 6 ajoute la variante à booléen |
+| Mains propres | `HandWashing` (écouteur `RightClickBlock`), tag de blocs `oneforallsurvival:hand_washing` (`hospitals:scrub_sink`, `hospitals:hand_sanitiser_dispenser`, `#oneforallsurvival:test_hand_washing`), effet `MedicalRegistry.CLEAN_HANDS`, `CleanHandsEffect` | durée `MedicalConfig.cleanHandsMinutes()` ; le geste est libre, accroupi il garde son usage ordinaire |
+| Fichier des pilules | `PillFamilies`, `PillRules`, `PillService`, `PillFamiliesPacket` ; données `data/oneforallsurvival/pill_families/{antalgic,antibiotic,corticoid,opioid}.json` | non utilisé par M5 |
+| Soins réservés | tag `oneforallsurvival:medical_care`, `medical_items/hospitals.json`, `CareGate`, `CareItems`, `CareItem` | `hospitals:surgicalmarker` à ajouter (tâche 6) |
+| Convalescence | `ConvalescenceRules.durationAfter(int remaining, int full)` (le plus grand des deux), `ConvalescentEffect`, `MedicalConfig.convalescenceSeconds()` | à brancher après l'opération (tâche 9) |
+| Stéthoscope, diagnostic | `StethoscopeService.diagnose(ServerPlayer) : Diagnosis`, `Diagnosis`, `DiagnosisPacket` (id 50) | ligne « sous anesthésie » (tâche 9) |
+| État-effet | `DownedService` (`isDowned`, `state`), `DownedState`, `DownedEffect` | modèle de « Allongé » (tâche 3) |
+| Réserve de rôle | `dev.oneforallsurvival.role.RoleGate.requireDoctor(ServerPlayer)`, `canDoDoctorWork`, `isDoctor(RoleBook, UUID)` | clé `message.oneforallsurvival.doctor_only` |
+| Machine alimentée | `dev.oneforallsurvival.machine.ElectricMachineBlockEntity` (`wantsToWork()`, `energyPerTick()`, `workTick()` abstraites ; `afterTick(Level, MachineState)`, `breakDown(FaultType)`, `repair`, `drainEnergy`, `TOWN_MAX_RECEIVE = 200`) | le coffret en hérite (tâche 1) |
+
+### Protocole réseau relevé (pour la tâche 2)
+
+`BenchNetwork.PROTOCOL = "28"` (lot M4, tâche 8) ; plus grand identifiant de paquet en service : `ID_PILL_FAMILIES = 64`
+(`ID_FINE_OPEN` 60, `ID_FINE_ISSUE` 61, `ID_CELL_OPEN` 62, `ID_CELL_ACTION` 63 en dessous ; `ID_DESK_*` 58 et 59, `ID_RECORD_*`
+53 à 57, `ID_DIAGNOSIS` 50). Le lot M5 monte à « 29 » (à revérifier au moment de coder) et prend les identifiants à partir
+de 65. Ce relevé vaut pour `origin/main` du 12/12/2026 (`239a659`).
+
+## Non prouvé et limites (tâche 0)
+
+- F3 (pose couchée vue par un second client) et F6 (voyants dessinés sur des blocs voisins, coût du rendu) : clients,
+  tâches 3 et 1.
+- F1 côté client : lu dans le bytecode, jamais exécuté ; F4 : l'affichage de l'entité accrochée côté client n'est pas
+  essayé ; F5 : le dessin de l'infobulle à l'écran non plus.
+- F2 : l'état vit ici dans une pile de coffre vanilla, pas dans le futur `CabinetBlockEntity` ; la non-fuite à la casse
+  d'un bloc et le propriétaire unique d'une station (C6) se prouvent avec le vrai coffret (tâches 1 et 2). Mesure du
+  rescan sur un serveur de GameTest, pas sous charge.
+- F7 : seringue « mixte » vers poche non essayée ; la seconde branche de `CentrifugeLogicProcedure` (seringues vers poche)
+  est lue au bytecode, non rejouée ; les menus d'Hospitals n'ont pas été ouverts avec leurs vraies cases.

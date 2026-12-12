@@ -62,21 +62,24 @@ fonction** dans Hospitals.
 | Machine de radiographie, support de radiographie (Bucky Stand), négatoscope **vide** (`XRAY_LIGHT_BOX_BLANK`) | 3 | fonctionnel à faire (42) | Le cahier en fait la chaîne de la radiographie ; aucun n'a de geste |
 | Table d'opération, machine d'anesthésie | 2 | fonctionnel à faire (41) | Le cahier : opérations sur la table, à proximité de la machine alimentée |
 | Centrifugeuse, centrifugeuse réfrigérée, purificateur | 3 | fonctionnel à faire (46) | La centrifugeuse et le purificateur ont une logique **instantanée et sans courant** ; la réfrigérée n'en a aucune (choix de l'auteur C3 : même fonction que la centrifugeuse) ; le purificateur suit la même règle (C4) |
-| **Fonctionnel, autre lot (10)** | | | |
-| Lavabo chirurgical, distributeur de gel | 2 | M4 (feature 43, « mains propres ») | À relire dans le plan M4 : si le geste n'y est pas, il revient en tâche 9 ci-dessous |
+| **Fonctionnel, autre lot (10 : 2 faits en M4, 8 en M6)** | | | |
+| Lavabo chirurgical, distributeur de gel | 2 | **fait en M4** (feature 43, « mains propres ») | Relu en tâche 0 : le tag `oneforallsurvival:hand_washing` les contient, `HandWashing` leur donne l'effet « Mains propres ». Rien ne revient en tâche 9 |
 | Lit d'hôpital, unité de tête de lit, moniteur cardiaque, perche à perfusion | 4 | M6 (44) | Repos, bonus, perfusion |
 | Balance analytique, isolateur de préparation, machine à gélules, machine à flacons | 4 | M6 (48) | Chaîne de pharmacie |
 | **Déjà fonctionnel dans Hospitals, non touché (6)** | | | |
 | Lecteur de badge (redstone), cinq panneaux de salle (`RoomFlags`) | 6 | laissé tel quel | Gestes complets d'Hospitals, sans lien avec le soin ; le lecteur reste indépendant du coffret |
-| **Décoration, reste décoratif (137)** | | | |
-| Sols, murs, briques, carrelages, vinyles, plafond suspendu, ventilation, béton, cloisons (plus de 80) | ≈ 85 | décoration | Rendus à la table par M3 (`tableAllowedItems`) |
-| Mobilier : bureaux, chaises, plateaux, imprimante, téléphones de bureau, caisse, comptoirs de pharmacie, étagères, tiroirs, chariots, bacs, poubelles, cartons | ≈ 30 | décoration | Aucun contenu ni geste dans Hospitals, rien dans le cahier |
-| Lampe chirurgicale, panneau de salle d'opération, gaz médical (plafond, alarme), instruments posés, plans de travail stériles | ≈ 8 | décoration | Ambiance de salle d'opération ; non listés au cahier |
-| Écrans d'ordinateur (radio, scanner), échographe, poste de monitoring fœtal, pousse-seringues, panneaux, extincteur, signalétique, négatoscopes **imprimés** (bras, poitrine, pieds, mains, cou), `x_ray_light` | ≈ 14 | décoration | Le cahier retire la communication ; les négatoscopes imprimés montrent déjà une image fixe |
+| **Décoration, reste décoratif (137 : 60 + 33 + 12 + 9 + 10 + 6 + 7)** | | | |
+| Sols, murs, briques, carrelages, vinyles, plafond suspendu, ventilation, béton, cloisons | 60 | décoration | Rendus à la table par M3 (`tableAllowedItems`) |
+| Mobilier : bureaux, chaises, plateaux, imprimante, téléphones de bureau, caisse, comptoirs de pharmacie, étagères, tiroirs, chariots, bacs, poubelles, cartons | 33 | décoration | Aucun contenu ni geste dans Hospitals, rien dans le cahier |
+| Salle d'opération : lampe chirurgicale, panneau, gaz médical (plafond, alarme), instruments posés, plans de travail et chariots stériles, armoire réfrigérée | 12 | décoration | Ambiance de salle d'opération ; non listés au cahier |
+| Appareils et écrans de décor : écrans d'ordinateur (radio, scanner), échographe, poste de monitoring fœtal, pousse-seringues, chariots de service et de réanimation | 9 | décoration | Le cahier retire la communication |
+| Signalétique et sécurité : croix, panneaux, extincteur, point d'information | 10 | décoration | Rien dans le cahier |
+| Négatoscopes **imprimés** (bras, poitrine, pieds, mains, cou) et `x_ray_light` | 6 | décoration | Ils montrent déjà une image fixe (C8) |
+| Blocs pleins de décor (`th_block`, `ph_block`, `ra_block`, `wa_block`, `fa_block`) et sang (`spilledblood`, `mixed_blood`) | 7 | décoration | Aucune logique |
 
-Les comptes de la dernière ligne sont des ordres de grandeur ; **la tâche 0 écrit la liste exacte des 161 blocs**
-(identifiant, verdict) dans `docs/verifications/lot-m5.md` et le fichier de données `stations.json` ne cite que les 8 blocs
-de ce lot. Les verdicts sont aussi dans le wiki du chapitre (« Blocs d'Hospitals : lesquels servent »).
+Les comptes ci-dessus sont ceux de la **liste exacte des 161 blocs** écrite par la tâche 0 dans
+`docs/verifications/lot-m5.md` (les « ≈ » du premier jet étaient faux : 60 sols et murs au lieu de ≈ 85) ; le fichier de
+données `stations.json` ne cite que les 8 blocs de ce lot. Les verdicts sont aussi dans le wiki du chapitre (« Blocs d'Hospitals : lesquels servent »).
 
 ## Ce qui existe déjà (à relire dans le code au démarrage ; relevé du 10/12/2026)
 
@@ -90,9 +93,9 @@ de ce lot. Les verdicts sont aussi dans le wiki du chapitre (« Blocs d'Hospital
 | État-effet | `DownedService` (état persistant `PERSISTED_NBT_TAG`, effet = vue, `MobEffectEvent.Remove` annulé, gestes coupés, pose forcée côté client par `DownedClient`) | modèle de « allongé » (tâche 3) |
 | Convalescence | `ConvalescenceRules.durationAfter`, effet `convalescent`, donnée « après une opération » prévue au cahier 45 | à brancher (tâche 9) |
 | Stéthoscope, diagnostic | `StethoscopeService`, `Diagnosis`, `DiagnosisPacket` (id 50) | à étendre d'une ligne « sous anesthésie » (tâche 9) |
-| Protocole réseau | `BenchNetwork.PROTOCOL = "19"` ; médecin 45 à 50 ; police `20` et 51-52 ; maire `21` et 53 ; M3 et M4 à relire | **prendre la valeur suivante libre au moment de coder, une seule montée pour le lot** (tâche 2) |
+| Protocole réseau | **relevé en tâche 0 (12/12) : `BenchNetwork.PROTOCOL = "28"` (M4, tâche 8), plus grand identifiant de paquet en service 64 (`ID_PILL_FAMILIES`)** ; M3 : « 22 » puis « 24 », paquets 53 à 57 ; maire « 21 », « 23 », « 25 », « 27 », paquets 58 et 59 ; police « 20 », « 26 », paquets 51, 52, 60 à 63 | **prendre la valeur suivante libre au moment de coder (« 29 » si rien n'a bougé : le revérifier), identifiants à partir de 65, une seule montée pour le lot** (tâche 2) |
 | Joueurs d'essai | `JoueurDeTest` (devcontent) | livré |
-| Dossier médical, blessures qui durent, mains propres, pilules en données | M3 (49), M4 (36, 37, 43, 34) | **à relire** : noms et signatures de `MedicalRecords`, des états de fracture, de saignement interne et d'infection, du risque d'infection |
+| Dossier médical, blessures qui durent, mains propres, pilules en données | M3 (49), M4 (36, 37, 43, 34) | **relu en tâche 0** : tableau « notion, classe réelle, signature » dans `docs/verifications/lot-m5.md` ; `MedicalRecords.write(ServerPlayer, RecordLine)`, `BodyWounds`, `FractureRules.HIDDEN/OPEN`, `InfectionRules.chance(dirtyHands, dirtyInstrument, config)`, `HandWashing` |
 
 ## Faits établis à l'écriture (10/12/2026, jar Hospitals, `javap`, rien d'exécuté)
 
@@ -119,6 +122,42 @@ de ce lot. Les verdicts sont aussi dans le wiki du chapitre (« Blocs d'Hospital
 | F7 | Les procédures d'Hospitals (E2) s'appellent hors de leur menu avec une pile en paramètre ; leur résultat dépend du groupe sanguin tel que M3 l'a neutralisé | 8 | Table de conversion à nous, en données |
 | F8 | Un menu à `ContainerData` de 8 entiers et 6 cases, lié à une **position sans bloc-entité** (le coffret la sert), reste valide quand le coffret est cassé (fermeture) | 8 | Menu fermé par `stillValid` sur le coffret |
 | F9 | Lire dans M3 et M4 : `MedicalRecords.append` (`medical/record`, M3 : ajouter une ligne), états de fracture cachée et ouverte, de saignement interne, d'infection grave, facteur « instruments sales » du risque d'infection, geste « mains propres » | 4, 6, 9 | Noms réajustés ; si un geste manque (lavabo), la tâche 9 le reprend |
+
+### Verdicts de la tâche 0 (12/12/2026, détail et preuves dans `docs/verifications/lot-m5.md`)
+
+| # | Verdict | Conséquence pour le plan |
+|---|---|---|
+| F1 | **établi** | Serveur : le clic droit annulé par un écouteur `HIGH` (main vide, objet en main, accroupi, avec ou sans objet) n'ouvre jamais le menu d'Hospitals et laisse s'ouvrir le nôtre ; sans écouteur il s'ouvre (témoin). Client : lu au `javap`, l'événement est posté avant l'envoi du paquet et le paquet part même annulé. **L'écouteur annule les deux mains** (comme `HandWashing`), il n'ouvre le menu qu'à la main principale. Le repli Mixin n'est pas nécessaire |
+| F2 | **établi** (persistance, coût) ; **à prouver tâche 1** (fuite à la casse, propriétaire unique) | Un état par position de blocs étrangers, porté par un bloc-entité, survit à la sauvegarde, au déchargement et au rechargement du chunk. Rescan 17 × 17 × 17 pour quatre coffrets : 2,5 à 3,5 ms (19 652 positions, 125 à 177 ns), une fois toutes les 40 ticks : le repli par section de chunk n'est pas nécessaire |
+| F3 | **à prouver (tâche 3)** | `Player.setForcedPose` existe (relevé) ; le rendu et le deuxième client sont du premier client |
+| F4 | **établi côté serveur** ; affichage client **à prouver (tâche 5)** | Une entité du mod accrochée au négatoscope vide (`HangingEntity`, `survives` redéfini) tient plus de 100 ticks, se sauvegarde et se relit, tombe quand le bloc part, **mais seulement au contrôle suivant (tous les 100 ticks, constaté) : la tâche 5 contrôle `survives()` plus souvent (tous les 5 ticks) pour rendre le cliché tout de suite** |
+| F5 | **établi** | L'infobulle d'`ItemTooltipEvent` ajoute une ligne à `hospitals:scalpel` sans le modifier ; avec un NBT, la pile reste le même objet, passe `Ingredient.test`, garde attributs, animation et taille, et ne s'empile plus avec une pile neuve. `ScalpelItem` est une **épée** (`SwordItem`), les six autres instruments sont des `Item` sans code. Rendu de l'infobulle à l'écran : à regarder en tâche 6 |
+| F6 | **à prouver (tâche 1)** | Demande un client |
+| F7 | **établi** | `BloodBagItemToSyringeItemProcedure.execute(ItemStack)` et `SyringeItemToBloodBagItemProcedure.execute(ItemStack)` s'appellent hors menu, ne dépendent d'**aucun joueur ni groupe** (table d'objets : 8 poches vers 8 seringues, retour exact, `bloodbagempty` et `bloodbagused` rendent la pile vide) ; `CentrifugeLogicProcedure.execute(Entity)` lit `containerMenu` comme `HospitalsModMenus.MenuAccessor` : inutilisable avec notre menu, la tâche 8 écrit sa propre règle (relevée en tâche 0) |
+| F8 | **établi** | Un menu à 6 cases et 8 entiers lié à une position sans bloc-entité s'ouvre par `NetworkHooks.openScreen`, reste ouvert tant que `stillValid` est vrai et se ferme au `doTick` qui suit la casse du bloc |
+| F9 | **établi, avec corrections** | Voir « Corrections issues de la tâche 0 » ci-dessous |
+
+### Corrections issues de la tâche 0
+
+- **Inventaire** : lavabo et distributeur de gel sont déjà servis par M4 ; 137 blocs décoratifs répartis comme au tableau.
+- **Tâche 4** : `XrayRules.marks` lit `BodyWounds.get(player)` (une `Wound` de genre `FRACTURE`, drapeaux `FractureRules.HIDDEN`
+  et `OPEN` dans `a()`), pas un type « PatientWounds ». M4 n'a **aucune méthode qui révèle** une fracture cachée : la tâche 4
+  ajoute `FractureService.reveal(ServerPlayer, EnumPlayerPart)` (lève `HIDDEN`, dit le message au patient, écrit au dossier) ;
+  c'est ce qui lève le refus `Bone.HIDDEN` du plâtre.
+- **Tâche 5** : le contrôle de `survives()` de l'entité du cliché se fait tous les 5 ticks (F4).
+- **Tâche 6** : `InfectionService.onTreatedOpenWound(healer, patient, part)` passe `false` à `InfectionRules.chance` pour
+  l'instrument sale : la tâche 6 ajoute une variante qui prend un booléen (`dirtyInstrument`) ; `InfectionRules.Config` porte
+  déjà `dirtyInstrumentFactor` (réglage `infectionDirtyInstrumentFactor`, 5 au départ).
+- **Tâche 9** : guérir = `WoundsService.cure(player, filtre)` (retire, rafraîchit les vues) ; fermer une fracture ouverte sans la
+  guérir = `BodyWounds.replace` avec `a()` sans `FractureRules.OPEN` (**choix à faire en tâche 9** : l'opération guérit
+  l'infection grave et l'hémorragie interne, et ferme la fracture ouverte, qui reste à plâtrer ; à écrire en « Choix de
+  l'auteur »). L'infection grave se lit par `InfectionRules.stage(wound) == Stage.SEVERE`, et son refus d'antibiotique est
+  `Dose.SURGERY`. `RecordKind` n'a ni `OPERATION` ni `XRAY` ni `STERILISE` : les ajouter (les lectures par nom ignorent
+  ce qu'elles ne connaissent pas) et écrire leurs lignes dans `RecordText`.
+- **Tâche 8** : table de conversion de départ (centrifugeuse d'Hospitals, relevée au `javap`, sorties vides exigées) :
+  poche pleine du tag `hospitals:blood_bags` (case 0) + au moins 4 seringues vides (case 1) donnent 1 poche vide (case 2) et
+  4 seringues pleines du même groupe (case 3) ; seringues du tag `hospitals:syringes_excluding_mixed` (case 0, 4) + 1 poche
+  vide (case 1) donnent 4 seringues vides et 1 poche pleine ; la seconde branche est lue, **non rejouée**.
 
 ## Global Constraints
 
