@@ -63,6 +63,15 @@ public final class CabinetBlock extends ElectricMachineBlock {
         return new CabinetBlockEntity(pos, state);
     }
 
+    /** Le coffret est cassé ou emporté : le contenu de ses stations tombe à la position de leur bloc. */
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof CabinetBlockEntity cabinet) {
+            cabinet.releaseAllStations();
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
+    }
+
     @Override
     public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
             BlockHitResult hit) {

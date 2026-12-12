@@ -14,6 +14,7 @@ public final class HospitalConfig {
     static final int DEFAULT_CABINET_RADIUS = 8;
     static final int DEFAULT_CABINET_STANDBY = 2;
     static final int DEFAULT_CABINET_SCAN_TICKS = 40;
+    static final int DEFAULT_STATION_REACH = 8;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -22,6 +23,7 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue CABINET_RADIUS;
     private static final ForgeConfigSpec.IntValue CABINET_STANDBY;
     private static final ForgeConfigSpec.IntValue CABINET_SCAN_TICKS;
+    private static final ForgeConfigSpec.IntValue STATION_REACH;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -44,6 +46,10 @@ public final class HospitalConfig {
         CABINET_SCAN_TICKS = builder
                 .comment("Ticks entre deux relevés des blocs de la salle (un bloc posé ou cassé à portée en demande aussi un).")
                 .defineInRange("cabinetScanTicks", DEFAULT_CABINET_SCAN_TICKS, 5, 1200);
+        STATION_REACH = builder
+                .comment("Distance maximale, en blocs, entre un joueur et la station dont un paquet du client demande un geste",
+                        "(le serveur refuse au-delà : un paquet forgé ne pilote pas une station lointaine).")
+                .defineInRange("stationReach", DEFAULT_STATION_REACH, 1, 32);
         builder.pop();
         SPEC = builder.build();
     }
@@ -87,6 +93,14 @@ public final class HospitalConfig {
             return CABINET_SCAN_TICKS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_CABINET_SCAN_TICKS;
+        }
+    }
+
+    public static int stationReach() {
+        try {
+            return STATION_REACH.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_STATION_REACH;
         }
     }
 }

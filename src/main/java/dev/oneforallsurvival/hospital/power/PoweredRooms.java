@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.hospital.power;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.station.StationData;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +17,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.level.ExplosionEvent;
 
 /**
  * L'interrogation de l'hôpital alimenté : quel coffret sert ce bloc, et le bloc est-il alimenté. Tient la liste des
@@ -73,6 +75,14 @@ public final class PoweredRooms {
      * bloc n'est pas du tag, si aucun coffret ne le couvre, ou si son coffret est coupé ou en panne.
      */
     public static Optional<CabinetBlockEntity> supplier(Level level, BlockPos pos) {
+        return owner(level, pos).filter(CabinetBlockEntity::isSupplying);
+    }
+
+    /**
+     * Le coffret qui possède ce bloc (le plus proche à le couvrir), en marche ou non : c'est lui qui garde l'état de la
+     * station. Rien si le bloc n'est pas du tag ou si aucun coffret chargé ne le couvre.
+     */
+    public static Optional<CabinetBlockEntity> owner(Level level, BlockPos pos) {
         if (!(level instanceof ServerLevel) || !level.getBlockState(pos).is(POWERED_MEDICAL)) {
             return Optional.empty();
         }
@@ -83,10 +93,18 @@ public final class PoweredRooms {
         }
         for (CabinetBlockEntity cabinet : all) {
             if (cabinet.getBlockPos().equals(owner.get().pos())) {
-                return cabinet.isSupplying() ? Optional.of(cabinet) : Optional.empty();
+                return Optional.of(cabinet);
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * L'état de la station à cette position, tenu par son coffret propriétaire (créé à la demande). Rien si le bloc
+     * n'est pas une station à contenu ou si aucun coffret ne le possède.
+     */
+    public static Optional<StationData> stationData(Level level, BlockPos pos) {
+        return owner(level, pos).flatMap(cabinet -> cabinet.stationData(pos));
     }
 
     /** Le bloc est-il alimenté, c'est-à-dire servi par un coffret en marche ? */
@@ -105,6 +123,17 @@ public final class PoweredRooms {
     public static void onBlockBroken(BlockEvent.BreakEvent event) {
         if (event.getLevel() instanceof ServerLevel level && event.getState().is(POWERED_MEDICAL)) {
             nudge(level, event.getPos());
+        }
+    }
+
+    /** Une explosion qui emporte des blocs de la liste : les coffrets voisins relisent leur salle (le contenu tombe). */
+    public static void onExplosion(ExplosionEvent.Detonate event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            for (BlockPos pos : event.getAffectedBlocks()) {
+                if (level.getBlockState(pos).is(POWERED_MEDICAL)) {
+                    nudge(level, pos);
+                }
+            }
         }
     }
 

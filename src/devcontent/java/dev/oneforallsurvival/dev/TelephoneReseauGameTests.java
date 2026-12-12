@@ -742,11 +742,11 @@ public final class TelephoneReseauGameTests {
     }
 
     /**
-     * Le canal du mod est au protocole « 27 » (blessures à l'écran, lot M4, tâche 8 ; « 26 » : bureau du maire, lot maire M2 ; « 24 » : dossier médical à l'écran, lot M3, tâche 7 ; « 23 » : annonce au tableau de la mairie, métier de maire, lot M1, tâche 5 ; « 22 » : établis par métier, lot M3 ; « 20 » : menottes, lot P1 ; « 19 » : repère des médecins, lot M2, tâche 4 ; « 18 » : soin ciblé, lot M1, tâche 3 ; « 17 » : abonnement, lot T6, tâche 4 ;
+     * Le canal du mod est au protocole « 29 » (stations d'Hospitals, lot M5, tâche 2 ; « 28 » : blessures à l'écran, lot M4, tâche 8 ; « 26 » : bureau du maire, lot maire M2 ; « 24 » : dossier médical à l'écran, lot M3, tâche 7 ; « 23 » : annonce au tableau de la mairie, métier de maire, lot M1, tâche 5 ; « 22 » : établis par métier, lot M3 ; « 20 » : menottes, lot P1 ; « 19 » : repère des médecins, lot M2, tâche 4 ; « 18 » : soin ciblé, lot M1, tâche 3 ; « 17 » : abonnement, lot T6, tâche 4 ;
      * « 16 » : écosystème social, lot T5 ; « 15 » : photos, lot T4 ; « 14 » :
      * application Messages, lot T3, tâche 10 ; « 13 » : Face ID et « Partager mon numéro », retours d'essai du 27/11 ; « 12 » : les appels, lot T3) :
      * un client ou un serveur du protocole « 10 » (lot T1), « 11 » (lot T2), « 12 », « 13 », « 14 » (lot T3), « 15 »
-     * (lot T4), « 16 » (lot T5) « 17 » (lot T6) « 18 » (lot M1) « 19 » (lot M2), « 20 » (lot P1), « 21 » (réservé au maire, jamais publié) ou « 22 » (lot M3) est refusé par Forge à la connexion, celui du « 23 » et du « 24 » aussi, celui du « 26 » aussi, celui du « 27 » accepté.
+     * (lot T4), « 16 » (lot T5) « 17 » (lot T6) « 18 » (lot M1) « 19 » (lot M2), « 20 » (lot P1), « 21 » (réservé au maire, jamais publié) ou « 22 » (lot M3) est refusé par Forge à la connexion, celui du « 23 » et du « 24 » aussi, celui du « 26 » aussi, celui du « 27 » et du « 28 » aussi, celui du « 29 » accepté.
      */
     @GameTest(template = "test/plancher", batch = LOT_RESEAU)
     public static void unClientDUnAncienProtocoleEstRefuse(GameTestHelper helper) {
@@ -760,15 +760,15 @@ public final class TelephoneReseauGameTests {
             version.setAccessible(true);
             client.setAccessible(true);
             serveur.setAccessible(true);
-            helper.assertTrue("28".equals(version.invoke(instance)), "protocole « 28 » attendu, vu "
+            helper.assertTrue("29".equals(version.invoke(instance)), "protocole « 29 » attendu, vu "
                     + version.invoke(instance));
-            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27"}) {
+            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"}) {
                 helper.assertTrue(!(Boolean) client.invoke(instance, ancien)
                         && !(Boolean) serveur.invoke(instance, ancien),
                         "un client ou un serveur du protocole « " + ancien + " » doit être refusé");
             }
-            helper.assertTrue((Boolean) client.invoke(instance, "28") && (Boolean) serveur.invoke(instance, "28"),
-                    "le protocole « 28 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "29") && (Boolean) serveur.invoke(instance, "29"),
+                    "le protocole « 29 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

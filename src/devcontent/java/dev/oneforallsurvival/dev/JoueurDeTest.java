@@ -353,6 +353,8 @@ public final class JoueurDeTest {
                     dossiers.add(dev.oneforallsurvival.medical.record.RecordPackets.Open.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_RECORD_NOTICE) {
                     avisDossier.add(dev.oneforallsurvival.medical.record.RecordPackets.Notice.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_STATION_CATALOG) {
+                    stations.add(dev.oneforallsurvival.hospital.HospitalPackets.Catalog.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PILL_FAMILIES) {
                     pilules.add(dev.oneforallsurvival.medical.PillFamiliesPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_TAKEOVER) {
@@ -448,6 +450,15 @@ public final class JoueurDeTest {
     }
 
     private final List<dev.oneforallsurvival.medical.PillFamiliesPacket> pilules = new ArrayList<>();
+    private final List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> stations = new ArrayList<>();
+
+    /** Les listes de stations d'Hospitals reçues depuis l'entrée en jeu (comprise), puis oubliées (lot M5, tâche 2). */
+    public List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> stationsRecues() {
+        lire();
+        List<dev.oneforallsurvival.hospital.HospitalPackets.Catalog> out = new ArrayList<>(stations);
+        stations.clear();
+        return out;
+    }
 
     /** Les listes des pilules classées reçues depuis l'entrée en jeu (comprise), puis oubliées. */
     public List<dev.oneforallsurvival.medical.PillFamiliesPacket> pilulesRecues() {

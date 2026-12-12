@@ -272,3 +272,27 @@ config `oneforallsurvival-hospital.toml` (capacité 6000, réception max 200, ra
 | Messages d'état | raccourcis après une première capture qui débordait à 320 x 240 ; relus à l'écran en marche et en panne |
 
 Limites : mesure F6 faite sur un client seul avec un PC partagé (valeur indicative) ; le rendu hors de 96 blocs et le rendu avec un second client ne sont pas essayés.
+
+## Tâche 2 : les stations d'Hospitals (12/12/2026)
+
+**Code** : `hospital/station/` (`StationKind`, `StationCatalog` : données rechargeables `data/oneforallsurvival/hospital/stations.json` + `*_stations.json`,
+`StationData`, `StationEvents` : clic droit `HIGH`, `HospitalAccess`), `hospital/HospitalPackets` (liste des stations vers le client, geste vers le serveur),
+état des stations tenu par `CabinetBlockEntity` (sauvegardé, rendu au monde à la casse, à l'explosion, à la casse du coffret).
+Q3 appliquée : centrifugeuse et purificateur réservés au médecin, autoclave libre (pas dans cette tâche). Réglage `stationReach` (8) dans `oneforallsurvival-hospital.toml`.
+
+**Protocole** : `BenchNetwork.PROTOCOL` passe de « 28 » à **« 29 »** (une seule montée pour le lot M5) ; paquets `ID_STATION_CATALOG = 65`,
+`ID_STATION_ACTION = 66` ; les suivants du lot prennent 67 et plus sans remonter. Relevés mis à jour : `TelephoneReseauGameTests`, `AbonnementVuesGameTests`,
+`PoliceReseauGameTests` (28 refusé, 29 accepté), `E2eTelephone`, `E2eTelephoneServeur`, `TelephoneShots.PROTOCOLE_DU_BANC`.
+
+| Preuve | Résultat |
+|---|---|
+| JUnit `StationCatalogTest` (8) | vert ; mutation (purificateur retiré du JSON) : rouge vu, puis restauré |
+| GameTests `StationsGameTests` (7) et `StationsReseauGameTests` (4) | passés dans la passe complète : **1 958 sur 1 958 sans le pack** (2 min 23 s) et **1 958 sur 1 958 avec `-PwithPack`** (centrifugeuse d'Hospitals réelle pour F1 : jamais le menu d'Hospitals) |
+| Rejeu des tâches 1 sous `oneforallsurvival` | **vert** après correction : les blocs d'essai des stations étaient d'abord des blocs courants (fer, lapis…), que d'autres essais laissent près des coffrets et que le tag d'essai rendait « salle » ; remplacés par des blocs jamais utilisés ailleurs (améthyste, os, nid d'abeille, pousse tordue, shroomlight…) |
+| Mutations vues rouges | clic non annulé et refus sans message (ensemble) : 3 essais rouges (`unClicSurLaCentrifugeuseNOuvrePasCelleDHospitals`, `sansCourantUnMessageEtRien`, `unCitoyenEstRefuseSurUneStationDeMedecin`) ; sources restaurées |
+
+Choix : accroupi avec un objet en main, le clic garde son sens ordinaire (poser un bloc) comme pour tout bloc ; seuls les genres qui ont un geste branché
+(ou dont Hospitals avait un menu : centrifugeuse, purificateur) interceptent, un support de radiographie laisse donc poser un bloc contre lui tant qu'aucun geste n'y est branché.
+Une station qui passe d'un coffret à un autre (coffret plus proche posé) rend son contenu au monde plutôt que de le transférer.
+Limites : sauvegarde éprouvée par aller-retour NBT du coffret (la persistance par chunk est celle de F2) ; le client lit la liste des stations (non exécuté sur un vrai client) ; le JUnit a été écrit après le code (rouge obtenu par mutation, pas par souche).
+Wiki restant (tâche 13) : messages « sans courant » et « seul un médecin », réservation centrifugeuse/purificateur, réglage `stationReach`.

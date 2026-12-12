@@ -1,0 +1,12 @@
+{
+  "stations": [
+    { "block": "hospitals:x_ray_machine", "kind": "XRAY_MACHINE", "required": false },
+    { "block": "hospitals:xray_bucky_stand", "kind": "XRAY_STAND", "required": false },
+    { "block": "hospitals:xray_light_box_blank", "kind": "LIGHT_BOX", "required": false },
+    { "block": "hospitals:operating_table", "kind": "OPERATING_TABLE", "required": false },
+    { "block": "hospitals:anaesthetic_machine", "kind": "ANAESTHETIC", "required": false },
+    { "block": "hospitals:centrifuge", "kind": "CENTRIFUGE", "required": false },
+    { "block": "hospitals:refridgerated_centrifuge", "kind": "CENTRIFUGE", "refrigerated": true, "required": false },
+    { "block": "hospitals:purifier", "kind": "PURIFIER", "required": false }
+  ]
+}

@@ -2472,5 +2472,7 @@
   "message.oneforallsurvival.hospital.cabinet.running": "Coffret : %1$s blocs alimentés, %2$s/%3$s FE.",
   "message.oneforallsurvival.hospital.cabinet.no_power": "Sans courant : %1$s blocs coupés.",
   "message.oneforallsurvival.hospital.cabinet.empty": "Coffret en veille : aucun bloc à %1$s blocs.",
-  "message.oneforallsurvival.hospital.cabinet.fault": "Coffret en panne : salle coupée."
+  "message.oneforallsurvival.hospital.cabinet.fault": "Coffret en panne : salle coupée.",
+  "message.oneforallsurvival.hospital.no_power": "Sans courant : cet appareil ne répond pas.",
+  "message.oneforallsurvival.hospital.doctor_only": "Seul un médecin peut se servir de cet appareil."
 }

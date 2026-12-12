@@ -4,6 +4,8 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.hospital.power.CabinetBlock;
 import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
+import dev.oneforallsurvival.hospital.station.StationCatalog;
+import dev.oneforallsurvival.hospital.station.StationEvents;
 import java.util.List;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -13,6 +15,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -55,5 +58,9 @@ public final class HospitalRegistry {
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(PoweredRooms::onBlockPlaced);
         forge.addListener(PoweredRooms::onBlockBroken);
+        forge.addListener(PoweredRooms::onExplosion);
+        forge.addListener(StationCatalog::onAddReloadListener);
+        forge.addListener(StationCatalog::onDatapackSync);
+        forge.addListener(EventPriority.HIGH, StationEvents::onRightClickBlock);
     }
 }

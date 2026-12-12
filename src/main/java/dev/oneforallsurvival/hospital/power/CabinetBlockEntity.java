@@ -2,14 +2,22 @@ package dev.oneforallsurvival.hospital.power;
 
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
+import dev.oneforallsurvival.hospital.station.StationCatalog;
+import dev.oneforallsurvival.hospital.station.StationData;
+import dev.oneforallsurvival.hospital.station.StationKind;
 import dev.oneforallsurvival.machine.ElectricMachineBlockEntity;
 import dev.oneforallsurvival.machine.MachineState;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.world.Containers;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -34,12 +42,17 @@ import org.jetbrains.annotations.Nullable;
 public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
 
     private static final String TAG_ROOM = "room";
+    private static final String TAG_STATIONS = "stations";
+    private static final String TAG_STATION_POS = "pos";
+    private static final String TAG_STATION_DATA = "data";
 
     /** Une charge déclarée par un bloc en marche, et le tick où il l'a déclarée. */
     private record Load(int fe, long tick) {}
 
     private List<BlockPos> room = List.of();
     private final Map<BlockPos, Load> loads = new HashMap<>();
+    /** L'état des stations que ce coffret possède : Hospitals n'a aucun bloc-entité, il vit donc ici, sauvegardé avec lui. */
+    private final Map<BlockPos, StationData> stations = new HashMap<>();
     private long nextScan;
     private boolean scanRequested = true;
 
@@ -74,6 +87,69 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
             return;
         }
         loads.put(station.immutable(), new Load(Math.max(0, fePerTick), level.getGameTime()));
+    }
+
+    /**
+     * L'état de la station à cette position (créé à la demande), pour un bloc de la liste que les données reconnaissent
+     * comme une station à contenu. L'appelant a vérifié que ce coffret la possède ({@link PoweredRooms#stationData}).
+     */
+    public Optional<StationData> stationData(BlockPos pos) {
+        StationData known = stations.get(pos);
+        if (known != null) {
+            return Optional.of(known);
+        }
+        if (level == null) {
+            return Optional.empty();
+        }
+        StationKind kind = StationCatalog.kindOf(level.getBlockState(pos)).orElse(null);
+        if (kind == null || kind.slots() <= 0) {
+            return Optional.empty();
+        }
+        StationData created = new StationData(kind.slots());
+        stations.put(pos.immutable(), created);
+        return Optional.of(created);
+    }
+
+    /** L'état d'une station a changé : à sauvegarder. */
+    public void stationChanged() {
+        setChanged();
+    }
+
+    /** Vrai quand ce coffret tient un état (même vide) pour cette position. */
+    public boolean holdsStation(BlockPos pos) {
+        return stations.containsKey(pos);
+    }
+
+    /** Rend au monde le contenu d'une station, à la position de son bloc, et oublie son état. */
+    private void releaseStation(ServerLevel level, BlockPos pos) {
+        StationData data = stations.remove(pos);
+        if (data != null) {
+            for (ItemStack stack : data.contents()) {
+                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
+            }
+            setChanged();
+        }
+    }
+
+    /** Le coffret disparaît : le contenu de toutes ses stations tombe à la position de leur bloc (rien n'est perdu). */
+    public void releaseAllStations() {
+        if (level instanceof ServerLevel serverLevel) {
+            for (BlockPos pos : List.copyOf(stations.keySet())) {
+                releaseStation(serverLevel, pos);
+            }
+        }
+    }
+
+    /**
+     * Le contenu des stations qui ne sont plus à ce coffret tombe : bloc cassé ou emporté, ou station passée à un autre
+     * coffret. Un chunk non chargé n'est jamais jugé (le relevé ne le voit pas, le bloc y est peut-être encore).
+     */
+    private void pruneStations(ServerLevel level, List<BlockPos> owned) {
+        for (BlockPos pos : List.copyOf(stations.keySet())) {
+            if (!owned.contains(pos) && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null) {
+                releaseStation(level, pos);
+            }
+        }
     }
 
     /** Demande un relevé de la salle au prochain tick (un bloc du tag posé ou cassé à portée, un coffret en plus ou en moins). */
@@ -125,6 +201,7 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
     /** Relève la salle : les blocs du tag à portée dont ce coffret est le propriétaire. */
     public void rescan(ServerLevel level) {
         List<BlockPos> found = scan(level);
+        pruneStations(level, found);
         if (!found.equals(room)) {
             room = List.copyOf(found);
             setChanged();
@@ -219,6 +296,16 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
             packed[i] = room.get(i).asLong();
         }
         tag.putLongArray(TAG_ROOM, packed);
+        ListTag list = new ListTag();
+        stations.forEach((pos, data) -> {
+            if (!data.isEmpty()) {
+                CompoundTag entry = new CompoundTag();
+                entry.putLong(TAG_STATION_POS, pos.asLong());
+                entry.put(TAG_STATION_DATA, data.toTag());
+                list.add(entry);
+            }
+        });
+        tag.put(TAG_STATIONS, list);
     }
 
     @Override
@@ -230,6 +317,13 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
             read.add(BlockPos.of(l));
         }
         room = List.copyOf(read);
+        stations.clear();
+        ListTag list = tag.getList(TAG_STATIONS, Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            stations.put(BlockPos.of(entry.getLong(TAG_STATION_POS)),
+                    StationData.fromTag(entry.getCompound(TAG_STATION_DATA)));
+        }
         // Une salle relue du disque est vérifiée au premier tick : les blocs ont pu changer pendant l'absence.
         scanRequested = true;
     }

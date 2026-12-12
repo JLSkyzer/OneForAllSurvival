@@ -47,6 +47,8 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /**
+     * « 29 » depuis les blocs d'Hospitals devenus des stations du coffret électrique (lot M5, tâche 2, une seule montée pour
+     * le lot : liste des stations envoyée au client, gestes des stations, paquets 65 et suivants) ;
      * « 28 » depuis les blessures durables à l'écran (lot M4, tâche 8, une seule montée pour le lot : signes sur
      * l'ouverture du soin, blessures dans la fiche du stéthoscope, genres « fracture » et « infection » du dossier,
      * familles des pilules, paquet 64) ;
@@ -77,7 +79,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "28";
+    private static final String PROTOCOL = "29";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -179,6 +181,10 @@ public final class BenchNetwork {
     public static final int ID_CELL_ACTION = 63;
     /** Lot M4, tâche 8 : les familles des pilules utiles, pour les infobulles (serveur vers client). */
     public static final int ID_PILL_FAMILIES = 64;
+
+    /** Lot M5, tâche 2 : les stations d'Hospitals (liste vers le client, gestes vers le serveur). */
+    public static final int ID_STATION_CATALOG = 65;
+    public static final int ID_STATION_ACTION = 66;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -468,6 +474,7 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.cell.CellActionPacket::encode)
                 .decoder(dev.oneforallsurvival.police.cell.CellActionPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.cell.CellActionPacket::handle).add();
+        dev.oneforallsurvival.hospital.HospitalPackets.register();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

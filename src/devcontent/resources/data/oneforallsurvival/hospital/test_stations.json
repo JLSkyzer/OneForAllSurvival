@@ -1,0 +1,12 @@
+{
+  "stations": [
+    { "block": "minecraft:amethyst_block", "kind": "XRAY_MACHINE" },
+    { "block": "minecraft:raw_gold_block", "kind": "XRAY_STAND" },
+    { "block": "minecraft:raw_copper_block", "kind": "LIGHT_BOX" },
+    { "block": "minecraft:bone_block", "kind": "OPERATING_TABLE" },
+    { "block": "minecraft:honeycomb_block", "kind": "ANAESTHETIC" },
+    { "block": "minecraft:warped_wart_block", "kind": "CENTRIFUGE" },
+    { "block": "minecraft:dried_kelp_block", "kind": "CENTRIFUGE", "refrigerated": true },
+    { "block": "minecraft:shroomlight", "kind": "PURIFIER" }
+  ]
+}

@@ -2472,5 +2472,7 @@
   "message.oneforallsurvival.hospital.cabinet.running": "Cabinet: %1$s blocks powered, %2$s/%3$s FE.",
   "message.oneforallsurvival.hospital.cabinet.no_power": "No power: %1$s blocks cut off.",
   "message.oneforallsurvival.hospital.cabinet.empty": "Cabinet idle: no block within %1$s blocks.",
-  "message.oneforallsurvival.hospital.cabinet.fault": "Cabinet broken: room cut off."
+  "message.oneforallsurvival.hospital.cabinet.fault": "Cabinet broken: room cut off.",
+  "message.oneforallsurvival.hospital.no_power": "No power: this device does not respond.",
+  "message.oneforallsurvival.hospital.doctor_only": "Only a doctor can use this device."
 }

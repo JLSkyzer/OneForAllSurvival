@@ -1,6 +1,14 @@
 {
   "replace": false,
   "values": [
-    "minecraft:gold_block"
+    "minecraft:gold_block",
+    "minecraft:amethyst_block",
+    "minecraft:raw_gold_block",
+    "minecraft:raw_copper_block",
+    "minecraft:bone_block",
+    "minecraft:honeycomb_block",
+    "minecraft:warped_wart_block",
+    "minecraft:dried_kelp_block",
+    "minecraft:shroomlight"
   ]
 }

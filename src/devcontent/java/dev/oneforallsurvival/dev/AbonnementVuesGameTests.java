@@ -208,7 +208,7 @@ public final class AbonnementVuesGameTests {
 
     /**
      * Une seule montée pour le lot : un client ou un serveur resté au « 16 » est refusé à la connexion (le « 17 » aussi,
-     * depuis le lot M1 ; le « 18 » aussi, depuis le lot M2 ; le « 19 » aussi, depuis le lot P1 ; « 20 » et « 21 » depuis le lot M3 ; le « 22 » depuis le lot du maire ; « 23 » depuis le dossier à l'écran ; le « 24 » depuis le bureau du maire, protocole « 26 »).
+     * depuis le lot M1 ; le « 18 » aussi, depuis le lot M2 ; le « 19 » aussi, depuis le lot P1 ; « 20 » et « 21 » depuis le lot M3 ; le « 22 » depuis le lot du maire ; « 23 » depuis le dossier à l'écran ; le « 24 » depuis le bureau du maire, protocole « 26 » ; « 28 » depuis les blessures à l'écran, lot M4).
      */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unClientEn16EstRefuse(GameTestHelper helper) {
@@ -231,10 +231,11 @@ public final class AbonnementVuesGameTests {
                     && !(Boolean) client.invoke(instance, "24") && !(Boolean) serveur.invoke(instance, "24")
                     && !(Boolean) client.invoke(instance, "25") && !(Boolean) serveur.invoke(instance, "25")
                     && !(Boolean) client.invoke(instance, "26") && !(Boolean) serveur.invoke(instance, "26")
-                    && !(Boolean) client.invoke(instance, "27") && !(Boolean) serveur.invoke(instance, "27"),
-                    "les protocoles « 16 » à « 27 » doivent être refusés");
-            helper.assertTrue((Boolean) client.invoke(instance, "28") && (Boolean) serveur.invoke(instance, "28"),
-                    "le protocole « 28 » est accepté");
+                    && !(Boolean) client.invoke(instance, "27") && !(Boolean) serveur.invoke(instance, "27")
+                    && !(Boolean) client.invoke(instance, "28") && !(Boolean) serveur.invoke(instance, "28"),
+                    "les protocoles « 16 » à « 28 » doivent être refusés");
+            helper.assertTrue((Boolean) client.invoke(instance, "29") && (Boolean) serveur.invoke(instance, "29"),
+                    "le protocole « 29 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }
