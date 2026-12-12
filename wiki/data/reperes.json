@@ -665,6 +665,22 @@
    67.15
   ]
  },
+ "shots/maire/terrain-antenne.webp": {
+  "motif": [
+   54.59,
+   40.64
+  ]
+ },
+ "shots/maire/terrain-poste-vide.webp": {
+  "couper": [
+   71.29,
+   93.36
+  ],
+  "motif": [
+   55.33,
+   25.25
+  ]
+ },
  "shots/medecin/autrui-ecran.webp": {
   "bras": [
    5.16,

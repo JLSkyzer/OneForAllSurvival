@@ -158,3 +158,23 @@ l'aire en air au-dessus de la dalle avant toute pose.
 Article neuf `maire/terrain` ; articles `maire/reseaux`, `maire/registre-public`, `economie/fournisseur`, `telephone/operateur` mis à jour. Immédiat : couper, accepter, détacher, changer de responsable, supprimer.
 Au lendemain : prix, abonnement, tarif, plafonds, taxes. Chaque « jamais » relu dans le code : motif jamais exigé au fondateur ni sur un bloc, jamais d'inscription par un faux joueur,
 jamais de caisse retirée par le maire.
+
+### Captures (12/12, runWikiStudio, Robin, `maire:terrain`, `maire:terrain-avis`, `maire:bureau`)
+
+21 images, aucun échec (`termine.json`), un seul passage utile (le premier, à 04:00, a été coupé par le coupe-circuit : l'explorateur Windows a pris le premier plan, quelqu'un se servait du PC ; rien à imputer au code). Publiées : `terrain-poste-vide`, `terrain-poste`, `terrain-antenne`, `terrain-registre`, `terrain-avis`, `bureau-reseaux` (reprise : plafond du courant baissé depuis l'onglet, en-tête « Demain : »). Regardées une à une face à leur légende ; Robin a joué pour de bon « Couper » (avec motif) et « Fixer » (6 cuivres, motif) aux vrais panneaux, la ligne du registre est celle du jeu.
+Réserve : l'avis du fondateur (`terrain-avis`) part de `FieldDecisions.record` appelé pour Maelle (elle ne clique pas) ; le message est celui du jeu, mais le réseau cité (« Courant de la Baie ») n'est pas celui de la scène précédente : la légende le dit « autre exemple ». Les images des autres onglets du bureau n'ont pas été republiées.
+Repères : `reperes.json` a gagné trois entrées pour ces images ; aucun article ne les affiche (le relecteur les juge mal placées en hauteur : sans effet tant qu'aucun bloc `hero` ne s'en sert).
+
+### Relecture par un autre agent (lecture seule, contre le code)
+
+Écarts trouvés et corrigés : « clients : 2 (+1) » ne compte jamais les clients coupés (le +1 = demandes, un client coupé reste compté, et le commentaire de `TownDeskView.Network` est faux) ; une ligne de prix ou de tarif n'est pas « Sur le terrain » ; la fondation d'un réseau au nom d'un autre manquait à la liste ; « le motif est exigé à l'antenne » ne valait que pour le tarif ; l'onglet s'appelle « Tarif et caisse » ; la note « un ingénieur règle sans motif » ne vaut pas à l'antenne ; le registre ne garde pas le texte français ; l'équipe est soumise comme le maire ; la légende de l'avis. Contrôles : `check_wiki` 0 erreur, 0 défaut ; `shoot_wiki` et `--essai-interactif` voir ci-dessous.
+
+### Non prouvé et limites
+
+- Un vrai minuit jamais attendu (les essais l'avancent) ; le pack complet sur le mini PC ; Mac.
+- **Relance du passage complet de l'E2E avec le pack : non jouée** (1 échec hors lot en police P2, `E2ePolice.liberer`).
+- Un ingénieur qui n'est pas maire règle toujours le tarif d'un autre au poste, sans motif ni registre (`PowerRules.mayManage`).
+- Un matériel détruit autrement qu'à la main n'écrit rien ; `Item.onBlockStartBreak` d'un autre mod pourrait écrire une ligne à tort (non vérifié sur le pack).
+- Un disjoncteur basculé en boucle écrit une ligne à chaque bascule.
+- `TownDeskView.Network.pending` : commentaire faux (« ou sont coupés »), sans effet sur le jeu ; non corrigé (wiki seulement dans ce travail).
+- Aucun export de jar.

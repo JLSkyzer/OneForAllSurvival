@@ -151,3 +151,5 @@ python wiki/tools/shoot_wiki.py --essai-interactif
 - (10/12) « À 4 blocs » écrit d'après `actionReach` : un clic droit sur un joueur est limité à 3 blocs par le jeu (`forge.entity_reach`).
 - (11/12) « Les pilules ne se fabriquent pas » et « jamais ce que tu fais sur toi » : une règle vraie pour un mod ou un geste, écrite comme générale. Tout « aucun » ou « jamais » se vérifie sur la liste entière.
 - (11/12) Une couverture recadrée au milieu des mots, et des repères posés au centre des boutons : le repère se pose au bord, jamais sur le libellé.
+- (12/12) Maire M3 : « clients : 2 (+1) » décrit d'après un commentaire de code faux (le client coupé reste compté) ; « chaque geste est « Sur le terrain » » alors que le prix et le tarif gardent leur ligne ; « onglet Tarif » pour « Tarif et caisse ». Relis le texte voisin face à chaque capture, et le libellé exact de chaque onglet.
+

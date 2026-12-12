@@ -1811,7 +1811,7 @@
         },
         {
           "type": "text",
-          "text": "Quand le maire règle ton prix ou coupe un client chez toi, il écrit un motif ; tu reçois un avis, et le registre public garde la ligne.",
+          "text": "Quand le maire (ou l'équipe) règle ton prix ou coupe un client chez toi au panneau, il écrit un motif ; tu reçois un avis, et le registre public garde la ligne.",
           "link": "#maire/terrain"
         },
         {
