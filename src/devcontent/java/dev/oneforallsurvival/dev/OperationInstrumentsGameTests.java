@@ -99,7 +99,8 @@ public final class OperationInstrumentsGameTests {
             ItemStack propre = OperationGameTests.instrument();
             OperationGameTests.manier(helper, med, propre);
             helper.assertTrue(Sterility.isDirty(med.joueur().getMainHandItem()), "l'instrument sort sale");
-            // Le même, au mauvais moment : il compte comme une erreur et reste sale.
+        }).thenExecuteAfter(12, () -> {
+            // Le même, au mauvais moment (assez tard pour ne pas passer pour un doublon du même clic) : il compte comme une erreur et reste sale.
             med.joueur().getInventory().clearContent();
             ItemStack pile = OperationGameTests.instrument();
             pile.setCount(3);

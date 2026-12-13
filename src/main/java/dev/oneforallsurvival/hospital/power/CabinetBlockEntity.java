@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.hospital.power;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
 import dev.oneforallsurvival.hospital.station.CentrifugeService;
@@ -56,6 +58,9 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
     private final Map<BlockPos, StationData> stations = new HashMap<>();
     private long nextScan;
     private boolean scanRequested = true;
+    /** La salle était-elle alimentée au dernier tick ? Inconnu au chargement : aucun claquement à ce moment-là. */
+    private Boolean wasSupplying;
+    private long nextClick;
 
     public CabinetBlockEntity(BlockPos pos, BlockState state) {
         super(HospitalRegistry.CABINET_BE.get(), pos, state, HospitalConfig.cabinetCapacity(),
@@ -111,6 +116,11 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
         return Optional.of(created);
     }
 
+    /** L'état tenu pour cette position, sans en créer. */
+    public Optional<StationData> knownStation(BlockPos pos) {
+        return Optional.ofNullable(stations.get(pos));
+    }
+
     /** L'état d'une station a changé : à sauvegarder. */
     public void stationChanged() {
         setChanged();
@@ -128,8 +138,31 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
             for (ItemStack stack : data.contents()) {
                 Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack);
             }
+            // Ce qui est tombé n'est plus dans l'état : un menu resté ouvert ne le reprend pas une seconde fois.
+            for (int i = 0; i < data.slots(); i++) {
+                data.set(i, ItemStack.EMPTY);
+            }
+            data.setRunning(false);
+            data.setProgress(0, 0);
             setChanged();
         }
+    }
+
+    /** Vrai tant que ce coffret tient CET état pour cette position (un menu ouvert dessus reste valable). */
+    public boolean holds(BlockPos pos, StationData data) {
+        return stations.get(pos) == data;
+    }
+
+    /** Reprend l'état d'une station passée à ce coffret ; refusé si le genre ne va pas ou s'il a déjà un contenu. */
+    private boolean adopt(ServerLevel level, BlockPos pos, StationData data) {
+        StationKind kind = StationCatalog.kindOf(level.getBlockState(pos)).orElse(null);
+        StationData mine = stations.get(pos);
+        if (kind == null || kind.slots() != data.slots() || (mine != null && !mine.isEmpty())) {
+            return false;
+        }
+        stations.put(pos, data);
+        setChanged();
+        return true;
     }
 
     /** Le coffret disparaît : le contenu de toutes ses stations tombe à la position de leur bloc (rien n'est perdu). */
@@ -142,13 +175,21 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
     }
 
     /**
-     * Le contenu des stations qui ne sont plus à ce coffret tombe : bloc cassé ou emporté, ou station passée à un autre
-     * coffret. Un chunk non chargé n'est jamais jugé (le relevé ne le voit pas, le bloc y est peut-être encore).
+     * Les stations qui ne sont plus à ce coffret : passées à un autre, elles gardent leur contenu chez lui ; bloc cassé
+     * ou emporté, leur contenu tombe. Un chunk non chargé n'est jamais jugé (le relevé ne le voit pas, le bloc y est
+     * peut-être encore).
      */
     private void pruneStations(ServerLevel level, List<BlockPos> owned) {
         for (BlockPos pos : List.copyOf(stations.keySet())) {
             if (!owned.contains(pos) && level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) != null) {
-                releaseStation(level, pos);
+                StationData data = stations.get(pos);
+                CabinetBlockEntity heir = PoweredRooms.owner(level, pos).filter(other -> other != this).orElse(null);
+                if (heir != null && heir.adopt(level, pos, data)) {
+                    stations.remove(pos);
+                    setChanged();
+                } else {
+                    releaseStation(level, pos);
+                }
             }
         }
     }
@@ -191,6 +232,7 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
         long now = level.getGameTime();
         loads.values().removeIf(load -> now - load.tick() > 1);
         if (level instanceof ServerLevel serverLevel) {
+            click(serverLevel, now);
             tickStations(serverLevel);
         }
         if (scanRequested || now >= nextScan) {
@@ -200,6 +242,17 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
                 rescan(serverLevel);
             }
         }
+    }
+
+    /** La salle qui s'éteint ou se rallume claque au coffret (au plus une fois par seconde). */
+    private void click(ServerLevel level, long now) {
+        boolean supplying = isSupplying();
+        if (wasSupplying != null && wasSupplying != supplying && now >= nextClick) {
+            nextClick = now + 20;
+            level.playSound(null, worldPosition, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.8f,
+                    supplying ? 1.1f : 0.6f);
+        }
+        wasSupplying = supplying;
     }
 
     /**

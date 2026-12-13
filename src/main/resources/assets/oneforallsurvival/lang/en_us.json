@@ -2527,6 +2527,7 @@
   "message.oneforallsurvival.operation.suspended": "Power lost: the surgery is paused.",
   "message.oneforallsurvival.operation.resumed": "Power is back: the surgery resumes.",
   "message.oneforallsurvival.operation.suspended_step": "Surgery paused: no power.",
+  "message.oneforallsurvival.operation.abandoned.idle": "Nothing was done for too long: the patient wakes up.",
   "message.oneforallsurvival.operation.abandoned.doctor": "The doctor is gone: the patient wakes up.",
   "message.oneforallsurvival.operation.abandoned.power": "Too long without power: the patient wakes up.",
   "message.oneforallsurvival.operation.abandoned.table": "The table is gone: the patient wakes up.",

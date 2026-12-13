@@ -176,11 +176,17 @@ public class ClicheFrameEntity extends HangingEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.put("Plate", entityData.get(DATA_PLATE).save(new CompoundTag()));
+        // Le jeu ne garde que la position d'un cadre nu : sans son côté, il revient tourné au sud.
+        tag.putByte("Facing", (byte) direction.get3DDataValue());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setPlate(ItemStack.of(tag.getCompound("Plate")));
+        Direction facing = Direction.from3DDataValue(tag.getByte("Facing"));
+        if (tag.contains("Facing") && facing.getAxis().isHorizontal()) {
+            setDirection(facing);
+        }
     }
 }

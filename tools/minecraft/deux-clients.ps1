@@ -25,6 +25,7 @@ $projet = 'OneForAllSurvival'
 $script:depart = Get-Date
 $libelle = 'deux clients (serveur + 2 clients, 3 JVM, ~15 min)'
 $utf8 = New-Object System.Text.UTF8Encoding $false
+. (Join-Path $ici 'banc-processus.ps1')
 
 function Read-Lignes($chemin) { if (Test-Path $chemin) { @([IO.File]::ReadAllLines($chemin) | Where-Object { $_.Trim() }) } else { @() } }
 # Sa propre ligne de file : celle que l'agent a écrite (-LigneFile), sinon une ligne marquée du pid de ce script.
@@ -174,6 +175,15 @@ try {
     if (Test-Rcon) { try { Send-Rcon 'stop' | Out-Null } catch { } }
     $code = 1
 } finally {
+    # Un serveur encore en vie (jamais prêt : la console ne l'atteint pas, et il n'est pas un fils de cmd) garderait le
+    # port et la mémoire alors que le verrou est rendu : les JVM de serveur de ce banc, et elles seules, sont arrêtées.
+    if ($code -eq 1) {
+        foreach ($s in Select-ServeurDuBanc (Get-CimInstance Win32_Process -Filter "Name LIKE 'java%'") $racine $script:depart) {
+            Stop-Process -Id $s.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-Output "Serveur resté lancé, arrêté (pid $($s.ProcessId))."
+        }
+        if ($serveur -and -not $serveur.HasExited) { Stop-Process -Id $serveur.Id -Force -ErrorAction SilentlyContinue }
+    }
     if ((Read-Lignes $verrou) -join '' -match [regex]::Escape($marque)) { [IO.File]::WriteAllText($verrou, '', $utf8) }
     New-Item (Join-Path $dossier 'fini') -ItemType File -Force | Out-Null
     Wait-Job $guet -Timeout 10 | Out-Null

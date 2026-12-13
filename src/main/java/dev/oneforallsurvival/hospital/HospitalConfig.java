@@ -35,6 +35,7 @@ public final class HospitalConfig {
     static final int DEFAULT_OPERATION_REACH = 6;
     static final int DEFAULT_ANAESTHESIA_LOAD = 10;
     static final int DEFAULT_ANAESTHESIA_MAX_NO_POWER = 300;
+    static final int DEFAULT_OPERATION_IDLE_SECONDS = 300;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -64,6 +65,7 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue OPERATION_REACH;
     private static final ForgeConfigSpec.IntValue ANAESTHESIA_LOAD;
     private static final ForgeConfigSpec.IntValue ANAESTHESIA_MAX_NO_POWER;
+    private static final ForgeConfigSpec.IntValue OPERATION_IDLE_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -161,6 +163,10 @@ public final class HospitalConfig {
                 .comment("Secondes sans courant au bout desquelles un patient anesthésié est réveillé (garde-fou) ; une coupure",
                         "plus courte suspend l'opération.")
                 .defineInRange("anaesthesiaMaxSecondsNoPower", DEFAULT_ANAESTHESIA_MAX_NO_POWER, 1, 3600);
+        OPERATION_IDLE_SECONDS = builder
+                .comment("Secondes sans qu'aucun instrument ne soit présenté au bout desquelles un patient anesthésié est",
+                        "réveillé, même si le médecin est resté à côté.")
+                .defineInRange("operationIdleSeconds", DEFAULT_OPERATION_IDLE_SECONDS, 10, 3600);
         builder.pop();
         SPEC = builder.build();
     }
@@ -364,6 +370,14 @@ public final class HospitalConfig {
             return ANAESTHESIA_LOAD.get();
         } catch (IllegalStateException e) {
             return DEFAULT_ANAESTHESIA_LOAD;
+        }
+    }
+
+    public static int operationIdleSeconds() {
+        try {
+            return OPERATION_IDLE_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_OPERATION_IDLE_SECONDS;
         }
     }
 

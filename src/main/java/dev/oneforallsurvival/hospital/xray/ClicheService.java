@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.hospital.xray;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
 import dev.oneforallsurvival.hospital.station.HospitalAccess;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
@@ -98,6 +100,7 @@ public final class ClicheService {
         if (!player.getAbilities().instabuild) {
             hand.shrink(1);
         }
+        level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0f, 1.0f);
         return Result.DONE;
     }
 
@@ -112,6 +115,7 @@ public final class ClicheService {
             return Result.EMPTY;
         }
         ItemStack plate = frame.get().removeForTaking();
+        level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0f, 1.0f);
         if (!plate.isEmpty() && !player.getInventory().add(plate)) {
             player.drop(plate, false);
         }

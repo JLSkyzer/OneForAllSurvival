@@ -20,8 +20,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -44,6 +46,8 @@ public final class LyingClient {
     private static final Map<UUID, Float> MARKS = new HashMap<>();
     /** Les joueurs dont la pile de dessin a été décalée avant rendu (à rétablir après). */
     private static final Set<UUID> SHIFTED = new HashSet<>();
+    /** La tête des joueurs couchés avant leur dessin, à rendre ensuite. */
+    private static final Map<UUID, float[]> HEADS = new HashMap<>();
     /** Distance dont on recule le corps couché : le milieu du modèle (1,8 de haut, pivot aux pieds) revient sur le joueur. */
     private static final double CENTER_SHIFT = 0.9;
     /** Cap (degrés) vers lequel pointe la tête d'un modèle couché dessiné sans lit (mesuré en jeu : l'ouest). */
@@ -110,12 +114,37 @@ public final class LyingClient {
         stack.translate(Math.sin(radians) * CENTER_SHIFT, 0.0, -Math.cos(radians) * CENTER_SHIFT);
         stack.mulPose(Axis.YP.rotationDegrees(BASE_HEAD_YAW - headYaw));
         SHIFTED.add(player.getUUID());
+        // Un corps couché ne tourne pas la tête avec la vue de son joueur (endormi, sa souris bouge encore).
+        HEADS.put(player.getUUID(), new float[] {player.yHeadRot, player.yHeadRotO, player.getXRot(), player.xRotO});
+        player.yHeadRot = player.yBodyRot;
+        player.yHeadRotO = player.yBodyRotO;
+        player.setXRot(0f);
+        player.xRotO = 0f;
+    }
+
+    /**
+     * Le nom se dessine après le corps mais avant {@code Post} : la pile est rendue ici, sinon l'étiquette tourne avec
+     * le corps couché (grande bannière de travers).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRenderNameTag(RenderNameTagEvent event) {
+        if (SHIFTED.remove(event.getEntity().getUUID())) {
+            event.getPoseStack().popPose();
+        }
     }
 
     @SubscribeEvent
     public static void onRenderPost(RenderPlayerEvent.Post event) {
         if (SHIFTED.remove(event.getEntity().getUUID())) {
             event.getPoseStack().popPose();
+        }
+        float[] head = HEADS.remove(event.getEntity().getUUID());
+        if (head != null) {
+            Player player = event.getEntity();
+            player.yHeadRot = head[0];
+            player.yHeadRotO = head[1];
+            player.setXRot(head[2]);
+            player.xRotO = head[3];
         }
     }
 
@@ -124,6 +153,7 @@ public final class LyingClient {
         posed = false;
         MARKS.clear();
         SHIFTED.clear();
+        HEADS.clear();
     }
 
     /** Ni marche ni saut : la décision du joueur est coupée avant qu'elle ne serve ; l'accroupi passe. */

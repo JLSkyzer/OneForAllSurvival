@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.hospital.sterile;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import dev.oneforallsurvival.food.FoodRegistry;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
@@ -166,6 +168,10 @@ public final class AutoclaveBlockEntity extends ElectricMachineBlockEntity {
 
     /** Ticks de travail du cycle en cours. */
     private int progress;
+    /** Les instruments sales vus à chaque case au dernier tick de travail ({@code null} : pas encore relevé). */
+    private final ItemStack[] loaded = new ItemStack[INSTRUMENT_SLOTS];
+    /** Rythme du chuintement de vapeur pendant un cycle. */
+    private static final int HISS_TICKS = 40;
 
     public AutoclaveBlockEntity(BlockPos pos, BlockState state) {
         super(HospitalRegistry.AUTOCLAVE_BE.get(), pos, state, HospitalConfig.autoclaveCapacity(), TOWN_MAX_RECEIVE);
@@ -216,7 +222,14 @@ public final class AutoclaveBlockEntity extends ElectricMachineBlockEntity {
 
     @Override
     protected void workTick() {
+        // Un instrument sale ajouté en cours de route n'a pas fait son cycle : le cycle repart pour tous.
+        if (noteDirty() && progress > 0) {
+            progress = 0;
+        }
         progress++;
+        if (level != null && progress % HISS_TICKS == 1) {
+            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.2f, 1.5f);
+        }
         if (AutoclaveRules.cycleDone(progress, HospitalConfig.autoclaveCycleTicks())) {
             finishCycle();
         }
@@ -236,6 +249,26 @@ public final class AutoclaveBlockEntity extends ElectricMachineBlockEntity {
         }
         progress = 0;
         setChanged();
+        if (level != null) {
+            level.playSound(null, worldPosition, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.8f, 0.9f);
+            level.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.6f, 0.9f);
+        }
+    }
+
+    /** Vrai quand des instruments sales sont arrivés dans une case depuis le dernier tick de travail. */
+    private boolean noteDirty() {
+        boolean added = false;
+        for (int slot = 0; slot < INSTRUMENT_SLOTS; slot++) {
+            ItemStack stack = items.getStackInSlot(slot);
+            ItemStack now = Sterility.isDirty(stack) ? stack.copy() : ItemStack.EMPTY;
+            ItemStack before = loaded[slot];
+            if (before != null && !now.isEmpty()
+                    && (!ItemStack.isSameItemSameTags(now, before) || now.getCount() > before.getCount())) {
+                added = true;
+            }
+            loaded[slot] = now;
+        }
+        return added;
     }
 
     @Override

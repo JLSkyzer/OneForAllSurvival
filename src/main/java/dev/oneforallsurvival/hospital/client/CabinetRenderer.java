@@ -28,8 +28,8 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
     /** Côté du voyant, en blocs (2 pixels). */
     private static final float SIZE = 2.0F / 16.0F;
     /** Place du voyant sur le dessus du bloc : près de l'angle arrière droit, de façon à ne pas masquer la face avant. */
-    private static final float X0 = 12.0F / 16.0F;
-    private static final float Z0 = 2.0F / 16.0F;
+    private static final float X0 = 14.0F / 16.0F;
+    private static final float Z0 = 0.0F;
     private static final int BLINK_TICKS = 10;
 
     /** Temps cumulé et nombre de rendus du coffret, relevés par les essais (F6 : le coût des voyants). */

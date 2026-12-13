@@ -54,6 +54,9 @@ public final class StationMenu extends AbstractContainerMenu {
     /** Le coffret propriétaire côté serveur, {@code null} côté client. */
     @Nullable
     private final CabinetBlockEntity cabinet;
+    /** L'état que ce menu montre, côté serveur : le menu se ferme quand le coffret ne le tient plus. */
+    @Nullable
+    private final StationData served;
 
     /** Côté serveur : les cases et les nombres de la vraie station. */
     public StationMenu(int containerId, Inventory inventory, CabinetBlockEntity cabinet, BlockPos pos, StationKind kind,
@@ -74,6 +77,7 @@ public final class StationMenu extends AbstractContainerMenu {
             StationKind kind, boolean refrigerated, @Nullable CabinetBlockEntity cabinet) {
         super(HospitalRegistry.STATION_MENU.get(), containerId);
         this.cabinet = cabinet;
+        this.served = station instanceof View view ? view.state : null;
         this.pos = pos.immutable();
         this.kind = kind;
         this.refrigerated = refrigerated;
@@ -98,7 +102,8 @@ public final class StationMenu extends AbstractContainerMenu {
         return new ContainerData() {
             @Override
             public int get(int index) {
-                StationData state = cabinet.stationData(pos).orElse(null);
+                // Lu sans créer : un coffret qui a passé la station à un autre ne s'en refait pas une vide.
+                StationData state = cabinet.knownStation(pos).orElse(null);
                 if (state == null) {
                     return 0;
                 }
@@ -279,7 +284,7 @@ public final class StationMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        if (cabinet != null && cabinet.isRemoved()) {
+        if (cabinet != null && (cabinet.isRemoved() || !cabinet.holds(pos, served))) {
             return false;
         }
         double reach = HospitalConfig.stationReach();

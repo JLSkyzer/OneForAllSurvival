@@ -29,6 +29,9 @@ public final class CentrifugeService {
     /** Ce qu'un démarrage a donné. */
     public enum Result { STARTED, BUSY, NOTHING_TO_DO, NO_STATION, NO_POWER, NO_ROLE }
 
+    /** Rythme du ronron d'une machine qui tourne. */
+    private static final int HUM_TICKS = 30;
+
     private CentrifugeService() {}
 
     /** Branche le geste des deux genres (à refaire après un {@link StationEvents#unregister}). */
@@ -143,8 +146,11 @@ public final class CentrifugeService {
             return false;
         }
         boolean powered = owner.isSupplying();
-        if (powered) {
-            owner.declareLoad(pos, CentrifugeProcess.load(entry.kind()));
+        // Déclarée même sans courant : un coffret qui ne peut payer que sa veille reste coupé, il ne fait pas avancer
+        // gratuitement le traitement un tick sur deux.
+        owner.declareLoad(pos, CentrifugeProcess.load(entry.kind()));
+        if (powered && level.getGameTime() % HUM_TICKS == 0) {
+            level.playSound(null, pos, SoundEvents.BEEHIVE_WORK, SoundSource.BLOCKS, 0.6f, 1.6f);
         }
         boolean wasRunning = data.running();
         CentrifugeProcess.next(entry.kind(), data, powered, 1);

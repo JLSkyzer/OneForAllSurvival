@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.hospital.lying;
 
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.sounds.SoundEvents;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalPackets;
@@ -137,6 +139,7 @@ public final class LyingService {
         TreatmentService.stopInvolving(player);
         player.teleportTo(level, x, y, z, yaw, 0f);
         player.setDeltaMovement(Vec3.ZERO);
+        level.playSound(null, anchor, SoundEvents.WOOL_PLACE, SoundSource.PLAYERS, 0.8f, 1.0f);
         refreshView(player, true);
         announce(player, true, yaw);
         player.displayClientMessage(Component.translatable(KEY + "lie"), true);
@@ -158,6 +161,7 @@ public final class LyingService {
             return false;
         }
         LyingState.clear(player);
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.WOOL_STEP, SoundSource.PLAYERS, 0.8f, 1.0f);
         HospitalEffects.remove(player, HospitalRegistry.LYING.get());
         player.setForcedPose(null);
         announce(player, false, state.get().yaw());
@@ -176,12 +180,12 @@ public final class LyingService {
                 new HospitalPackets.LyingMark(player.getUUID(), lying, yaw));
     }
 
-    /** Un client qui commence à suivre un joueur allongé l'apprend. */
+    /** Un client qui commence à suivre un joueur apprend s'il est allongé : il a pu se relever hors de sa vue. */
     public static void onStartTracking(PlayerEvent.StartTracking event) {
         if (event.getTarget() instanceof ServerPlayer target && event.getEntity() instanceof ServerPlayer watcher) {
-            LyingState.get(target).ifPresent(state -> BenchNetwork.CHANNEL.send(
-                    PacketDistributor.PLAYER.with(() -> watcher),
-                    new HospitalPackets.LyingMark(target.getUUID(), true, state.yaw())));
+            Optional<LyingState> state = LyingState.get(target);
+            BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> watcher), new HospitalPackets.LyingMark(
+                    target.getUUID(), state.isPresent(), state.map(LyingState::yaw).orElse(0f)));
         }
     }
 

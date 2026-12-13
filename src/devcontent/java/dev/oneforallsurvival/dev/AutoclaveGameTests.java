@@ -13,13 +13,13 @@ import dev.oneforallsurvival.repair.RepairActions;
 import dev.oneforallsurvival.repair.RepairRegistry;
 import dev.oneforallsurvival.repair.WelderEnergy;
 import dev.oneforallsurvival.role.RoleBook;
-import dev.oneforallsurvival.role.RoleSavedData;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -27,6 +27,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -56,6 +57,12 @@ public final class AutoclaveGameTests {
     private static final BlockPos JOUEUR = new BlockPos(1, 1, 3);
 
     private AutoclaveGameTests() {}
+
+    /** Ce que les essais du lot laissent : le joueur d'essai et son rôle. */
+    @AfterBatch(batch = LOT)
+    public static void apres(ServerLevel level) {
+        SoinsGameTests.apres(level);
+    }
 
     // --- outils ---
 
@@ -392,29 +399,24 @@ public final class AutoclaveGameTests {
     /** L'ingénieur répare l'autoclave en panne avec la bonne pièce (pas la mauvaise) ; elle retravaille aussitôt. */
     @GameTest(template = "test/plancher", batch = LOT, setupTicks = 20, timeoutTicks = 300)
     public static void lIngenieurRepareLAutoclave(GameTestHelper helper) {
+        SoinsGameTests.Scene scene = new SoinsGameTests.Scene(helper);
         AutoclaveBlockEntity be = poser(helper);
         unSale(be);
         eau(be, 2000);
         alimenter(be);
         be.breakDown(FaultType.BEARING);
-        JoueurDeTest j = JoueurDeTest.rejoindre(helper.getLevel(), "Mecano7", helper.absoluteVec(Vec3.atBottomCenterOf(JOUEUR)));
-        try {
-            RoleSavedData.get(helper.getLevel().getServer()).book().assign(j.uuid(), RoleBook.ENGINEER_ROLE_ID);
-            j.joueur().gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
-            ItemStack poste = new ItemStack(RepairRegistry.WELDER.get());
-            WelderEnergy.store(poste, 1000);
-            RepairActions.Result refus = RepairActions.repair(j.joueur(), be, poste,
-                    new ItemStack(RepairRegistry.partItem(FaultType.FUSE, false)));
-            helper.assertTrue(refus == RepairActions.Result.WRONG_PART, "WRONG_PART attendu, vu " + refus);
-            helper.assertTrue(be.fault() == FaultType.BEARING, "l'autoclave devait rester en panne");
-            RepairActions.Result ok = RepairActions.repair(j.joueur(), be, poste,
-                    new ItemStack(RepairRegistry.partItem(FaultType.BEARING, false)));
-            helper.assertTrue(ok == RepairActions.Result.REPAIRED, "REPAIRED attendu, vu " + ok);
-        } finally {
-            if (j.connecte()) {
-                j.quitter();
-            }
-        }
+        JoueurDeTest j = scene.joueur("Mecano7", RoleBook.ENGINEER_ROLE_ID, Vec3.atBottomCenterOf(JOUEUR));
+        j.joueur().gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+        ItemStack poste = new ItemStack(RepairRegistry.WELDER.get());
+        WelderEnergy.store(poste, 1000);
+        RepairActions.Result refus = RepairActions.repair(j.joueur(), be, poste,
+                new ItemStack(RepairRegistry.partItem(FaultType.FUSE, false)));
+        helper.assertTrue(refus == RepairActions.Result.WRONG_PART, "WRONG_PART attendu, vu " + refus);
+        helper.assertTrue(be.fault() == FaultType.BEARING, "l'autoclave devait rester en panne");
+        RepairActions.Result ok = RepairActions.repair(j.joueur(), be, poste,
+                new ItemStack(RepairRegistry.partItem(FaultType.BEARING, false)));
+        helper.assertTrue(ok == RepairActions.Result.REPAIRED, "REPAIRED attendu, vu " + ok);
+        scene.ranger();
         helper.runAfterDelay(30, () -> {
             helper.assertTrue(be.fault() == null && be.state() == MachineState.RUNNING && be.progress() > 0,
                     "réparée : RUNNING attendu avec progression, vu " + be.state() + " / " + be.progress());

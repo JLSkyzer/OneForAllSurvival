@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.hospital.xray;
 
+import dev.oneforallsurvival.medical.DoctorAlerts;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
@@ -307,7 +308,8 @@ public final class XrayService {
 
     private static void complete(ServerLevel level, Pose pose, ServerPlayer doctor, ServerPlayer patient) {
         List<XrayRules.Mark> marks = XrayRules.marks(BodyWounds.get(patient));
-        String name = NameVisibility.hidesName(patient) ? "" : patient.getGameProfile().getName();
+        // Le nom que le Tab montre (le surnom RP), jamais le compte derrière lui ; vide sous une cagoule.
+        String name = NameVisibility.hidesName(patient) ? "" : DoctorAlerts.nameSeenBy(doctor, patient);
         RecordText.Stamp stamp = RecordText.Stamp.now(level.getServer());
         ClicheData data = new ClicheData(name, stamp.dayTime(), stamp.epochMillis(), marks);
         ItemStack cliche = new ItemStack(HospitalRegistry.CLICHE.get());

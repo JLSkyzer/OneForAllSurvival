@@ -76,13 +76,20 @@ public final class OperationService {
     }
 
     /** Pourquoi une opération s'arrête avant la fin. */
-    public enum Abandon { DOCTOR, POWER, TABLE, PATIENT }
+    public enum Abandon { DOCTOR, POWER, TABLE, PATIENT, IDLE }
 
     /** Marque persistante du joueur endormi par une opération. */
     public static final String SURGERY_KEY = "oneforallsurvival_surgery";
 
     static final String KEY = "message.oneforallsurvival.operation.";
     private static final int GUARD_PERIOD = 20;
+    /**
+     * Un clic droit sur le patient ou sur un bloc arrive au serveur en deux gestes (interaction, puis « utiliser »), et
+     * le bouton tenu les répète tous les 4 ticks : le même objet présenté dans cet intervalle ne compte qu'une fois.
+     */
+    private static final int REPEAT_TICKS = 6;
+    /** Rythme du bip de la machine d'anesthésie pendant qu'une opération tourne. */
+    private static final int BEEP_TICKS = 60;
 
     private static final class Operation {
         final UUID doctor;
@@ -98,6 +105,10 @@ public final class OperationService {
         int unpowered;
         int poweredTicks;
         boolean dirty;
+        /** Ticks sous courant sans qu'aucun instrument ne soit présenté. */
+        int idle;
+        ResourceLocation lastItem;
+        int lastTick;
 
         Operation(UUID doctor, UUID patient, String dimension, BlockPos table, BlockPos machine, OperationType type,
                 EnumPlayerPart part) {
@@ -129,8 +140,18 @@ public final class OperationService {
     /** Pour les essais : remplace les délais du serveur (en tics), ou nul pour les réglages. */
     private static Integer forcedAbandonTicks;
     private static Integer forcedUnpoweredTicks;
+    private static Integer forcedIdleTicks;
 
     private OperationService() {}
+
+    /** Pour les essais : remplace le délai sans geste (en tics), ou nul pour le réglage. */
+    public static void useIdleTimeout(Integer ticks) {
+        forcedIdleTicks = ticks;
+    }
+
+    private static int maxIdleTicks() {
+        return forcedIdleTicks != null ? forcedIdleTicks : HospitalConfig.operationIdleSeconds() * 20;
+    }
 
     public static void useTimeouts(Integer abandonTicks, Integer unpoweredTicks) {
         forcedAbandonTicks = abandonTicks;
@@ -202,6 +223,7 @@ public final class OperationService {
         OFFERS.clear();
         FORCED.clear();
         useTimeouts(null, null);
+        useIdleTimeout(null);
     }
 
     // --- Proposer --------------------------------------------------------------------------------------------------
@@ -247,6 +269,7 @@ public final class OperationService {
     static void begin(ServerPlayer doctor, BlockPos machine) {
         Optional<Operation> mine = byDoctor(doctor.getUUID());
         if (mine.isPresent()) {
+            mine.get().idle = 0;
             send(doctor, state(doctor, mine.get(), true));
             return;
         }
@@ -310,6 +333,7 @@ public final class OperationService {
         OFFERS.put(patient.getUUID(), new Offer(doctor.getUUID(), patient.getUUID(), dimensionOf(level), table, type,
                 now + abandonTicks()));
         send(patient, new OperationPackets.Offer(DoctorAlerts.nameSeenBy(patient, doctor), type.nameKey(), seconds));
+        patient.playNotifySound(SoundEvents.NOTE_BLOCK_PLING.value(), SoundSource.PLAYERS, 0.8f, 1.0f);
         doctor.sendSystemMessage(Component.translatable(KEY + "offered", DoctorAlerts.nameSeenBy(doctor, patient),
                 Component.translatable(type.nameKey())));
         return Result.OFFERED;
@@ -456,6 +480,13 @@ public final class OperationService {
         if (!Sterility.isInstrument(stack) && !OperationTypes.usesItem(id) && !op.type.steps().contains(id)) {
             return false;
         }
+        int now = doctor.server.getTickCount();
+        boolean repeat = id.equals(op.lastItem) && now - op.lastTick <= REPEAT_TICKS;
+        op.lastItem = id;
+        op.lastTick = now;
+        if (repeat) {
+            return true;
+        }
         ServerPlayer patient = doctor.server.getPlayerList().getPlayer(op.patient);
         ServerLevel level = doctor.serverLevel();
         if (patient == null || !dimensionOf(level).equals(op.dimension)) {
@@ -469,6 +500,7 @@ public final class OperationService {
             doctor.displayClientMessage(Component.translatable(KEY + "suspended_step"), true);
             return true;
         }
+        op.idle = 0;
         int index = op.done;
         OperationRules.StepResult result = OperationRules.step(op.type, index, id);
         // L'instrument compte comme il était avant de servir, puis il est sale, réussi ou non (C12).
@@ -482,6 +514,7 @@ public final class OperationService {
             case WRONG -> {
                 op.mistakes++;
                 hurt(patient, op.type);
+                level.playSound(null, op.table, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.PLAYERS, 0.8f, 0.7f);
                 doctor.displayClientMessage(Component.translatable(KEY + "wrong"), true);
             }
             case NOT_AN_INSTRUMENT -> { }
@@ -543,6 +576,7 @@ public final class OperationService {
         // Une opération est une plaie ouverte : mains sales ou instruments sales, elle peut s'infecter (43).
         InfectionService.onTreatedOpenWound(doctor, patient, op.part, op.dirty);
         wake(patient);
+        doctor.serverLevel().playSound(null, op.table, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS, 0.8f, 1.2f);
         doctor.sendSystemMessage(Component.translatable(KEY + "done", Component.translatable(op.type.nameKey())));
         send(doctor, OperationPackets.State.closed());
     }
@@ -647,6 +681,14 @@ public final class OperationService {
         }
         if (powered) {
             declareLoad(level, op);
+            if (server.getTickCount() % BEEP_TICKS == 0) {
+                level.playSound(null, op.machine, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.3f, 1.4f);
+            }
+            // Un médecin qui reste là sans rien faire ne garde pas son patient endormi pour toujours.
+            if (!gone && !op.suspended() && ++op.idle >= maxIdleTicks()) {
+                abandon(server, op, Abandon.IDLE);
+                return;
+            }
         }
         if (wasSuspended != op.suspended() && doctor != null) {
             doctor.sendSystemMessage(Component.translatable(KEY + (op.suspended() ? "suspended" : "resumed")));
