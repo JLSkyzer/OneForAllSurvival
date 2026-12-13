@@ -93,7 +93,7 @@ final class TownController {
 
     void tab(String id) {
         for (DeskTab candidate : DeskTab.values()) {
-            if (candidate.name().equals(id) && (candidate != tab || state == null)) {
+            if (candidate.onPhone() && candidate.name().equals(id) && (candidate != tab || state == null)) {
                 tab = candidate;
                 page = 0;
                 state = null;
@@ -215,7 +215,7 @@ final class TownController {
         boolean write = state != null && state.write();
         List<TownScreen.Tab> tabs = new ArrayList<>();
         for (DeskTab candidate : DeskTab.values()) {
-            if (write || candidate != DeskTab.NETWORKS) {
+            if (candidate.onPhone() && (write || candidate != DeskTab.NETWORKS)) {
                 tabs.add(new TownScreen.Tab(candidate.name(), text(DESK + "tab." + lower(candidate)),
                         candidate == tab));
             }

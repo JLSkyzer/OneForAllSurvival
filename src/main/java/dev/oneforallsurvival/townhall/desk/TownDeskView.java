@@ -42,6 +42,7 @@ public sealed interface TownDeskView {
             case RECORD -> Record.read(buf);
             case TAXES -> Taxes.read(buf);
             case NETWORKS -> Networks.read(buf);
+            case WARRANTS -> Mandates.read(buf);
         };
     }
 
@@ -368,6 +369,50 @@ public sealed interface TownDeskView {
                 lines.add(buf.readUtf(LINE_LENGTH));
             }
             return new Record(lines);
+        }
+    }
+
+    /** Un mandat en cours, tel que le bureau le montre. */
+    record Mandate(int id, boolean zone, String target, int minutesLeft, String reason) {
+        public Mandate {
+            target = clip(target, NAME_LENGTH * 2);
+            reason = clip(reason, REASON_LENGTH);
+        }
+    }
+
+    /** L'onglet Mandats : la durée d'un mandat neuf et les mandats en cours. */
+    record Mandates(int minutes, List<Mandate> entries) implements TownDeskView {
+        public Mandates {
+            entries = first(entries, dev.oneforallsurvival.police.warrant.WarrantRules.MAX_ACTIVE);
+        }
+
+        @Override
+        public DeskTab tab() {
+            return DeskTab.WARRANTS;
+        }
+
+        @Override
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(minutes);
+            buf.writeVarInt(entries.size());
+            for (Mandate m : entries) {
+                buf.writeVarInt(m.id());
+                buf.writeBoolean(m.zone());
+                buf.writeUtf(m.target(), NAME_LENGTH * 2);
+                buf.writeVarInt(m.minutesLeft());
+                buf.writeUtf(m.reason(), REASON_LENGTH);
+            }
+        }
+
+        private static Mandates read(FriendlyByteBuf buf) {
+            int minutes = buf.readVarInt();
+            int size = count(buf, dev.oneforallsurvival.police.warrant.WarrantRules.MAX_ACTIVE);
+            java.util.ArrayList<Mandate> entries = new java.util.ArrayList<>(size);
+            for (int i = 0; i < size; i++) {
+                entries.add(new Mandate(buf.readVarInt(), buf.readBoolean(), buf.readUtf(NAME_LENGTH * 2),
+                        buf.readVarInt(), buf.readUtf(REASON_LENGTH)));
+            }
+            return new Mandates(minutes, entries);
         }
     }
 }

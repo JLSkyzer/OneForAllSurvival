@@ -14,6 +14,9 @@ import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.grid.supplier.PowerPairing;
 import dev.oneforallsurvival.phone.message.MessageRules;
 import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.warrant.WarrantRules;
+import dev.oneforallsurvival.police.warrant.WarrantStore;
+import dev.oneforallsurvival.police.warrant.Warrants;
 import dev.oneforallsurvival.role.RoleGate;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -83,7 +86,75 @@ public final class PoliceCommands {
                 .then(Commands.literal("list").then(name().executes(PoliceCommands::fineList)))
                 .then(Commands.literal("paid").then(Commands.argument("numero", StringArgumentType.word())
                         .executes(PoliceCommands::finePaid))));
+        root.then(Commands.literal("warrant").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("player").then(name()
+                        .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                .executes(PoliceCommands::warrantPlayer))))
+                .then(Commands.literal("zone").then(Commands.argument("rayon", IntegerArgumentType.integer(1, 32))
+                        .then(Commands.argument("motif", StringArgumentType.greedyString())
+                                .executes(PoliceCommands::warrantZone))))
+                .then(Commands.literal("revoke").then(Commands.argument("numero", IntegerArgumentType.integer(1))
+                        .executes(PoliceCommands::warrantRevoke)))
+                .then(Commands.literal("list").executes(PoliceCommands::warrantList)));
         dispatcher.register(root);
+    }
+
+    // --- Les mandats -----------------------------------------------------------------------------------------------
+
+    private static int warrantPlayer(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        String wanted = StringArgumentType.getString(ctx, "joueur");
+        var who = Warrants.person(source.getServer(), wanted);
+        if (who.isEmpty()) {
+            source.sendFailure(Component.translatable(KEY + "warrant.unknown", wanted));
+            return 0;
+        }
+        return issued(source, Warrants.issueForPlayer(source, who.get().getKey(), who.get().getValue(),
+                StringArgumentType.getString(ctx, "motif")));
+    }
+
+    private static int warrantZone(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        return issued(source, Warrants.issueForZone(source, (int) Math.floor(source.getPosition().x),
+                (int) Math.floor(source.getPosition().z), IntegerArgumentType.getInteger(ctx, "rayon"),
+                StringArgumentType.getString(ctx, "motif")));
+    }
+
+    private static int issued(CommandSourceStack source, java.util.Optional<WarrantStore.Warrant> warrant) {
+        if (warrant.isEmpty()) {
+            source.sendFailure(Component.translatable(KEY + "warrant.full"));
+            return 0;
+        }
+        if (source.getPlayer() != null) {
+            Warrants.give(source.getPlayer(), warrant.get().id());
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "warrant.issued", warrant.get().id(),
+                warrant.get().label()), false);
+        return 1;
+    }
+
+    private static int warrantRevoke(CommandContext<CommandSourceStack> ctx) {
+        int id = IntegerArgumentType.getInteger(ctx, "numero");
+        if (!Warrants.revoke(ctx.getSource(), id, "")) {
+            ctx.getSource().sendFailure(Component.translatable(KEY + "warrant.none", id));
+            return 0;
+        }
+        ctx.getSource().sendSuccess(() -> Component.translatable(KEY + "warrant.revoked", id), false);
+        return 1;
+    }
+
+    private static int warrantList(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        long now = source.getServer().overworld().getGameTime();
+        var all = Warrants.active(source.getServer());
+        if (all.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable(KEY + "warrant.empty"), false);
+        }
+        for (WarrantStore.Warrant w : all) {
+            source.sendSuccess(() -> Component.translatable(KEY + "warrant.line", w.id(), w.label(),
+                    WarrantRules.minutesLeft(w.expires(), now), w.reason()), false);
+        }
+        return all.size();
     }
 
     // --- Le casier -------------------------------------------------------------------------------------------------

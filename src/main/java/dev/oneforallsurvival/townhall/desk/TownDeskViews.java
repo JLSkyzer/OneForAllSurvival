@@ -27,6 +27,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import javax.annotation.Nullable;
+import dev.oneforallsurvival.police.PoliceConfig;
+import dev.oneforallsurvival.police.warrant.WarrantRules;
+import dev.oneforallsurvival.police.warrant.Warrants;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.UsernameCache;
@@ -69,6 +72,7 @@ public final class TownDeskViews {
             case TREASURY -> view = treasury(server, query);
             case ANNOUNCEMENTS -> view = announcements(server);
             case TAXES -> view = taxes(server);
+            case WARRANTS -> view = warrants(server);
             case NETWORKS -> {
                 List<TownDeskView.Network> all = networks(server);
                 pages = Math.max(1, (all.size() + TownDeskView.NETWORKS_PER_PAGE - 1)
@@ -93,6 +97,14 @@ public final class TownDeskViews {
             default -> throw new IllegalStateException("onglet " + tab);
         }
         return new TownDeskStatePacket(tab, 0, pages, last, view);
+    }
+
+    private static TownDeskView.Mandates warrants(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
+        return new TownDeskView.Mandates(PoliceConfig.warrantMinutes(), Warrants.active(server).stream()
+                .map(w -> new TownDeskView.Mandate(w.id(), w.zone(), w.label(),
+                        WarrantRules.minutesLeft(w.expires(), now), w.reason()))
+                .toList());
     }
 
     private static TownDeskView.Treasury treasury(MinecraftServer server, String query) {

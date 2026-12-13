@@ -103,7 +103,7 @@ public final class SafeMenu extends CoinAccountMenu {
         if (player.distanceToSqr(Vec3.atCenterOf(pos)) > SafeBlock.MAX_DISTANCE_SQR) {
             return false;
         }
-        return owner == null || (SafeBlock.mayAccess(player, owner)
+        return owner == null || (SafeBlock.mayAccess(player, owner, pos)
                 && player.level().getBlockEntity(pos) instanceof SafeBlockEntity be && owner.equals(be.owner()));
     }
 }

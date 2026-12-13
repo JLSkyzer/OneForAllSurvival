@@ -23,7 +23,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import dev.oneforallsurvival.police.warrant.WarrantRules;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
@@ -79,6 +81,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
     private TownDeskView.Taxes taxes;
     @Nullable
     private TownDeskView.Networks networks;
+    @Nullable
+    private TownDeskView.Mandates mandates;
     /** La suppression demandée au serveur, dont on attend l'accord pour montrer la confirmation. */
     @Nullable
     private Removal removal;
@@ -121,6 +125,8 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             taxes = x;
         } else if (view instanceof TownDeskView.Networks n) {
             networks = n;
+        } else if (view instanceof TownDeskView.Mandates m) {
+            mandates = m;
         }
         if (packet.tab() == tab) {
             page = packet.page();
@@ -286,6 +292,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
                         () -> act(DeskAction.ANNOUNCE, titleDraft, 0L, textDraft, "")));
             }
             case RECORD -> pageButtons(out);
+            case WARRANTS -> warrantButtons(out);
             case TAXES -> {
                 for (int row = 0; row < DeskLayout.ROWS && taxes != null && scroll + row < taxes.settings().size();
                         row++) {
@@ -304,6 +311,77 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             }
         }
         return out;
+    }
+
+    private void warrantButtons(List<DeskButton> out) {
+        out.add(new DeskButton("issue.player", at("issue.player"), Component.translatable(GUI + "warrant.player"),
+                true, true, () -> openWarrant(false)));
+        out.add(new DeskButton("issue.zone", at("issue.zone"), Component.translatable(GUI + "warrant.zone"),
+                true, true, () -> openWarrant(true)));
+        for (int row = 0; mandates != null && row < DeskLayout.WARRANT_ROWS
+                && scroll + row < mandates.entries().size(); row++) {
+            TownDeskView.Mandate mandate = mandates.entries().get(scroll + row);
+            out.add(new DeskButton("copy." + (scroll + row), DeskLayout.warrantButton(row, 0).at(leftPos, topPos),
+                    Component.translatable(GUI + "warrant.copy"), true, false,
+                    () -> act(DeskAction.WARRANT_COPY, "", mandate.id(), "", "")));
+            out.add(new DeskButton("revoke." + (scroll + row), DeskLayout.warrantButton(row, 1).at(leftPos, topPos),
+                    Component.translatable(GUI + "warrant.revoke"), true, false, () -> openRevoke(mandate)));
+        }
+    }
+
+    private void openWarrant(boolean zone) {
+        Component title = Component.translatable(GUI + (zone ? "warrant.zone" : "warrant.player"));
+        List<DeskFormScreen.Field> fields = new ArrayList<>();
+        if (zone) {
+            BlockPos here = minecraft.player.blockPosition();
+            fields.add(new DeskFormScreen.Field("where", Component.translatable(GUI + "warrant.where"),
+                    DeskFormScreen.Kind.TEXT, 24, here.getX() + " " + here.getZ()));
+            fields.add(new DeskFormScreen.Field("radius", Component.translatable(GUI + "warrant.radius"),
+                    DeskFormScreen.Kind.NUMBER, 2, "8"));
+        } else {
+            fields.add(new DeskFormScreen.Field("name", Component.translatable(GUI + "field.player"),
+                    DeskFormScreen.Kind.NAME, 16, ""));
+        }
+        fields.add(reasonField());
+        int minutes = mandates == null ? 0 : mandates.minutes();
+        minecraft.setScreen(new DeskFormScreen(this, title, fields,
+                v -> Component.translatable(GUI + "warrant.lasts", minutes),
+                v -> !v.get("reason").isBlank() && (zone
+                        ? v.get("where").strip().matches("-?\\d+\\s+-?\\d+") && number(v.get("radius")) >= 1L
+                                && number(v.get("radius")) <= WarrantRules.RADIUS_MAX
+                        : !v.get("name").isBlank()),
+                v -> act(zone ? DeskAction.WARRANT_ZONE : DeskAction.WARRANT_PLAYER,
+                        v.get(zone ? "where" : "name").strip(), zone ? number(v.get("radius")) : 0L, "",
+                        v.get("reason").strip())));
+    }
+
+    private void openRevoke(TownDeskView.Mandate mandate) {
+        minecraft.setScreen(new DeskFormScreen(this, Component.translatable(GUI + "warrant.revoke.title",
+                mandate.id()), List.of(reasonField()), null, v -> !v.get("reason").isBlank(),
+                v -> act(DeskAction.WARRANT_REVOKE, "", mandate.id(), "", v.get("reason").strip())));
+    }
+
+    private void renderWarrants(GuiGraphics g) {
+        label(g, "note", Component.translatable(GUI + "warrant.note"), BenchTheme.TEXT_DIM);
+        renderStatus(g);
+        DeskLayout.Box list = at("list");
+        BenchTheme.well(g, list.x(), list.y(), list.w(), list.h());
+        List<TownDeskView.Mandate> entries = mandates == null ? List.of() : mandates.entries();
+        if (entries.isEmpty()) {
+            DeskDraw.fitted(g, font, Component.translatable(GUI + "warrant.none"), list.x() + 4, list.y() + 4,
+                    list.w() - 8, BenchTheme.TEXT_DIM);
+            return;
+        }
+        scroll = Math.max(0, Math.min(scroll, entries.size() - DeskLayout.WARRANT_ROWS));
+        for (int row = 0; row < DeskLayout.WARRANT_ROWS && scroll + row < entries.size(); row++) {
+            TownDeskView.Mandate m = entries.get(scroll + row);
+            int y = list.y() + 3 + row * DeskLayout.WARRANT_H;
+            DeskDraw.fitted(g, font, Component.translatable(GUI + (m.zone() ? "warrant.line.zone"
+                    : "warrant.line.player"), m.id(), m.target()), list.x() + 4, y + 1, 154, BenchTheme.TEXT);
+            DeskDraw.fitted(g, font, Component.translatable(GUI + "warrant.left", m.minutesLeft(), m.reason()),
+                    list.x() + 4, y + 11, 154, BenchTheme.TEXT_DIM);
+        }
+        scrollMark(g, list, entries.size(), DeskLayout.WARRANT_ROWS);
     }
 
     /** « Plafond du courant » ou « Plafond du forfait » : la même saisie qu'à l'onglet Taxes. */
@@ -567,6 +645,11 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double delta) {
+        if (tab == DeskTab.WARRANTS && mandates != null && at("list").contains(mx, my)) {
+            scroll = Math.max(0, Math.min(scroll - (int) Math.signum(delta),
+                    mandates.entries().size() - DeskLayout.WARRANT_ROWS));
+            return true;
+        }
         if (tab == DeskTab.TAXES && taxes != null && at("list").contains(mx, my)) {
             scroll = Math.max(0, Math.min(scroll - (int) Math.signum(delta), taxes.settings().size() - DeskLayout.ROWS));
             return true;
@@ -632,6 +715,7 @@ public final class TownHallScreen extends CoinAccountScreen<TreasuryMenu> {
             case RECORD -> renderRecord(g);
             case TAXES -> renderTaxes(g);
             case NETWORKS -> renderNetworks(g);
+            case WARRANTS -> renderWarrants(g);
         }
         // Après les contenus : les boutons des lignes se posent sur leurs fonds.
         for (DeskButton button : deskButtons()) {

@@ -97,7 +97,13 @@ public final class RecordText {
             case ANNOUNCEMENT -> "Annonce publiée : « " + e.target() + " »";
             case CORRECTION -> "Correction de la ligne n° " + e.corrects();
             case FIELD_ACTION -> "Sur le terrain : " + field(e);
+            case WARRANT -> "Mandat de perquisition n° " + e.amount() + " : " + warrantTarget(e);
+            case WARRANT_REVOKED -> "Mandat de perquisition n° " + e.amount() + " annulé : " + warrantTarget(e);
         };
+    }
+
+    private static String warrantTarget(TownRecord.Entry e) {
+        return (e.before().equals("zone") ? "zone " : "serrures de ") + e.target();
     }
 
     /** Un geste de terrain : la cible est le réseau, « avant » la personne touchée, « après » le nom du geste. */

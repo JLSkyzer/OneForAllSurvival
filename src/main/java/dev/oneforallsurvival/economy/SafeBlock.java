@@ -94,6 +94,12 @@ public final class SafeBlock extends HorizontalDirectionalBlock implements Entit
         return player.hasPermissions(2) || (owner != null && owner.equals(player.getUUID()));
     }
 
+    /** Comme {@link #mayAccess(Player, UUID)}, ou par un mandat de perquisition sur ce coffre-fort-ci. */
+    public static boolean mayAccess(Player player, @Nullable UUID owner, BlockPos pos) {
+        return mayAccess(player, owner) || player instanceof ServerPlayer officer
+                && dev.oneforallsurvival.police.warrant.Warrants.covering(officer, owner, pos).isPresent();
+    }
+
     /**
      * Ce joueur peut-il casser le coffre-fort de {@code owner} ? L'équipe toujours ; le propriétaire seulement
      * quand son compte est vide ({@code accounts} nul, côté client : il ne voit pas le compte, le serveur tranche).
@@ -198,7 +204,7 @@ public final class SafeBlock extends HorizontalDirectionalBlock implements Entit
             return false;
         }
         UUID owner = be.owner();
-        if (!mayAccess(player, owner)) {
+        if (!mayAccess(player, owner, pos)) {
             player.displayClientMessage(Component.translatable(MESSAGE + "not_yours"), true);
             return false;
         }

@@ -66,7 +66,7 @@ public final class LockpickService {
                     ? LockpickRules.Target.LOCK : LockpickRules.Target.NONE;
         }
         if (state.is(EconomyRegistry.SAFE.get()) && level.getBlockEntity(pos) instanceof SafeBlockEntity safe) {
-            return safe.owner() != null && !SafeBlock.mayAccess(player, safe.owner())
+            return safe.owner() != null && !SafeBlock.mayAccess(player, safe.owner(), pos)
                     ? LockpickRules.Target.SAFE : LockpickRules.Target.NONE;
         }
         if (state.is(EconomyRegistry.MARKET_STALL.get())

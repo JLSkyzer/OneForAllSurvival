@@ -29,7 +29,10 @@ public enum RecordSubject {
     CORRECTION,
     WEALTH_TAX,
     FINE_SCALE,
-    FIELD_ACTION;
+    FIELD_ACTION,
+    /** Mandat de perquisition délivré ; {@code before} vaut « zone » ou « player », le montant est son numéro. */
+    WARRANT,
+    WARRANT_REVOKED;
 
     /** Le sujet de ce nom, ou nul s'il est inconnu de cette version. */
     @Nullable

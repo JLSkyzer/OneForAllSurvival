@@ -50,7 +50,8 @@ public final class TownAppService {
         }
         boolean write = mayWrite(player, gate.held());
         DeskTab tab = DeskTab.values()[packet.tab()];
-        if (!write && tab == DeskTab.NETWORKS) {
+        if (!tab.onPhone() || !write && tab == DeskTab.NETWORKS
+                || packet.action() != null && packet.action().ordinal() >= DeskAction.WARRANT_PLAYER.ordinal()) {
             return PhoneTownStatePacket.refused(session, PhoneTownStatePacket.Issue.NOT_ALLOWED);
         }
         TownDesk.Result last = null;

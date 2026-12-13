@@ -14,6 +14,9 @@ import dev.oneforallsurvival.townhall.TownFines;
 import dev.oneforallsurvival.townhall.TownHallCommands;
 import dev.oneforallsurvival.townhall.TownTaxes;
 import java.util.Optional;
+import dev.oneforallsurvival.police.warrant.WarrantRules;
+import dev.oneforallsurvival.police.warrant.WarrantStore;
+import dev.oneforallsurvival.police.warrant.Warrants;
 import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.MinecraftServer;
@@ -76,7 +79,7 @@ public final class TownDesk {
         String name = target == null ? "" : target;
         String body = text == null ? "" : text;
         String why = "";
-        if (action != DeskAction.ANNOUNCE) {
+        if (action != DeskAction.ANNOUNCE && action != DeskAction.WARRANT_COPY) {
             Optional<String> valid = TreasuryActionPacket.validReason(reason);
             if (valid.isEmpty()) {
                 return Result.BAD_REASON;
@@ -115,7 +118,39 @@ public final class TownDesk {
             case OPERATOR_REMOVE_CONFIRM -> of(OperatorCommands.confirmRemove(source, PhoneOperators.get(server),
                     name, EconomyClock.now()));
             case ANNOUNCE -> of(TownHallCommands.announce(source, Announcements.get(server), name, body));
+            case WARRANT_PLAYER -> against(player, source, name, why);
+            case WARRANT_ZONE -> zone(player, source, name, value, why);
+            case WARRANT_REVOKE -> Warrants.revoke(source, (int) value, why) ? Result.DONE : Result.NOT_FOUND;
+            case WARRANT_COPY -> Warrants.give(player, (int) value) ? Result.DONE : Result.NOT_FOUND;
         };
+    }
+
+    /** Le papier va à qui délivre : il le remet au policier. */
+    private static Result issued(ServerPlayer player, Optional<WarrantStore.Warrant> warrant) {
+        if (warrant.isEmpty()) {
+            return Result.BAD_VALUE;
+        }
+        Warrants.give(player, warrant.get().id());
+        return Result.DONE;
+    }
+
+    private static Result against(ServerPlayer player, CommandSourceStack source, String name, String why) {
+        var who = Warrants.person(player.server, name.strip());
+        return who.isEmpty() ? Result.NOT_FOUND : issued(player,
+                Warrants.issueForPlayer(source, who.get().getKey(), who.get().getValue(), why));
+    }
+
+    private static Result zone(ServerPlayer player, CommandSourceStack source, String where, long radius, String why) {
+        String[] parts = where.strip().split("\\s+");
+        if (parts.length != 2 || radius < WarrantRules.RADIUS_MIN || radius > WarrantRules.RADIUS_MAX) {
+            return Result.BAD_VALUE;
+        }
+        try {
+            return issued(player, Warrants.issueForZone(source, Integer.parseInt(parts[0]),
+                    Integer.parseInt(parts[1]), (int) radius, why));
+        } catch (NumberFormatException e) {
+            return Result.BAD_VALUE;
+        }
     }
 
     private static boolean percent(long value) {

@@ -70,6 +70,17 @@ public final class CriminalRecords extends SavedData {
         return true;
     }
 
+    /**
+     * Une ligne sur une personne peut-être absente (un mandat), signée de {@code author} s'il est un joueur, de l'équipe
+     * sinon.
+     */
+    public void note(UUID person, String name, PoliceAction action, @javax.annotation.Nullable ServerPlayer author,
+            String text) {
+        remember(person, name);
+        add(person, author == null ? new Line(0L, EconomyClock.now(), action, NOBODY, "", text)
+                : draft(author, action, text));
+    }
+
     /** La ligne que {@code author} écrit à l'heure de l'économie, sans son nom s'il le cache. */
     static Line draft(ServerPlayer author, PoliceAction action, String text) {
         boolean masked = NameVisibility.hidesName(author);

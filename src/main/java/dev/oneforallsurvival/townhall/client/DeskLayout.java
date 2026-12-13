@@ -23,6 +23,8 @@ public final class DeskLayout {
     /** Lignes d'une page de l'onglet Réseaux ({@code TownDeskView.NETWORKS_PER_PAGE}) et leur hauteur. */
     public static final int NETWORK_ROWS = 4;
     public static final int NETWORK_H = 39;
+    public static final int WARRANT_ROWS = 7;
+    public static final int WARRANT_H = 24;
 
     public record Box(String id, int x, int y, int w, int h) {
         public boolean contains(double px, double py) {
@@ -83,6 +85,13 @@ public final class DeskLayout {
                 out.add(new Box("page", 96, 215, 120, 9));
                 out.add(new Box("next", 220, 211, 84, 16));
             }
+            case WARRANTS -> {
+                out.add(new Box("note", 8, 19, 296, 9));
+                out.add(new Box("status", 8, 29, 296, 9));
+                out.add(new Box("list", 8, 40, 296, WARRANT_ROWS * WARRANT_H + 2));
+                out.add(new Box("issue.player", 8, 211, 146, 16));
+                out.add(new Box("issue.zone", 158, 211, 146, 16));
+            }
             case TAXES -> {
                 out.add(new Box("note", 8, 19, 296, 9));
                 out.add(new Box("status", 8, 29, 296, 9));
@@ -119,6 +128,13 @@ public final class DeskLayout {
         Box line = network(row);
         int width = (line.w() - 8 - 3 * 3) / 4;
         return new Box("network." + row + "." + index, line.x() + 4 + index * (width + 3), line.y() + 23, width, 12);
+    }
+
+    /** Le bouton {@code index} (0 : exemplaire, 1 : annuler) de la ligne {@code row} de l'onglet Mandats. */
+    public static Box warrantButton(int row, int index) {
+        Box list = box(DeskTab.WARRANTS, "list");
+        return new Box("warrant." + row + "." + index, list.x() + list.w() - 132 + index * 64,
+                list.y() + 6 + row * WARRANT_H, 60, 13);
     }
 
     /** La boîte {@code id} d'un onglet. */

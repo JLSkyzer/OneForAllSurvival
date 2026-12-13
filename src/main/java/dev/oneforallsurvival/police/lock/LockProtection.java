@@ -7,6 +7,7 @@ import dev.oneforallsurvival.economy.stall.MarketStallBlock;
 import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
 import dev.oneforallsurvival.economy.town.TownBlockRules;
 import dev.oneforallsurvival.medical.DownedService;
+import dev.oneforallsurvival.police.warrant.Warrants;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.PoliceRestraints;
 import dev.oneforallsurvival.police.RestraintRules;
@@ -45,6 +46,10 @@ public final class LockProtection {
         Player player = event.getEntity();
         BlockState state = event.getLevel().getBlockState(event.getPos());
         ItemStack held = event.getItemStack();
+        if (player instanceof ServerPlayer officer && event.getHand() == InteractionHand.MAIN_HAND
+                && search(event, officer, state, held)) {
+            return;
+        }
         if (held.is(PoliceRegistry.LOCKPICK.get()) && (player instanceof ServerPlayer picker
                 ? LockpickService.target(picker, event.getPos()) != LockpickRules.Target.NONE
                 : LockpickService.clientMayPick(event.getLevel(), event.getPos()))) {
@@ -101,6 +106,39 @@ public final class LockProtection {
         }
     }
 
+    /**
+     * La perquisition : se servir du mandat sur une serrure ou un coffre-fort l'inscrit ; sur un étal (dont le clic ouvre
+     * la boutique), il faut tenir le papier, qui ouvre le stock en retrait. Vrai si le clic est consommé.
+     */
+    private static boolean search(PlayerInteractEvent.RightClickBlock event, ServerPlayer officer, BlockState state,
+            ItemStack held) {
+        ServerLevel level = officer.serverLevel();
+        BlockPos pos = event.getPos();
+        if (Locks.lockable(state)) {
+            Locks.lockAt(level, pos)
+                    .filter(lock -> !lock.forced() && !Locks.hasKey(officer, lock.id()) && !Locks.staff(officer))
+                    .ifPresent(lock -> Warrants.useOnLock(officer, pos, lock));
+            return false;
+        }
+        if (level.getBlockEntity(pos) instanceof SafeBlockEntity safe) {
+            if (!SafeBlock.mayAccess(officer, safe.owner())) {
+                Warrants.covering(officer, safe.owner(), pos)
+                        .ifPresent(warrant -> Warrants.executed(officer, warrant, safe.owner(), ""));
+            }
+            return false;
+        }
+        if (held.is(PoliceRegistry.WARRANT.get()) && level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall
+                && !MarketStallBlock.mayManage(officer, stall.owner())) {
+            return Warrants.covering(officer, stall.owner(), pos).map(warrant -> {
+                consume(event);
+                Warrants.executed(officer, warrant, stall.owner(), stall.ownerName());
+                BurglaryService.openStock(officer, stall);
+                return true;
+            }).orElse(false);
+        }
+        return false;
+    }
+
     private static boolean furniture(BlockState state) {
         return state.is(EconomyRegistry.SAFE.get()) || state.is(EconomyRegistry.MARKET_STALL.get())
                 || state.is(EconomyRegistry.TREASURY.get());
@@ -143,7 +181,7 @@ public final class LockProtection {
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
     }
 
-    static boolean able(ServerPlayer player) {
+    public static boolean able(ServerPlayer player) {
         return PoliceRestraints.level(player) == RestraintRules.Level.FREE && !DownedService.isDowned(player)
                 && !player.isSpectator();
     }

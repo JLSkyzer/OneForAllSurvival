@@ -31,5 +31,13 @@ public enum DeskAction {
     OPERATOR_REMOVE_ASK,
     OPERATOR_REMOVE_CONFIRM,
     /** Publier l'annonce de titre {@code target} et de texte {@code text} ; seul geste sans motif. */
-    ANNOUNCE
+    ANNOUNCE,
+    /** Mandat de perquisition sur les serrures du joueur nommé {@code target} (police, lot P3). */
+    WARRANT_PLAYER,
+    /** Mandat sur la zone {@code target} (« x z ») de rayon {@code value}. */
+    WARRANT_ZONE,
+    /** Annule le mandat {@code value}. */
+    WARRANT_REVOKE,
+    /** Un papier de plus du mandat {@code value} ; sans motif. */
+    WARRANT_COPY
 }
