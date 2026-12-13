@@ -1,0 +1,97 @@
+package dev.oneforallsurvival.police.lock;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.saveddata.SavedData;
+
+/**
+ * Les serrures d'un monde (une donnée par dimension) : case → serrure. Les deux moitiés d'une porte et d'un double
+ * coffre portent la même. Les blocs vanilla et des mods restent tels quels : rien n'entre dans leur état.
+ */
+public final class LockStore extends SavedData {
+
+    /** Une serrure posée. {@code forced} : crochetée, elle ne ferme plus rien. */
+    public record Lock(UUID id, UUID owner, String ownerName, boolean forced) {
+        public Lock force() {
+            return new Lock(id, owner, ownerName, true);
+        }
+    }
+
+    static final String KEY = "oneforallsurvival_locks";
+
+    private final Map<BlockPos, Lock> locks = new ConcurrentHashMap<>();
+
+    public static LockStore get(ServerLevel level) {
+        return level.getDataStorage().computeIfAbsent(LockStore::load, LockStore::new, KEY);
+    }
+
+    public Optional<Lock> at(BlockPos pos) {
+        return Optional.ofNullable(locks.get(pos));
+    }
+
+    public boolean isEmpty() {
+        return locks.isEmpty();
+    }
+
+    public void put(BlockPos pos, Lock lock) {
+        locks.put(pos.immutable(), lock);
+        setDirty();
+    }
+
+    public boolean remove(BlockPos pos) {
+        if (locks.remove(pos) == null) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    /** Les cases d'un morceau, pour l'envoi au client. */
+    public List<Map.Entry<BlockPos, Lock>> in(ChunkPos chunk) {
+        List<Map.Entry<BlockPos, Lock>> found = new ArrayList<>();
+        for (Map.Entry<BlockPos, Lock> entry : locks.entrySet()) {
+            if (new ChunkPos(entry.getKey()).equals(chunk)) {
+                found.add(Map.entry(entry.getKey(), entry.getValue()));
+            }
+        }
+        return found;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag) {
+        ListTag list = new ListTag();
+        locks.forEach((pos, lock) -> {
+            CompoundTag one = new CompoundTag();
+            one.putLong("pos", pos.asLong());
+            one.putUUID("id", lock.id());
+            one.putUUID("owner", lock.owner());
+            one.putString("name", lock.ownerName());
+            one.putBoolean("forced", lock.forced());
+            list.add(one);
+        });
+        tag.put("locks", list);
+        return tag;
+    }
+
+    static LockStore load(CompoundTag tag) {
+        LockStore store = new LockStore();
+        for (Tag raw : tag.getList("locks", Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) raw;
+            if (one.hasUUID("id") && one.hasUUID("owner")) {
+                store.locks.put(BlockPos.of(one.getLong("pos")), new Lock(one.getUUID("id"), one.getUUID("owner"),
+                        one.getString("name"), one.getBoolean("forced")));
+            }
+        }
+        return store;
+    }
+}

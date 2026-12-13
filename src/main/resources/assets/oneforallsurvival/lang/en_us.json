@@ -2676,5 +2676,16 @@
   "message.oneforallsurvival.iv.finished": "The drip is over.",
   "tooltip.oneforallsurvival.iv_remaining": "Used drip: %s left",
   "time.oneforallsurvival.minutes_seconds": "%s min %s s",
-  "record.oneforallsurvival.stay": "Hospital stay: %s min"
+  "record.oneforallsurvival.stay": "Hospital stay: %s min",
+  "item.oneforallsurvival.lock": "Lock",
+  "item.oneforallsurvival.key": "Key",
+  "tooltip.oneforallsurvival.lock.use": "Use on a door, trapdoor, fence gate, chest or barrel.",
+  "tooltip.oneforallsurvival.key.use": "Opens its lock. Sneak-use to take the lock back.",
+  "tooltip.oneforallsurvival.lock.code": "Number %s",
+  "message.oneforallsurvival.lock.installed_key": "Lock fitted. You have its key.",
+  "message.oneforallsurvival.lock.installed": "Lock fitted.",
+  "message.oneforallsurvival.lock.replaced": "Lock replaced.",
+  "message.oneforallsurvival.lock.removed": "Lock taken back.",
+  "message.oneforallsurvival.lock.locked": "It is locked.",
+  "message.oneforallsurvival.lock.already": "There is already a lock."
 }

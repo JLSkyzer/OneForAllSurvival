@@ -2736,5 +2736,16 @@
   "message.oneforallsurvival.iv.finished": "La perfusion est terminée.",
   "tooltip.oneforallsurvival.iv_remaining": "Perfusion entamée : reste %s",
   "time.oneforallsurvival.minutes_seconds": "%s min %s s",
-  "record.oneforallsurvival.stay": "Séjour à l'hôpital : %s min"
+  "record.oneforallsurvival.stay": "Séjour à l'hôpital : %s min",
+  "item.oneforallsurvival.lock": "Serrure",
+  "item.oneforallsurvival.key": "Clé",
+  "tooltip.oneforallsurvival.lock.use": "Clic sur une porte, une trappe, un portillon, un coffre ou un tonneau.",
+  "tooltip.oneforallsurvival.key.use": "Ouvre sa serrure. Accroupi et clic : reprend la serrure.",
+  "tooltip.oneforallsurvival.lock.code": "Numéro %s",
+  "message.oneforallsurvival.lock.installed_key": "Serrure posée. Vous avez sa clé.",
+  "message.oneforallsurvival.lock.installed": "Serrure posée.",
+  "message.oneforallsurvival.lock.replaced": "Serrure remplacée.",
+  "message.oneforallsurvival.lock.removed": "Serrure reprise.",
+  "message.oneforallsurvival.lock.locked": "C'est verrouillé.",
+  "message.oneforallsurvival.lock.already": "Il y a déjà une serrure."
 }

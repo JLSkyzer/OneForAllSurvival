@@ -198,7 +198,8 @@ public final class PoliceSocleGameTests {
                                 .toList();
                         List<PoliceAction> sans = java.util.Arrays.stream(PoliceAction.values())
                                 // « Payée » n'est le geste de personne : le trésor l'écrit au casier quand il encaisse.
-                                .filter(a -> a != PoliceAction.FINE_PAID
+                                // Les gestes du lot P3 (serrures, mandat, bande, avis) ont leurs propres essais.
+                                .filter(a -> a != PoliceAction.FINE_PAID && a.ordinal() < PoliceAction.LOCKPICK.ordinal()
                                         && lignes.stream().noneMatch(e -> e.action() == a)).toList();
                         helper.assertTrue(sans.isEmpty(), "gestes sans ligne au journal : " + sans);
                     } finally {

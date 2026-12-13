@@ -4,6 +4,11 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
 import dev.oneforallsurvival.police.cell.CellProtection;
 import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.lock.KeyCopyRecipe;
+import dev.oneforallsurvival.police.lock.LockItem;
+import dev.oneforallsurvival.police.lock.LockProtection;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -56,6 +61,19 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> FINE_BOOK =
             ITEMS.register("fine_book", () -> new FineBookItem(new Item.Properties().stacksTo(1)));
 
+    /** La serrure, posée sur une porte, une trappe, un portillon, un coffre ou un tonneau ({@link LockProtection}). */
+    public static final RegistryObject<Item> LOCK = ITEMS.register("lock",
+            () -> new LockItem(new Item.Properties().stacksTo(16), "tooltip.oneforallsurvival.lock.use"));
+
+    public static final RegistryObject<Item> KEY = ITEMS.register("key",
+            () -> new LockItem(new Item.Properties().stacksTo(16), "tooltip.oneforallsurvival.key.use"));
+
+    private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, OneForAllSurvival.MODID);
+
+    public static final RegistryObject<RecipeSerializer<KeyCopyRecipe>> KEY_COPY =
+            RECIPES.register("key_copy", () -> new SimpleCraftingRecipeSerializer<>(KeyCopyRecipe::new));
+
     private static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(ForgeRegistries.BLOCKS, OneForAllSurvival.MODID);
 
@@ -83,7 +101,7 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -91,6 +109,7 @@ public final class PoliceRegistry {
         ITEMS.register(modEventBus);
         EFFECTS.register(modEventBus);
         MENUS.register(modEventBus);
+        RECIPES.register(modEventBus);
         // La copie montre les pièces du fouillé : rien n'y entre, le balayage de l'économie n'a rien à y signaler.
         modEventBus.addListener((FMLCommonSetupEvent event) ->
                 event.enqueueWork(() -> MoneyStorageRules.register(SEARCH_MENU.get())));
@@ -137,6 +156,14 @@ public final class PoliceRegistry {
         forge.addListener(CellProtection::onRightClickBlock);
         forge.addListener(CellProtection::onRightClickItem);
         forge.addListener(PoliceRestraints::onBlockPlace);
+        // Après les contraintes et la cellule : un geste déjà refusé ne pose ni n'ouvre rien.
+        forge.addListener(EventPriority.LOW, LockProtection::onRightClickBlock);
+        forge.addListener(EventPriority.LOW, LockProtection::onBreak);
+        forge.addListener(LockProtection::onBreakSpeed);
+        forge.addListener(EventPriority.LOW, LockProtection::onPlace);
+        forge.addListener(LockProtection::onPiston);
+        forge.addListener(LockProtection::onDetonate);
+        forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);
         forge.addListener(PoliceRestraints::onSwapHands);
         forge.addListener(PoliceRestraints::onItemToss);

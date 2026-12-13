@@ -8,6 +8,8 @@
   "mixins": [
     "CreateContraptionMixin",
     "CreateFluidReactionsMixin",
+    "CreateLockBreakMixin",
+    "CreateLockMovementMixin",
     "CreatePavingMixin",
     "CreateSchematicMixin",
     "CreateTrackPaverMixin"

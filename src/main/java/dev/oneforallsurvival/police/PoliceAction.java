@@ -53,7 +53,20 @@ public enum PoliceAction {
     /** Une peine finie : purgée, levée, ou la cellule disparue. */
     JAIL_END,
     /** Un détenu sorti de sa cellule fermée à clé. */
-    JAIL_ESCAPE;
+    JAIL_ESCAPE,
+    /** Une serrure crochetée par un policier. */
+    LOCKPICK,
+    /** Un coffre-fort, un étal ou le trésor forcé par un policier. */
+    BREAK_IN,
+    WARRANT_ISSUE,
+    WARRANT_REVOKE,
+    /** Un mandat exécuté chez une personne. */
+    WARRANT_EXECUTE,
+    TAPE_PLACE,
+    TAPE_REMOVE,
+    /** Un avis de recherche affiché. */
+    POSTER_POST,
+    POSTER_CLOSE;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {
