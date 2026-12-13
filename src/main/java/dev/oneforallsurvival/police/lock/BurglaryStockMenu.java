@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.police.lock;
 
+import java.util.function.BooleanSupplier;
 import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
 import dev.oneforallsurvival.economy.stall.StallLedger;
@@ -26,17 +27,21 @@ public class BurglaryStockMenu extends ChestMenu {
     private final MarketStallBlockEntity stall;
     private final long until;
 
-    BurglaryStockMenu(int id, Inventory inventory, MarketStallBlockEntity stall, long until) {
+    private final BooleanSupplier still;
+
+    BurglaryStockMenu(int id, Inventory inventory, MarketStallBlockEntity stall, long until, BooleanSupplier still) {
         super(MenuType.GENERIC_9x3, id, inventory, new Stock(stall), 3);
         this.stall = stall;
         this.until = until;
+        this.still = still;
     }
 
     @Override
     public void clicked(int slotId, int button, ClickType type, Player player) {
         if (slotId >= 0 && slotId < STOCK) {
             boolean places = type == ClickType.PICKUP && !getCarried().isEmpty()
-                    || type == ClickType.SWAP && !player.getInventory().getItem(button).isEmpty();
+                    || type == ClickType.SWAP && (button < 0 || button >= player.getInventory().getContainerSize()
+                            || !player.getInventory().getItem(button).isEmpty());
             if (places) {
                 return;
             }
@@ -51,12 +56,22 @@ public class BurglaryStockMenu extends ChestMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
-        return index < STOCK ? super.quickMoveStack(player, index) : ItemStack.EMPTY;
+        if (index >= STOCK) {
+            return ItemStack.EMPTY;
+        }
+        // Le maj-clic réduit sur place la pile du stock : ni retrait ni écriture ne passent, on compare avant et après.
+        ItemStack before = stall.stock().getStackInSlot(index).copy();
+        ItemStack result = super.quickMoveStack(player, index);
+        int moved = before.getCount() - stall.stock().getStackInSlot(index).getCount();
+        if (moved > 0) {
+            ((Stock) getContainer()).log(before.copyWithCount(moved));
+        }
+        return result;
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return !stall.isRemoved() && System.currentTimeMillis() < until
+        return !stall.isRemoved() && System.currentTimeMillis() < until && still.getAsBoolean()
                 && player.distanceToSqr(stall.getBlockPos().getCenter()) <= 64
                 && (!(player instanceof ServerPlayer server) || LockProtection.able(server));
     }

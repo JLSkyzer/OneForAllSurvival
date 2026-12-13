@@ -46,8 +46,8 @@ public final class LockProtection {
         Player player = event.getEntity();
         BlockState state = event.getLevel().getBlockState(event.getPos());
         ItemStack held = event.getItemStack();
-        if (player instanceof ServerPlayer officer && event.getHand() == InteractionHand.MAIN_HAND
-                && search(event, officer, state, held)) {
+        // Les deux mains : un clic « main gauche » seul ouvrirait sinon sous mandat sans rien inscrire.
+        if (player instanceof ServerPlayer officer && search(event, officer, state, held)) {
             return;
         }
         if (held.is(PoliceRegistry.LOCKPICK.get()) && (player instanceof ServerPlayer picker
@@ -132,7 +132,8 @@ public final class LockProtection {
             return Warrants.covering(officer, stall.owner(), pos).map(warrant -> {
                 consume(event);
                 Warrants.executed(officer, warrant, stall.owner(), stall.ownerName());
-                BurglaryService.openStock(officer, stall);
+                BurglaryService.openStock(officer, stall,
+                        () -> Warrants.covering(officer, stall.owner(), pos).isPresent());
                 return true;
             }).orElse(false);
         }

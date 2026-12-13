@@ -30,6 +30,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -72,6 +73,14 @@ public final class ClientLocks {
     public static LockSyncPacket.Mark at(BlockPos pos) {
         return CHUNKS.getOrDefault(new ChunkPos(pos), List.of()).stream()
                 .filter(mark -> mark.pos().equals(pos)).findFirst().orElse(null);
+    }
+
+    /** Un morceau oublié : le serveur ne renvoie rien au retour quand sa dernière serrure a été reprise entre-temps. */
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload event) {
+        if (event.getLevel().isClientSide()) {
+            CHUNKS.remove(event.getChunk().getPos());
+        }
     }
 
     @SubscribeEvent

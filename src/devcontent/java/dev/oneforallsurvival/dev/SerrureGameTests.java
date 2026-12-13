@@ -15,6 +15,8 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.Container;
 import net.minecraft.util.RandomSource;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -32,10 +34,12 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -119,6 +123,51 @@ public final class SerrureGameTests {
 
     static void oublier(ServerLevel level, BlockPos pos) {
         LockStore.get(level).remove(pos);
+    }
+
+    /** La porte coulissante de Create redéfinit redstone, appui et battant voisin : avec le pack seulement. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void laPorteCoulissanteDeCreateTientAussi(GameTestHelper helper) {
+        if (!ModList.get().isLoaded("create")) {
+            helper.succeed();
+            return;
+        }
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        ServerLevel level = helper.getLevel();
+        try {
+            BlockState porte = BuiltInRegistries.BLOCK.get(new ResourceLocation("create", "andesite_door"))
+                    .defaultBlockState().setValue(DoorBlock.FACING, Direction.NORTH);
+            BlockPos fermee = helper.absolutePos(new BlockPos(3, 1, 3));
+            BlockPos voisine = fermee.east();
+            for (BlockPos bas : new BlockPos[] {fermee, voisine}) {
+                level.setBlock(bas.below(), Blocks.STONE.defaultBlockState(), 2);
+                oublier(level, bas);
+                oublier(level, bas.above());
+                BlockState battant = porte.setValue(DoorBlock.HINGE,
+                        bas.equals(fermee) ? DoorHingeSide.LEFT : DoorHingeSide.RIGHT);
+                level.setBlock(bas, battant, 2);
+                level.setBlock(bas.above(), battant.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 2);
+            }
+            ServerPlayer robin = citoyen(s, "Robin", 2.5, 2.5).joueur();
+            ServerPlayer autre = citoyen(s, "Voisin", 4.5, 2.5).joueur();
+            poser(helper, robin, fermee);
+            clic(autre, voisine);
+            verifie(helper, !ouverte(helper, fermee), "le battant voisin n'entraîne pas la porte fermée à clé");
+            level.setBlock(fermee.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            verifie(helper, !ouverte(helper, fermee), "la redstone ne l'ouvre pas");
+            level.setBlock(fermee.west(), Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(fermee.below(), Blocks.AIR.defaultBlockState(), 3);
+            verifie(helper, level.getBlockState(fermee).getBlock() == porte.getBlock(), "elle tient sans appui");
+            for (BlockPos bas : new BlockPos[] {fermee, voisine}) {
+                oublier(level, bas);
+                oublier(level, bas.above());
+                level.setBlock(bas.above(), Blocks.AIR.defaultBlockState(), 2);
+                level.setBlock(bas, Blocks.AIR.defaultBlockState(), 2);
+            }
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "test/plancher", batch = LOT)

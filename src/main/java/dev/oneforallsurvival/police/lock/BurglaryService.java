@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
+import java.util.function.BooleanSupplier;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -93,14 +94,15 @@ public final class BurglaryService {
         store.breach(pos, 0L, EconomyClock.now(), value);
         PoliceJournal.record(thief.createCommandSourceStack(), stall.owner(), stall.ownerName(),
                 PoliceAction.BREAK_IN, "étal, " + value + " cuivres");
-        openStock(thief, stall);
+        BlockPos at = stall.getBlockPos();
+        openStock(thief, stall, () -> store.isBreached(at));
     }
 
     /** La vue en retrait seul du stock d'un étal, pour une minute. */
-    public static void openStock(ServerPlayer player, MarketStallBlockEntity stall) {
+    public static void openStock(ServerPlayer player, MarketStallBlockEntity stall, BooleanSupplier still) {
         long until = System.currentTimeMillis() + VIEW_MILLIS;
         NetworkHooks.openScreen(player, new SimpleMenuProvider(
-                (id, inventory, p) -> new BurglaryStockMenu(id, inventory, stall, until),
+                (id, inventory, p) -> new BurglaryStockMenu(id, inventory, stall, until, still),
                 Component.translatable("container.oneforallsurvival.stall.forced")));
     }
 
