@@ -16,6 +16,7 @@
     "InventoryMenuMixin",
     "PlayerInfoUpdatePacketAccessor",
     "RecipeBookMenuMixin",
+    "RepairItemRecipeMixin",
     "ServerGamePacketListenerImplMixin",
     "SlotItemHandlerMixin",
     "SlotMixin",

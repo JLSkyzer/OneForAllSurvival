@@ -9,7 +9,8 @@ $procs = @(
     (New-Proc 3 'java -cp D:\x\Copie\build\a.jar --launchTarget forgeserveruserdev' $depart.AddMinutes(-5)),
     (New-Proc 4 'java -cp D:\x\Copie\build\a.jar --launchTarget forgeclientuserdev' $apres),
     (New-Proc 5 'java -Dfml=D:/x/Copie/run-server --nogui' $apres),
-    (New-Proc 6 $null $apres)
+    (New-Proc 6 $null $apres),
+    (New-Proc 7 'java -cp D:\x\Copie\a.jar net.minecraftforge.bootstrap.ForgeBootstrap --launchTarget forgegametestserveruserdev' $apres)
 )
 $choisis = (Select-ServeurDuBanc $procs 'D:\x\Copie' $depart | ForEach-Object { $_.ProcessId }) -join ','
 if ($choisis -ne '1,5') { Write-Output "ROUGE : attendu 1,5 ; obtenu '$choisis'"; exit 1 }

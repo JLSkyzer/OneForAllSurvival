@@ -106,6 +106,9 @@ public final class DevBlocks {
             helper.register(new ResourceLocation("oneforallsurvival", "test_record_tool"), new Item(new Item.Properties().stacksTo(1)));
             // Lot M5, tâche 6 : un instrument chirurgical d'essai (tag test_surgical_instruments), qui s'empile.
             helper.register(new ResourceLocation("oneforallsurvival", "test_instrument"), new Item(new Item.Properties()));
+            // Lot M5, revue : un instrument qui s'use, comme le scalpel d'Hospitals (réparable à l'établi).
+            helper.register(new ResourceLocation("oneforallsurvival", "test_durable_instrument"),
+                    new Item(new Item.Properties().durability(32)));
         });
     }
 

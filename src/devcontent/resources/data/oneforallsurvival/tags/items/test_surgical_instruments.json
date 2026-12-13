@@ -1,5 +1,6 @@
 {
   "values": [
-    "oneforallsurvival:test_instrument"
+    "oneforallsurvival:test_instrument",
+    "oneforallsurvival:test_durable_instrument"
   ]
 }

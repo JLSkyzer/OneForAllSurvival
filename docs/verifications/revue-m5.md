@@ -15,6 +15,7 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 | Cliché qui se retourne | Après rechargement, le cliché posé au négatoscope regardait toujours au sud | Le côté est enregistré | `leClicheGardeSonCoteApresRechargement` |
 | Cliché qui trahit | Le cliché portait le nom de compte, pas le surnom RP | Nom du Tab (vide sous cagoule) | `leClichePorteLeSurnom` |
 | Instrument « stérile » sans cycle | Un instrument sale ajouté en fin de cycle en sortait propre | Le cycle repart à zéro | `unInstrumentAjouteEnCoursDeCycleRelanceLeCycle` |
+| Stérilisé à l'établi | Le scalpel d'Hospitals s'use (32) : deux scalpels usés et sales combinés dans la grille en donnaient un neuf, donc stérile | Pas de réparation à l'établi dès qu'un instrument est sale (mixin) | `uneReparationALEtabliNeSterilisePas` |
 | Endormi sans fin | Un médecin resté à côté sans rien faire gardait son patient endormi indéfiniment | Réveil après 300 s sans geste (`operationIdleSeconds`) | `unPatientEndormiSansGesteFinitParSeReveiller` |
 | Allongé fantôme | Un joueur relevé hors de vue restait dessiné couché chez ceux qui l'avaient perdu de vue | La marque « debout » est envoyée au début du suivi | `quiSuitUnJoueurDeboutApprendQuIlNEstPasAllonge` |
 | Nom en bannière | Le nom d'un joueur allongé tournait avec le corps : bannière de travers, vue sur les images du lot | La pile de dessin est rendue avant le nom | images reprises |
@@ -50,7 +51,6 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 ## Ce qui reste, sans correction
 
 - Barre d'action sous le chat plein (« Étape 1/5 faite ») : comportement du jeu de base ; la fiche redit tout.
-- Une réparation d'un instrument par le jeu de base (s'il a une durabilité) pourrait le rendre propre : non vérifié.
 - Les seringues d'Hospitals se lisent comme un « ! » en petit : texture d'Hospitals, non modifiée.
 
 ## Wiki (tâche 13)

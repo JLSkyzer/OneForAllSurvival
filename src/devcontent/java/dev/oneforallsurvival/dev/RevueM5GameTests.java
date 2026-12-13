@@ -1,5 +1,13 @@
 package dev.oneforallsurvival.dev;
 
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.TransientCraftingContainer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraftforge.registries.ForgeRegistries;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalPackets;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
@@ -49,6 +57,7 @@ public final class RevueM5GameTests {
     static final String LOT_TRANSFERT = "hopital_revue_transfert";
     static final String LOT_CADRE = "hopital_revue_cadre";
     static final String LOT_CHARGE = "hopital_revue_charge";
+    static final String LOT_REPARATION = "hopital_revue_reparation";
     static final String LOT_SURNOM = "hopital_revue_surnom";
     static final String LOT_OUBLI = "hopital_revue_oubli";
     static final String LOT_MARQUE = "hopital_revue_marque";
@@ -187,6 +196,41 @@ public final class RevueM5GameTests {
         helper.assertTrue(relu.getDirection() == Direction.EAST, "direction relue : " + relu.getDirection());
         helper.assertTrue(ClicheData.of(relu.plate()).isPresent(), "le cliché relu garde son image");
         helper.succeed();
+    }
+
+    /** Réparer deux instruments usés à l'établi ne remplace pas l'autoclave : dès qu'un est sale, rien ne sort. */
+    @GameTest(template = "test/plancher", batch = LOT_REPARATION)
+    public static void uneReparationALEtabliNeSterilisePas(GameTestHelper helper) {
+        Item outil = ForgeRegistries.ITEMS.getValue(new ResourceLocation("oneforallsurvival", "test_durable_instrument"));
+        helper.assertTrue(repare(helper, new ItemStack(outil), new ItemStack(outil), 20),
+                "deux instruments propres et usés se réparent toujours");
+        ItemStack sale = new ItemStack(outil);
+        Sterility.markDirty(sale);
+        helper.assertTrue(Sterility.isDirty(sale), "l'instrument d'essai doit être dans le tag");
+        helper.assertTrue(!repare(helper, sale, new ItemStack(outil), 20), "un sale et un propre ne se combinent pas");
+        helper.assertTrue(!repare(helper, sale.copy(), sale.copy(), 20), "deux sales ne se combinent pas");
+        helper.succeed();
+    }
+
+    /** Vrai si l'établi propose quelque chose pour ces deux instruments usés. */
+    private static boolean repare(GameTestHelper helper, ItemStack a, ItemStack b, int usure) {
+        CraftingContainer grille = new TransientCraftingContainer(new AbstractContainerMenu(null, 0) {
+            @Override
+            public ItemStack quickMoveStack(Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+
+            @Override
+            public boolean stillValid(Player player) {
+                return false;
+            }
+        }, 2, 2);
+        a.setDamageValue(usure);
+        b.setDamageValue(usure);
+        grille.setItem(0, a);
+        grille.setItem(1, b);
+        return helper.getLevel().getRecipeManager()
+                .getRecipeFor(RecipeType.CRAFTING, grille, helper.getLevel()).isPresent();
     }
 
     /** La veille seule ne fait pas tourner la centrifugeuse : sans sa charge, elle attend. */
