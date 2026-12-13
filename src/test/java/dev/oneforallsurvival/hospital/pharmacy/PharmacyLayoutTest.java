@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.hospital.pharmacy;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,5 +47,15 @@ class PharmacyLayoutTest {
         for (StationKind kind : PharmacyService.KINDS) {
             assertTrue(PharmacyLayout.slots(kind).size() == kind.slots(), kind + " : " + kind.slots() + " cases");
         }
+    }
+
+    @Test
+    void lesCompositionsNeSeCoupentQuEntreDeuxIngredients() {
+        // Largeur : un pixel par caractère. « Sel ×1 » reste d'un seul tenant, la virgule reste en fin de ligne.
+        assertEquals(List.of("  Coquelicot ×3, Poudre d'os ×1,", "  Sel ×1"),
+                PharmacyLayout.pack(List.of("Coquelicot ×3", "Poudre d'os ×1", "Sel ×1"), String::length, 36));
+        assertEquals(List.of("  Sucre ×2, Sel ×1"),
+                PharmacyLayout.pack(List.of("Sucre ×2", "Sel ×1"), String::length, 36));
+        assertEquals(List.of(), PharmacyLayout.pack(List.of(), String::length, 36));
     }
 }

@@ -66,12 +66,15 @@ public final class PillFlaskItem extends Item {
         }
         player.setItemInHand(hand, new ItemStack(PharmacyRegistry.EMPTY_FLASK.get()));
         ItemStack template = new ItemStack(pill);
+        int poured = count;
         while (count > 0) {
             int n = Math.min(count, template.getMaxStackSize());
             ItemHandlerHelper.giveItemToPlayer(player, template.copyWithCount(n));
             count -= n;
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.BOTTLE_EMPTY, SoundSource.PLAYERS, 0.5f, 1.6f);
+        player.displayClientMessage(Component.translatable("message.oneforallsurvival.pharmacy.poured", poured,
+                pill.getDescription()), true);
         return true;
     }
 

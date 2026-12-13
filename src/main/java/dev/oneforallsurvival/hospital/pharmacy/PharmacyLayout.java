@@ -1,7 +1,9 @@
 package dev.oneforallsurvival.hospital.pharmacy;
 
 import dev.oneforallsurvival.hospital.station.StationKind;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 /** Les places des cases et de la barre des machines, en pixels du menu : partagées par le menu et les écrans. */
 public final class PharmacyLayout {
@@ -19,6 +21,29 @@ public final class PharmacyLayout {
     public record Rect(int x, int y, int w, int h) {}
 
     private PharmacyLayout() {}
+
+    /**
+     * Des ingrédients mis en lignes en retrait, séparés par des virgules : une ligne ne se coupe qu'entre deux
+     * ingrédients, jamais entre un nom et sa quantité.
+     */
+    public static List<String> pack(List<String> parts, ToIntFunction<String> width, int max) {
+        List<String> lines = new ArrayList<>();
+        String line = null;
+        for (String part : parts) {
+            if (line == null) {
+                line = "  " + part;
+            } else if (width.applyAsInt(line + ", " + part + ",") <= max) {
+                line = line + ", " + part;
+            } else {
+                lines.add(line + ",");
+                line = "  " + part;
+            }
+        }
+        if (line != null) {
+            lines.add(line);
+        }
+        return lines;
+    }
 
     /** Les cases de la machine, entrées d'abord. */
     public static List<Spot> slots(StationKind kind) {

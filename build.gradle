@@ -192,6 +192,10 @@ minecraft {
             if (project.hasProperty('soinShotsOperation')) {
                 property 'oneforallsurvival.soinShots.operation', 'true'
             }
+            // `-PsoinShotsSejour` (avec `-PsoinShots -PwithPack`) : la chambre câblée et la chaîne complète (lot M6).
+            if (project.hasProperty('soinShotsSejour')) {
+                property 'oneforallsurvival.soinShots.sejour', 'true'
+            }
             // `-PsoinShotsPharmacie` (avec `-PsoinShots -PwithPack`) : les machines de la pharmacie (lot M6).
             if (project.hasProperty('soinShotsPharmacie')) {
                 property 'oneforallsurvival.soinShots.pharmacie', 'true'

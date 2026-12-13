@@ -8,6 +8,7 @@ import dev.oneforallsurvival.hospital.power.PoweredRooms;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationKind;
+import dev.oneforallsurvival.hospital.station.StationLights;
 import dev.oneforallsurvival.hospital.ward.MonitorBeep;
 import java.util.List;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
@@ -20,21 +21,27 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.util.Mth;
+import net.minecraftforge.registries.ForgeRegistries;
 import org.joml.Matrix4f;
 
 /**
- * Les voyants du coffret : un petit voyant lumineux posé sur chaque bloc de sa salle, vert quand le coffret alimente,
- * rouge quand il manque de courant, rouge clignotant quand il est en panne (cahier : « s'éclaire »). Le coffret les
+ * Les voyants du coffret : une LED sur la face avant de chaque appareil de sa salle, verte quand le coffret alimente,
+ * rouge quand il manque de courant, rouge clignotante quand il est en panne (cahier : « s'éclaire ») ; les places sont
+ * dans {@link StationLights}. Le coffret les
  * dessine lui-même, jusqu'au bout de son rayon ({@code getRenderBoundingBox}) : les blocs d'Hospitals ne sont pas à nous.
  */
 public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEntity> {
 
-    /** Côté du voyant, en blocs (2 pixels). */
-    private static final float SIZE = 2.0F / 16.0F;
-    /** Place du voyant sur le dessus du bloc : près de l'angle arrière droit, de façon à ne pas masquer la face avant. */
-    private static final float X0 = 14.0F / 16.0F;
-    private static final float Z0 = 0.0F;
+    /** Demi-épaisseur du trait du pouls, et son avance sur la face de l'écran (en blocs). */
+    private static final float TRACE_HALF = 0.2F / 16.0F;
+    private static final float TRACE_LIFT = 0.04F / 16.0F;
+    /** Le battement dessiné à l'écran : {largeur, hauteur} de chaque point, de gauche à droite vu de face. */
+    private static final float[][] PULSE = {{0.00F, 0.45F}, {0.26F, 0.45F}, {0.34F, 0.60F}, {0.40F, 0.45F},
+            {0.47F, 0.28F}, {0.54F, 0.95F}, {0.62F, 0.08F}, {0.68F, 0.45F}, {0.79F, 0.62F}, {0.87F, 0.45F},
+            {1.00F, 0.45F}};
     private static final int BLINK_TICKS = 10;
 
     /** Temps cumulé et nombre de rendus du coffret, relevés par les essais (F6 : le coût des voyants). */
@@ -69,7 +76,8 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
         if (color == null) {
             return;
         }
-        VertexConsumer consumer = buffers.getBuffer(RenderType.lightning());
+        // Des quadrilatères pleins, sans éclairage ni face cachée : une LED et un trait d'écran brillent par eux-mêmes.
+        VertexConsumer consumer = buffers.getBuffer(RenderType.debugQuads());
         BlockPos origin = cabinet.getBlockPos();
         int count = 0;
         List<BlockPos> beds = machine == MachineState.RUNNING ? LyingClient.occupiedBeds(level) : List.of();
@@ -78,20 +86,20 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
             if (!target.is(PoweredRooms.POWERED_MEDICAL)) {
                 continue;
             }
-            VoxelShape shape = target.getShape(level, pos);
-            float top = shape.isEmpty() ? 1.0F : (float) shape.max(Direction.Axis.Y);
+            StationLights.Spot spot = StationLights.spot(String.valueOf(ForgeRegistries.BLOCKS.getKey(target.getBlock())));
+            Direction facing = facingOf(target);
             pose.pushPose();
             pose.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
-            box(consumer, pose.last().pose(), X0, top, Z0, X0 + SIZE, top + SIZE, Z0 + SIZE, color);
+            Matrix4f matrix = pose.last().pose();
+            box(consumer, matrix, StationLights.box(spot.power(), facing), color);
             StationKind kind = StationCatalog.kindOf(target).orElse(null);
-            if (!beds.isEmpty() && (kind == StationKind.HEART_MONITOR || kind == StationKind.HEAD_UNIT)
-                    && beat(level.getGameTime()) && near(beds, pos)) {
-                // Un moniteur en marche : un second voyant bat au rythme de son bip.
-                box(consumer, pose.last().pose(), 0f, top, Z0, 2 * SIZE, top + SIZE, Z0 + SIZE, BEAT);
-            } else if (kind == StationKind.IV_STAND && machine == MachineState.RUNNING && cabinet.knownStation(pos)
-                    .map(d -> d.slots() > 0 && !d.get(0).isEmpty()).orElse(false)) {
-                // Une perfusion posée : un voyant bleu.
-                box(consumer, pose.last().pose(), 0f, top, Z0, SIZE, top + SIZE, Z0 + SIZE, DRIP);
+            if (spot.screen() != null && !beds.isEmpty() && near(beds, pos)) {
+                // Un moniteur en marche près d'un patient : son écran trace le pouls, plus vif au moment du bip.
+                trace(consumer, matrix, spot.screen(), facing, beat(level.getGameTime()) ? BEAT : PULSE_IDLE);
+            } else if (kind == StationKind.IV_STAND && spot.drip() != null && machine == MachineState.RUNNING
+                    && cabinet.knownStation(pos).map(d -> d.slots() > 0 && !d.get(0).isEmpty()).orElse(false)) {
+                // Une perfusion posée : une LED bleue à côté de la verte.
+                box(consumer, matrix, StationLights.box(spot.drip(), facing), DRIP);
             }
             pose.popPose();
             count++;
@@ -101,7 +109,8 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
         drawn += count;
     }
 
-    private static final float[] BEAT = {0.6F, 1.0F, 0.95F, 0.95F};
+    private static final float[] BEAT = {0.75F, 1.0F, 0.9F, 1.0F};
+    private static final float[] PULSE_IDLE = {0.15F, 0.75F, 0.35F, 1.0F};
     private static final float[] DRIP = {0.3F, 0.65F, 1.0F, 0.95F};
 
     private static boolean beat(long gameTime) {
@@ -137,6 +146,46 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
     @Override
     public int getViewDistance() {
         return 96;
+    }
+
+    /** Le bloc regarde-t-il quelque part ? Sinon il est dessiné comme tourné au nord. */
+    private static Direction facingOf(BlockState state) {
+        for (Property<?> property : state.getProperties()) {
+            if (property instanceof DirectionProperty direction && "facing".equals(property.getName())) {
+                return state.getValue(direction);
+            }
+        }
+        return Direction.NORTH;
+    }
+
+    /** Le trait du pouls, segment par segment, à fleur de l'écran (le bloc « au nord » a son écran face au nord). */
+    private static void trace(VertexConsumer c, Matrix4f m, StationLights.Screen screen, Direction facing, float[] k) {
+        float width = (screen.x1() - screen.x0()) / 16.0F;
+        float height = (screen.y1() - screen.y0()) / 16.0F;
+        float z = screen.z() / 16.0F - TRACE_LIFT;
+        for (int i = 1; i < PULSE.length; i++) {
+            // Vu de face (depuis le nord), la gauche de l'écran est du côté des x croissants.
+            float ax = screen.x1() / 16.0F - PULSE[i - 1][0] * width;
+            float ay = screen.y0() / 16.0F + PULSE[i - 1][1] * height;
+            float bx = screen.x1() / 16.0F - PULSE[i][0] * width;
+            float by = screen.y0() / 16.0F + PULSE[i][1] * height;
+            float length = Mth.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+            float nx = -(by - ay) / length * TRACE_HALF;
+            float ny = (bx - ax) / length * TRACE_HALF;
+            vertex(c, m, ax + nx, ay + ny, z, facing, k);
+            vertex(c, m, ax - nx, ay - ny, z, facing, k);
+            vertex(c, m, bx - nx, by - ny, z, facing, k);
+            vertex(c, m, bx + nx, by + ny, z, facing, k);
+        }
+    }
+
+    private static void vertex(VertexConsumer c, Matrix4f m, float x, float y, float z, Direction facing, float[] k) {
+        float[] p = StationLights.point(x, z, facing);
+        c.vertex(m, p[0], y, p[1]).color(k[0], k[1], k[2], k[3]).endVertex();
+    }
+
+    private static void box(VertexConsumer c, Matrix4f m, float[] b, float[] k) {
+        box(c, m, b[0], b[1], b[2], b[3], b[4], b[5], k);
     }
 
     private static void box(VertexConsumer c, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,

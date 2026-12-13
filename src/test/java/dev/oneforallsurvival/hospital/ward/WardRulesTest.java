@@ -41,4 +41,18 @@ class WardRulesTest {
         assertEquals(3f, WardRules.afterSleep(2f, 3f, 1.0), 1e-6f);
         assertEquals(1f, WardRules.afterSleep(2f, 1f, 0.5), 1e-6f, "une blessure pendant le réveil reste");
     }
+
+    /** Revue M6 : le message du lit remplace aussitôt « Vous êtes allongé » ; il doit dire comment se relever. */
+    @Test
+    void leMessageDuReposDitCommentSeRelever() throws Exception {
+        for (String[] langue : new String[][] {{"fr_fr", "Accroupissez-vous"}, {"en_us", "Sneak"}}) {
+            try (var flux = WardRulesTest.class.getResourceAsStream(
+                    "/assets/oneforallsurvival/lang/" + langue[0] + ".json")) {
+                var textes = com.google.gson.JsonParser.parseString(
+                        new String(flux.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                String repos = textes.get("message.oneforallsurvival.bed.rest").getAsString();
+                org.junit.jupiter.api.Assertions.assertTrue(repos.contains(langue[1]), langue[0] + " : " + repos);
+            }
+        }
+    }
 }

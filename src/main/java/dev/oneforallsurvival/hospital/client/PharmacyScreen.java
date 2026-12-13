@@ -17,7 +17,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -132,7 +131,7 @@ public final class PharmacyScreen extends AbstractContainerScreen<PharmacyMenu> 
         if (menu.kind() == StationKind.BALANCE && over(HELP, mx, my)) {
             // Repliées : à 320 x 240 les lignes entières sortaient de l'écran par la gauche.
             int wrap = Math.min(180, width - 40);
-            g.renderTooltip(font, compositions().stream().flatMap(l -> font.split(l, wrap).stream()).toList(), mx, my);
+            g.renderTooltip(font, compositions(wrap).stream().flatMap(l -> font.split(l, wrap).stream()).toList(), mx, my);
         } else if (menu.kind() == StationKind.CAPSULE_MACHINE && over(PILL, mx, my) && chosen() != null) {
             g.renderTooltip(font, chosen(), mx, my);
         }
@@ -145,23 +144,17 @@ public final class PharmacyScreen extends AbstractContainerScreen<PharmacyMenu> 
                 ? new ItemStack(ForgeRegistries.ITEMS.getValue(pills.get(choice))) : null;
     }
 
-    /** Les compositions à peser, une ligne par famille. */
-    static List<Component> compositions() {
+    /** Les compositions à peser, famille par famille, repliées entre deux ingrédients. */
+    private List<Component> compositions(int wrap) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable(KEY + "compositions").withStyle(ChatFormatting.AQUA));
         for (PharmacyData.Family family : PharmacyData.table().families()) {
             lines.add(Component.empty().append(FamilyItem.familyName(family.id())).withStyle(ChatFormatting.WHITE));
-            MutableComponent parts = Component.literal("  ");
-            boolean first = true;
-            for (PharmacyData.Ingredient ingredient : family.ingredients()) {
-                if (!first) {
-                    parts.append(Component.literal(", "));
-                }
-                first = false;
-                parts.append(ingredientName(ingredient));
-                parts.append(Component.literal(" \u00d7" + ingredient.count()));
+            List<String> parts = family.ingredients().stream()
+                    .map(i -> ingredientName(i).getString() + " \u00d7" + i.count()).toList();
+            for (String line : PharmacyLayout.pack(parts, font::width, wrap)) {
+                lines.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
             }
-            lines.add(parts.withStyle(ChatFormatting.GRAY));
         }
         return lines;
     }

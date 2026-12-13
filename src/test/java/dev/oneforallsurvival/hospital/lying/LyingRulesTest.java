@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.hospital.lying;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -50,5 +51,17 @@ class LyingRulesTest {
         assertFalse(LyingRules.hidesScreen(true, false, "net.minecraft.client.gui.screens.PauseScreen"));
         assertFalse(LyingRules.hidesScreen(false, true, "net.minecraft.client.gui.screens.inventory.InventoryScreen"));
         assertFalse(LyingRules.hidesScreen(false, false, "dev.oneforallsurvival.phone.client.PhoneFallbackScreen"));
+    }
+    @Test
+    void laVueDuPatientPartDeLOreiller() {
+        // Lit tourné au nord : le patient regarde au nord (les pieds), sa tête est au sud (z croissant).
+        double[] north = LyingRules.pillowOffset(180f);
+        assertEquals(0.0, north[0], 1e-9);
+        assertEquals(-0.1, north[1], 1e-9);
+        assertEquals(0.85, north[2], 1e-9);
+        // Pieds à l'ouest (cap 90) : la tête est à l'est.
+        double[] west = LyingRules.pillowOffset(90f);
+        assertEquals(0.85, west[0], 1e-9);
+        assertEquals(0.0, west[2], 1e-9);
     }
 }

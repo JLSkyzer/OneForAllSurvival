@@ -28,6 +28,7 @@
     "VanillaInventoryCodeHooksMixin"
   ],
   "client": [
+    "client.CameraLyingMixin",
     "client.LocalPlayerMixin"
   ],
   "injectors": {

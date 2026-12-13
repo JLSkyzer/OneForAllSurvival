@@ -197,6 +197,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsSalle} : lit, moniteurs, perfusion à un vrai client (lot M6), voir {@link SalleVisuels}. */
     private static final boolean SALLE = Boolean.getBoolean("oneforallsurvival.soinShots.salle");
 
+    /** {@code -PsoinShotsSejour} : la chambre câblée et la chaîne complète (lot M6), voir {@link SejourVisuels}. */
+    private static final boolean SEJOUR = Boolean.getBoolean("oneforallsurvival.soinShots.sejour");
+
     /** {@code -PsoinShotsOperation} : l'opération à l'écran (lot M5, tâche 10), voir {@link OperationVisuels}. */
     private static final boolean OPERATION = Boolean.getBoolean("oneforallsurvival.soinShots.operation");
 
@@ -433,6 +436,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (SEJOUR) {
+            SejourVisuels.composer();
+            return;
+        }
         if (SALLE) {
             SalleVisuels.composer();
             return;

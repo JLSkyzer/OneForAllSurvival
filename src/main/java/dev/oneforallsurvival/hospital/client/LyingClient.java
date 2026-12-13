@@ -29,7 +29,12 @@ import com.mojang.math.Axis;
 import java.util.HashSet;
 import java.util.Set;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.client.event.RenderPlayerEvent;
 import net.minecraft.world.entity.Pose;
 import net.minecraftforge.api.distmarker.Dist;
@@ -211,6 +216,28 @@ public final class LyingClient {
         } catch (IllegalAccessException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /**
+     * La vue à la première personne d'un patient alité part de l'oreiller, là où son corps est dessiné ({@code
+     * mixin.client.CameraLyingMixin}). Elle s'arrête devant ce qui masque : un mur à la tête du lit n'est pas traversé.
+     */
+    public static Vec3 pillowEye(Entity viewer, Vec3 eye) {
+        if (!(viewer instanceof LocalPlayer player) || !isLying(player) || !isOnBed(player)) {
+            return eye;
+        }
+        Float yaw = MARKS.get(player.getUUID());
+        if (yaw == null) {
+            return eye;
+        }
+        double[] offset = LyingRules.pillowOffset(yaw);
+        Vec3 wanted = eye.add(offset[0], offset[1], offset[2]);
+        BlockHitResult hit = player.level().clip(new ClipContext(eye, wanted, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, player));
+        if (hit.getType() == HitResult.Type.MISS) {
+            return wanted;
+        }
+        return hit.getLocation().subtract(wanted.subtract(eye).normalize().scale(0.1));
     }
 
     /** Le bloc sous un joueur couché est-il un lit d'hôpital ? Le client connaît les stations par leur liste. */
