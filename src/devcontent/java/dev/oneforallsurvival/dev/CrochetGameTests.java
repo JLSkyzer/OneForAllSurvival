@@ -61,6 +61,8 @@ public final class CrochetGameTests {
         if (!p.getMainHandItem().is(PoliceRegistry.LOCKPICK.get())) {
             MenottesGameTests.enMain(p, new ItemStack(PoliceRegistry.LOCKPICK.get()));
         }
+        // Le joueur de test arrive un bloc au-dessus du sol : on le laisse se poser avant de viser.
+        attendre(p, 10);
         p.getCooldowns().removeCooldown(PoliceRegistry.LOCKPICK.get());
         p.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(pos));
         SerrureGameTests.clic(p, pos);
