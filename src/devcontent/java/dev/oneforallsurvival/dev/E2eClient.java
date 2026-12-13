@@ -61,6 +61,7 @@ public final class E2eClient {
     private static final boolean SEULE_PAILLASSE = System.getenv("E2E_PAILLASSE_SEULE") != null;
     private static final boolean SEULE_BLESSURES = System.getenv("E2E_BLESSURES_SEULE") != null;
     private static final boolean SEULE_HOPITAL = System.getenv("E2E_HOPITAL_SEULE") != null;
+    private static final boolean SEULE_PHARMACIE = System.getenv("E2E_PHARMACIE_SEULE") != null;
     private static final boolean SEULE_ATERRE = System.getenv("E2E_ATERRE_SEULE") != null;
     private static final boolean SEULE_POLICE = System.getenv("E2E_POLICE_SEULE") != null;
     private static final boolean SEULE_MAIRIE = System.getenv("E2E_MAIRIE_SEULE") != null;
@@ -72,7 +73,7 @@ public final class E2eClient {
     private static final double DIAGNOSTIC_CONNEXION_S = 17;
 
     private enum Phase { TITRE, CONNEXION, CATALOGUE, PROVISIONS, POSER, OUVRIR, COMMANDER, STOCK, OUVRIR_STOCK, PRENDRE,
-        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, POLICE, MAIRIE, PAILLASSE, BLESSURES, HOPITAL, LAMPE_ARRET,
+        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, POLICE, MAIRIE, PAILLASSE, BLESSURES, HOPITAL, PHARMACIE, LAMPE_ARRET,
         LAMPE_RELANCE, ARRET, FIN,
         DEPART, DEPART_SORTIE, DEPART_RETOUR }
 
@@ -153,6 +154,7 @@ public final class E2eClient {
             case DEPART_SORTIE, DEPART_RETOUR -> "Le client se déconnecte puis se reconnecte au serveur dédié";
             case BLESSURES -> "Lot M4 : Dev saigne, boite, s'infecte ; paillasse, vrai paracétamol, déconnexion";
             case HOPITAL -> "Lot M5 : hôpital réel, " + E2eHopital.legende();
+            case PHARMACIE -> "Lot M6 : lit et pharmacie, " + E2ePharmacie.legende();
             case SOINS -> "Lot M1 : Dev sans droits tombe, reste blessé, se reconnecte ; stimpack refusé, médecin simulé";
             case POLICE -> "Lot Policier P1 : matraque sous First Aid, menottes, escorte, fouille, casier";
             case ATERRE -> "Lot M2 : Dev sans droits mis à terre par un joueur, déconnecté à terre, garde-fou ; stéthoscope, défibrillateur";
@@ -268,6 +270,7 @@ public final class E2eClient {
             E2eTelephone.recevoir(event.getMessage());
             E2eMairie.recevoir(event.getMessage());
             E2eHopital.recevoir(event.getMessage());
+            E2ePharmacie.recevoir(event.getMessage());
         }
     }
 
@@ -346,7 +349,7 @@ public final class E2eClient {
         // La réparation a ses propres délais, pas par pas.
         if (phase != Phase.TITRE && phase != Phase.FIN && phase != Phase.ARRET && phase != Phase.REPARATION && phase != Phase.VIVRES
                 && phase != Phase.RESEAU && phase != Phase.PROTECTION && phase != Phase.VILLE && phase != Phase.EXPLORATION
-                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.POLICE && phase != Phase.MAIRIE && phase != Phase.PAILLASSE && phase != Phase.BLESSURES && phase != Phase.HOPITAL && phase != Phase.DEPART_RETOUR && secondes() > 180) {
+                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.POLICE && phase != Phase.MAIRIE && phase != Phase.PAILLASSE && phase != Phase.BLESSURES && phase != Phase.HOPITAL && phase != Phase.PHARMACIE && phase != Phase.DEPART_RETOUR && secondes() > 180) {
             fail("delai depasse en phase " + phase);
         }
     }
@@ -420,7 +423,7 @@ public final class E2eClient {
                 }
                 // Le catalogue doit arriver a la connexion, sans qu'aucun etabli n'ait ete ouvert.
                 if (!BenchClientState.catalog().isEmpty()) {
-                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE || SEULE_POLICE || SEULE_MAIRIE || SEULE_PAILLASSE || SEULE_BLESSURES || SEULE_HOPITAL)) {
+                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE || SEULE_POLICE || SEULE_MAIRIE || SEULE_PAILLASSE || SEULE_BLESSURES || SEULE_HOPITAL || SEULE_PHARMACIE)) {
                         // L'étape jouée seule (téléphone ou lot 5) n'a pas joué le lot E1 : e2e-monnaie.txt est celui d'un
                         // autre monde, la somme de départ ne se relit pas ici (elle l'est au passage complet).
                         LOG.info("[e2e] relance d'une etape seule : somme de depart non relue (lot E1 non joue)");
@@ -434,7 +437,16 @@ public final class E2eClient {
                         passer(Phase.DEPART);
                         return;
                     }
-                    if (SEULE_HOPITAL) {
+                    if (SEULE_PHARMACIE) {
+                        // L'étape du lit et de la pharmacie seule (variable d'environnement E2E_PHARMACIE_SEULE) : le
+                        // premier passage laisse la perche et les machines garnies, la relance les relit.
+                        if (RELANCE) {
+                            E2ePharmacie.relance();
+                        } else {
+                            E2ePharmacie.premierePhase();
+                        }
+                        passer(Phase.PHARMACIE);
+                    } else if (SEULE_HOPITAL) {
                         // L'étape de l'hôpital seule (variable d'environnement E2E_HOPITAL_SEULE) : le premier passage
                         // laisse le traitement figé, la relance le relit.
                         if (RELANCE) {
@@ -1058,7 +1070,22 @@ public final class E2eClient {
             }
             case HOPITAL -> {
                 if (E2eHopital.avancer(mc) && phase == Phase.HOPITAL) {
-                    if (SEULE_HOPITAL || RELANCE) {
+                    if (SEULE_HOPITAL) {
+                        passer(Phase.ARRET);
+                    } else if (RELANCE) {
+                        // Le lit et la pharmacie (lot M6) après l'hôpital à la relance : ils relisent leur chambre.
+                        E2ePharmacie.relance();
+                        passer(Phase.PHARMACIE);
+                    } else {
+                        // Le lit et la pharmacie (lot M6) après l'hôpital ; ils rendent Dev à son rôle et opérateur.
+                        E2ePharmacie.premierePhase();
+                        passer(Phase.PHARMACIE);
+                    }
+                }
+            }
+            case PHARMACIE -> {
+                if (E2ePharmacie.avancer(mc) && phase == Phase.PHARMACIE) {
+                    if (SEULE_PHARMACIE || RELANCE) {
                         passer(Phase.ARRET);
                     } else {
                         // Les blessures et l'hôpital ont écrit au dossier de Dev ce que la paillasse relit après la relance.
@@ -1107,6 +1134,7 @@ public final class E2eClient {
                         // D'abord : le joueur doit être opérateur pour que les commandes de rangement et /stop passent.
                         // Le lot 6 d'abord : après un échec sous la douche, le joueur n'est plus opérateur, et un joueur qui n'est
                         // pas opérateur est expulsé « pour spam » dès qu'il envoie une dizaine de commandes d'affilée.
+                        E2ePharmacie.rangerAvantArret(mc);
                         E2eHopital.rangerAvantArret(mc);
                         E2eBlessures.rangerAvantArret(mc);
                         E2ePaillasse.rangerAvantArret(mc);
