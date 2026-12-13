@@ -11,7 +11,8 @@ import net.minecraft.resources.ResourceLocation;
  * L'habillage de l'écran d'un établi : ses sept textures de {@code textures/gui} et ses couleurs. L'ingénieur
  * reprend à l'identique le décor de {@link BenchTheme} (tôle d'avion et laiton) ; le médecin a le sien (carrelage
  * blanc, inox, papier d'ordonnance, vert d'eau, croix rouge), le policier le sien (tôle bleu nuit rivetée, papier
- * kraft, liège, bande jaune). La disposition des panneaux ne change pas d'un métier à l'autre.
+ * kraft, liège, bande jaune), l'agriculteur le sien (bois raboté, toile de jute, ficelle, étiquettes de sacs de
+ * graines, planchettes et épis). La disposition des panneaux ne change pas d'un métier à l'autre.
  */
 public final class BenchStyle {
 
@@ -46,7 +47,7 @@ public final class BenchStyle {
 
     /** Comment les lignes sont posées : simples bandes, fiches et tiroirs du médecin, papiers du policier. */
     private enum Decor {
-        PLATE, CLINIC, BUREAU
+        PLATE, CLINIC, BUREAU, BARN
     }
 
     private final Decor decor;
@@ -87,6 +88,15 @@ public final class BenchStyle {
     static final int TAPE = 0xFFF2C318;
     static final int TAPE_DARK = 0xFF17181C;
 
+    // --- Les étiquettes de graines, planches et toile de l'agriculteur ---
+    static final int TAG_PAPER = 0xFFF3E7C3;
+    static final int TAG_HOVER = 0xFFFAF2D9;
+    static final int PLANK = 0xFFEBD4A6;
+    static final int PLANK_EDGE = 0xFFB08A55;
+    static final int LEAF = 0xFF4F7D2A;
+    static final int TWINE = 0xFF8F7336;
+    static final int EAR = 0xFFC89B2C;
+
     public static final BenchStyle ENGINEER = new BenchStyle("bench", Decor.PLATE, new Colors(
             BenchTheme.BRASS_LIGHT, BenchTheme.BRASS, BenchTheme.TEXT, BenchTheme.TEXT_DIM, BenchTheme.TEXT_OK,
             BenchTheme.TEXT_BAD, BenchTheme.TEXT_ON_BRASS, BenchTheme.TEXT_DISABLED, BenchTheme.BRASS_LIGHT,
@@ -111,6 +121,14 @@ public final class BenchStyle {
             0xFFCBAA77, 0xFF7A5C33, 0xFFF1E2C0, 0x40FFFFFF,
             0xFF1B2A44, 0xFFFFFFFF, 0xFFC8D4EC));
 
+    public static final BenchStyle FARMER = new BenchStyle("farmer_bench", Decor.BARN, new Colors(
+            0xFF2C4312, 0xFF3B4F14, 0xFF2E2010, 0xFF4E3B22, 0xFF25521A,
+            0xFF8A160E, 0xFF14210A, 0xFF66604F, 0xFF2E2010,
+            0xFF241606, false, 0xFF4F7D2A, 0xFFF6E3A0, 0xFF8F7336, 0xFFF7EBCB,
+            0xFF3B2614, 0xFFB89964, 0xFFF3E6C4, 0xFFD6E8B0,
+            0xFFE8D9B5, 0xFF7A5A30, 0xFFF7EBCB, 0x40FFFFFF,
+            0xFF3B2614, 0xFFFFF6DC, 0xFFD8C79C));
+
     private BenchStyle(String prefix, Decor decor, Colors colors) {
         this.decor = decor;
         this.colors = colors;
@@ -121,7 +139,8 @@ public final class BenchStyle {
         this.rivetSprite = gui(prefix + "_rivet");
         this.slotSprite = gui(prefix + "_slot");
         this.buttonSprite = gui(prefix + "_button");
-        this.tileCork = decor == Decor.BUREAU ? gui(prefix + "_cork") : null;
+        this.tileCork = decor == Decor.BUREAU ? gui(prefix + "_cork")
+                : decor == Decor.BARN ? gui(prefix + "_sack") : null;
     }
 
     private static ResourceLocation gui(String name) {
@@ -134,12 +153,18 @@ public final class BenchStyle {
             case ENGINEER -> ENGINEER;
             case DOCTOR -> DOCTOR;
             case POLICE -> POLICE;
+            case FARMER -> FARMER;
         };
     }
 
     /** Les fonds de papier du policier posés par-dessus la piste (feuilles, chemises, formulaire, fiches). */
     static java.util.List<Integer> policePapers() {
         return java.util.List.of(FOLDER, FOLDER_HOVER, SHEET, SHEET_HOVER, FORM, STAMP, INDEX_CARD);
+    }
+
+    /** Les fonds de papier et de bois de l'agriculteur posés par-dessus la piste. */
+    static java.util.List<Integer> farmerPapers() {
+        return java.util.List.of(TAG_PAPER, TAG_HOVER, PLANK);
     }
 
     public Colors colors() {
@@ -297,6 +322,14 @@ public final class BenchStyle {
                 g.fill(x, y + h - 2, x + w, y + h - 1, FOLDER_EDGE);
                 marker(g, x, y + 1, h - 1, selected);
             }
+            case BARN -> {
+                // L'étiquette d'un sac de graines : papier, bandeau de feuille, œillet et sa ficelle.
+                g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? TAG_HOVER : TAG_PAPER);
+                g.fill(x, y + h - 2, x + w, y + h - 1, PLANK_EDGE);
+                g.fill(x + w - 5, y + 2, x + w - 3, y + 4, TWINE);
+                g.fill(x + w - 3, y, x + w - 2, y + 2, TWINE);
+                marker(g, x, y, h, selected);
+            }
         }
     }
 
@@ -312,6 +345,11 @@ public final class BenchStyle {
             case BUREAU -> {
                 g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? SHEET_HOVER : SHEET);
                 g.fill(x, y + h - 2, x + w, y + h - 1, FORM_LINE);
+                marker(g, x, y, h, selected);
+            }
+            case BARN -> {
+                g.fill(x, y, x + w, y + h - 1, selected ? colors.rowSelected() : hovered ? TAG_HOVER : PLANK);
+                g.fill(x, y + h - 1, x + w, y + h, PLANK_EDGE);
                 marker(g, x, y, h, selected);
             }
         }
@@ -340,6 +378,10 @@ public final class BenchStyle {
                 // La punaise.
                 g.fill(x - 3, y + 1, x - 1, y + 3, PIN);
             }
+            case BARN -> {
+                g.fill(x - 2, y, x + w, y + h - 1, hovered ? colors.rowHover() : TAG_PAPER);
+                g.fill(x - 3, y, x - 2, y + h - 1, TWINE);
+            }
         }
     }
 
@@ -356,10 +398,24 @@ public final class BenchStyle {
     /** Le cachet du formulaire, dans la place que le texte laisse libre entre {@code top} et {@code bottom} : sinon rien. */
     public void seal(GuiGraphics g, int x, int w, int top, int bottom) {
         int radius = Math.min(10, (bottom - top - 3) / 2);
+        if (decor == Decor.BARN && radius >= 7) {
+            ear(g, x + w - 14 - radius, (top + bottom) / 2, radius);
+        }
         if (decor != Decor.BUREAU || radius < 7) {
             return;
         }
         stamp(g, x + w - 14 - radius, (top + bottom) / 2, radius);
+    }
+
+    /** Un épi de blé marqué au fer, pâle pour ne pas gêner la lecture. */
+    private static void ear(GuiGraphics g, int cx, int cy, int radius) {
+        g.fill(cx, cy - radius + 2, cx + 1, cy + radius, PLANK_EDGE);
+        for (int dy = -radius + 3; dy < radius - 4; dy += 3) {
+            for (int i = 0; i < 3; i++) {
+                g.fill(cx - 1 - i, cy + dy + 2 - i, cx - i, cy + dy + 4 - i, PLANK_EDGE);
+                g.fill(cx + 1 + i, cy + dy + 2 - i, cx + 2 + i, cy + dy + 4 - i, PLANK_EDGE);
+            }
+        }
     }
 
     /** Le cachet rond : un anneau et ses deux barres, d'une encre pâle pour ne pas gêner la lecture. */
@@ -376,8 +432,17 @@ public final class BenchStyle {
         g.fill(cx - radius + 3, cy + 3, cx + radius - 2, cy + 4, STAMP);
     }
 
-    /** La bande de scène de crime sous le titre du policier. */
+    /** La bande de scène de crime sous le titre du policier, la guirlande d'épis de l'agriculteur. */
     public void tape(GuiGraphics g, int x, int y, int w) {
+        if (decor == Decor.BARN) {
+            g.fill(x, y, x + w, y + 1, TWINE);
+            for (int px = 3; px + 3 <= w; px += 9) {
+                g.fill(x + px + 1, y, x + px + 2, y + 2, EAR);
+                g.fill(x + px, y + 1, x + px + 1, y + 2, EAR);
+                g.fill(x + px + 2, y + 1, x + px + 3, y + 2, EAR);
+            }
+            return;
+        }
         if (decor != Decor.BUREAU) {
             return;
         }
@@ -388,17 +453,17 @@ public final class BenchStyle {
         }
     }
 
-    /** Le fond de la file : le panneau de liège du policier. Rien pour les autres métiers. */
+    /** Le fond de la file : le liège du policier, la toile de jute de l'agriculteur. Rien pour les autres. */
     public void queueBoard(GuiGraphics g, int x, int y, int w, int h) {
-        if (decor == Decor.BUREAU) {
+        if (tileCork != null) {
             tile(g, tileCork, x + 1, y + 1, w - 2, h - 2);
         }
     }
 
-    /** Un papier punaisé sur le liège, sous un texte de la file. Rien pour les autres métiers. */
+    /** Un papier posé sur le liège ou la toile, sous un texte de la file. Rien pour les autres métiers. */
     public void note(GuiGraphics g, int x, int y, int w, int h) {
-        if (decor == Decor.BUREAU) {
-            g.fill(x, y, x + w, y + h, FORM);
+        if (tileCork != null) {
+            g.fill(x, y, x + w, y + h, decor == Decor.BARN ? TAG_PAPER : FORM);
             g.fill(x, y + h, x + w, y + h + 1, 0x60000000);
         }
     }

@@ -17,6 +17,7 @@ public final class RoleGate {
     public static final String ENGINEER_ONLY_KEY = "message.oneforallsurvival.engineer_only";
     public static final String DOCTOR_ONLY_KEY = "message.oneforallsurvival.doctor_only";
     public static final String POLICE_ONLY_KEY = "message.oneforallsurvival.police_only";
+    public static final String FARMER_ONLY_KEY = "message.oneforallsurvival.farmer_only";
 
     private RoleGate() {
     }
@@ -83,6 +84,20 @@ public final class RoleGate {
     /** Comme {@link #canDoPoliceWork} ; prévient le joueur en cas de refus. */
     public static boolean requirePolice(ServerPlayer player) {
         return require(player, RoleBook.POLICE_ROLE_ID, POLICE_ONLY_KEY);
+    }
+
+    public static boolean isFarmer(RoleBook book, UUID player) {
+        return hasRole(book, player, RoleBook.FARMER_ROLE_ID);
+    }
+
+    /** Agriculteur, ou opérateur (niveau 2) ; jamais un faux joueur. */
+    public static boolean canDoFarmerWork(ServerPlayer player) {
+        return canDoWork(player, RoleBook.FARMER_ROLE_ID);
+    }
+
+    /** Comme {@link #canDoFarmerWork} ; prévient le joueur en cas de refus. */
+    public static boolean requireFarmer(ServerPlayer player) {
+        return require(player, RoleBook.FARMER_ROLE_ID, FARMER_ONLY_KEY);
     }
 
     public static boolean isMayor(RoleBook book, UUID player) {

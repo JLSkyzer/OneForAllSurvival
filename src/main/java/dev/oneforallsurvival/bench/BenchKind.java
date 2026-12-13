@@ -19,7 +19,9 @@ public enum BenchKind {
     DOCTOR("doctor", RoleBook.DOCTOR_ROLE_ID, "message.oneforallsurvival.bench.refused.wrong_role.doctor", "doctor_bench",
             "bench/doctor"),
     // Aucun mod à lui par défaut : ses recettes lui viennent de son tag.
-    POLICE("police", RoleBook.POLICE_ROLE_ID, RoleGate.POLICE_ONLY_KEY, "police_bench", "bench/police");
+    POLICE("police", RoleBook.POLICE_ROLE_ID, RoleGate.POLICE_ONLY_KEY, "police_bench", "bench/police"),
+    // Farmer's Delight par défaut, et le matériel du mod tagué ; ce qui se mange reste à la table (tag table_food).
+    FARMER("farmer", RoleBook.FARMER_ROLE_ID, RoleGate.FARMER_ONLY_KEY, "farmer_bench", "bench/farmer");
 
     private final String id;
     private final String roleId;

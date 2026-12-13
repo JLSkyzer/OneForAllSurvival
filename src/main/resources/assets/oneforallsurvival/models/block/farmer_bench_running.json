@@ -1,0 +1,869 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "oneforallsurvival:block/farmer_bench_wood",
+    "wood": "oneforallsurvival:block/farmer_bench_wood",
+    "leg": "oneforallsurvival:block/farmer_bench_leg",
+    "top": "oneforallsurvival:block/farmer_bench_top",
+    "burlap": "oneforallsurvival:block/farmer_bench_burlap",
+    "tools": "oneforallsurvival:block/farmer_bench_tools",
+    "corn": "oneforallsurvival:block/farmer_bench_jar_corn",
+    "bean": "oneforallsurvival:block/farmer_bench_jar_bean",
+    "seed": "oneforallsurvival:block/farmer_bench_jar_seed",
+    "cork": "oneforallsurvival:block/farmer_bench_cork",
+    "paper": "oneforallsurvival:block/farmer_bench_paper",
+    "steel": "oneforallsurvival:block/farmer_bench_steel",
+    "twine": "oneforallsurvival:block/farmer_bench_twine",
+    "lamp": "oneforallsurvival:block/engineer_bench_lamp_on"
+  },
+  "elements": [
+    {
+      "name": "pied_avant_gauche",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        3,
+        10,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg"
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "pied_avant_droit",
+      "from": [
+        13,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        10,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg"
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "pied_arriere_gauche",
+      "from": [
+        1,
+        0,
+        13
+      ],
+      "to": [
+        3,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg"
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "pied_arriere_droit",
+      "from": [
+        13,
+        0,
+        13
+      ],
+      "to": [
+        15,
+        10,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg"
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "etagere",
+      "from": [
+        1,
+        3,
+        1
+      ],
+      "to": [
+        15,
+        4,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#wood"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "name": "sac_grand",
+      "from": [
+        2,
+        4,
+        3
+      ],
+      "to": [
+        7.5,
+        9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#burlap"
+        },
+        "south": {
+          "texture": "#burlap"
+        },
+        "east": {
+          "texture": "#burlap"
+        },
+        "west": {
+          "texture": "#burlap"
+        },
+        "up": {
+          "texture": "#burlap"
+        },
+        "down": {
+          "texture": "#burlap"
+        }
+      }
+    },
+    {
+      "name": "sac_noeud",
+      "from": [
+        3.5,
+        9,
+        4.5
+      ],
+      "to": [
+        6,
+        10,
+        7.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twine"
+        },
+        "south": {
+          "texture": "#twine"
+        },
+        "east": {
+          "texture": "#twine"
+        },
+        "west": {
+          "texture": "#twine"
+        },
+        "up": {
+          "texture": "#twine"
+        },
+        "down": {
+          "texture": "#twine"
+        }
+      }
+    },
+    {
+      "name": "sac_petit",
+      "from": [
+        8.5,
+        4,
+        7
+      ],
+      "to": [
+        13.5,
+        8,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#burlap"
+        },
+        "south": {
+          "texture": "#burlap"
+        },
+        "east": {
+          "texture": "#burlap"
+        },
+        "west": {
+          "texture": "#burlap"
+        },
+        "up": {
+          "texture": "#burlap"
+        },
+        "down": {
+          "texture": "#burlap"
+        }
+      }
+    },
+    {
+      "name": "sac_petit_noeud",
+      "from": [
+        10,
+        8,
+        8.5
+      ],
+      "to": [
+        12,
+        9,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twine"
+        },
+        "south": {
+          "texture": "#twine"
+        },
+        "east": {
+          "texture": "#twine"
+        },
+        "west": {
+          "texture": "#twine"
+        },
+        "up": {
+          "texture": "#twine"
+        },
+        "down": {
+          "texture": "#twine"
+        }
+      }
+    },
+    {
+      "name": "plateau",
+      "from": [
+        0,
+        10,
+        0
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#wood"
+        },
+        "south": {
+          "texture": "#wood"
+        },
+        "east": {
+          "texture": "#wood"
+        },
+        "west": {
+          "texture": "#wood"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#wood"
+        }
+      }
+    },
+    {
+      "name": "dosseret",
+      "from": [
+        0,
+        12,
+        15
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tools",
+          "uv": [
+            0,
+            0,
+            16,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "bocal_mais",
+      "from": [
+        1.5,
+        12,
+        9
+      ],
+      "to": [
+        4.5,
+        15,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#corn"
+        },
+        "south": {
+          "texture": "#corn"
+        },
+        "east": {
+          "texture": "#corn"
+        },
+        "west": {
+          "texture": "#corn"
+        },
+        "up": {
+          "texture": "#corn"
+        },
+        "down": {
+          "texture": "#corn"
+        }
+      }
+    },
+    {
+      "name": "bocal_mais_bouchon",
+      "from": [
+        2,
+        15,
+        9.5
+      ],
+      "to": [
+        4,
+        15.75,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cork"
+        },
+        "south": {
+          "texture": "#cork"
+        },
+        "east": {
+          "texture": "#cork"
+        },
+        "west": {
+          "texture": "#cork"
+        },
+        "up": {
+          "texture": "#cork"
+        },
+        "down": {
+          "texture": "#cork"
+        }
+      }
+    },
+    {
+      "name": "bocal_graines",
+      "from": [
+        5.5,
+        12,
+        10.5
+      ],
+      "to": [
+        8.5,
+        14.5,
+        13.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#seed"
+        },
+        "south": {
+          "texture": "#seed"
+        },
+        "east": {
+          "texture": "#seed"
+        },
+        "west": {
+          "texture": "#seed"
+        },
+        "up": {
+          "texture": "#seed"
+        },
+        "down": {
+          "texture": "#seed"
+        }
+      }
+    },
+    {
+      "name": "bocal_graines_bouchon",
+      "from": [
+        6,
+        14.5,
+        11
+      ],
+      "to": [
+        8,
+        15.25,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cork"
+        },
+        "south": {
+          "texture": "#cork"
+        },
+        "east": {
+          "texture": "#cork"
+        },
+        "west": {
+          "texture": "#cork"
+        },
+        "up": {
+          "texture": "#cork"
+        },
+        "down": {
+          "texture": "#cork"
+        }
+      }
+    },
+    {
+      "name": "bocal_haricots",
+      "from": [
+        9.5,
+        12,
+        9
+      ],
+      "to": [
+        12.5,
+        15.5,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bean"
+        },
+        "south": {
+          "texture": "#bean"
+        },
+        "east": {
+          "texture": "#bean"
+        },
+        "west": {
+          "texture": "#bean"
+        },
+        "up": {
+          "texture": "#bean"
+        },
+        "down": {
+          "texture": "#bean"
+        }
+      }
+    },
+    {
+      "name": "bocal_haricots_bouchon",
+      "from": [
+        10,
+        15.5,
+        9.5
+      ],
+      "to": [
+        12,
+        16,
+        11.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#cork"
+        },
+        "south": {
+          "texture": "#cork"
+        },
+        "east": {
+          "texture": "#cork"
+        },
+        "west": {
+          "texture": "#cork"
+        },
+        "up": {
+          "texture": "#cork"
+        },
+        "down": {
+          "texture": "#cork"
+        }
+      }
+    },
+    {
+      "name": "sachet_un",
+      "from": [
+        2,
+        12,
+        2
+      ],
+      "to": [
+        5.5,
+        12.25,
+        6.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "name": "sachet_deux",
+      "from": [
+        4.5,
+        12.25,
+        3.5
+      ],
+      "to": [
+        8,
+        12.5,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paper"
+        },
+        "south": {
+          "texture": "#paper"
+        },
+        "east": {
+          "texture": "#paper"
+        },
+        "west": {
+          "texture": "#paper"
+        },
+        "up": {
+          "texture": "#paper"
+        },
+        "down": {
+          "texture": "#paper"
+        }
+      }
+    },
+    {
+      "name": "serpette_manche",
+      "from": [
+        8.5,
+        12,
+        3
+      ],
+      "to": [
+        12,
+        12.75,
+        4
+      ],
+      "faces": {
+        "north": {
+          "texture": "#leg"
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#leg"
+        }
+      }
+    },
+    {
+      "name": "serpette_lame",
+      "from": [
+        12,
+        12,
+        2
+      ],
+      "to": [
+        13,
+        12.75,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "serpette_pointe",
+      "from": [
+        10.5,
+        12,
+        6
+      ],
+      "to": [
+        13,
+        12.75,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "pelote",
+      "from": [
+        13.5,
+        12,
+        7.5
+      ],
+      "to": [
+        15.5,
+        14,
+        9.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#twine"
+        },
+        "south": {
+          "texture": "#twine"
+        },
+        "east": {
+          "texture": "#twine"
+        },
+        "west": {
+          "texture": "#twine"
+        },
+        "up": {
+          "texture": "#twine"
+        },
+        "down": {
+          "texture": "#twine"
+        }
+      }
+    },
+    {
+      "name": "lampe_tige",
+      "from": [
+        13.5,
+        12,
+        12
+      ],
+      "to": [
+        14.5,
+        15,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#steel"
+        },
+        "south": {
+          "texture": "#steel"
+        },
+        "east": {
+          "texture": "#steel"
+        },
+        "west": {
+          "texture": "#steel"
+        },
+        "up": {
+          "texture": "#steel"
+        },
+        "down": {
+          "texture": "#steel"
+        }
+      }
+    },
+    {
+      "name": "lampe_tete",
+      "from": [
+        11.5,
+        14,
+        10
+      ],
+      "to": [
+        14.5,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lamp",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#leg"
+        },
+        "east": {
+          "texture": "#leg"
+        },
+        "west": {
+          "texture": "#leg"
+        },
+        "up": {
+          "texture": "#leg"
+        },
+        "down": {
+          "texture": "#lamp",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        }
+      },
+      "forge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

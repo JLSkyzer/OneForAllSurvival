@@ -27,10 +27,11 @@ public final class RoleBook {
     public static final String ENGINEER_ROLE_ID = "ingenieur";
     public static final String DOCTOR_ROLE_ID = "medecin";
     public static final String POLICE_ROLE_ID = "policier";
+    public static final String FARMER_ROLE_ID = "agriculteur";
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Set<String> BUILTIN_IDS =
-            Set.of(DOCTOR_ROLE_ID, ENGINEER_ROLE_ID, POLICE_ROLE_ID, "agriculteur", DEFAULT_ROLE_ID);
+            Set.of(DOCTOR_ROLE_ID, ENGINEER_ROLE_ID, POLICE_ROLE_ID, FARMER_ROLE_ID, DEFAULT_ROLE_ID);
     private static final Pattern ID_PATTERN = Pattern.compile("[a-z0-9_]{1,32}");
     /** Identifiants qu'aucun rôle ne peut prendre : {@code mayor} est la clé du salaire du maire (statut, pas rôle). */
     private static final Set<String> RESERVED_IDS = Set.of("mayor");
@@ -52,7 +53,7 @@ public final class RoleBook {
         addBuiltin(DOCTOR_ROLE_ID, "Médecin", ChatFormatting.RED);
         addBuiltin(ENGINEER_ROLE_ID, "Ingénieur", ChatFormatting.GOLD);
         addBuiltin(POLICE_ROLE_ID, "Policier", ChatFormatting.BLUE);
-        addBuiltin("agriculteur", "Agriculteur", ChatFormatting.GREEN);
+        addBuiltin(FARMER_ROLE_ID, "Agriculteur", ChatFormatting.GREEN);
         addBuiltin(DEFAULT_ROLE_ID, "Citoyen", ChatFormatting.GRAY);
     }
 

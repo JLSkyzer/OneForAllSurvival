@@ -27,7 +27,7 @@ class BenchKindTest {
         assertEquals("message.oneforallsurvival.police_only", police.roleOnlyKey());
         assertEquals(police, BenchKind.byBlock(new ResourceLocation("oneforallsurvival:police_bench")));
         // En dernier : les rangs écrits aux paquets et le départage entre métiers ne bougent pas.
-        assertEquals(List.of("engineer", "doctor", "police"),
+        assertEquals(List.of("engineer", "doctor", "police", "farmer"),
                 java.util.Arrays.stream(BenchKind.values()).map(BenchKind::id).toList());
     }
 

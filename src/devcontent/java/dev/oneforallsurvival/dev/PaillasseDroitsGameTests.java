@@ -138,7 +138,7 @@ public final class PaillasseDroitsGameTests {
                 helper.assertTrue(recus.equals(switch (kind) {
                     case ENGINEER -> List.of(ING);
                     case DOCTOR -> List.of(MED);
-                    case POLICE -> List.of();
+                    case POLICE, FARMER -> List.of();
                 }),
                         "catalogue reçu pour " + kind.id() + " : " + recus);
             }

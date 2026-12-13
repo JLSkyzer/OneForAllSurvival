@@ -42,6 +42,19 @@ public final class JobBenchBoxes {
         {11.5, 14, 8.5, 14.5, 16, 12.5},
     };
 
+    /**
+     * Celles du plan de grange de l'agriculteur : pieds, étagère et sacs de graines dessous, plateau, dosseret aux
+     * outils, bocaux, sachets, serpette, pelote et lampe. Elles collent à {@code farmer_bench_*.json}
+     * ({@code tools/gen_textures_a1.py}).
+     */
+    private static final double[][] FARMER_BOXES = {
+        {1, 0, 1, 3, 10, 3}, {13, 0, 1, 15, 10, 3}, {1, 0, 13, 3, 10, 15}, {13, 0, 13, 15, 10, 15},
+        {1, 3, 1, 15, 4, 15}, {2, 4, 3, 7.5, 10, 9}, {8.5, 4, 7, 13.5, 9, 13}, {0, 10, 0, 16, 12, 16},
+        {0, 12, 15, 16, 16, 16}, {1.5, 12, 9, 4.5, 15.75, 12}, {5.5, 12, 10.5, 8.5, 15.25, 13.5},
+        {9.5, 12, 9, 12.5, 16, 12}, {2, 12, 2, 8, 12.5, 7}, {8.5, 12, 2, 13, 12.75, 7},
+        {13.5, 12, 7.5, 15.5, 14, 9.5}, {11.5, 12, 10, 14.5, 16, 13},
+    };
+
     private JobBenchBoxes() {}
 
     private static double[][] north(BenchKind kind) {
@@ -49,6 +62,7 @@ public final class JobBenchBoxes {
             case ENGINEER -> ENGINEER_BOXES;
             case DOCTOR -> DOCTOR_BOXES;
             case POLICE -> POLICE_BOXES;
+            case FARMER -> FARMER_BOXES;
         };
     }
 

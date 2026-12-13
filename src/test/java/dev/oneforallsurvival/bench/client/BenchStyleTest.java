@@ -173,6 +173,66 @@ class BenchStyleTest {
         assertTrue(illisibles.isEmpty(), String.join("\n", illisibles.stream().distinct().toList()));
     }
 
+    @Test
+    void lAgriculteurASonHabillage() throws IOException {
+        assertTrue(BenchStyle.of(BenchKind.FARMER) != BenchStyle.ENGINEER, "l'agriculteur porte encore celui de l'ingénieur");
+        for (String nom : List.of("metal", "well", "brass", "frame", "rivet", "slot", "button")) {
+            BufferedImage a = png("bench_" + nom);
+            BufferedImage b = png("farmer_bench_" + nom);
+            assertEquals(a.getWidth(), b.getWidth(), nom);
+            assertEquals(a.getHeight(), b.getHeight(), nom);
+        }
+        assertEquals(16, png("farmer_bench_sack").getWidth(), "la toile de la file");
+    }
+
+    @Test
+    void chaqueTexteDeLAgriculteurSeLitSurSonFond() throws IOException {
+        BenchStyle.Colors c = BenchStyle.of(BenchKind.FARMER).colors();
+        List<String> illisibles = new ArrayList<>();
+
+        // Le bois du panneau : titre, vitesse, décomptes du stock.
+        for (int fond : pixels(png("farmer_bench_metal"), 0, 0, 16, 16)) {
+            juger(illisibles, "titre sur le panneau", c.title(), fond, 4.5);
+            juger(illisibles, "texte sur le panneau", c.text(), fond, 4.5);
+            juger(illisibles, "texte pâle sur le panneau", c.textDim(), fond, 4.5);
+        }
+        // La toile des listes, les étiquettes, les planchettes.
+        List<Integer> fonds = new ArrayList<>(pixels(png("farmer_bench_well"), 0, 0, 16, 16));
+        fonds.addAll(List.of(c.rowHover(), c.rowSelected(), c.wellFill()));
+        fonds.addAll(BenchStyle.farmerPapers());
+        for (int fond : fonds) {
+            juger(illisibles, "titre", c.title(), fond, 4.5);
+            juger(illisibles, "intertitre", c.heading(), fond, 4.5);
+            juger(illisibles, "texte", c.text(), fond, 4.5);
+            juger(illisibles, "texte pâle", c.textDim(), fond, 4.5);
+            juger(illisibles, "possédé", c.textOk(), fond, 4.5);
+            juger(illisibles, "manque", c.textBad(), fond, 4.5);
+        }
+        juger(illisibles, "saisie de la recherche", c.searchText(), c.searchFill(), 4.5);
+        juger(illisibles, "invite et décompte de la recherche", c.searchHint(), c.searchFill(), 4.5);
+        // Le pourcentage chevauche la paille et la piste vide.
+        for (int fond : pixels(png("farmer_bench_brass"), 0, 0, 16, 16)) {
+            juger(illisibles, "pourcentage sur la paille", c.barText(), fond, 4.5);
+        }
+        juger(illisibles, "pourcentage sur la piste", c.barText(), c.wellFill(), 4.5);
+        BufferedImage boutons = png("farmer_bench_button");
+        for (int fond : pixels(boutons, 2, 2, 8, 8)) {
+            juger(illisibles, "bouton grisé", c.textDisabled(), fond, 3.0);
+        }
+        for (int fond : pixels(boutons, 2, 14, 8, 8)) {
+            juger(illisibles, "bouton", c.text(), fond, 4.5);
+        }
+        for (int fond : pixels(boutons, 2, 26, 8, 8)) {
+            juger(illisibles, "bouton survolé", c.buttonHoverText(), fond, 4.5);
+        }
+        for (int v : new int[] {38, 50}) {
+            for (int fond : pixels(boutons, 2, v, 8, 8)) {
+                juger(illisibles, "bouton principal", c.textOnAccent(), fond, 4.5);
+            }
+        }
+        assertTrue(illisibles.isEmpty(), String.join("\n", illisibles.stream().distinct().toList()));
+    }
+
     private static InputStream ressource(String nom) {
         InputStream in = BenchStyleTest.class
                 .getResourceAsStream("/assets/oneforallsurvival/textures/gui/" + nom + ".png");

@@ -97,6 +97,34 @@ class JobBenchShapeTest {
         }
     }
 
+    @Test
+    void leModeleDeLAgriculteurTientDansSaForme() throws IOException {
+        for (String etat : List.of("stopped", "running", "no_power", "fault")) {
+            JsonObject modele;
+            String chemin = "/assets/oneforallsurvival/models/block/farmer_bench_" + etat + ".json";
+            try (InputStream in = JobBenchShapeTest.class.getResourceAsStream(chemin)) {
+                modele = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+            List<double[]> boites = JobBenchBoxes.of(BenchKind.FARMER, Direction.NORTH);
+            List<String> dehors = new ArrayList<>();
+            for (JsonElement e : modele.getAsJsonArray("elements")) {
+                JsonObject element = e.getAsJsonObject();
+                double[] de = trois(element.getAsJsonArray("from"));
+                double[] a = trois(element.getAsJsonArray("to"));
+                if (a[1] - de[1] <= 0.25) {
+                    continue;
+                }
+                double[] centre = {(de[0] + a[0]) / 2, (de[1] + a[1]) / 2, (de[2] + a[2]) / 2};
+                boolean dedans = boites.stream().anyMatch(b -> centre[0] >= b[0] && centre[0] <= b[3]
+                        && centre[1] >= b[1] && centre[1] <= b[4] && centre[2] >= b[2] && centre[2] <= b[5]);
+                if (!dedans) {
+                    dehors.add(element.get("name").getAsString());
+                }
+            }
+            assertTrue(dehors.isEmpty(), etat + " : hors de la forme : " + dehors);
+        }
+    }
+
     private static double[] trois(JsonArray a) {
         return new double[] {a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()};
     }

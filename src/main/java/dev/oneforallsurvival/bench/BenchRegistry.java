@@ -83,7 +83,7 @@ public final class BenchRegistry {
                 // Seule la lampe allumée éclaire : une machine au travail se voit de nuit.
                 .lightLevel(state -> state.getValue(ElectricMachineBlock.STATE) == MachineState.RUNNING ? 10 : 0);
         return switch (kind) {
-            case ENGINEER, POLICE -> base.mapColor(MapColor.WOOD).sound(SoundType.WOOD);
+            case ENGINEER, POLICE, FARMER -> base.mapColor(MapColor.WOOD).sound(SoundType.WOOD);
             case DOCTOR -> base.mapColor(MapColor.SNOW).sound(SoundType.METAL);
         };
     }
@@ -118,6 +118,7 @@ public final class BenchRegistry {
                         output.accept(ENGINEER_BENCH_ITEM.get());
                         output.accept(item(BenchKind.DOCTOR));
                         output.accept(item(BenchKind.POLICE));
+                        output.accept(item(BenchKind.FARMER));
                         RepairRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         SalvageRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         FoodRegistry.tabItems().forEach(item -> output.accept(item.get()));

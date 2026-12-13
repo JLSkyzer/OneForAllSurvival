@@ -75,6 +75,14 @@ public final class BenchCatalog {
     public static final TagKey<Item> TABLE_DECOR =
             TagKey.create(Registries.ITEM, new ResourceLocation("oneforallsurvival", "table_decor"));
 
+    /**
+     * Ce qui se mange ou se boit chez un mod géré (Farmer's Delight), les ingrédients de cuisine et les produits rendus
+     * par les caisses et les sacs : rendus à la table pour tous (cahier de l'agriculteur, choix de Killian). Un tag de
+     * données, comme le décor, pour la même raison.
+     */
+    public static final TagKey<Item> TABLE_FOOD =
+            TagKey.create(Registries.ITEM, new ResourceLocation("oneforallsurvival", "table_food"));
+
     /** Une recette qu'on ne peut pas payer d'avance, restée sur la table. */
     public record Special(ResourceLocation id, String recipeClass, String reason) {}
 
@@ -195,6 +203,8 @@ public final class BenchCatalog {
                 current.recipes(BenchKind.DOCTOR).size(), byMod(current.recipes(BenchKind.DOCTOR)));
         LOGGER.info("Etabli de policier : {} recettes au catalogue, par mod du resultat {}",
                 current.recipes(BenchKind.POLICE).size(), byMod(current.recipes(BenchKind.POLICE)));
+        LOGGER.info("Etabli d'agriculteur : {} recettes au catalogue, par mod du resultat {}",
+                current.recipes(BenchKind.FARMER).size(), byMod(current.recipes(BenchKind.FARMER)));
     }
 
     private static Map<String, Integer> byMod(List<BenchRecipe> recipes) {
@@ -266,7 +276,8 @@ public final class BenchCatalog {
 
     /** Vrai si l'objet reste sur la table : la liste de la configuration, les deux tags, l'exemption de l'établi. */
     private static boolean stays(ResourceLocation key, Set<ResourceLocation> tableAllowed) {
-        return ALWAYS_ON_TABLE.contains(key) || tableAllowed.contains(key) || isTableOnly(key) || has(TABLE_DECOR, key);
+        return ALWAYS_ON_TABLE.contains(key) || tableAllowed.contains(key) || isTableOnly(key) || has(TABLE_DECOR, key)
+                || has(TABLE_FOOD, key);
     }
 
     /**
