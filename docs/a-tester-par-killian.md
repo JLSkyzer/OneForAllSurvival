@@ -1,7 +1,7 @@
 # À tester par Killian
 
 Liste tenue à jour au fil du développement. Chaque ligne dit quoi faire, ce qu'on doit voir, et ce qui n'a pas pu être
-prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 11/12/2026.
+prouvé sans toi. Coche quand c'est vu. Dernière mise à jour : 13/12/2026.
 
 **Banc automatique** : `tools/minecraft/deux-clients.ps1` lance un serveur dédié et deux vrais clients (sans le pack) et rejoue
 les essais à deux ; ce qu'il prouve est coché « vu par le banc automatique le 03/12/2026 », avec ce qui reste à ton œil. Détail : `docs/verifications/deux-clients.md`.
@@ -716,6 +716,25 @@ opérateur) pour la radiographie, l'opération, la centrifugeuse et le purificat
 
 - **Aucun jar** : l'export attend ton accord. Lit d'hôpital et chaîne de pharmacie : M6. Pack complet jamais lancé sur le
   mini PC ; Mac jamais essayé ; aucune mesure de performance (négatoscope vu de loin sur une machine faible compris).
+
+## Agriculteur (lot A) : code du 13/12, pas encore dans un jar
+
+Protocole **33** : client et serveur se mettent à jour **ensemble**. Preuves et limites : `docs/verifications/lot-agriculteur-a.md`.
+
+- [ ] **Établi d'agriculteur** (habillage grange) : fabriqué à la table, posé par tous, utilisé par un agriculteur. Vérifie
+  l'allure du bloc et de l'écran avec Embeddium/Oculus.
+- [ ] **Recettes** : couteaux, marmite, planche à découper et caisses de Farmer's Delight ne se font plus à la table ; tout
+  ce qui se mange y reste.
+- [ ] **Faucille (3 × 3) et faux (5 × 5)** : clic droit sur une culture mûre, elle est récoltée et replantée. La faux refuse
+  un citoyen. Essaie avec ta souris sur tes propres champs (blé, carottes, pommes de terre, riz et tomates de Farmer's Delight).
+- [ ] **Déployeur Create avec une faucille** : prouvé seulement par un GameTest avec le pack ; à voir dans une vraie machine.
+- [ ] **Grenier communal** : tout le monde dépose à la main, l'entonnoir dépose et ne prend rien ; seul un agriculteur (ou
+  un joueur nommé) reprend ; onglets Stock, Registre, Droits, Achats ; le relevé coûte une feuille.
+- [ ] **Rachat par la ville** : `/townhall granary price minecraft:wheat 2 200` (maire ou équipe) ou onglet Achats, objet
+  en main. Un dépôt à la main est payé par le trésor ; reprendre puis reposer n'est pas payé.
+- [ ] **Quête « Livrer au grenier »** : trois modèles (blé, pommes de terre, pain), comptés au dépôt.
+- [ ] **À décider** : un joueur qui retire du grenier et fait déposer par un complice se fait payer (le registre nomme les
+  deux). La parade envisagée (compteur commun à tous) aurait bloqué les dépôts honnêtes : à toi de dire.
 
 ## Export
 
