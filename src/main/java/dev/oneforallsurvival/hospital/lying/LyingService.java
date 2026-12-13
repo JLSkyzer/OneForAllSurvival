@@ -30,6 +30,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
@@ -322,6 +323,22 @@ public final class LyingService {
         return stack.getItem() instanceof PhoneItem && !isAnaesthetised(player);
     }
 
+    /** Ce qui se mange ou se boit, pilules comprises. */
+    public static boolean consumable(ItemStack stack) {
+        return stack.isEdible() || stack.getUseAnimation() == UseAnim.EAT || stack.getUseAnimation() == UseAnim.DRINK;
+    }
+
+    /** Au lit (pas sur la table) et éveillé, le patient mange, boit et prend ses médicaments. */
+    private static boolean mayConsume(Player player, ItemStack stack) {
+        return consumable(stack) && !isAnaesthetised(player) && player instanceof ServerPlayer sp
+                && LyingState.get(sp).map(state -> state.cause() == Cause.BED).orElse(false);
+    }
+
+    /** Le seul usage d'objet permis à un joueur allongé. */
+    private static boolean allowed(Player player, ItemStack stack) {
+        return isPhone(player, stack) || mayConsume(player, stack);
+    }
+
     private static void tell(Player player) {
         if (!(player instanceof ServerPlayer sp)) {
             return;
@@ -351,7 +368,7 @@ public final class LyingService {
     }
 
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (blocks(event.getEntity()) && !isPhone(event.getEntity(), event.getItemStack())) {
+        if (blocks(event.getEntity()) && !allowed(event.getEntity(), event.getItemStack())) {
             refuse(event);
         }
     }
@@ -360,7 +377,7 @@ public final class LyingService {
         if (!blocks(event.getEntity())) {
             return;
         }
-        if (isPhone(event.getEntity(), event.getItemStack())) {
+        if (allowed(event.getEntity(), event.getItemStack())) {
             event.setUseBlock(Event.Result.DENY);
         } else {
             refuse(event);
@@ -407,7 +424,7 @@ public final class LyingService {
 
     /** Un usage qui commencerait quand même (arc, nourriture) est refusé. */
     public static void onUseItemStart(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player player && blocks(player) && !isPhone(player, event.getItem())) {
+        if (event.getEntity() instanceof Player player && blocks(player) && !allowed(player, event.getItem())) {
             event.setCanceled(true);
         }
     }

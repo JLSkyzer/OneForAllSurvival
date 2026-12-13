@@ -77,6 +77,12 @@ public final class GeluleGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(est(etat(helper).get(1), new ItemStack(Items.POISONOUS_POTATO, 16)),
                             "seize : " + contenu(etat(helper)));
+                    // Revue M6 : la dernière substance partie, l'écran nomme encore la pilule produite.
+                    var menu = new dev.oneforallsurvival.hospital.pharmacy.PharmacyMenu(0,
+                            med.joueur().getInventory(), coffret, helper.absolutePos(S), StationKind.CAPSULE_MACHINE);
+                    menu.broadcastChanges();
+                    helper.assertTrue(etat(helper).get(0).isEmpty() && ANTALGIQUE.equals(menu.chosenPill()),
+                            "la pilule produite : " + menu.chosenPill());
                     scene.ranger();
                 })
                 .thenSucceed();

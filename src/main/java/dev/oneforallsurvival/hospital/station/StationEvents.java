@@ -1,5 +1,7 @@
 package dev.oneforallsurvival.hospital.station;
 
+import dev.oneforallsurvival.hospital.lying.LyingService;
+import net.minecraft.world.item.ItemStack;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -60,10 +62,19 @@ public final class StationEvents {
         return handler != null && handler.action(player, level, pos, kind, action);
     }
 
+    /**
+     * Un allongé qui mange, boit ou avale en regardant un appareil (son lit, le moniteur) : le clic n'est pas pour
+     * l'appareil. {@code LyingService} tranche (au lit oui, sur la table non) et n'utilise pas le bloc.
+     */
+    private static boolean eatingInBed(Player player) {
+        ItemStack held = player.getMainHandItem().isEmpty() ? player.getOffhandItem() : player.getMainHandItem();
+        return LyingService.isLying(player) && LyingService.consumable(held) && !LyingService.isAnaesthetised(player);
+    }
+
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         Level level = event.getLevel();
-        if (player.isSpectator()) {
+        if (player.isSpectator() || eatingInBed(player)) {
             return;
         }
         Optional<StationKind> found = StationCatalog.kindOf(level.getBlockState(event.getPos()));

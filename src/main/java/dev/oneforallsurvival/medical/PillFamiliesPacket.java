@@ -52,6 +52,13 @@ public record PillFamiliesPacket(Map<ResourceLocation, PillRules.Family> familie
 
     public static void handle(PillFamiliesPacket packet, Supplier<NetworkEvent.Context> context) {
         context.get().setPacketHandled(true);
-        CareClientState.pills(packet);
+        packet.apply();
+    }
+
+    /** Ce que le client garde de la liste reçue. */
+    public void apply() {
+        // Les écrans (machine à gélules) demandent la famille à PillFamilies : le client n'a pas les données.
+        PillFamilies.receive(families);
+        CareClientState.pills(this);
     }
 }

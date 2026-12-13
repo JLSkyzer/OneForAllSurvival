@@ -32,6 +32,7 @@ public final class LitConvalescenceGameTests {
     static final String LAIT = "hopital_lit_conv_lait";
     static final String FIN = "hopital_lit_conv_fin";
     static final String SOMMEIL = "hopital_lit_conv_sommeil";
+    static final String REPAS = "hopital_lit_repas";
 
     private LitConvalescenceGameTests() {}
 
@@ -177,5 +178,54 @@ public final class LitConvalescenceGameTests {
             total += partie.current();
         }
         return total;
+    }
+
+    @AfterBatch(batch = REPAS)
+    public static void f(ServerLevel l) {
+        SalleOutils.ranger(l);
+    }
+
+    /** Revue M6 : au lit, on mange, on boit et on avale ses pilules ; tout autre geste reste refusé. */
+    @GameTest(template = "test/plancher", batch = REPAS, timeoutTicks = 200)
+    public static void auLitOnMangeEtOnAvaleSesPilules(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        SalleOutils.brancher();
+        helper.setBlock(SalleOutils.LIT, SalleOutils.lit());
+        JoueurDeTest j = SalleOutils.joueur(helper, s, "li_repas", 3.5, 5.5);
+        ServerPlayer p = j.joueur();
+        SalleOutils.coucher(helper, j);
+        helper.assertTrue(usageEntier(p, new ItemStack(Items.BREAD)), "le pain se mange au lit");
+        helper.assertTrue(usageEntier(p, new ItemStack(Items.HONEY_BOTTLE)), "le miel se boit au lit");
+        helper.assertTrue(!usageEntier(p, new ItemStack(Items.BOW)), "l'arc reste refusé");
+        helper.assertTrue(!usageEntier(p, new ItemStack(Items.ENDER_PEARL)), "la perle reste refusée");
+        var pilule = net.minecraftforge.registries.ForgeRegistries.ITEMS
+                .getValue(new net.minecraft.resources.ResourceLocation("hospitals", "pill_1"));
+        if (pilule != null && pilule != Items.AIR) {
+            helper.assertTrue(usageEntier(p, new ItemStack(pilule)), "la pilule s'avale au lit");
+        }
+        // Viser un bloc avec du pain en main mange, sans toucher au bloc.
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        var surBloc = net.minecraftforge.common.ForgeHooks.onRightClickBlock(p,
+                net.minecraft.world.InteractionHand.MAIN_HAND, helper.absolutePos(SalleOutils.LIT),
+                new net.minecraft.world.phys.BlockHitResult(
+                        net.minecraft.world.phys.Vec3.atCenterOf(helper.absolutePos(SalleOutils.LIT)),
+                        net.minecraft.core.Direction.UP, helper.absolutePos(SalleOutils.LIT), false));
+        helper.assertTrue(!surBloc.isCanceled(), "le pain en main, le clic n'est pas annulé");
+        helper.assertTrue(surBloc.getUseBlock() == net.minecraftforge.eventbus.api.Event.Result.DENY,
+                "le bloc n'est pas utilisé");
+        // Sous anesthésie, plus rien.
+        p.addEffect(new MobEffectInstance(dev.oneforallsurvival.hospital.HospitalRegistry.ANAESTHETISED.get(), 200));
+        helper.assertTrue(!usageEntier(p, new ItemStack(Items.BREAD)), "endormi, on ne mange pas");
+        helper.succeed();
+    }
+
+    /** Le clic droit avec cet objet, puis le début de l'usage : vrai si rien ne les annule. */
+    private static boolean usageEntier(ServerPlayer p, ItemStack objet) {
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, objet);
+        if (net.minecraftforge.common.ForgeHooks.onItemRightClick(p, net.minecraft.world.InteractionHand.MAIN_HAND)
+                != null) {
+            return false;
+        }
+        return net.minecraftforge.event.ForgeEventFactory.onItemUseStart(p, objet, 32) > 0;
     }
 }

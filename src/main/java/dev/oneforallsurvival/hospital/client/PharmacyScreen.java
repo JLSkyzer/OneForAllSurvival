@@ -140,8 +140,14 @@ public final class PharmacyScreen extends AbstractContainerScreen<PharmacyMenu> 
     private ItemStack chosen() {
         List<ResourceLocation> pills = offered();
         int choice = menu.choice();
-        return choice >= 0 && choice < pills.size()
-                ? new ItemStack(ForgeRegistries.ITEMS.getValue(pills.get(choice))) : null;
+        if (choice >= 0 && choice < pills.size()) {
+            return new ItemStack(ForgeRegistries.ITEMS.getValue(pills.get(choice)));
+        }
+        // Pendant le lot et après, la substance est partie : la pilule produite reste nommée.
+        ResourceLocation made = menu.chosenPill();
+        boolean produced = menu.running() || !menu.slots.get(PharmacyStations.inputs(menu.kind())).getItem().isEmpty();
+        return menu.kind() == StationKind.CAPSULE_MACHINE && produced && made != null
+                ? new ItemStack(ForgeRegistries.ITEMS.getValue(made)) : null;
     }
 
     /** Les compositions à peser, famille par famille, repliées entre deux ingrédients. */

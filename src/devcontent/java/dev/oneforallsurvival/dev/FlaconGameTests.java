@@ -130,4 +130,22 @@ public final class FlaconGameTests {
         p.setShiftKeyDown(accroupi);
         p.gameMode.useItem(p, p.serverLevel(), p.getItemInHand(InteractionHand.MAIN_HAND), InteractionHand.MAIN_HAND);
     }
+
+    /** Revue M6 : chaque objet intermédiaire dit où il va ensuite (on ne le devine pas sans JEI). */
+    @GameTest(template = "test/plancher", batch = "hopital_flacon_infobulles", timeoutTicks = 100)
+    public static void lesIntermediairesDisentOuIlsVont(GameTestHelper helper) {
+        for (var cas : java.util.List.of(
+                java.util.Map.entry(PharmacyRegistry.PREPARATION.get(), "preparation"),
+                java.util.Map.entry(PharmacyRegistry.SUBSTANCE.get(), "substance"),
+                java.util.Map.entry(PharmacyRegistry.EMPTY_FLASK.get(), "empty_flask"))) {
+            java.util.List<net.minecraft.network.chat.Component> lignes = new java.util.ArrayList<>();
+            cas.getKey().appendHoverText(new ItemStack(cas.getKey()), helper.getLevel(), lignes,
+                    net.minecraft.world.item.TooltipFlag.Default.NORMAL);
+            String cle = "tooltip.oneforallsurvival.pharmacy.next." + cas.getValue();
+            helper.assertTrue(lignes.stream().anyMatch(l -> l.getContents() instanceof
+                    net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals(cle)),
+                    cas.getValue() + " : " + lignes);
+        }
+        helper.succeed();
+    }
 }

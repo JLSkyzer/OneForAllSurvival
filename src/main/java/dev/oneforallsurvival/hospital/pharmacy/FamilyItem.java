@@ -18,9 +18,16 @@ public final class FamilyItem extends Item {
 
     private static final String TAG_FAMILY = "family";
 
-    public FamilyItem(Properties properties) {
+    /** La clé de l'infobulle qui dit où va cet objet. */
+    private final String next;
+
+    public FamilyItem(Properties properties, String next) {
         super(properties);
+        this.next = NEXT + next;
     }
+
+    /** Le préfixe des infobulles « la suite de la chaîne ». */
+    static final String NEXT = "tooltip.oneforallsurvival.pharmacy.next.";
 
     /** Une pile de cet objet pour cette famille. */
     public static ItemStack of(Item item, String family, int count) {
@@ -54,5 +61,6 @@ public final class FamilyItem extends Item {
             lines.add(Component.translatable("tooltip.oneforallsurvival.pharmacy.family", familyName(family))
                     .withStyle(ChatFormatting.GRAY));
         }
+        lines.add(Component.translatable(next).withStyle(ChatFormatting.DARK_GRAY));
     }
 }

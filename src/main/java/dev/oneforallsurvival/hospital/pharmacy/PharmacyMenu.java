@@ -33,7 +33,9 @@ public final class PharmacyMenu extends AbstractContainerMenu {
     public static final int DATA_TOTAL = 1;
     public static final int DATA_STATUS = 2;
     public static final int DATA_CHOICE = 3;
-    public static final int DATA_COUNT = 4;
+    /** La pilule choisie, par son rang dans la table des pilules : reste lisible quand la substance est partie. */
+    public static final int DATA_PILL = 4;
+    public static final int DATA_COUNT = 5;
 
     private static final int COLUMNS = 9;
 
@@ -106,6 +108,7 @@ public final class PharmacyMenu extends AbstractContainerMenu {
                     case DATA_TOTAL -> state.total();
                     case DATA_STATUS -> status(cabinet, pos, kind, state).ordinal();
                     case DATA_CHOICE -> choiceIndex(state);
+                    case DATA_PILL -> PharmacyData.table().pills().indexOf(ResourceLocation.tryParse(state.choice()));
                     default -> 0;
                 };
             }
@@ -247,6 +250,14 @@ public final class PharmacyMenu extends AbstractContainerMenu {
     /** L'index de la pilule choisie dans {@link PharmacyStations#pillsOf}, ou -1. */
     public int choice() {
         return data.get(DATA_CHOICE);
+    }
+
+    /** La pilule choisie pour le lot en cours ou fini, ou {@code null}. */
+    @Nullable
+    public ResourceLocation chosenPill() {
+        List<ResourceLocation> pills = PharmacyData.table().pills();
+        int index = data.get(DATA_PILL);
+        return index >= 0 && index < pills.size() ? pills.get(index) : null;
     }
 
     public boolean running() {

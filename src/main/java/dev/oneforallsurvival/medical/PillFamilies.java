@@ -58,6 +58,11 @@ public final class PillFamilies extends SimpleJsonResourceReloadListener {
         return Optional.ofNullable(loaded.get(item));
     }
 
+    /** La liste envoyée par le serveur, chez le client. */
+    static void receive(Map<ResourceLocation, PillRules.Family> families) {
+        loaded = families;
+    }
+
     /** La table en service, objet vers famille. */
     public static Map<ResourceLocation, PillRules.Family> all() {
         return loaded;

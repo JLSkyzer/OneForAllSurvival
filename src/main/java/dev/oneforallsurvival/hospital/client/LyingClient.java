@@ -21,6 +21,8 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraftforge.client.event.ScreenEvent;
 import dev.oneforallsurvival.phone.PhoneItem;
 import net.minecraft.client.Minecraft;
+import dev.oneforallsurvival.hospital.lying.LyingService;
+import net.minecraft.world.item.ItemStack;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -312,14 +314,18 @@ public final class LyingClient {
         }
     }
 
-    /** Un clic (casser, poser, utiliser, choisir un bloc) ne lance rien ni n'anime la main, sauf le téléphone en main. */
+    /**
+     * Un clic (casser, poser, utiliser, choisir un bloc) ne lance rien ni n'anime la main, sauf le téléphone, la
+     * nourriture, la boisson et les médicaments en main : le serveur décide (au lit oui, sur la table non).
+     */
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (!isLying(player)) {
             return;
         }
-        if (event.isUseItem() && player.getItemInHand(event.getHand()).getItem() instanceof PhoneItem
+        ItemStack held = player.getItemInHand(event.getHand());
+        if (event.isUseItem() && (held.getItem() instanceof PhoneItem || LyingService.consumable(held))
                 && !anaesthetised(player)) {
             return;
         }
