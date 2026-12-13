@@ -7,6 +7,7 @@ import dev.oneforallsurvival.hospital.lying.AnesthetisedEffect;
 import dev.oneforallsurvival.hospital.lying.HospitalEffects;
 import dev.oneforallsurvival.hospital.lying.LyingEffect;
 import dev.oneforallsurvival.hospital.lying.LyingService;
+import dev.oneforallsurvival.hospital.pharmacy.PharmacyRegistry;
 import dev.oneforallsurvival.hospital.power.CabinetBlock;
 import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
@@ -22,6 +23,7 @@ import dev.oneforallsurvival.hospital.xray.ClicheFrameEntity;
 import dev.oneforallsurvival.hospital.xray.ClicheItem;
 import dev.oneforallsurvival.hospital.xray.ClicheService;
 import dev.oneforallsurvival.hospital.xray.XrayService;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -112,7 +114,9 @@ public final class HospitalRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(CABINET_ITEM, AUTOCLAVE_ITEM);
+        List<RegistryObject<? extends Item>> items = new ArrayList<>(List.of(CABINET_ITEM, AUTOCLAVE_ITEM));
+        items.addAll(PharmacyRegistry.tabItems());
+        return List.copyOf(items);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -156,6 +160,8 @@ public final class HospitalRegistry {
         forge.addListener(XrayService::onServerTick);
         // Centrifugeuse et purificateur (tâche 8) : le geste, le menu ; le temps est celui du coffret.
         CentrifugeService.bind();
+        // Pharmacie (lot M6) : balance, isolateur, gélules, flacons.
+        PharmacyRegistry.register(modEventBus);
         // Opérations (tâche 9) : la machine d'anesthésie, les instruments (avant les stations), le temps et les réveils.
         OperationService.bindMachine();
         forge.addListener(OperationTypes::onAddReloadListener);

@@ -152,7 +152,7 @@ public final class CentrifugeRecipes extends SimpleJsonResourceReloadListener {
         if (object.has("machines")) {
             for (JsonElement name : object.getAsJsonArray("machines")) {
                 machines.add(StationKind.named(name.getAsString())
-                        .filter(k -> k.slots() == SLOTS)
+                        .filter(StationKind::centrifugation)
                         .orElseThrow(() -> new IllegalArgumentException(id + " : machine inconnue " + name)));
             }
         } else {

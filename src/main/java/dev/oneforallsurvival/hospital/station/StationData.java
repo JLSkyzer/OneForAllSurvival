@@ -19,11 +19,13 @@ public final class StationData {
     private static final String TAG_PROGRESS = "progress";
     private static final String TAG_TOTAL = "total";
     private static final String TAG_RUNNING = "running";
+    private static final String TAG_CHOICE = "choice";
 
     private final NonNullList<ItemStack> items;
     private int progress;
     private int total;
     private boolean running;
+    private String choice = "";
 
     public StationData(int slots) {
         this.items = NonNullList.withSize(Math.max(0, slots), ItemStack.EMPTY);
@@ -58,6 +60,15 @@ public final class StationData {
     public void setProgress(int progress, int total) {
         this.total = Math.max(0, total);
         this.progress = Math.max(0, Math.min(progress, this.total));
+    }
+
+    /** Le choix gardé d'une machine qui en demande un (la pilule de la machine à gélules), vide sinon. */
+    public String choice() {
+        return choice;
+    }
+
+    public void setChoice(String choice) {
+        this.choice = choice == null ? "" : choice;
     }
 
     public void setRunning(boolean running) {
@@ -105,6 +116,9 @@ public final class StationData {
         tag.putInt(TAG_PROGRESS, progress);
         tag.putInt(TAG_TOTAL, total);
         tag.putBoolean(TAG_RUNNING, running);
+        if (!choice.isEmpty()) {
+            tag.putString(TAG_CHOICE, choice);
+        }
         return tag;
     }
 
@@ -121,6 +135,7 @@ public final class StationData {
         }
         data.setProgress(tag.getInt(TAG_PROGRESS), tag.getInt(TAG_TOTAL));
         data.running = tag.getBoolean(TAG_RUNNING);
+        data.choice = tag.getString(TAG_CHOICE);
         return data;
     }
 }

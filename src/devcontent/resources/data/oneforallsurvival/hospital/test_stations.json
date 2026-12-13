@@ -7,6 +7,10 @@
     { "block": "minecraft:honeycomb_block", "kind": "ANAESTHETIC" },
     { "block": "minecraft:warped_wart_block", "kind": "CENTRIFUGE" },
     { "block": "minecraft:dried_kelp_block", "kind": "CENTRIFUGE", "refrigerated": true },
-    { "block": "minecraft:shroomlight", "kind": "PURIFIER" }
+    { "block": "minecraft:shroomlight", "kind": "PURIFIER" },
+    { "block": "minecraft:waxed_weathered_cut_copper", "kind": "BALANCE" },
+    { "block": "minecraft:waxed_oxidized_cut_copper", "kind": "ISOLATOR" },
+    { "block": "minecraft:waxed_exposed_cut_copper", "kind": "CAPSULE_MACHINE" },
+    { "block": "minecraft:waxed_cut_copper", "kind": "BOTTLE_MACHINE" }
   ]
 }

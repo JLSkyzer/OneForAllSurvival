@@ -85,7 +85,7 @@ public final class CentrifugeService {
      */
     public static Result start(ServerPlayer player, ServerLevel level, BlockPos pos) {
         StationCatalog.Entry entry = StationCatalog.entryOf(level.getBlockState(pos)).orElse(null);
-        if (entry == null || entry.kind().slots() < 4) {
+        if (entry == null || !entry.kind().centrifugation()) {
             return Result.NO_STATION;
         }
         switch (HospitalAccess.check(player, level, pos, entry.kind())) {
@@ -142,7 +142,7 @@ public final class CentrifugeService {
             return false;
         }
         StationCatalog.Entry entry = StationCatalog.entryOf(level.getBlockState(pos)).orElse(null);
-        if (entry == null || entry.kind().slots() < 4) {
+        if (entry == null || !entry.kind().centrifugation()) {
             return false;
         }
         boolean powered = owner.isSupplying();

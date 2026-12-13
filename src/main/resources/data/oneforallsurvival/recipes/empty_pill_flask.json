@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" B ", "G G", " G "],
+  "key": {
+    "B": {"tag": "minecraft:wooden_buttons"},
+    "G": {"item": "minecraft:glass"}
+  },
+  "result": {"item": "oneforallsurvival:empty_pill_flask", "count": 2}
+}

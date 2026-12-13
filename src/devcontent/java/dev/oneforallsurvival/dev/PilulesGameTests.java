@@ -279,23 +279,15 @@ public final class PilulesGameTests {
         helper.succeed();
     }
 
-    /** Avec le pack, les neuf recettes provisoires sont à la paillasse du médecin et nulle part ailleurs. */
+    /** Les recettes provisoires du lot M4 sont retirées (lot M6) : les pilules sortent des machines, pas de la paillasse. */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void lesRecettesProvisoiresVontALaPaillasseDuMedecin(GameTestHelper helper) {
-        if (absent("hospitals")) {
-            helper.succeed();
-            return;
-        }
-        BenchCatalog catalogue = BenchCatalog.current();
+    public static void lesRecettesProvisoiresSontRetirees(GameTestHelper helper) {
         for (int n : new int[] {1, 2, 11, 12, 13, 18, 19, 22, 23}) {
             ResourceLocation id = new ResourceLocation("oneforallsurvival", "interim/pill_" + n);
-            helper.assertTrue(catalogue.recipes(BenchKind.DOCTOR).stream().anyMatch(r -> r.id().equals(id)),
-                    "au catalogue du médecin : " + id);
-            helper.assertTrue(catalogue.recipes(BenchKind.ENGINEER).stream().noneMatch(r -> r.id().equals(id)),
-                    "pas chez l'ingénieur : " + id);
-            helper.assertTrue(helper.getLevel().getServer().getRecipeManager().byKey(id).isEmpty(),
-                    "pas à la table : " + id);
+            helper.assertTrue(helper.getLevel().getRecipeManager().byKey(id).isEmpty(), "encore là : " + id);
         }
+        helper.assertTrue(BenchCatalog.current().recipes(BenchKind.DOCTOR).stream()
+                .noneMatch(r -> r.id().getPath().startsWith("interim/")), "aucune au catalogue du médecin");
         helper.succeed();
     }
 

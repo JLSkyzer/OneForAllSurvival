@@ -1,0 +1,35 @@
+{
+  "flask_pills": 16,
+  "substance_per_preparation": 1,
+  "pills_per_substance": 8,
+  "weigh_seconds": 5,
+  "isolate_seconds": 20,
+  "capsule_seconds": 15,
+  "fill_seconds": 10,
+  "families": [
+    {"id": "antalgic", "ingredients": [
+      {"tag": "minecraft:flowers", "count": 2},
+      {"item": "minecraft:honey_bottle"},
+      {"item": "oneforallsurvival:salt"}
+    ]},
+    {"id": "opioid", "ingredients": [
+      {"item": "minecraft:poppy", "count": 3},
+      {"item": "minecraft:bone_meal"},
+      {"item": "oneforallsurvival:salt"}
+    ]},
+    {"id": "antibiotic", "ingredients": [
+      {"tag": "forge:mushrooms", "count": 2},
+      {"item": "minecraft:honey_bottle"},
+      {"item": "minecraft:bone_meal"}
+    ]},
+    {"id": "corticoid", "ingredients": [
+      {"item": "minecraft:bone_meal", "count": 2},
+      {"tag": "minecraft:flowers"},
+      {"item": "oneforallsurvival:salt"}
+    ]},
+    {"id": "other", "ingredients": [
+      {"item": "minecraft:sugar", "count": 2},
+      {"item": "oneforallsurvival:salt"}
+    ]}
+  ]
+}

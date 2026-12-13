@@ -760,15 +760,15 @@ public final class TelephoneReseauGameTests {
             version.setAccessible(true);
             client.setAccessible(true);
             serveur.setAccessible(true);
-            helper.assertTrue("30".equals(version.invoke(instance)), "protocole « 30 » attendu, vu "
+            helper.assertTrue("31".equals(version.invoke(instance)), "protocole « 31 » attendu, vu "
                     + version.invoke(instance));
-            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28"}) {
+            for (String ancien : new String[] {"10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24", "25", "26", "27", "28", "29", "30"}) {
                 helper.assertTrue(!(Boolean) client.invoke(instance, ancien)
                         && !(Boolean) serveur.invoke(instance, ancien),
                         "un client ou un serveur du protocole « " + ancien + " » doit être refusé");
             }
-            helper.assertTrue((Boolean) client.invoke(instance, "30") && (Boolean) serveur.invoke(instance, "30"),
-                    "le protocole « 30 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "31") && (Boolean) serveur.invoke(instance, "31"),
+                    "le protocole « 31 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

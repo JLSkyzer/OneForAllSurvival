@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "oneforallsurvival:item/active_substance_0",
+    "layer1": "oneforallsurvival:item/active_substance_1"
+  }
+}

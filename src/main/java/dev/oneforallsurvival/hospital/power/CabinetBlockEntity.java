@@ -4,6 +4,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.sounds.SoundEvents;
 import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
+import dev.oneforallsurvival.hospital.pharmacy.PharmacyService;
 import dev.oneforallsurvival.hospital.station.CentrifugeService;
 import dev.oneforallsurvival.hospital.station.StationCatalog;
 import dev.oneforallsurvival.hospital.station.StationData;
@@ -256,14 +257,21 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
     }
 
     /**
-     * Fait avancer les traitements des stations de ce coffret (centrifugeuse, purificateur) : sous courant seulement ;
+     * Fait avancer les traitements des stations de ce coffret (centrifugeuse, purificateur, pharmacie) : sous courant ;
      * une coupure suspend sans rien perdre. Un tick de retard sur la charge déclarée, comme toutes les charges.
      */
     private void tickStations(ServerLevel level) {
         boolean changed = false;
         for (Map.Entry<BlockPos, StationData> entry : stations.entrySet()) {
-            if (entry.getValue().running()) {
-                changed |= CentrifugeService.tickStation(level, this, entry.getKey(), entry.getValue());
+            BlockPos pos = entry.getKey();
+            if (!entry.getValue().running() || !level.isLoaded(pos)) {
+                continue;
+            }
+            StationKind kind = StationCatalog.kindOf(level.getBlockState(pos)).orElse(null);
+            if (kind != null && kind.pharmacy()) {
+                changed |= PharmacyService.tickStation(level, this, pos, entry.getValue(), kind);
+            } else {
+                changed |= CentrifugeService.tickStation(level, this, pos, entry.getValue());
             }
         }
         if (changed) {

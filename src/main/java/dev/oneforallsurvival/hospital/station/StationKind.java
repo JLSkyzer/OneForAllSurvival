@@ -22,7 +22,15 @@ public enum StationKind {
     /** Centrifugeuse (et sa version réfrigérée) : traitement du sang, réservé au médecin. */
     CENTRIFUGE(true, true, true, 4),
     /** Purificateur : traitement du sang mêlé, réservé au médecin. */
-    PURIFIER(true, true, true, 4);
+    PURIFIER(true, true, true, 4),
+    /** Balance analytique (lot M6) : pèse la préparation d'une famille de pilules. */
+    BALANCE(true, true, false, 5),
+    /** Isolateur de préparation : tire la substance active d'une préparation. */
+    ISOLATOR(true, true, false, 2),
+    /** Machine à gélules : la substance devient les pilules choisies. */
+    CAPSULE_MACHINE(true, true, false, 2),
+    /** Embouteilleuse : des pilules et un flacon vide deviennent un flacon plein. */
+    BOTTLE_MACHINE(true, true, false, 3);
 
     private final boolean doctorOnly;
     private final boolean needsPower;
@@ -54,6 +62,16 @@ public enum StationKind {
     /** Nombre de cases de l'inventaire que le coffret garde pour cette station (0 : aucun contenu). */
     public int slots() {
         return slots;
+    }
+
+    /** Une machine de la pharmacie (ses cases et ses lots sont à {@code hospital/pharmacy}). */
+    public boolean pharmacy() {
+        return this == BALANCE || this == ISOLATOR || this == CAPSULE_MACHINE || this == BOTTLE_MACHINE;
+    }
+
+    /** La centrifugeuse ou le purificateur : quatre cases, la table de {@link CentrifugeRecipes}. */
+    public boolean centrifugation() {
+        return this == CENTRIFUGE || this == PURIFIER;
     }
 
     /** Le genre de ce nom (majuscules ou minuscules), vide s'il n'existe pas. */

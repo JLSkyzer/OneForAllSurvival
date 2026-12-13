@@ -7,6 +7,10 @@
     { "block": "hospitals:anaesthetic_machine", "kind": "ANAESTHETIC", "required": false },
     { "block": "hospitals:centrifuge", "kind": "CENTRIFUGE", "required": false },
     { "block": "hospitals:refridgerated_centrifuge", "kind": "CENTRIFUGE", "refrigerated": true, "required": false },
-    { "block": "hospitals:purifier", "kind": "PURIFIER", "required": false }
+    { "block": "hospitals:purifier", "kind": "PURIFIER", "required": false },
+    { "block": "hospitals:analytical_balance", "kind": "BALANCE", "required": false },
+    { "block": "hospitals:compounding_isolator", "kind": "ISOLATOR", "required": false },
+    { "block": "hospitals:capsule_filling_machine", "kind": "CAPSULE_MACHINE", "required": false },
+    { "block": "hospitals:bottle_filling_machine", "kind": "BOTTLE_MACHINE", "required": false }
   ]
 }

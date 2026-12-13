@@ -36,6 +36,10 @@ public final class HospitalConfig {
     static final int DEFAULT_ANAESTHESIA_LOAD = 10;
     static final int DEFAULT_ANAESTHESIA_MAX_NO_POWER = 300;
     static final int DEFAULT_OPERATION_IDLE_SECONDS = 300;
+    static final int DEFAULT_BALANCE_LOAD = 5;
+    static final int DEFAULT_ISOLATOR_LOAD = 12;
+    static final int DEFAULT_CAPSULE_LOAD = 10;
+    static final int DEFAULT_BOTTLE_LOAD = 6;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -66,6 +70,10 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue ANAESTHESIA_LOAD;
     private static final ForgeConfigSpec.IntValue ANAESTHESIA_MAX_NO_POWER;
     private static final ForgeConfigSpec.IntValue OPERATION_IDLE_SECONDS;
+    private static final ForgeConfigSpec.IntValue BALANCE_LOAD;
+    private static final ForgeConfigSpec.IntValue ISOLATOR_LOAD;
+    private static final ForgeConfigSpec.IntValue CAPSULE_LOAD;
+    private static final ForgeConfigSpec.IntValue BOTTLE_LOAD;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -167,6 +175,18 @@ public final class HospitalConfig {
                 .comment("Secondes sans qu'aucun instrument ne soit présenté au bout desquelles un patient anesthésié est",
                         "réveillé, même si le médecin est resté à côté.")
                 .defineInRange("operationIdleSeconds", DEFAULT_OPERATION_IDLE_SECONDS, 10, 3600);
+        BALANCE_LOAD = builder
+                .comment("FE par tick que la balance analytique demande au coffret pendant une pesée.")
+                .defineInRange("balanceLoad", DEFAULT_BALANCE_LOAD, 0, 1000);
+        ISOLATOR_LOAD = builder
+                .comment("FE par tick de l'isolateur de préparation pendant un lot.")
+                .defineInRange("isolatorLoad", DEFAULT_ISOLATOR_LOAD, 0, 1000);
+        CAPSULE_LOAD = builder
+                .comment("FE par tick de la machine à gélules pendant un lot.")
+                .defineInRange("capsuleLoad", DEFAULT_CAPSULE_LOAD, 0, 1000);
+        BOTTLE_LOAD = builder
+                .comment("FE par tick de l'embouteilleuse pendant un lot.")
+                .defineInRange("bottleLoad", DEFAULT_BOTTLE_LOAD, 0, 1000);
         builder.pop();
         SPEC = builder.build();
     }
@@ -386,6 +406,38 @@ public final class HospitalConfig {
             return ANAESTHESIA_MAX_NO_POWER.get();
         } catch (IllegalStateException e) {
             return DEFAULT_ANAESTHESIA_MAX_NO_POWER;
+        }
+    }
+
+    public static int balanceLoad() {
+        try {
+            return BALANCE_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BALANCE_LOAD;
+        }
+    }
+
+    public static int isolatorLoad() {
+        try {
+            return ISOLATOR_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ISOLATOR_LOAD;
+        }
+    }
+
+    public static int capsuleLoad() {
+        try {
+            return CAPSULE_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_CAPSULE_LOAD;
+        }
+    }
+
+    public static int bottleLoad() {
+        try {
+            return BOTTLE_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BOTTLE_LOAD;
         }
     }
 }

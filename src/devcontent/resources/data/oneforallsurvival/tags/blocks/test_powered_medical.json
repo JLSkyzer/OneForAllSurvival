@@ -9,6 +9,10 @@
     "minecraft:honeycomb_block",
     "minecraft:warped_wart_block",
     "minecraft:dried_kelp_block",
-    "minecraft:shroomlight"
+    "minecraft:shroomlight",
+    "minecraft:waxed_weathered_cut_copper",
+    "minecraft:waxed_oxidized_cut_copper",
+    "minecraft:waxed_exposed_cut_copper",
+    "minecraft:waxed_cut_copper"
   ]
 }

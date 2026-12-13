@@ -188,6 +188,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsCentrifuge} : la centrifugeuse et le purificateur à l'écran (lot M5, tâche 8), voir {@link CentrifugeVisuels}. */
     private static final boolean CENTRIFUGE = Boolean.getBoolean("oneforallsurvival.soinShots.centrifuge");
 
+    /** {@code -PsoinShotsPharmacie} : les quatre machines de la pharmacie (lot M6), voir {@link PharmacieVisuels}. */
+    private static final boolean PHARMACIE = Boolean.getBoolean("oneforallsurvival.soinShots.pharmacie");
+
     /** {@code -PsoinShotsHopital} : la salle en conditions réelles (lot M5, tâche 11), voir {@link HopitalVisuels}. */
     private static final boolean HOPITAL = Boolean.getBoolean("oneforallsurvival.soinShots.hopital");
 
@@ -433,6 +436,10 @@ public final class SoinShots {
         }
         if (OPERATION) {
             OperationVisuels.composer();
+            return;
+        }
+        if (PHARMACIE) {
+            PharmacieVisuels.composer();
             return;
         }
         if (CENTRIFUGE) {

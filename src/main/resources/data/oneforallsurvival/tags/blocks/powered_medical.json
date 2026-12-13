@@ -34,6 +34,22 @@
       "required": false
     },
     {
+      "id": "hospitals:analytical_balance",
+      "required": false
+    },
+    {
+      "id": "hospitals:compounding_isolator",
+      "required": false
+    },
+    {
+      "id": "hospitals:capsule_filling_machine",
+      "required": false
+    },
+    {
+      "id": "hospitals:bottle_filling_machine",
+      "required": false
+    },
+    {
       "id": "#oneforallsurvival:test_powered_medical",
       "required": false
     }

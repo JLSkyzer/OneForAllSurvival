@@ -42,6 +42,7 @@ public final class HospitalPackets {
         BenchNetwork.CHANNEL.messageBuilder(LyingMark.class, BenchNetwork.ID_LYING_MARK, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(LyingMark::encode).decoder(LyingMark::decode).consumerMainThread(LyingMark::handle).add();
         dev.oneforallsurvival.hospital.surgery.OperationPackets.register();
+        dev.oneforallsurvival.hospital.pharmacy.PharmacyDataPacket.register();
     }
 
     /**

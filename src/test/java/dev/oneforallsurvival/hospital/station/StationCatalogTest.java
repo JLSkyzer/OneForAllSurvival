@@ -41,12 +41,14 @@ class StationCatalogTest {
     }
 
     @Test
-    void leFichierDeDepartListeLesHuitBlocsEtSeulementEux() throws Exception {
+    void leFichierDeDepartListeLesDouzeBlocsEtSeulementEux() throws Exception {
         List<String> errors = new ArrayList<>();
         var out = parse(errors, true, shipped());
         Set<String> expected = new TreeSet<>(Set.of("hospitals:x_ray_machine", "hospitals:xray_bucky_stand",
                 "hospitals:xray_light_box_blank", "hospitals:operating_table", "hospitals:anaesthetic_machine",
-                "hospitals:centrifuge", "hospitals:refridgerated_centrifuge", "hospitals:purifier"));
+                "hospitals:centrifuge", "hospitals:refridgerated_centrifuge", "hospitals:purifier",
+                "hospitals:analytical_balance", "hospitals:compounding_isolator", "hospitals:capsule_filling_machine",
+                "hospitals:bottle_filling_machine"));
         Set<String> actual = new TreeSet<>();
         out.keySet().forEach(k -> actual.add(k.toString()));
         assertEquals(expected, actual);
@@ -57,6 +59,7 @@ class StationCatalogTest {
         assertFalse(out.get(id("hospitals:centrifuge")).refrigerated());
         assertEquals(StationKind.PURIFIER, out.get(id("hospitals:purifier")).kind());
         assertEquals(StationKind.LIGHT_BOX, out.get(id("hospitals:xray_light_box_blank")).kind());
+        assertEquals(StationKind.BOTTLE_MACHINE, out.get(id("hospitals:bottle_filling_machine")).kind());
     }
 
     @Test
