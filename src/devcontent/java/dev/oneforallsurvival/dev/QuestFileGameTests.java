@@ -37,14 +37,14 @@ public final class QuestFileGameTests {
     public static void leFichierLivreSeLitAvecLesVraisRegistres(GameTestHelper helper) throws IOException {
         List<QuestTemplate> parsed = QuestTemplates.parse(shipped());
         boolean meals = ModList.get().isLoaded("farmersdelight");
-        helper.assertTrue(parsed.size() == (meals ? 22 : 21),
+        helper.assertTrue(parsed.size() == (meals ? 25 : 24),
                 "modèles lus : " + parsed.size() + " (Farmer's Delight " + (meals ? "présent" : "absent") + ")");
         helper.assertTrue(parsed.stream().anyMatch(t -> t.id().equals("cook_meals")) == meals,
                 "cook_meals suit la présence de Farmer's Delight");
         Set<String> dead = QuestTemplates.findDeadTags(parsed, QuestTemplates::tagHasEntries);
         List<QuestTemplate> drawable = QuestTemplates.usable(parsed, dead);
         helper.assertTrue(!drawable.isEmpty(), "la réserve tirable est vide");
-        helper.assertTrue(drawable.size() >= 21, "réserve tirable : " + drawable.size() + ", tags morts : " + dead);
+        helper.assertTrue(drawable.size() >= 24, "réserve tirable : " + drawable.size() + ", tags morts : " + dead);
         helper.succeed();
     }
 }

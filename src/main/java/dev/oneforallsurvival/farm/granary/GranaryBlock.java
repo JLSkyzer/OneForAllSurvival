@@ -104,6 +104,9 @@ public final class GranaryBlock extends HorizontalDirectionalBlock implements En
                     buf.writeBlockPos(pos);
                     buf.writeVarInt(granary.items().getSlots());
                 });
+        if (player.containerMenu instanceof GranaryMenu) {
+            GranaryService.send(player, granary, 0);
+        }
         return true;
     }
 

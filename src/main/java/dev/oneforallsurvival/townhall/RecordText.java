@@ -99,6 +99,10 @@ public final class RecordText {
             case FIELD_ACTION -> "Sur le terrain : " + field(e);
             case WARRANT -> "Mandat de perquisition n° " + e.amount() + " : " + warrantTarget(e);
             case WARRANT_REVOKED -> "Mandat de perquisition n° " + e.amount() + " annulé : " + warrantTarget(e);
+            case GRANARY_PRICE -> e.after().equals("0")
+                    ? "Le grenier n'achète plus « " + e.target() + " »"
+                    : "Le grenier achète « " + e.target() + " » : " + change + " cuivres l'unité, jusqu'à "
+                            + e.amount() + " unités";
         };
     }
 

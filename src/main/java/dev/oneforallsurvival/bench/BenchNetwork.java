@@ -57,6 +57,7 @@ public final class BenchNetwork {
      * familles des pilules, paquet 64) ;
      * « 27 » depuis le motif aux panneaux du poste et de l'antenne (lot maire M3, tâche 2) ;
      * « 26 » depuis les écrans du carnet et de la cellule (lot police P2) ;
+     * « 33 » depuis le grenier communal (métier d'agriculteur, lot A : paquets 80 et 81) ;
      * « 25 » depuis le bureau du maire à l'écran (lot maire M2, tâche 4, une seule montée pour le lot : paquets 58 et
      * 59) ;
      * « 24 » depuis le dossier médical à l'écran (lot M3, tâche 7 : paquets 53 à 57 ; le « 22 » du lot ne suffit plus,
@@ -82,7 +83,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "32";
+    private static final String PROTOCOL = "33";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -209,6 +210,9 @@ public final class BenchNetwork {
     /** L'écran d'un avis de recherche et son formulaire. */
     public static final int ID_POSTER_OPEN = 78;
     public static final int ID_POSTER_SUBMIT = 79;
+    /** Grenier communal (agriculteur, lot A) : les onglets, et les gestes faits à ces onglets. */
+    public static final int ID_GRANARY_DATA = 80;
+    public static final int ID_GRANARY_ACTION = 81;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -534,6 +538,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::encode)
                 .decoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.poster.PosterSubmitPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.farm.granary.GranaryDataPacket.class, ID_GRANARY_DATA,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.farm.granary.GranaryDataPacket::encode)
+                .decoder(dev.oneforallsurvival.farm.granary.GranaryDataPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.farm.granary.GranaryDataPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.farm.granary.GranaryActionPacket.class, ID_GRANARY_ACTION,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.farm.granary.GranaryActionPacket::encode)
+                .decoder(dev.oneforallsurvival.farm.granary.GranaryActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.farm.granary.GranaryActionPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

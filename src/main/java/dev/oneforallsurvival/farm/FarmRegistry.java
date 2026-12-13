@@ -49,6 +49,9 @@ public final class FarmRegistry {
     public static final RegistryObject<BlockEntityType<GranaryBlockEntity>> GRANARY_BE =
             BLOCK_ENTITIES.register("granary",
                     () -> BlockEntityType.Builder.of(GranaryBlockEntity::new, GRANARY.get()).build(null));
+    /** Obtenu au grenier seulement, contre une feuille de papier. */
+    public static final RegistryObject<Item> GRANARY_STATEMENT = ITEMS.register("granary_statement",
+            () -> new GranaryStatementItem(new Item.Properties().stacksTo(1)));
     public static final RegistryObject<MenuType<GranaryMenu>> GRANARY_MENU =
             MENUS.register("granary", () -> IForgeMenuType.create(GranaryMenu::fromNetwork));
 

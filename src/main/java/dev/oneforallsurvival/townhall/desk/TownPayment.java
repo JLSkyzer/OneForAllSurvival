@@ -35,13 +35,13 @@ public final class TownPayment {
     private TownPayment() {}
 
     /** Un joueur connu : son identifiant et son nom exact. */
-    private record Payee(UUID id, String name) {}
+    public record Payee(UUID id, String name) {}
 
     /**
      * Le joueur de ce nom (casse ignorée) : le connecté qui le porte, sinon le seul joueur déjà venu sous ce nom
      * ({@link UsernameCache}). Vide si le nom est inconnu ou porté par plusieurs absents.
      */
-    private static Optional<Payee> find(MinecraftServer server, String raw) {
+    public static Optional<Payee> find(MinecraftServer server, String raw) {
         String wanted = raw.strip();
         if (wanted.isEmpty()) {
             return Optional.empty();

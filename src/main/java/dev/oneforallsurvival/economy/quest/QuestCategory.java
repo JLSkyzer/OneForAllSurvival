@@ -5,27 +5,25 @@ import java.util.Optional;
 
 /** Les gestes qu'une quête peut demander ; la clé est celle du fichier de données. */
 public enum QuestCategory {
-    BREAK(TargetKind.BLOCK, true),
-    PLACE(TargetKind.BLOCK, true),
-    KILL(TargetKind.ENTITY, true),
-    HARVEST(TargetKind.BLOCK, true),
-    FISH(TargetKind.ITEM, true),
-    COOK(TargetKind.ITEM, true),
-    PRESERVE(TargetKind.ITEM, true),
-    BREED(TargetKind.ENTITY, true),
-    JOB(TargetKind.ACTION, true),
-    /** Livraison au grenier communal : aucun moyen de la compter aujourd'hui, donc refusée au chargement. */
-    DELIVER(TargetKind.ITEM, false);
+    BREAK(TargetKind.BLOCK),
+    PLACE(TargetKind.BLOCK),
+    KILL(TargetKind.ENTITY),
+    HARVEST(TargetKind.BLOCK),
+    FISH(TargetKind.ITEM),
+    COOK(TargetKind.ITEM),
+    PRESERVE(TargetKind.ITEM),
+    BREED(TargetKind.ENTITY),
+    JOB(TargetKind.ACTION),
+    /** Livraison nette au grenier communal. */
+    DELIVER(TargetKind.ITEM);
 
     /** Ce que désigne la cible d'une quête : le registre où la chercher. */
     public enum TargetKind { BLOCK, ENTITY, ITEM, ACTION }
 
     private final TargetKind targetKind;
-    private final boolean counted;
 
-    QuestCategory(TargetKind targetKind, boolean counted) {
+    QuestCategory(TargetKind targetKind) {
         this.targetKind = targetKind;
-        this.counted = counted;
     }
 
     public String key() {
@@ -45,8 +43,4 @@ public enum QuestCategory {
         return targetKind;
     }
 
-    /** Faux quand rien ne sait encore compter cette catégorie. */
-    public boolean counted() {
-        return counted;
-    }
 }

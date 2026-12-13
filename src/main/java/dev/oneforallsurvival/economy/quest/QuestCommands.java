@@ -105,7 +105,7 @@ public final class QuestCommands {
 
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggestCategories(
             CommandContext<CommandSourceStack> ctx, com.mojang.brigadier.suggestion.SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggest(Arrays.stream(QuestCategory.values()).filter(QuestCategory::counted)
+        return SharedSuggestionProvider.suggest(Arrays.stream(QuestCategory.values())
                 .map(QuestCategory::key), builder);
     }
 

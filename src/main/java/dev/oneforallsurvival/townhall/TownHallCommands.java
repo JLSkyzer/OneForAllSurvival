@@ -11,12 +11,15 @@ import dev.oneforallsurvival.economy.EconomyClock;
 import dev.oneforallsurvival.economy.EconomyConfig;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.town.TreasuryActionPacket;
+import dev.oneforallsurvival.farm.granary.GranaryMarket;
+import dev.oneforallsurvival.farm.granary.GranaryTrade;
 import dev.oneforallsurvival.grid.supplier.PowerCommands;
 import dev.oneforallsurvival.grid.supplier.PowerSuppliers;
 import dev.oneforallsurvival.phone.net.PhoneOperators;
 import dev.oneforallsurvival.role.RoleCommands;
 import dev.oneforallsurvival.role.RoleSavedData;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -27,6 +30,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.common.util.FakePlayer;
@@ -84,6 +88,25 @@ public final class TownHallCommands {
                                         .then(Commands.argument("motif", StringArgumentType.greedyString())
                                                 .executes(ctx -> fine(ctx,
                                                         StringArgumentType.getString(ctx, "motif")))))))
+                .then(Commands.literal("granary")
+                        .executes(TownHallCommands::granary)
+                        .then(Commands.literal("price")
+                                .then(Commands.argument("objet",
+                                                net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggestResource(
+                                                net.minecraft.core.registries.BuiltInRegistries.ITEM.keySet(), builder))
+                                        .then(Commands.argument("prix",
+                                                        LongArgumentType.longArg(1L, GranaryMarket.MAX_PRICE))
+                                                .then(Commands.argument("quantite",
+                                                                IntegerArgumentType.integer(1, GranaryMarket.MAX_QUANTITY))
+                                                        .executes(TownHallCommands::granaryPrice)))))
+                        .then(Commands.literal("remove")
+                                .then(Commands.argument("objet",
+                                                net.minecraft.commands.arguments.ResourceLocationArgument.id())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                GranaryMarket.get(ctx.getSource().getServer()).offers().keySet(),
+                                                builder))
+                                        .executes(TownHallCommands::granaryRemove))))
                 .then(Commands.literal("tax")
                         .then(Commands.literal("sales")
                                 .then(Commands.argument("pourcent", IntegerArgumentType.integer())
@@ -366,6 +389,52 @@ public final class TownHallCommands {
         }
         source.sendSuccess(() -> out, false);
         return lines.size();
+    }
+
+    // --- /townhall granary -----------------------------------------------------------------------------------------
+
+    /** Les offres de la ville, à tous. */
+    private static int granary(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        Map<String, GranaryMarket.Offer> offers = GranaryMarket.get(source.getServer()).offers();
+        MutableComponent out = Component.translatable(KEY + (offers.isEmpty() ? "granary.empty" : "granary.title"));
+        offers.forEach((item, offer) -> out.append("\n").append(Component.translatable(KEY + "granary.line",
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.get(new ResourceLocation(item)).getDescription(),
+                CoinMath.format(offer.price()), offer.remaining())));
+        source.sendSuccess(() -> out, false);
+        return 1;
+    }
+
+    private static int granaryPrice(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        if (!PowerCommands.mayGovern(source)) {
+            source.sendFailure(Component.translatable(KEY + "granary.denied"));
+            return 0;
+        }
+        ResourceLocation id = net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "objet");
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(id);
+        if (item.isEmpty() || !GranaryTrade.setOffer(source.getServer(), RecordAuthor.of(source), item.get(),
+                LongArgumentType.getLong(ctx, "prix"), IntegerArgumentType.getInteger(ctx, "quantite"), "")) {
+            source.sendFailure(Component.translatable(KEY + "granary.refused_item", id.toString()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "granary.set", item.get().getDescription()), true);
+        return 1;
+    }
+
+    private static int granaryRemove(CommandContext<CommandSourceStack> ctx) {
+        CommandSourceStack source = ctx.getSource();
+        if (!PowerCommands.mayGovern(source)) {
+            source.sendFailure(Component.translatable(KEY + "granary.denied"));
+            return 0;
+        }
+        String id = net.minecraft.commands.arguments.ResourceLocationArgument.getId(ctx, "objet").toString();
+        if (!GranaryTrade.removeOffer(source.getServer(), RecordAuthor.of(source), id, "")) {
+            source.sendFailure(Component.translatable(KEY + "granary.no_offer", id));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(KEY + "granary.removed", id), true);
+        return 1;
     }
 
     // --- /townhall correct -----------------------------------------------------------------------------------------

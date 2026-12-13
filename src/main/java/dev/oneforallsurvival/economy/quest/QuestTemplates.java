@@ -268,10 +268,6 @@ public final class QuestTemplates extends SimpleJsonResourceReloadListener {
         String categoryKey = string(o.get("category"), where + ".category");
         QuestCategory category = QuestCategory.byKey(categoryKey)
                 .orElseThrow(() -> new JsonParseException(where + ".category : categorie inconnue « " + categoryKey + " »"));
-        if (!category.counted()) {
-            throw new JsonParseException(where + ".category : « " + categoryKey
-                    + " » n'a aucun moyen d'etre comptee (aucun grenier communal)");
-        }
         QuestTarget target = null;
         if (o.has("target") && !o.get("target").isJsonNull()) {
             String text = string(o.get("target"), where + ".target");

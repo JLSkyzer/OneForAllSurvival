@@ -7427,8 +7427,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "32", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "33", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------

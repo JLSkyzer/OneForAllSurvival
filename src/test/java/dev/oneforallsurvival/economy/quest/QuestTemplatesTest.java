@@ -29,7 +29,8 @@ class QuestTemplatesTest {
 
     static final QuestTemplates.RegistryCheck REGISTRY = (kind, id) -> java.util.Set.of(
             "BLOCK:minecraft:bricks", "BLOCK:minecraft:wheat", "BLOCK:minecraft:carrots", "BLOCK:minecraft:potatoes",
-            "ENTITY:minecraft:zombie", "ENTITY:minecraft:skeleton", "ENTITY:minecraft:spider")
+            "ENTITY:minecraft:zombie", "ENTITY:minecraft:skeleton", "ENTITY:minecraft:spider", "ITEM:minecraft:wheat",
+            "ITEM:minecraft:potato", "ITEM:minecraft:bread")
             .contains(kind + ":" + id);
 
     @BeforeAll
@@ -47,27 +48,23 @@ class QuestTemplatesTest {
 
     @Test
     void leFichierLivreSeLit() {
-        assertEquals(22, shipped.size());
+        assertEquals(25, shipped.size());
     }
 
     @Test
-    void chaqueCategorieComptableALeSien() {
+    void chaqueCategorieALeSien() {
         Set<QuestCategory> seen = EnumSet.noneOf(QuestCategory.class);
         shipped.forEach(t -> seen.add(t.category()));
         for (QuestCategory category : QuestCategory.values()) {
-            if (category.counted()) {
-                assertTrue(seen.contains(category), "aucun modèle pour " + category);
-            }
+            assertTrue(seen.contains(category), "aucun modèle pour " + category);
         }
     }
 
     @Test
-    void uneLivraisonEstRefusee() {
-        JsonParseException e = assertThrows(JsonParseException.class, () -> parse(
-                "{\"templates\":[{\"id\":\"livre\",\"category\":\"deliver\",\"target\":\"minecraft:wheat\","
-                        + "\"min\":1,\"max\":2,\"reward\":5}]}"));
-        assertTrue(e.getMessage().contains("category"), e.getMessage());
-        assertTrue(e.getMessage().contains("livre"), e.getMessage());
+    void uneLivraisonSeCompteDepuisLeGrenier() {
+        List<QuestTemplate> out = parse("{\"templates\":[{\"id\":\"livre\",\"category\":\"deliver\","
+                + "\"target\":\"minecraft:wheat\",\"min\":1,\"max\":2,\"reward\":5}]}");
+        assertEquals(QuestCategory.DELIVER, out.get(0).category());
     }
 
     @Test
@@ -143,7 +140,7 @@ class QuestTemplatesTest {
         }
         List<QuestTemplate> sans = QuestTemplates.parse(JsonParser.parseString(json).getAsJsonObject(), REGISTRY,
                 mod -> false);
-        assertEquals(21, sans.size());
+        assertEquals(24, sans.size());
         assertTrue(sans.stream().noneMatch(t -> t.id().equals("cook_meals")));
     }
 

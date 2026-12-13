@@ -31,6 +31,8 @@ public final class GranaryMenu extends AbstractContainerMenu {
     public static final int PAGE_SLOTS = 54;
     public static final int SLOTS_TOP = 18;
     private static final int INVENTORY_TOP = 140;
+    /** Bord gauche des cases dans le panneau de 200 pixels. */
+    private static final int LEFT = 20;
 
     @Nullable
     private final GranaryBlockEntity granary;
@@ -64,20 +66,27 @@ public final class GranaryMenu extends AbstractContainerMenu {
         this.view = new PageView(items);
         for (int row = 0; row < 6; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new GranarySlot(row * 9 + column, 8 + column * 18, SLOTS_TOP + row * 18));
+                addSlot(new GranarySlot(row * 9 + column, LEFT + column * 18, SLOTS_TOP + row * 18));
             }
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column, 8 + column * 18, INVENTORY_TOP + row * 18));
+                addSlot(new PlayerSlot(inventory, 9 + row * 9 + column, LEFT + column * 18, INVENTORY_TOP + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, 8 + column * 18, INVENTORY_TOP + 58));
+            addSlot(new PlayerSlot(inventory, column, LEFT + column * 18, INVENTORY_TOP + 58));
         }
         addDataSlot(page);
         addDataSlot(mayTake);
         refreshRights();
+    }
+
+    /** Côté client : les cases ne se montrent et ne répondent qu'à l'onglet du stock. */
+    private boolean showSlots = true;
+
+    public void setShowSlots(boolean show) {
+        showSlots = show;
     }
 
     public BlockPos pos() {
@@ -156,8 +165,14 @@ public final class GranaryMenu extends AbstractContainerMenu {
         delta.forEach((item, count) -> {
             if (count > 0) {
                 granary.record(who.getUUID(), name, GranaryLedger.Kind.DEPOSIT, item, count);
+                if (!who.isCreative()) {
+                    GranaryTrade.deposited(who, item, count);
+                }
             } else if (count < 0) {
                 granary.record(who.getUUID(), name, GranaryLedger.Kind.WITHDRAW, item, -count);
+                if (!who.isCreative()) {
+                    GranaryTrade.withdrawn(who, item, -count);
+                }
             }
         });
     }
@@ -248,6 +263,17 @@ public final class GranaryMenu extends AbstractContainerMenu {
         }
     }
 
+    private final class PlayerSlot extends Slot {
+        private PlayerSlot(Inventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public boolean isActive() {
+            return showSlots;
+        }
+    }
+
     private final class GranarySlot extends SlotItemHandler {
         private GranarySlot(int index, int x, int y) {
             super(view, index, x, y);
@@ -261,6 +287,11 @@ public final class GranaryMenu extends AbstractContainerMenu {
         @Override
         public boolean mayPlace(ItemStack stack) {
             return view.isItemValid(getSlotIndex(), stack);
+        }
+
+        @Override
+        public boolean isActive() {
+            return showSlots;
         }
     }
 }

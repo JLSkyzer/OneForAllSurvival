@@ -382,7 +382,7 @@ public final class QuestProgress {
         add(player, QuestCategory.JOB, t -> t != null && !t.tag() && t.id().equals(action), count);
     }
 
-    /** Une livraison au grenier communal ; sans appelant tant que {@link QuestCategory#DELIVER} n'est pas comptée. */
+    /** Une livraison nette au grenier communal (ce qui ne fait que rendre un retrait ne compte pas). */
     public static void deliver(ServerPlayer player, ItemStack stack) {
         if (!stack.isEmpty()) {
             add(player, QuestCategory.DELIVER, t -> t == null || itemMatches(t, stack), stack.getCount());

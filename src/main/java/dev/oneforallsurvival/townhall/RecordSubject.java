@@ -32,7 +32,9 @@ public enum RecordSubject {
     FIELD_ACTION,
     /** Mandat de perquisition délivré ; {@code before} vaut « zone » ou « player », le montant est son numéro. */
     WARRANT,
-    WARRANT_REVOKED;
+    WARRANT_REVOKED,
+    /** Prix de rachat du grenier : la cible est l'objet, le montant la quantité voulue. */
+    GRANARY_PRICE;
 
     /** Le sujet de ce nom, ou nul s'il est inconnu de cette version. */
     @Nullable

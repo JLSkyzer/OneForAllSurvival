@@ -169,6 +169,45 @@
       "title": "quest.oneforallsurvival.template.harvest_potatoes"
     },
     {
+      "id": "deliver_wheat",
+      "category": "deliver",
+      "target": "minecraft:wheat",
+      "min": 16,
+      "max": 32,
+      "reward": 12,
+      "weight": 1,
+      "role_weights": {
+        "agriculteur": 2
+      },
+      "title": "quest.oneforallsurvival.template.deliver_wheat"
+    },
+    {
+      "id": "deliver_potatoes",
+      "category": "deliver",
+      "target": "minecraft:potato",
+      "min": 16,
+      "max": 32,
+      "reward": 12,
+      "weight": 1,
+      "role_weights": {
+        "agriculteur": 2
+      },
+      "title": "quest.oneforallsurvival.template.deliver_potatoes"
+    },
+    {
+      "id": "deliver_bread",
+      "category": "deliver",
+      "target": "minecraft:bread",
+      "min": 8,
+      "max": 16,
+      "reward": 14,
+      "weight": 1,
+      "role_weights": {
+        "agriculteur": 2
+      },
+      "title": "quest.oneforallsurvival.template.deliver_bread"
+    },
+    {
       "id": "fish",
       "category": "fish",
       "target": "#minecraft:fishes",

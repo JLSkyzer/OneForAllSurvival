@@ -79,7 +79,7 @@ class EconomyLabelsTest {
     @Test
     void chaqueModeleLivreASonLibelleDansLesDeuxLangues() throws IOException {
         List<String> modeles = modeles();
-        assertEquals(22, modeles.size(), "modèles livrés");
+        assertEquals(25, modeles.size(), "modèles livrés");
         JsonObject fr = lang("fr_fr");
         JsonObject en = lang("en_us");
         for (String modele : modeles) {

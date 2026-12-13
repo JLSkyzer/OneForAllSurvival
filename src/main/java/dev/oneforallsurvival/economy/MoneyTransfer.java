@@ -40,7 +40,9 @@ public enum MoneyTransfer {
      */
     PHONE_TAX,
     /** Impôt sur les coffres-forts et les pièces portées (lot M2) : d'un joueur au compte du trésor. */
-    WEALTH_TAX;
+    WEALTH_TAX,
+    /** Rachat d'un dépôt au grenier communal : du compte du trésor au déposant. */
+    GRANARY_BUY;
 
     /** Genre de la ligne du registre pour un transfert : {@code transfer.trade}. */
     public String kind() {

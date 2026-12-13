@@ -219,7 +219,6 @@ public final class QuestBoardGameTests {
         QuestBoard board = neuf();
         List<QuestTemplate> avant = QuestTemplates.current();
         List<QuestBoard.Result> refus = List.of(
-                QuestCommands.addTemplate(board, "essai_livre", "deliver", "minecraft:bread", 1, 5, 10L, 1.0D),
                 QuestCommands.addTemplate(board, "essai_ordre", "break", "*", 10, 5, 10L, 1.0D),
                 QuestCommands.addTemplate(board, "essai_cible", "break", "minecraft:pierre_inconnue", 1, 5, 10L, 1.0D),
                 QuestCommands.addTemplate(board, "essai_tag", "break", "#minecraft:tag_inconnu", 1, 5, 10L, 1.0D),
@@ -237,7 +236,9 @@ public final class QuestBoardGameTests {
                 QuestTarget.parse("minecraft:pierre_inconnue").orElseThrow(), 5, 10L, MAINTENANT,
                 QuestCommands.endOf(MAINTENANT, 1), "", AUTEUR));
         helper.assertTrue(!evenement.ok() && board.activeEvents(MAINTENANT).isEmpty(), "événement à cible inconnue accepté");
-        // Le témoin : un modèle valide passe.
+        // Les témoins : une livraison au grenier et un modèle de casse passent.
+        helper.assertTrue(QuestCommands.addTemplate(board, "essai_livre", "deliver", "minecraft:bread", 1, 5, 10L, 1.0D)
+                .ok(), "livraison refusée");
         helper.assertTrue(QuestCommands.addTemplate(board, "essai_ok", "break", "#minecraft:logs", 2, 6, 10L, 2.0D).ok(),
                 "modèle valide refusé");
         helper.succeed();
@@ -271,7 +272,6 @@ public final class QuestBoardGameTests {
         helper.assertTrue(board.isDirty(), "pas sale après un ajout");
         board.setDirty(false);
         helper.assertTrue(!board.addTemplate(modele("essai_sale", QuestCategory.BREAK, null, 5, 10, 20L)).ok(), "doublon");
-        helper.assertTrue(!board.addTemplate(modele("essai_livre", QuestCategory.DELIVER, null, 5, 10, 20L)).ok(), "livraison");
         helper.assertTrue(!board.removeTemplate("inconnu") && !board.isDirty(), "sale après un refus de modèle");
         helper.assertTrue(board.removeTemplate("essai_sale") && board.isDirty(), "pas sale après un retrait");
         board.setDirty(false);
