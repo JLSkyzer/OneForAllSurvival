@@ -20,6 +20,83 @@ Verdict F4 : le cahier veut que le sommeil ordinaire soigne moins. Le pack et le
 le mod relève la vie des parties avant le soin (priorité la plus haute sur `SleepFinishedTimeEvent`) et n'en garde qu'une part
 après (priorité la plus basse), `sleepHealFactor` 0,5 par défaut (effet : 3,5 % au lieu de 7 %).
 
+### Pharmacie (tâches 5 à 10) : F6 à F8
+
+#### F6. Les pilules et leurs familles
+Relevé dans le jar d'Hospitals 4.0.0 (`assets/hospitals/lang/en_us.json`, tag `hospitals:pills`) : 44 pilules
+(`hospitals:pill` et `pill_1` à `pill_43`) ; `creative_pill` est écartée (créatif seulement). Familles : celles des données de
+M4 (`data/oneforallsurvival/pill_families/`), tout le reste en « Autres » (placebo en jeu). Soit 2 antalgiques,
+2 opioïdes, 3 antibiotiques, 2 corticoïdes et 35 autres. Hospitals n'a que des noms anglais : les noms français
+ci-dessous viennent du mod.
+
+Écart avec la question Q1 du plan : Hospitals **a** des flacons (`pillbottleempty`, `pillbottle_*`, 44 recettes à huit
+pilules, clic droit qui les rend). La réponse de Killian (« objet du mod ») est appliquée ; ces flacons ne sont pas
+touchés.
+
+Sources de pilules après le lot : les quatre machines, le créatif et les commandes. Les neuf recettes provisoires de M4
+sont supprimées ; les échanges du villageois pharmacien et la structure de la pharmacie étaient déjà retirés (M4) ;
+aucune table de butin du jar ne donne de pilule. Les flacons d'Hospitals ne contiennent que des pilules qui y ont été
+mises.
+
+| Objet | Nom français | Famille |
+|---|---|---|
+| `hospitals:pill` | Pilule neutre (placebo) | Autres |
+| `hospitals:pill_1` | Paracétamol | Antalgiques |
+| `hospitals:pill_2` | Ibuprofène | Antalgiques |
+| `hospitals:pill_3` | Fexofénadine | Autres |
+| `hospitals:pill_4` | Loratadine | Autres |
+| `hospitals:pill_5` | Dextrométhorphane | Autres |
+| `hospitals:pill_6` | Pseudoéphédrine | Autres |
+| `hospitals:pill_7` | Sous-salicylate de bismuth | Autres |
+| `hospitals:pill_8` | Diphénhydramine | Autres |
+| `hospitals:pill_9` | Linagliptine | Autres |
+| `hospitals:pill_10` | Ashwagandha | Autres |
+| `hospitals:pill_11` | Amoxicilline | Antibiotiques |
+| `hospitals:pill_12` | Azithromycine | Antibiotiques |
+| `hospitals:pill_13` | Céfalexine | Antibiotiques |
+| `hospitals:pill_14` | Lisinopril | Autres |
+| `hospitals:pill_15` | Atorvastatine | Autres |
+| `hospitals:pill_16` | Amlodipine | Autres |
+| `hospitals:pill_17` | Lévothyroxine | Autres |
+| `hospitals:pill_18` | Prednisone | Corticoïdes |
+| `hospitals:pill_19` | Hydrocortisone | Corticoïdes |
+| `hospitals:pill_20` | Oméprazole | Autres |
+| `hospitals:pill_21` | Pantoprazole | Autres |
+| `hospitals:pill_22` | Oxycodone | Opioïdes |
+| `hospitals:pill_23` | Hydrocodone | Opioïdes |
+| `hospitals:pill_24` | Sertraline | Autres |
+| `hospitals:pill_25` | Alprazolam | Autres |
+| `hospitals:pill_26` | Gabapentine | Autres |
+| `hospitals:pill_27` | Metformine | Autres |
+| `hospitals:pill_28` | Fluoxétine | Autres |
+| `hospitals:pill_29` | Méthylphénidate | Autres |
+| `hospitals:pill_30` | Rispéridone | Autres |
+| `hospitals:pill_31` | Vitamine A | Autres |
+| `hospitals:pill_32` | Vitamine C | Autres |
+| `hospitals:pill_33` | Vitamine D | Autres |
+| `hospitals:pill_34` | Vitamine E | Autres |
+| `hospitals:pill_35` | Vitamine K | Autres |
+| `hospitals:pill_36` | Vitamine B1 | Autres |
+| `hospitals:pill_37` | Vitamine B2 | Autres |
+| `hospitals:pill_38` | Vitamine B3 | Autres |
+| `hospitals:pill_39` | Vitamine B5 | Autres |
+| `hospitals:pill_40` | Vitamine B6 | Autres |
+| `hospitals:pill_41` | Vitamine B7 | Autres |
+| `hospitals:pill_42` | Vitamine B9 | Autres |
+| `hospitals:pill_43` | Vitamine B12 | Autres |
+
+#### F7. Les objets intermédiaires ne se mélangent pas
+La préparation et la substance sont des objets du mod (`oneforallsurvival:pill_preparation`, `active_substance`) qui
+portent leur famille en NBT, pile de 16 : aucune confusion possible avec un objet d'Hospitals, et deux familles ne
+s'empilent jamais. Vérifié au GameTest `lesIntermediairesPassentLesEntonnoirsSansSeMelanger` (entonnoir vers coffre :
+trois piles distinctes, NBT gardé). Les cases des machines ne sont pas exposées aux entonnoirs (état tenu par le
+coffret).
+
+#### F8. Poids de l'état de douze machines
+Mesuré au GameTest `douzeStationsPesentPeuDansLeCoffret` (coffret avec 12 machines, toutes cases pleines) : **4 460 octets**
+de NBT non compressé, 400 compressés. Négligeable devant la limite d'un paquet de bloc : le découpage de l'état n'est
+pas nécessaire.
+
 ## Salle : essais (tâches 1 à 4)
 
 - JUnit : `WardRulesTest`, `BonusRulesTest`, `PerfusionRulesTest`, `ConvalescenceBedTest`. Mutation vue rouge (tâche 1) :
