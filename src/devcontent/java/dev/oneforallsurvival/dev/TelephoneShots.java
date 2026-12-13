@@ -13910,7 +13910,9 @@ public final class TelephoneShots {
         pas("sr-a-ramasser", () -> {
             srTp(nomA, 4.6, 3.5, -90);
             mainVide(mc);
-        }, () -> compteDuo(mc, dpMod("warrant")) > 0, 20, "sr08-a-mandat-recu");
+        }, () -> compteDuo(mc, dpMod("warrant")) > 0, 20, null);
+        // L'icône n'est plus étirée par l'animation de ramassage.
+        pas("sr-a-recu", () -> {}, () -> attendu(1.5), 4, "sr08-a-mandat-recu");
         pas("sr-a-devant-coffre", () -> srTp(nomA, 1.5, 1.5, 0), () -> attendu(1.5), 6, null);
         srClic(mc, "sr-a-perquisition", null, Vec3.atCenterOf(coffre).add(0, 0.2, -0.4),
                 () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen,
@@ -13936,7 +13938,13 @@ public final class TelephoneShots {
                 () -> messageRecu("message.oneforallsurvival.crime_tape.line.crossed"), "sr14-a-lit-les-passages");
         pas("sr-a-lu", () -> poser("a_lu"), () -> true, 5, null);
         attendreDrapeau("sr-a-attente-coupe", "b_coupe", 100);
-        pas("sr-a-voit-coupee", () -> viserPoint(mc, ruban), () -> attendu(1.0), 6, "sr16-a-bande-coupee");
+        pas("sr-a-voit-coupee", () -> {
+            viderChat(mc);
+            viserPoint(mc, ruban);
+        }, () -> attendu(1.0), 6, null);
+        pas("sr-a-relire", () -> clicDroitDuo(mc),
+                () -> messageRecu("message.oneforallsurvival.crime_tape.line.cut") && attendu(1.0), 10,
+                "sr16-a-bande-coupee");
         pas("sr-a-retirer-viser", () -> {
             mainVide(mc);
             mc.options.keyShift.setDown(true);
@@ -13998,7 +14006,9 @@ public final class TelephoneShots {
             viderChat(mc);
         }, () -> attendu(1.5), 6, null);
         srClic(mc, "sr-a-trace", null, Vec3.atCenterOf(sr(1, 0, -4)).add(0, 0.2, 0.4),
-                () -> messageRecu("message.oneforallsurvival.breakin.line"), "sr25-a-lit-l-effraction");
+                () -> messageRecu("message.oneforallsurvival.breakin.line"), null);
+        // Le coffre-fort refermé : la trace se lit dans le chat.
+        pas("sr-a-trace-lue", () -> fermerEcran(mc), () -> attendu(1.0), 4, "sr25-a-lit-l-effraction");
     }
 
     /** b : Maëlle, habitante et maire. */
@@ -14008,7 +14018,8 @@ public final class TelephoneShots {
         BlockPos bureau = sr(6, 0, 3);
         Vec3 panneau = Vec3.atCenterOf(porte).add(-0.4, 0.4, 0);
         // 1. Une serrure sur sa porte et sur son coffre.
-        pas("sr-b-devant-porte", () -> {}, () -> attendu(2.0), 6, null);
+        // Le chat d'arrivée couvrirait le message de la pose.
+        pas("sr-b-devant-porte", () -> viderChat(mc), () -> attendu(2.0), 6, null);
         srClic(mc, "sr-b-serrure-porte", "lock", panneau,
                 () -> "true".equals(srSerrure(porte).get("posee")) && compteDuo(mc, dpMod("key")) == 1,
                 "sr01-b-serrure-porte");
