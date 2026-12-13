@@ -100,7 +100,7 @@ dans `docs/a-tester-par-killian.md`.
 | F3 | `FireBlock.tryCatchFire` est la seule voie par laquelle le feu détruit un bloc | 2 | autre cible |
 | F4 | `neighborChanged` et `setOpen` de porte, trappe, portillon couvrent redstone et villageois | 2 | ajouter la cible manquante |
 | F5 | Create refuse de déplacer un bloc par `BlockMovementChecks.registerMovementAllowedCheck` (API 6.0.8) | 2 | mixin sur l'assemblage |
-| F6 | La foreuse de Create passe par `BlockBreakingKineticBlockEntity.canBreak` | 2 | autre cible |
+| F6 | La foreuse de Create passe par `BlockBreakingKineticBlockEntity.canBreak` (faux : cible retenue `BlockHelper.destroyBlockAs`) | 2 | autre cible |
 | F7 | `PlayerInteractEvent.RightClickBlock` avec `useBlock = DENY` empêche l'ouverture sans empêcher de poser accroupi | 1 | mixin sur `use` |
 | F8 | `getSignal` d'un `BlockState` peut être surchargé par mixin pour émettre l'impulsion | 4 | bloc de redstone invisible écarté : pas de signal, à dire |
 
