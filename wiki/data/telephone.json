@@ -881,7 +881,7 @@
    ]},
 
   {"id": "app-store", "title": "App Store", "group": "Les applis",
-   "lead": "Des applis en plus, payées avec les pièces que tu as sur toi : Annonces, Carte, Notes.",
+   "lead": "Des applis en plus : Annonces, Carte, Notes, payées avec les pièces que tu as sur toi, et Mairie, gratuite.",
    "cover": "shots/telephone/tel-store-magasin.webp", "covers": ["app-store"],
    "chips": [{"k": "Paie", "v": "Tes pièces, sur toi"}, {"k": "Achat", "v": "Lié au téléphone"}, {"k": "Il faut", "v": "Du réseau"}],
    "blocks": [
@@ -890,7 +890,8 @@
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-store-accueil.webp", "alt": "L'accueil du téléphone avec l'icône App Store", "points": [{"at": "app-store"}], "caption": "L'icône « App Store »"},
         {"img": "shots/telephone/tel-store-magasin.webp", "alt": "L'App Store : l'appli Notes à 5 argent, bouton Obtenir", "caption": "Le prix, « Obtenir »"}]}]},
-    {"type": "step", "title": "Acheter", "actor": "toi", "blocks": [
+    {"type": "text", "text": "**Mairie** est gratuite : les taxes, les annonces et le registre de la ville, en lecture.", "link": "#maire/appli-mairie"},
+      {"type": "step", "title": "Acheter", "actor": "toi", "blocks": [
       {"type": "text", "text": "**Obtenir** : les pièces sont prises sur toi, des bourses d'abord, et la monnaie t'est rendue. Une barre, puis l'appli arrive à l'accueil. Les pièces payées sont détruites ; pas de remboursement."},
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-store-barre.webp", "alt": "La barre de téléchargement sur la ligne de l'appli", "caption": "Le téléchargement"},
@@ -912,7 +913,7 @@
       {"type": "shot", "title": "Le prix a changé", "img": "shots/telephone/tel-store-prix-change.webp", "alt": "Alerte Achat impossible : Le prix a changé"},
       {"type": "phones", "list": [{"img": "shots/telephone/tel-store-nouveau-prix.webp", "alt": "Le magasin affiche le nouveau prix", "caption": "Relis le nouveau prix"}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
-      {"k": "Applis", "v": "Annonces, Carte, Notes"}, {"k": "Essais d'achat ou de réinstallation", "v": "6 par minute"},
+      {"k": "Applis", "v": "Annonces, Carte, Notes, Mairie"}, {"k": "Essais d'achat ou de réinstallation", "v": "6 par minute"},
       {"k": "Réinstaller", "v": "gratuit"},
       {"k": "Antenne, par téléchargement", "v": "1 000 FE", "item": "oneforallsurvival:antenna"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
@@ -925,7 +926,7 @@
       {"msg": "Pas de réponse : réessaie.", "text": "Rien reçu en 4 secondes à l'ouverture du magasin ou après « Obtenir », « Installer » ou « Désinstaller », par exemple après des gestes trop rapprochés."}]}
    ],
    "staff": [
-    "L'équipe choisit les applis et leur prix : `/phone store liste`, `/phone store publier <annonces|carte|notes> <prix de 1 à 1 000 000 cuivres>` (publie ou change le prix), `/phone store retirer <appli>`, `/phone store journal [n]` (niveau 2). Rien n'est en vente tant que personne n'a publié.",
+    "L'équipe choisit les applis et leur prix : `/phone store liste`, `/phone store publier <annonces|carte|notes|mairie> <prix de 1 à 1 000 000 cuivres>` (mairie : 0 admis aussi) (publie ou change le prix), `/phone store retirer <appli>`, `/phone store journal [n]` (niveau 2). Rien n'est en vente tant que personne n'a publié.",
     "Journal : publication, changement de prix, retrait et achats (avec l'acheteur réel). Les pièces dépensées apparaissent comme puits « Applis du téléphone achetées » dans `/eco stats`.",
     "L'achat est lié au téléphone : un voleur le garde. `/phone reset` efface applis et achats. Une appli retirée de la vente reste installée, mais désinstallée elle ne se réinstalle plus.",
     "Le prix affiché part avec l'achat : s'il a changé, le serveur refuse sans rien prendre. Réglage `antennaDownloadFe` (1 000 FE) ; la barre d'une seconde n'est qu'une animation.",

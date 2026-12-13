@@ -523,12 +523,29 @@
         "townRecordLines (5 000) : au-delà, les plus anciennes passent dans <monde>/oneforallsurvival/registre-mairie.txt, jamais réécrit. Le registre du trésor (/treasury log) et celui de l'économie (/eco ledger) restent à part.",
         "Les gestes du maire sur le réseau d'un autre y entrent depuis le lot M3 (article « Sur le terrain »). N'y entrent pas : un ingénieur sur un bloc, un matériel détruit autrement qu'à la main, les dépôts au trésor."
       ]
+    },
+    {"id": "appli-mairie", "title": "L'appli Mairie", "group": "Au téléphone",
+      "lead": "Le bureau du maire dans ta poche, sans jamais sortir de pièces. Les autres joueurs peuvent l'obtenir pour lire, sans rien changer.",
+      "cover": "shots/maire/appli-cover.webp", "covers": ["appli-mairie"],
+      "chips": [{"k": "Maire", "v": "Posée d'office"}, {"k": "Autres", "v": "App Store, gratuite"}, {"k": "Il faut", "v": "Du réseau"}],
+      "blocks": [
+        {"type": "step", "title": "Le maire l'a tout de suite", "actor": "toi", "actorLabel": "Le maire", "blocks": [{"type": "text", "text": "Nommé maire, tu trouves **Mairie** à l'accueil de ton téléphone, sans rien obtenir. Elle part avec le grade, même si elle est ouverte."}, {"type": "phones", "list": [{"img": "shots/maire/appli-accueil.webp", "alt": "L'accueil du téléphone avec l'icône Mairie", "caption": "L'icône « Mairie »"}, {"img": "shots/maire/appli-tresor.webp", "alt": "L'appli Mairie : onglets Trésor, Taxes, Réseaux, Annonces, Registre, le solde et les derniers mouvements", "caption": "Cinq onglets, comme au bureau"}]}]},
+        {"type": "step", "title": "Changer un taux", "actor": "toi", "actorLabel": "Le maire", "blocks": [{"type": "text", "text": "Onglet **Taxes**, « Changer » : le taux et un **motif**, puis « Confirmer » quand le taux monte. Il prend effet demain à minuit, comme au bureau."}, {"type": "phones", "list": [{"img": "shots/maire/appli-formulaire.webp", "alt": "Le formulaire : nouveau taux 3, motif entretenir le quai, bouton Changer", "caption": "Le taux et le motif"}, {"img": "shots/maire/appli-confirmation.webp", "alt": "La confirmation : Monter de 0 % à 3 %, effet demain à minuit, le motif, Confirmer et Annuler", "caption": "La confirmation"}, {"img": "shots/maire/appli-fait.webp", "alt": "L'onglet Taxes affiche Fait et Taxe sur les ventes 0 % -> 3 %", "caption": "« Fait. »"}]}]},
+        {"type": "step", "title": "Publier une annonce", "actor": "toi", "actorLabel": "Le maire", "blocks": [{"type": "text", "text": "Onglet **Annonces**, « Nouvelle annonce » : un titre, un texte, « Publier ». Les limites sont celles du bureau, 3 par jour. Refusée, ta saisie reste à l'écran."}, {"type": "phones", "list": [{"img": "shots/maire/appli-annonce.webp", "alt": "L'onglet Annonces avec l'annonce Fête du port publiée", "caption": "L'annonce publiée"}]}]},
+        {"type": "step", "title": "Les autres joueurs : lire", "actor": "autre", "actorLabel": "Un autre joueur", "blocks": [{"type": "text", "text": "Quand l'équipe l'a publiée à l'**App Store**, « Obtenir » : elle est gratuite et reste sur ce téléphone. Tu lis le trésor (solde et salaires dus), les taxes, les annonces et le registre."}, {"type": "phones", "list": [{"img": "shots/maire/appli-magasin.webp", "alt": "L'App Store : Mairie, Gratuite, bouton Obtenir", "caption": "Gratuite au magasin"}, {"img": "shots/maire/appli-lecture.webp", "alt": "La version en lecture : quatre onglets, Lecture seule, le solde du trésor", "caption": "Quatre onglets, rien à toucher"}, {"img": "shots/maire/appli-registre.webp", "alt": "Le registre lu au téléphone : annonce, taxe, nomination du maire", "caption": "Le registre public"}]}, {"type": "text", "text": "Pas d'onglet **Réseaux**, pas de mouvements du trésor, aucun bouton qui change quelque chose."}]},
+        {"type": "numbers", "list": [{"k": "Prix", "v": "gratuite"}, {"k": "Annonces", "v": "3 par jour"}, {"k": "Antenne, par geste réussi", "v": "100 FE", "item": "oneforallsurvival:antenna"}]},
+        {"type": "problems", "title": "Si ça bloque", "list": [{"msg": "Pas de réseau.", "text": "Lire et agir demandent du réseau.", "link": "#telephone/antenne"}, {"msg": "Vous n'en avez pas le droit.", "text": "Un geste parti alors que tu n'as plus le grade."}, {"msg": "Trop de gestes à la suite.", "text": "Attends un peu puis « Actualiser »."}]}
+      ],
+      "staff": [
+        "Mettre l'appli en vente : `/phone store publier mairie 0`, c'est le choix prévu (le prix 0 n'est admis que pour « mairie », un autre prix reste possible). Sans cela, seuls le maire (d'office) et ceux qui l'ont déjà l'ont.",
+        "Écrire depuis le téléphone : le maire ou l'équipe (niveau 2), sur son propre téléphone déverrouillé. L'appli d'office n'apparaît que chez le maire.",
+        "Aucune dépense depuis le téléphone : verser de l'argent reste au bureau. Chaque geste est rejugé par le serveur et passe par les mêmes règles que le bureau.",
+        "Sans MCEF (écran de repli) : les mêmes onglets, formulaires et confirmations. Une version obtenue au magasin reste après la perte du grade.",
+        "Essayé avec deux vrais clients sur serveur dédié (mode `duo-appli-mairie`)."
+      ]
     }
   ],
   "planned": [
-    {"id": "appli-mairie", "num": 109, "name": "Appli Mairie", "lot": "Lot M4",
-     "what": "Le bureau du maire dans le téléphone, sans jamais sortir de pièces : elle s'installe seule chez le maire ; les citoyens en ont une version en lecture seule sur l'App Store.",
-     "staff": ["Disparaît quand le maire perd le grade.", "Refuse toute dépense ; tourne via MCEF."]},
     {"id": "mandats-perquisition", "num": 62, "name": "Mandats de perquisition", "lot": "Lot de la police",
      "what": "Le maire signera les mandats que la police lui demande, à son bureau.",
      "staff": ["L'onglet n'apparaît pas tant que le lot de la police n'est pas livré."]}

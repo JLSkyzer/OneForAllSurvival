@@ -340,6 +340,28 @@ la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche co
 
 - **Aucun jar** : l'export attend ton accord ; il serait au protocole **19**, avec un `LISEZ-MOI.md`.
 
+## Mairie (lot M4) : appli Mairie au téléphone, code du 12 et 13/12, pas encore dans un jar
+
+Ce que fait le lot : le maire a une appli **Mairie** sur son téléphone (posée d'office, elle part avec le grade) : Trésor, Taxes, Réseaux, Annonces,
+Registre, avec les formulaires et confirmations du bureau, sans sortie d'argent. Les autres peuvent l'obtenir **gratuite** à l'App Store une fois que l'équipe
+l'a publiée (`/phone store publier mairie 0`) et la lisent seulement. Protocole **30**. Vérification : [lot-maire-4.md](verifications/lot-maire-4.md).
+
+### A. Prouvé par les bancs automatiques
+- [x] Deux vrais clients (`duo-appli-mairie`, « TOUT PASSE ») : le maire change la taxe et publie au téléphone, l'autre l'obtient, lit les quatre onglets, puis le retrait du grade ferme l'appli.
+
+### B. À essayer à l'œil, à deux joueurs
+- [ ] `/phone store publier mairie 0`, `/role mayor set <b>` : b trouve l'icône Mairie ; change un taux (motif, confirmation) et publie une annonce ; a la lit.
+- [ ] a obtient l'appli gratuite : quatre onglets, aucun bouton qui change quelque chose.
+- [ ] `/role mayor remove` avec l'appli de b ouverte : elle se ferme et quitte l'accueil.
+- [ ] Sans réseau (mode avion) : « Pas de réseau. » ; une annonce en cours de saisie ne doit pas se perdre.
+- [ ] Onglet Réseaux au téléphone (vrai fournisseur, vrai opérateur) : tarif, responsable, suppression en deux temps. Pas joué au banc.
+
+### C. Questions que j'ai tranchées pour toi (option recommandée)
+1. Écrire depuis le téléphone : le maire **ou l'équipe**, sur son propre téléphone.
+2. La lecture ne montre ni mouvements du trésor, ni noms, ni onglet Réseaux.
+3. Publiée à 0 par l'équipe (seule « mairie » l'admet) ; une version obtenue au magasin reste après le grade.
+4. Réseau exigé pour lire et agir ; un geste réussi coûte 100 FE à l'antenne (comme un message). Pas de pastille.
+
 ## Mairie (lot M3) : code des 11/12, pas encore dans un jar
 
 Ce que fait le lot : le maire (ou l'équipe) qui agit **chez un autre** sur son réseau d'électricité ou de téléphone laisse une trace. Au **panneau du poste**
