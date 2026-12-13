@@ -374,6 +374,7 @@ public final class TelephoneShots {
                         case "duo-echo", "duo-ombre", "duo-store", "duo-abonnement" -> composerDuoDuLot(mc);
                         case "duo-police" -> composerDuoPolice(mc);
                         case "duo-police2" -> composerDuoPolice2(mc);
+                        case "duo-serrures" -> composerDuoSerrures(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
@@ -5990,7 +5991,7 @@ public final class TelephoneShots {
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
             if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)
-                    || "duo-appli-mairie".equals(MODE)) {
+                    || "duo-appli-mairie".equals(MODE) || "duo-serrures".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -13731,6 +13732,413 @@ public final class TelephoneShots {
             dzOuvrir(mc, bureau);
         }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
                 "r34-b-refus");
+    }
+
+    // --- Mode duo-serrures (lot P3) --------------------------------------------------------------------------------
+
+    private static final BlockPos SR = new BlockPos(500, 150, -500);
+
+    private static BlockPos sr(int x, int y, int z) {
+        return SR.offset(x, y, z);
+    }
+
+    private static void srTp(String nom, double x, double z, double lacet) {
+        E2eReseau.rcon("tp " + nom + " " + (SR.getX() + x) + " 150 " + (SR.getZ() + z) + " " + lacet + " 20");
+    }
+
+    private static void srTenir(Minecraft mc, String nom, String id) {
+        if (!tenirDuo(mc, dpMod(id))) {
+            echec(nom, "pas de " + id + " dans la barre");
+        }
+    }
+
+    private static Map<String, String> srSerrure(BlockPos pos) {
+        return rconLu("e2eserrure serrure " + xyz(pos));
+    }
+
+    /** Un vrai clic droit sur le point visé, avec ce qu'on tient ({@code objet} nul : main vide). */
+    private static void srClic(Minecraft mc, String nom, @Nullable String objet, Vec3 cible, BooleanSupplier fini,
+            @Nullable String image) {
+        pas(nom + "-viser", () -> {
+            if (objet == null) {
+                mainVide(mc);
+            } else {
+                srTenir(mc, nom, objet);
+            }
+            viserPoint(mc, cible);
+        }, () -> {
+            viserPoint(mc, cible);
+            return attendu(1.0);
+        }, 6, null);
+        pas(nom, () -> clicDroitDuo(mc), () -> fini.getAsBoolean() && attendu(1.0), 15, image);
+    }
+
+    private static void srGauche(Minecraft mc) {
+        try {
+            java.lang.reflect.Method m = Minecraft.class.getDeclaredMethod("startAttack");
+            m.setAccessible(true);
+            m.invoke(mc);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Un vrai maintien du clic droit avec le crochet, jusqu'à ce que {@code fini} : la touche reste enfoncée. */
+    private static void srCrocheter(Minecraft mc, String nom, Vec3 cible, BooleanSupplier fini, String enCours,
+            String apres) {
+        pas(nom + "-viser", () -> {
+            srTenir(mc, nom, "lockpick");
+            viserPoint(mc, cible);
+        }, () -> {
+            viserPoint(mc, cible);
+            return attendu(1.0);
+        }, 6, null);
+        pas(nom, () -> {
+            mc.options.keyUse.setDown(true);
+            clicDroitDuo(mc);
+        }, () -> mc.player.isUsingItem() && attendu(3.0), 8, enCours);
+        pas(nom + "-cede", () -> {}, () -> {
+            if (!fini.getAsBoolean()) {
+                return false;
+            }
+            mc.options.keyUse.setDown(false);
+            return attendu(1.0);
+        }, 30, apres);
+    }
+
+    private static void srScene(Minecraft mc, String nomA, String nomB) {
+        attendreDrapeau("sr-attente-b", "b_pret", 400);
+        pas("sr-scene", () -> {
+            int x = SR.getX();
+            int z = SR.getZ();
+            List<String> commandes = new ArrayList<>(List.of("deop " + nomA, "deop " + nomB, "gamerule doMobSpawning false",
+                    "gamerule doDaylightCycle false", "time set noon", "weather clear",
+                    "setworldspawn " + (x + 3000) + " 150 " + z, "gamemode creative " + nomA,
+                    "tp " + nomA + " " + x + " 153 " + z,
+                    "fill " + (x - 8) + " 149 " + (z - 8) + " " + (x + 14) + " 149 " + (z + 8) + " minecraft:smooth_stone",
+                    "fill " + (x - 8) + " 150 " + (z - 8) + " " + (x + 14) + " 155 " + (z + 8) + " minecraft:air",
+                    "setblock " + xyz(sr(3, 0, -1)) + " minecraft:stone_bricks",
+                    "setblock " + xyz(sr(3, 1, -1)) + " minecraft:stone_bricks",
+                    "setblock " + xyz(sr(3, 0, 1)) + " minecraft:stone_bricks",
+                    "setblock " + xyz(sr(3, 1, 1)) + " minecraft:stone_bricks",
+                    "setblock " + xyz(sr(3, 0, 0)) + " minecraft:oak_door[facing=east,half=lower]",
+                    "setblock " + xyz(sr(3, 1, 0)) + " minecraft:oak_door[facing=east,half=upper]",
+                    "setblock " + xyz(sr(1, 0, 3)) + " minecraft:chest[facing=north]",
+                    "setblock " + xyz(sr(1, 0, -4)) + " oneforallsurvival:safe[facing=south]",
+                    "setblock " + xyz(sr(4, 0, -4)) + " oneforallsurvival:market_stall",
+                    "fill " + xyz(sr(8, 0, -4)) + " " + xyz(sr(8, 1, -4)) + " minecraft:stone_bricks",
+                    "fill " + xyz(sr(8, 0, -2)) + " " + xyz(sr(8, 0, -2)) + " minecraft:oak_log",
+                    "fill " + xyz(sr(8, 0, 2)) + " " + xyz(sr(8, 0, 2)) + " minecraft:oak_log",
+                    "role set " + nomA + " policier", "role set " + nomB + " citoyen",
+                    "role mayor set " + nomB, "clear " + nomA, "clear " + nomB,
+                    "gamemode survival " + nomA, "gamemode survival " + nomB,
+                    "item replace entity " + nomA + " hotbar.0 with oneforallsurvival:lockpick 16",
+                    "item replace entity " + nomA + " hotbar.1 with oneforallsurvival:crime_tape 4",
+                    "item replace entity " + nomA + " hotbar.2 with oneforallsurvival:wanted_poster 4",
+                    "item replace entity " + nomB + " hotbar.0 with oneforallsurvival:lock 4",
+                    "item replace entity " + nomB + " hotbar.1 with oneforallsurvival:lockpick 16",
+                    "item replace entity " + nomB + " hotbar.2 with oneforallsurvival:treasury",
+                    "e2eserrure coffrefort " + xyz(sr(1, 0, -4)) + " " + nomA,
+                    "e2eserrure etal " + xyz(sr(4, 0, -4)) + " " + nomA,
+                    "e2eserrure tirages 0"));
+            for (String c : commandes) {
+                journal("scène : " + c + " -> " + E2eReseau.rcon(c));
+            }
+            srTp(nomA, -2.5, 0.5, -90);
+            srTp(nomB, 1.5, 0.5, -90);
+        }, () -> attendu(3.0), 30, null);
+        pas("sr-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+    }
+
+    private static void composerDuoSerrures(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("sr-pret", () -> {
+            journal("duo-serrures : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            srScene(mc, nomA, nomB);
+            srPolicier(mc, nomA, nomB);
+        } else {
+            attendreDrapeau("sr-attente-scene", "a_scene", 400);
+            srHabitante(mc, nomA, nomB);
+        }
+        pas("sr-fin", () -> {
+            mc.options.keyUse.setDown(false);
+            mc.options.keyShift.setDown(false);
+            mc.options.keyUp.setDown(false);
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("sr-attente-fin-autre", autreRole() + "_fin", 400);
+    }
+
+    /** a : Robin, policier. */
+    private static void srPolicier(Minecraft mc, String nomA, String nomB) {
+        BlockPos porte = sr(3, 0, 0);
+        BlockPos coffre = sr(1, 0, 3);
+        Vec3 panneau = Vec3.atCenterOf(porte).add(-0.4, 0.4, 0);
+        // 1. La porte verrouillée de b : refusée, puis crochetée.
+        attendreDrapeau("sr-a-attente-serrures", "b_serrures", 200);
+        pas("sr-a-aller", () -> {
+            srTp(nomA, 1.5, 0.5, -90);
+            viderChat(mc);
+        }, () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-refus", null, panneau,
+                () -> !mc.level.getBlockState(porte).getValue(net.minecraft.world.level.block.DoorBlock.OPEN),
+                "sr02-a-porte-fermee-a-cle");
+        srCrocheter(mc, "sr-a-crochet", panneau,
+                () -> mc.level.getBlockState(porte).getValue(net.minecraft.world.level.block.DoorBlock.OPEN)
+                        && "true".equals(srSerrure(porte).get("forcee")),
+                "sr03-a-crochetage", "sr04-a-porte-forcee");
+        pas("sr-a-force", () -> poser("a_force"), () -> true, 5, null);
+        // 2. Le mandat reçu de b : perquisition du coffre, puis annulation.
+        attendreDrapeau("sr-a-attente-papier", "b_papier", 300);
+        pas("sr-a-ramasser", () -> {
+            srTp(nomA, 4.6, 3.5, -90);
+            mainVide(mc);
+        }, () -> compteDuo(mc, dpMod("warrant")) > 0, 20, "sr08-a-mandat-recu");
+        pas("sr-a-devant-coffre", () -> srTp(nomA, 1.5, 1.5, 0), () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-perquisition", null, Vec3.atCenterOf(coffre).add(0, 0.2, -0.4),
+                () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen,
+                "sr09-a-perquisition");
+        pas("sr-a-perquise", () -> poser("a_perquise"), () -> true, 5, null);
+        pas("sr-a-referme", () -> {}, () -> mc.screen == null && attendu(1.0), 120, "sr11-a-coffre-referme");
+        // 3. La bande : la tendre, lire qui l'a franchie, la retirer après la coupe.
+        attendreDrapeau("sr-a-attente-annule", "b_annule", 100);
+        pas("sr-a-devant-bande", () -> srTp(nomA, 6.5, -2.5, 0), () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-bande-1", "crime_tape", Vec3.atCenterOf(sr(8, 0, -2)).add(0, 0, 0.5),
+                () -> true, null);
+        pas("sr-a-autre-bout", () -> srTp(nomA, 6.5, 2.5, 180), () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-bande-2", "crime_tape", Vec3.atCenterOf(sr(8, 0, 2)).add(0, 0, -0.5),
+                () -> "1".equals(rconLu("e2eserrure bandes").get("nombre")), null);
+        pas("sr-a-recul", () -> {
+            srTp(nomA, 6.0, 1.0, -110);
+            mainVide(mc);
+        }, () -> attendu(1.5), 6, "sr12-a-bande-tendue");
+        pas("sr-a-tendue", () -> poser("a_bande"), () -> true, 5, null);
+        attendreDrapeau("sr-a-attente-traversee", "b_traverse", 100);
+        Vec3 ruban = new Vec3(SR.getX() + 8.5, SR.getY() + 0.5, SR.getZ() + 0.5);
+        srClic(mc, "sr-a-lire", null, ruban,
+                () -> messageRecu("message.oneforallsurvival.crime_tape.line.crossed"), "sr14-a-lit-les-passages");
+        pas("sr-a-lu", () -> poser("a_lu"), () -> true, 5, null);
+        attendreDrapeau("sr-a-attente-coupe", "b_coupe", 100);
+        pas("sr-a-voit-coupee", () -> viserPoint(mc, ruban), () -> attendu(1.0), 6, "sr16-a-bande-coupee");
+        Vec3 bout = new Vec3(SR.getX() + 8.5, SR.getY() + 0.25, SR.getZ() - 1.35);
+        pas("sr-a-retirer-viser", () -> {
+            mainVide(mc);
+            mc.options.keyShift.setDown(true);
+            viserPoint(mc, bout);
+        }, () -> {
+            viserPoint(mc, bout);
+            return attendu(1.2);
+        }, 6, null);
+        pas("sr-a-retirer", () -> srGauche(mc), () -> "0".equals(rconLu("e2eserrure bandes").get("nombre"))
+                && attendu(1.0), 10, "sr17-a-bande-retiree");
+        pas("sr-a-debout", () -> mc.options.keyShift.setDown(false), () -> attendu(0.5), 4, null);
+        // 4. L'avis de recherche : affiché, lu par b, puis clos.
+        BlockPos mur = sr(8, 1, -4);
+        BlockPos affiche = mur.west();
+        pas("sr-a-devant-mur", () -> srTp(nomA, 6.0, -3.5, -90), () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-affiche", "wanted_poster", Vec3.atCenterOf(mur).add(-0.5, 0, 0),
+                () -> mc.screen instanceof dev.oneforallsurvival.police.client.PosterScreen, null);
+        pas("sr-a-ecrit", () -> {
+            String[] textes = {nomB, "Vol de pommes à l'étal", "Vue près de la porte forcée.", "20 cuivres"};
+            int i = 0;
+            for (var enfant : mc.screen.children()) {
+                if (enfant instanceof net.minecraft.client.gui.components.EditBox champ && i < 4) {
+                    champ.setValue(textes[i++]);
+                }
+            }
+        }, () -> attendu(1.0), 6, "sr18-a-formulaire");
+        pas("sr-a-poster", () -> {
+            for (var enfant : mc.screen.children()) {
+                if (enfant instanceof net.minecraft.client.gui.components.Button bouton && bouton.active) {
+                    mc.screen.mouseClicked(bouton.getX() + 4, bouton.getY() + 4, 0);
+                    return;
+                }
+            }
+            echec("sr-a-poster", "aucun bouton actif");
+        }, () -> "true".equals(rconLu("e2eserrure affiche " + xyz(affiche)).get("ecrite")) && attendu(1.5), 10,
+                "sr19-a-affiche");
+        pas("sr-a-affichee", () -> poser("a_affiche"), () -> true, 5, null);
+        attendreDrapeau("sr-a-attente-lue", "b_lu", 100);
+        pas("sr-a-clore-viser", () -> {
+            mainVide(mc);
+            mc.options.keyShift.setDown(true);
+            viserPoint(mc, Vec3.atCenterOf(affiche).add(0.45, 0, 0));
+        }, () -> attendu(1.2), 6, null);
+        pas("sr-a-clore", () -> clicDroitDuo(mc),
+                () -> "true".equals(rconLu("e2eserrure affiche " + xyz(affiche)).get("close")) && attendu(1.5), 10,
+                "sr21-a-affaire-close");
+        pas("sr-a-clos", () -> {
+            mc.options.keyShift.setDown(false);
+            poser("a_clos");
+        }, () -> true, 5, null);
+        // 5. Le coffre-fort de a a été forcé : il lit la trace.
+        attendreDrapeau("sr-a-attente-vol", "b_vole", 200);
+        pas("sr-a-devant-fort", () -> {
+            srTp(nomA, 1.5, -2.2, 180);
+            viderChat(mc);
+        }, () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-a-trace", null, Vec3.atCenterOf(sr(1, 0, -4)).add(0, 0.2, 0.4),
+                () -> messageRecu("message.oneforallsurvival.breakin.line"), "sr25-a-lit-l-effraction");
+    }
+
+    /** b : Maëlle, habitante et maire. */
+    private static void srHabitante(Minecraft mc, String nomA, String nomB) {
+        BlockPos porte = sr(3, 0, 0);
+        BlockPos coffre = sr(1, 0, 3);
+        BlockPos bureau = sr(6, 0, 3);
+        Vec3 panneau = Vec3.atCenterOf(porte).add(-0.4, 0.4, 0);
+        // 1. Une serrure sur sa porte et sur son coffre.
+        pas("sr-b-devant-porte", () -> {}, () -> attendu(2.0), 6, null);
+        srClic(mc, "sr-b-serrure-porte", "lock", panneau,
+                () -> "true".equals(srSerrure(porte).get("posee")) && compteDuo(mc, dpMod("key")) == 1,
+                "sr01-b-serrure-porte");
+        pas("sr-b-devant-coffre", () -> srTp(nomB, 1.5, 1.5, 0), () -> attendu(1.5), 6, null);
+        srClic(mc, "sr-b-serrure-coffre", "lock", Vec3.atCenterOf(coffre).add(0, 0.2, -0.4),
+                () -> "true".equals(srSerrure(coffre).get("posee")), "sr01b-b-serrure-coffre");
+        pas("sr-b-recule", () -> {
+            srTp(nomB, 0.5, 2.0, -130);
+            mainVide(mc);
+        }, () -> attendu(1.5), 6, null);
+        pas("sr-b-serrures", () -> poser("b_serrures"), () -> true, 5, null);
+        attendreDrapeau("sr-b-attente-force", "a_force", 200);
+        pas("sr-b-voit", () -> viserPoint(mc, panneau), () -> attendu(1.0), 6, "sr05-b-voit-la-porte-forcee");
+        // 2. Le mandat, au bureau, par de vrais clics.
+        pas("sr-b-vers-bureau", () -> {
+            srTp(nomB, 6.5, 1.2, 0);
+            srTenir(mc, "sr-b-vers-bureau", "treasury");
+        }, () -> attendu(1.5), 6, null);
+        pas("sr-b-pose-bureau", () -> clicBloc(mc, bureau.below(), net.minecraft.core.Direction.UP),
+                () -> mc.level.getBlockState(bureau).is(dev.oneforallsurvival.economy.EconomyRegistry.TREASURY.get())
+                        && attendu(1.5), 10, null);
+        pas("sr-b-ouvrir", () -> {
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.NORTH);
+        }, () -> bureauOuvert(mc) != null && attendu(1.5), 10, null);
+        pas("sr-b-onglet", () -> clicElement(mc, "tab.warrants"),
+                () -> element(mc, "issue.zone") && attendu(1.0), 10, "sr06-b-onglet-mandats");
+        pas("sr-b-zone", () -> clicElement(mc, "issue.zone"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("sr-b-zone-saisie", () -> {
+            var f = (dev.oneforallsurvival.townhall.client.DeskFormScreen) mc.screen;
+            f.write("where", coffre.getX() + " " + coffre.getZ());
+            f.write("radius", "3");
+            f.write("reason", "Vol de pommes à l'étal");
+        }, () -> attendu(1.0), 5, "sr07-b-saisie-du-mandat");
+        pas("sr-b-zone-confirmer", () -> {
+            var f = (dev.oneforallsurvival.townhall.client.DeskFormScreen) mc.screen;
+            int[] c = f.buttonCenter("confirm");
+            f.mouseClicked(c[0], c[1], 0);
+        }, () -> element(mc, "revoke.0") && compteDuo(mc, dpMod("warrant")) == 1 && attendu(1.0), 10,
+                "sr07b-b-mandat-delivre");
+        // 3. Elle remet le papier à a : elle le jette (vraie touche), il le ramasse.
+        pas("sr-b-fermer-bureau", () -> fermerEcran(mc), () -> attendu(0.8), 5, null);
+        pas("sr-b-jeter", () -> {
+            srTp(nomB, 6.5, 3.5, 90);
+            srTenir(mc, "sr-b-jeter", "warrant");
+        }, () -> attendu(1.5), 6, null);
+        pas("sr-b-jete", () -> {
+            mc.player.setYRot(90f);
+            mc.player.setXRot(10f);
+            viderChat(mc);
+            mc.player.drop(false);
+        }, () -> compteDuo(mc, dpMod("warrant")) == 0, 10, null);
+        pas("sr-b-papier", () -> {
+            srTp(nomB, 8.5, 4.5, 90);
+            poser("b_papier");
+        }, () -> true, 5, null);
+        // 4. La perquisition chez elle : elle est prévenue, puis annule le mandat.
+        attendreDrapeau("sr-b-attente-perquise", "a_perquise", 200);
+        pas("sr-b-avis", () -> {}, () -> messageRecu("message.oneforallsurvival.warrant.notice") && attendu(1.0), 10,
+                "sr10-b-avis-de-perquisition");
+        pas("sr-b-revenir", () -> srTp(nomB, 6.5, 1.2, 0), () -> attendu(1.5), 6, null);
+        pas("sr-b-rouvrir", () -> {
+            mainVide(mc);
+            clicBloc(mc, bureau, net.minecraft.core.Direction.NORTH);
+        }, () -> bureauOuvert(mc) != null && attendu(1.5), 10, null);
+        pas("sr-b-onglet-2", () -> clicElement(mc, "tab.warrants"),
+                () -> element(mc, "revoke.0") && attendu(1.0), 10, null);
+        pas("sr-b-annuler", () -> clicElement(mc, "revoke.0"), () -> saisie(mc) && attendu(0.8), 5, null);
+        pas("sr-b-annule", () -> saisir(mc, "reason", "Perquisition faite"),
+                () -> "0".equals(rconLu("e2eserrure mandats").get("nombre")) && attendu(1.5), 10, null);
+        pas("sr-b-ferme-2", () -> {
+            fermerEcran(mc);
+            srTp(nomB, 6.5, 0.5, -90);
+            poser("b_annule");
+        }, () -> attendu(0.5), 5, null);
+        // 5. Elle franchit la bande (en marchant), puis la coupe.
+        attendreDrapeau("sr-b-attente-bande", "a_bande", 100);
+        pas("sr-b-face", () -> {
+            srTp(nomB, 7.0, 0.5, -90);
+            mainVide(mc);
+        }, () -> attendu(1.5), 6, "sr13-b-devant-la-bande");
+        pas("sr-b-marche", () -> {
+            mc.player.setYRot(-90f);
+            mc.options.keyUp.setDown(true);
+        }, () -> {
+            if (mc.player.getX() < SR.getX() + 9.5) {
+                return false;
+            }
+            mc.options.keyUp.setDown(false);
+            return attendu(0.5);
+        }, 15, null);
+        pas("sr-b-traverse", () -> {
+            srTp(nomB, 10.0, 0.5, 90);
+            poser("b_traverse");
+        }, () -> true, 5, null);
+        attendreDrapeau("sr-b-attente-lu", "a_lu", 100);
+        Vec3 ruban = new Vec3(SR.getX() + 8.5, SR.getY() + 0.5, SR.getZ() + 0.5);
+        pas("sr-b-couper-viser", () -> {
+            mainVide(mc);
+            viserPoint(mc, ruban);
+        }, () -> {
+            viserPoint(mc, ruban);
+            return attendu(1.2);
+        }, 6, null);
+        pas("sr-b-couper", () -> srGauche(mc),
+                () -> "1".equals(rconLu("e2eserrure bandes").get("coupees")) && attendu(1.0), 10,
+                "sr15-b-bande-coupee");
+        pas("sr-b-coupe", () -> poser("b_coupe"), () -> true, 5, null);
+        // 6. L'affiche à son nom : elle la lit.
+        attendreDrapeau("sr-b-attente-affiche", "a_affiche", 150);
+        BlockPos affiche = sr(8, 1, -4).west();
+        pas("sr-b-devant-affiche", () -> {
+            srTp(nomB, 6.0, -3.5, -90);
+            mainVide(mc);
+        }, () -> attendu(1.5), 6, "sr20-b-voit-l-affiche");
+        srClic(mc, "sr-b-lire", null, Vec3.atCenterOf(affiche).add(0.45, 0, 0),
+                () -> mc.screen instanceof dev.oneforallsurvival.police.client.PosterScreen, "sr20b-b-lit-l-avis");
+        pas("sr-b-lu", () -> {
+            fermerEcran(mc);
+            srTp(nomB, 4.5, -2.0, 180);
+            poser("b_lu");
+        }, () -> attendu(1.0), 5, null);
+        attendreDrapeau("sr-b-attente-clos", "a_clos", 100);
+        // 7. Elle force le coffre-fort puis l'étal de a.
+        pas("sr-b-devant-fort", () -> srTp(nomB, 1.5, -2.2, 180), () -> attendu(1.5), 6, null);
+        srCrocheter(mc, "sr-b-fort", Vec3.atCenterOf(sr(1, 0, -4)).add(0, 0.2, 0.4),
+                () -> "true".equals(srSerrure(sr(1, 0, -4)).get("force")), "sr22-b-force-le-coffre-fort",
+                "sr23-b-coffre-fort-vide");
+        pas("sr-b-devant-etal", () -> srTp(nomB, 4.5, -2.2, 180), () -> attendu(2.5), 8, null);
+        srCrocheter(mc, "sr-b-etal", Vec3.atCenterOf(sr(4, 0, -4)).add(0, 0.2, 0.4),
+                () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen,
+                "sr23b-b-force-l-etal", "sr24-b-stock-de-l-etal");
+        pas("sr-b-prendre", () -> mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 0, 0,
+                net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player), () -> {
+            Map<String, String> poches = rconLu("e2eserrure poches " + nomB);
+            return "3".equals(poches.get("pommes")) && "102".equals(poches.get("total")) && attendu(1.0);
+        }, 10, "sr24b-b-butin");
+        pas("sr-b-vole", () -> {
+            fermerEcran(mc);
+            poser("b_vole");
+        }, () -> true, 5, null);
     }
 
     // --- Pas -------------------------------------------------------------------------------------------------------
