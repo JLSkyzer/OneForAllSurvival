@@ -1274,7 +1274,7 @@ public final class PackGameTests {
     }
 
     /** Le faux joueur d'un déployeur de Create ({@code getPlayer}, lu par réflexion), ou {@code null}. */
-    private static net.minecraft.world.entity.player.Player fauxJoueur(BlockEntity be) {
+    static net.minecraft.world.entity.player.Player fauxJoueur(BlockEntity be) {
         if (be == null) {
             return null;
         }
@@ -1286,7 +1286,7 @@ public final class PackGameTests {
     }
 
     /** L'état avec cette propriété (lue par son nom) à cette valeur. */
-    private static BlockState avec(BlockState etat, String nom, String valeur) {
+    static BlockState avec(BlockState etat, String nom, String valeur) {
         var propriete = etat.getBlock().getStateDefinition().getProperty(nom);
         if (propriete == null) {
             throw new IllegalStateException("propriété absente : " + nom + " sur " + etat);
