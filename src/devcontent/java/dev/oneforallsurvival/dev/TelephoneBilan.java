@@ -182,6 +182,9 @@ final class TelephoneBilan {
             // La mairie à deux vrais clients (lot maire M1, tâche 7) : les pas communs aux deux rôles.
             case "duo-mairie" -> List.of("dm-pret", "dm-fin", "dm-attente-fin-autre");
             // Le bureau du maire à deux vrais clients (lot maire M2, tâche 7).
+            case "duo-appli-mairie" -> List.of("duo-configure", "duo-protocole", "duo-fin", "duo-attente-fin-autre");
+            case "mairie-repli" -> List.of("mr-correspondant", "mr-maire", "mr-deverrouillage", "mr-ouvrir", "mr-confirmer",
+                    "mr-annoncer", "mr-registre", "mr-retrait", "mr-echap");
             case "duo-bureau" -> List.of("db-pret", "db-fin", "db-attente-fin-autre");
             // Les réseaux vus par le maire, à deux vrais clients (lot maire M3, tâche 5).
             case "duo-reseaux" -> List.of("dz-pret", "duo-protocole", "dz-fin", "dz-attente-fin-autre");
@@ -369,7 +372,8 @@ final class TelephoneBilan {
      * réponse « drapeaux » de la console se relit en clés {@code \w+=valeur} : un tiret couperait le nom.
      */
     static String drapeauDuo(String role, String appli, String phase, boolean vu) {
-        return role + "_" + appli + "_" + phase.replace('-', '_') + (vu ? "_vu" : "");
+        // Les drapeaux sont relus par « \w+ » : un tiret (duo-appli-mairie) couperait la clé.
+        return role + "_" + appli.replace('-', '_') + "_" + phase.replace('-', '_') + (vu ? "_vu" : "");
     }
 
     /** Les étapes attendues absentes des étapes réussies. */

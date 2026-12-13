@@ -3248,7 +3248,8 @@
     });
     mi.installed.forEach(function (id) {
       if (!items.some(function (a) { return a.app === id; })) {
-        items.push({ app: id, price: 0, priceText: '', installed: true, owned: true, retired: fresh });
+        items.push({ app: id, price: 0, priceText: '', installed: true, owned: true,
+          retired: fresh && !(id === 'mairie' && mi.mayorApp) }); // celle du maire, jamais mise en vente : pas retirée
       }
     });
     return items;

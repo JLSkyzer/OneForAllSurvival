@@ -1800,7 +1800,7 @@
   "command.oneforallsurvival.phone.annonces.kind.removed": "retrait par l'équipe",
   "command.oneforallsurvival.phone.annonces.retirer.unknown": "Annonce inconnue, déjà retirée ou expirée",
   "command.oneforallsurvival.phone.annonces.retirer.done": "Annonce %s retirée",
-  "command.oneforallsurvival.phone.store.unknown_app": "Appli inconnue. Applis possibles : annonces, carte, notes.",
+  "command.oneforallsurvival.phone.store.unknown_app": "Appli inconnue. Applis possibles : annonces, carte, notes, mairie.",
   "command.oneforallsurvival.phone.store.bad_price": "Prix refusé : il doit être de %s à %s cuivres.",
   "command.oneforallsurvival.phone.store.liste.empty": "Le catalogue de l'App Store est vide.",
   "command.oneforallsurvival.phone.store.liste.line": "%s (%s) : %s cuivres",

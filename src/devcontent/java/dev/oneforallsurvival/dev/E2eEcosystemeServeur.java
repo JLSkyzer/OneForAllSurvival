@@ -61,7 +61,7 @@ final class E2eEcosystemeServeur {
                         .then(Commands.argument("cuivres", IntegerArgumentType.integer(1, CUIVRES_MAX))
                                 .executes(ctx -> pieces(ctx, IntegerArgumentType.getInteger(ctx, "cuivres"))))))
                 .then(Commands.literal("store").then(Commands.argument("appli", StringArgumentType.word())
-                        .then(Commands.argument("prix", IntegerArgumentType.integer(1, CUIVRES_MAX))
+                        .then(Commands.argument("prix", IntegerArgumentType.integer(0, CUIVRES_MAX))
                                 .executes(E2eEcosystemeServeur::store))))
                 .then(Commands.literal("applis").then(Commands.argument("nom", StringArgumentType.word())
                         .executes(E2eEcosystemeServeur::applis)))

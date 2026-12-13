@@ -1074,11 +1074,40 @@ final class E2eMairie {
                     return t.contains(TAXE_TITRE + " — ") && t.contains(TITRE + " — " + TEXTE) && t.contains("Un nouveau maire — ")
                             && t.contains("Fin de mandat du maire — ");
                 }, "mairie_echo");
+        appliMairieDansLaPage();
         pas("Écho : Dev ferme le téléphone ; le téléphone et la carte de l'étape lui sont retirés", () -> {
             E2eTelephone.fermer();
             rcon("clear " + nom() + " oneforallsurvival:phone");
             rcon("clear " + nom() + " oneforallsurvival:sim_card");
         }, () -> E2eTelephone.ecoule() >= 1.0, () -> "", null);
+    }
+
+    /**
+     * Lot Maire M4 : le même téléphone. L'équipe nomme Dev maire, l'appli Mairie paraît à son accueil avec ses cinq
+     * onglets, il y relit l'annonce de la fête ; le grade rendu à Maire, le joueur simulé, elle se ferme et disparaît.
+     */
+    private static void appliMairieDansLaPage() {
+        E2eEcosysteme.toucher("Appli Mairie : Dev ferme Écho", "ec-close", "app-echo");
+        pas("Appli Mairie : l'équipe nomme Dev maire : l'appli paraît à son accueil",
+                () -> reponse = rcon("role mayor set " + nom()),
+                () -> E2eTelephone.ecoule() >= 1.5 && E2eEcosysteme.web() != null
+                        && E2eEcosysteme.web().rects().containsKey("app-town"),
+                () -> reponse + " ; mise en page " + E2eEcosysteme.web().rects().keySet(), null);
+        E2eEcosysteme.toucher("Appli Mairie : Dev touche son icône", "app-town", "tw-tab-announcements");
+        E2eEcosysteme.dansLaPage("Appli Mairie : le maire voit les cinq onglets et peut agir",
+                "{n:document.querySelectorAll('#tw-tabs [id^=tw-tab-]').length,t:document.getElementById('tw-head')"
+                        + ".textContent}",
+                x -> x.get("n").getAsInt() == 5 && !x.get("t").getAsString().contains("Lecture seule"), "mairie_appli");
+        E2eEcosysteme.toucher("Appli Mairie : Dev ouvre l'onglet des annonces", "tw-tab-announcements", "tw-act-0");
+        E2eEcosysteme.dansLaPage("Appli Mairie : l'annonce de la fête est relue au téléphone",
+                "{t:document.getElementById('tw-list').textContent}",
+                x -> x.get("t").getAsString().contains(TEXTE), "mairie_appli_annonces");
+        pas("Appli Mairie : le grade retourne à " + MAIRE + " : l'appli de Dev se ferme et quitte l'accueil",
+                () -> reponse = rcon("role mayor set " + MAIRE),
+                () -> E2eTelephone.ecoule() >= 1.5 && E2eEcosysteme.web() != null
+                        && E2eEcosysteme.web().rects().containsKey("app-echo")
+                        && !E2eEcosysteme.web().rects().containsKey("app-town"),
+                () -> reponse + " ; mise en page " + E2eEcosysteme.web().rects().keySet(), null);
     }
 
     /** Étape seule : ce que la relance relit, et son horloge. */

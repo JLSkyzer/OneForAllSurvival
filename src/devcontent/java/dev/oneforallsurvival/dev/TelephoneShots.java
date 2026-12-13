@@ -377,6 +377,8 @@ public final class TelephoneShots {
                         case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
                         case "duo-bureau" -> composerDuoBureau(mc);
+                        case "duo-appli-mairie" -> composerDuoAppliMairie(mc);
+                        case "mairie-repli" -> composerMairieRepli(mc);
                         case "duo-reseaux" -> composerDuoReseaux(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-hopital" -> composerDuoHopital(mc);
@@ -5705,10 +5707,12 @@ public final class TelephoneShots {
             "msgSendPhoto", "photoSave", "echoPage", "echoPost", "echoLike", "echoDelete", "echoThumbs", "echoFull", "shadowHome", "shadowPseudo",
             "shadowJoin", "shadowLeave", "shadowOpen", "shadowSend", "storeCatalogue", "storeBuy", "storeRemove",
             "adsList", "adsPost", "adsDelete", "adsContact", "mapView", "notesList", "noteOpen", "noteSave", "noteDelete",
-            "noteDraft", "noteDraftDrop");
+            "noteDraft", "noteDraftDrop", "townOpen", "townLeave", "townAsk", "townTab", "townTurn", "townAct",
+            "townSubmit", "townConfirm", "townCancel");
     private static final Set<String> CLES = Set.of("a", "rects", "code", "old", "new", "id", "on", "wallpaper", "slot",
             "op", "value", "n", "number", "name", "to", "field", "text", "ids", "feed", "before", "photo", "official",
-            "post", "posts", "pseudo", "channel", "app", "price", "mine", "title", "ad", "note", "part", "parts");
+            "post", "posts", "pseudo", "channel", "app", "price", "mine", "title", "ad", "note", "part", "parts", "tab", "delta",
+            "k", "reason");
 
     /**
      * Le pont de l'écran est entouré d'un témoin qui compte chaque message par sorte (jamais son contenu : il peut
@@ -5984,7 +5988,8 @@ public final class TelephoneShots {
         }
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
-            if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)) {
+            if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)
+                    || "duo-appli-mairie".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -7388,8 +7393,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "29", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "30", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------
@@ -12458,6 +12463,182 @@ public final class TelephoneShots {
         }
         pas("dm-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
         attendreDrapeau("dm-attente-fin-autre", autreRole() + "_fin", 120);
+    }
+
+    // --- L'appli Mairie à deux vrais clients (lot Maire M4) ------------------------------------------------------------
+
+    private static final String APPLI_MOTIF = "entretenir le quai";
+
+    /** Les gestes et les lignes que la page de l'appli montre. */
+    private static final String APPLI_ETAT = "{tete:" + "((document.getElementById('tw-head')||{}).textContent||''),"
+            + "liste:((document.getElementById('tw-list')||{}).textContent||''),"
+            + "onglets:document.querySelectorAll('#tw-tabs [id^=tw-tab-]').length,"
+            + "gestes:document.querySelectorAll('#mi-town [id^=tw-act-]').length}";
+
+    private static void voirMairie(Minecraft mc, String nom, int onglets, int gestes, String dansLaPage,
+            @Nullable String image) {
+        voirOmbre(mc, nom, APPLI_ETAT, x -> x.get("onglets").getAsInt() == onglets && (gestes < 0 ? x.get("gestes").getAsInt() > 0 : x.get("gestes").getAsInt() == gestes)
+                && (x.get("tete").getAsString() + " " + x.get("liste").getAsString()).contains(dansLaPage), image);
+    }
+
+    /** Une condition relue au serveur par la console, attendue au plus dix secondes. */
+    private static void auServeur(String nom, BooleanSupplier vrai) {
+        pas(nom, () -> {}, () -> attendu(0.5) && vrai.getAsBoolean(), 10, null);
+    }
+
+    /**
+     * Mode {@code duo-appli-mairie}, serveur dédié sans le pack : a (Robin, simple citoyen) et b (Maëlle, la maire),
+     * sans droits d'équipe, chacun avec un téléphone sur le réseau de la scène. b, nommée, trouve l'appli sur son
+     * accueil, change la taxe sur les ventes et publie une annonce par la page ; a obtient l'appli gratuite à l'App
+     * Store, lit les quatre onglets sans un seul geste, puis l'équipe retire le grade et l'appli de b se ferme.
+     */
+    private static void composerDuoAppliMairie(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        socleDuo(mc, moi);
+        attendreDrapeau("duo-attente-configure", autreRole() + "_configure", 240);
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (DUO_A) {
+            appliCitoyen(mc, nomA, nomB);
+        } else {
+            appliMaire(mc, nomB);
+        }
+        bilanDuPont();
+        pas("duo-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("duo-attente-fin-autre", autreRole() + "_fin", 180);
+    }
+
+    private static void appliCitoyen(Minecraft mc, String moi, String nomB) {
+        releveDuo("am-a-publier", "e2etel duo store mairie 0", Map.of("issue", "PUBLISHED"));
+        pas("am-a-scene", () -> journal("scène : " + String.join(" | ",
+                E2eReseau.rcon("eco salary set mayor 0"), E2eReseau.rcon("eco treasury give 5000 budget de départ"),
+                E2eReseau.rcon("role set " + moi + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                E2eReseau.rcon("deop " + moi), E2eReseau.rcon("deop " + nomB),
+                E2eReseau.rcon("role mayor set " + nomB))), () -> attendu(2.0), 15, null);
+        acteur("scene");
+
+        // 1. La maire a changé la taxe et publié : le citoyen a reçu l'annonce, puis obtient l'appli gratuite.
+        temoin("fait");
+        pasDEchange("fait");
+        pas("am-a-annonce-recue", () -> {}, () -> chatContient(MAIRIE_TITRE, MAIRIE_TEXTE) && attendu(1.0), 15, null);
+        ouvrirEtDeverrouiller(mc, "am-a", "app-store", "t08-a-accueil-sans-mairie");
+        pas("am-a-sans-appli", () -> {
+            if (cible(mc, "app-town")) {
+                echec("am-a-sans-appli", "un citoyen qui n'a rien obtenu a l'appli à l'accueil");
+            }
+        }, () -> true, 5, null);
+        clic(mc, "am-a-magasin", "app-store", () -> stable(mc, "store-get-mairie") && attendu(1.0), 15,
+                "t09-a-magasin-gratuit");
+        clic(mc, "am-a-obtenir", "store-get-mairie", () -> attendu(0.4), 10, null);
+        voirOmbre(mc, "am-a-obtenue", installee("mairie"), x -> x.get("o").getAsBoolean(), "t10-a-obtenue");
+        releveDuo("am-a-releve", "e2etel duo applis " + moi, Map.of("installees", "[mairie]", "achats", "0",
+                "puits", "0"));
+        clic(mc, "am-a-magasin-fermer", "store-close", () -> stable(mc, "app-town") && attendu(1.0), 10,
+                "t11-a-appli-a-l-accueil");
+        clic(mc, "am-a-ouvrir", "app-town", () -> stable(mc, "tw-tab-taxes") && attendu(1.0), 15, null);
+        voirMairie(mc, "am-a-tresor", 4, 0, "Lecture seule", "t12-a-tresor-lu");
+        clic(mc, "am-a-taxes", "tw-tab-taxes", () -> attendu(0.5), 10, null);
+        voirMairie(mc, "am-a-taxes-lues", 4, 0, "3 %", "t13-a-taxes-lues");
+        clic(mc, "am-a-annonces", "tw-tab-announcements", () -> attendu(0.5), 10, null);
+        voirMairie(mc, "am-a-annonces-lues", 4, 0, MAIRIE_TITRE, "t14-a-annonces-lues");
+        clic(mc, "am-a-registre", "tw-tab-record", () -> attendu(0.5), 10, null);
+        voirMairie(mc, "am-a-registre-lu", 4, 0, APPLI_MOTIF, "t15-a-registre-lu");
+
+        // 2. L'équipe retire le grade pendant que l'appli de la maire est ouverte.
+        acteur("lu");
+        pas("am-a-retrait", () -> journal("grade : " + E2eReseau.rcon("role mayor remove")), () -> attendu(1.0), 10, null);
+        acteur("retire");
+        echap(mc, "am-a-echap");
+    }
+
+    private static void appliMaire(Minecraft mc, String moi) {
+        temoin("scene");
+        pasDEchange("scene");
+        ouvrirEtDeverrouiller(mc, "am-b", "app-town", "t01-b-accueil-maire");
+        clic(mc, "am-b-ouvrir", "app-town", () -> stable(mc, "tw-tab-taxes") && attendu(1.0), 15, null);
+        voirOmbre(mc, "am-b-tresor", APPLI_ETAT, x -> x.get("onglets").getAsInt() == 5
+                && !x.get("tete").getAsString().contains("Lecture seule"), "t02-b-tresor");
+
+        // La taxe sur les ventes : saisie, confirmation, preuve au serveur.
+        clic(mc, "am-b-taxes", "tw-tab-taxes", () -> stable(mc, "tw-act-0") && attendu(0.8), 10, "t03-b-taxes");
+        clic(mc, "am-b-changer", "tw-act-0", () -> stable(mc, "tw-f-value") && attendu(0.6), 10, null);
+        saisirOmbre(mc, "am-b-taux", "tw-f-value", "3", null);
+        saisirOmbre(mc, "am-b-motif", "tw-f-reason", APPLI_MOTIF, "t04-b-formulaire");
+        clic(mc, "am-b-envoyer", "tw-submit", () -> stable(mc, "tw-ok") && attendu(0.6), 10, "t05-b-confirmation");
+        clic(mc, "am-b-confirmer", "tw-ok", () -> attendu(0.4), 10, null);
+        auServeur("am-b-taxe-au-serveur", () -> "3".equals(etatBureau(moi).get("demain")));
+        voirMairie(mc, "am-b-taxe-montree", 5, -1, "3 %", "t06-b-taxe-de-demain");
+
+        // L'annonce.
+        clic(mc, "am-b-annonces", "tw-tab-announcements", () -> stable(mc, "tw-act-0") && attendu(0.8), 10, null);
+        clic(mc, "am-b-publier", "tw-act-0", () -> stable(mc, "tw-f-title") && attendu(0.6), 10, null);
+        saisirOmbre(mc, "am-b-titre", "tw-f-title", MAIRIE_TITRE, null);
+        saisirOmbre(mc, "am-b-texte", "tw-f-text", MAIRIE_TEXTE, null);
+        clic(mc, "am-b-annoncer", "tw-submit", () -> attendu(0.4), 10, null);
+        auServeur("am-b-annonce-au-serveur", () -> rconLu("e2emairie etat").getOrDefault("annonces", "")
+                .contains(MAIRIE_TITRE.replace(' ', '_')));
+        voirMairie(mc, "am-b-annonce-montree", 5, 1, MAIRIE_TITRE, "t07-b-annonce");
+        acteur("fait");
+
+        // Démise, l'appli restée ouverte se ferme et quitte l'accueil.
+        temoin("lu");
+        pas("am-b-encore-ouverte", () -> {
+            if (!cible(mc, "tw-tab-announcements")) {
+                echec("am-b-encore-ouverte", "l'appli devait être restée ouverte");
+            }
+        }, () -> true, 5, null);
+        pasDEchange("lu");
+        temoin("retire");
+        pas("am-b-fermee", () -> {}, () -> !cible(mc, "tw-tab-announcements") && !cible(mc, "app-town")
+                && stable(mc, "app-store") && attendu(1.5), 15, "t16-b-demise");
+        pasDEchange("retire");
+        echap(mc, "am-b-echap");
+    }
+
+    // --- L'appli Mairie au repli, en solo (lot Maire M4) ---------------------------------------------------------------
+
+    private static void composerMairieRepli(Minecraft mc) {
+        if (SERVEUR != null || web) {
+            echec(MODE, "le mode " + MODE + " se joue en monde solo, au repli (-PphonePage=phone/absente.html)");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        preparerAppels(mc, "mr");
+        pas("mr-maire", () -> serveur(mc, (srv, sp) -> {
+            var commandes = srv.getCommands();
+            var source = srv.createCommandSourceStack();
+            commandes.performPrefixedCommand(source, "eco treasury give 5000 fonds de l'essai");
+            commandes.performPrefixedCommand(source, "eco salary set mayor 0");
+            commandes.performPrefixedCommand(source, "role mayor set " + moi);
+        }), () -> attendu(1.5), 6, null);
+        ouvrirEtDeverrouiller(mc, "mr", "app-town", "mr01-accueil");
+        clic(mc, "mr-ouvrir", "app-town", () -> la(mc, "tw-tab-taxes"), 12, "mr02-tresor");
+        deuxTailles(mc, "mr02b-tresor");
+        clicRepli(mc, "mr-taxes", "tw-tab-taxes", () -> la(mc, "tw-act-0"), "mr03-taxes");
+        clicRepli(mc, "mr-changer", "tw-act-0", () -> la(mc, "tw-f-value"), null);
+        saisirRepli(mc, "mr-taux", "tw-f-value", "3");
+        saisirRepli(mc, "mr-motif", "tw-f-reason", APPLI_MOTIF);
+        deuxTailles(mc, "mr04-formulaire");
+        clicRepli(mc, "mr-envoyer", "tw-submit", () -> la(mc, "tw-ok"), "mr05-confirmation");
+        clicRepli(mc, "mr-confirmer", "tw-ok", () -> "3".equals(String.valueOf(lu(mc, "mr-taxe", (srv, sp) -> String
+                .valueOf(dev.oneforallsurvival.townhall.TownTaxes.get(srv).nextSalesPercent().orElse(-1))))), null);
+        clicRepli(mc, "mr-annonces", "tw-tab-announcements", () -> la(mc, "tw-act-0"), "mr06-annonces");
+        clicRepli(mc, "mr-publier", "tw-act-0", () -> la(mc, "tw-f-title"), null);
+        saisirRepli(mc, "mr-titre", "tw-f-title", MAIRIE_TITRE);
+        saisirRepli(mc, "mr-texte", "tw-f-text", MAIRIE_TEXTE);
+        clicRepli(mc, "mr-annoncer", "tw-submit", () -> la(mc, "tw-tab-record") && attendu(1.5), "mr07-annonce-publiee");
+        clicRepli(mc, "mr-registre", "tw-tab-record", () -> attendu(1.5), "mr08-registre");
+        deuxTailles(mc, "mr08b-registre");
+        pas("mr-retrait", () -> serveur(mc, (srv, sp) -> srv.getCommands()
+                        .performPrefixedCommand(srv.createCommandSourceStack(), "role mayor remove")),
+                () -> !cible(mc, "tw-tab-record") && cible(mc, "app-store") && !cible(mc, "app-town") && attendu(1.5), 10,
+                "mr09-demis");
+        echap(mc, "mr-echap");
     }
 
     // --- Le bureau du maire à deux vrais clients (lot maire M2, tâche 7) -----------------------------------------------

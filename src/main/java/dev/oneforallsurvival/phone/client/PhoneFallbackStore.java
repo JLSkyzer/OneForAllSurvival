@@ -108,7 +108,8 @@ public final class PhoneFallbackStore extends PhoneFallbackApp {
         }
         for (StoreApp app : StoreApp.values()) {
             if (host.installed().contains(app.id()) && out.stream().noneMatch(i -> i.app() == app)) {
-                out.add(new Item(app, 0L, true, true, fresh));
+                // Celle du maire, jamais mise en vente, n’est pas « retirée ».
+                out.add(new Item(app, 0L, true, true, fresh && !(app == StoreApp.MAIRIE && host.mayorApp())));
             }
         }
         return out;
