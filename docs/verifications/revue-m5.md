@@ -55,6 +55,7 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 | Essais neufs avant correction (`13-010100`) | 14 sur 14 rouges, rien d'autre |
 | Essai de l'établi avant correction (`13-015559`) | 1 rouge : « un sale et un propre ne se combinent pas » |
 | GameTests sans le pack, puis avec (`13-021513`, `13-022513`) | 2 059 sur 2 059 les deux fois |
+| S'allonger à un client (`13-032500`, `run/frames-revue-m5-allonge`) | 14 images, 0 échec. Au premier passage, 7 échecs : le parcours cliquait la table avec un objet en main, refusé depuis la tâche 9 ; le parcours vide désormais la main |
 | Salle d'hôpital à un client (`13-025444`, `run/frames-revue-m5-hopital`) | 16 images ; opération complète jouée de vrais clics : « étape 2/5 » après deux instruments, réussite |
 | Banc à deux clients `duo-hopital` (`13-024047`) | arrêté par sa garde mémoire à l'avant-dernière étape (690 Mo libres, une autre session tournait) ; 5 images du patient et 6 du médecin, jusqu'à la coupure de courant comprise ; le réveil et la réussite à deux ne sont pas rejoués |
 
@@ -66,6 +67,11 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 - Le voyant d'un appareil dont la forme est un bloc plein (négatoscope) flotte au-dessus de la plaque, dans l'angle.
 - Aucun élément de HUD nouveau au lot M5 : l'épreuve « chat plein et 20 repères » ne porte que sur les écrans
   d'opération, vérifiés chat plein.
+
+## Question pour Killian
+
+- Sous anesthésie, le patient peut encore ouvrir son inventaire (touche E) et y ranger ou jeter des objets ; le cahier n'en
+  dit rien et rien n'a été changé. Recommandation : fermer l'inventaire tant qu'il dort.
 
 ## Wiki (tâche 13)
 
