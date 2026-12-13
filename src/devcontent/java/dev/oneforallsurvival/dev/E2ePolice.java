@@ -415,6 +415,7 @@ final class E2ePolice {
                 () -> "casier du figurant : " + lu.get("lignes"));
 
         lotP2();
+        lotP3();
 
         if (etapeSeule) {
             pas("police : le figurant menotte quitte avant l'arret", () -> {
@@ -444,6 +445,112 @@ final class E2ePolice {
             // L'amende créditée au trésor a changé le total public que l'électricité compare après minuit.
             E2eElectricite.renoterRegistre(mc);
         }, () -> ecoule() >= 1.0, () -> "", () -> "references reecrites apres l'amende (monnaie, commerce, tresor, electricite)");
+    }
+
+    // --- Lot P3 : serrure, bande, avis de recherche, mandat --------------------------------------------------------
+
+    private static BlockPos p3(int dx, int dy, int dz) {
+        return new BlockPos(origine.getX() + dx, Y_DALLE + 1 + dy, origine.getZ() + dz);
+    }
+
+    private static String p3xyz(BlockPos p) {
+        return p.getX() + " " + p.getY() + " " + p.getZ();
+    }
+
+    private static final String P3_ETABLI = "oneforallsurvival:";
+
+    /** Vise ce point puis fait un vrai clic droit avec l'objet donné ({@code null} : main vide). */
+    private static void p3Clic(String legende, net.minecraft.world.item.Item objet, double px, double pz, int lacet,
+            Vec3 cible, BooleanSupplier fini) {
+        pas(legende + " (viser)", () -> {
+            rcon("tp " + nom() + " " + place(px, pz) + " " + lacet + " 0");
+            tenir(objet);
+        }, () -> {
+            viser(cible);
+            return ecoule() > 1.5;
+        }, () -> "", () -> "vise");
+        boolean[] clique = {false};
+        pas(legende, () -> {
+            clique[0] = false;
+            dernierNs = 0;
+        }, () -> {
+            viser(cible);
+            if (!clique[0]) {
+                clique[0] = true;
+                clicDroit();
+                return false;
+            }
+            return ecoule() > 1.0 && fini.getAsBoolean();
+        }, () -> "ecran " + mc.screen + " " + ecarts, () -> "fait");
+    }
+
+    private static void lotP3() {
+        pas("police P3 : coffre, poteaux et mur poses ; serrure, bande, affiche en main", () -> {
+            rcon("setblock " + p3xyz(p3(4, 0, 4)) + " minecraft:chest[facing=north]");
+            rcon("setblock " + p3xyz(p3(2, 0, 8)) + " minecraft:oak_log");
+            rcon("setblock " + p3xyz(p3(6, 0, 8)) + " minecraft:oak_log");
+            rcon("fill " + p3xyz(p3(10, 0, 4)) + " " + p3xyz(p3(10, 1, 4)) + " minecraft:stone_bricks");
+            for (String objet : List.of("lock", "crime_tape 2", "wanted_poster")) {
+                rcon("give " + nom() + " " + P3_ETABLI + objet);
+            }
+        }, () -> ecoule() > 2 && compteObjet(PoliceRegistry.CRIME_TAPE.get()) == 2, () -> "",
+                () -> "scene du lot P3 posee");
+        p3Clic("police P3 : serrure posee sur le coffre", PoliceRegistry.LOCK.get(), 4.5, 2.5, 0,
+                Vec3.atCenterOf(p3(4, 0, 4)).add(0, 0.1, -0.45),
+                () -> conforme("e2eserrure serrure " + p3xyz(p3(4, 0, 4)), Map.of("posee", "true"))
+                        && compteObjet(PoliceRegistry.KEY.get()) == 1);
+        p3Clic("police P3 : bande attachee", PoliceRegistry.CRIME_TAPE.get(), 4.0, 6.5, 45,
+                Vec3.atCenterOf(p3(2, 0, 8)).add(0.5, 0, 0), () -> true);
+        p3Clic("police P3 : bande tendue", PoliceRegistry.CRIME_TAPE.get(), 4.5, 6.5, -45,
+                Vec3.atCenterOf(p3(6, 0, 8)).add(-0.5, 0, 0),
+                () -> conforme("e2eserrure bandes", Map.of("nombre", "1")));
+        p3Clic("police P3 : affiche posee, formulaire ouvert", PoliceRegistry.WANTED_POSTER_ITEM.get(), 8.0, 4.5, -90,
+                Vec3.atCenterOf(p3(10, 1, 4)).add(-0.5, 0, 0),
+                () -> mc.screen instanceof dev.oneforallsurvival.police.client.PosterScreen);
+        pas("police P3 : avis ecrit et affiche", () -> {
+            String[] textes = {SUSPECT, "vol", "", ""};
+            int i = 0;
+            for (var enfant : mc.screen.children()) {
+                if (enfant instanceof net.minecraft.client.gui.components.EditBox champ && i < 4) {
+                    champ.setValue(textes[i++]);
+                }
+            }
+            for (var enfant : List.copyOf(mc.screen.children())) {
+                if (enfant instanceof net.minecraft.client.gui.components.Button bouton && bouton.active) {
+                    mc.screen.mouseClicked(bouton.getX() + 4, bouton.getY() + 4, 0);
+                    break;
+                }
+            }
+            dernierNs = 0;
+        }, () -> conforme("e2eserrure affiche " + p3xyz(p3(9, 1, 4)), Map.of("ecrite", "true", "close", "false")),
+                () -> ecarts, () -> "avis " + lu.get("numero"));
+        pas("police P3 : mandat de zone delivre par l'equipe", () -> {
+            rcon("execute positioned " + p3xyz(p3(4, 0, 4)) + " run police warrant zone 4 essai");
+            dernierNs = 0;
+        }, () -> conforme("e2eserrure mandats", Map.of("nombre", "1")), () -> ecarts, () -> "un mandat en cours");
+        if (!seule) {
+            relireP3("police P3 : dans le meme passage");
+        }
+    }
+
+    /** Relit serrure, bande, affiche et mandat, puis retire tout. */
+    private static void relireP3(String legende) {
+        pas(legende + ", serrure, bande, affiche et mandat relus", () -> {
+            rcon("tp " + nom() + " " + place(4.5, 2.5) + " 0 10");
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && conforme("e2eserrure serrure " + p3xyz(p3(4, 0, 4)), Map.of("posee", "true",
+                "forcee", "false")) && lire("e2eserrure bandes").getOrDefault("nombre", "").equals("1")
+                && lire("e2eserrure affiche " + p3xyz(p3(9, 1, 4))).getOrDefault("ecrite", "").equals("true")
+                && lire("e2eserrure mandats").getOrDefault("nombre", "").equals("1"), () -> ecarts + " ; bandes "
+                + lire("e2eserrure bandes") + " ; mandats " + lire("e2eserrure mandats"), () -> "tout est la");
+        pas(legende + " : rangement du lot P3", () -> {
+            rcon("e2eserrure ranger");
+            rcon("fill " + p3xyz(p3(2, 0, 4)) + " " + p3xyz(p3(10, 1, 8)) + " minecraft:air");
+            for (String objet : List.of("lock", "key", "crime_tape", "wanted_poster")) {
+                rcon("clear " + nom() + " " + P3_ETABLI + objet);
+            }
+            dernierNs = 0;
+        }, () -> conforme("e2eserrure mandats", Map.of("nombre", "0")), () -> ecarts, () -> "lot P3 range");
     }
 
     // --- Lot P2 : taser, contraventions, cellule ---------------------------------------------------------------------
@@ -764,6 +871,7 @@ final class E2ePolice {
                 + " ; journal " + lire("e2epolice journal " + SUSPECT), () -> "casier relu : " + lu.get("lignes")
                 + " ; journal " + lignesJournal + " lignes, comme avant l'arret");
         relancerP2();
+        relireP3("police P3 : apres la relance du serveur");
         solder("police relance");
         liberer("police relance");
     }

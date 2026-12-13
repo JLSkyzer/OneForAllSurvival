@@ -76,6 +76,14 @@ public final class E2eSerrureServeur {
                 }))
                 .then(Commands.literal("affiche").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(E2eSerrureServeur::affiche)))
+                // Fin d'un banc : toutes les bandes de la dimension et tous les mandats en cours s'en vont.
+                .then(Commands.literal("ranger").executes(ctx -> {
+                    TapeStore bandes = TapeStore.get(ctx.getSource().getLevel());
+                    bandes.all().forEach(t -> bandes.remove(t.id()));
+                    var serveur = ctx.getSource().getServer();
+                    Warrants.active(serveur).forEach(w -> Warrants.revoke(ctx.getSource(), w.id(), ""));
+                    return dire(ctx, "SERRURE_RANGE ok=true");
+                }))
                 .then(Commands.literal("mandats").executes(ctx -> dire(ctx, "SERRURE_MANDATS nombre="
                         + Warrants.active(ctx.getSource().getServer()).size()))));
     }
