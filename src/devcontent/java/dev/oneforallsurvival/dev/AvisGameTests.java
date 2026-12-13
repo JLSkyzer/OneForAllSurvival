@@ -60,7 +60,7 @@ public final class AvisGameTests {
             clicFace(agent, mur1, Direction.NORTH);
             helper.assertTrue(level.getBlockState(a1).is(PoliceRegistry.WANTED_POSTER.get()), "posée contre le mur");
             helper.assertTrue(affiche(level, a1).shown() == null, "vierge");
-            PosterRules.Text texte = new PosterRules.Text("Voleur", "vol de pommes", "chapeau rouge", "20 cuivres");
+            PosterRules.Text texte = new PosterRules.Text(voleur.joueur().getGameProfile().getName(), "vol de pommes", "chapeau rouge", "20 cuivres");
             helper.assertTrue(!PosterService.submit(civil, a1, texte), "un civil n'écrit rien");
             helper.assertTrue(PosterService.submit(agent, a1, texte), "le policier écrit");
             PosterCases.Case affaire = affiche(level, a1).shown();

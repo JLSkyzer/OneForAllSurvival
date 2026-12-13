@@ -74,7 +74,7 @@ public final class BandeGameTests {
             marcher(civil, new Vec3(x, y, z + 0.3), new Vec3(x, y, z - 0.3));
             helper.assertTrue(bande.passages().size() == 1, "noté une fois, pas à chaque pas : "
                     + bande.passages().size());
-            helper.assertTrue(bande.passages().get(0).name().equals("Civil") && !bande.passages().get(0).cut(),
+            helper.assertTrue(bande.passages().get(0).name().equals(civil.getGameProfile().getName()) && !bande.passages().get(0).cut(),
                     "le nom du passant");
 
             civil.setPos(x, y, z - 1.5);

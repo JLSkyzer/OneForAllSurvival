@@ -24,6 +24,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -53,7 +55,10 @@ public final class SerrureGameTests {
     private SerrureGameTests() {}
 
     static JoueurDeTest citoyen(SoinsGameTests.Scene s, String nom, double x, double z) {
-        return MenottesGameTests.joueur(s, nom, RoleBook.DEFAULT_ROLE_ID, x, z);
+        JoueurDeTest j = MenottesGameTests.joueur(s, nom, RoleBook.DEFAULT_ROLE_ID, x, z);
+        // Le serveur de GameTests est en créatif : un créatif ne consomme rien, ce qui masquerait la pose.
+        j.joueur().setGameMode(GameType.SURVIVAL);
+        return j;
     }
 
     static void verifie(GameTestHelper helper, boolean condition, String message) {
@@ -488,6 +493,10 @@ public final class SerrureGameTests {
                 level.setBlock(pos, Blocks.OAK_FENCE_GATE.defaultBlockState(), 2);
             }
             verrouiller(helper, planche);
+            // Le serveur de GameTests peut couper la propagation du feu : remise le temps du témoin.
+            GameRules.BooleanValue propagation = level.getGameRules().getRule(GameRules.RULE_DOFIRETICK);
+            boolean avant = propagation.get();
+            propagation.set(true, level.getServer());
             boolean libreBrulee = false;
             RandomSource hasard = RandomSource.create(7L);
             for (BlockPos pos : new BlockPos[] {planche, libre}) {
@@ -500,6 +509,7 @@ public final class SerrureGameTests {
                 libreBrulee = !level.getBlockState(libre).is(Blocks.OAK_FENCE_GATE);
             }
             verifie(helper, level.getBlockState(planche).is(Blocks.OAK_FENCE_GATE), "le feu épargne le portillon fermé");
+            propagation.set(avant, level.getServer());
             verifie(helper, libreBrulee, "témoin : le feu détruit l'autre");
             level.removeBlock(planche, false);
             level.removeBlock(libre, false);

@@ -179,7 +179,8 @@ public final class BureauGameTests {
             long ligne = e.dernier();
             long solde = e.tresor().total();
             for (DeskAction action : DeskAction.values()) {
-                if (action == ANNOUNCE) {
+                // La réimpression d'un mandat n'écrit rien au registre : pas de motif.
+                if (action == ANNOUNCE || action == DeskAction.WARRANT_COPY) {
                     continue;
                 }
                 for (String motif : new String[] {null, "", "   ", "a§b", "x".repeat(300)}) {

@@ -22,6 +22,7 @@ import dev.oneforallsurvival.role.RoleSavedData;
 import dev.oneforallsurvival.townhall.desk.DeskAction;
 import dev.oneforallsurvival.townhall.desk.TownDesk;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -197,11 +198,12 @@ public final class MandatGameTests {
             ServerPlayer maire = SerrureGameTests.citoyen(s, "Maire", 4.5, 4.5).joueur();
             JoueurDeTest robin = SerrureGameTests.citoyen(s, "Robin", 2.5, 2.5);
             livre.appointMayor(maire.getUUID());
-            helper.assertTrue(TownDesk.run(maire, DeskAction.WARRANT_PLAYER, "Robin", 0, "", "")
+            String nomRobin = robin.joueur().getGameProfile().getName();
+            helper.assertTrue(TownDesk.run(maire, DeskAction.WARRANT_PLAYER, nomRobin, 0, "", "")
                     == TownDesk.Result.BAD_REASON, "le motif est obligatoire");
             helper.assertTrue(TownDesk.run(maire, DeskAction.WARRANT_PLAYER, "PersonneDeCeNom", 0, "", "vol")
                     == TownDesk.Result.NOT_FOUND, "nom inconnu");
-            helper.assertTrue(TownDesk.run(maire, DeskAction.WARRANT_PLAYER, "robin", 0, "", "vol de bois")
+            helper.assertTrue(TownDesk.run(maire, DeskAction.WARRANT_PLAYER, nomRobin.toLowerCase(Locale.ROOT), 0, "", "vol de bois")
                     == TownDesk.Result.DONE, "délivré");
             helper.assertTrue(Warrants.active(server).size() == 1, "un mandat en cours");
             int id = Warrants.active(server).get(0).id();
@@ -239,12 +241,16 @@ public final class MandatGameTests {
             JoueurDeTest robin = SerrureGameTests.citoyen(s, "Absent", 2.5, 2.5);
             UUID id = robin.uuid();
             int numero = contre(server, robin.joueur());
+            String nom = robin.joueur().getGameProfile().getName();
             robin.quitter();
             Warrants.executed(agent, Warrants.active(server).stream().filter(w -> w.id() == numero).findFirst()
-                    .orElseThrow(), id, "Absent");
-            JoueurDeTest revenu = SerrureGameTests.citoyen(s, "Absent", 2.5, 2.5);
+                    .orElseThrow(), id, nom);
+            // Le même pseudo, donc le même UUID : c'est le propriétaire qui revient.
+            JoueurDeTest revenu = JoueurDeTest.rejoindre(helper.getLevel(), nom,
+                    helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 2.5)));
             helper.assertTrue(revenu.messagesALaConnexion().contains("message.oneforallsurvival.warrant.notice"),
                     "prévenu à la connexion : " + revenu.messagesALaConnexion());
+            revenu.quitter();
         } finally {
             annulerTout(server);
             s.ranger();

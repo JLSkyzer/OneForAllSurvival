@@ -316,8 +316,9 @@ public final class PoliceSocleGameTests {
             helper.assertTrue(trouvees.isEmpty(), OBJETS.get(i) + " : la table le fabrique encore : "
                     + trouvees.stream().map(r -> r.getId().toString()).toList());
         }
-        // Les quatre objets du métier, puis le taser, le carnet et la porte de cellule (lot P2).
-        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 3, "sept objets à l'onglet créatif");
+        // Les quatre objets du métier, le taser, le carnet et la porte de cellule (lot P2), puis la serrure, la clé, le
+        // crochet, la bande et l'affiche (lot P3).
+        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 8, "douze objets à l'onglet créatif");
         helper.succeed();
     }
 
