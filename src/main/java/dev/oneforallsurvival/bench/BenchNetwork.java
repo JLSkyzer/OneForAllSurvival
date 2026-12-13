@@ -203,6 +203,9 @@ public final class BenchNetwork {
 
     /** Les serrures d'un morceau (lot P3). */
     public static final int ID_LOCK_SYNC = 75;
+    /** Les bandes de scène de crime d'une dimension, et le clic sur l'une d'elles. */
+    public static final int ID_TAPE_SYNC = 76;
+    public static final int ID_TAPE_ACTION = 77;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -508,6 +511,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.lock.LockSyncPacket::encode)
                 .decoder(dev.oneforallsurvival.police.lock.LockSyncPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.lock.LockSyncPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.tape.TapeSyncPacket.class, ID_TAPE_SYNC,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.tape.TapeSyncPacket::encode)
+                .decoder(dev.oneforallsurvival.police.tape.TapeSyncPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.tape.TapeSyncPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.tape.TapeActionPacket.class, ID_TAPE_ACTION,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.police.tape.TapeActionPacket::encode)
+                .decoder(dev.oneforallsurvival.police.tape.TapeActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.tape.TapeActionPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

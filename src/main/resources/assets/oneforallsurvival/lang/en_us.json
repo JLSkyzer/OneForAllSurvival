@@ -2730,5 +2730,17 @@
   "command.oneforallsurvival.police.warrant.none": "No active warrant no. %s.",
   "command.oneforallsurvival.police.warrant.revoked": "Warrant no. %s revoked.",
   "command.oneforallsurvival.police.warrant.empty": "No active warrant.",
-  "command.oneforallsurvival.police.warrant.line": "no. %s · %s · %s min · %s"
+  "command.oneforallsurvival.police.warrant.line": "no. %s · %s · %s min · %s",
+  "item.oneforallsurvival.crime_tape": "Crime scene tape",
+  "tooltip.oneforallsurvival.crime_tape.use": "Police: click once to attach it, again within 16 blocks to stretch it.",
+  "message.oneforallsurvival.crime_tape.anchored": "Tape attached. Click the other end.",
+  "message.oneforallsurvival.crime_tape.too_far": "Too far (or too short) for the tape.",
+  "message.oneforallsurvival.crime_tape.full": "Too many tapes here.",
+  "message.oneforallsurvival.crime_tape.scene": "Crime scene: only the police read who passed.",
+  "message.oneforallsurvival.crime_tape.sneak_to_remove": "Sneak to take the tape down.",
+  "message.oneforallsurvival.crime_tape.removed": "Tape taken down.",
+  "message.oneforallsurvival.crime_tape.title": "Crime scene tape, passers-by:",
+  "message.oneforallsurvival.crime_tape.empty": "Nobody has crossed this tape.",
+  "message.oneforallsurvival.crime_tape.line.crossed": "%s · %s crossed",
+  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s cut the tape"
 }

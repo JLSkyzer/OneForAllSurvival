@@ -2790,5 +2790,17 @@
   "command.oneforallsurvival.police.warrant.none": "Pas de mandat n° %s en cours.",
   "command.oneforallsurvival.police.warrant.revoked": "Mandat n° %s annulé.",
   "command.oneforallsurvival.police.warrant.empty": "Aucun mandat en cours.",
-  "command.oneforallsurvival.police.warrant.line": "n° %s · %s · %s min · %s"
+  "command.oneforallsurvival.police.warrant.line": "n° %s · %s · %s min · %s",
+  "item.oneforallsurvival.crime_tape": "Bande de scène de crime",
+  "tooltip.oneforallsurvival.crime_tape.use": "Police : un clic pour l'attacher, un second à 16 blocs au plus pour la tendre.",
+  "message.oneforallsurvival.crime_tape.anchored": "Bande attachée. Cliquez l'autre bout.",
+  "message.oneforallsurvival.crime_tape.too_far": "Trop loin (ou trop court) pour la bande.",
+  "message.oneforallsurvival.crime_tape.full": "Trop de bandes tendues ici.",
+  "message.oneforallsurvival.crime_tape.scene": "Scène de crime : la police seule lit les passages.",
+  "message.oneforallsurvival.crime_tape.sneak_to_remove": "Accroupi pour retirer la bande.",
+  "message.oneforallsurvival.crime_tape.removed": "Bande retirée.",
+  "message.oneforallsurvival.crime_tape.title": "Bande de scène de crime, passages :",
+  "message.oneforallsurvival.crime_tape.empty": "Personne n'a franchi cette bande.",
+  "message.oneforallsurvival.crime_tape.line.crossed": "%s · %s a franchi",
+  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s a coupé la bande"
 }

@@ -9,6 +9,8 @@ import dev.oneforallsurvival.police.lock.KeyCopyRecipe;
 import dev.oneforallsurvival.police.lock.LockpickItem;
 import dev.oneforallsurvival.police.lock.LockpickService;
 import dev.oneforallsurvival.police.lock.Locks;
+import dev.oneforallsurvival.police.tape.TapeItem;
+import dev.oneforallsurvival.police.tape.TapeService;
 import dev.oneforallsurvival.police.warrant.WarrantItem;
 import dev.oneforallsurvival.police.warrant.Warrants;
 import dev.oneforallsurvival.police.lock.LockItem;
@@ -82,6 +84,10 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> WARRANT = ITEMS.register("warrant",
             () -> new WarrantItem(new Item.Properties().stacksTo(1)));
 
+    /** Le rouleau de bande de scène de crime ({@link dev.oneforallsurvival.police.tape.TapeService}). */
+    public static final RegistryObject<Item> CRIME_TAPE = ITEMS.register("crime_tape",
+            () -> new TapeItem(new Item.Properties().stacksTo(16)));
+
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, OneForAllSurvival.MODID);
 
@@ -115,7 +121,7 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK, CRIME_TAPE);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -183,6 +189,11 @@ public final class PoliceRegistry {
         forge.addListener(Warrants::onLoggedIn);
         forge.addListener(Warrants::onServerTick);
         Locks.useWarrant(Warrants::coversLock);
+        forge.addListener(TapeService::onPlayerTick);
+        forge.addListener(TapeService::onLoggedIn);
+        forge.addListener(TapeService::onChangedDimension);
+        forge.addListener(TapeService::onRespawn);
+        forge.addListener(TapeService::onLoggedOut);
         forge.addListener(LockProtection::onDetonate);
         forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);
