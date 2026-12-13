@@ -205,6 +205,9 @@ final class AlongeVisuels {
         pas(0.3, "vol", mc -> serveur(mc, (serveur, joueur) -> {
             joueur.getAbilities().mayfly = true;
             joueur.getAbilities().flying = true;
+            // Main vide : un objet tenu ne couche pas le joueur (règle ajoutée après ce parcours, tâche 9).
+            joueur.getInventory().clearContent();
+            joueur.inventoryMenu.broadcastChanges();
             joueur.onUpdateAbilities();
         }));
         pas(0.5, "vue de près", mc -> place(mc, 5.0, 0, 1.2, centre(SA_TABLE, 0.9)));
@@ -229,6 +232,9 @@ final class AlongeVisuels {
         pas(0.3, "fin du vol", mc -> serveur(mc, (serveur, joueur) -> {
             joueur.getAbilities().flying = false;
             joueur.getAbilities().mayfly = false;
+            // Main vide : un objet tenu ne couche pas le joueur (règle ajoutée après ce parcours, tâche 9).
+            joueur.getInventory().clearContent();
+            joueur.inventoryMenu.broadcastChanges();
             joueur.onUpdateAbilities();
         }));
         pas(0.1, "avec la main", mc -> main(mc, true));

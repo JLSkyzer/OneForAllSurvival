@@ -520,3 +520,10 @@ tant que l'opération est suspendue. JUnit `unCourantQuiTrembleNeFaitPasReprendr
   essai a `max-tick-time=-1` et des distances d'affichage à 6 (fichiers non versionnés).
 
 Wiki restant (tâche 13) : après une coupure, l'opération reprend une seconde après le retour du courant.
+
+## Tâche 12 : revue critique (13/12/2026)
+
+Détail dans [revue-m5.md](revue-m5.md) : les défauts trouvés (double geste d'un seul clic, contenu doublé ou jeté quand
+une station change de coffret, stérilisation à l'établi, centrifugeuse sur la seule veille, nom en bannière d'un joueur
+allongé, cliché qui perd son côté et montre le nom de compte, gestes muets, titres en anglais, endormissement sans fin),
+leurs essais, les choix faits seul et ce qui reste. GameTests sans et avec le pack : 2 059 sur 2 059.

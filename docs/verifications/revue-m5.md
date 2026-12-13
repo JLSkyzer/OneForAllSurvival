@@ -48,10 +48,24 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 - Un instrument ajouté en cours de cycle relance le cycle, plutôt que de verrouiller les cases.
 - Sons du jeu de base uniquement : aucun fichier son ajouté.
 
+## Vérifications de fin
+
+| Preuve | Résultat |
+|---|---|
+| Essais neufs avant correction (`13-010100`) | 14 sur 14 rouges, rien d'autre |
+| Essai de l'établi avant correction (`13-015559`) | 1 rouge : « un sale et un propre ne se combinent pas » |
+| GameTests sans le pack, puis avec (`13-021513`, `13-022513`) | 2 059 sur 2 059 les deux fois |
+| Salle d'hôpital à un client (`13-025444`, `run/frames-revue-m5-hopital`) | 16 images ; opération complète jouée de vrais clics : « étape 2/5 » après deux instruments, réussite |
+| Banc à deux clients `duo-hopital` (`13-024047`) | arrêté par sa garde mémoire à l'avant-dernière étape (690 Mo libres, une autre session tournait) ; 5 images du patient et 6 du médecin, jusqu'à la coupure de courant comprise ; le réveil et la réussite à deux ne sont pas rejoués |
+
 ## Ce qui reste, sans correction
 
 - Barre d'action sous le chat plein (« Étape 1/5 faite ») : comportement du jeu de base ; la fiche redit tout.
 - Les seringues d'Hospitals se lisent comme un « ! » en petit : texture d'Hospitals, non modifiée.
+- Les sons sont prouvés envoyés (paquets reçus par un témoin), jamais entendus.
+- Le voyant d'un appareil dont la forme est un bloc plein (négatoscope) flotte au-dessus de la plaque, dans l'angle.
+- Aucun élément de HUD nouveau au lot M5 : l'épreuve « chat plein et 20 repères » ne porte que sur les écrans
+  d'opération, vérifiés chat plein.
 
 ## Wiki (tâche 13)
 
