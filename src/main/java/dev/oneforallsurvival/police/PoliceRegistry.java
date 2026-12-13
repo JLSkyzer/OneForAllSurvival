@@ -9,6 +9,10 @@ import dev.oneforallsurvival.police.lock.KeyCopyRecipe;
 import dev.oneforallsurvival.police.lock.LockpickItem;
 import dev.oneforallsurvival.police.lock.LockpickService;
 import dev.oneforallsurvival.police.lock.Locks;
+import dev.oneforallsurvival.police.poster.PosterItem;
+import dev.oneforallsurvival.police.poster.PosterService;
+import dev.oneforallsurvival.police.poster.WantedPosterBlock;
+import dev.oneforallsurvival.police.poster.WantedPosterBlockEntity;
 import dev.oneforallsurvival.police.tape.TapeItem;
 import dev.oneforallsurvival.police.tape.TapeService;
 import dev.oneforallsurvival.police.warrant.WarrantItem;
@@ -20,6 +24,8 @@ import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.PushReaction;
 import dev.oneforallsurvival.economy.MoneyStorageRules;
@@ -104,6 +110,21 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> CELL_DOOR_ITEM =
             ITEMS.register("cell_door", () -> new DoubleHighBlockItem(CELL_DOOR.get(), new Item.Properties()));
 
+    /** L'affiche d'un avis de recherche ({@link dev.oneforallsurvival.police.poster.PosterService}). */
+    public static final RegistryObject<Block> WANTED_POSTER = BLOCKS.register("wanted_poster",
+            () -> new WantedPosterBlock(BlockBehaviour.Properties.of().strength(0.3F).noOcclusion()
+                    .sound(SoundType.WOOD).pushReaction(PushReaction.DESTROY)));
+
+    public static final RegistryObject<Item> WANTED_POSTER_ITEM = ITEMS.register("wanted_poster",
+            () -> new PosterItem(WANTED_POSTER.get(), new Item.Properties()));
+
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, OneForAllSurvival.MODID);
+
+    public static final RegistryObject<BlockEntityType<WantedPosterBlockEntity>> WANTED_POSTER_BE =
+            BLOCK_ENTITIES.register("wanted_poster", () -> BlockEntityType.Builder
+                    .of(WantedPosterBlockEntity::new, WANTED_POSTER.get()).build(null));
+
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
 
@@ -121,11 +142,13 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK, CRIME_TAPE);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK, CRIME_TAPE,
+                WANTED_POSTER_ITEM);
     }
 
     public static void register(IEventBus modEventBus) {
         BLOCKS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
         ITEMS.register(modEventBus);
         EFFECTS.register(modEventBus);
         MENUS.register(modEventBus);
@@ -194,6 +217,7 @@ public final class PoliceRegistry {
         forge.addListener(TapeService::onChangedDimension);
         forge.addListener(TapeService::onRespawn);
         forge.addListener(TapeService::onLoggedOut);
+        forge.addListener(PosterService::onServerStopped);
         forge.addListener(LockProtection::onDetonate);
         forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);

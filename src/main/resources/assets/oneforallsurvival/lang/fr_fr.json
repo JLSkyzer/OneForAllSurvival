@@ -2802,5 +2802,21 @@
   "message.oneforallsurvival.crime_tape.title": "Bande de scène de crime, passages :",
   "message.oneforallsurvival.crime_tape.empty": "Personne n'a franchi cette bande.",
   "message.oneforallsurvival.crime_tape.line.crossed": "%s · %s a franchi",
-  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s a coupé la bande"
+  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s a coupé la bande",
+  "block.oneforallsurvival.wanted_poster": "Avis de recherche",
+  "tooltip.oneforallsurvival.wanted_poster.blank": "Affiche vierge : la police la pose sur un mur et l'écrit.",
+  "tooltip.oneforallsurvival.wanted_poster.case": "Tirage de l'affaire %s",
+  "message.oneforallsurvival.wanted_poster.posted": "Avis affiché. Une affiche vierge, cliquée dessus, en tire une copie.",
+  "message.oneforallsurvival.wanted_poster.copied": "Affiche copiée : posez-la ailleurs.",
+  "message.oneforallsurvival.wanted_poster.closed": "Affaire close.",
+  "message.oneforallsurvival.wanted_poster.incomplete": "Il faut au moins un nom et un motif.",
+  "screen.oneforallsurvival.wanted.title": "RECHERCHÉ",
+  "screen.oneforallsurvival.wanted.closed": "AFFAIRE CLOSE",
+  "screen.oneforallsurvival.wanted.name": "Nom",
+  "screen.oneforallsurvival.wanted.reason": "Motif",
+  "screen.oneforallsurvival.wanted.description": "Description",
+  "screen.oneforallsurvival.wanted.reward": "Récompense",
+  "screen.oneforallsurvival.wanted.post": "Afficher",
+  "screen.oneforallsurvival.wanted.leave": "Fermer",
+  "screen.oneforallsurvival.wanted.case": "Affaire %s · %s"
 }

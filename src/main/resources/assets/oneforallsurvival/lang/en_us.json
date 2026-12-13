@@ -2742,5 +2742,21 @@
   "message.oneforallsurvival.crime_tape.title": "Crime scene tape, passers-by:",
   "message.oneforallsurvival.crime_tape.empty": "Nobody has crossed this tape.",
   "message.oneforallsurvival.crime_tape.line.crossed": "%s · %s crossed",
-  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s cut the tape"
+  "message.oneforallsurvival.crime_tape.line.cut": "%s · %s cut the tape",
+  "block.oneforallsurvival.wanted_poster": "Wanted poster",
+  "tooltip.oneforallsurvival.wanted_poster.blank": "Blank poster: the police put it on a wall and write it.",
+  "tooltip.oneforallsurvival.wanted_poster.case": "Copy of case %s",
+  "message.oneforallsurvival.wanted_poster.posted": "Poster up. Click it with a blank poster to make a copy.",
+  "message.oneforallsurvival.wanted_poster.copied": "Poster copied: put it up elsewhere.",
+  "message.oneforallsurvival.wanted_poster.closed": "Case closed.",
+  "message.oneforallsurvival.wanted_poster.incomplete": "A name and a reason are needed.",
+  "screen.oneforallsurvival.wanted.title": "WANTED",
+  "screen.oneforallsurvival.wanted.closed": "CASE CLOSED",
+  "screen.oneforallsurvival.wanted.name": "Name",
+  "screen.oneforallsurvival.wanted.reason": "Reason",
+  "screen.oneforallsurvival.wanted.description": "Description",
+  "screen.oneforallsurvival.wanted.reward": "Reward",
+  "screen.oneforallsurvival.wanted.post": "Post",
+  "screen.oneforallsurvival.wanted.leave": "Close",
+  "screen.oneforallsurvival.wanted.case": "Case %s · %s"
 }

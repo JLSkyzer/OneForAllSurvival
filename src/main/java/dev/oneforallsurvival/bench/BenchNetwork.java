@@ -206,6 +206,9 @@ public final class BenchNetwork {
     /** Les bandes de scène de crime d'une dimension, et le clic sur l'une d'elles. */
     public static final int ID_TAPE_SYNC = 76;
     public static final int ID_TAPE_ACTION = 77;
+    /** L'écran d'un avis de recherche et son formulaire. */
+    public static final int ID_POSTER_OPEN = 78;
+    public static final int ID_POSTER_SUBMIT = 79;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -521,6 +524,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.tape.TapeActionPacket::encode)
                 .decoder(dev.oneforallsurvival.police.tape.TapeActionPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.tape.TapeActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.poster.PosterOpenPacket.class, ID_POSTER_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.poster.PosterOpenPacket::encode)
+                .decoder(dev.oneforallsurvival.police.poster.PosterOpenPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.poster.PosterOpenPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.poster.PosterSubmitPacket.class, ID_POSTER_SUBMIT,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::encode)
+                .decoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.poster.PosterSubmitPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------
