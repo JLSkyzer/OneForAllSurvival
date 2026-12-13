@@ -385,6 +385,7 @@ public final class TelephoneShots {
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-hopital" -> composerDuoHopital(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
+                        case "duo-agri" -> composerDuoAgri(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -7430,6 +7431,288 @@ public final class TelephoneShots {
     private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "33", "accepte25", "true", "refuses",
             "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
+
+    // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
+
+    private static final ResourceLocation BLE_ID = new ResourceLocation("minecraft", "wheat");
+
+    private static dev.oneforallsurvival.farm.granary.client.GranaryScreen ecranGrenier(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.farm.granary.client.GranaryScreen e ? e : null;
+    }
+
+    @Nullable
+    private static dev.oneforallsurvival.farm.granary.GranaryDataPacket donneesGrenier(Minecraft mc) {
+        var e = ecranGrenier(mc);
+        return e == null ? null : dev.oneforallsurvival.farm.granary.client.GranaryClientData.of(e.getMenu().pos());
+    }
+
+    /** Un clic au point (depuis le coin du panneau) de l'écran du grenier. */
+    private static void cliquerGrenier(Minecraft mc, int dx, int dy) {
+        var e = ecranGrenier(mc);
+        if (e == null) {
+            echec("grenier", "écran absent : " + mc.screen);
+            return;
+        }
+        e.mouseClicked(e.getGuiLeft() + dx, e.getGuiTop() + dy, 0);
+    }
+
+    /** Maj+clic sur la première case portant du blé, dans le grenier ({@code grenier}) ou dans le sac. */
+    private static void majClicBle(Minecraft mc, boolean grenier) {
+        var e = ecranGrenier(mc);
+        if (e == null) {
+            echec("grenier", "écran absent : " + mc.screen);
+            return;
+        }
+        for (var slot : e.getMenu().slots) {
+            if ((slot.index < dev.oneforallsurvival.farm.granary.GranaryMenu.PAGE_SLOTS) == grenier
+                    && slot.getItem().is(net.minecraft.world.item.Items.WHEAT)) {
+                mc.gameMode.handleInventoryMouseClick(e.getMenu().containerId, slot.index, 0,
+                        net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                return;
+            }
+        }
+        journal("aucune case de blé " + (grenier ? "au grenier" : "au sac"));
+    }
+
+    private static void ouvrirGrenierDuo(Minecraft mc, String nom, BlockPos[] grenier, String image) {
+        pas(nom + "-viser", () -> {
+            fermerEcran(mc);
+            mc.player.getInventory().selected = 8;
+            viserPoint(mc, grenier[0].getCenter().add(0, 0.3, 0));
+        }, () -> attendu(1.0), 5, null);
+        pas(nom + "-ouvrir", () -> clicDroitDuo(mc), () -> ecranGrenier(mc) != null && attendu(1.5), 10, image);
+    }
+
+    private static Map<String, String> etatAgri(BlockPos[] champ, BlockPos[] grenier, String nom) {
+        return rconLu("e2eagri etat " + champ[0].getX() + " " + champ[0].getY() + " " + champ[0].getZ() + " "
+                + grenier[0].getX() + " " + grenier[0].getZ() + " " + nom);
+    }
+
+    /**
+     * Mode {@code duo-agri}, serveur dédié : a (Robin, citoyen) et b (Maëlle, agricultrice), sans droits. La faux refuse a
+     * et récolte pour b ; a vend son blé à la ville par le grenier, ne peut rien y reprendre tant que b ne l'a pas nommé,
+     * puis reprend et repose sans être payé ; le registre, sa copie et l'établi réservé.
+     */
+    private static void composerDuoAgri(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] grenier = new BlockPos[1];
+        BlockPos[] banc = new BlockPos[1];
+        BlockPos[] champ = new BlockPos[1];
+        pas("ag-pret", () -> {
+            journal("duo-agri : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("ag-attente-b", "b_pret", 400);
+            pas("ag-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 6) + " 149 " + (z - 6) + " " + (x + 6) + " 149 " + (z + 6) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 6) + " 150 " + (z - 6) + " " + (x + 6) + " 153 " + (z + 6) + " minecraft:air"),
+                        E2eReseau.rcon("setblock " + (x + 4) + " 150 " + z + " oneforallsurvival:granary"),
+                        E2eReseau.rcon("setblock " + (x - 4) + " 150 " + z + " oneforallsurvival:farmer_bench"),
+                        E2eReseau.rcon("e2eagri champ " + x + " 150 " + (z + 4)),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " agriculteur"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomA + " oneforallsurvival:scythe 1"),
+                        E2eReseau.rcon("give " + nomB + " oneforallsurvival:scythe 1"),
+                        E2eReseau.rcon("give " + nomB + " minecraft:paper 2"),
+                        E2eReseau.rcon("e2eagri tresor 1000"),
+                        E2eReseau.rcon("townhall granary price minecraft:wheat 2 100"),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 2.5) + " 0 45"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " -90 20"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(3.0), 20, null);
+            pas("ag-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("ag-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("ag-reperer", () -> {
+            BlockPos o = mc.player.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-9, -1, -9), o.offset(9, 1, 9))) {
+                String bloc = BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath();
+                if (bloc.equals("granary")) {
+                    grenier[0] = p.immutable();
+                } else if (bloc.equals("farmer_bench")) {
+                    banc[0] = p.immutable();
+                }
+            }
+            if (grenier[0] == null || banc[0] == null) {
+                echec("ag-reperer", "grenier " + grenier[0] + ", établi " + banc[0]);
+                return;
+            }
+            champ[0] = new BlockPos(grenier[0].getX() - 4, grenier[0].getY(), grenier[0].getZ() + 4);
+        }, () -> attendu(2.0), 8, null);
+
+        // 1. a, citoyen : la faux refusée, le champ intact.
+        if (DUO_A) {
+            pas("ag-a-faux", () -> {
+                viderMessages();
+                if (!tenirDuo(mc, new ResourceLocation("oneforallsurvival", "scythe"))) {
+                    echec("ag-a-faux", "pas de faux dans la barre");
+                }
+                viserPoint(mc, Vec3.atCenterOf(champ[0].offset(0, 0, -1)).add(0, -0.3, 0));
+            }, () -> attendu(1.5), 5, null);
+            pas("ag-a-faux-clic", () -> clicDroitDuo(mc),
+                    () -> messageRecu("message.oneforallsurvival.farmer_only") && attendu(1.5), 8, "g01-a-faux-refusee");
+            pas("ag-a-champ-intact", () -> {
+                Map<String, String> vu = etatAgri(champ, grenier, moi);
+                journal("après la faux d'un citoyen : " + vu);
+                if (!"9".equals(vu.get("mur"))) {
+                    echec("ag-a-champ-intact", vu.toString());
+                }
+                E2eReseau.rcon("tp " + nomA + " " + (champ[0].getX() - 3.5) + " 150 " + (champ[0].getZ() - 2.5));
+                poser("a_refus");
+            }, () -> true, 5, null);
+            attendreDrapeau("ag-attente-recolte", "b_recolte", 120);
+        } else {
+            attendreDrapeau("ag-attente-refus", "a_refus", 120);
+            // 2. b, agricultrice : la faux récolte et replante.
+            pas("ag-b-champ", () -> {
+                E2eReseau.rcon("tp " + nomB + " " + (champ[0].getX() + 0.5) + " 150 " + (champ[0].getZ() - 1.8) + " 0 45");
+            }, () -> attendu(1.5), 5, null);
+            pas("ag-b-viser", () -> {
+                tenirDuo(mc, new ResourceLocation("oneforallsurvival", "scythe"));
+                viserPoint(mc, Vec3.atCenterOf(champ[0].offset(0, 0, -1)).add(0, -0.3, 0));
+            }, () -> attendu(1.0), 5, "g02-b-champ-mur");
+            pas("ag-b-faux", () -> clicDroitDuo(mc), () -> attendu(2.0), 8, "g03-b-champ-recolte");
+            pas("ag-b-recolte", () -> {
+                E2eReseau.rcon("execute at " + moi + " run tp @e[type=item,distance=..8] " + moi);
+            }, () -> compteDuo(mc, BLE_ID) >= 9 && attendu(2.0), 15, null);
+            pas("ag-b-recolte-lue", () -> {
+                Map<String, String> vu = etatAgri(champ, grenier, moi);
+                journal("récolte de b : " + vu + ", blé " + compteDuo(mc, BLE_ID));
+                if (!"9".equals(vu.get("jeune"))) {
+                    echec("ag-b-recolte-lue", vu.toString());
+                }
+                E2eReseau.rcon("tp " + nomB + " " + (grenier[0].getX() - 1.5) + " 150 " + (grenier[0].getZ() + 1.5));
+                E2eReseau.rcon("clear " + nomA);
+                E2eReseau.rcon("give " + nomA + " minecraft:wheat 20");
+                E2eReseau.rcon("tp " + nomA + " " + (grenier[0].getX() - 1.5) + " 150 " + (grenier[0].getZ() + 0.5));
+                poser("b_recolte");
+            }, () -> true, 5, null);
+        }
+
+        // 3. a vend son blé à la ville par le grenier, puis tente d'en reprendre.
+        if (DUO_A) {
+            ouvrirGrenierDuo(mc, "ag-a-grenier", grenier, "g04-a-grenier");
+            pas("ag-a-depot", () -> majClicBle(mc, false), () -> compteDuo(mc, BLE_ID) == 0 && attendu(2.0), 8,
+                    "g05-a-depot-paye");
+            pas("ag-a-paye", () -> {
+                Map<String, String> vu = etatAgri(champ, grenier, moi);
+                journal("après le dépôt de a : " + vu);
+                if (!"40".equals(vu.get("pieces")) || !"20".equals(vu.get("grenier"))) {
+                    echec("ag-a-paye", vu.toString());
+                }
+                viderMessages();
+                majClicBle(mc, true);
+            }, () -> true, 5, null);
+            pas("ag-a-retrait-refuse", () -> {}, () -> messageRecu("message.oneforallsurvival.granary.no_withdraw")
+                    && compteDuo(mc, BLE_ID) == 0 && attendu(1.0), 8, "g06-a-retrait-refuse");
+            pas("ag-a-registre", () -> cliquerGrenier(mc, 74, -6), () -> donneesGrenier(mc) != null && attendu(1.5), 10,
+                    "g07-a-registre");
+            pas("ag-a-registre-lu", () -> {
+                var d = donneesGrenier(mc);
+                journal("registre vu par a : " + d.lines() + ", droits de régler " + d.canName() + "/" + d.canPrice());
+                if (d.lines().stream().noneMatch(l -> l.name().equals(moi) && l.count() == 20 && !l.withdraw())
+                        || d.canName() || d.canPrice() || d.canSetRoles()) {
+                    echec("ag-a-registre-lu", d.toString());
+                }
+                fermerEcran(mc);
+                poser("a_depot");
+            }, () -> true, 5, null);
+            attendreDrapeau("ag-attente-nomme", "b_nomme", 120);
+        } else {
+            attendreDrapeau("ag-attente-depot", "a_depot", 180);
+            // 4. b nomme a à l'onglet des droits, par le champ de saisie et le bouton.
+            ouvrirGrenierDuo(mc, "ag-b-grenier", grenier, null);
+            pas("ag-b-droits", () -> cliquerGrenier(mc, 124, -6), () -> donneesGrenier(mc) != null && attendu(1.5), 10,
+                    "g08-b-droits");
+            pas("ag-b-saisir", () -> {
+                cliquerGrenier(mc, 60, 203);
+                for (char c : nomA.toCharArray()) {
+                    mc.screen.charTyped(c, 0);
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("ag-b-nommer", () -> cliquerGrenier(mc, 164, 203), () -> donneesGrenier(mc).named().stream()
+                    .anyMatch(n -> n.name().equals(nomA)) && attendu(1.0), 10, "g09-b-a-nomme");
+            pas("ag-b-nomme", () -> {
+                fermerEcran(mc);
+                poser("b_nomme");
+            }, () -> true, 5, null);
+        }
+
+        // 5. a, nommé, reprend puis repose : rien de payé.
+        if (DUO_A) {
+            ouvrirGrenierDuo(mc, "ag-a-grenier2", grenier, null);
+            pas("ag-a-retrait", () -> majClicBle(mc, true), () -> compteDuo(mc, BLE_ID) > 0 && attendu(1.5), 8,
+                    "g10-a-retrait-permis");
+            pas("ag-a-repose", () -> majClicBle(mc, false), () -> compteDuo(mc, BLE_ID) == 0 && attendu(2.0), 8, null);
+            pas("ag-a-repose-lu", () -> {
+                Map<String, String> vu = etatAgri(champ, grenier, moi);
+                journal("après reprendre et reposer : " + vu);
+                if (!"40".equals(vu.get("pieces")) || !"0".equals(vu.get("dette"))) {
+                    echec("ag-a-repose-lu", vu.toString());
+                }
+                fermerEcran(mc);
+                poser("a_repose");
+            }, () -> true, 5, null);
+            // 6. a, citoyen : l'établi d'agriculteur refusé.
+            pas("ag-a-banc", () -> E2eReseau.rcon("tp " + nomA + " " + (banc[0].getX() + 1.5) + " 150 "
+                    + (banc[0].getZ() + 0.5)), () -> attendu(1.5), 5, null);
+            pas("ag-a-banc-viser", () -> {
+                viderMessages();
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, banc[0].getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("ag-a-banc-clic", () -> clicDroitDuo(mc),
+                    () -> messageRecu(dev.oneforallsurvival.bench.BenchKind.FARMER.roleOnlyKey()) && mc.screen == null
+                            && attendu(1.0), 8, "g11-a-etabli-refuse");
+            attendreDrapeau("ag-attente-copie", "b_copie", 180);
+        } else {
+            attendreDrapeau("ag-attente-repose", "a_repose", 180);
+            // 7. b recopie le registre sur une feuille.
+            ouvrirGrenierDuo(mc, "ag-b-grenier2", grenier, null);
+            pas("ag-b-registre", () -> cliquerGrenier(mc, 74, -6), () -> donneesGrenier(mc) != null && attendu(1.5), 10,
+                    "g12-b-registre");
+            pas("ag-b-copier", () -> cliquerGrenier(mc, 170, 204),
+                    () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "granary_statement")) == 1
+                            && compteDuo(mc, new ResourceLocation("minecraft", "paper")) == 1 && attendu(1.5), 10, null);
+            pas("ag-b-releve", () -> {
+                fermerEcran(mc);
+                tenirDuo(mc, new ResourceLocation("oneforallsurvival", "granary_statement"));
+                var pile = mc.player.getMainHandItem();
+                String infobulle = pile.getTooltipLines(mc.player, net.minecraft.world.item.TooltipFlag.NORMAL).stream()
+                        .map(c -> c.getString()).toList().toString();
+                journal("relevé de b : " + infobulle);
+                if (!infobulle.contains(nomA)) {
+                    echec("ag-b-releve", infobulle);
+                }
+                mc.player.setXRot(-60f);
+            }, () -> attendu(1.0), 5, null);
+            pas("ag-b-lire", () -> clicDroitDuo(mc), () -> attendu(2.0), 8, "g13-b-releve-lu");
+            pas("ag-b-fin", () -> poser("b_copie"), () -> true, 5, null);
+        }
+        pas("ag-fin", () -> {
+            if (DUO_A) {
+                journal("rangement : " + E2eReseau.rcon("e2eagri ranger"));
+            }
+        }, () -> attendu(1.0), 5, null);
+    }
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------
 
