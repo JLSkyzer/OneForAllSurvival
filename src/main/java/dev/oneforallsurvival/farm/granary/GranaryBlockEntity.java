@@ -1,6 +1,8 @@
 package dev.oneforallsurvival.farm.granary;
 
 import dev.oneforallsurvival.farm.FarmConfig;
+import dev.oneforallsurvival.food.FoodStamp;
+import net.minecraft.world.Clearable;
 import dev.oneforallsurvival.farm.FarmRegistry;
 import dev.oneforallsurvival.role.RoleBook;
 import java.util.Collections;
@@ -34,7 +36,7 @@ import net.minecraftforge.items.ItemStackHandler;
  * Le contenu d'un grenier communal : ses cases, son registre et ses droits de retrait. Les automates n'ont qu'une
  * entrée : la capacité d'objets dépose et ne rend jamais rien.
  */
-public final class GranaryBlockEntity extends BlockEntity {
+public final class GranaryBlockEntity extends BlockEntity implements Clearable {
 
     public static final TagKey<Item> ACCEPTED = itemTag("granary_accepted");
     public static final TagKey<Item> REFUSED = itemTag("granary_refused");
@@ -72,6 +74,14 @@ public final class GranaryBlockEntity extends BlockEntity {
     /** Un produit agricole ou alimentaire : le tag des données, ou tout ce qui se mange, moins les refusés. */
     public static boolean accepts(ItemStack stack) {
         return !stack.isEmpty() && !stack.is(REFUSED) && (stack.is(ACCEPTED) || stack.isEdible());
+    }
+
+    /** {@code /setblock}, {@code /clone ... move} : le contenu part avec le bloc, comme celui d'un coffre. */
+    @Override
+    public void clearContent() {
+        for (int i = 0; i < items.getSlots(); i++) {
+            items.setStackInSlot(i, ItemStack.EMPTY);
+        }
     }
 
     public ItemStackHandler items() {
@@ -162,11 +172,20 @@ public final class GranaryBlockEntity extends BlockEntity {
             if (!accepts(stack)) {
                 return stack;
             }
-            ItemStack rest = items.insertItem(slot, stack, simulate);
-            if (!simulate) {
-                record(null, "", GranaryLedger.Kind.DEPOSIT, stack.getItem(), stack.getCount() - rest.getCount());
+            // Une denrée arrivée par automate se date ici : rien d'autre ne la daterait au fond du grenier.
+            ItemStack dated = stack.copy();
+            if (level != null) {
+                FoodStamp.stampIfNeeded(dated, FoodStamp.now(level));
             }
-            return rest;
+            ItemStack rest = items.insertItem(slot, dated, simulate);
+            int entered = stack.getCount() - rest.getCount();
+            if (entered <= 0) {
+                return stack;
+            }
+            if (!simulate) {
+                record(null, "", GranaryLedger.Kind.DEPOSIT, stack.getItem(), entered);
+            }
+            return stack.copyWithCount(rest.getCount());
         }
 
         @Override

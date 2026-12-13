@@ -141,6 +141,7 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.payroll.RoleTimeTracker::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(SafeBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);
         MinecraftForge.EVENT_BUS.addListener(MarketStallBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.town.TreasuryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.town.TownBoardBlock::onBreak);

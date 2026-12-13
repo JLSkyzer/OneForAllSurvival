@@ -47,6 +47,23 @@ class GranaryRulesTest {
     }
 
     @Test
+    void desAutomatesAlternesNEffacentPasLesJoueurs() {
+        GranaryLedger registre = new GranaryLedger();
+        registre.record(ligne(0, GranaryLedger.Kind.WITHDRAW, 10), 10);
+        for (int i = 0; i < 40; i++) {
+            registre.record(new GranaryLedger.Line(100L + i, 1L, null, "", GranaryLedger.Kind.DEPOSIT,
+                    i % 2 == 0 ? "minecraft:carrot" : "minecraft:potato", 1), 10);
+        }
+        assertEquals(3, registre.size(), "une ligne par objet, pas une par transfert");
+        for (int i = 1; i < 40; i++) {
+            registre.record(new GranaryLedger.Line(i * 20_000L, 1L, null, "", GranaryLedger.Kind.DEPOSIT,
+                    "minecraft:carrot", 1), 10);
+        }
+        assertEquals(3, registre.size(), "le retrait et deux lignes automatiques au plus");
+        assertEquals(GranaryLedger.Kind.WITHDRAW, registre.newest(2, 1).get(0).kind());
+    }
+
+    @Test
     void apresDixSecondesLesLignesRestentEtLaPlusVieillePart() {
         GranaryLedger registre = new GranaryLedger();
         registre.record(ligne(0, GranaryLedger.Kind.DEPOSIT, 1), 2);

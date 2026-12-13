@@ -13,9 +13,10 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 
 /**
- * Le registre d'un grenier : chaque dépôt et chaque retrait, du plus ancien au plus récent, plafonné. Deux mouvements
- * qui se suivent, du même joueur sur le même objet en quelques secondes, n'en font qu'un (le net) : déplacer une pile
- * d'une case à l'autre ne laisse pas de trace, et un entonnoir n'écrit pas une ligne par objet.
+ * Le registre d'un grenier : chaque dépôt et chaque retrait, du plus ancien au plus récent, plafonné. Les mouvements
+ * du même joueur sur le même objet en quelques secondes n'en font qu'un (le net) : déplacer une pile d'une case à
+ * l'autre ne laisse pas de trace, et des entonnoirs n'écrivent pas une ligne par objet. Les entrées automatiques n'ont
+ * droit qu'au cinquième des lignes : elles n'effacent jamais ce que les joueurs ont fait.
  */
 public final class GranaryLedger {
 
@@ -83,22 +84,50 @@ public final class GranaryLedger {
     private final ArrayDeque<Line> lines = new ArrayDeque<>();
 
     public void record(Line line, int maxLines) {
-        Line last = lines.peekLast();
-        if (last != null && Objects.equals(last.actor(), line.actor()) && last.itemId().equals(line.itemId())
-                && last.day() == line.day() && line.epochMillis() - last.epochMillis() <= MERGE_MILLIS
-                && line.epochMillis() >= last.epochMillis()) {
-            lines.removeLast();
-            int net = (last.kind() == line.kind() ? last.count() + line.count() : last.count() - line.count());
+        Line recent = recent(line);
+        if (recent != null) {
+            lines.removeLastOccurrence(recent);
+            int net = (recent.kind() == line.kind() ? recent.count() + line.count() : recent.count() - line.count());
             if (net != 0) {
-                Kind kind = net > 0 ? last.kind() : line.kind();
+                Kind kind = net > 0 ? recent.kind() : line.kind();
                 lines.addLast(new Line(line.epochMillis(), line.day(), line.actor(), line.actorName(), kind,
                         line.itemId(), Math.abs(net)));
             }
         } else {
             lines.addLast(line);
         }
+        if (line.automatic()) {
+            trimAutomatic(Math.max(1, maxLines / 5));
+        }
         while (lines.size() > Math.max(1, maxLines)) {
             lines.removeFirst();
+        }
+    }
+
+    /** La ligne du même auteur sur le même objet, assez fraîche pour absorber {@code line}. */
+    @Nullable
+    private Line recent(Line line) {
+        for (Iterator<Line> it = lines.descendingIterator(); it.hasNext();) {
+            Line old = it.next();
+            long age = line.epochMillis() - old.epochMillis();
+            if (age < 0L || age > MERGE_MILLIS) {
+                break;
+            }
+            if (old.day() == line.day() && Objects.equals(old.actor(), line.actor()) && old.itemId().equals(line.itemId())) {
+                return old;
+            }
+        }
+        return null;
+    }
+
+    /** Les plus vieilles entrées automatiques au-delà de {@code max} s'en vont. */
+    private void trimAutomatic(int max) {
+        long excess = lines.stream().filter(Line::automatic).count() - max;
+        for (Iterator<Line> it = lines.iterator(); excess > 0 && it.hasNext();) {
+            if (it.next().automatic()) {
+                it.remove();
+                excess--;
+            }
         }
     }
 

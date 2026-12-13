@@ -150,10 +150,42 @@ public final class GranaryMenu extends AbstractContainerMenu {
         boolean refused = slot >= 0 && slot < PAGE_SLOTS && getSlot(slot).hasItem() && !withdrawAllowed()
                 && (getCarried().isEmpty() || type == ClickType.QUICK_MOVE || type == ClickType.THROW);
         Map<Item, Integer> before = granary.totals();
-        super.clicked(slot, button, type, who);
+        boolean inGranary = slot >= 0 && slot < PAGE_SLOTS;
+        if (inGranary && type == ClickType.PICKUP && !withdrawAllowed() && getSlot(slot).hasItem()
+                && !getCarried().isEmpty() && ItemStack.isSameItemSameTags(getSlot(slot).getItem(), getCarried())) {
+            // Vanilla exige le droit de prendre pour compléter une pile ; déposer reste ouvert à tous.
+            setCarried(getSlot(slot).safeInsert(getCarried(), button == 0 ? getCarried().getCount() : 1));
+        } else {
+            clickKeepingDates(slot, button, type, who);
+        }
         recordDifference(serverPlayer, before);
         if (refused) {
             serverPlayer.displayClientMessage(Component.translatable(GranaryBlock.MESSAGE + "no_withdraw"), true);
+        }
+    }
+
+    /**
+     * Le clic du jeu, sauf l'échange de deux piles du même objet qui ne diffèrent que par leurs données (du pain presque
+     * gâté contre du frais) : il ne laisserait aucune trace au registre, il est défait.
+     */
+    private void clickKeepingDates(int slot, int button, ClickType type, Player who) {
+        boolean swaps = slot >= 0 && slot < PAGE_SLOTS && (type == ClickType.PICKUP || type == ClickType.SWAP);
+        ItemStack stored = swaps ? getSlot(slot).getItem().copy() : ItemStack.EMPTY;
+        ItemStack offered = !swaps ? ItemStack.EMPTY
+                : (type == ClickType.PICKUP ? getCarried() : who.getInventory().getItem(button)).copy();
+        super.clicked(slot, button, type, who);
+        if (stored.isEmpty() || offered.isEmpty() || !stored.is(offered.getItem())
+                || ItemStack.isSameItemSameTags(stored, offered)) {
+            return;
+        }
+        ItemStack held = type == ClickType.PICKUP ? getCarried() : who.getInventory().getItem(button);
+        if (ItemStack.matches(getSlot(slot).getItem(), offered) && ItemStack.matches(held, stored)) {
+            getSlot(slot).set(stored);
+            if (type == ClickType.PICKUP) {
+                setCarried(offered);
+            } else {
+                who.getInventory().setItem(button, offered);
+            }
         }
     }
 

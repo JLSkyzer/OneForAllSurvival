@@ -50,7 +50,7 @@ public record GranaryDataPacket(BlockPos pos, int page, int pages, List<Line> li
         });
         buf.writeCollection(roles, (b, r) -> {
             b.writeUtf(r.id(), 64);
-            b.writeUtf(r.label(), 128);
+            b.writeUtf(r.label().length() > 128 ? r.label().substring(0, 128) : r.label(), 128);
             b.writeBoolean(r.allowed());
         });
         buf.writeCollection(named, (b, n) -> {

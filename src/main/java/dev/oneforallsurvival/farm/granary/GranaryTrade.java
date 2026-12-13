@@ -29,14 +29,17 @@ public final class GranaryTrade {
     private GranaryTrade() {}
 
     public static void withdrawn(ServerPlayer player, Item item, int count) {
-        GranaryMarket.get(player.server).took(player.getUUID(), id(item), count);
+        GranaryCompression.Base base = GranaryCompression.of(player.server, item);
+        GranaryMarket.get(player.server).took(player.getUUID(), id(base.item()), count * base.factor());
     }
 
     public static void deposited(ServerPlayer player, Item item, int count) {
         MinecraftServer server = player.server;
         GranaryMarket market = GranaryMarket.get(server);
         String id = id(item);
-        int net = market.gave(player.getUUID(), id, count);
+        // La dette se tient en unités de base : du blé sorti en bottes reste à rendre, et inversement.
+        GranaryCompression.Base base = GranaryCompression.of(server, item);
+        int net = market.gave(player.getUUID(), id(base.item()), count * base.factor()) / base.factor();
         if (net <= 0) {
             return;
         }

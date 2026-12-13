@@ -31,7 +31,7 @@ import net.minecraftforge.network.NetworkHooks;
 
 /**
  * Le grenier communal : ouvert à tous pour déposer, réservé aux ayants droit pour retirer. Il ne se casse qu'une fois
- * vide ({@code /setblock} compris, qui fait alors tomber son contenu), aucun piston ni engin ne l'emporte.
+ * vide ; une commande de l'équipe l'efface avec son contenu, comme un coffre, et aucun piston ni engin ne l'emporte.
  */
 public final class GranaryBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
@@ -139,7 +139,7 @@ public final class GranaryBlock extends HorizontalDirectionalBlock implements En
         }
     }
 
-    /** Retiré par une commande : le contenu tombe au sol, rien n'est perdu. */
+    /** Retiré par le code sans avoir été vidé : le contenu tombe au sol, rien n'est perdu. */
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof GranaryBlockEntity granary) {

@@ -289,10 +289,10 @@ final class E2eAgri {
         pas(15, "agriculteur : faucille en main, devant le champ", () -> {
             mc.player.closeContainer();
             tenir(FAUCILLE);
-            viser(Vec3.atCenterOf(champ()).add(0, -0.3, 1.0));
+            viser(Vec3.atCenterOf(champ()).add(0, -0.3, 0));
         }, () -> ecoule() > 1.0 && tenir(FAUCILLE), () -> "pas de faucille dans la barre", null);
         pas(20, "agriculteur : vrai clic droit sur le champ", () -> {
-            BlockPos vise = champ().offset(0, 0, 1);
+            BlockPos vise = champ();
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(vise), net.minecraft.core.Direction.UP, vise, false));
         }, () -> ecoule() > 1.5 && entier("jeune") >= 9 && entier("ble") + entier("ausol") >= 9,

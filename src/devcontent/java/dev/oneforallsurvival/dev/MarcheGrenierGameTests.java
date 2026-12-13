@@ -188,6 +188,31 @@ public final class MarcheGrenierGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
+    public static void changerDeFormeNeFaitPasRepayer(GameTestHelper helper) {
+        GranaryBlockEntity g = grenier(helper);
+        var avant = tresor(helper, 1000);
+        JoueurDeTest j = joueur(helper, "MarcheForme", RoleBook.FARMER_ROLE_ID);
+        try {
+            offre(helper, Items.WHEAT, 1, 1000);
+            g.items().setStackInSlot(0, new ItemStack(Items.HAY_BLOCK, 2));
+            GranaryBlock.open(j.joueur(), helper.absolutePos(POS));
+            ((GranaryMenu) j.joueur().containerMenu).clicked(0, 0, ClickType.QUICK_MOVE, j.joueur());
+            helper.assertTrue(j.joueur().getInventory().countItem(Items.HAY_BLOCK) == 2, "bottes retirées");
+            j.joueur().closeContainer();
+            j.joueur().getInventory().clearContent();
+            deposer(helper, j, Items.WHEAT, 18);
+            helper.assertTrue(TreasuryAccount.get(helper.getLevel().getServer()).total() == 1000, "le blé des bottes : rien");
+            j.joueur().closeContainer();
+            deposer(helper, j, Items.WHEAT, 5);
+            helper.assertTrue(TreasuryAccount.get(helper.getLevel().getServer()).total() == 995, "le neuf est payé");
+            helper.succeed();
+        } finally {
+            ranger(helper, j);
+            rendre(helper, avant);
+        }
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
     public static void laLivraisonAvanceLaQuete(GameTestHelper helper) {
         grenier(helper);
         var avant = tresor(helper, 0);

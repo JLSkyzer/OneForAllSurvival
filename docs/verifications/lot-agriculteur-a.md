@@ -17,8 +17,18 @@
 
 ## Captures regardées
 
+## Relecture indépendante du code (13/12)
+
+Aucune duplication trouvée pour un joueur ordinaire. Sept défauts retenus et corrigés : dette contournable en changeant de
+forme (botte, caisse, sac), registre effaçable par deux entonnoirs, pile impossible à compléter sans droit de retrait,
+`/clone ... move` qui doublait le contenu, échange frais contre rassis sans trace, denrée d'automate non datée, libellé de
+métier de plus de 128 caractères qui bloquait les onglets. Essais : `desAutomatesAlternesNEffacentPasLesJoueurs` (JUnit),
+`sansDroitOnCompleteQuandMemeUnePile`, `onNEchangePasDuRassisContreDuFrais`,
+`laDenreeDUnAutomateEstDateeEtUneCommandeNeDoublePas`, `changerDeFormeNeFaitPasRepayer` (GameTests).
+
 ## Limites connues
 
+- Un joueur qui doit moins qu'un bloc entier (botte, caisse, sac) et dépose ce bloc n'est pas payé pour le reliquat.
 - Rachat par la ville : le compteur de ce qui est à rendre est par joueur. Deux joueurs complices (l'un retire, l'autre
   dépose) se font payer ; le registre nomme les deux et la ville fixe prix et quantité voulue.
 - Un joueur qui retire du blé pour son usage devra rendre la même quantité avant d'être payé à nouveau (sans échéance).

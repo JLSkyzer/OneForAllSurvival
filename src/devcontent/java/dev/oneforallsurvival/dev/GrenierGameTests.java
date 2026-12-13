@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.farm.FarmRegistry;
+import dev.oneforallsurvival.food.FoodStamp;
 import dev.oneforallsurvival.farm.granary.GranaryBlock;
 import dev.oneforallsurvival.farm.granary.GranaryBlockEntity;
 import dev.oneforallsurvival.farm.granary.GranaryLedger;
@@ -14,6 +15,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -268,5 +271,63 @@ public final class GrenierGameTests {
         } finally {
             vider(helper);
         }
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void sansDroitOnCompleteQuandMemeUnePile(GameTestHelper helper) {
+        GranaryBlockEntity g = grenier(helper);
+        g.items().setStackInSlot(0, new ItemStack(Items.WHEAT, 32));
+        JoueurDeTest j = joueur(helper, "GrenierComplete", RoleBook.DEFAULT_ROLE_ID);
+        try {
+            GranaryMenu menu = ouvrir(helper, j.joueur());
+            menu.setCarried(new ItemStack(Items.WHEAT, 32));
+            menu.clicked(0, 1, ClickType.PICKUP, j.joueur());
+            helper.assertTrue(total(g, Items.WHEAT) == 33, "clic droit : un seul, " + g.totals());
+            menu.clicked(0, 0, ClickType.PICKUP, j.joueur());
+            helper.assertTrue(total(g, Items.WHEAT) == 64 && menu.getCarried().isEmpty(), "complétée : " + g.totals());
+            helper.succeed();
+        } finally {
+            ranger(helper, j);
+            vider(helper);
+        }
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void onNEchangePasDuRassisContreDuFrais(GameTestHelper helper) {
+        GranaryBlockEntity g = grenier(helper);
+        ItemStack frais = new ItemStack(Items.BREAD, 20);
+        frais.getOrCreateTag().putInt("essai", 2);
+        ItemStack rassis = new ItemStack(Items.BREAD, 20);
+        rassis.getOrCreateTag().putInt("essai", 1);
+        g.items().setStackInSlot(0, frais.copy());
+        JoueurDeTest j = joueur(helper, "GrenierEchange", RoleBook.FARMER_ROLE_ID);
+        try {
+            GranaryMenu menu = ouvrir(helper, j.joueur());
+            menu.setCarried(rassis.copy());
+            menu.clicked(0, 0, ClickType.PICKUP, j.joueur());
+            j.joueur().getInventory().items.set(0, rassis.copy());
+            menu.clicked(0, 0, ClickType.SWAP, j.joueur());
+            helper.assertTrue(ItemStack.matches(g.items().getStackInSlot(0), frais), "le frais reste : "
+                    + g.items().getStackInSlot(0).getTag());
+            helper.assertTrue(ItemStack.matches(menu.getCarried(), rassis), "le rassis reste en main");
+            helper.assertTrue(ItemStack.matches(j.joueur().getInventory().items.get(0), rassis), "et dans la barre");
+            menu.setCarried(ItemStack.EMPTY);
+            helper.succeed();
+        } finally {
+            ranger(helper, j);
+            vider(helper);
+        }
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void laDenreeDUnAutomateEstDateeEtUneCommandeNeDoublePas(GameTestHelper helper) {
+        GranaryBlockEntity g = grenier(helper);
+        g.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).orElseThrow(IllegalStateException::new)
+                .insertItem(0, new ItemStack(Items.COOKED_BEEF, 3), false);
+        helper.assertTrue(FoodStamp.isStamped(g.items().getStackInSlot(0)), "datée : " + g.items().getStackInSlot(0).getTag());
+        Clearable.tryClear(g);
+        helper.assertTrue(g.isEmpty(), "vidé avant d'être déplacé");
+        vider(helper);
+        helper.succeed();
     }
 }
