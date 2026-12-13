@@ -29,7 +29,8 @@ public final class HospitalEffects {
     }
 
     static boolean isOurs(MobEffect effect) {
-        return effect == HospitalRegistry.LYING.get() || effect == HospitalRegistry.ANAESTHETISED.get();
+        return effect == HospitalRegistry.LYING.get() || effect == HospitalRegistry.ANAESTHETISED.get()
+                || effect == HospitalRegistry.MONITORED.get() || effect == HospitalRegistry.PERFUSED.get();
     }
 
     public static void onEffectRemove(MobEffectEvent.Remove event) {

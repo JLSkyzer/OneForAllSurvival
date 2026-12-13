@@ -225,8 +225,8 @@ public final class LyingService {
         if (block.isAir()) {
             return false;
         }
-        return state.cause() != Cause.TABLE
-                || StationCatalog.kindOf(block).orElse(null) == StationKind.OPERATING_TABLE;
+        return StationCatalog.kindOf(block).orElse(null)
+                == (state.cause() == Cause.BED ? StationKind.BED : StationKind.OPERATING_TABLE);
     }
 
     /** Relève, ou garde, ce joueur d'après l'état de son bloc, de sa distance et de son accroupi ; vrai s'il reste allongé. */

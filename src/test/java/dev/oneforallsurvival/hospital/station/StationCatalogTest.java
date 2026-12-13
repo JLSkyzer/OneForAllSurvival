@@ -48,7 +48,9 @@ class StationCatalogTest {
                 "hospitals:xray_light_box_blank", "hospitals:operating_table", "hospitals:anaesthetic_machine",
                 "hospitals:centrifuge", "hospitals:refridgerated_centrifuge", "hospitals:purifier",
                 "hospitals:analytical_balance", "hospitals:compounding_isolator", "hospitals:capsule_filling_machine",
-                "hospitals:bottle_filling_machine"));
+                "hospitals:bottle_filling_machine",
+                "hospitals:hospital_bed", "hospitals:heart_rate_monitor", "hospitals:bedside_head_unit",
+                "hospitals:iv_stand"));
         Set<String> actual = new TreeSet<>();
         out.keySet().forEach(k -> actual.add(k.toString()));
         assertEquals(expected, actual);

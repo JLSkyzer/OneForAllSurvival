@@ -21,4 +21,17 @@ public final class ConvalescenceRules {
         }
         return Math.max(Math.max(remaining, 0), full);
     }
+
+    /**
+     * Un tic de convalescence : deux tics de moins sur un lit d'hôpital (lot M6, « deux fois plus vite au lit »), un
+     * seul ailleurs ; jamais sous zéro, jamais plus long qu'avant.
+     */
+    public static int afterBedTick(int remainingTicks, boolean onHospitalBed) {
+        return Math.max(0, remainingTicks - (onHospitalBed ? 2 : 1));
+    }
+
+    /** La durée diminuée des tics en plus passés au lit (le jeu décompte déjà l'autre) ; jamais sous zéro. */
+    public static int shortenedBy(int remainingTicks, int extraTicks) {
+        return Math.max(0, remainingTicks - Math.max(0, extraTicks));
+    }
 }

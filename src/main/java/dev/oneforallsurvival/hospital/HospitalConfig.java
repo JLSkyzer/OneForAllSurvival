@@ -40,6 +40,17 @@ public final class HospitalConfig {
     static final int DEFAULT_ISOLATOR_LOAD = 12;
     static final int DEFAULT_CAPSULE_LOAD = 10;
     static final int DEFAULT_BOTTLE_LOAD = 6;
+    static final double DEFAULT_BED_HEAL_POINTS = 1.0;
+    static final int DEFAULT_BED_HEAL_SECONDS = 60;
+    static final int DEFAULT_BED_RECORD_SECONDS = 60;
+    static final double DEFAULT_MONITOR_FACTOR = 2.0;
+    static final double DEFAULT_IV_FACTOR = 1.5;
+    static final double DEFAULT_BED_MAX_FACTOR = 3.0;
+    static final double DEFAULT_BONUS_RANGE = 2.0;
+    static final int DEFAULT_MONITOR_LOAD = 6;
+    static final int DEFAULT_IV_SECONDS = 300;
+    static final double DEFAULT_IV_RANGE = 3.0;
+    static final double DEFAULT_SLEEP_HEAL_FACTOR = 0.5;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -74,6 +85,17 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue ISOLATOR_LOAD;
     private static final ForgeConfigSpec.IntValue CAPSULE_LOAD;
     private static final ForgeConfigSpec.IntValue BOTTLE_LOAD;
+    private static final ForgeConfigSpec.DoubleValue BED_HEAL_POINTS;
+    private static final ForgeConfigSpec.IntValue BED_HEAL_SECONDS;
+    private static final ForgeConfigSpec.IntValue BED_RECORD_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue MONITOR_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue IV_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue BED_MAX_FACTOR;
+    private static final ForgeConfigSpec.DoubleValue BONUS_RANGE;
+    private static final ForgeConfigSpec.IntValue MONITOR_LOAD;
+    private static final ForgeConfigSpec.IntValue IV_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue IV_RANGE;
+    private static final ForgeConfigSpec.DoubleValue SLEEP_HEAL_FACTOR;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -187,6 +209,39 @@ public final class HospitalConfig {
         BOTTLE_LOAD = builder
                 .comment("FE par tick de l'embouteilleuse pendant un lot.")
                 .defineInRange("bottleLoad", DEFAULT_BOTTLE_LOAD, 0, 1000);
+        BED_HEAL_POINTS = builder
+                .comment("Vie rendue à chaque partie du corps à la fin d'une période de repos au lit d'hôpital.")
+                .defineInRange("bedHealPoints", DEFAULT_BED_HEAL_POINTS, 0.1, 20.0);
+        BED_HEAL_SECONDS = builder
+                .comment("Secondes d'une période de repos au lit, sans bonus.")
+                .defineInRange("bedHealSeconds", DEFAULT_BED_HEAL_SECONDS, 1, 3600);
+        BED_RECORD_SECONDS = builder
+                .comment("Secondes au lit à partir desquelles le séjour est noté au dossier médical.")
+                .defineInRange("bedRecordSeconds", DEFAULT_BED_RECORD_SECONDS, 0, 3600);
+        MONITOR_FACTOR = builder
+                .comment("Vitesse du repos avec un moniteur ou une unité de tête de lit alimentés (les deux ne s'ajoutent pas).")
+                .defineInRange("monitorFactor", DEFAULT_MONITOR_FACTOR, 1.0, 10.0);
+        IV_FACTOR = builder
+                .comment("Vitesse du repos avec une perfusion en cours, en plus du moniteur.")
+                .defineInRange("ivFactor", DEFAULT_IV_FACTOR, 1.0, 10.0);
+        BED_MAX_FACTOR = builder
+                .comment("Plafond des bonus du lit.")
+                .defineInRange("bedMaxFactor", DEFAULT_BED_MAX_FACTOR, 1.0, 20.0);
+        BONUS_RANGE = builder
+                .comment("Distance, en blocs, entre le lit (ou sa tête) et un moniteur.")
+                .defineInRange("bonusRange", DEFAULT_BONUS_RANGE, 1.0, 8.0);
+        MONITOR_LOAD = builder
+                .comment("FE par tick d'un moniteur ou d'une unité en marche (un patient à portée).")
+                .defineInRange("monitorLoad", DEFAULT_MONITOR_LOAD, 0, 10000);
+        IV_SECONDS = builder
+                .comment("Secondes de présence d'un patient que dure un kit de perfusion.")
+                .defineInRange("ivSeconds", DEFAULT_IV_SECONDS, 1, 3600);
+        IV_RANGE = builder
+                .comment("Distance, en blocs, entre le lit (ou sa tête) et une perche à perfusion.")
+                .defineInRange("ivRange", DEFAULT_IV_RANGE, 1.0, 8.0);
+        SLEEP_HEAL_FACTOR = builder
+                .comment("Part gardée du soin que First Aid donne au réveil d'une nuit dans un lit ordinaire (1 : sans changement).")
+                .defineInRange("sleepHealFactor", DEFAULT_SLEEP_HEAL_FACTOR, 0.0, 1.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -438,6 +493,94 @@ public final class HospitalConfig {
             return BOTTLE_LOAD.get();
         } catch (IllegalStateException e) {
             return DEFAULT_BOTTLE_LOAD;
+        }
+    }
+
+    public static double bedHealPoints() {
+        try {
+            return BED_HEAL_POINTS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BED_HEAL_POINTS;
+        }
+    }
+
+    public static int bedHealSeconds() {
+        try {
+            return BED_HEAL_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BED_HEAL_SECONDS;
+        }
+    }
+
+    public static int bedRecordSeconds() {
+        try {
+            return BED_RECORD_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BED_RECORD_SECONDS;
+        }
+    }
+
+    public static double monitorFactor() {
+        try {
+            return MONITOR_FACTOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_MONITOR_FACTOR;
+        }
+    }
+
+    public static double ivFactor() {
+        try {
+            return IV_FACTOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_IV_FACTOR;
+        }
+    }
+
+    public static double bedMaxFactor() {
+        try {
+            return BED_MAX_FACTOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BED_MAX_FACTOR;
+        }
+    }
+
+    public static double bonusRange() {
+        try {
+            return BONUS_RANGE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BONUS_RANGE;
+        }
+    }
+
+    public static int monitorLoad() {
+        try {
+            return MONITOR_LOAD.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_MONITOR_LOAD;
+        }
+    }
+
+    public static int ivSeconds() {
+        try {
+            return IV_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_IV_SECONDS;
+        }
+    }
+
+    public static double ivRange() {
+        try {
+            return IV_RANGE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_IV_RANGE;
+        }
+    }
+
+    public static double sleepHealFactor() {
+        try {
+            return SLEEP_HEAL_FACTOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLEEP_HEAL_FACTOR;
         }
     }
 }

@@ -194,6 +194,9 @@ public final class SoinShots {
     /** {@code -PsoinShotsHopital} : la salle en conditions réelles (lot M5, tâche 11), voir {@link HopitalVisuels}. */
     private static final boolean HOPITAL = Boolean.getBoolean("oneforallsurvival.soinShots.hopital");
 
+    /** {@code -PsoinShotsSalle} : lit, moniteurs, perfusion à un vrai client (lot M6), voir {@link SalleVisuels}. */
+    private static final boolean SALLE = Boolean.getBoolean("oneforallsurvival.soinShots.salle");
+
     /** {@code -PsoinShotsOperation} : l'opération à l'écran (lot M5, tâche 10), voir {@link OperationVisuels}. */
     private static final boolean OPERATION = Boolean.getBoolean("oneforallsurvival.soinShots.operation");
 
@@ -430,6 +433,10 @@ public final class SoinShots {
     // --- Le déroulé ------------------------------------------------------------------------------------------------
 
     private static void composer() {
+        if (SALLE) {
+            SalleVisuels.composer();
+            return;
+        }
         if (HOPITAL) {
             HopitalVisuels.composer();
             return;

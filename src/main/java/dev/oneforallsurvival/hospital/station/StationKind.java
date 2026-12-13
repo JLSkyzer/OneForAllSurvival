@@ -30,7 +30,15 @@ public enum StationKind {
     /** Machine à gélules : la substance devient les pilules choisies. */
     CAPSULE_MACHINE(true, true, false, 2),
     /** Embouteilleuse : des pilules et un flacon vide deviennent un flacon plein. */
-    BOTTLE_MACHINE(true, true, false, 3);
+    BOTTLE_MACHINE(true, true, false, 3),
+    /** Lit d'hôpital (lot M6) : on s'y allonge et on y guérit lentement ; libre, sans courant. */
+    BED(false, false, false, 0),
+    /** Moniteur cardiaque : alimenté près d'un lit occupé, il double le repos. */
+    HEART_MONITOR(false, true, false, 0),
+    /** Unité de tête de lit : comme le moniteur, les deux ne s'ajoutent pas. */
+    HEAD_UNIT(false, true, false, 0),
+    /** Perche à perfusion : un médecin y pose un kit, qui attend dans sa case ; le courant se vérifie au geste. */
+    IV_STAND(true, false, false, 1);
 
     private final boolean doctorOnly;
     private final boolean needsPower;

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    { "id": "hospitals:iv_kit", "required": false },
+    { "id": "#oneforallsurvival:test_perfusion_kits", "required": false }
+  ]
+}

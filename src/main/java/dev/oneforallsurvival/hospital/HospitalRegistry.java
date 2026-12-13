@@ -24,6 +24,8 @@ import dev.oneforallsurvival.hospital.xray.ClicheItem;
 import dev.oneforallsurvival.hospital.xray.ClicheService;
 import dev.oneforallsurvival.hospital.xray.XrayService;
 import java.util.ArrayList;
+import dev.oneforallsurvival.hospital.ward.WardEffect;
+import dev.oneforallsurvival.hospital.ward.WardEvents;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -110,6 +112,11 @@ public final class HospitalRegistry {
     /** « Anesthésié » : posé par l'opération (tâche 9) ; le patient ne se relève pas sous son effet. */
     public static final RegistryObject<MobEffect> ANAESTHETISED = EFFECTS.register("anesthetised", AnesthetisedEffect::new);
 
+    /** « Sous surveillance » : un moniteur alimenté accélère le repos au lit (lot M6). */
+    public static final RegistryObject<MobEffect> MONITORED = EFFECTS.register("monitored", WardEffect::new);
+    /** « Sous perfusion » : une perfusion coule près du lit (lot M6). */
+    public static final RegistryObject<MobEffect> PERFUSED = EFFECTS.register("perfused", WardEffect::new);
+
     private HospitalRegistry() {}
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
@@ -171,5 +178,7 @@ public final class HospitalRegistry {
         forge.addListener(OperationService::onServerTick);
         forge.addListener(OperationService::onLoggedIn);
         forge.addListener(OperationService::onServerStopped);
+        // Salle (lot M6) : le lit, les moniteurs, la perfusion. Après les écouteurs de « Allongé ».
+        WardEvents.register();
     }
 }

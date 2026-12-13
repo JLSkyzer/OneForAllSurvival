@@ -50,6 +50,18 @@
       "required": false
     },
     {
+      "id": "hospitals:heart_rate_monitor",
+      "required": false
+    },
+    {
+      "id": "hospitals:bedside_head_unit",
+      "required": false
+    },
+    {
+      "id": "hospitals:iv_stand",
+      "required": false
+    },
+    {
       "id": "#oneforallsurvival:test_powered_medical",
       "required": false
     }

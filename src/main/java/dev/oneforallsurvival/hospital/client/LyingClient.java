@@ -4,9 +4,18 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.hospital.HospitalPackets;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
 import dev.oneforallsurvival.hospital.lying.LyingRules;
+import dev.oneforallsurvival.hospital.station.StationCatalog;
+import dev.oneforallsurvival.hospital.station.StationKind;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
 import dev.oneforallsurvival.phone.client.PhoneClient;
 import dev.oneforallsurvival.phone.client.camera.CameraClient;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import java.lang.reflect.Field;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -57,6 +66,15 @@ public final class LyingClient {
     private static final Map<UUID, float[]> HEADS = new HashMap<>();
     /** Distance dont on recule le corps couché : le milieu du modèle (1,8 de haut, pivot aux pieds) revient sur le joueur. */
     private static final double CENTER_SHIFT = 0.9;
+    /**
+     * Sur le lit d'hôpital (lot M6), le joueur reste au-dessus du bloc (la collision d'Hospitals est un cube plein) mais
+     * son corps se dessine sur le matelas : descendu jusqu'à lui, et glissé vers la tête du lit, qui dépasse d'une case.
+     */
+    private static final double BED_DROP = 0.35;
+    private static final double BED_SHIFT = 0.45;
+    /** {@code EntityRenderer.shadowRadius}, et la valeur d'origine des rendus dont l'ombre est coupée. */
+    private static final Field SHADOW = ObfuscationReflectionHelper.findField(EntityRenderer.class, "f_114477_");
+    private static final Map<EntityRenderer<?>, Float> SHADOWS = new HashMap<>();
     /** Cap (degrés) vers lequel pointe la tête d'un modèle couché dessiné sans lit (mesuré en jeu : l'ouest). */
     private static final float BASE_HEAD_YAW = 90f;
 
@@ -152,14 +170,19 @@ public final class LyingClient {
     public static void onRenderPre(RenderPlayerEvent.Pre event) {
         Player player = event.getEntity();
         Float yaw = MARKS.get(player.getUUID());
-        if (yaw == null || player.getPose() != Pose.SLEEPING) {
+        boolean lying = yaw != null && player.getPose() == Pose.SLEEPING;
+        boolean bed = lying && isOnBed(player);
+        // Sur le lit d'hôpital, l'ombre ronde se poserait sur le dessus du bloc, au-dessus du corps : elle est coupée.
+        shadow(event.getRenderer(), bed);
+        if (!lying) {
             return;
         }
         float headYaw = yaw + 180f;
         double radians = Math.toRadians(headYaw);
         PoseStack stack = event.getPoseStack();
         stack.pushPose();
-        stack.translate(Math.sin(radians) * CENTER_SHIFT, 0.0, -Math.cos(radians) * CENTER_SHIFT);
+        double back = CENTER_SHIFT - (bed ? BED_SHIFT : 0.0);
+        stack.translate(Math.sin(radians) * back, bed ? -BED_DROP : 0.0, -Math.cos(radians) * back);
         stack.mulPose(Axis.YP.rotationDegrees(BASE_HEAD_YAW - headYaw));
         SHIFTED.add(player.getUUID());
         // Un corps couché ne tourne pas la tête avec la vue de son joueur (endormi, sa souris bouge encore).
@@ -168,6 +191,49 @@ public final class LyingClient {
         player.yHeadRotO = player.yBodyRotO;
         player.setXRot(0f);
         player.xRotO = 0f;
+    }
+
+    /**
+     * L'ombre du joueur dessiné : le rendu la lit après le corps, on la règle donc avant chaque dessin, et on rend la
+     * valeur d'origine au premier joueur qui n'est pas sur un lit (les joueurs d'une même silhouette partagent le rendu).
+     */
+    private static void shadow(EntityRenderer<?> renderer, boolean hidden) {
+        try {
+            if (hidden) {
+                SHADOWS.putIfAbsent(renderer, SHADOW.getFloat(renderer));
+                SHADOW.setFloat(renderer, 0f);
+            } else {
+                Float before = SHADOWS.remove(renderer);
+                if (before != null) {
+                    SHADOW.setFloat(renderer, before);
+                }
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Le bloc sous un joueur couché est-il un lit d'hôpital ? Le client connaît les stations par leur liste. */
+    public static boolean isOnBed(Player player) {
+        return StationCatalog.kindOf(player.level().getBlockState(bedOf(player))).orElse(null) == StationKind.BED;
+    }
+
+    /** Le bloc qui porte un joueur couché (il est posé sur son dessus). */
+    public static BlockPos bedOf(Player player) {
+        return BlockPos.containing(player.getX(), player.getY() - 0.5, player.getZ());
+    }
+
+    /** Les lits occupés que ce client voit (le sien compris), pour les voyants des moniteurs. */
+    public static List<BlockPos> occupiedBeds(Level level) {
+        List<BlockPos> beds = new ArrayList<>();
+        LocalPlayer self = Minecraft.getInstance().player;
+        for (Player player : level.players()) {
+            boolean lying = player == self ? isLying(self) : MARKS.containsKey(player.getUUID());
+            if (lying && isOnBed(player)) {
+                beds.add(bedOf(player));
+            }
+        }
+        return beds;
     }
 
     /**

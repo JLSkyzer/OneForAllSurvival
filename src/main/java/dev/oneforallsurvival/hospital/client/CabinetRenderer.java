@@ -5,6 +5,11 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.oneforallsurvival.hospital.power.CabinetBlock;
 import dev.oneforallsurvival.hospital.power.CabinetBlockEntity;
 import dev.oneforallsurvival.hospital.power.PoweredRooms;
+import dev.oneforallsurvival.hospital.HospitalConfig;
+import dev.oneforallsurvival.hospital.station.StationCatalog;
+import dev.oneforallsurvival.hospital.station.StationKind;
+import dev.oneforallsurvival.hospital.ward.MonitorBeep;
+import java.util.List;
 import dev.oneforallsurvival.machine.ElectricMachineBlock;
 import dev.oneforallsurvival.machine.MachineState;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -67,6 +72,7 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
         VertexConsumer consumer = buffers.getBuffer(RenderType.lightning());
         BlockPos origin = cabinet.getBlockPos();
         int count = 0;
+        List<BlockPos> beds = machine == MachineState.RUNNING ? LyingClient.occupiedBeds(level) : List.of();
         for (BlockPos pos : cabinet.room()) {
             BlockState target = level.getBlockState(pos);
             if (!target.is(PoweredRooms.POWERED_MEDICAL)) {
@@ -77,12 +83,40 @@ public final class CabinetRenderer implements BlockEntityRenderer<CabinetBlockEn
             pose.pushPose();
             pose.translate(pos.getX() - origin.getX(), pos.getY() - origin.getY(), pos.getZ() - origin.getZ());
             box(consumer, pose.last().pose(), X0, top, Z0, X0 + SIZE, top + SIZE, Z0 + SIZE, color);
+            StationKind kind = StationCatalog.kindOf(target).orElse(null);
+            if (!beds.isEmpty() && (kind == StationKind.HEART_MONITOR || kind == StationKind.HEAD_UNIT)
+                    && beat(level.getGameTime()) && near(beds, pos)) {
+                // Un moniteur en marche : un second voyant bat au rythme de son bip.
+                box(consumer, pose.last().pose(), 0f, top, Z0, 2 * SIZE, top + SIZE, Z0 + SIZE, BEAT);
+            } else if (kind == StationKind.IV_STAND && machine == MachineState.RUNNING && cabinet.knownStation(pos)
+                    .map(d -> d.slots() > 0 && !d.get(0).isEmpty()).orElse(false)) {
+                // Une perfusion posée : un voyant bleu.
+                box(consumer, pose.last().pose(), 0f, top, Z0, SIZE, top + SIZE, Z0 + SIZE, DRIP);
+            }
             pose.popPose();
             count++;
         }
         totalNanos += System.nanoTime() - start;
         calls++;
         drawn += count;
+    }
+
+    private static final float[] BEAT = {0.6F, 1.0F, 0.95F, 0.95F};
+    private static final float[] DRIP = {0.3F, 0.65F, 1.0F, 0.95F};
+
+    private static boolean beat(long gameTime) {
+        return gameTime % MonitorBeep.PERIOD < 5;
+    }
+
+    /** Un lit occupé (lui ou sa tête, à une case) à portée du moniteur ? Comme le serveur, d'après les réglages reçus. */
+    private static boolean near(List<BlockPos> beds, BlockPos monitor) {
+        double range = HospitalConfig.bonusRange() + 1.0;
+        for (BlockPos bed : beds) {
+            if (bed.distSqr(monitor) <= range * range) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** La couleur du voyant selon l'état du coffret, ou {@code null} quand il est éteint (clignotant, phase éteinte). */

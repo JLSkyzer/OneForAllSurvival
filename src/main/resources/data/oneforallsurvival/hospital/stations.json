@@ -11,6 +11,10 @@
     { "block": "hospitals:analytical_balance", "kind": "BALANCE", "required": false },
     { "block": "hospitals:compounding_isolator", "kind": "ISOLATOR", "required": false },
     { "block": "hospitals:capsule_filling_machine", "kind": "CAPSULE_MACHINE", "required": false },
-    { "block": "hospitals:bottle_filling_machine", "kind": "BOTTLE_MACHINE", "required": false }
+    { "block": "hospitals:bottle_filling_machine", "kind": "BOTTLE_MACHINE", "required": false },
+    { "block": "hospitals:hospital_bed", "kind": "BED", "required": false },
+    { "block": "hospitals:heart_rate_monitor", "kind": "HEART_MONITOR", "required": false },
+    { "block": "hospitals:bedside_head_unit", "kind": "HEAD_UNIT", "required": false },
+    { "block": "hospitals:iv_stand", "kind": "IV_STAND", "required": false }
   ]
 }

@@ -100,6 +100,11 @@ public final class RecordText {
         return line(at, RecordKind.OPERATION, author, authorName, "operation." + type, List.of(part));
     }
 
+    /** Un séjour au lit d'hôpital (lot M6), écrit à la sortie : sa durée en minutes, sans auteur. */
+    public static RecordLine stay(Stamp at, int minutes) {
+        return line(at, RecordKind.STAY, RecordLine.NOBODY, "", "stay", List.of(Integer.toString(minutes)));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -126,6 +131,7 @@ public final class RecordText {
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
             case FRACTURE, INFECTION, OPERATION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
+            case STAY -> Component.translatable(line.textKey(), arg(line, 0));
             case XRAY -> line.args().isEmpty() ? Component.translatable(line.textKey())
                     : Component.translatable(line.textKey(), arg(line, 0));
         };
@@ -140,7 +146,7 @@ public final class RecordText {
             case CARE, FIRST_AID, NOTE, XRAY, OPERATION -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
-            case DOWNED, INFECTION -> false;
+            case DOWNED, INFECTION, STAY -> false;
             case FRACTURE -> line.textKey().equals(KEY + "fracture.cast");
         };
         return someone ? java.util.Optional.of(NameVisibility.maskedName()) : java.util.Optional.empty();

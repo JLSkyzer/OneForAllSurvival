@@ -1,0 +1,8 @@
+{
+  "stations": [
+    { "block": "minecraft:waxed_weathered_copper", "kind": "BED" },
+    { "block": "minecraft:waxed_exposed_copper", "kind": "HEART_MONITOR" },
+    { "block": "minecraft:waxed_oxidized_copper", "kind": "HEAD_UNIT" },
+    { "block": "minecraft:waxed_copper_block", "kind": "IV_STAND" }
+  ]
+}

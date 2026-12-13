@@ -196,6 +196,10 @@ minecraft {
             if (project.hasProperty('soinShotsPharmacie')) {
                 property 'oneforallsurvival.soinShots.pharmacie', 'true'
             }
+            // `-PsoinShotsSalle` (avec `-PsoinShots -PwithPack`) : lit d'hôpital, moniteurs, perfusion (lot M6).
+            if (project.hasProperty('soinShotsSalle')) {
+                property 'oneforallsurvival.soinShots.salle', 'true'
+            }
             // `-PsoinShotsHopital` (avec `-PsoinShots -PwithPack`) : la salle d'hôpital en conditions réelles (lot M5, tâche 11).
             if (project.hasProperty('soinShotsHopital')) {
                 property 'oneforallsurvival.soinShots.hopital', 'true'
