@@ -12,4 +12,12 @@ public final class LyingRules {
     public static boolean mayLeave(boolean sneaking, boolean anaesthetised, double distance, double maxDistance) {
         return distance > maxDistance || (sneaking && !anaesthetised);
     }
+
+    /**
+     * Ce client doit-il refuser (ou refermer) cet écran ? Sous anesthésie, oui pour tout écran de conteneur (l'inventaire
+     * du joueur, l'inventaire créatif, un coffre) et pour les écrans du mod ; le chat, la pause et les options restent.
+     */
+    public static boolean hidesScreen(boolean anaesthetised, boolean containerScreen, String screenClass) {
+        return anaesthetised && (containerScreen || screenClass.startsWith("dev.oneforallsurvival."));
+    }
 }

@@ -148,6 +148,8 @@ public final class HospitalRegistry {
         forge.addListener(LyingService::onBlockPlace);
         forge.addListener(LyingService::onUseItemStart);
         forge.addListener(LyingService::onBreakSpeed);
+        forge.addListener(LyingService::onSwapHands);
+        forge.addListener(LyingService::onItemToss);
         // Radiographie (tâche 4) : le geste de la machine et le déroulé de la pose.
         XrayService.bindMachine();
         ClicheService.bindLightBox();

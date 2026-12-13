@@ -68,12 +68,22 @@ lecture seule par un autre agent. Chaque défaut corrigé a son essai, vu rouge 
 - Aucun élément de HUD nouveau au lot M5 : l'épreuve « chat plein et 20 repères » ne porte que sur les écrans
   d'opération, vérifiés chat plein.
 
-## Question pour Killian
+## Inventaire sous anesthésie (question de la revue, tranchée le 13/12)
 
-- Sous anesthésie, le patient peut encore ouvrir son inventaire (touche E) et y ranger ou jeter des objets ; le cahier n'en
-  dit rien et rien n'a été changé. Recommandation : fermer l'inventaire tant qu'il dort.
+La revue avait vu que le patient endormi pouvait encore ouvrir son inventaire (touche E) et y ranger ou jeter des objets ;
+le cahier n'en dit rien. Killian absent, la recommandation est appliquée : **l'inventaire est fermé tant qu'il dort**.
+
+- Client : ni inventaire, ni écran de conteneur, ni écran du mod (un écran déjà ouvert se referme) ; les touches
+  d'inventaire, de jet et d'échange de mains sont avalées. Chat, pause et options restent.
+- Serveur : clics d'inventaire et de conteneur, jet et échange de mains refusés ; conteneur ouvert refermé au tic suivant.
+- Allongé mais éveillé, l'inventaire reste libre. Le joueur « à terre » n'est pas changé (il ne ferme pas l'inventaire).
+
+Essais : GameTests `AnesthesieGestesGameTests` (3, vrais paquets du client), vus rouges la garde serveur neutralisée
+(3 sur 3 : « la touche ne jette rien, reste 3 », « rien ne se prend, curseur 5 diamond », « le coffre est refermé ») ;
+JUnit `LyingRulesTest` (règle d'écran) rouge sur souche (1 sur 7) puis vert.
 
 ## Wiki (tâche 13)
 
 Les fiches M5 sont encore en « Prévu » ; à reprendre avec : réveil après 300 s sans geste, cycle d'autoclave relancé,
-contenu qui suit d'un coffret à l'autre, sons, noms français des appareils.
+contenu qui suit d'un coffret à l'autre, sons, noms français des appareils,
+inventaire fermé sous anesthésie.

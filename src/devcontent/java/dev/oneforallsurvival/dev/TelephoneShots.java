@@ -55,6 +55,7 @@ import java.util.function.BooleanSupplier;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.client.GuiMessage;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -6681,8 +6682,13 @@ public final class TelephoneShots {
             pas("dh-a-couche", () -> {
                 verifier("dh-a-couche", mc.player.getPose() == net.minecraft.world.entity.Pose.SLEEPING,
                         "pose de a " + mc.player.getPose());
-                poser("a_couche");
             }, () -> true, 5, "dh03-a-couche");
+            // Témoin : allongé mais éveillé, la touche d'inventaire ouvre bien l'inventaire.
+            pas("dh-a-e-eveille", () -> KeyMapping.click(mc.options.keyInventory.getKey()),
+                    () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen && attendu(0.8), 10,
+                    null);
+            pas("dh-a-e-ferme", () -> mc.player.closeContainer(), () -> mc.screen == null && attendu(0.5), 10, null);
+            pas("dh-a-couche-dit", () -> poser("a_couche"), () -> true, 5, null);
             attendreDrapeau("dh-a-attente-propose", "b_propose", 120);
             pas("dh-a-consentement", () -> {}, () -> mc.screen instanceof dev.oneforallsurvival.hospital.client.ConsentScreen
                     && attendu(1.0), 15, "dh04-a-consentement");
@@ -6697,8 +6703,35 @@ public final class TelephoneShots {
                     && attendu(1.5), 10, null);
             pas("dh-a-noir", () -> {
                 verifier("dh-a-noir", mc.screen == null, "écran " + mc.screen + ", endormi");
-                poser("a_endormi");
             }, () -> true, 5, "dh05-a-ecran-noir");
+            // Endormi : ni inventaire, ni jet, ni échange de mains, ni clic de conteneur forgé par le client.
+            pas("dh-a-diamants", () -> {
+                E2eReseau.rcon("item replace entity " + moi + " hotbar.0 with minecraft:diamond 3");
+                mc.player.getInventory().selected = 0;
+            }, () -> mc.player.getInventory().getItem(0).getCount() == 3 && attendu(0.5), 10, null);
+            pas("dh-a-touches", () -> {
+                KeyMapping.click(mc.options.keyInventory.getKey());
+                KeyMapping.click(mc.options.keyDrop.getKey());
+                KeyMapping.click(mc.options.keySwapOffhand.getKey());
+            }, () -> attendu(1.5), 10, null);
+            pas("dh-a-ouvrir", () -> {
+                verifier("dh-a-touches", mc.screen == null && mc.player.getInventory().getItem(0).getCount() == 3
+                        && mc.player.getOffhandItem().isEmpty(), "écran " + mc.screen + ", case 0 "
+                        + mc.player.getInventory().getItem(0) + ", autre main " + mc.player.getOffhandItem());
+                mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            }, () -> attendu(0.5), 10, null);
+            pas("dh-a-clic-force", () -> {
+                verifier("dh-a-ouvrir", mc.screen == null, "inventaire forcé par le code : " + mc.screen);
+                mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, 36, 1,
+                        net.minecraft.world.inventory.ClickType.THROW, mc.player);
+            }, () -> attendu(1.5), 10, null);
+            pas("dh-a-rien-jete", () -> {
+                verifier("dh-a-rien-jete", mc.player.getInventory().getItem(0).getCount() == 3,
+                        "après le clic envoyé au serveur, case 0 " + mc.player.getInventory().getItem(0));
+                E2eReseau.rcon("clear " + moi + " minecraft:diamond");
+                mc.player.getInventory().selected = 8;
+                poser("a_endormi");
+            }, () -> attendu(0.5), 10, null);
             attendreDrapeau("dh-a-attente-opere", "b_opere", 240);
             pas("dh-a-reveil", () -> {}, () -> !mc.player.hasEffect(
                     dev.oneforallsurvival.hospital.HospitalRegistry.ANAESTHETISED.get()) && attendu(1.5), 15, "dh06-a-reveil");

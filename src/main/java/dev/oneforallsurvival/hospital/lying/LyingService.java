@@ -26,6 +26,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,6 +36,8 @@ import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.item.ItemTossEvent;
+import net.minecraftforge.event.entity.living.LivingSwapItemsEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -48,7 +52,8 @@ import net.minecraftforge.network.PacketDistributor;
  * « allongé » : l'état fait foi dans ses données persistantes ({@link LyingState}) ; l'effet infini {@code lying} en
  * est la vue, réposé au besoin ; la pose couchée est forcée des deux côtés (le serveur ici, le client d'après l'effet :
  * {@link dev.oneforallsurvival.hospital.client.LyingClient}). Il n'a plus ni geste, ni coup, ni marche ; le téléphone du
- * mod lui reste permis tant qu'il n'est pas anesthésié. Il se relève en s'accroupissant, sauf sous anesthésie
+ * mod lui reste permis tant qu'il n'est pas anesthésié. Sous anesthésie, son inventaire est fermé : ni rangement, ni
+ * conteneur, ni jet, ni échange de mains. Il se relève en s'accroupissant, sauf sous anesthésie
  * ({@link LyingRules#mayLeave}) ; un bloc d'appui cassé, un joueur emporté trop loin ou mis à terre le libèrent. Le
  * vide et {@code /kill} tuent toujours, et la mort efface l'état.
  */
@@ -255,6 +260,9 @@ public final class LyingService {
             }
             if (check(player, state.get())) {
                 refreshView(player, false);
+                if (handsAsleep(player) && player.containerMenu != player.inventoryMenu) {
+                    player.closeContainer();
+                }
             }
         }
     }
@@ -402,6 +410,52 @@ public final class LyingService {
         if (event.getEntity() instanceof Player player && blocks(player) && !isPhone(player, event.getItem())) {
             event.setCanceled(true);
         }
+    }
+
+    // --- L'inventaire sous anesthésie ------------------------------------------------------------------------------
+
+    /** Endormi : ni rangement, ni conteneur, ni jet, ni échange de mains (le client, lui, n'ouvre plus l'écran). */
+    private static boolean handsAsleep(Player player) {
+        return player instanceof ServerPlayer && player.isAlive() && isAnaesthetised(player);
+    }
+
+    /** Vrai si ce clic d'inventaire ou de conteneur est refusé ({@code mixin.AbstractContainerMenuMixin}). */
+    public static boolean refusesInventory(Player player) {
+        if (!handsAsleep(player)) {
+            return false;
+        }
+        tell(player);
+        return true;
+    }
+
+    public static void onSwapHands(LivingSwapItemsEvent.Hands event) {
+        if (event.getEntity() instanceof Player player && refusesInventory(player)) {
+            event.setCanceled(true);
+        }
+    }
+
+    /**
+     * Un jet refusé rend la pile à sa case : elle est déjà sortie de l'inventaire quand l'événement part, l'annuler seul
+     * la ferait disparaître. Ce qui ne tient pas tombe quand même, plutôt que de se perdre.
+     */
+    public static void onItemToss(ItemTossEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player) || !refusesInventory(player)) {
+            return;
+        }
+        ItemEntity dropped = event.getEntity();
+        ItemStack stack = dropped.getItem().copy();
+        Inventory inventory = player.getInventory();
+        if (inventory.getSelected().isEmpty()) {
+            inventory.setItem(inventory.selected, stack.split(stack.getCount()));
+        } else {
+            inventory.add(stack);
+        }
+        if (stack.isEmpty()) {
+            event.setCanceled(true);
+        } else {
+            dropped.setItem(stack);
+        }
+        player.inventoryMenu.sendAllDataToRemote();
     }
 
     /** Minage nul (des deux côtés : le client lit l'effet, le serveur l'état). */

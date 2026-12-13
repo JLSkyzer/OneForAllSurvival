@@ -2,6 +2,7 @@ package dev.oneforallsurvival.mixin;
 
 import dev.oneforallsurvival.economy.SlotOwner;
 import dev.oneforallsurvival.economy.quest.CookingCredit;
+import dev.oneforallsurvival.hospital.lying.LyingService;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
@@ -28,6 +29,14 @@ public abstract class AbstractContainerMenuMixin {
     @Inject(method = "addSlot", at = @At("HEAD"))
     private void oneforall$tagSlot(Slot slot, CallbackInfoReturnable<Slot> cir) {
         ((SlotOwner) slot).oneforall$setMenu((AbstractContainerMenu) (Object) this);
+    }
+
+    /** Un patient sous anesthésie ne range ni ne jette rien, inventaire compris (lot M5). */
+    @Inject(method = "clicked", at = @At("HEAD"), cancellable = true)
+    private void oneforall$asleep(int slotId, int button, ClickType type, Player player, CallbackInfo ci) {
+        if (LyingService.refusesInventory(player)) {
+            ci.cancel();
+        }
     }
 
     @Inject(method = "clicked", at = @At("HEAD"))

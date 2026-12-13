@@ -37,4 +37,18 @@ class LyingRulesTest {
     void laBorneEstIncluse() {
         assertFalse(LyingRules.mayLeave(false, false, MAX, MAX));
     }
+
+    @Test
+    void endormiNiInventaireNiConteneurNiEcranDuMod() {
+        assertTrue(LyingRules.hidesScreen(true, true, "net.minecraft.client.gui.screens.inventory.InventoryScreen"));
+        assertTrue(LyingRules.hidesScreen(true, false, "dev.oneforallsurvival.phone.client.PhoneFallbackScreen"));
+    }
+
+    @Test
+    void lesEcransDuJeuRestentEtToutResteOuvertEveille() {
+        assertFalse(LyingRules.hidesScreen(true, false, "net.minecraft.client.gui.screens.ChatScreen"));
+        assertFalse(LyingRules.hidesScreen(true, false, "net.minecraft.client.gui.screens.PauseScreen"));
+        assertFalse(LyingRules.hidesScreen(false, true, "net.minecraft.client.gui.screens.inventory.InventoryScreen"));
+        assertFalse(LyingRules.hidesScreen(false, false, "dev.oneforallsurvival.phone.client.PhoneFallbackScreen"));
+    }
 }

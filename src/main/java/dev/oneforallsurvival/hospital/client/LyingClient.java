@@ -3,6 +3,13 @@ package dev.oneforallsurvival.hospital.client;
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.hospital.HospitalPackets;
 import dev.oneforallsurvival.hospital.HospitalRegistry;
+import dev.oneforallsurvival.hospital.lying.LyingRules;
+import dev.oneforallsurvival.phone.client.PhoneClient;
+import dev.oneforallsurvival.phone.client.camera.CameraClient;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraftforge.client.event.ScreenEvent;
 import dev.oneforallsurvival.phone.PhoneItem;
 import net.minecraft.client.Minecraft;
 import java.util.HashMap;
@@ -74,6 +81,9 @@ public final class LyingClient {
             posed = false;
             return;
         }
+        if (anaesthetised(player)) {
+            closeHands(player);
+        }
         if (isLying(player)) {
             if (player.getForcedPose() != Pose.SLEEPING) {
                 player.setForcedPose(Pose.SLEEPING);
@@ -82,6 +92,44 @@ public final class LyingClient {
         } else if (posed) {
             player.setForcedPose(null);
             posed = false;
+        }
+    }
+
+    /**
+     * Sous anesthésie : les touches d'inventaire, de jet et d'échange de mains sont avalées avant que le jeu ne les lise,
+     * un écran déjà ouvert se referme (et le viseur de l'appareil photo avec la session du téléphone).
+     */
+    private static void closeHands(LocalPlayer player) {
+        Minecraft mc = Minecraft.getInstance();
+        for (KeyMapping key : new KeyMapping[] {mc.options.keyInventory, mc.options.keyDrop, mc.options.keySwapOffhand}) {
+            while (key.consumeClick()) {
+                // avalée
+            }
+        }
+        if (CameraClient.active()) {
+            int session = CameraClient.session();
+            CameraClient.exit(false);
+            PhoneClient.sendClose(session);
+        }
+        if (mc.screen != null && hides(mc.screen)) {
+            if (mc.screen instanceof AbstractContainerScreen<?>) {
+                player.closeContainer();
+            } else {
+                mc.setScreen(null);
+            }
+        }
+    }
+
+    private static boolean hides(Screen screen) {
+        return LyingRules.hidesScreen(true, screen instanceof AbstractContainerScreen<?>, screen.getClass().getName());
+    }
+
+    /** Sous anesthésie, ni l'inventaire ni un conteneur ne s'ouvre. */
+    @SubscribeEvent
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player != null && anaesthetised(player) && event.getNewScreen() != null && hides(event.getNewScreen())) {
+            event.setCanceled(true);
         }
     }
 
