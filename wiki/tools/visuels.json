@@ -494,6 +494,266 @@
     {"sortie": "shots/maire/appli-magasin.webp", "source": "run/frames-wiki-mairie-appli/t09-a-magasin-gratuit.png", "recadrage": [470, 12, 338, 694], "coins": 46},
     {"sortie": "shots/maire/appli-lecture.webp", "source": "run/frames-wiki-mairie-appli/t12-a-tresor-lu.png", "recadrage": [470, 12, 338, 694], "coins": 46},
     {"sortie": "shots/maire/appli-registre.webp", "source": "run/frames-wiki-mairie-appli/t15-a-registre-lu.png", "recadrage": [470, 12, 338, 694], "coins": 46},
-    {"sortie": "shots/maire/appli-cover.webp", "reperes": false, "source": "run/frames-wiki-mairie-appli/t02-b-tresor.png", "recadrage": [486, 70, 308, 220]}
+    {"sortie": "shots/maire/appli-cover.webp", "reperes": false, "source": "run/frames-wiki-mairie-appli/t02-b-tresor.png", "recadrage": [486, 70, 308, 220]},
+    {
+      "sortie": "shots/medecin/salle.webp",
+      "source": "run-wiki/captures/medecin/salle.png",
+      "recadrage": [
+        0,
+        180,
+        1280,
+        340
+      ]
+    },
+    {
+      "sortie": "shots/medecin/coffret-marche.webp",
+      "source": "run-wiki/captures/medecin/coffret-marche.png",
+      "recadrage": [
+        300,
+        180,
+        640,
+        330
+      ]
+    },
+    {
+      "sortie": "shots/medecin/coffret-coupe.webp",
+      "source": "run-wiki/captures/medecin/coffret-coupe.png",
+      "recadrage": [
+        300,
+        180,
+        640,
+        330
+      ]
+    },
+    {
+      "sortie": "shots/medecin/coffret-message.webp",
+      "source": "run-wiki/captures/medecin/coffret-message.png",
+      "recadrage": [
+        290,
+        260,
+        600,
+        360
+      ]
+    },
+    {
+      "sortie": "shots/medecin/coffret-message-coupe.webp",
+      "source": "run-wiki/captures/medecin/coffret-message-coupe.png",
+      "recadrage": [
+        290,
+        260,
+        600,
+        360
+      ]
+    },
+    {
+      "sortie": "shots/medecin/radio-pose.webp",
+      "source": "run-wiki/captures/medecin/radio-pose.png",
+      "recadrage": [
+        120,
+        170,
+        1100,
+        480
+      ]
+    },
+    {
+      "sortie": "shots/medecin/cliche-infobulle.webp",
+      "source": "run-wiki/captures/medecin/cliche-infobulle.png",
+      "recadrage": [
+        390,
+        295,
+        720,
+        150
+      ]
+    },
+    {
+      "sortie": "shots/medecin/cliche-grand.webp",
+      "source": "run-wiki/captures/medecin/cliche-grand.png",
+      "recadrage": [
+        280,
+        0,
+        760,
+        700
+      ]
+    },
+    {
+      "sortie": "shots/medecin/negatoscope-allume.webp",
+      "source": "run-wiki/captures/medecin/negatoscope-allume.png",
+      "recadrage": [
+        320,
+        180,
+        640,
+        420
+      ]
+    },
+    {
+      "sortie": "shots/medecin/negatoscope-eteint.webp",
+      "source": "run-wiki/captures/medecin/negatoscope-eteint.png",
+      "recadrage": [
+        320,
+        180,
+        640,
+        420
+      ]
+    },
+    {
+      "sortie": "shots/medecin/allonge.webp",
+      "source": "run-wiki/captures/medecin/allonge.png",
+      "recadrage": [
+        200,
+        180,
+        900,
+        420
+      ]
+    },
+    {
+      "sortie": "shots/medecin/consentement.webp",
+      "source": "run-wiki/captures/medecin/consentement.png",
+      "recadrage": [
+        350,
+        225,
+        580,
+        270
+      ]
+    },
+    {
+      "sortie": "shots/medecin/sous-anesthesie.webp",
+      "source": "run-wiki/captures/medecin/sous-anesthesie.png",
+      "recadrage": [
+        200,
+        190,
+        880,
+        340
+      ]
+    },
+    {
+      "sortie": "shots/medecin/operation-fiche-debut.webp",
+      "source": "run-wiki/captures/medecin/operation-fiche-debut.png",
+      "recadrage": [
+        330,
+        180,
+        620,
+        360
+      ]
+    },
+    {
+      "sortie": "shots/medecin/operation-fiche.webp",
+      "source": "run-wiki/captures/medecin/operation-fiche.png",
+      "recadrage": [
+        330,
+        170,
+        620,
+        390
+      ]
+    },
+    {
+      "sortie": "shots/medecin/operation-mauvais.webp",
+      "source": "run-wiki/captures/medecin/operation-mauvais.png",
+      "recadrage": [
+        300,
+        180,
+        980,
+        520
+      ]
+    },
+    {
+      "sortie": "shots/medecin/operation-suspendue.webp",
+      "source": "run-wiki/captures/medecin/operation-suspendue.png",
+      "recadrage": [
+        330,
+        150,
+        620,
+        420
+      ]
+    },
+    {
+      "sortie": "shots/medecin/instrument-sale.webp",
+      "source": "run-wiki/captures/medecin/instrument-sale.png",
+      "recadrage": [
+        400,
+        295,
+        580,
+        195
+      ]
+    },
+    {
+      "sortie": "shots/medecin/instrument-sterile.webp",
+      "source": "run-wiki/captures/medecin/instrument-sterile.png",
+      "recadrage": [
+        400,
+        295,
+        580,
+        195
+      ]
+    },
+    {
+      "sortie": "shots/medecin/autoclave-bloc.webp",
+      "source": "run-wiki/captures/medecin/autoclave-bloc.png",
+      "recadrage": [
+        320,
+        200,
+        860,
+        460
+      ]
+    },
+    {
+      "sortie": "shots/medecin/autoclave-sans-eau.webp",
+      "source": "run-wiki/captures/medecin/autoclave-sans-eau.png",
+      "recadrage": [
+        450,
+        140,
+        380,
+        440
+      ]
+    },
+    {
+      "sortie": "shots/medecin/autoclave-marche.webp",
+      "source": "run-wiki/captures/medecin/autoclave-marche.png",
+      "recadrage": [
+        450,
+        140,
+        380,
+        440
+      ]
+    },
+    {
+      "sortie": "shots/medecin/centrifugeuse-pret.webp",
+      "source": "run-wiki/captures/medecin/centrifugeuse-pret.png",
+      "recadrage": [
+        450,
+        145,
+        380,
+        430
+      ]
+    },
+    {
+      "sortie": "shots/medecin/centrifugeuse-marche.webp",
+      "source": "run-wiki/captures/medecin/centrifugeuse-marche.png",
+      "recadrage": [
+        450,
+        145,
+        380,
+        430
+      ]
+    },
+    {
+      "sortie": "shots/medecin/purificateur-pret.webp",
+      "source": "run-wiki/captures/medecin/purificateur-pret.png",
+      "recadrage": [
+        450,
+        145,
+        380,
+        430
+      ]
+    },
+    {
+      "sortie": "shots/medecin/sang-bloc.webp",
+      "source": "run-wiki/captures/medecin/sang-bloc.png",
+      "recadrage": [
+        360,
+        230,
+        560,
+        300
+      ]
+    }
   ]
 }

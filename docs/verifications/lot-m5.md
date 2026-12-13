@@ -559,3 +559,58 @@ leurs essais, les choix faits seul et ce qui reste. GameTests sans et avec le pa
   serveur, aux GameTests) ; non essayés : paquets de recette du livre et de case créative, gestes de l'écran de santé
   First Aid.
 - Le son et l'éclair de la radiographie ; les délais d'abandon à leur vraie durée ; aucune mesure de performance.
+
+## Synthèse du lot (13/12/2026)
+
+Contenu livré : coffret électrique médical, 8 blocs d'Hospitals branchés, radiographie, cliché et négatoscope, table
+d'opération et anesthésie, trois opérations, instruments sales ou stériles, autoclave, centrifugeuse (et réfrigérée) et
+purificateur alimentés. **Aucun jar**, ni pack ni launcher touchés.
+
+| Preuve | Dernier compte |
+| --- | --- |
+| JUnit complet (`--rerun`) | 2 709, 0 échec |
+| GameTests sans puis avec le pack | 2 062 sur 2 062 aux deux |
+| Deux vrais clients | `duo-hopital` 43 et 49 pas, `duo` 228 et 133, `duo-soins` 28 et 19, `duo-aterre` 15 et 17 : « TOUT PASSE » |
+| E2E sur serveur dédié avec le pack, puis relance | 753 et 197 PASS, 0 FAIL |
+| Mutations | vues rouges tâche par tâche (tableaux ci-dessus) ; inventaire sous anesthésie : 3 essais neufs, seuls rouges |
+| Captures en jeu | essais des tâches 3 à 11 et revue (regardées), puis les captures neuves du wiki (ci-dessous) |
+
+**Choix et réponses de Killian** (09/12) : centrifugeuse et purificateur au médecin, autoclave libre ; la fiche montre
+l'ordre des instruments ; la radiographie ne coûte que du courant ; la réfrigérée va 30 % plus vite. Les décisions prises
+seul sont dans chaque tâche et dans [la revue](revue-m5.md).
+
+**Étapes du plan** cochées en bloc à la fin du lot ; les écarts sont ceux listés ici (pas de vidéo pour la revue, des
+séries d'images ; images neuves de la revue en 1280 x 720 seulement).
+
+### Non prouvé et limites
+
+- **Pack complet sur le mini PC** jamais lancé ; **aucun jar** exporté.
+- **Performances** : aucune mesure. Le négatoscope vu de loin n'a pas été mesuré sur une machine faible.
+- **Valeurs de départ** (portées, durées, consommations, coût d'une erreur, risques) jamais équilibrées en partie.
+- **Séquences d'instruments** des opérations « fracture ouverte » et « infection grave » : inventées, en données.
+- **Mac** : jamais essayé.
+- Son et éclair de la radiographie : paquets prouvés, jamais entendus ni vus.
+- Relance du serveur en pleine opération : simulée par `OperationService.reset()`, pas jouée.
+- Fermeture des écrans à la déconnexion : non jouée.
+- Délais d'abandon de 30 s et 300 s : jamais vécus à leur vraie durée (raccourcis dans les essais).
+- Inventaire fermé sous anesthésie : le rouge côté client n'a pas été vu sur un vrai client ; paquets de recette du livre,
+  case créative et écran de santé de First Aid non essayés.
+- `duo-hopital` : le parcours en entier a été rejoué à 10:53 ; il demande environ 11 Go libres.
+- Autoclave : le tuyau de Create n'est posé en vrai qu'à l'essai à un client (tâche 11), pas aux GameTests.
+- Coffret en panne : pas de série d'images neuve depuis la tâche 1.
+- `tools/minecraft/deux-clients.ps1` laisse le serveur lancé s'il ne répond pas en 6 minutes (non corrigé).
+- Purificateur : la seringue « au hasard » vient du tag `hospitals:syringes` d'Hospitals, qui contient aussi
+  `syringe_blood_mixed` : une fois sur neuf on reçoit deux seringues encore mélangées (vu à la relecture du wiki, non
+  corrigé ; le wiki le dit).
+
+## Tâche 13 : wiki (13/12/2026)
+
+`wiki/data/medecin.json` : sept articles « L'hôpital » (coffret, radiographie et négatoscope, opérer, sur la table,
+autoclave, centrifugeuse et purificateur, blocs d'Hospitals), les entrées « Prévu » du M5 retirées, articles du métier,
+de l'infection et des fractures retouchés ; `electricite.json` : coffret et autoclave parmi les machines à entretenir.
+26 captures neuves (`ScenesMedecinHopital`, `--username=Robin`), deux passes de l'atelier sans échec. `check_wiki` sans
+erreur, `shoot_wiki` 243 pages sans défaut (interactif : 5 sans défaut), images regardées à 1280 et 390 px. Relecture
+par un second agent en lecture seule : 6 erreurs et 2 approximations, corrigées avant publication.
+
+Vu à la relecture, non corrigé dans le mod : la clé « Vous ne pouvez pas vous opérer vous-même. » ne peut pas
+s'afficher (le médecin est écarté de la recherche du patient avant, `OperationService.offer`).

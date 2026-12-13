@@ -305,17 +305,17 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
 - Lire : plans et vérifications M3 et M4, `DownedService`, `DownedClient`, `DesalinatorBlockEntity`, jars Hospitals et
   Forge mappé (`javap`)
 
-- [ ] **Step 1 :** recopier E1 à E7 dans `lot-m5.md` avec leur source (relire chaque classe) et écrire la **liste des 161
+- [x] **Step 1 :** recopier E1 à E7 dans `lot-m5.md` avec leur source (relire chaque classe) et écrire la **liste des 161
   blocs** (identifiant, classe, verdict de l'inventaire ci-dessus, ligne de justification) ; corriger les comptes du plan.
-- [ ] **Step 2 :** F9 : lire M3 et M4, remplir un tableau « notion, classe réelle, signature » (dossier, fracture cachée,
+- [x] **Step 2 :** F9 : lire M3 et M4, remplir un tableau « notion, classe réelle, signature » (dossier, fracture cachée,
   fracture ouverte, saignement interne, infection grave, risque d'infection et son entrée « instruments sales », mains
   propres, fichier des pilules). Si M3 ou M4 ont mal nommé quelque chose, **corriger ce plan** avant la tâche 1.
-- [ ] **Step 3 :** F1, F2, F4 à F8 : sonde GameTest avec le pack (verrou, `-PwithPack`) : clic droit annulé sur une
+- [x] **Step 3 :** F1, F2, F4 à F8 : sonde GameTest avec le pack (verrou, `-PwithPack`) : clic droit annulé sur une
   centrifugeuse d'Hospitals avec un objet en main ; coffret d'essai qui garde un état par position, rechargé ; entité
   accrochée au négatoscope vide ; pose forcée ; infobulle ; procédures d'Hospitals appelées avec une pile ; un résultat
   par fait au journal.
-- [ ] **Step 4 :** F3, F6 attendent le premier client (tâches 1 et 3) : notés « à prouver ».
-- [ ] **Step 5 :** verdicts dans `lot-m5.md` ; corriger ce plan si un fait tombe ; sonde retirée.
+- [x] **Step 4 :** F3, F6 attendent le premier client (tâches 1 et 3) : notés « à prouver ».
+- [x] **Step 5 :** verdicts dans `lot-m5.md` ; corriger ce plan si un fait tombe ; sonde retirée.
 
 **Preuve de sortie :** neuf faits « établi », « à prouver (tâche n) » ou « faux, voici la conséquence » ; inventaire des
 161 blocs. **Estimation :** 3 à 5 h.
@@ -344,17 +344,17 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
 - Consumes : `ElectricMachineBlockEntity` (`wantsToWork` = au moins un bloc de la liste dans le rayon ; `energyPerTick` =
   veille + charges déclarées ; `afterTick` appelle les stations de la tâche 2).
 
-- [ ] **Step 1 : JUnit rouges.** `CabinetRulesTest` : charge = veille + somme ; rayon aux bornes (8,0 dedans, 8,01 dehors) ;
+- [x] **Step 1 : JUnit rouges.** `CabinetRulesTest` : charge = veille + somme ; rayon aux bornes (8,0 dedans, 8,01 dehors) ;
   propriétaire le plus proche, égalité résolue ; NaN et négatif refusés.
-- [ ] **Step 2 : GameTests rouges** (`hopital_coffret`) : `leCoffretAlimenteLesBlocsDuRayon` (X-Ray Machine d'Hospitals à
+- [x] **Step 2 : GameTests rouges** (`hopital_coffret`) : `leCoffretAlimenteLesBlocsDuRayon` (X-Ray Machine d'Hospitals à
   8 blocs : alimentée ; à 9 : non), `sansCourantLaSalleEstCoupee` (réserve vide : `NO_POWER`, `isPowered` faux),
   `lesPanneCoupeToutDUnCoup` (`breakDown` : tous les blocs refusent), `l'ingenieurRepareLeCoffret` (pièce du bon type, comme
   les autres machines), `laConsommationSuitLesBlocsEnMarche` (veille seule, puis veille + charge d'un bloc déclaré),
   `unBlocCasseSortDeLaSalle` (rescan), `deuxCoffretsNeServentPasDeuxFois` (propriétaire unique, C6),
   `leCoffretSeRechargeParUnFil` (câblage réel, connecteur posé contre le bloc, leçon du 2026-11-25).
-- [ ] **Step 3 :** implémenter ; rescan toutes les 40 ticks (réglage `cabinetScanTicks`) et à la pose ; valeurs de départ
+- [x] **Step 3 :** implémenter ; rescan toutes les 40 ticks (réglage `cabinetScanTicks`) et à la pose ; valeurs de départ
   `cabinetCapacity` 6 000, `cabinetMaxReceive` 200, `cabinetRadius` 8, `cabinetStandby` 2.
-- [ ] **Step 4 :** visuels : bloc de coffret (boîtier métallique blanc cassé, croix rouge, voyants) et quatre états ;
+- [x] **Step 4 :** visuels : bloc de coffret (boîtier métallique blanc cassé, croix rouge, voyants) et quatre états ;
   voyants du `CabinetRenderer` sur chaque bloc de la salle ; F6 sur le premier client (sous le verrou) ; captures aux deux
   tailles, regardées. Mutations vues rouges : rayon étendu d'un bloc ; coupure sans effet sur `isPowered`. Commit
   « feat(m5): coffret électrique médical ».
@@ -380,14 +380,14 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   `HospitalAccess.check(ServerPlayer, Level, BlockPos, StationKind) : Access` avec `enum Access { OK, NO_ROLE, NO_POWER,
   NOT_A_STATION, DOWNED }` et le message correspondant envoyé une fois par geste ; `StationData.toTag()/fromTag(CompoundTag)`.
 
-- [ ] **Step 1 : rouges.** `StationCatalogTest` (JSON de départ : les 8 blocs et seulement eux ; bloc inconnu ignoré ;
+- [x] **Step 1 : rouges.** `StationCatalogTest` (JSON de départ : les 8 blocs et seulement eux ; bloc inconnu ignoré ;
   `required: false` pour un mod absent). GameTests : `unClicSurLaCentrifugeuseNOuvrePasCelleDHospitals` (F1),
   `sansCourantUnMessageEtRien`, `unCitoyenEstRefuseSurUneStationDeMedecin`, `unJoueurATerreNeFaitRien`,
   `lEtatDUneStationSurvitAuRechargement`, `casserUnBlocFaitTomberSonContenu`, `uneExplosionNePerdRien`,
   `unPaquetForgeEstRefuse` (autre bloc, 20 blocs).
-- [ ] **Step 2 :** implémenter ; refus avec message (clés `hospital.no_power`, `hospital.doctor_only`) ; les stations de
+- [x] **Step 2 :** implémenter ; refus avec message (clés `hospital.no_power`, `hospital.doctor_only`) ; les stations de
   décor (hors données) ne sont jamais touchées ; le lecteur de badge et les panneaux de salle gardent leur `use`.
-- [ ] **Step 3 :** protocole monté **une fois** pour le lot (valeur libre suivante au moment de coder, écrite dans
+- [x] **Step 3 :** protocole monté **une fois** pour le lot (valeur libre suivante au moment de coder, écrite dans
   `lot-m5.md`), essai « client à l'ancien protocole refusé » mis à jour ; mutations vues rouges : clic non annulé ; refus
   sans message. Commit « feat(m5): les blocs d'Hospitals deviennent des stations du coffret ».
 
@@ -408,13 +408,13 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   `oneforallsurvival:lying` (vue, réposé au tick, protégé de `MobEffectEvent.Remove` comme `downed`) ;
   `LyingRules.mayLeave(boolean sneaking, boolean anaesthetised, double distance, double maxDistance) : boolean`.
 
-- [ ] **Step 1 : rouges.** `LyingRulesTest` (accroupi libère ; anesthésié ne libère pas ; trop loin du point d'ancrage
+- [x] **Step 1 : rouges.** `LyingRulesTest` (accroupi libère ; anesthésié ne libère pas ; trop loin du point d'ancrage
   libère). GameTests : `onSAllongeSurLaTable`, `accroupiLibere`, `sousAnesthesieOnNeSeLevePas`, `unBlocCasseReveille`,
   `uneDeconnexionRevientAllongeOuLibre` (revient libre si l'ancre a disparu), `lesGestesSontCoupesAllonge` (objet, coup, bloc),
   `leVideEtKillTuent`, `lesPilulesNEnlevantRienAllonge` (`removeAllEffects`).
-- [ ] **Step 2 :** implémenter sur le modèle de `DownedService` (gestes coupés, effet protégé, état persistant) ; F3 sur le
+- [x] **Step 2 :** implémenter sur le modèle de `DownedService` (gestes coupés, effet protégé, état persistant) ; F3 sur le
   premier client (table posée, joueur couché, vu par un second client si possible au banc de la tâche 11).
-- [ ] **Step 3 :** icônes finales ; captures regardées ; mutations vues rouges : effet retirable ; libération sous
+- [x] **Step 3 :** icônes finales ; captures regardées ; mutations vues rouges : effet retirable ; libération sous
   anesthésie. Commit « feat(m5): s'allonger sur un bloc d'hôpital ».
 
 **Estimation :** 5 à 7 h.
@@ -437,13 +437,13 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   médical (M3) et donne le cliché au médecin (jeté à ses pieds si l'inventaire est plein).
 - Question **Q2** : sans film vierge (A) ; si Killian répond B, un objet « film vierge » s'ajoute (recette à la paillasse, M3).
 
-- [ ] **Step 1 : rouges.** `XrayRulesTest` (devant le support aux bornes, derrière : non) ; GameTests :
+- [x] **Step 1 : rouges.** `XrayRulesTest` (devant le support aux bornes, derrière : non) ; GameTests :
   `leMedecinRadiographieUnPatientDevantLeSupport`, `lePatientQuiBougeInterrompt` (aucun cliché, aucun FE de plus),
   `unCitoyenNeRadiographiePas`, `sansCourantRien`, `leClicheMarqueUneFractureCachee` (M4), `leClicheAjouteUneLigneAuDossier`,
   `unPatientDeboutNonConsentantNEstPasRadiographieHorsDuSupport`, `leClicheNePorteAucunIdentifiantLisible`.
-- [ ] **Step 2 :** implémenter ; la charge de pose est déclarée au coffret pendant la pose seulement ; son, éclair
+- [x] **Step 2 :** implémenter ; la charge de pose est déclarée au coffret pendant la pose seulement ; son, éclair
   (particules) et message « Ne bougez plus ».
-- [ ] **Step 3 :** infobulle (nom, date, marques par partie, en clair) ; mutations vues rouges : marques cachées omises ;
+- [x] **Step 3 :** infobulle (nom, date, marques par partie, en clair) ; mutations vues rouges : marques cachées omises ;
   pose sans patient. Commit « feat(m5): radiographie et cliché ».
 
 **Estimation :** 5 à 7 h.
@@ -461,14 +461,14 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
 - Produces : `ClicheImage.pixels(ClicheData) : int[]` (déterministe, sans identifiant) ; `ClicheFrameEntity#plate() :
   ItemStack` ; l'éclairage dépend de `PoweredRooms.isPowered` (coupé : image sombre, illisible).
 
-- [ ] **Step 1 : rouges.** `ClicheImageTest` (mêmes marques, mêmes pixels ; une fracture cachée change l'image) ;
+- [x] **Step 1 : rouges.** `ClicheImageTest` (mêmes marques, mêmes pixels ; une fracture cachée change l'image) ;
   GameTests : `onPoseUnClicheSurLeNegatoscopeVide`, `onLeReprendreMainVide`, `casserLeBlocRendLeCliche`,
   `sansCourantLeClicheEstSombre`, `unNegatoscopeImprimeNeLeRecoitPas` (C8), `leClicheSurvitAuRechargement` (F4),
   `unCitoyenPeutLeLireMaisPasLePoserOuLePrendre` (lecture libre, geste du médecin ?) : **à trancher en tâche 0** et noté en
   « Choix de l'auteur » (départ : lecture visuelle libre pour tous, pose et reprise au médecin).
-- [ ] **Step 2 :** implémenter ; image affichée aussi en grand par un clic droit sur le cliché en main (écran lecture seule,
+- [x] **Step 2 :** implémenter ; image affichée aussi en grand par un clic droit sur le cliché en main (écran lecture seule,
   même image) ; captures du négatoscope allumé, éteint, de loin, regardées aux deux tailles.
-- [ ] **Step 3 :** mutations vues rouges : image qui ne change pas avec le courant ; entité sans bloc. Commit
+- [x] **Step 3 :** mutations vues rouges : image qui ne change pas avec le courant ; entité sans bloc. Commit
   « feat(m5): le cliché s'affiche sur le négatoscope ».
 
 **Estimation :** 6 à 9 h.
@@ -486,13 +486,13 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
 - Produces : `Sterility.isDirty(ItemStack) : boolean` ; `Sterility.markDirty(ItemStack)` ; `Sterility.sterilise(ItemStack)` ;
   `Sterility.infectionFactor(List<ItemStack> usedInstruments) : DirtyLevel` (à brancher sur M4, F9).
 
-- [ ] **Step 1 : rouges.** `SterilityTest` ; GameTests : `unInstrumentNeufEstSterile`, `unInstrumentSaleLeDit`
+- [x] **Step 1 : rouges.** `SterilityTest` ; GameTests : `unInstrumentNeufEstSterile`, `unInstrumentSaleLeDit`
   (infobulle « Sale » / « Stérile »), `salesEtSterilesNeSEmpilentPas`, `leMarqueurChirurgicalEstUnSoinMedical`
   (refusé à un citoyen), `unNBTNeCasseNiLaRecetteNiLeGeste` (F5).
-- [ ] **Step 2 :** implémenter ; brancher `infectionFactor` sur le risque d'infection de M4 (un instrument sale
+- [x] **Step 2 :** implémenter ; brancher `infectionFactor` sur le risque d'infection de M4 (un instrument sale
   « augmente fortement » le risque, valeur de M4) ; si M4 n'a posé aucune entrée, l'ajouter dans M4 (fichier cité) avec son
   essai.
-- [ ] **Step 3 :** mutations vues rouges : sale non signalé ; facteur sans effet sur le risque. Commit
+- [x] **Step 3 :** mutations vues rouges : sale non signalé ; facteur sans effet sur le risque. Commit
   « feat(m5): instruments sales et stériles ».
 
 **Estimation :** 3 à 5 h.
@@ -513,11 +513,11 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   les instruments sales **stériles** (C13) ; capability de fluides comme `DesalinatorBlockEntity` (eau potable seulement ;
   rien ne sort).
 
-- [ ] **Step 1 : rouges.** `AutoclaveRulesTest` ; GameTests : `unCycleSterilise`, `sansEauRienNeBouge`, `sansCourantLaProgressionResteEtReprend`,
+- [x] **Step 1 : rouges.** `AutoclaveRulesTest` ; GameTests : `unCycleSterilise`, `sansEauRienNeBouge`, `sansCourantLaProgressionResteEtReprend`,
   `leTuyauDeCreateRemplit` (eau potable seulement ; eau non potable refusée), `uneBouteilleDuDessalinisateurLaRemplit`,
   `casserRendLesInstruments`, `unInstrumentNeufNEstPasTouche`, `l'ingenieurRepareLAutoclave`.
-- [ ] **Step 2 :** implémenter sur `DesalinatorBlockEntity` ; recette partie à l'établi d'ingénieur ; Q3 : libre à tous.
-- [ ] **Step 3 :** visuels, captures des quatre états regardées. Mutations vues rouges : stérilise sans eau ; progression
+- [x] **Step 2 :** implémenter sur `DesalinatorBlockEntity` ; recette partie à l'établi d'ingénieur ; Q3 : libre à tous.
+- [x] **Step 3 :** visuels, captures des quatre états regardées. Mutations vues rouges : stérilise sans eau ; progression
   perdue à la coupure. Commit « feat(m5): autoclave ».
 
 **Estimation :** 6 à 9 h.
@@ -538,13 +538,13 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   courant) ; menu à 4 cases et un bouton « Lancer », barre de progression, résultat dans les cases, rien perdu à la
   fermeture ni à la coupure.
 
-- [ ] **Step 1 : rouges.** `CentrifugeProcessTest` ; GameTests : `ilFautLeCoffret`, `leTraitementPrendDuTemps`
+- [x] **Step 1 : rouges.** `CentrifugeProcessTest` ; GameTests : `ilFautLeCoffret`, `leTraitementPrendDuTemps`
   (rien au tick 0, le résultat à la durée), `uneCoupureSuspendEtReprend`, `lesCasesSurvivent` à la fermeture du menu et au
   rechargement, `laRefrigereeVaPlusVite` (C3), `lePurificateurSuitLaMemeRegle` (C4), `unCitoyenEstRefuse` (Q3),
   `casserRendLeContenu`, `deuxMedecinsNeLancentPasDeux` fois.
-- [ ] **Step 2 :** implémenter ; la charge est déclarée pendant le traitement seulement ; conversions identiques à celles
+- [x] **Step 2 :** implémenter ; la charge est déclarée pendant le traitement seulement ; conversions identiques à celles
   d'Hospitals (F7) ; l'écran du mod (blanc, vert d'eau).
-- [ ] **Step 3 :** captures de l'écran (vide, en cours, fini, sans courant) regardées. Mutations vues rouges :
+- [x] **Step 3 :** captures de l'écran (vide, en cours, fini, sans courant) regardées. Mutations vues rouges :
   traitement instantané ; progression qui avance sans courant. Commit « feat(m5): centrifugeuse et purificateur alimentés ».
 
 **Estimation :** 6 à 9 h.
@@ -570,17 +570,17 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
   doctorGone, boolean doctorRoleLost, ...) : boolean` ; `OperationService.offer(ServerPlayer doctor, ServerPlayer patient,
   OperationType)`, `consent(ServerPlayer patient, boolean accepted)`, `useInstrument(ServerPlayer doctor, ItemStack)`.
 
-- [ ] **Step 1 : rouges.** `OperationRulesTest` (séquences des trois opérations ; mauvais instrument ; fin ; coût borné par le
+- [x] **Step 1 : rouges.** `OperationRulesTest` (séquences des trois opérations ; mauvais instrument ; fin ; coût borné par le
   plancher), `AnesthesiaRulesTest` ; GameTests : `leMedecinOperePasAPas` (hémorragie interne guérie, fiche au dossier),
   `unMauvaisInstrumentBlesseSansTuer` (plancher), `unCitoyenNePeutPasOperer`, `lePatientDoitAccepter` (refus : rien),
   `unPatientATerreEstPlaceDOffice` (sans message), `uneCoupureSuspendEtReprend` (cahier §8 : « une coupure du coffret suspend
   une opération »), `unMedecinQuiPartReveilleLePatient` (garde-fou, au délai), `lesInstrumentsDeviennentSales`,
   `unInstrumentSaleAugmenteLeRisqueDInfection` (cahier §8), `deuxMedecinsSurLaMemeTable` (le second refusé),
   `lOperationDonneLaConvalescence`, `lePatientNeMeurtJamais` (tous les coûts).
-- [ ] **Step 2 :** implémenter ; l'anesthésie ne dure que pendant l'opération ; `anesthetised` bloque gestes, saut,
+- [x] **Step 2 :** implémenter ; l'anesthésie ne dure que pendant l'opération ; `anesthetised` bloque gestes, saut,
   accroupi, comme « À terre » mais **sans** téléphone ; la machine d'anesthésie déclare sa charge pendant l'opération ;
   **Q1** : la prochaine étape est envoyée au médecin seul (A) ; un message de refus clair pour chaque cas.
-- [ ] **Step 3 :** mutations vues rouges : mauvais instrument qui passe sous le plancher ; coupure ignorée ; patient jamais
+- [x] **Step 3 :** mutations vues rouges : mauvais instrument qui passe sous le plancher ; coupure ignorée ; patient jamais
   réveillé. Commit « feat(m5): opérations ».
 
 **Estimation :** 8 à 12 h.
@@ -594,8 +594,8 @@ centrifugeuse, C5 = Q3 pour l'autoclave libre.)
 - Modify : `hospital/client/LyingClient.java`, `lang/*.json`
 - Test : `OperationLayoutTest` (français à 320 × 240, aucune ligne coupée par « … »)
 
-- [ ] **Step 1 : rouge.** `OperationLayoutTest`.
-- [ ] **Step 2 :** implémenter dans le style du médecin ; écran noir aux yeux du patient, la fiche chez le médecin ; captures
+- [x] **Step 1 : rouge.** `OperationLayoutTest`.
+- [x] **Step 2 :** implémenter dans le style du médecin ; écran noir aux yeux du patient, la fiche chez le médecin ; captures
   (fiche, consentement, anesthésie, étape faite, mauvais instrument) aux deux tailles, **avec le chat plein** (leçon du
   2026-12-09), regardées. Commit « feat(m5): écrans de l'opération ».
 
@@ -620,11 +620,11 @@ drapeau, jamais par délai.
 **E2E sur serveur dédié avec le pack** : un vrai joueur sans droits : refusé partout ; un médecin simulé radiographie,
 opère, stérilise ; relance du serveur : coffret, centrifugeuse en cours, cliché sur le négatoscope toujours là.
 
-- [ ] **Step 1 :** écrire les modes et l'étape ; compiler les trois jeux de sources.
-- [ ] **Step 2 :** lancer sous le verrou (client seul, puis `deux-clients.ps1 -Mode duo-hopital`, puis étape seule et
+- [x] **Step 1 :** écrire les modes et l'étape ; compiler les trois jeux de sources.
+- [x] **Step 2 :** lancer sous le verrou (client seul, puis `deux-clients.ps1 -Mode duo-hopital`, puis étape seule et
   relance, puis passage complet et relance), heure de fin annoncée et rappel programmé ; lire `guet.log` et la ligne
   « bilan », jamais le seul code.
-- [ ] **Step 3 :** résultats dans `lot-m5.md` ; rejouer `duo`, `duo-soins` et `duo-aterre` pour la non-régression du
+- [x] **Step 3 :** résultats dans `lot-m5.md` ; rejouer `duo`, `duo-soins` et `duo-aterre` pour la non-régression du
   protocole ; commit.
 
 **Estimation :** 9 à 14 h.
@@ -635,13 +635,13 @@ opère, stérilise ; relance du serveur : coffret, centrifugeuse en cours, clich
 - Create : `docs/verifications/revue-m5.md` ; images dans `run/…/frames-revue-m5` (hors dépôt)
 - Modify : selon les défauts trouvés (un test par défaut)
 
-- [ ] **Step 1 :** enregistrer une **vidéo** (ou des séries de captures) du lot en jeu : coffret allumé, éteint, en panne,
+- [x] **Step 1 :** enregistrer une **vidéo** (ou des séries de captures) du lot en jeu : coffret allumé, éteint, en panne,
   radiographie, négatoscope, opération complète avec coupure, autoclave, centrifugeuse ; deux clients pour les vues du
   patient et du médecin.
-- [ ] **Step 2 :** regarder chaque image aux deux tailles ; s'auto-critiquer : défauts vus **et** ce qui aurait dû être là
+- [x] **Step 2 :** regarder chaque image aux deux tailles ; s'auto-critiquer : défauts vus **et** ce qui aurait dû être là
   (sons de chaque geste, messages, retours à l'agresseur ou au patient, états limites sous chat plein et 20 repères,
   lisibilité des voyants de loin, infobulles en français, bruit de la machine).
-- [ ] **Step 3 :** corriger **sans demander**, un test par défaut, rouge vu avant ; ce qui change une décision de Killian
+- [x] **Step 3 :** corriger **sans demander**, un test par défaut, rouge vu avant ; ce qui change une décision de Killian
   ou une règle du cahier est consigné dans `revue-m5.md`, pas appliqué en silence. Commit.
 
 **Estimation :** 4 à 7 h.
@@ -656,12 +656,12 @@ opère, stérilise ; relance du serveur : coffret, centrifugeuse en cours, clich
   `docs/superpowers/specs/2026-11-08-metier-medecin-design.md` (§6 : état de M5 ; faits vérifiés), `tasks/todo.md` (section
   « Médecin »), `.superpowers/sdd/2026-12-10-lot-medecin-5/questions.md` (réponses reçues)
 
-- [ ] **Step 1 :** JUnit complet avec `--rerun` (ligne `> Task :test` sans `UP-TO-DATE`) ; GameTests complets sans puis avec
+- [x] **Step 1 :** JUnit complet avec `--rerun` (ligne `> Task :test` sans `UP-TO-DATE`) ; GameTests complets sans puis avec
   le pack ; banc et E2E de la tâche 11 cités.
-- [ ] **Step 2 :** wiki selon `docs/wiki-instructions.md` **en entier** : captures neuves, chaque affirmation relue dans le
+- [x] **Step 2 :** wiki selon `docs/wiki-instructions.md` **en entier** : captures neuves, chaque affirmation relue dans le
   code (rayon, charges, durées, qui peut quoi, messages exacts), `check_wiki`, `shoot_wiki`, relecture par un autre agent en
   lecture seule avant de pousser.
-- [ ] **Step 3 :** `lot-m5.md` : tests (comptes, lots, mutations vues rouges), banc, E2E, captures, choix et réponses de
+- [x] **Step 3 :** `lot-m5.md` : tests (comptes, lots, mutations vues rouges), banc, E2E, captures, choix et réponses de
   Killian, « Non prouvé et limites » (au moins : pack complet sur le mini PC, négatoscope de loin sans mesure sur machine
   faible, valeurs de départ jamais équilibrées en partie, séquences d'instruments des deux opérations inventées, Mac).
   **Pas d'export de jar.** Commit et push.

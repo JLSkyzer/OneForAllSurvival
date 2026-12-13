@@ -29,6 +29,36 @@
   "secondes": 11
  },
  {
+  "recette": "oneforallsurvival:autoclave",
+  "sortie": "oneforallsurvival:autoclave",
+  "nombre": 1,
+  "poste": "etabli",
+  "ingredients": [
+   {
+    "item": "minecraft:cauldron",
+    "nombre": 1
+   },
+   {
+    "item": "create:iron_sheet",
+    "nombre": 2,
+    "etiquette": "forge:plates/iron"
+   },
+   {
+    "item": "oneforallsurvival:coil",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:fuse",
+    "nombre": 1
+   },
+   {
+    "item": "create:fluid_pipe",
+    "nombre": 1
+   }
+  ],
+  "secondes": 21
+ },
+ {
   "recette": "oneforallsurvival:bearing",
   "sortie": "oneforallsurvival:bearing",
   "nombre": 1,
@@ -572,6 +602,37 @@
    }
   ],
   "secondes": 9
+ },
+ {
+  "recette": "oneforallsurvival:medical_cabinet",
+  "sortie": "oneforallsurvival:medical_cabinet",
+  "nombre": 1,
+  "poste": "etabli",
+  "ingredients": [
+   {
+    "item": "create:iron_sheet",
+    "nombre": 2,
+    "etiquette": "forge:plates/iron"
+   },
+   {
+    "item": "oneforallsurvival:coil",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:fuse",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:aviation_wire",
+    "nombre": 1,
+    "etiquette": "oneforallsurvival:wire"
+   },
+   {
+    "item": "minecraft:red_dye",
+    "nombre": 1
+   }
+  ],
+  "secondes": 18
  },
  {
   "recette": "oneforallsurvival:metal_detector",

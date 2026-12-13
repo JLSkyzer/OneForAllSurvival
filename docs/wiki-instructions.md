@@ -153,3 +153,7 @@ python wiki/tools/shoot_wiki.py --essai-interactif
 - (11/12) Une couverture recadrée au milieu des mots, et des repères posés au centre des boutons : le repère se pose au bord, jamais sur le libellé.
 - (12/12) Maire M3 : « clients : 2 (+1) » décrit d'après un commentaire de code faux (le client coupé reste compté) ; « chaque geste est « Sur le terrain » » alors que le prix et le tarif gardent leur ligne ; « onglet Tarif » pour « Tarif et caisse ». Relis le texte voisin face à chaque capture, et le libellé exact de chaque onglet.
 
+- (13/12) Scènes enchaînées : la convalescence d'une opération survit à `removeAllEffects()` (effet protégé) et ses particules
+  couvraient les images suivantes : ranger avec `ScenesMedecin.remettre` (`MedicalEffects.remove`). Un Maj+clic empile deux
+  seringues dans la même case : poser une à une. « Casser le coffret » et « vous ne pouvez pas vous opérer » décrits d'après
+  une clé de langue ou un commentaire : suivre l'appel jusqu'au bout (le message n'arrivait jamais à l'écran).

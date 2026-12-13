@@ -63,6 +63,30 @@
   "icone": "img/objets/farmersdelight__cooking_pot.png",
   "nom": "Marmite"
  },
+ "hospitals:forceps": {
+  "icone": "img/objets/hospitals__forceps.png",
+  "nom": "Pince chirurgicale"
+ },
+ "hospitals:retractor": {
+  "icone": "img/objets/hospitals__retractor.png",
+  "nom": "Écarteur"
+ },
+ "hospitals:scalpel": {
+  "icone": "img/objets/hospitals__scalpel.png",
+  "nom": "Scalpel"
+ },
+ "hospitals:surgicalmarker": {
+  "icone": "img/objets/hospitals__surgicalmarker.png",
+  "nom": "Marqueur chirurgical"
+ },
+ "hospitals:surgicalscissors": {
+  "icone": "img/objets/hospitals__surgicalscissors.png",
+  "nom": "Ciseaux chirurgicaux"
+ },
+ "hospitals:tourniquet": {
+  "icone": "img/objets/hospitals__tourniquet.png",
+  "nom": "Garrot"
+ },
  "minecraft:barrel": {
   "icone": "img/objets/minecraft__barrel.png",
   "nom": "Tonneau"
@@ -167,6 +191,10 @@
   "icone": "img/objets/minecraft__quartz.png",
   "nom": "Quartz du Nether"
  },
+ "minecraft:red_dye": {
+  "icone": "img/objets/minecraft__red_dye.png",
+  "nom": "Teinture rouge"
+ },
  "minecraft:redstone": {
   "icone": "img/objets/minecraft__redstone.png",
   "nom": "Poudre de redstone"
@@ -206,6 +234,10 @@
  "oneforallsurvival:antenna": {
   "icone": "img/objets/oneforallsurvival__antenna.png",
   "nom": "Antenne"
+ },
+ "oneforallsurvival:autoclave": {
+  "icone": "img/objets/oneforallsurvival__autoclave.png",
+  "nom": "Autoclave"
  },
  "oneforallsurvival:aviation_wire": {
   "icone": "img/objets/oneforallsurvival__aviation_wire.png",
@@ -366,6 +398,10 @@
  "oneforallsurvival:market_stall": {
   "icone": "img/objets/oneforallsurvival__market_stall.png",
   "nom": "Étal de marché"
+ },
+ "oneforallsurvival:medical_cabinet": {
+  "icone": "img/objets/oneforallsurvival__medical_cabinet.png",
+  "nom": "Coffret électrique médical"
  },
  "oneforallsurvival:metal_detector": {
   "icone": "img/objets/oneforallsurvival__metal_detector.png",

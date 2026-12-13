@@ -460,6 +460,11 @@
         {
           "type": "text",
           "text": "Casser puis reposer ne répare pas : l'objet garde l'usure, la panne et la protection."
+        },
+        {
+          "type": "text",
+          "text": "Les machines d'hôpital aussi : le coffret électrique médical et l'autoclave s'usent, tombent en panne et se réparent comme les autres.",
+          "link": "#medecin/coffret-medical"
         }
       ],
       "staff": [

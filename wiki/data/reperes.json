@@ -681,10 +681,26 @@
    25.25
   ]
  },
+ "shots/medecin/autoclave-bloc.webp": {
+  "autoclave": [
+   59.42,
+   35.52
+  ],
+  "reservoir": [
+   20.51,
+   22.25
+  ]
+ },
  "shots/medecin/autrui-ecran.webp": {
   "bras": [
    5.16,
    50.41
+  ]
+ },
+ "shots/medecin/coffret-marche.webp": {
+  "voyant": [
+   53.12,
+   42.22
   ]
  },
  "shots/medecin/dossier-ecran.webp": {
@@ -727,6 +743,52 @@
   "jambe": [
    17.66,
    70.65
+  ]
+ },
+ "shots/medecin/radio-pose.webp": {
+  "machine": [
+   32.87,
+   41.25
+  ],
+  "patient": [
+   56.72,
+   33.39
+  ],
+  "support": [
+   49.91,
+   34.05
+  ]
+ },
+ "shots/medecin/salle.webp": {
+  "anesthesie": [
+   23.65,
+   40.53
+  ],
+  "negatoscope": [
+   47.85,
+   32.27
+  ],
+  "radio": [
+   54.64,
+   45.57
+  ],
+  "support": [
+   68.92,
+   47.9
+  ],
+  "table": [
+   35.54,
+   46.91
+  ]
+ },
+ "shots/medecin/sang-bloc.webp": {
+  "centrifugeuse": [
+   36.61,
+   30.61
+  ],
+  "purificateur": [
+   62.87,
+   28.62
   ]
  },
  "shots/medecin/soigner-ecran.webp": {

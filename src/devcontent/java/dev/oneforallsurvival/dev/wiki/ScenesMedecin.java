@@ -96,6 +96,7 @@ public final class ScenesMedecin implements Chapitre {
         fracture(atelier);
         infection(atelier);
         pilules(atelier);
+        ScenesMedecinHopital.scenes(atelier);
     }
 
     // --- outils ----------------------------------------------------------------------------------------------------
@@ -315,7 +316,7 @@ public final class ScenesMedecin implements Chapitre {
     // --- à terre (lot M2) --------------------------------------------------------------------------------------------
 
     /** Rend à Robin un état neuf : relevé, sans effet, vie pleine, rôle d'origine, vue à la première personne. */
-    private static void remettre(ServerPlayer j) {
+    static void remettre(ServerPlayer j) {
         if (DownedService.isDowned(j)) {
             DownedService.revive(j, DownedService.Revival.STAFF);
         }

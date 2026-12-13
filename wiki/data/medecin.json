@@ -76,7 +76,7 @@
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur garde la main sur tout. La paillasse et le dossier médical sont réservés au médecin ; opérations et radios le seront quand elles arriveront. Le stéthoscope sert à tous."
+              "text": "L'équipe du serveur garde la main sur tout. Paillasse, dossier médical, radios, opérations, centrifugeuse : réservés au médecin. Le stéthoscope sert à tous."
             },
             {
               "type": "text",
@@ -1149,11 +1149,13 @@
           "list": [
             {
               "msg": "Fracture ouverte (la partie) : une opération est nécessaire.",
-              "text": "Le plâtre est refusé : les opérations arrivent au lot M5."
+              "text": "Le plâtre est refusé : le médecin opère d'abord, puis plâtre.",
+              "link": "#medecin/operations"
             },
             {
               "msg": "Quelque chose ne va pas (la partie) : une radiographie est nécessaire.",
-              "text": "La fracture est cachée : la radio arrive au lot M5."
+              "text": "La fracture est cachée : fais une radio, qui la révèle.",
+              "link": "#medecin/radiographie"
             },
             {
               "msg": "Pas de fracture à plâtrer (la partie).",
@@ -1168,14 +1170,14 @@
       ],
       "staff": [
         "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; gênes par partie dans `fracture_malus/*.json`.",
-        "Une fracture ouverte ou cachée ne se soigne pas avant le lot M5."
+        "Fracture ouverte : opération ; cachée : radiographie, puis plâtre."
       ]
     },
     {
       "id": "infection",
       "title": "Infection : laver, puis soigner",
       "group": "Les blessures",
-      "lead": "Une plaie ouverte, ou touchée avec des mains sales, peut s'infecter. Seuls les antibiotiques l'arrêtent.",
+      "lead": "Une plaie ouverte, ou touchée avec des mains sales, peut s'infecter. Des antibiotiques l'arrêtent ; grave, il faut opérer.",
       "cover": "shots/medecin/infection-cover.webp",
       "covers": [
         "infection"
@@ -1236,7 +1238,8 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Trois antibiotiques, espacés d'au moins 2 minutes. Une infection grave demande une opération (lot M5)."
+              "text": "Trois antibiotiques, espacés d'au moins 2 minutes. Une infection grave demande une opération.",
+              "link": "#medecin/operations"
             }
           ],
           "actor": "toi",
@@ -2222,21 +2225,955 @@
       "staff": [
         "Réglages : `convalescenceSeconds` (300), `convalescentSpeed` (−0,10), `convalescentMining` (−0,15). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`."
       ]
-    }
-  ],
-  "planned": [
+    },
     {
-      "id": "coffret-electrique-medical",
-      "name": "Coffret électrique médical",
-      "lot": "Lot M5",
-      "what": "Alimente en FE les blocs d'Hospitals proches ; coupé, toute la salle s'arrête. Poser près des blocs d'Hospitals, brancher au réseau. Un bloc alimenté s'éclaire. Un bloc non alimenté refuse ses fonctions avancées. Rayon : 8 blocs.",
+      "id": "coffret-medical",
+      "title": "Le coffret électrique médical",
+      "group": "L'hôpital",
+      "lead": "Il alimente la salle d'Hospitals. Sans courant : ni radio, ni anesthésie, ni centrifugeuse, ni purificateur.",
+      "cover": "shots/medecin/salle.webp",
+      "covers": [
+        "coffret-electrique-medical"
+      ],
+      "chips": [
+        {
+          "k": "Rayon",
+          "v": "8 blocs"
+        },
+        {
+          "k": "Réserve",
+          "v": "6000 FE"
+        },
+        {
+          "k": "Entretien",
+          "v": "Ingénieur"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/salle.webp",
+          "alt": "La salle d'hôpital : support et machine de radiographie, négatoscope, table d'opération, machine d'anesthésie",
+          "points": [
+            {
+              "at": "support",
+              "title": "Support de radiographie",
+              "text": "Le patient se tient debout devant."
+            },
+            {
+              "at": "radio",
+              "title": "Machine de radiographie",
+              "text": "Le médecin fait le cliché."
+            },
+            {
+              "at": "negatoscope",
+              "title": "Négatoscope",
+              "text": "Affiche le cliché, lisible par tous."
+            },
+            {
+              "at": "table",
+              "title": "Table d'opération",
+              "text": "Le patient s'y allonge."
+            },
+            {
+              "at": "anesthesie",
+              "title": "Machine d'anesthésie",
+              "text": "Le médecin propose et suit l'opération."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Poser et brancher",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Pose le coffret près des appareils et donne-lui du courant (FE). Il alimente ceux qui sont à 8 blocs ou moins ; avec deux coffrets, le plus proche s'en charge."
+            },
+            {
+              "type": "recipe",
+              "item": "oneforallsurvival:medical_cabinet"
+            },
+            {
+              "type": "text",
+              "text": "Il se récupère à la pioche."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Lire les voyants",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le coffret montre son état sur sa façade. Chaque appareil qu'il alimente porte aussi un petit voyant sur son dessus."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/coffret-marche.webp",
+                  "alt": "Le coffret médical sous courant, voyants de façade allumés",
+                  "note": "Voyants verts : il alimente."
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/coffret-coupe.webp",
+                  "alt": "Le coffret médical sans courant, voyant de façade rouge",
+                  "note": "Voyants rouges : sans courant. Rouge qui clignote : en panne."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Clic droit : le bilan",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/coffret-message.webp",
+              "alt": "La barre d'action du coffret : blocs alimentés et réserve en FE"
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/coffret-message-coupe.webp",
+              "alt": "La barre d'action du coffret sans courant : blocs coupés"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Portée",
+              "v": "8 blocs, de centre à centre"
+            },
+            {
+              "k": "Réserve",
+              "v": "6000 FE, 200 FE/t en entrée au plus"
+            },
+            {
+              "k": "Veille",
+              "v": "2 FE/t tant qu'il a au moins un appareil"
+            },
+            {
+              "k": "Appareils au travail",
+              "v": "leur consommation s'ajoute"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Sans courant : cet appareil ne répond pas.",
+              "text": "Aucun coffret alimenté à 8 blocs : vérifie son voyant et son câble."
+            },
+            {
+              "msg": "Coffret en veille : aucun bloc à 8 blocs.",
+              "text": "Rapproche les appareils ou le coffret."
+            },
+            {
+              "msg": "Coffret en panne : salle coupée.",
+              "text": "Un ingénieur le répare, comme toute machine.",
+              "link": "#electricite/usure-pannes"
+            }
+          ]
+        }
+      ],
       "staff": [
         "Machine du socle commun : FE, quatre états, usure, pannes.",
         "Consommation selon le nombre de blocs alimentés en marche.",
         "Blocs alimentés réglés par le tag powered_medical.",
-        "Réparation par l'ingénieur."
+        "Réparation par l'ingénieur.",
+        "Réglages `cabinet*` dans `oneforallsurvival-hospital.toml`. Casser le coffret fait tomber le contenu de tous ses appareils ; un coffret posé plus près d'un appareil en reprend le contenu."
       ]
     },
+    {
+      "id": "radiographie",
+      "title": "Radiographie : le cliché et le négatoscope",
+      "group": "L'hôpital",
+      "lead": "La radio montre les fractures, même celles que le blessé ignore. Le médecin seul fait le cliché et l'affiche.",
+      "cover": "shots/medecin/radio-pose.webp",
+      "covers": [
+        "radiographie"
+      ],
+      "chips": [
+        {
+          "k": "Qui",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Pose",
+          "v": "3 s"
+        },
+        {
+          "k": "Courant",
+          "v": "Coffret"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/radio-pose.webp",
+          "alt": "Maelle devant le support de radiographie, la machine à sa gauche",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Placer le patient",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le patient se tient debout devant le support, côté face (à 1,5 bloc au plus). Le support est à 6 blocs au plus de la machine."
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "step",
+          "title": "Prendre le cliché",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit sur la machine de radiographie. Le patient ne bouge pas pendant 3 secondes. Le cliché arrive dans ton inventaire et le dossier médical note le résultat."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/cliche-infobulle.webp",
+              "alt": "L'infobulle du cliché : nom du patient, jour, fractures dont une cachée"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Le regarder en grand",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Cliché en main, clic droit dans le vide. Tout joueur qui l'a en main peut le regarder."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/cliche-grand.webp",
+              "alt": "Le cliché en grand : silhouette et fractures marquées"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Au négatoscope",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Cliché en main, le médecin fait un clic droit sur le négatoscope vierge ; main vide, il le reprend. Allumé, tout le monde voit l'image."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/negatoscope-allume.webp",
+                  "alt": "Le négatoscope alimenté : le cliché lumineux",
+                  "note": "Avec du courant."
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/negatoscope-eteint.webp",
+                  "alt": "Le négatoscope sans courant : plaque sombre",
+                  "note": "Sans courant : plaque sombre."
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Personne devant le support de radiographie.",
+              "text": "Fais avancer le patient devant la face du support."
+            },
+            {
+              "msg": "Le patient a bougé : radiographie annulée.",
+              "text": "Recommence, le patient immobile."
+            },
+            {
+              "msg": "Aucun support de radiographie à moins de 6 blocs de la machine.",
+              "text": "Rapproche le support."
+            },
+            {
+              "msg": "Ce cliché est vierge : il n'y a rien à afficher.",
+              "text": "Ce cliché n'a pas été fait par la machine."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Le cliché s'affiche en image sur le négatoscope.",
+        "Sinon, cliché lisible en infobulle ou dans un écran.",
+        "Réglages `xray*`. Les fractures cachées sont révélées au patient à la fin de la radio. Une coupure, le départ du médecin ou la perte du bloc annulent la pose."
+      ]
+    },
+    {
+      "id": "operations",
+      "title": "Opérer : anesthésie et instruments",
+      "group": "L'hôpital",
+      "lead": "Le médecin endort le patient allongé, puis donne les instruments dans l'ordre. Une erreur blesse, sans jamais tuer.",
+      "cover": "shots/medecin/operation-fiche.webp",
+      "covers": [
+        "operations"
+      ],
+      "chips": [
+        {
+          "k": "Qui",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Soigne",
+          "v": "3 blessures"
+        },
+        {
+          "k": "Courant",
+          "v": "Coffret"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/allonge.webp",
+          "alt": "Maelle allongée sur la table d'opération, à côté de la machine d'anesthésie",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Installer",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le patient s'allonge sur la table (voir « Sur la table : le patient »). La machine d'anesthésie est à 3 blocs de la table au plus, le médecin à 6 blocs."
+            },
+            {
+              "type": "text",
+              "text": "Blessé à terre, à 6 blocs au plus : accroupi, les deux mains vides, clic droit sur la table. Il est installé et relevé ; au clic sur la machine d'anesthésie, il est endormi sans question.",
+              "link": "#medecin/sur-la-table"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Proposer et commencer",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit sur la machine d'anesthésie : le patient reçoit la proposition. S'il accepte, il s'endort et ta fiche s'ouvre : l'ordre des instruments, ligne par ligne."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/operation-fiche-debut.webp",
+              "alt": "La fiche d'opération : patient, les instruments à utiliser dans l'ordre"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Donner les instruments",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ferme la fiche (Échap), puis clic droit sur la table ou le patient avec l'instrument attendu. Machine, main vide : revoir la fiche."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/operation-fiche.webp",
+              "alt": "La fiche après une étape faite : la suivante est en cours"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Une erreur",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Mauvais instrument : le patient perd un point sur sa partie la plus abîmée, jamais sous le plancher des blessés. L'instrument est sali aussi (sauf le garrot)."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/operation-mauvais.webp",
+              "alt": "La barre d'action « Mauvais instrument. »"
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Coupure de courant",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sans courant, l'opération se suspend : le patient reste endormi. Elle reprend une seconde après le retour du courant."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/operation-suspendue.webp",
+              "alt": "La fiche sans courant : opération suspendue"
+            }
+          ]
+        },
+        {
+          "type": "flow",
+          "title": "Hémorragie interne",
+          "nodes": [
+            {
+              "item": "hospitals:surgicalmarker",
+              "label": "Marqueur"
+            },
+            {
+              "item": "hospitals:scalpel",
+              "label": "Scalpel"
+            },
+            {
+              "item": "hospitals:retractor",
+              "label": "Écarteur"
+            },
+            {
+              "item": "hospitals:forceps",
+              "label": "Pince"
+            },
+            {
+              "item": "hospitals:surgicalscissors",
+              "label": "Ciseaux"
+            }
+          ]
+        },
+        {
+          "type": "flow",
+          "title": "Fracture ouverte",
+          "nodes": [
+            {
+              "item": "hospitals:tourniquet",
+              "label": "Garrot"
+            },
+            {
+              "item": "hospitals:surgicalmarker",
+              "label": "Marqueur"
+            },
+            {
+              "item": "hospitals:scalpel",
+              "label": "Scalpel"
+            },
+            {
+              "item": "hospitals:retractor",
+              "label": "Écarteur"
+            },
+            {
+              "item": "hospitals:forceps",
+              "label": "Pince"
+            }
+          ]
+        },
+        {
+          "type": "flow",
+          "title": "Infection grave",
+          "nodes": [
+            {
+              "item": "hospitals:surgicalmarker",
+              "label": "Marqueur"
+            },
+            {
+              "item": "hospitals:scalpel",
+              "label": "Scalpel"
+            },
+            {
+              "item": "hospitals:retractor",
+              "label": "Écarteur"
+            },
+            {
+              "item": "hospitals:surgicalscissors",
+              "label": "Ciseaux"
+            },
+            {
+              "item": "hospitals:forceps",
+              "label": "Pince"
+            }
+          ]
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Réussie",
+              "v": "blessure soignée (la fracture reste à plâtrer), puis convalescence"
+            },
+            {
+              "k": "Sans geste",
+              "v": "5 min : le patient se réveille"
+            },
+            {
+              "k": "Médecin parti",
+              "v": "30 s"
+            },
+            {
+              "k": "Sans courant",
+              "v": "5 min"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Ce patient n'a rien à opérer.",
+              "text": "Ni hémorragie interne, ni fracture ouverte, ni infection grave."
+            },
+            {
+              "msg": "Personne n'est allongé sur une table près de cette machine.",
+              "text": "Allonge le patient, rapproche la machine de la table. On ne s'opère pas soi-même : il faut un autre médecin."
+            },
+            {
+              "msg": "La proposition d'opération a expiré.",
+              "text": "Le patient a 30 s pour répondre : propose de nouveau."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Ordre des instruments défini en données.",
+        "Coupure de courant : opération suspendue, reprise au retour.",
+        "Machine d'anesthésie alimentée par le coffret.",
+        "Un patient à terre est anesthésié d'office.",
+        "Ordres : `data/oneforallsurvival/hospital/operations/*.json` ; réglages `operation*`, `anaesthesia*`. Deux besoins à la fois : le plus urgent d'abord, une opération à la fois. Risque d'infection à la fin si mains sales ou instrument sale."
+      ]
+    },
+    {
+      "id": "sur-la-table",
+      "title": "Sur la table : le patient",
+      "group": "L'hôpital",
+      "lead": "Allongé, tu attends. Le médecin te propose l'anesthésie : tu acceptes ou tu refuses.",
+      "cover": "shots/medecin/consentement.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "S'allonger",
+          "v": "Main vide"
+        },
+        {
+          "k": "Se relever",
+          "v": "Accroupi"
+        },
+        {
+          "k": "Répondre",
+          "v": "30 s"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/consentement.webp",
+          "alt": "La fenêtre « Anesthésie » : le nom du médecin, l'opération, les boutons Accepter et Refuser",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "S'allonger",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit, main vide, sur la table d'opération. Allongé, tu ne frappes ni ne casses ni ne poses rien ; téléphone et inventaire restent. Accroupis-toi pour te relever."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "step",
+          "title": "Répondre à la proposition",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "« Accepter » : tu t'endors. « Refuser » ou Échap : rien ne se passe et le médecin l'apprend."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "step",
+          "title": "Endormi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/medecin/sous-anesthesie.webp",
+              "alt": "L'écran noir « Sous anesthésie » pendant l'opération"
+            },
+            {
+              "type": "text",
+              "text": "Écran noir jusqu'à la fin. Plus d'inventaire ni d'écran, pas de jet ni d'échange de mains ; un coffre ouvert se referme. Le chat et le menu Échap restent."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Cette table est déjà occupée.",
+              "text": "Une personne à la fois."
+            },
+            {
+              "msg": "Vous êtes allongé : accroupissez-vous pour vous relever.",
+              "text": "Tu dois te relever avant d'agir."
+            },
+            {
+              "msg": "Vous êtes sous anesthésie.",
+              "text": "Attends la fin de l'opération."
+            },
+            {
+              "msg": "Votre appui a disparu : vous vous relevez.",
+              "text": "La table a été cassée."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Effets « Allongé » et « Anesthésié ». Poussé à plus de 2,5 blocs, table cassée ou mise à terre : le patient est libéré ; la mort efface l'état."
+      ]
+    },
+    {
+      "id": "sterilisation",
+      "title": "Stériliser : l'autoclave",
+      "group": "L'hôpital",
+      "lead": "Un instrument utilisé est sale : opérer avec augmente fortement le risque d'infection. L'autoclave le nettoie.",
+      "cover": "shots/medecin/autoclave-bloc.webp",
+      "covers": [
+        "autoclave"
+      ],
+      "chips": [
+        {
+          "k": "Qui",
+          "v": "Tout joueur"
+        },
+        {
+          "k": "Cycle",
+          "v": "20 s"
+        },
+        {
+          "k": "Eau",
+          "v": "250 mB"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/autoclave-bloc.webp",
+          "alt": "L'autoclave relié à un réservoir par des tuyaux de Create",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "Sale ou stérile",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tout instrument donné au patient, bon ou mauvais, devient sale (pas le garrot). L'infobulle le dit."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/instrument-sale.webp",
+                  "alt": "Un scalpel : « Sale : risque d'infection fortement accru »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/instrument-sterile.webp",
+                  "alt": "Un scalpel : « Stérile »"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le brancher",
+          "blocks": [
+            {
+              "type": "recipe",
+              "item": "oneforallsurvival:autoclave"
+            },
+            {
+              "type": "text",
+              "text": "Il lui faut du courant et de l'eau potable : par tuyau de Create, sur n'importe quelle face, ou avec des bouteilles d'eau potable (case dédiée)."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Lancer un cycle",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit, pose les instruments sales (8 cases). Le cycle démarre seul : 20 secondes, puis tout est stérile."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/autoclave-sans-eau.webp",
+                  "alt": "L'écran de l'autoclave : « Manque d'eau »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/autoclave-marche.webp",
+                  "alt": "L'écran de l'autoclave : « Stérilise »"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Cycle",
+              "v": "20 s à 20 FE/t"
+            },
+            {
+              "k": "Eau",
+              "v": "250 mB par cycle, cuve de 2000 mB"
+            },
+            {
+              "k": "Sale",
+              "v": "infection 5 fois plus probable"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Manque d'eau",
+              "text": "Ajoute de l'eau potable."
+            },
+            {
+              "msg": "Sans courant",
+              "text": "Le cycle garde son avancement et reprend au retour du courant."
+            },
+            {
+              "msg": "En panne",
+              "text": "Un ingénieur le répare.",
+              "link": "#electricite/usure-pannes"
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Eau par tuyau de Create ou bouteilles du dessalinisateur.",
+        "Opérer avec un instrument sale augmente fortement le risque d'infection.",
+        "Réglages `autoclave*` ; instruments : tag `oneforallsurvival:surgical_instruments`. Ajouter un instrument sale en cours de cycle le relance. Un instrument sale ne se répare pas à l'établi vanilla. Casser le bloc rend les objets, l'eau est perdue."
+      ]
+    },
+    {
+      "id": "sang-appareils",
+      "title": "Centrifugeuse et purificateur",
+      "group": "L'hôpital",
+      "lead": "Deux appareils pour le sang : changer une poche en seringues et retour, et séparer un mélange.",
+      "cover": "shots/medecin/centrifugeuse-pret.webp",
+      "covers": [
+        "centrifugeuse"
+      ],
+      "chips": [
+        {
+          "k": "Qui",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Courant",
+          "v": "Coffret"
+        },
+        {
+          "k": "Groupes",
+          "v": "Aucun effet"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/sang-bloc.webp",
+          "alt": "La centrifugeuse et le purificateur",
+          "points": []
+        },
+        {
+          "type": "step",
+          "title": "La centrifugeuse",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit, pose en haut la poche pleine, dessous 4 seringues vides : tu obtiens la poche vide et 4 seringues. L'inverse marche aussi. Clic sur « Lancer »."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/centrifugeuse-pret.webp",
+                  "alt": "L'écran de la centrifugeuse : poche et seringues en entrée, prêt à lancer"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/centrifugeuse-marche.webp",
+                  "alt": "L'écran de la centrifugeuse en cours, temps restant"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Le purificateur",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Deux seringues de sang mélangé donnent deux seringues identiques, au hasard : un des huit groupes, ou encore mélangées (1 fois sur 9). Un seau de sang mélangé et une poche vide donnent une poche et un seau."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/purificateur-pret.webp",
+              "alt": "L'écran du purificateur chargé de deux seringues de sang mélangé"
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Centrifugeuse",
+              "v": "30 s"
+            },
+            {
+              "k": "Réfrigérée",
+              "v": "21 s"
+            },
+            {
+              "k": "Purificateur",
+              "v": "20 s"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Rien à traiter : ces cases ne correspondent à aucun traitement, ou les cases de sortie ne sont pas vides.",
+              "text": "Vide la sortie et vérifie les quantités."
+            },
+            {
+              "msg": "Un traitement est déjà en cours.",
+              "text": "Attends la fin."
+            },
+            {
+              "msg": "Sans courant : pause",
+              "text": "Le traitement reprend au retour du courant."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Durée réglable.",
+        "Traitement non instantané à confirmer en lisant leur logique.",
+        "Recettes : `data/oneforallsurvival/hospital/centrifuge.json`. Les entrées sont bloquées pendant le traitement."
+      ]
+    },
+    {
+      "id": "blocs-hospitals",
+      "title": "Blocs d'Hospitals : lesquels servent",
+      "group": "L'hôpital",
+      "lead": "Hospitals a beaucoup de blocs : quelques-uns servent au jeu, la plupart décorent.",
+      "cover": "shots/medecin/salle.webp",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Au total",
+          "v": "161"
+        },
+        {
+          "k": "Avec courant",
+          "v": "8"
+        },
+        {
+          "k": "Décor",
+          "v": "137"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "shot",
+          "img": "shots/medecin/salle.webp",
+          "alt": "La salle d'hôpital avec les appareils qui servent"
+        },
+        {
+          "type": "text",
+          "text": "**Alimentés par le coffret (8)** : Machine, support et négatoscope de radiographie, table d'opération, machine d'anesthésie, centrifugeuse, centrifugeuse réfrigérée, purificateur."
+        },
+        {
+          "type": "text",
+          "text": "**Servent ailleurs** : Lavabo et distributeur de gel : mains propres. Six autres, déjà fonctionnels dans Hospitals (lecteur de badge, plaques de salle), restent tels quels."
+        },
+        {
+          "type": "text",
+          "text": "**Plus tard (lot M6)** : Lit, tête de lit, moniteur cardiaque, perche à perfusion et les quatre blocs de pharmacie."
+        },
+        {
+          "type": "text",
+          "text": "**Décor (137)** : Sols, murs, mobilier, ambiance de bloc, écrans, signalétique, négatoscopes imprimés : ils se posent, sans effet."
+        }
+      ],
+      "staff": [
+        "Blocs alimentés : tag `oneforallsurvival:powered_medical`."
+      ]
+    }
+  ],
+  "planned": [
     {
       "id": "degats-repartis",
       "num": 35,
@@ -2246,30 +3183,6 @@
       "staff": [
         "Répartitions First Aid en JSON (`data/oneforallsurvival/firstaid/damage_distributions/`) : seule `electric_fence` existe.",
         "Tous les dégâts du mod passent par une source normale."
-      ]
-    },
-    {
-      "id": "operations",
-      "num": 41,
-      "name": "Opérations",
-      "lot": "Lot M5",
-      "what": "Sur la table d'opération, le médecin enchaîne les instruments dans l'ordre. Le patient s'allonge et accepte l'anesthésie. Le médecin utilise les instruments dans le bon ordre. Mauvais instrument : blesse le patient, sans jamais le tuer. Parcours : Table d'opération → Anesthésie → Instruments en ordre → Instruments sales. Opérations : hémorragie interne, fracture ouverte, infection grave.",
-      "staff": [
-        "Ordre des instruments défini en données.",
-        "Coupure de courant : opération suspendue, reprise au retour.",
-        "Machine d'anesthésie alimentée par le coffret.",
-        "Un patient à terre est anesthésié d'office."
-      ]
-    },
-    {
-      "id": "radiographie",
-      "num": 42,
-      "name": "Radiographie",
-      "lot": "Lot M5",
-      "what": "Produit un cliché du patient, fractures cachées comprises. Placer le patient devant le support de radiographie. Utiliser la machine, alimentée par le coffret. Le cliché montre silhouette, nom, date et fractures. Parcours : Patient au support → Machine alimentée → Cliché → Dossier médical.",
-      "staff": [
-        "Le cliché s'affiche en image sur le négatoscope.",
-        "Sinon, cliché lisible en infobulle ou dans un écran."
       ]
     },
     {
@@ -2283,28 +3196,6 @@
         "Côté pack : baisser la guérison par le sommeil de First Aid.",
         "Le lit raccourcit aussi la convalescence.",
         "Report décidé le 09/12 (lot M2, question Q5) : la convalescence deux fois plus courte au lit d'hôpital se fait avec « s'allonger au lit », au lot M6."
-      ]
-    },
-    {
-      "id": "centrifugeuse",
-      "num": 46,
-      "name": "Centrifugeuse alimentée",
-      "lot": "Lot M5",
-      "what": "Les centrifugeuses d'Hospitals exigent un coffret et prennent du temps. Placer un coffret électrique à portée. Lancer le traitement, puis attendre sa fin.",
-      "staff": [
-        "Durée réglable.",
-        "Traitement non instantané à confirmer en lisant leur logique."
-      ]
-    },
-    {
-      "id": "autoclave",
-      "num": 47,
-      "name": "Autoclave",
-      "lot": "Lot M5",
-      "what": "Machine électrique qui stérilise les instruments chirurgicaux sales. L'état de l'instrument s'affiche dans son infobulle. Placer les instruments sales dans l'autoclave. Ils ressortent stériles. Parcours : Instrument neuf → Opération → Sale → Autoclave → Stérile. Entrées : FE + eau potable.",
-      "staff": [
-        "Eau par tuyau de Create ou bouteilles du dessalinisateur.",
-        "Opérer avec un instrument sale augmente fortement le risque d'infection."
       ]
     },
     {

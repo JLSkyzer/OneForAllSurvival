@@ -1395,7 +1395,7 @@ public final class ScenesEconomie implements Chapitre {
         return j;
     }
 
-    private static JoueurDeTest figurant(String nom) {
+    static JoueurDeTest figurant(String nom) {
         for (JoueurDeTest j : FIGURANTS) {
             if (j.joueur().getGameProfile().getName().equals(nom)) {
                 return j;
