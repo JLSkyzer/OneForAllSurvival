@@ -498,6 +498,40 @@ Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-1
 
 - **Aucun jar** : l'export attend ton accord. Bureau du maire, impôt sur les coffres-forts, appli Mairie : lots M2 à M4.
 
+## Police (lot P3) : serrures, crochetage, mandat, bande, avis (code du 13/12, pas encore dans un jar)
+
+Ce que fait le lot : la **serrure** et ses **clés** (porte, trappe, portillon, coffre, tonneau), le **crochet** (serrures, coffre-fort, étal,
+trésor), le **mandat de perquisition** (maire ou équipe, 60 min), la **bande de scène de crime** et l'**avis de recherche**. Protocole 31.
+Plan : `docs/superpowers/plans/2026-12-13-lot-policier-3.md` ; preuves : `docs/verifications/lot-p3.md`.
+
+### A. Prouvé par les bancs automatiques (rien à refaire)
+
+Voir le tableau de `docs/verifications/lot-p3.md`.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **Crochetage** : 6 s (15 s pour le coffre-fort, 10 s pour l'étal), une chance sur deux, le crochet casse une fois sur deux après un échec. Trop facile, trop dur ?
+- [ ] **Bruit et signal** : s'entend à 16 blocs environ ; le bloc forcé donne une impulsion de redstone d'une seconde. Essaie une alarme avec une cloche ou une lampe.
+- [ ] **Protections** : essaie de vider ou de détruire un coffre verrouillé (trémie, wagonnet, explosion, feu, piston, contraption et foreuse Create, mods du pack). Une méthode que je n'ai pas imaginée ?
+- [ ] **Coffre-fort forcé** : le voleur emporte tout ce qu'il peut porter, sur l'argent du compte (tous les coffres-forts du propriétaire). Trop dur pour la victime ?
+- [ ] **Mandat** : 60 minutes, papier à porter sur soi. La durée convient-elle à une enquête ?
+- [ ] **Bande** : se traverse, note qui passe. L'aspect du ruban à ton écran avec tes ombres.
+- [ ] **Avis de recherche** : lisibilité de l'affiche de loin, avec un nom et un motif longs.
+- [ ] **Le pack complet sur le mini PC** et **Mac** : jamais lancés.
+
+### C. Choix pris sans toi (à changer d'un mot)
+
+1. N'importe qui pose une serrure sur un bloc libre, et quiconque tient une clé peut la copier.
+2. La serrure et la clé se fabriquent à l'établi de policier ; le crochet sur la table de craft.
+3. Le mandat ouvre coffres, coffres-forts (retrait permis : saisie) et étals, jamais le trésor ; zone au sol, à toute hauteur ; délivré au bureau, pas au téléphone.
+4. Seul un policier retire la bande sans trace ; n'importe qui peut arracher une affiche.
+
+### D. Limites connues, laissées
+
+- Les murs restent cassables : la serrure protège l'accès, pas la pièce.
+- Une serrure forcée ne ferme plus rien tant qu'on n'en pose pas une neuve.
+- Aucun geste de police sur ou par un joueur à terre.
+
 ## Police (lot P1) : code du 10/12, pas encore dans un jar
 
 Ce que fait le lot : la **matraque** étourdit (25 % au premier coup, +25 % par coup dans les 10 s, au plus 90 %, 4 s) sans mettre hors de combat ; les
