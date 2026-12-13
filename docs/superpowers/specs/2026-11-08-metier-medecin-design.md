@@ -431,12 +431,19 @@ chaque lot : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md` et `tasks/todo
 | M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | livré le 09/12/2026 ([vérification](../../verifications/lot-m2.md)) ; « deux fois plus vite au lit d'hôpital » reporté au lot M6 (réponse Q5) |
 | M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | livré le 10/12/2026 ([vérification](../../verifications/lot-m3.md)) |
 | M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | à faire |
-| M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | à faire |
+| M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | livré le 13/12/2026 ([vérification](../../verifications/lot-m5.md)), pas encore dans un jar |
 | M6 | 44, 48 | L'hôpital soigne et produit dans la durée | à faire |
 
 Conséquences acceptées jusqu'à M3 : les objets de soin restent fabricables sur la table par tous (leur usage est réservé
 dès M1) et aucun soin n'est noté dans un dossier. Jusqu'à M4, aucun saignement n'existe. Jusqu'à M2, un coup mortel d'un
 joueur tue comme avant (Q3, réponse A).
+
+**M5, faits vérifiés (12 et 13/12/2026)** : Hospitals 4.0.0 enregistre 161 blocs et aucune bloc-entité ; seules la
+centrifugeuse et le purificateur avaient un geste, instantané et sans courant. Huit blocs sont branchés sur le coffret
+(tag `powered_medical`), 137 restent décoratifs (inventaire dans la vérification). Aucun Mixin : un écouteur sur le clic
+droit suffit à remplacer les menus d'Hospitals. Instruments sales ou stériles en NBT, sans toucher aux objets
+d'Hospitals. Réponses de Killian (09/12) : centrifugeuse et purificateur au médecin, autoclave libre ; la fiche montre
+l'ordre des instruments ; la radio ne coûte que du courant ; la réfrigérée va 30 % plus vite.
 
 Le lot M1 devait commencer par vérifier les trois points de la section 3, car tout le reste en dépend : fait à la tâche 0
 (`docs/verifications/lot-m1.md`).

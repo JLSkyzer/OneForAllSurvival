@@ -98,6 +98,7 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 - [x] **Médecin M3** (livré le 10/12, pas encore dans un jar) : établi par métier et paillasse du médecin, nettoyage du pack, groupe sanguin neutralisé, dossier médical (49). [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-3.md), [vérification](../docs/verifications/lot-m3.md), [revue](../docs/verifications/revue-m3.md) ; wiki à jour. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), relecture indépendante du wiki, son de fin de fabrication et noms d'objets en anglais à décider, pack complet sur le mini PC, Mac.
 - [ ] **Policier P2** (code, wiki et bancs faits le 11/12 ; **restent l'E2E avec le pack et les GameTests sans le pack**, pas encore dans un jar) : établi de policier, taser, contraventions prélevées au profit du trésor, cellule en temps connecté ; protocole 26. [Plan](../docs/superpowers/plans/2026-12-10-lot-policier-2.md), [vérification](../docs/verifications/lot-p2.md) ; wiki à jour. Restes : aucun jar, essais de Killian dans [la liste](../docs/a-tester-par-killian.md), peine de 30 minutes jamais vécue en entier, relecture indépendante du wiki, pack complet sur le mini PC, Mac. Suite : Policier P3 (serrures, crochetage, mandat).
 - [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34). [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-4.md) : tâches 0 (preuves) et 1 (socle, `/medical cure`) faites le 10/12, voir [la vérification](../docs/verifications/lot-m4.md) ; tâches 2 à 9 faites (essais réels à deux clients et E2E étape blessures passés le 11/12) ; reste le wiki final, les passes complètes avec et sans pack, les bancs de non-régression et le rapport.
+- [x] **Médecin M5** (livré le 13/12, pas encore dans un jar) : coffret électrique médical, radiographie, cliché et négatoscope, table et anesthésie, opérations, instruments sales et autoclave, centrifugeuse et purificateur. [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-5.md), [vérification](../docs/verifications/lot-m5.md), [revue](../docs/verifications/revue-m5.md) ; wiki à jour. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), banc `duo-hopital` à rejouer en entier avec 19 Go libres, son et éclair de la radiographie jamais vérifiés, délais d'abandon jamais vécus, valeurs de départ, pack complet sur le mini PC, Mac. Suite : Médecin M6.
 - [ ] **Un film par métier** (demande du 09/12), comme celui du téléphone : le médecin à la fin de ses lots enchaînés (M4), puis policier, maire, chacun à la fin de ses lots.
 ### Calendrier jusqu'au 19/12 (objectif de Killian : tout le médecin M1 à M6, Policier P1, Maire M1)
 
@@ -119,7 +120,7 @@ les blocs d'Hospitals qui doivent servir sont dans le périmètre.
 | 18/12 6 h | **Gel** : correctifs, vérifications, wiki, essais, films |
 | 17/12 à 18/12 | Vérifications, wiki, liste d'essais ; films des métiers |
 
-- [ ] Plus tard : Médecin M5 et M6 (dans le calendrier ci-dessus) (hôpital au courant de l'ingénieur), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
+- [ ] Plus tard : Médecin M6 (dans le calendrier ci-dessus), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
 
 ## Idées pour plus tard
 

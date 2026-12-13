@@ -638,6 +638,51 @@ Avec le pack. Protocole **28** : client et serveur se mettent à jour ensemble.
 
 - Opérations, radios, désinfectant et instruments sales : M5. Pharmacie (et la fin des recettes provisoires) : M6.
 
+## Médecin (lot M5) : code des 12 et 13/12, pas encore dans un jar
+
+Avec le pack. Protocole **30** : client et serveur se mettent à jour ensemble. Il faut le métier « médecin » (ou être
+opérateur) pour la radiographie, l'opération, la centrifugeuse et le purificateur.
+
+### A. À essayer à deux (les bancs l'ont joué, reste à ton œil et à ton oreille)
+
+- [ ] Poser un coffret électrique médical près des appareils (8 blocs au plus) et le brancher : voyant vert ; clic droit,
+  la barre d'action donne le nombre de blocs alimentés et la réserve. Couper le courant : voyant rouge, les appareils
+  répondent « Sans courant : cet appareil ne répond pas. »
+- [ ] Radiographie : ton ami debout devant le support, clic droit sur la machine, 3 secondes sans bouger. **Entends-tu le
+  son et vois-tu l'éclair ?** (jamais vérifié). Le cliché porte son nom ; une fracture cachée y apparaît et il l'apprend.
+- [ ] Poser le cliché sur le négatoscope vierge : l'image est-elle lisible à quelques blocs ? Couper le courant : plaque
+  sombre. Reprendre le cliché main vide.
+- [ ] Opération : ton ami s'allonge (main vide sur la table), tu fais un clic droit sur la machine d'anesthésie (à 3 blocs
+  de la table). Il accepte : écran noir chez lui, fiche chez toi. Donner les instruments dans l'ordre ; un mauvais
+  instrument lui coûte 1 point sans jamais le tuer.
+- [ ] Pendant qu'il dort, il n'ouvre ni inventaire ni coffre, ne jette rien ; le chat et Échap restent.
+- [ ] Couper le courant en pleine opération, le remettre : « suspendue » puis reprise une seconde après.
+- [ ] Blessé à terre : accroupi, main vide, clic droit sur la table : il est installé, relevé, puis endormi sans question.
+
+### B. À essayer seul
+
+- [ ] Autoclave (recette à l'établi d'ingénieur) : courant, eau potable (tuyau de Create **ou** bouteille du
+  dessalinisateur), instruments sales : stériles au bout de 20 secondes.
+- [ ] Centrifugeuse : poche pleine en haut, 4 seringues vides dessous, « Lancer », 30 s (21 s pour la réfrigérée).
+- [ ] Purificateur : deux seringues de sang mélangé, 20 s.
+
+### C. Jamais joué en conditions réelles
+
+- [ ] Les abandons à leur vraie durée : 5 minutes sans geste ou sans courant, 30 secondes après le départ du médecin.
+- [ ] Relancer le serveur pendant une opération : le patient doit se réveiller à son retour.
+- [ ] Se déconnecter avec une fiche ou une proposition à l'écran.
+
+### D. À confirmer (choix faits sans toi)
+
+- [ ] Inventaire fermé sous anesthésie (allongé éveillé : inventaire libre).
+- [ ] L'ordre des instruments des opérations « fracture ouverte » et « infection grave » est inventé (données modifiables).
+- [ ] Les durées, consommations et portées sont des valeurs de départ, jamais équilibrées par des joueurs.
+
+### E. Pas encore fait
+
+- **Aucun jar** : l'export attend ton accord. Lit d'hôpital et chaîne de pharmacie : M6. Pack complet jamais lancé sur le
+  mini PC ; Mac jamais essayé ; aucune mesure de performance (négatoscope vu de loin sur une machine faible compris).
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
