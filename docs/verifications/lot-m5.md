@@ -539,3 +539,23 @@ leurs essais, les choix faits seul et ce qui reste. GameTests sans et avec le pa
 | GameTests, garde serveur neutralisée (mutation) | 04:16 à 04:24 | 3 échecs, les 3 essais neufs d'anesthésie, et eux seuls |
 | GameTests sans le pack | 04:24 à 04:30 | 2 062 sur 2 062 |
 | GameTests avec le pack (`-PwithPack`) | 04:30 à 04:39 | 2 062 sur 2 062 |
+| Deux vrais clients, `duo` (`13-070616`) | 07:06 à 07:19 | a : « TOUT PASSE », 42 images, 228 pas ; b : « TOUT PASSE », 21 images, 133 pas |
+| Deux vrais clients, `duo-soins` avec le pack (`13-071950`) | 07:19 à 07:25 | a : « TOUT PASSE », 6 images, 28 pas ; b : « TOUT PASSE », 2 images, 19 pas |
+| Deux vrais clients, `duo-aterre` avec le pack (`13-072540`) | 07:25 à 07:29 | a : « TOUT PASSE », 2 images, 15 pas ; b : « TOUT PASSE », 3 images, 17 pas |
+| Deux vrais clients, `duo-hopital` en entier, avec le pack (`13-105319`) | 10:53 à 10:57 | a : « TOUT PASSE », 7 images, 43 pas ; b : « TOUT PASSE », 7 images, 49 pas ; dont les pas neufs : E ouvre éveillé, puis endormi E, Q, F, écran forcé et clic de jet sans effet (3 diamants gardés) |
+| E2E complet puis relance, serveur dédié avec le pack (monde `e2e-m5-final4`) | 11:59 à 12:37 | premier passage 753 PASS, 0 FAIL ; relance 197 PASS, 0 FAIL ; « TOUT PASSE » aux deux |
+
+### Passages E2E en échec avant celui-là (aucun défaut du mod)
+
+| Passage | Échec | Cause et suite |
+| --- | --- | --- |
+| 07:57 | exception « mc.player null » à 32 minutes | mon lanceur coupait `runServer` à 1 900 s ; délai porté à 3 600 s |
+| 09:31 | relance : un salaire de maire (1) non attendu | l'étape E2E « Appli Mairie » (lot M4) nommait Dev maire, taux actif, après la note du temps de paie ; `E2eMairie` met le taux à zéro le temps de ce pas (753 puis 195 PASS au passage suivant : l'échec a disparu) |
+| 11:02 | relance : centrifugeuse à 150 ticks pour 149 notés | au démarrage les charges ne sont pas encore déclarées : le reste de la réserve du coffret alimente un tick de plus (retard d'un tick voulu). `E2eHopital` borne la relance à p ou p+1, exige le coffret sans courant, et compare deux réponses distinctes avant de dire le traitement figé. Au passage final : 150 notés, 151 relus |
+
+### Non prouvé par ces passes
+
+- L'inventaire fermé sous anesthésie : le rouge côté client n'a pas été vu sur un vrai client (rouge vu au JUnit et, côté
+  serveur, aux GameTests) ; non essayés : paquets de recette du livre et de case créative, gestes de l'écran de santé
+  First Aid.
+- Le son et l'éclair de la radiographie ; les délais d'abandon à leur vraie durée ; aucune mesure de performance.

@@ -1089,7 +1089,12 @@ final class E2eMairie {
     private static void appliMairieDansLaPage() {
         E2eEcosysteme.toucher("Appli Mairie : Dev ferme Écho", "ec-close", "app-echo");
         pas("Appli Mairie : l'équipe nomme Dev maire : l'appli paraît à son accueil",
-                () -> reponse = rcon("role mayor set " + nom()),
+                () -> {
+                    // Comme au début de l'étape : Dev ne doit gagner aucun salaire de maire, sa dette fausserait le
+                    // rattrapage que la relance du trésor relit (le temps du jour est déjà noté à ce moment-là).
+                    rcon("eco salary set mayor 0");
+                    reponse = rcon("role mayor set " + nom());
+                },
                 () -> E2eTelephone.ecoule() >= 1.5 && E2eEcosysteme.web() != null
                         && E2eEcosysteme.web().rects().containsKey("app-town"),
                 () -> reponse + " ; mise en page " + E2eEcosysteme.web().rects().keySet(), null);
@@ -1104,7 +1109,10 @@ final class E2eMairie {
                 "{t:document.getElementById('tw-list').textContent}",
                 x -> x.get("t").getAsString().contains(TEXTE), "mairie_appli_annonces");
         pas("Appli Mairie : le grade retourne à " + MAIRE + " : l'appli de Dev se ferme et quitte l'accueil",
-                () -> reponse = rcon("role mayor set " + MAIRE),
+                () -> {
+                    reponse = rcon("role mayor set " + MAIRE);
+                    rcon("eco salary set mayor " + salaireAvant);
+                },
                 () -> E2eTelephone.ecoule() >= 1.5 && E2eEcosysteme.web() != null
                         && E2eEcosysteme.web().rects().containsKey("app-echo")
                         && !E2eEcosysteme.web().rects().containsKey("app-town"),

@@ -53,6 +53,7 @@ final class E2eHopital {
     private static boolean actionFaite;
     private static long debut;
     private static long derniereLecture;
+    private static long lectureComparee;
     private static Map<String, String> lu = Map.of();
     private static BlockPos origine;
     private static BlockPos depart;
@@ -352,6 +353,11 @@ final class E2eHopital {
                 return false;
             }
             int maintenant = progressionLue();
+            // La réponse est gardée 700 ms : la même lue deux fois ne prouve pas que le traitement est figé.
+            if (derniereLecture == lectureComparee) {
+                return false;
+            }
+            lectureComparee = derniereLecture;
             if (progression != maintenant) {
                 progression = maintenant;
                 return false;
@@ -424,10 +430,14 @@ final class E2eHopital {
             rcon("e2ehopital origine " + origine.getX() + " " + origine.getY() + " " + origine.getZ());
         }, () -> ecoule() > 6 && mc.level.hasChunkAt(origine) && entier("salle") >= 5,
                 () -> "état " + lu, () -> "après la relance, le coffret sert toujours sa salle (" + lu.get("salle") + " blocs)");
+        // Au démarrage le coffret n'a encore reçu aucune charge (elles valent au tick suivant) : le reste de sa réserve
+        // peut lui faire alimenter la centrifugeuse un tick de plus, pas davantage.
         pas(15, "hôpital : relance, cliché et traitement intacts", () -> {},
-                () -> vaut("cliche", "true") && cadre() != null && progressionLue() == progression && vaut("tourne", "true"),
+                () -> vaut("cliche", "true") && cadre() != null && progressionLue() >= progression
+                        && progressionLue() <= progression + 1 && vaut("tourne", "true") && vaut("alim", "false"),
                 () -> "état " + lu + ", traitement attendu à " + progression,
-                () -> "cliché toujours au négatoscope et traitement figé à " + progression + " ticks");
+                () -> "cliché toujours au négatoscope et traitement figé à " + progressionLue() + " ticks (" + progression
+                        + " avant l'arrêt)");
         pas(60, "hôpital : relance, le courant revient", () -> rcon("e2ehopital retablir"),
                 () -> vaut("tourne", "false") && vaut("sorties", "true") && cadre() != null && cadre().isPowered(),
                 () -> "état " + lu + ", cadre " + cadre(),
