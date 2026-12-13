@@ -527,3 +527,15 @@ Détail dans [revue-m5.md](revue-m5.md) : les défauts trouvés (double geste d'
 une station change de coffret, stérilisation à l'établi, centrifugeuse sur la seule veille, nom en bannière d'un joueur
 allongé, cliché qui perd son côté et montre le nom de compte, gestes muets, titres en anglais, endormissement sans fin),
 leurs essais, les choix faits seul et ce qui reste. GameTests sans et avec le pack : 2 059 sur 2 059.
+
+## Tâche 13 : passes finales (13/12/2026)
+
+**Inventaire sous anesthésie** (question de la revue) : fermé, client et serveur (commit `9fe0d2ba`, détail dans
+[revue-m5.md](revue-m5.md)).
+
+| Passe | Heure | Résultat |
+| --- | --- | --- |
+| JUnit complet, `test --rerun` | 03:57 | `> Task :test` rejoué, 2 709 tests, 0 échec, 0 erreur, 0 ignoré |
+| GameTests, garde serveur neutralisée (mutation) | 04:16 à 04:24 | 3 échecs, les 3 essais neufs d'anesthésie, et eux seuls |
+| GameTests sans le pack | 04:24 à 04:30 | 2 062 sur 2 062 |
+| GameTests avec le pack (`-PwithPack`) | 04:30 à 04:39 | 2 062 sur 2 062 |
