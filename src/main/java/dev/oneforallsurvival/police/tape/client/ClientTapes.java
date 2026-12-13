@@ -128,10 +128,12 @@ public final class ClientTapes {
             }
             if (tape.cut()) {
                 Vec3 along = b.subtract(a).normalize().scale(0.15);
-                ribbon(pose, buffer, a, a.add(along).add(0, -STUB, 0));
-                ribbon(pose, buffer, b, b.subtract(along).add(0, -STUB, 0));
+                // Un bout pend : sa largeur est à l'horizontale, sinon il se voit par la tranche.
+                Vec3 across = along.normalize().scale(HALF);
+                ribbon(pose, buffer, a, a.add(along).add(0, -STUB, 0), across);
+                ribbon(pose, buffer, b, b.subtract(along).add(0, -STUB, 0), across);
             } else {
-                ribbon(pose, buffer, a, b);
+                ribbon(pose, buffer, a, b, new Vec3(0, HALF, 0));
             }
         }
         pose.popPose();
@@ -139,7 +141,7 @@ public final class ClientTapes {
     }
 
     /** Le ruban, découpé par bloc : chaque morceau a sa lumière, et le motif se répète sans s'étirer. */
-    private static void ribbon(PoseStack pose, VertexConsumer buffer, Vec3 a, Vec3 b) {
+    private static void ribbon(PoseStack pose, VertexConsumer buffer, Vec3 a, Vec3 b, Vec3 width) {
         Matrix4f at = pose.last().pose();
         Matrix3f normal = pose.last().normal();
         double length = b.subtract(a).length();
@@ -151,10 +153,10 @@ public final class ClientTapes {
             int light = Minecraft.getInstance().level.hasChunkAt(middle)
                     ? LevelRenderer.getLightColor(Minecraft.getInstance().level, middle) : LightTexture.FULL_BRIGHT;
             float u = (float) (length / pieces);
-            vertex(buffer, at, normal, p.add(0, HALF, 0), 0, 0, light);
-            vertex(buffer, at, normal, q.add(0, HALF, 0), u, 0, light);
-            vertex(buffer, at, normal, q.add(0, -HALF, 0), u, 1, light);
-            vertex(buffer, at, normal, p.add(0, -HALF, 0), 0, 1, light);
+            vertex(buffer, at, normal, p.add(width), 0, 0, light);
+            vertex(buffer, at, normal, q.add(width), u, 0, light);
+            vertex(buffer, at, normal, q.subtract(width), u, 1, light);
+            vertex(buffer, at, normal, p.subtract(width), 0, 1, light);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.compat.mixin.create;
 
+import dev.oneforallsurvival.police.lock.ForcedSignal;
 import dev.oneforallsurvival.police.lock.Locks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -33,7 +34,7 @@ public abstract class CreateLockDoorMixin {
     @Inject(method = {"neighborChanged", "m_6861_"}, at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void oneforall$ignoreRedstone(BlockState state, Level level, BlockPos pos, Block block, BlockPos from,
             boolean moving, CallbackInfo ci) {
-        if (level instanceof ServerLevel server && Locks.isShut(server, pos)) {
+        if (level instanceof ServerLevel server && (Locks.isShut(server, pos) || ForcedSignal.active(server, pos))) {
             ci.cancel();
         }
     }

@@ -127,14 +127,18 @@ public final class CrochetGameTests {
             helper.assertTrue(voleur.isUsingItem(), "le crochetage doit commencer");
             attendre(voleur, 130);
             helper.assertTrue(SerrureGameTests.ouverte(helper, pos), "la porte forcée s'ouvre");
-            helper.assertTrue(SerrureGameTests.ouverte(helper, pos), "et l'alarme ne la referme pas");
-            SerrureGameTests.oublier(level, pos);
-            SerrureGameTests.oublier(level, pos.above());
         } finally {
             LockpickService.useRolls(null);
-            s.ranger();
         }
-        helper.succeed();
+        // La fin de l'alarme (une seconde) ne doit pas refermer la porte : il faut laisser passer de vrais ticks.
+        BlockPos porte = helper.absolutePos(new BlockPos(3, 1, 3));
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(SerrureGameTests.ouverte(helper, porte), "et l'alarme ne la referme pas");
+            SerrureGameTests.oublier(level, porte);
+            SerrureGameTests.oublier(level, porte.above());
+            s.ranger();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "test/plancher", batch = LOT + "_3")

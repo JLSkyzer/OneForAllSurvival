@@ -13,7 +13,7 @@ import dev.oneforallsurvival.economy.town.TreasuryLedger;
 import dev.oneforallsurvival.police.PoliceAction;
 import dev.oneforallsurvival.police.PoliceJournal;
 import java.time.Instant;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.EnumMap;
 import java.util.function.BooleanSupplier;
@@ -38,7 +38,7 @@ public final class BurglaryService {
     static final String MESSAGE = "message.oneforallsurvival.breakin.";
     private static final long VIEW_MILLIS = 60_000L;
     private static final DateTimeFormatter TIME =
-            DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.ROOT).withZone(ZoneOffset.UTC);
+            DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.ROOT).withZone(ZoneId.systemDefault());
 
     private BurglaryService() {}
 
