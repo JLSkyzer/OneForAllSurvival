@@ -52,6 +52,8 @@ public final class CrochetGameTests {
 
     private static final String LOT = "police_crochet";
 
+    // Un lot par essai : les tirages forcés et le trésor sont communs au serveur, deux essais à la fois se les volent.
+
     private CrochetGameTests() {}
 
     /** Un crochet en main, le regard sur la case, puis le clic. */
@@ -80,7 +82,7 @@ public final class CrochetGameTests {
         return CoinMath.valueOf(PlayerCoins.held(p));
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_1")
     public static void uneSerrureCrocheteeCedeEtSonne(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -109,7 +111,7 @@ public final class CrochetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_2")
     public static void uneDoubleMoitieDePorteCedeEtResteOuverte(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -133,7 +135,7 @@ public final class CrochetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_3")
     public static void rateLeCrochetTientOuCasse(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -160,7 +162,7 @@ public final class CrochetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_4")
     public static void regarderAilleursInterromptEtLeProprietaireNeForceRien(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -175,6 +177,8 @@ public final class CrochetGameTests {
             voleur.lookAt(EntityAnchorArgument.Anchor.EYES, new Vec3(voleur.getX(), voleur.getY() + 10, voleur.getZ()));
             attendre(voleur, 100);
             helper.assertTrue(!voleur.isUsingItem() && Locks.isShut(level, pos), "détourner le regard interrompt");
+            // Sa clé est dans la case tenue : le crochet va dans une autre.
+            robin.getInventory().selected = (robin.getInventory().selected + 1) % 9;
             MenottesGameTests.enMain(robin, new ItemStack(PoliceRegistry.LOCKPICK.get()));
             // La clé reste dans son sac : le propriétaire n'a rien à forcer.
             helper.assertTrue(!LockpickService.start(robin, pos, net.minecraft.world.InteractionHand.MAIN_HAND),
@@ -206,7 +210,7 @@ public final class CrochetGameTests {
         }
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_5")
     public static void leCoffreFortNeDonneQueCeQuOnPorte(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -253,7 +257,7 @@ public final class CrochetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_6")
     public static void lEtalForceRendLaCaisseEtLeStockSansLeNom(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -299,7 +303,7 @@ public final class CrochetGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_7")
     public static void leTresorForceLaisseUnTrouSansOuvrirLeBureau(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();

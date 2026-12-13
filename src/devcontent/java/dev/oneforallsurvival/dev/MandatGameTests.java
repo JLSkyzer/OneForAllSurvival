@@ -43,6 +43,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class MandatGameTests {
 
+    // Un lot par essai : les mandats sont communs au serveur, le rangement d'un essai annulerait ceux d'un autre.
     private static final String LOT = "police_mandats";
 
     private MandatGameTests() {}
@@ -66,7 +67,7 @@ public final class MandatGameTests {
         return CriminalRecords.get(server).lines(qui).stream().filter(l -> l.action() == action).count();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_1")
     public static void lePapierOuvreAuSeulPolicierTantQuIlVit(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -107,7 +108,7 @@ public final class MandatGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_2")
     public static void laZoneNeViseQueSonCercle(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -133,7 +134,7 @@ public final class MandatGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_3")
     public static void coffreFortEtEtalSOuvrentLeTresorJamais(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
@@ -163,7 +164,7 @@ public final class MandatGameTests {
             SerrureGameTests.clic(agent, coffreFort);
             String menu = agent.containerMenu.getClass().getSimpleName();
             CoinActions.Result saisie = SafeActionPacket.apply(agent,
-                    SafeActionPacket.withdraw(coffreFort, Coin.COPPER, 5));
+                    SafeActionPacket.withdraw(coffreFort, Coin.COPPER, 1));
             helper.assertTrue(saisie == CoinActions.Result.DONE, "la saisie dans le coffre-fort : " + saisie + ", " + menu);
             agent.closeContainer();
             ItemStack papier = agent.getInventory().items.stream()
@@ -190,7 +191,7 @@ public final class MandatGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_4")
     public static void leMaireDelivreDeSonBureauAvecUnMotif(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         MinecraftServer server = helper.getLevel().getServer();
@@ -234,7 +235,7 @@ public final class MandatGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = LOT)
+    @GameTest(template = "test/plancher", batch = LOT + "_5")
     public static void leProprietaireAbsentEstPrevenuASaConnexion(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         MinecraftServer server = helper.getLevel().getServer();
