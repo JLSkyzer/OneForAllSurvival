@@ -384,6 +384,7 @@ public final class TelephoneShots {
                         case "duo-reseaux" -> composerDuoReseaux(mc);
                         case "duo-aterre" -> composerDuoATerre(mc);
                         case "duo-hopital" -> composerDuoHopital(mc);
+                        case "duo-sejour" -> composerDuoSejour(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-agri" -> composerDuoAgri(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
@@ -5998,6 +5999,16 @@ public final class TelephoneShots {
         }
     }
 
+    /** Les bips des moniteurs entendus par ce client (lot M6). */
+    private static final List<Long> BIPS = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    @SubscribeEvent
+    public static void onBipDuo(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        if (DUO && "block.note_block.bit".equals(event.getName())) {
+            BIPS.add(System.nanoTime());
+        }
+    }
+
     @SubscribeEvent
     public static void onSonDuo(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
         var son = event.getOriginalSound();
@@ -6849,6 +6860,334 @@ public final class TelephoneShots {
             new ResourceLocation("hospitals", "surgicalmarker"), new ResourceLocation("hospitals", "scalpel"),
             new ResourceLocation("hospitals", "retractor"), new ResourceLocation("hospitals", "forceps"),
             new ResourceLocation("hospitals", "surgicalscissors"));
+    private static final double[] SEJOUR_MESURE = new double[2];
+    private static int sejourPilules;
+
+    /** Devant la machine (au nord), le viseur en son milieu. */
+    private static void sejourDevant(Minecraft mc, String moi, BlockPos machine) {
+        hopitalPlacer(moi, machine, -1.6, 0f, 35f);
+    }
+
+    private static void sejourViser(Minecraft mc, BlockPos relatif) {
+        viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(relatif)));
+    }
+
+    private static dev.oneforallsurvival.hospital.pharmacy.PharmacyMenu sejourMenu(Minecraft mc) {
+        return mc.player.containerMenu instanceof dev.oneforallsurvival.hospital.pharmacy.PharmacyMenu m ? m : null;
+    }
+
+    private static int sejourSortie(Minecraft mc) {
+        var m = sejourMenu(mc);
+        return m == null ? 0 : m.getSlot(dev.oneforallsurvival.hospital.pharmacy.PharmacyStations.inputs(m.kind()))
+                .getItem().getCount();
+    }
+
+    /** Maj + clic (vrai paquet) sur la première case de l'inventaire qui porte cet objet. */
+    private static void sejourVerser(Minecraft mc, ResourceLocation id) {
+        var m = sejourMenu(mc);
+        Item objet = ForgeRegistries.ITEMS.getValue(id);
+        for (int i = m.kind().slots(); i < m.slots.size(); i++) {
+            if (m.getSlot(i).getItem().is(objet)) {
+                mc.gameMode.handleInventoryMouseClick(m.containerId, i, 0,
+                        net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                return;
+            }
+        }
+        echec("ds2-verser", id + " absent de l'inventaire du médecin");
+    }
+
+    private static void sejourBouton(Minecraft mc, int x, int y) {
+        var ecran = (dev.oneforallsurvival.hospital.client.PharmacyScreen) mc.screen;
+        ecran.mouseClicked(ecran.getGuiLeft() + x, ecran.getGuiTop() + y, 0);
+        ecran.mouseReleased(ecran.getGuiLeft() + x, ecran.getGuiTop() + y, 0);
+    }
+
+    /** Une machine de la chaîne, au médecin, par de vrais clics : ouvrir, garnir, (choisir), lancer, reprendre. */
+    private static void sejourMachine(Minecraft mc, String moi, String nom, BlockPos machine, List<ResourceLocation> entrees,
+            boolean choisir, int attendu, double delai, String image) {
+        pas("ds2-b-vers-" + nom, () -> {
+            mc.player.closeContainer();
+            mc.player.getInventory().selected = 8;
+            sejourDevant(mc, moi, machine);
+        }, () -> attendu(1.5), 10, null);
+        pas("ds2-b-viser-" + nom, () -> sejourViser(mc, machine), () -> attendu(0.6), 5, null);
+        pas("ds2-b-ouvrir-" + nom, () -> clicDroitDuo(mc),
+                () -> mc.screen instanceof dev.oneforallsurvival.hospital.client.PharmacyScreen && attendu(0.8), 10, null);
+        for (ResourceLocation entree : entrees) {
+            pas("ds2-b-verser-" + nom + "-" + entree.getPath(), () -> sejourVerser(mc, entree), () -> attendu(0.4), 5, null);
+        }
+        if (choisir) {
+            pas("ds2-b-choisir-" + nom, () -> sejourBouton(mc, 162, 62), () -> sejourMenu(mc) != null
+                    && sejourMenu(mc).choice() >= 0 && attendu(0.5), 10, null);
+        }
+        pas("ds2-b-lancer-" + nom, () -> sejourBouton(mc, 88, 94), () -> sejourSortie(mc) >= attendu, delai, image);
+        pas("ds2-b-reprendre-" + nom, () -> {
+            var m = sejourMenu(mc);
+            for (int i = dev.oneforallsurvival.hospital.pharmacy.PharmacyStations.inputs(m.kind());
+                    i < m.kind().slots(); i++) {
+                mc.gameMode.handleInventoryMouseClick(m.containerId, i, 0,
+                        net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+            }
+        }, () -> sejourSortie(mc) == 0 && attendu(0.6), 10, null);
+    }
+
+    private static double sejourLu(String commande, String cle) {
+        try {
+            return Double.parseDouble(rconLu(commande).getOrDefault(cle, "-1"));
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    private static boolean sejourBonus(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.hospital.HospitalRegistry.MONITORED.get())
+                && mc.player.hasEffect(dev.oneforallsurvival.hospital.HospitalRegistry.PERFUSED.get());
+    }
+
+    private static boolean sejourCouche(Minecraft mc) {
+        return mc.player.hasEffect(dev.oneforallsurvival.hospital.HospitalRegistry.LYING.get());
+    }
+
+    /** L'inventaire du patient, hors barre vide : la première case occupée de la barre, ou -1. */
+    private static int sejourCase(Minecraft mc) {
+        for (int i = 0; i < 9; i++) {
+            if (!mc.player.getInventory().getItem(i).isEmpty()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Mode {@code duo-sejour} (lot M6, tâche 11), serveur dédié avec le pack : a (Robin, citoyen) est le patient, b
+     * (Maëlle) le médecin, sans droits. La chambre de {@link SejourScene}, coffret alimenté par son fil. a blessé
+     * s'allonge d'un vrai clic (vue depuis l'oreiller) ; b le voit couché et pose la perfusion ; le bip s'entend des deux ;
+     * b coupe le courant : bonus perdus, a guérit toujours ; b produit une pilule par la chaîne en vrais clics et la jette
+     * à a, qui l'avale au lit ; a convalescent se repose deux fois plus vite ; a tente la chaîne : refusé. Chaque attente
+     * passe par un drapeau.
+     */
+    private static void composerDuoSejour(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("ds2-pret", () -> {
+            journal("duo-sejour : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("ds2-attente-b", "b_pret", 300);
+            pas("ds2-scene", () -> {
+                BlockPos ici = mc.player.blockPosition();
+                hopitalO = new BlockPos(ici.getX(), 150, ici.getZ());
+                BlockPos o = hopitalO;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule naturalRegeneration false"),
+                        E2eReseau.rcon("gamerule doMobSpawning false"), E2eReseau.rcon("time set noon"),
+                        E2eReseau.rcon("weather clear"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("setworldspawn " + (o.getX() + 2000) + " 150 " + o.getZ()),
+                        E2eReseau.rcon("e2epharmacie origine " + o.getX() + " " + o.getY() + " " + o.getZ()),
+                        E2eReseau.rcon("e2epharmacie scene"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (o.getX() + 0.5) + " 150 " + (o.getZ() - 1.5) + " 0 20"),
+                        E2eReseau.rcon("tp " + nomB + " " + (o.getX() + 2.5) + " 150 " + (o.getZ() - 1.5) + " 0 20"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " medecin"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("effect clear " + nomA), E2eReseau.rcon("effect clear " + nomB),
+                        E2eReseau.rcon("e2esoins soigner " + nomA), E2eReseau.rcon("e2esoins soigner " + nomB));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(3.0), 20, null);
+            pas("ds2-fil", () -> journal("fil : " + E2eReseau.rcon("e2epharmacie fil")), () -> attendu(0.5), 10, null);
+            pas("ds2-courant", () -> {}, () -> {
+                Map<String, String> e = rconLu("e2epharmacie etat");
+                return entierDe(e, "salle") >= 6 && "true".equals(e.get("alim"));
+            }, 40, null);
+            pas("ds2-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("ds2-attente-scene", "a_scene", 300);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (!DUO_A) {
+            pas("ds2-b-origine", () -> {
+                BlockPos ici = mc.player.blockPosition();
+                hopitalO = new BlockPos(ici.getX() - 2, 150, ici.getZ() + 2);
+                journal("salle vue de b : " + rconLu("e2epharmacie etat"));
+            }, () -> attendu(0.5), 5, null);
+        }
+
+        if (DUO_A) {
+            pas("ds2-a-blesse", () -> {
+                journal("blessure : " + E2eReseau.rcon("e2epharmacie blesser " + moi));
+                sejourDevant(mc, moi, SejourScene.LIT);
+            }, () -> attendu(1.5), 10, null);
+            pas("ds2-a-viser-lit", () -> {
+                BARRES_RECUES.clear();
+                CHAT_RECU.clear();
+                mc.player.getInventory().selected = 8;
+                sejourViser(mc, SejourScene.LIT);
+            }, () -> attendu(0.6), 5, null);
+            pas("ds2-a-allonge", () -> clicDroitDuo(mc), () -> sejourCouche(mc) && attendu(1.5), 10, null);
+            pas("ds2-a-oreiller", () -> {
+                var camera = mc.gameRenderer.getMainCamera().getPosition();
+                verifier("ds2-a-oreiller", camera.z - mc.player.getZ() > 0.6 && camera.z - mc.player.getZ() < 0.95,
+                        "caméra à " + (camera.z - mc.player.getZ()) + " du milieu du lit, vers la tête");
+                verifier("ds2-a-repos", CHAT_RECU.contains("message.oneforallsurvival.bed.rest"), "messages " + CHAT_RECU);
+                mc.player.setXRot(25f);
+            }, () -> attendu(1.0), 5, "ds01-a-oreiller");
+            pas("ds2-a-couche-dit", () -> {
+                BARRES_RECUES.clear();
+                BIPS.clear();
+                poser("a_couche");
+            }, () -> true, 5, null);
+            attendreDrapeau("ds2-a-attente-perfusion", "b_perfusion", 120);
+            pas("ds2-a-bonus", () -> {}, () -> sejourBonus(mc) && barreRecue("message.oneforallsurvival.bed.boost.both"),
+                    15, "ds02-a-bonus");
+            pas("ds2-a-bips", () -> BIPS.clear(), () -> attendu(3.5), 10, null);
+            pas("ds2-a-bips-comptes", () -> {
+                verifier("ds2-a-bips", BIPS.size() >= 2, BIPS.size() + " bips en 3,5 s chez le patient");
+                SEJOUR_MESURE[0] = sejourLu("e2epharmacie vie " + moi, "vie");
+                poser("a_bonus");
+            }, () -> true, 5, null);
+            attendreDrapeau("ds2-a-attente-coupe", "b_coupe", 120);
+            pas("ds2-a-coupe", () -> {}, () -> !sejourBonus(mc) && barreRecue("message.oneforallsurvival.bed.boost.none")
+                    && attendu(1.0), 15, "ds03-a-coupure");
+            // Le repos rend un point par partie et par minute : plus d'une minute sans courant.
+            pas("ds2-a-silence-debut", () -> {
+                BIPS.clear();
+                SEJOUR_MESURE[0] = sejourLu("e2epharmacie vie " + moi, "vie");
+            }, () -> attendu(65.0), 80, null);
+            pas("ds2-a-silence", () -> {
+                double apres = sejourLu("e2epharmacie vie " + moi, "vie");
+                verifier("ds2-a-silence", BIPS.isEmpty(), BIPS.size() + " bips sans courant");
+                verifier("ds2-a-guerit-encore", sejourCouche(mc) && apres > SEJOUR_MESURE[0],
+                        "vie " + SEJOUR_MESURE[0] + " puis " + apres + " sans courant");
+                poser("a_coupe_vue");
+            }, () -> true, 5, null);
+            // La pilule : reçue et avalée au lit.
+            attendreDrapeau("ds2-a-attente-pilule", "b_donne", 240);
+            pas("ds2-a-recue", () -> {}, () -> sejourCase(mc) >= 0 && attendu(1.0), 15, "ds04-a-pilule-recue");
+            pas("ds2-a-tenir", () -> {
+                int c = sejourCase(mc);
+                if (c >= 0) {
+                    mc.player.getInventory().selected = c;
+                }
+                mc.player.setXRot(-20f);
+            }, () -> attendu(1.0), 5, null);
+            pas("ds2-a-avale", () -> {
+                sejourPilules = mc.player.getMainHandItem().getCount();
+                journal("pilule en main : " + mc.player.getMainHandItem());
+                mc.options.keyUse.setDown(true);
+                clicDroitDuo(mc);
+            }, () -> sejourPilules > 0 && mc.player.getMainHandItem().isEmpty(), 10, null);
+            pas("ds2-a-avale-lue", () -> {
+                mc.options.keyUse.setDown(false);
+                verifier("ds2-a-avale", mc.player.getMainHandItem().isEmpty() && sejourCouche(mc),
+                        "main " + mc.player.getMainHandItem() + ", couché " + sejourCouche(mc));
+                journal(E2eReseau.rcon("effect give " + moi + " oneforallsurvival:convalescent 600"));
+            }, () -> attendu(1.5), 10, "ds05-a-convalescent");
+            pas("ds2-a-conval-debut", () -> {
+                SEJOUR_MESURE[0] = sejourLu("e2epharmacie vie " + moi, "conval");
+                SEJOUR_MESURE[1] = System.nanoTime();
+            }, () -> attendu(10.0), 20, null);
+            pas("ds2-a-conval", () -> {
+                double fait = SEJOUR_MESURE[0] - sejourLu("e2epharmacie vie " + moi, "conval");
+                double secondes = (System.nanoTime() - SEJOUR_MESURE[1]) / 1e9;
+                verifier("ds2-a-conval", fait > 30 * secondes && fait < 46 * secondes, "convalescence avancée de " + fait
+                        + " tics en " + secondes + " s (40 par seconde attendus)");
+            }, () -> true, 5, "ds06-a-convalescence");
+            pas("ds2-a-debout-2", () -> mc.options.keyShift.setDown(true), () -> !sejourCouche(mc), 10, null);
+            pas("ds2-a-vers-balance", () -> {
+                mc.options.keyShift.setDown(false);
+                sejourDevant(mc, moi, SejourScene.BALANCE);
+            }, () -> attendu(1.5), 10, null);
+            pas("ds2-a-viser-balance", () -> {
+                CHAT_RECU.clear();
+                mc.player.getInventory().selected = 8;
+                sejourViser(mc, SejourScene.BALANCE);
+            }, () -> attendu(0.6), 5, null);
+            pas("ds2-a-clic-balance", () -> clicDroitDuo(mc), () -> attendu(1.5), 10, "ds07-a-refus");
+            pas("ds2-a-refus", () -> {
+                verifier("ds2-a-refus", CHAT_RECU.contains("message.oneforallsurvival.hospital.doctor_only")
+                        && mc.screen == null, "messages " + CHAT_RECU + ", écran " + mc.screen);
+                poser("a_refus");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("ds2-b-attente-couche", "a_couche", 180);
+            pas("ds2-b-vers-lit", () -> hopitalPlacer(moi, new BlockPos(3, 0, 3), 0, 90f, 25f), () -> attendu(1.5), 10, null);
+            pas("ds2-b-voit-couche", () -> {}, () -> lAutre(mc) != null
+                    && lAutre(mc).getPose() == net.minecraft.world.entity.Pose.SLEEPING && attendu(1.0), 15,
+                    "ds01-b-patient-couche");
+            pas("ds2-b-kit", () -> {
+                E2eReseau.rcon("item replace entity " + moi + " hotbar.0 with hospitals:iv_kit");
+                mc.player.getInventory().selected = 0;
+                hopitalPlacer(moi, SejourScene.PERCHE, -1.6, 0f, 25f);
+            }, () -> !mc.player.getInventory().getItem(0).isEmpty() && attendu(1.5), 10, null);
+            pas("ds2-b-viser-perche", () -> {
+                CHAT_RECU.clear();
+                BIPS.clear();
+                viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(hopitalO.offset(SejourScene.PERCHE)).add(0, 0.4, 0));
+            }, () -> attendu(0.6), 5, null);
+            pas("ds2-b-perfuse", () -> clicDroitDuo(mc), () -> mc.player.getInventory().getItem(0).isEmpty()
+                    && attendu(1.0), 10, "ds02-b-perfusion-posee");
+            pas("ds2-b-perfuse-lu", () -> {
+                verifier("ds2-b-perfuse", CHAT_RECU.contains("message.oneforallsurvival.iv.placed"), "messages " + CHAT_RECU);
+                poser("b_perfusion");
+            }, () -> true, 5, null);
+            attendreDrapeau("ds2-b-attente-bonus", "a_bonus", 120);
+            pas("ds2-b-regarde", () -> hopitalPlacer(moi, new BlockPos(-1, 0, 1), 0, 0f, 20f), () -> attendu(1.5), 10, null);
+            pas("ds2-b-bips", () -> {
+                BIPS.clear();
+            }, () -> attendu(3.0), 10, "ds03-b-moniteur");
+            pas("ds2-b-couper", () -> {
+                verifier("ds2-b-bips", !BIPS.isEmpty(), BIPS.size() + " bips chez le médecin");
+                journal("coupure : " + E2eReseau.rcon("e2epharmacie couper"));
+                poser("b_coupe");
+            }, () -> true, 5, null);
+            attendreDrapeau("ds2-b-attente-coupe", "a_coupe_vue", 120);
+            pas("ds2-b-retablir", () -> {
+                journal("rétablissement : " + E2eReseau.rcon("e2epharmacie retablir"));
+                E2eReseau.rcon("item replace entity " + moi + " inventory.0 with minecraft:dandelion 2");
+                E2eReseau.rcon("item replace entity " + moi + " inventory.1 with minecraft:honey_bottle 1");
+                E2eReseau.rcon("item replace entity " + moi + " inventory.2 with oneforallsurvival:salt 1");
+            }, () -> "true".equals(rconLu("e2epharmacie etat").get("alim")) && attendu(2.0), 30, null);
+            sejourMachine(mc, moi, "balance", SejourScene.BALANCE, List.of(new ResourceLocation("minecraft:dandelion"),
+                    new ResourceLocation("minecraft:honey_bottle"), new ResourceLocation("oneforallsurvival:salt")),
+                    false, 1, 20, null);
+            sejourMachine(mc, moi, "isolateur", SejourScene.ISOLATEUR,
+                    List.of(new ResourceLocation("oneforallsurvival:pill_preparation")), false, 1, 40, null);
+            sejourMachine(mc, moi, "gelules", SejourScene.GELULES,
+                    List.of(new ResourceLocation("oneforallsurvival:active_substance")), true, 8, 35, "ds04-b-gelules");
+            pas("ds2-b-fermer", () -> {
+                mc.player.closeContainer();
+                // À deux blocs : la pilule jetée tombe sur le patient, pas aux pieds de celui qui la jette.
+                hopitalPlacer(moi, new BlockPos(-2, 0, 3), 0, -90f, 0f);
+            }, () -> mc.screen == null && attendu(1.5), 10, null);
+            pas("ds2-b-tenir", () -> {
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getItem(i).getCount() == 8) {
+                        mc.player.getInventory().selected = i;
+                        return;
+                    }
+                }
+                echec("ds2-b-tenir", "les huit pilules ne sont pas dans la barre");
+            }, () -> attendu(0.8), 5, null);
+            pas("ds2-b-jeter", () -> KeyMapping.click(mc.options.keyDrop.getKey()),
+                    () -> mc.player.getMainHandItem().getCount() == 7 && attendu(3.0), 10, "ds05-b-donne");
+            pas("ds2-b-donne", () -> {
+                journal("jetée : " + E2eReseau.rcon("data get entity @e[type=item,limit=1] Pos") + " / patient "
+                        + E2eReseau.rcon("data get entity " + AUTRE + " Pos"));
+                poser("b_donne");
+            }, () -> true, 5, null);
+            attendreDrapeau("ds2-b-attente-refus", "a_refus", 240);
+        }
+        pas("ds2-fin", () -> poser(ROLE + "_fin"), () -> true, 5, null);
+        attendreDrapeau("ds2-attente-fin-autre", autreRole() + "_fin", 180);
+    }
+
     private static BlockPos hopitalO;
     private static final ResourceLocation CLICHE_ID = new ResourceLocation("oneforallsurvival", "cliche");
 

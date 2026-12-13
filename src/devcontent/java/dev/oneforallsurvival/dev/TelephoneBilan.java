@@ -193,6 +193,8 @@ final class TelephoneBilan {
             case "duo-aterre" -> List.of("da-pret", "duo-protocole", "da-depart", "da-fin", "da-attente-fin-autre");
             // L'hôpital à deux vrais clients (lot M5, tâche 11).
             case "duo-hopital" -> List.of("dh-pret", "duo-protocole", "dh-fin", "dh-attente-fin-autre");
+            // Le lit et la pharmacie à deux vrais clients (lot M6, tâche 11).
+            case "duo-sejour" -> List.of("ds2-pret", "duo-protocole", "ds2-fin", "ds2-attente-fin-autre");
             // Les cas limites du joueur à terre et le garde-fou au délai réel (lot M2, tâche 11).
             case "duo-paillasse" -> List.of("pp-pret", "duo-protocole", "pp-depart", "pp-echange-releve", "pp-fin",
                     "pp-attente-fin-autre");
