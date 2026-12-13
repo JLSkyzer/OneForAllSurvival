@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/granary"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/granary",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/granary",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/granary",
+      "y": 270
+    }
+  }
+}

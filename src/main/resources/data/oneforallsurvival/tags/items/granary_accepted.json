@@ -1,0 +1,101 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "#forge:crops",
+      "required": false
+    },
+    {
+      "id": "#forge:seeds",
+      "required": false
+    },
+    {
+      "id": "#forge:eggs",
+      "required": false
+    },
+    {
+      "id": "#forge:mushrooms",
+      "required": false
+    },
+    "#oneforallsurvival:perishable",
+    "#oneforallsurvival:slow_perishable",
+    "#oneforallsurvival:non_perishable",
+    "minecraft:wheat",
+    "minecraft:hay_block",
+    "minecraft:sugar_cane",
+    "minecraft:sugar",
+    "minecraft:pumpkin",
+    "minecraft:melon",
+    "minecraft:cocoa_beans",
+    "minecraft:milk_bucket",
+    "minecraft:honey_bottle",
+    "minecraft:honeycomb",
+    "minecraft:egg",
+    "minecraft:nether_wart",
+    "minecraft:kelp",
+    "minecraft:dried_kelp_block",
+    "minecraft:brown_mushroom",
+    "minecraft:red_mushroom",
+    "minecraft:cake",
+    {
+      "id": "farmersdelight:rice_panicle",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:rice",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:rice_bag",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:rice_bale",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:straw",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:straw_bale",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:cabbage_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:tomato_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:onion_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:beetroot_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:carrot_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:potato_crate",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:milk_bottle",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:wheat_dough",
+      "required": false
+    },
+    {
+      "id": "farmersdelight:pie_crust",
+      "required": false
+    }
+  ]
+}

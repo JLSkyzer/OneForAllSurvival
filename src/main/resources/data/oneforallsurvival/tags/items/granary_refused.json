@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:rotten_flesh",
+    "minecraft:spider_eye",
+    "oneforallsurvival:spoiled_food",
+    {
+      "id": "farmersdelight:rotten_tomato",
+      "required": false
+    }
+  ]
+}
