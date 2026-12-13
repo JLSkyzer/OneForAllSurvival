@@ -12616,8 +12616,8 @@ public final class TelephoneShots {
             commandes.performPrefixedCommand(source, "eco salary set mayor 0");
             commandes.performPrefixedCommand(source, "role mayor set " + moi);
         }), () -> attendu(1.5), 6, null);
-        ouvrirEtDeverrouiller(mc, "mr", "app-town", "mr01-accueil");
-        clic(mc, "mr-ouvrir", "app-town", () -> la(mc, "tw-tab-taxes"), 12, "mr02-tresor");
+        ouvrirEtDeverrouiller(mc, "mr", "app-mairie", "mr01-accueil");
+        clic(mc, "mr-ouvrir", "app-mairie", () -> la(mc, "tw-tab-taxes"), 12, "mr02-tresor");
         deuxTailles(mc, "mr02b-tresor");
         clicRepli(mc, "mr-taxes", "tw-tab-taxes", () -> la(mc, "tw-act-0"), "mr03-taxes");
         clicRepli(mc, "mr-changer", "tw-act-0", () -> la(mc, "tw-f-value"), null);
@@ -12636,7 +12636,7 @@ public final class TelephoneShots {
         deuxTailles(mc, "mr08b-registre");
         pas("mr-retrait", () -> serveur(mc, (srv, sp) -> srv.getCommands()
                         .performPrefixedCommand(srv.createCommandSourceStack(), "role mayor remove")),
-                () -> !cible(mc, "tw-tab-record") && cible(mc, "app-store") && !cible(mc, "app-town") && attendu(1.5), 10,
+                () -> !cible(mc, "tw-tab-record") && cible(mc, "app-store") && !cible(mc, "app-mairie") && attendu(1.5), 10,
                 "mr09-demis");
         echap(mc, "mr-echap");
     }

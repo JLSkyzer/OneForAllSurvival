@@ -85,9 +85,10 @@ final class PhoneFallbackTown extends PhoneFallbackApp {
                 host.top();
             }).lit(tab.on()));
         }
-        int half = (tabs.size() + 1) / 2;
-        head.add(new PhoneFallbackSheet.Buttons(List.copyOf(tabs.subList(0, half))));
-        head.add(new PhoneFallbackSheet.Buttons(List.copyOf(tabs.subList(half, tabs.size()))));
+        // Deux par ligne : à trois, les libellés sont coupés aux petites tailles d’écran (vu au banc).
+        for (int i = 0; i < tabs.size(); i += 2) {
+            head.add(new PhoneFallbackSheet.Buttons(List.copyOf(tabs.subList(i, Math.min(i + 2, tabs.size())))));
+        }
 
         List<Block> body = new ArrayList<>();
         if (!screen.status().isEmpty()) {
