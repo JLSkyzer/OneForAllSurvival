@@ -501,7 +501,7 @@ Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-1
 ## Police (lot P3) : serrures, crochetage, mandat, bande, avis (code du 13/12, pas encore dans un jar)
 
 Ce que fait le lot : la **serrure** et ses **clés** (porte, trappe, portillon, coffre, tonneau), le **crochet** (serrures, coffre-fort, étal,
-trésor), le **mandat de perquisition** (maire ou équipe, 60 min), la **bande de scène de crime** et l'**avis de recherche**. Protocole 31.
+trésor), le **mandat de perquisition** (maire ou équipe, 60 min), la **bande de scène de crime** et l'**avis de recherche**. Protocole 32.
 Plan : `docs/superpowers/plans/2026-12-13-lot-policier-3.md` ; preuves : `docs/verifications/lot-p3.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)

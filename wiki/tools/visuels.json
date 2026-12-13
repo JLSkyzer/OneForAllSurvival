@@ -754,6 +754,25 @@
         560,
         300
       ]
-    }
+    },
+    {"sortie": "shots/policier/serrure-pose.webp", "reperes": false, "source": "run-client2/frames-duo/sr01-b-serrure-porte.png", "recadrage": [280, 80, 720, 540]},
+    {"sortie": "shots/policier/serrure-refus.webp", "reperes": false, "source": "run/frames-duo/sr02-a-porte-fermee-a-cle.png", "recadrage": [280, 80, 720, 560]},
+    {"sortie": "shots/policier/crochetage.webp", "reperes": false, "source": "run/frames-duo/sr03-a-crochetage.png", "recadrage": [300, 100, 900, 540]},
+    {"sortie": "shots/policier/porte-forcee.webp", "reperes": false, "source": "run-client2/frames-duo/sr05-b-voit-la-porte-forcee.png", "recadrage": [430, 140, 500, 380]},
+    {"sortie": "shots/policier/mandat-onglet.webp", "reperes": false, "source": "run-client2/frames-duo/sr06-b-onglet-mandats.png", "recadrage": [310, 120, 660, 490]},
+    {"sortie": "shots/policier/mandat-saisie.webp", "reperes": false, "source": "run-client2/frames-duo/sr07-b-saisie-du-mandat.png", "recadrage": [370, 190, 540, 340]},
+    {"sortie": "shots/policier/mandat-recu.webp", "reperes": false, "source": "run/frames-duo/sr08-a-mandat-recu.png", "recadrage": [240, 60, 900, 660]},
+    {"sortie": "shots/policier/perquisition.webp", "reperes": false, "source": "run/frames-duo/sr09-a-perquisition.png", "recadrage": [420, 175, 440, 450]},
+    {"sortie": "shots/policier/mandat-avis.webp", "reperes": false, "source": "run-client2/frames-duo/sr10-b-avis-de-perquisition.png", "recadrage": [0, 132, 1100, 538], "largeur": 900},
+    {"sortie": "shots/policier/bande.webp", "reperes": false, "source": "run-client2/frames-duo/sr13-b-devant-la-bande.png", "recadrage": [0, 200, 1280, 400], "largeur": 900},
+    {"sortie": "shots/policier/bande-passages.webp", "reperes": false, "source": "run/frames-duo/sr14-a-lit-les-passages.png", "recadrage": [90, 36, 1190, 614], "largeur": 900},
+    {"sortie": "shots/policier/bande-coupee.webp", "reperes": false, "source": "run/frames-duo/sr16-a-bande-coupee.png", "recadrage": [90, 36, 1190, 614], "largeur": 900},
+    {"sortie": "shots/policier/avis-formulaire.webp", "reperes": false, "source": "run/frames-duo/sr18-a-formulaire.png", "recadrage": [385, 105, 510, 470]},
+    {"sortie": "shots/policier/avis-affiche.webp", "reperes": false, "source": "run-client2/frames-duo/sr20-b-voit-l-affiche.png", "recadrage": [340, 20, 600, 540]},
+    {"sortie": "shots/policier/avis-lecture.webp", "reperes": false, "source": "run-client2/frames-duo/sr20b-b-lit-l-avis.png", "recadrage": [385, 150, 510, 420]},
+    {"sortie": "shots/policier/avis-clos.webp", "reperes": false, "source": "run/frames-duo/sr21-a-affaire-close.png", "recadrage": [340, 30, 600, 540]},
+    {"sortie": "shots/policier/coffre-fort-force.webp", "reperes": false, "source": "run-client2/frames-duo/sr23-b-coffre-fort-vide.png", "recadrage": [280, 80, 720, 540]},
+    {"sortie": "shots/policier/etal-butin.webp", "reperes": false, "source": "run-client2/frames-duo/sr24-b-stock-de-l-etal.png", "recadrage": [440, 175, 400, 370]},
+    {"sortie": "shots/policier/effraction.webp", "reperes": false, "source": "run/frames-duo/sr25-a-lit-l-effraction.png", "recadrage": [0, 140, 1280, 520], "largeur": 900}
   ]
 }

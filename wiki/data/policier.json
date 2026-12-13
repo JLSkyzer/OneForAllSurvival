@@ -1357,64 +1357,627 @@
         "Libérer : écran de la cellule, ou `/police release <joueur>` (niveau 2).",
         "La porte ignore la redstone ; la perle et le chorus d’un détenu sont annulés."
       ]
-    }
-  ],
-  "planned": [
+    },
     {
-      "id": "serrures-crochetage",
-      "name": "Serrures et crochetage",
-      "what": "Une serrure protège un accès ; n'importe qui peut la crocheter, bruyamment.",
-      "lot": "Lot P4",
-      "num": 67,
+      "id": "serrures",
+      "title": "Poser une serrure",
+      "group": "Serrures",
+      "lead": "Elle ferme une porte, une trappe, un portillon, un coffre ou un tonneau. Sans sa clé, rien ne s’ouvre.",
+      "cover": "shots/policier/serrure-pose.webp",
+      "covers": [
+        "serrures-crochetage"
+      ],
+      "chips": [
+        {
+          "k": "La fabrique",
+          "v": "Établi de policier"
+        },
+        {
+          "k": "La pose",
+          "v": "N’importe qui"
+        },
+        {
+          "k": "Ouvre",
+          "v": "La clé, un mandat"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:lock",
+          "title": "Serrure"
+        },
+        {
+          "type": "step",
+          "title": "Clic droit avec la serrure",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/serrure-pose.webp",
+              "alt": "Maelle pose une serrure sur sa porte : « Serrure posée. Vous avez sa clé. »"
+            },
+            {
+              "type": "text",
+              "text": "La serrure est posée et sa clé arrive dans ton sac. Un double coffre : une seule suffit. Une porte double : une par battant."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Sans la clé, c’est fermé",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/serrure-refus.webp",
+              "alt": "Chez Maelle, Robin sans la clé : la porte reste fermée, « C'est verrouillé. »"
+            },
+            {
+              "type": "text",
+              "text": "Garde la clé sur toi : porte et coffre s’ouvrent comme d’habitude. Les autres lisent « C'est verrouillé. »"
+            }
+          ],
+          "actorLabel": "Robin, sans la clé"
+        },
+        {
+          "type": "text",
+          "text": "Une autre clé : pose la clé et une **pépite de fer** sur la table de craft. Qui tient une clé peut la copier."
+        },
+        {
+          "type": "text",
+          "text": "Pour reprendre ta serrure : **accroupi**, la clé en main, clic droit. Elle garde son numéro, donc ses clés."
+        },
+        {
+          "type": "text",
+          "text": "Verrouillé, le bloc ne se casse pas, ne brûle pas, ne saute pas, et une trémie n’y prend rien. Les murs, eux, restent cassables."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "C'est verrouillé.",
+              "text": "Il faut la clé, un mandat (police) ou un crochet."
+            },
+            {
+              "msg": "Il y a déjà une serrure.",
+              "text": "Une seule par bloc : reprends l’ancienne avec sa clé."
+            }
+          ]
+        }
+      ],
       "staff": [
-        "Crochet fabriqué sur la table de craft ; la police n'en vend pas.",
         "Une trémie ne vide pas un coffre verrouillé.",
         "Les murs restent cassables : on protège un accès.",
-        "Gestes prévus : Poser sur porte, trappe, portillon, coffre ou tonneau. Ouvrir avec la clé ; copie : clé + pépite de fer. Crocheter : maintenir l'action quelques secondes.",
-        "Chiffres prévus : Bruit 16 blocs.",
-        "Qui : fabrique : Établi de policier, pose : Propriétaire, casse : Clé, mandat ou crochet."
+        "Serrure : établi de policier. La clé naît à la première pose ; ses copies se font à la table de craft.",
+        "Protégé contre : casse, explosion, feu, piston, redstone, villageois, trémie, foreuse et contraptions Create. L’équipe en créatif (ou en spectateur) ouvre sans clé."
+      ]
+    },
+    {
+      "id": "crochetage",
+      "title": "Crocheter et cambrioler",
+      "group": "Serrures",
+      "lead": "Maintiens le clic avec un crochet. C’est lent, ça s’entend, et le crochet peut casser.",
+      "cover": "shots/policier/crochetage.webp",
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Tous, à la table"
+        },
+        {
+          "k": "S’en sert",
+          "v": "N’importe qui"
+        },
+        {
+          "k": "Force",
+          "v": "Serrures et caisses"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:lockpick",
+          "title": "Crochet"
+        },
+        {
+          "type": "step",
+          "title": "Maintiens le clic droit",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/crochetage.webp",
+              "alt": "Robin crochette la porte : « Crochetage… 41 % » s’affiche"
+            },
+            {
+              "type": "text",
+              "text": "Garde le bloc dans le viseur, clic enfoncé. Le quitter des yeux, lâcher ou changer d’objet interrompt tout."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "La serrure a cédé",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/porte-forcee.webp",
+              "alt": "La porte de Maelle ouverte, le cadenas forcé"
+            },
+            {
+              "type": "text",
+              "text": "La serrure forcée ne ferme plus rien. Un clic avec une **serrure neuve** la remplace et donne une nouvelle clé."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le coffre-fort : 15 secondes",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/coffre-fort-force.webp",
+              "alt": "Maelle force le coffre-fort de Robin : « Crochetage… 96 % »"
+            },
+            {
+              "type": "text",
+              "text": "Tu emportes tout ce que tu peux porter. L’argent est celui du propriétaire, pour tous ses coffres-forts."
+            }
+          ],
+          "actorLabel": "Maelle"
+        },
+        {
+          "type": "step",
+          "title": "L’étal : 10 secondes",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/etal-butin.webp",
+              "alt": "Le stock de l’étal forcé, avec ses pommes"
+            },
+            {
+              "type": "text",
+              "text": "Le stock s’ouvre en retrait seul, et la caisse de l’étal part avec toi."
+            }
+          ],
+          "actorLabel": "Maelle"
+        },
+        {
+          "type": "step",
+          "title": "La trace reste",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/effraction.webp",
+              "alt": "Robin clique son coffre-fort forcé : « Ce meuble a été forcé. »"
+            },
+            {
+              "type": "text",
+              "text": "Le propriétaire lit la date et la somme, jamais le voleur. Une serrure neuve répare le meuble."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le **trésor de la ville** se force aussi : le bureau du maire affiche le manque, inscrit au registre à la réparation."
+        },
+        {
+          "type": "numbers",
+          "title": "Le crochet",
+          "list": [
+            {
+              "k": "Porte, coffre, trésor",
+              "v": "6 s"
+            },
+            {
+              "k": "Étal",
+              "v": "10 s"
+            },
+            {
+              "k": "Coffre-fort",
+              "v": "15 s"
+            },
+            {
+              "k": "Réussite",
+              "v": "1 sur 2"
+            },
+            {
+              "k": "Casse après un échec",
+              "v": "1 sur 2"
+            },
+            {
+              "k": "Pause",
+              "v": "2 s"
+            },
+            {
+              "k": "Bruit",
+              "v": "environ 16 blocs"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le bloc forcé donne aussi une impulsion de redstone d’une seconde : de quoi brancher une alarme."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "La serrure tient.",
+              "text": "Raté : recommence après deux secondes."
+            },
+            {
+              "msg": "Le crochet a cassé.",
+              "text": "Fabriques-en plusieurs avant de commencer."
+            },
+            {
+              "msg": "Crochetage interrompu.",
+              "text": "Tu as quitté le bloc des yeux, ou tu t’es éloigné (5 blocs au plus)."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Crochet fabriqué sur la table de craft ; la police n’en vend pas.",
+        "Durées, réussite et casse : config du policier (`lockpick*`). Les chiffres ci-dessus sont les valeurs par défaut.",
+        "Le journal de police (`/police journal`, équipe) garde le vrai nom du voleur ; la victime ne le lit nulle part."
+      ]
+    },
+    {
+      "id": "mandat",
+      "title": "Perquisitionner sous mandat",
+      "group": "Preuves",
+      "lead": "Avec le mandat du maire dans ton sac, les serrures visées s’ouvrent sans crochet et sans bruit.",
+      "cover": "shots/policier/perquisition.webp",
+      "covers": [
+        "mandat-perquisition"
+      ],
+      "chips": [
+        {
+          "k": "Le signe",
+          "v": "Maire, équipe"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Policier"
+        },
+        {
+          "k": "Durée",
+          "v": "60 min"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Reçois le papier",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/mandat-recu.webp",
+              "alt": "Robin ramasse le mandat que Maelle, maire, lui a jeté"
+            },
+            {
+              "type": "text",
+              "text": "Le maire te le remet en main propre. Sans le papier dans ton sac, le mandat n’ouvre rien pour toi."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Clic droit sur ce qui est fermé",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/perquisition.webp",
+              "alt": "Le coffre de Maelle ouvert par Robin sous mandat"
+            },
+            {
+              "type": "text",
+              "text": "Porte, coffre, coffre-fort, étal (papier **en main**) : fouille et saisis. Le trésor ne s’ouvre jamais."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le visé est prévenu",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/mandat-avis.webp",
+              "alt": "Chez Maelle : « La police a perquisitionné chez vous (mandat n° 1) »"
+            },
+            {
+              "type": "text",
+              "text": "Tout de suite s’il est là, sinon à sa prochaine connexion. L’exécution s’inscrit à son casier."
+            }
+          ],
+          "actorLabel": "Maelle"
+        },
+        {
+          "type": "text",
+          "text": "Comment le maire le délivre : voir « Le mandat de perquisition ».",
+          "link": "#maire/mandats"
+        },
+        {
+          "type": "numbers",
+          "title": "Le mandat",
+          "list": [
+            {
+              "k": "Durée",
+              "v": "60 min de jeu"
+            },
+            {
+              "k": "Zone",
+              "v": "1 à 32 blocs de rayon"
+            },
+            {
+              "k": "En cours",
+              "v": "16 au plus"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "C'est verrouillé.",
+              "text": "Le mandat est fini, annulé, ne vise pas ce bloc, ou le papier n’est pas sur toi."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Validité en temps du monde.",
+        "Inscrit au casier et au journal.",
+        "Équipe : `/police warrant player|zone|revoke|list`. Durée : config `warrantMinutes`.",
+        "Le menu d’un coffre ouvert sous mandat se ferme quand le mandat finit."
       ]
     },
     {
       "id": "bande-scene-de-crime",
-      "name": "Bande de scène de crime",
-      "what": "Ruban traversable qui note qui le franchit ou le casse.",
-      "lot": "Lot P4",
-      "num": 58,
+      "title": "Tendre une bande de scène de crime",
+      "group": "Preuves",
+      "lead": "Un ruban qu’on traverse, mais qui note qui l’a franchi ou coupé.",
+      "cover": "shots/policier/bande.webp",
+      "covers": [
+        "bande-scene-de-crime"
+      ],
+      "chips": [
+        {
+          "k": "La fabrique",
+          "v": "Établi de policier"
+        },
+        {
+          "k": "La pose",
+          "v": "Policier"
+        },
+        {
+          "k": "La coupe",
+          "v": "Tous, avec trace"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:crime_tape",
+          "title": "Bande de scène de crime"
+        },
+        {
+          "type": "step",
+          "title": "Deux clics droits",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/bande.webp",
+              "alt": "La bande jaune et noire tendue entre deux poteaux"
+            },
+            {
+              "type": "text",
+              "text": "Un clic droit pour l’attacher, un second à 16 blocs au plus pour la tendre."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Lis qui est passé",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/bande-passages.webp",
+              "alt": "Robin lit la liste : « Maelle a franchi »"
+            },
+            {
+              "type": "text",
+              "text": "Sans la bande en main, clic droit sur le ruban. Une personne masquée reste « Inconnu masqué »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Quelqu’un la coupe",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/bande-coupee.webp",
+              "alt": "La bande coupée par Maelle pend des deux poteaux"
+            },
+            {
+              "type": "text",
+              "text": "Un clic gauche d’un civil la coupe. Elle pend là, avec son nom dans la liste."
+            }
+          ],
+          "actorLabel": "Maelle"
+        },
+        {
+          "type": "text",
+          "text": "Pour la retirer sans trace : **accroupi**, clic gauche sur le ruban."
+        },
+        {
+          "type": "numbers",
+          "title": "La bande",
+          "list": [
+            {
+              "k": "Longueur",
+              "v": "16 blocs au plus"
+            },
+            {
+              "k": "Passages gardés",
+              "v": "50"
+            },
+            {
+              "k": "Bandes par monde",
+              "v": "128"
+            },
+            {
+              "k": "Même personne",
+              "v": "notée une fois par 10 s"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Accroupi pour retirer la bande.",
+              "text": "Debout, le clic gauche d’un policier ne fait rien."
+            },
+            {
+              "msg": "Scène de crime : la police seule lit les passages.",
+              "text": "Seul un policier lit la liste."
+            },
+            {
+              "msg": "Trop loin (ou trop court) pour la bande.",
+              "text": "Le premier bout est oublié : refais les deux clics, à 16 blocs au plus."
+            }
+          ]
+        }
+      ],
       "staff": [
         "Seul un policier le retire sans trace.",
         "Registre plafonné.",
-        "Gestes prévus : Poser le ruban entre deux blocs. Chaque passage et chaque casse sont notés. Un policier lit la liste en l'utilisant.",
-        "Qui : fabrique : Établi de policier, pose : Policier, casse : Tous, avec trace."
-      ]
-    },
-    {
-      "id": "mandat-perquisition",
-      "name": "Mandat de perquisition",
-      "what": "Ouvrir des serrures sans crochet, pour un temps limité.",
-      "lot": "Lot P4",
-      "num": 62,
-      "staff": [
-        "Validité en temps du monde.",
-        "Inscrit au casier et au journal.",
-        "Forme (objet ou non) non précisée.",
-        "Gestes prévus : Vise une zone ou les serrures d'un joueur. Le porteur ouvre et fouille les conteneurs visés. Le visé est prévenu à sa connexion.",
-        "Chiffres prévus : Validité 1 session.",
-        "Qui : fabrique : Maire (ou équipe), utilise : Policier."
+        "Le franchissement est calculé par le serveur ; un saut de plus de 5 blocs (téléportation) ne compte pas."
       ]
     },
     {
       "id": "avis-de-recherche",
-      "name": "Avis de recherche",
-      "what": "Affiche murale décrivant une personne recherchée.",
-      "lot": "Lot P4",
-      "num": 63,
+      "title": "Afficher un avis de recherche",
+      "group": "Preuves",
+      "lead": "Une affiche au mur : le nom, le motif, la description, la récompense.",
+      "cover": "shots/policier/avis-affiche.webp",
+      "covers": [
+        "avis-de-recherche"
+      ],
+      "chips": [
+        {
+          "k": "La fabrique",
+          "v": "Établi de policier"
+        },
+        {
+          "k": "L’écrit",
+          "v": "Policier"
+        },
+        {
+          "k": "La lit",
+          "v": "Tout le monde"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "recipe",
+          "item": "oneforallsurvival:wanted_poster",
+          "title": "Avis de recherche"
+        },
+        {
+          "type": "step",
+          "title": "Pose-la sur un mur et écris",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/avis-formulaire.webp",
+              "alt": "Le formulaire de l’avis : nom, motif, description, récompense"
+            },
+            {
+              "type": "text",
+              "text": "Le nom et le motif sont obligatoires. « Afficher » ouvre l’affaire ; elle va au casier si le nom est le pseudo exact d’un joueur."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Les passants lisent",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/avis-lecture.webp",
+              "alt": "Maelle lit l’avis à son nom"
+            },
+            {
+              "type": "text",
+              "text": "Un clic droit ouvre l’avis en grand."
+            }
+          ],
+          "actorLabel": "Maelle"
+        },
+        {
+          "type": "text",
+          "text": "Une autre affiche de la même affaire (police) : clic droit sur elle avec une **affiche vierge**, puis pose la copie ailleurs."
+        },
+        {
+          "type": "step",
+          "title": "Clore l’affaire",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/avis-clos.webp",
+              "alt": "L’affiche marquée « AFFAIRE CLOSE »"
+            },
+            {
+              "type": "text",
+              "text": "Policier **accroupi**, main vide, clic droit : toutes les affiches de l’affaire passent à « AFFAIRE CLOSE »."
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Il faut au moins un nom et un motif.",
+              "text": "Remplis les deux premiers champs."
+            },
+            {
+              "msg": "Affiche copiée : posez-la ailleurs.",
+              "text": "La copie porte déjà l’affaire : elle ne s’écrit plus."
+            }
+          ]
+        }
+      ],
       "staff": [
-        "L'avis s'inscrit au casier du recherché.",
-        "Gestes prévus : Poser l'affiche comme un tableau. Écrire nom, motif, description, récompense. Clore l'affaire : toutes les affiches liées l'affichent.",
-        "Qui : fabrique : Établi de policier, pose : Policier."
+        "L’avis s’inscrit au casier du recherché.",
+        "Seulement si le nom écrit est celui d’un joueur connu du serveur.",
+        "N’importe qui peut arracher une affiche.",
+        "Longueurs : nom 32, motif 80, description 200, récompense 48 caractères."
       ]
-    },
+    }
+  ],
+  "planned": [
     {
       "id": "traces-de-sang",
       "name": "Traces de sang",

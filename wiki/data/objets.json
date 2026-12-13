@@ -91,6 +91,10 @@
   "icone": "img/objets/minecraft__barrel.png",
   "nom": "Tonneau"
  },
+ "minecraft:black_dye": {
+  "icone": "img/objets/minecraft__black_dye.png",
+  "nom": "Teinture noire"
+ },
  "minecraft:black_wool": {
   "icone": "img/objets/minecraft__black_wool.png",
   "nom": "Laine noire"
@@ -231,6 +235,10 @@
   "icone": "img/objets/minecraft__white_wool.png",
   "nom": "Laine blanche"
  },
+ "minecraft:yellow_dye": {
+  "icone": "img/objets/minecraft__yellow_dye.png",
+  "nom": "Teinture jaune"
+ },
  "oneforallsurvival:antenna": {
   "icone": "img/objets/oneforallsurvival__antenna.png",
   "nom": "Antenne"
@@ -278,6 +286,10 @@
  "oneforallsurvival:copper_coin": {
   "icone": "img/objets/oneforallsurvival__copper_coin.png",
   "nom": "Pièce de cuivre"
+ },
+ "oneforallsurvival:crime_tape": {
+  "icone": "img/objets/oneforallsurvival__crime_tape.png",
+  "nom": "Bande de scène de crime"
  },
  "oneforallsurvival:defibrillator": {
   "icone": "img/objets/oneforallsurvival__defibrillator.png",
@@ -386,6 +398,14 @@
  "oneforallsurvival:load_shedder": {
   "icone": "img/objets/oneforallsurvival__load_shedder.png",
   "nom": "Tableau de délestage"
+ },
+ "oneforallsurvival:lock": {
+  "icone": "img/objets/oneforallsurvival__lock.png",
+  "nom": "Serrure"
+ },
+ "oneforallsurvival:lockpick": {
+  "icone": "img/objets/oneforallsurvival__lockpick.png",
+  "nom": "Crochet"
  },
  "oneforallsurvival:maintenance_tool": {
   "icone": "img/objets/oneforallsurvival__maintenance_tool.png",
@@ -518,6 +538,10 @@
  "oneforallsurvival:wall_socket": {
   "icone": "img/objets/oneforallsurvival__wall_socket.png",
   "nom": "Prise murale"
+ },
+ "oneforallsurvival:wanted_poster": {
+  "icone": "img/objets/oneforallsurvival__wanted_poster.png",
+  "nom": "Avis de recherche"
  },
  "oneforallsurvival:water_heater": {
   "icone": "img/objets/oneforallsurvival__water_heater.png",

@@ -573,7 +573,7 @@
       "staff": [
         "Le propriétaire ne le casse que vide ; l'équipe le casse plein, le contenu reste au nom du propriétaire et réapparaît dans son prochain coffre-fort.",
         "Un autre joueur sans droits ne peut ni l'ouvrir ni y retirer.",
-        "L'impôt du maire prélève aussi ce compte à minuit (bouton « Prélèvements » : les derniers) ; le crochetage du policier arrive avec son lot.",
+        "L'impôt du maire prélève aussi ce compte à minuit (bouton « Prélèvements » : les derniers) ; un crochet peut forcer le coffre-fort : voir Policier, « Crocheter et cambrioler ».",
         "Bloc « incassable » (dureté -1) rendu cassable aux seuls ayants droit, aucun outil exigé ; résiste aux explosions, au Wither, au dragon et aux pistons."
       ]
     },

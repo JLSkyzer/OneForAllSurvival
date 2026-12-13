@@ -436,6 +436,76 @@
       ]
     },
     {
+      "id": "mandats",
+      "title": "Le mandat de perquisition",
+      "group": "Les décisions",
+      "lead": "La police demande, tu signes : au bureau, onglet « Mandats », avec un motif.",
+      "cover": "shots/policier/mandat-onglet.webp",
+      "covers": [
+        "mandats-perquisition"
+      ],
+      "chips": [
+        {
+          "k": "Signe",
+          "v": "Le maire"
+        },
+        {
+          "k": "Exécute",
+          "v": "Un policier"
+        },
+        {
+          "k": "Durée",
+          "v": "60 min"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Onglet « Mandats »",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/mandat-onglet.webp",
+              "alt": "L’onglet Mandats du bureau du maire"
+            },
+            {
+              "type": "text",
+              "text": "« Contre un joueur » ouvre ses serrures ; « Sur une zone » ouvre celles d’un cercle."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Remplis et confirme",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/mandat-saisie.webp",
+              "alt": "Le mandat de zone rempli : centre, rayon, motif"
+            },
+            {
+              "type": "text",
+              "text": "Centre (x z), rayon de 1 à 32 et motif. Le motif va au registre public."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le papier arrive dans ton sac : **donne-le au policier**. « Papier » en réimprime un, « Annuler » coupe tout."
+        },
+        {
+          "type": "text",
+          "text": "Ce que le policier en fait : voir « Perquisitionner sous mandat ».",
+          "link": "#policier/mandat"
+        }
+      ],
+      "staff": [
+        "L’application Mairie du téléphone n’a pas cet onglet : les mandats se délivrent au bureau seulement."
+      ]
+    },
+    {
       "id": "registre-public",
       "title": "Le registre public",
       "group": "Les décisions",
@@ -546,8 +616,6 @@
     }
   ],
   "planned": [
-    {"id": "mandats-perquisition", "num": 62, "name": "Mandats de perquisition", "lot": "Lot de la police",
-     "what": "Le maire signera les mandats que la police lui demande, à son bureau.",
-     "staff": ["L'onglet n'apparaît pas tant que le lot de la police n'est pas livré."]}
+    
   ]
 }

@@ -1015,6 +1015,31 @@
   "secondes": 10
  },
  {
+  "recette": "oneforallsurvival:crime_tape",
+  "sortie": "oneforallsurvival:crime_tape",
+  "nombre": 4,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:yellow_dye",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:black_dye",
+    "nombre": 1
+   }
+  ],
+  "secondes": 8
+ },
+ {
   "recette": "oneforallsurvival:evidence_bag",
   "sortie": "oneforallsurvival:evidence_bag",
   "nombre": 2,
@@ -1087,6 +1112,27 @@
   "secondes": 6
  },
  {
+  "recette": "oneforallsurvival:lock",
+  "sortie": "oneforallsurvival:lock",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_nugget",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 5
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   }
+  ],
+  "secondes": 11
+ },
+ {
   "recette": "oneforallsurvival:police_baton",
   "sortie": "oneforallsurvival:police_baton",
   "nombre": 1,
@@ -1106,6 +1152,23 @@
    }
   ],
   "secondes": 7
+ },
+ {
+  "recette": "oneforallsurvival:wanted_poster",
+  "sortie": "oneforallsurvival:wanted_poster",
+  "nombre": 3,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:paper",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:ink_sac",
+    "nombre": 1
+   }
+  ],
+  "secondes": 8
  },
  {
   "recette": "oneforallsurvival:cagoule",
@@ -1244,6 +1307,26 @@
    {
     "item": "minecraft:paper",
     "nombre": 2
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:lockpick",
+  "sortie": "oneforallsurvival:lockpick",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_nugget",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:stick",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
    }
   ]
  },
