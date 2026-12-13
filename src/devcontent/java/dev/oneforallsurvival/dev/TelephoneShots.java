@@ -13773,6 +13773,14 @@ public final class TelephoneShots {
         pas(nom, () -> clicDroitDuo(mc), () -> fini.getAsBoolean() && attendu(1.0), 15, image);
     }
 
+    /** Un point du ruban tendu, dit par le serveur : {@code "m"} son milieu, {@code "b"} près d'un bout. */
+    private static Vec3 srRuban(String point) {
+        Map<String, String> r = rconLu("e2eserrure bandes");
+        return new Vec3(Double.parseDouble(r.getOrDefault(point + "x", "0")),
+                Double.parseDouble(r.getOrDefault(point + "y", "0")),
+                Double.parseDouble(r.getOrDefault(point + "z", "0")));
+    }
+
     private static void srGauche(Minecraft mc) {
         try {
             java.lang.reflect.Method m = Minecraft.class.getDeclaredMethod("startAttack");
@@ -13929,13 +13937,12 @@ public final class TelephoneShots {
         pas("sr-a-lu", () -> poser("a_lu"), () -> true, 5, null);
         attendreDrapeau("sr-a-attente-coupe", "b_coupe", 100);
         pas("sr-a-voit-coupee", () -> viserPoint(mc, ruban), () -> attendu(1.0), 6, "sr16-a-bande-coupee");
-        Vec3 bout = new Vec3(SR.getX() + 8.5, SR.getY() + 0.25, SR.getZ() - 1.35);
         pas("sr-a-retirer-viser", () -> {
             mainVide(mc);
             mc.options.keyShift.setDown(true);
-            viserPoint(mc, bout);
+            viserPoint(mc, srRuban("b"));
         }, () -> {
-            viserPoint(mc, bout);
+            viserPoint(mc, srRuban("b"));
             return attendu(1.2);
         }, 6, null);
         pas("sr-a-retirer", () -> srGauche(mc), () -> "0".equals(rconLu("e2eserrure bandes").get("nombre"))
@@ -13966,8 +13973,12 @@ public final class TelephoneShots {
             echec("sr-a-poster", "aucun bouton actif");
         }, () -> "true".equals(rconLu("e2eserrure affiche " + xyz(affiche)).get("ecrite")) && attendu(1.5), 10,
                 "sr19-a-affiche");
-        pas("sr-a-affichee", () -> poser("a_affiche"), () -> true, 5, null);
+        pas("sr-a-affichee", () -> {
+            srTp(nomA, 3.0, -5.5, -90);
+            poser("a_affiche");
+        }, () -> true, 5, null);
         attendreDrapeau("sr-a-attente-lue", "b_lu", 100);
+        pas("sr-a-revenir", () -> srTp(nomA, 6.0, -3.5, -90), () -> attendu(1.5), 6, null);
         pas("sr-a-clore-viser", () -> {
             mainVide(mc);
             mc.options.keyShift.setDown(true);
@@ -14094,12 +14105,11 @@ public final class TelephoneShots {
             poser("b_traverse");
         }, () -> true, 5, null);
         attendreDrapeau("sr-b-attente-lu", "a_lu", 100);
-        Vec3 ruban = new Vec3(SR.getX() + 8.5, SR.getY() + 0.5, SR.getZ() + 0.5);
         pas("sr-b-couper-viser", () -> {
             mainVide(mc);
-            viserPoint(mc, ruban);
+            viserPoint(mc, srRuban("m"));
         }, () -> {
-            viserPoint(mc, ruban);
+            viserPoint(mc, srRuban("m"));
             return attendu(1.2);
         }, 6, null);
         pas("sr-b-couper", () -> srGauche(mc),

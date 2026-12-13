@@ -68,7 +68,16 @@ public final class E2eSerrureServeur {
                         })))
                 .then(Commands.literal("bandes").executes(ctx -> {
                     var bandes = TapeStore.get(ctx.getSource().getLevel()).all();
-                    return dire(ctx, "SERRURE_BANDES nombre=" + bandes.size() + " coupees="
+                    // Le ruban s'attache là où le regard touche : le banc vise ses points réels (milieu, et près d'un bout).
+                    String points = "";
+                    for (TapeStore.Tape t : bandes) {
+                        for (int axe = 0; axe < 3; axe++) {
+                            points = points + " m" + "xyz".charAt(axe) + "=" + (t.a()[axe] + t.b()[axe]) / 2
+                                    + " b" + "xyz".charAt(axe) + "=" + (t.a()[axe] * 0.92 + t.b()[axe] * 0.08);
+                        }
+                        break;
+                    }
+                    return dire(ctx, "SERRURE_BANDES nombre=" + bandes.size() + points + " coupees="
                             + bandes.stream().filter(TapeStore.Tape::cut).count() + " passages="
                             + bandes.stream().flatMap(t -> t.passages().stream())
                                     .map(p -> p.name() + (p.cut() ? ":coupe" : ":franchi"))
