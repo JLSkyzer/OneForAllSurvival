@@ -95,7 +95,7 @@ public record SafeActionPacket(BlockPos pos, CoinRequest request) {
             return Result.NO_SAFE;
         }
         UUID owner = be.owner();
-        if (!SafeBlock.mayAccess(player, owner)) {
+        if (!SafeBlock.mayAccess(player, owner, pos)) {
             return Result.NOT_ALLOWED;
         }
         if (!(player.containerMenu instanceof SafeMenu menu) || !menu.pos().equals(pos) || !owner.equals(menu.owner())

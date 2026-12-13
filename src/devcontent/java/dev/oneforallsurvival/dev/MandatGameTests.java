@@ -1,8 +1,10 @@
 package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.economy.CoinActions;
 import dev.oneforallsurvival.economy.EconomyRegistry;
 import dev.oneforallsurvival.economy.SafeAccounts;
+import dev.oneforallsurvival.economy.SafeActionPacket;
 import dev.oneforallsurvival.economy.SafeBlock;
 import dev.oneforallsurvival.economy.SafeBlockEntity;
 import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
@@ -156,6 +158,11 @@ public final class MandatGameTests {
             Warrants.give(agent, contre(server, robin));
             helper.assertTrue(SafeBlock.mayAccess(agent, proprietaire, coffreFort), "le coffre-fort s'ouvre");
             helper.assertTrue(!SafeBlock.mayBreak(agent, proprietaire, SafeAccounts.get(server)), "sans se casser");
+            // Ouvrir ne suffit pas : le retrait passe par un paquet, qui doit reconnaître le mandat lui aussi.
+            SerrureGameTests.clic(agent, coffreFort);
+            helper.assertTrue(SafeActionPacket.apply(agent, SafeActionPacket.withdraw(coffreFort, Coin.COPPER, 5))
+                    == CoinActions.Result.DONE, "la saisie dans le coffre-fort");
+            agent.closeContainer();
             ItemStack papier = agent.getInventory().items.stream()
                     .filter(i -> i.is(PoliceRegistry.WARRANT.get())).findFirst().orElseThrow().copy();
             agent.getInventory().clearContent();
