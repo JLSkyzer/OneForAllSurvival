@@ -50,9 +50,11 @@ public final class LockProtection {
         if (player instanceof ServerPlayer officer && search(event, officer, state, held)) {
             return;
         }
-        if (held.is(PoliceRegistry.LOCKPICK.get()) && (player instanceof ServerPlayer picker
-                ? LockpickService.target(picker, event.getPos()) != LockpickRules.Target.NONE
-                : LockpickService.clientMayPick(event.getLevel(), event.getPos()))) {
+        // En pause juste après un essai : le clic encore enfoncé ne manœuvre pas le bloc, qui se refermait aussitôt.
+        if (held.is(PoliceRegistry.LOCKPICK.get()) && (player.getCooldowns().isOnCooldown(PoliceRegistry.LOCKPICK.get())
+                || (player instanceof ServerPlayer picker
+                        ? LockpickService.target(picker, event.getPos()) != LockpickRules.Target.NONE
+                        : LockpickService.clientMayPick(event.getLevel(), event.getPos())))) {
             // Le bloc ne s'ouvre pas : le crochet travaille ({@code LockpickItem#useOn}).
             event.setUseBlock(Event.Result.DENY);
             return;

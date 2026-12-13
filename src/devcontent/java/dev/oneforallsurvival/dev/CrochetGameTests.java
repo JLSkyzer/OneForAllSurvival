@@ -127,6 +127,8 @@ public final class CrochetGameTests {
             helper.assertTrue(voleur.isUsingItem(), "le crochetage doit commencer");
             attendre(voleur, 130);
             helper.assertTrue(SerrureGameTests.ouverte(helper, pos), "la porte forcée s'ouvre");
+            SerrureGameTests.clic(voleur, pos);
+            helper.assertTrue(SerrureGameTests.ouverte(helper, pos), "le clic resté enfoncé ne la referme pas");
         } finally {
             LockpickService.useRolls(null);
         }
