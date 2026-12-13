@@ -46,7 +46,8 @@ import org.slf4j.Logger;
 public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
-    /**
+    /** « 31 » : serrures, mandats, bande et avis de recherche du policier (lot P3, paquets 74 à 78) ;
+     *
      * « 30 » depuis l'appli Mairie du téléphone (lot maire M4 : paquets 72 et 73, appli d'office dans la vue du
      * téléphone) ;
      * « 29 » depuis les blocs d'Hospitals devenus des stations du coffret électrique (lot M5, tâche 2, une seule montée pour
@@ -81,7 +82,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "31";
+    private static final String PROTOCOL = "32";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -199,6 +200,9 @@ public final class BenchNetwork {
     public static final int ID_TOWN_APP_STATE = 73;
     /** Pharmacie (lot M6) : compositions et pilules, serveur vers client. */
     public static final int ID_PHARMACY_DATA = 74;
+
+    /** Les serrures d'un morceau (lot P3). */
+    public static final int ID_LOCK_SYNC = 75;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -499,6 +503,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::encode)
                 .decoder(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.lock.LockSyncPacket.class, ID_LOCK_SYNC,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.lock.LockSyncPacket::encode)
+                .decoder(dev.oneforallsurvival.police.lock.LockSyncPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.lock.LockSyncPacket::handle).add();
     }
 
     // --- Serveur vers client -----------------------------------------------------------------

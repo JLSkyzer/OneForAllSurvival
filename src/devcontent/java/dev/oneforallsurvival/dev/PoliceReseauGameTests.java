@@ -82,8 +82,10 @@ public final class PoliceReseauGameTests {
                     "le protocole « 27 », sans les blessures à l'écran, est refusé");
             helper.assertTrue(!(Boolean) client.invoke(instance, "28") && !(Boolean) serveur.invoke(instance, "28"),
                     "le protocole « 28 », sans les stations d'Hospitals, est refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "31") && (Boolean) serveur.invoke(instance, "31"),
-                    "le protocole « 29 » est accepté");
+            helper.assertTrue(!(Boolean) client.invoke(instance, "31") && !(Boolean) serveur.invoke(instance, "31"),
+                    "le protocole « 31 », sans les serrures, est refusé");
+            helper.assertTrue((Boolean) client.invoke(instance, "32") && (Boolean) serveur.invoke(instance, "32"),
+                    "le protocole « 32 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

@@ -31,6 +31,9 @@ public final class LockStore extends SavedData {
 
     private final Map<BlockPos, Lock> locks = new ConcurrentHashMap<>();
 
+    /** Coffres-forts, étals et trésors forcés : case -> somme qui manque au trésor (0 ailleurs). */
+    private final Map<BlockPos, Long> breached = new ConcurrentHashMap<>();
+
     public static LockStore get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(LockStore::load, LockStore::new, KEY);
     }
@@ -67,8 +70,43 @@ public final class LockStore extends SavedData {
         return found;
     }
 
+    public boolean isBreached(BlockPos pos) {
+        return breached.containsKey(pos);
+    }
+
+    /** Ce qui manque au trésor de cette case forcée. */
+    public long missing(BlockPos pos) {
+        return breached.getOrDefault(pos, 0L);
+    }
+
+    /** Marque la case forcée ; {@code missing} s'ajoute à ce qui manquait déjà. */
+    public void breach(BlockPos pos, long missing) {
+        breached.merge(pos.immutable(), missing, Long::sum);
+        setDirty();
+    }
+
+    public boolean repair(BlockPos pos) {
+        if (breached.remove(pos) == null) {
+            return false;
+        }
+        setDirty();
+        return true;
+    }
+
+    public List<BlockPos> breachedIn(ChunkPos chunk) {
+        return breached.keySet().stream().filter(pos -> new ChunkPos(pos).equals(chunk)).toList();
+    }
+
     @Override
     public CompoundTag save(CompoundTag tag) {
+        ListTag forced = new ListTag();
+        breached.forEach((pos, missing) -> {
+            CompoundTag one = new CompoundTag();
+            one.putLong("pos", pos.asLong());
+            one.putLong("missing", missing);
+            forced.add(one);
+        });
+        tag.put("breached", forced);
         ListTag list = new ListTag();
         locks.forEach((pos, lock) -> {
             CompoundTag one = new CompoundTag();
@@ -85,6 +123,10 @@ public final class LockStore extends SavedData {
 
     static LockStore load(CompoundTag tag) {
         LockStore store = new LockStore();
+        for (Tag raw : tag.getList("breached", Tag.TAG_COMPOUND)) {
+            CompoundTag one = (CompoundTag) raw;
+            store.breached.put(BlockPos.of(one.getLong("pos")), one.getLong("missing"));
+        }
         for (Tag raw : tag.getList("locks", Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) raw;
             if (one.hasUUID("id") && one.hasUUID("owner")) {

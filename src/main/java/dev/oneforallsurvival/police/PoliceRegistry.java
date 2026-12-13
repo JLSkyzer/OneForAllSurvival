@@ -162,6 +162,7 @@ public final class PoliceRegistry {
         forge.addListener(LockProtection::onBreakSpeed);
         forge.addListener(EventPriority.LOW, LockProtection::onPlace);
         forge.addListener(LockProtection::onPiston);
+        forge.addListener(dev.oneforallsurvival.police.lock.LockSync::onWatch);
         forge.addListener(LockProtection::onDetonate);
         forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);
