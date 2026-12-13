@@ -130,7 +130,9 @@ public final class PharmacyScreen extends AbstractContainerScreen<PharmacyMenu> 
         super.render(g, mx, my, partialTick);
         renderTooltip(g, mx, my);
         if (menu.kind() == StationKind.BALANCE && over(HELP, mx, my)) {
-            g.renderComponentTooltip(font, compositions(), mx, my);
+            // Repliées : à 320 x 240 les lignes entières sortaient de l'écran par la gauche.
+            int wrap = Math.min(180, width - 40);
+            g.renderTooltip(font, compositions().stream().flatMap(l -> font.split(l, wrap).stream()).toList(), mx, my);
         } else if (menu.kind() == StationKind.CAPSULE_MACHINE && over(PILL, mx, my) && chosen() != null) {
             g.renderTooltip(font, chosen(), mx, my);
         }
@@ -156,8 +158,8 @@ public final class PharmacyScreen extends AbstractContainerScreen<PharmacyMenu> 
                     parts.append(Component.literal(", "));
                 }
                 first = false;
-                parts.append(Component.literal(ingredient.count() + " "));
                 parts.append(ingredientName(ingredient));
+                parts.append(Component.literal(" \u00d7" + ingredient.count()));
             }
             lines.add(parts.withStyle(ChatFormatting.GRAY));
         }
