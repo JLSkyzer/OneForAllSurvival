@@ -91,7 +91,8 @@ public final class SerrureGameTests {
     static ItemStack poser(GameTestHelper helper, ServerPlayer p, BlockPos pos) {
         MenottesGameTests.enMain(p, new ItemStack(PoliceRegistry.LOCK.get()));
         clic(p, pos);
-        verifie(helper, p.getMainHandItem().isEmpty(), "la serrure n'a pas été consommée");
+        // La clé reçue peut tomber dans la case laissée vide : on compte les serrures, pas ce que tient la main.
+        verifie(helper, p.getInventory().countItem(PoliceRegistry.LOCK.get()) == 0, "la serrure n'a pas été consommée");
         for (int slot = 0; slot < p.getInventory().getContainerSize(); slot++) {
             ItemStack stack = p.getInventory().getItem(slot);
             if (stack.is(PoliceRegistry.KEY.get())) {

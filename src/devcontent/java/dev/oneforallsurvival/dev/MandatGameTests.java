@@ -161,8 +161,10 @@ public final class MandatGameTests {
             helper.assertTrue(!SafeBlock.mayBreak(agent, proprietaire, SafeAccounts.get(server)), "sans se casser");
             // Ouvrir ne suffit pas : le retrait passe par un paquet, qui doit reconnaître le mandat lui aussi.
             SerrureGameTests.clic(agent, coffreFort);
-            helper.assertTrue(SafeActionPacket.apply(agent, SafeActionPacket.withdraw(coffreFort, Coin.COPPER, 5))
-                    == CoinActions.Result.DONE, "la saisie dans le coffre-fort");
+            String menu = agent.containerMenu.getClass().getSimpleName();
+            CoinActions.Result saisie = SafeActionPacket.apply(agent,
+                    SafeActionPacket.withdraw(coffreFort, Coin.COPPER, 5));
+            helper.assertTrue(saisie == CoinActions.Result.DONE, "la saisie dans le coffre-fort : " + saisie + ", " + menu);
             agent.closeContainer();
             ItemStack papier = agent.getInventory().items.stream()
                     .filter(i -> i.is(PoliceRegistry.WARRANT.get())).findFirst().orElseThrow().copy();

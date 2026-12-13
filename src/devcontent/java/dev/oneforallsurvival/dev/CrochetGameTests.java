@@ -324,7 +324,9 @@ public final class CrochetGameTests {
             crocheter(voleur, pos);
             helper.assertTrue(voleur.isUsingItem(), "le crochetage du trésor doit commencer");
             attendre(voleur, 130);
-            helper.assertTrue(porte(voleur) == 50 && compte.total() == 0, "les pièces passent au voleur");
+            helper.assertTrue(porte(voleur) == 50 && compte.total() == 0, "les pièces passent au voleur : porte "
+                    + porte(voleur) + ", trésor " + compte.total() + ", crochète encore " + voleur.isUsingItem()
+                    + ", forcé " + LockStore.get(level).isBreached(pos));
             helper.assertTrue(compte.ledger().size() == lignes, "aucune ligne au registre au moment du vol");
             helper.assertTrue(voleur.containerMenu == voleur.inventoryMenu, "le bureau ne s'ouvre pas");
             helper.assertTrue(!TreasuryBlock.open(voleur, pos), "ni ensuite");
