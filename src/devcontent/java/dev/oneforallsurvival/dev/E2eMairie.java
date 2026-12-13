@@ -1098,7 +1098,8 @@ final class E2eMairie {
                 "{n:document.querySelectorAll('#tw-tabs [id^=tw-tab-]').length,t:document.getElementById('tw-head')"
                         + ".textContent}",
                 x -> x.get("n").getAsInt() == 5 && !x.get("t").getAsString().contains("Lecture seule"), "mairie_appli");
-        E2eEcosysteme.toucher("Appli Mairie : Dev ouvre l'onglet des annonces", "tw-tab-announcements", "tw-act-0");
+        E2eEcosysteme.toucher("Appli Mairie : Dev ouvre l'onglet des annonces", "tw-tab-announcements",
+                "tw-tab-announcements"); // « Nouvelle annonce » est sous la liste, longue ici : hors de l'écran
         E2eEcosysteme.dansLaPage("Appli Mairie : l'annonce de la fête est relue au téléphone",
                 "{t:document.getElementById('tw-list').textContent}",
                 x -> x.get("t").getAsString().contains(TEXTE), "mairie_appli_annonces");
