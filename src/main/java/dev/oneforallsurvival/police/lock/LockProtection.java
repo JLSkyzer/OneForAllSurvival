@@ -1,5 +1,11 @@
 package dev.oneforallsurvival.police.lock;
 
+import dev.oneforallsurvival.economy.EconomyRegistry;
+import dev.oneforallsurvival.economy.SafeBlock;
+import dev.oneforallsurvival.economy.SafeBlockEntity;
+import dev.oneforallsurvival.economy.stall.MarketStallBlock;
+import dev.oneforallsurvival.economy.stall.MarketStallBlockEntity;
+import dev.oneforallsurvival.economy.town.TownBlockRules;
 import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.police.PoliceRegistry;
 import dev.oneforallsurvival.police.PoliceRestraints;
@@ -38,10 +44,21 @@ public final class LockProtection {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         Player player = event.getEntity();
         BlockState state = event.getLevel().getBlockState(event.getPos());
+        ItemStack held = event.getItemStack();
+        if (held.is(PoliceRegistry.LOCKPICK.get()) && (player instanceof ServerPlayer picker
+                ? LockpickService.target(picker, event.getPos()) != LockpickRules.Target.NONE
+                : LockpickService.clientMayPick(event.getLevel(), event.getPos()))) {
+            // Le bloc ne s'ouvre pas : le crochet travaille ({@code LockpickItem#useOn}).
+            event.setUseBlock(Event.Result.DENY);
+            return;
+        }
+        if (furniture(state)) {
+            onFurniture(event, held);
+            return;
+        }
         if (!Locks.lockable(state)) {
             return;
         }
-        ItemStack held = event.getItemStack();
         boolean installs = held.is(PoliceRegistry.LOCK.get());
         if (!(player instanceof ServerPlayer serverPlayer)) {
             // Le client n'ouvre pas la porte d'avance quand on tient une serrure.
@@ -84,12 +101,49 @@ public final class LockProtection {
         }
     }
 
+    private static boolean furniture(BlockState state) {
+        return state.is(EconomyRegistry.SAFE.get()) || state.is(EconomyRegistry.MARKET_STALL.get())
+                || state.is(EconomyRegistry.TREASURY.get());
+    }
+
+    /** Coffre-fort, étal, trésor forcés : qui a le droit lit l'effraction, et la répare avec une serrure neuve. */
+    private static void onFurniture(PlayerInteractEvent.RightClickBlock event, ItemStack held) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        ServerLevel level = player.serverLevel();
+        BlockPos pos = event.getPos();
+        if (!LockStore.get(level).isBreached(pos) || !manages(player, level, pos)) {
+            return;
+        }
+        BurglaryService.tell(player, pos);
+        if (held.is(PoliceRegistry.LOCK.get()) && able(player)) {
+            consume(event);
+            BurglaryService.repair(player, level, pos);
+            if (!player.getAbilities().instabuild) {
+                held.shrink(1);
+            }
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.7F, 1.4F);
+            say(player, "repaired");
+        }
+    }
+
+    private static boolean manages(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof SafeBlockEntity safe) {
+            return SafeBlock.mayAccess(player, safe.owner());
+        }
+        if (level.getBlockEntity(pos) instanceof MarketStallBlockEntity stall) {
+            return MarketStallBlock.mayManage(player, stall.owner());
+        }
+        return TownBlockRules.mayOpenTreasury(player);
+    }
+
     private static void consume(PlayerInteractEvent.RightClickBlock event) {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.sidedSuccess(event.getLevel().isClientSide));
     }
 
-    private static boolean able(ServerPlayer player) {
+    static boolean able(ServerPlayer player) {
         return PoliceRestraints.level(player) == RestraintRules.Level.FREE && !DownedService.isDowned(player)
                 && !player.isSpectator();
     }
@@ -139,6 +193,11 @@ public final class LockProtection {
         }
         ServerLevel level = player.serverLevel();
         BlockPos pos = event.getPos();
+        if (furniture(event.getState())) {
+            // Un meuble forcé qu'on démonte : la marque part avec lui (au trésor, le manque entre au registre).
+            BurglaryService.repair(player, level, pos);
+            return;
+        }
         LockStore.Lock lock = Locks.lockAt(level, pos).orElse(null);
         if (lock == null) {
             return;

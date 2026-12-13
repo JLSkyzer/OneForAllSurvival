@@ -38,6 +38,12 @@ public final class PoliceConfig {
     static final int DEFAULT_CELL_MAX_VOLUME = 96;
     static final int DEFAULT_CELL_MAX_MINUTES = 30;
     static final int DEFAULT_CELL_ESCAPE_GRACE_SECONDS = 5;
+    static final int DEFAULT_LOCKPICK_SECONDS = 6;
+    static final int DEFAULT_LOCKPICK_STALL_SECONDS = 10;
+    static final int DEFAULT_LOCKPICK_SAFE_SECONDS = 15;
+    static final int DEFAULT_LOCKPICK_SUCCESS_PERCENT = 50;
+    static final int DEFAULT_LOCKPICK_BREAK_PERCENT = 50;
+    static final int DEFAULT_WARRANT_MINUTES = 60;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -70,6 +76,12 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.IntValue CELL_MAX_VOLUME;
     private static final ForgeConfigSpec.IntValue CELL_MAX_MINUTES;
     private static final ForgeConfigSpec.IntValue CELL_ESCAPE_GRACE_SECONDS;
+    private static final ForgeConfigSpec.IntValue LOCKPICK_SECONDS;
+    private static final ForgeConfigSpec.IntValue LOCKPICK_STALL_SECONDS;
+    private static final ForgeConfigSpec.IntValue LOCKPICK_SAFE_SECONDS;
+    private static final ForgeConfigSpec.IntValue LOCKPICK_SUCCESS_PERCENT;
+    private static final ForgeConfigSpec.IntValue LOCKPICK_BREAK_PERCENT;
+    private static final ForgeConfigSpec.IntValue WARRANT_MINUTES;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -165,6 +177,24 @@ public final class PoliceConfig {
         CELL_ESCAPE_GRACE_SECONDS = builder
                 .comment("Secondes passées hors de la cellule avant que la peine s'arrête (évasion).")
                 .defineInRange("cellEscapeGraceSeconds", DEFAULT_CELL_ESCAPE_GRACE_SECONDS, 0, 60);
+        LOCKPICK_SECONDS = builder
+                .comment("Secondes pour crocheter une serrure (porte, trappe, portillon, coffre, tonneau) ou le trésor.")
+                .defineInRange("lockpickSeconds", DEFAULT_LOCKPICK_SECONDS, 1, 120);
+        LOCKPICK_STALL_SECONDS = builder
+                .comment("Secondes pour forcer un étal.")
+                .defineInRange("lockpickStallSeconds", DEFAULT_LOCKPICK_STALL_SECONDS, 1, 120);
+        LOCKPICK_SAFE_SECONDS = builder
+                .comment("Secondes pour forcer un coffre-fort.")
+                .defineInRange("lockpickSafeSeconds", DEFAULT_LOCKPICK_SAFE_SECONDS, 1, 300);
+        LOCKPICK_SUCCESS_PERCENT = builder
+                .comment("Chance, en %, qu'un crochetage mené au bout réussisse.")
+                .defineInRange("lockpickSuccessPercent", DEFAULT_LOCKPICK_SUCCESS_PERCENT, 0, 100);
+        LOCKPICK_BREAK_PERCENT = builder
+                .comment("Chance, en %, que le crochet casse après un échec.")
+                .defineInRange("lockpickBreakPercent", DEFAULT_LOCKPICK_BREAK_PERCENT, 0, 100);
+        WARRANT_MINUTES = builder
+                .comment("Durée d'un mandat de perquisition, en minutes du temps du monde (une session).")
+                .defineInRange("warrantMinutes", DEFAULT_WARRANT_MINUTES, 1, 1440);
         builder.pop();
         SPEC = builder.build();
     }
@@ -285,6 +315,30 @@ public final class PoliceConfig {
 
     public static int cellEscapeGraceSeconds() {
         return readInt(CELL_ESCAPE_GRACE_SECONDS, DEFAULT_CELL_ESCAPE_GRACE_SECONDS);
+    }
+
+    public static int lockpickSeconds() {
+        return readInt(LOCKPICK_SECONDS, DEFAULT_LOCKPICK_SECONDS);
+    }
+
+    public static int lockpickStallSeconds() {
+        return readInt(LOCKPICK_STALL_SECONDS, DEFAULT_LOCKPICK_STALL_SECONDS);
+    }
+
+    public static int lockpickSafeSeconds() {
+        return readInt(LOCKPICK_SAFE_SECONDS, DEFAULT_LOCKPICK_SAFE_SECONDS);
+    }
+
+    public static int lockpickSuccessPercent() {
+        return readInt(LOCKPICK_SUCCESS_PERCENT, DEFAULT_LOCKPICK_SUCCESS_PERCENT);
+    }
+
+    public static int lockpickBreakPercent() {
+        return readInt(LOCKPICK_BREAK_PERCENT, DEFAULT_LOCKPICK_BREAK_PERCENT);
+    }
+
+    public static int warrantMinutes() {
+        return readInt(WARRANT_MINUTES, DEFAULT_WARRANT_MINUTES);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {

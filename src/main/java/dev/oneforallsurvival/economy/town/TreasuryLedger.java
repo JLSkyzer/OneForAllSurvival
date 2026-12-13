@@ -27,7 +27,9 @@ public final class TreasuryLedger {
         /** Impôt sur les coffres-forts et les pièces portées (lot M2). */
         LEVY,
         /** Contravention payée (police, lot P2). */
-        FINE
+        FINE,
+        /** Manque constaté après une effraction, inscrit à la réparation (police, lot P3). */
+        SHORTFALL
     }
 
     /** Lignes par page de {@link #page}. */

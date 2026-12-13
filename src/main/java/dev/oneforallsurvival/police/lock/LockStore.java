@@ -31,8 +31,16 @@ public final class LockStore extends SavedData {
 
     private final Map<BlockPos, Lock> locks = new ConcurrentHashMap<>();
 
-    /** Coffres-forts, étals et trésors forcés : case -> somme qui manque au trésor (0 ailleurs). */
-    private final Map<BlockPos, Long> breached = new ConcurrentHashMap<>();
+    /** Une effraction : quand, et la valeur emportée. */
+    public record BreakIn(long time, long value) {}
+
+    /** Un meuble forcé : ce qui manque au trésor (0 ailleurs) et les dernières effractions. */
+    private record Breach(long missing, List<BreakIn> log) {}
+
+    private static final int MAX_BREAK_INS = 10;
+
+    /** Coffres-forts, étals et trésors forcés. */
+    private final Map<BlockPos, Breach> breached = new ConcurrentHashMap<>();
 
     public static LockStore get(ServerLevel level) {
         return level.getDataStorage().computeIfAbsent(LockStore::load, LockStore::new, KEY);
@@ -76,12 +84,24 @@ public final class LockStore extends SavedData {
 
     /** Ce qui manque au trésor de cette case forcée. */
     public long missing(BlockPos pos) {
-        return breached.getOrDefault(pos, 0L);
+        Breach breach = breached.get(pos);
+        return breach == null ? 0L : breach.missing();
+    }
+
+    public List<BreakIn> breakIns(BlockPos pos) {
+        Breach breach = breached.get(pos);
+        return breach == null ? List.of() : breach.log();
     }
 
     /** Marque la case forcée ; {@code missing} s'ajoute à ce qui manquait déjà. */
-    public void breach(BlockPos pos, long missing) {
-        breached.merge(pos.immutable(), missing, Long::sum);
+    public void breach(BlockPos pos, long missing, long time, long value) {
+        Breach before = breached.get(pos);
+        List<BreakIn> log = new ArrayList<>(before == null ? List.of() : before.log());
+        log.add(new BreakIn(time, value));
+        while (log.size() > MAX_BREAK_INS) {
+            log.remove(0);
+        }
+        breached.put(pos.immutable(), new Breach((before == null ? 0L : before.missing()) + missing, List.copyOf(log)));
         setDirty();
     }
 
@@ -100,10 +120,18 @@ public final class LockStore extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag) {
         ListTag forced = new ListTag();
-        breached.forEach((pos, missing) -> {
+        breached.forEach((pos, breach) -> {
             CompoundTag one = new CompoundTag();
             one.putLong("pos", pos.asLong());
-            one.putLong("missing", missing);
+            one.putLong("missing", breach.missing());
+            ListTag log = new ListTag();
+            for (BreakIn entry : breach.log()) {
+                CompoundTag line = new CompoundTag();
+                line.putLong("t", entry.time());
+                line.putLong("v", entry.value());
+                log.add(line);
+            }
+            one.put("log", log);
             forced.add(one);
         });
         tag.put("breached", forced);
@@ -125,7 +153,12 @@ public final class LockStore extends SavedData {
         LockStore store = new LockStore();
         for (Tag raw : tag.getList("breached", Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) raw;
-            store.breached.put(BlockPos.of(one.getLong("pos")), one.getLong("missing"));
+            List<BreakIn> log = new ArrayList<>();
+            for (Tag line : one.getList("log", Tag.TAG_COMPOUND)) {
+                log.add(new BreakIn(((CompoundTag) line).getLong("t"), ((CompoundTag) line).getLong("v")));
+            }
+            store.breached.put(BlockPos.of(one.getLong("pos")),
+                    new Breach(one.getLong("missing"), List.copyOf(log)));
         }
         for (Tag raw : tag.getList("locks", Tag.TAG_COMPOUND)) {
             CompoundTag one = (CompoundTag) raw;

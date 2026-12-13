@@ -62,6 +62,12 @@ public final class ClientLocks {
         }
     }
 
+    /** Vrai si le client sait une serrure fermée sur cette case. */
+    public static boolean shut(BlockPos pos) {
+        LockSyncPacket.Mark mark = at(pos);
+        return mark != null && !mark.forced();
+    }
+
     /** Pour les essais : la marque connue de cette case, ou {@code null}. */
     public static LockSyncPacket.Mark at(BlockPos pos) {
         return CHUNKS.getOrDefault(new ChunkPos(pos), List.of()).stream()

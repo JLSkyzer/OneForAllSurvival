@@ -2687,5 +2687,21 @@
   "message.oneforallsurvival.lock.replaced": "Lock replaced.",
   "message.oneforallsurvival.lock.removed": "Lock taken back.",
   "message.oneforallsurvival.lock.locked": "It is locked.",
-  "message.oneforallsurvival.lock.already": "There is already a lock."
+  "message.oneforallsurvival.lock.already": "There is already a lock.",
+  "item.oneforallsurvival.lockpick": "Lockpick",
+  "tooltip.oneforallsurvival.lockpick.use": "Hold the click on what is locked. It can be heard, and the pick may snap.",
+  "message.oneforallsurvival.lockpick.progress": "Picking… %s %%",
+  "message.oneforallsurvival.lockpick.cancelled": "Picking interrupted.",
+  "message.oneforallsurvival.lockpick.failed": "The lock holds.",
+  "message.oneforallsurvival.lockpick.broken": "The pick snapped.",
+  "message.oneforallsurvival.lockpick.success": "The lock gave way.",
+  "message.oneforallsurvival.breakin.taken": "Taken: %s coppers.",
+  "message.oneforallsurvival.breakin.trace": "This has been broken into. A new lock repairs it.",
+  "message.oneforallsurvival.breakin.line": "Break-in on %s: %s coppers taken.",
+  "message.oneforallsurvival.breakin.missing": "The treasury is %s coppers short.",
+  "message.oneforallsurvival.lock.repaired": "Repaired.",
+  "container.oneforallsurvival.stall.forced": "Broken-in stall",
+  "gui.oneforallsurvival.stall.ledger.kind.break_in": "break-in",
+  "economy.oneforallsurvival.treasury.kind.shortfall": "Shortfall found",
+  "gui.oneforallsurvival.desk.kind.shortfall": "Shortfall found"
 }

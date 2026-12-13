@@ -2747,5 +2747,21 @@
   "message.oneforallsurvival.lock.replaced": "Serrure remplacée.",
   "message.oneforallsurvival.lock.removed": "Serrure reprise.",
   "message.oneforallsurvival.lock.locked": "C'est verrouillé.",
-  "message.oneforallsurvival.lock.already": "Il y a déjà une serrure."
+  "message.oneforallsurvival.lock.already": "Il y a déjà une serrure.",
+  "item.oneforallsurvival.lockpick": "Crochet",
+  "tooltip.oneforallsurvival.lockpick.use": "Maintenir le clic sur ce qui est fermé. Cela s'entend, et le crochet peut casser.",
+  "message.oneforallsurvival.lockpick.progress": "Crochetage… %s %%",
+  "message.oneforallsurvival.lockpick.cancelled": "Crochetage interrompu.",
+  "message.oneforallsurvival.lockpick.failed": "La serrure tient.",
+  "message.oneforallsurvival.lockpick.broken": "Le crochet a cassé.",
+  "message.oneforallsurvival.lockpick.success": "La serrure a cédé.",
+  "message.oneforallsurvival.breakin.taken": "Emporté : %s cuivres.",
+  "message.oneforallsurvival.breakin.trace": "Ce meuble a été forcé. Une serrure neuve le répare.",
+  "message.oneforallsurvival.breakin.line": "Effraction le %s : %s cuivres emportés.",
+  "message.oneforallsurvival.breakin.missing": "Il manque %s cuivres au trésor.",
+  "message.oneforallsurvival.lock.repaired": "Meuble réparé.",
+  "container.oneforallsurvival.stall.forced": "Étal forcé",
+  "gui.oneforallsurvival.stall.ledger.kind.break_in": "effraction",
+  "economy.oneforallsurvival.treasury.kind.shortfall": "Manque constaté",
+  "gui.oneforallsurvival.desk.kind.shortfall": "Manque constaté"
 }

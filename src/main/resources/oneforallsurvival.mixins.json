@@ -11,6 +11,7 @@
     "BrewingStandBlockEntityMixin",
     "ClientboundSetEquipmentPacketMixin",
     "FallingBlockEntityMixin",
+    "ForcedSignalMixin",
     "HopperBlockEntityMixin",
     "HoverEventItemStackInfoMixin",
     "InventoryMenuMixin",

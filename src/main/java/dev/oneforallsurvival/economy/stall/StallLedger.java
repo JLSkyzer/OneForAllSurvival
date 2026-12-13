@@ -20,7 +20,11 @@ import net.minecraft.nbt.ListTag;
  */
 public final class StallLedger {
 
-    public enum Kind { SALE, BUYBACK, GOODS_OUT, GOODS_IN, CASH_OUT, CASH_IN, STAFF }
+    public enum Kind {
+        SALE, BUYBACK, GOODS_OUT, GOODS_IN, CASH_OUT, CASH_IN, STAFF,
+        /** Ce qu'un cambrioleur a emporté (lot P3 du policier) : sans acteur nommé. */
+        BREAK_IN
+    }
 
     /** Lignes par page de {@link #page}. */
     public static final int PAGE_SIZE = 20;

@@ -4,7 +4,10 @@ import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
 import dev.oneforallsurvival.police.cell.CellProtection;
 import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.lock.ForcedSignal;
 import dev.oneforallsurvival.police.lock.KeyCopyRecipe;
+import dev.oneforallsurvival.police.lock.LockpickItem;
+import dev.oneforallsurvival.police.lock.LockpickService;
 import dev.oneforallsurvival.police.lock.LockItem;
 import dev.oneforallsurvival.police.lock.LockProtection;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -68,6 +71,10 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> KEY = ITEMS.register("key",
             () -> new LockItem(new Item.Properties().stacksTo(16), "tooltip.oneforallsurvival.key.use"));
 
+    /** Le crochet du cambrioleur : la police ne le vend pas, il se fait sur la table ({@link LockpickItem}). */
+    public static final RegistryObject<Item> LOCKPICK = ITEMS.register("lockpick",
+            () -> new LockpickItem(new Item.Properties().stacksTo(16)));
+
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, OneForAllSurvival.MODID);
 
@@ -101,7 +108,7 @@ public final class PoliceRegistry {
 
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY);
+        return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -163,6 +170,9 @@ public final class PoliceRegistry {
         forge.addListener(EventPriority.LOW, LockProtection::onPlace);
         forge.addListener(LockProtection::onPiston);
         forge.addListener(dev.oneforallsurvival.police.lock.LockSync::onWatch);
+        forge.addListener(LockpickService::onLoggedOut);
+        forge.addListener(LockpickService::onServerStopped);
+        forge.addListener(ForcedSignal::onServerTick);
         forge.addListener(LockProtection::onDetonate);
         forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);
