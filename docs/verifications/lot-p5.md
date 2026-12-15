@@ -12,10 +12,19 @@ Ce fichier dit ce qui est **prouvé**, avec les chiffres, et ce qui **ne l'est p
 |---|---|---|
 | Compilation (`compileJava`, `compileTestJava`, `compileDevcontentJava`) | verte | après rebase sur `origin/main` |
 | JUnit ciblés (`police.alert.*`, `police.alarm.*`, `police.recorder.*`, `PoliceP5LangTest`) | 27 essais, 0 échec | `AlertRulesTest` 6, `AlertMarkersPacketTest` 5, `AlarmRulesTest` 4, `RecorderRulesTest` 11, `PoliceP5LangTest` 1 |
-| GameTests `-PgtNs=p5` (alerte de la ville, alarme, enregistreur, urgences 17 et 15) | RESULTAT_GAMETESTS | voir plus bas |
-| Étape E2E « police seule » étendue (sifflet, transmetteur, enregistreur, relance) | ÉCRITE ET COMPILÉE, NON JOUÉE | un client réel est nécessaire ; la session du mini PC était verrouillée (`LogonUI`) |
-| Banc à deux vrais clients `duo-cambriolage` | ÉCRIT ET COMPILÉ, NON JOUÉ | même cause ; **à rejouer** |
+| GameTests `-PgtNs=p5` (alerte de la ville, alarme, enregistreur, urgences 17 et 15) | NON JOUÉS | le verrou du mini PC était tenu jusqu'à 01:35 (4 à 5 sessions devant) : consigne du coordinateur, à rejouer dans la passe intégrée |
+| Étape E2E « police seule » étendue (sifflet, transmetteur, enregistreur, relance) | ÉCRITE ET COMPILÉE, NON JOUÉE | E2E et banc à rejouer dans la passe intégrée (file du verrou trop longue) |
+| Banc à deux vrais clients `duo-cambriolage` | ÉCRIT ET COMPILÉ, NON JOUÉ | à rejouer dans la passe intégrée |
 | Wiki : `check_wiki.py` | 0 erreur, 0 avertissement | trois articles texte seulement : captures à prendre (voir limites) |
+
+## Commandes de rejeu (passe intégrée, par le lanceur, `-Machine minipc`)
+
+- GameTests du lot : `.\gradlew.bat runGameTestServer -PgtNs=p5` (classes `AlerteVilleGameTests`, `AlarmeGameTests`,
+  `EnregistreurGameTests`, structure `p5:test/plancher`) ; les urgences 17 et 15 : `UrgenceGameTests` (même filtre).
+- Étape E2E police seule : le script E2E habituel avec l'étape police (`E2ePolice`, fichier `e2e-police.txt`), premier passage
+  puis relance ; le lot P5 s'y joue après le lot P3 (positions `p3(.., 10..14)`).
+- Banc : mode `duo-cambriolage` de `TelephoneShots` (`-PtelephoneShotsMode=duo-cambriolage`, deux clients Robin et Maëlle,
+  serveur dédié avec le pack), comme `duo-serrures`.
 
 ## Ce que couvrent les essais
 
