@@ -1,0 +1,146 @@
+{
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "oneforallsurvival:block/greenhouse_controller_side",
+    "front": "oneforallsurvival:block/greenhouse_controller_front_running",
+    "side": "oneforallsurvival:block/greenhouse_controller_side",
+    "top": "oneforallsurvival:block/greenhouse_controller_top",
+    "bottom": "oneforallsurvival:block/greenhouse_controller_bottom",
+    "glass": "oneforallsurvival:block/greenhouse_controller_glass",
+    "glass_top": "oneforallsurvival:block/greenhouse_controller_glass_top"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        12,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ],
+          "texture": "#front",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [
+            0,
+            4,
+            16,
+            16
+          ],
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        12,
+        3
+      ],
+      "to": [
+        13,
+        16,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            0,
+            13,
+            4
+          ],
+          "texture": "#glass"
+        },
+        "south": {
+          "uv": [
+            3,
+            0,
+            13,
+            4
+          ],
+          "texture": "#glass"
+        },
+        "east": {
+          "uv": [
+            3,
+            0,
+            13,
+            4
+          ],
+          "texture": "#glass"
+        },
+        "west": {
+          "uv": [
+            3,
+            0,
+            13,
+            4
+          ],
+          "texture": "#glass"
+        },
+        "up": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#glass_top"
+        }
+      }
+    }
+  ]
+}

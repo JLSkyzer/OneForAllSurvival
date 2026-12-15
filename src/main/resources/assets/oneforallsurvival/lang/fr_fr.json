@@ -2917,5 +2917,21 @@
   "message.oneforallsurvival.livestock.state.normal": "normal",
   "message.oneforallsurvival.livestock.state.hungry": "affamé",
   "message.oneforallsurvival.livestock.yes": "oui",
-  "message.oneforallsurvival.livestock.no": "non"
+  "message.oneforallsurvival.livestock.no": "non",
+  "block.oneforallsurvival.greenhouse_controller": "Contrôleur de serre",
+  "gui.oneforallsurvival.greenhouse.state": "État : %s",
+  "gui.oneforallsurvival.greenhouse.state.stopped": "À l'arrêt",
+  "gui.oneforallsurvival.greenhouse.state.running": "En marche",
+  "gui.oneforallsurvival.greenhouse.state.no_power": "Sans courant",
+  "gui.oneforallsurvival.greenhouse.state.fault": "En panne",
+  "gui.oneforallsurvival.greenhouse.status.complete": "Serre complète",
+  "gui.oneforallsurvival.greenhouse.status.open": "Ouverte, près de %s %s %s",
+  "gui.oneforallsurvival.greenhouse.status.roof_not_glass": "Toit non vitré, près de %s %s %s",
+  "gui.oneforallsurvival.greenhouse.status.too_big": "Trop grande ou ouverte (%s au plus)",
+  "gui.oneforallsurvival.greenhouse.status.no_space": "Aucune place autour du contrôleur",
+  "gui.oneforallsurvival.greenhouse.contents": "%s cases, %s cultures",
+  "gui.oneforallsurvival.greenhouse.growth": "Croissance : x%s",
+  "gui.oneforallsurvival.greenhouse.energy_label": "Courant",
+  "gui.oneforallsurvival.greenhouse.water_label": "Eau potable",
+  "gui.oneforallsurvival.greenhouse.condition": "Usure : état %s %%"
 }

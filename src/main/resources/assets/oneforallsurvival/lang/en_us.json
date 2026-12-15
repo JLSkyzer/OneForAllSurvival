@@ -2854,5 +2854,21 @@
   "message.oneforallsurvival.livestock.state.normal": "normal",
   "message.oneforallsurvival.livestock.state.hungry": "hungry",
   "message.oneforallsurvival.livestock.yes": "yes",
-  "message.oneforallsurvival.livestock.no": "no"
+  "message.oneforallsurvival.livestock.no": "no",
+  "block.oneforallsurvival.greenhouse_controller": "Greenhouse Controller",
+  "gui.oneforallsurvival.greenhouse.state": "State: %s",
+  "gui.oneforallsurvival.greenhouse.state.stopped": "Stopped",
+  "gui.oneforallsurvival.greenhouse.state.running": "Running",
+  "gui.oneforallsurvival.greenhouse.state.no_power": "No power",
+  "gui.oneforallsurvival.greenhouse.state.fault": "Faulty",
+  "gui.oneforallsurvival.greenhouse.status.complete": "Greenhouse complete",
+  "gui.oneforallsurvival.greenhouse.status.open": "Open, near %s %s %s",
+  "gui.oneforallsurvival.greenhouse.status.roof_not_glass": "Roof not glazed, near %s %s %s",
+  "gui.oneforallsurvival.greenhouse.status.too_big": "Too big or open (%s at most)",
+  "gui.oneforallsurvival.greenhouse.status.no_space": "No room around the controller",
+  "gui.oneforallsurvival.greenhouse.contents": "%s cells, %s crops",
+  "gui.oneforallsurvival.greenhouse.growth": "Growth: x%s",
+  "gui.oneforallsurvival.greenhouse.energy_label": "Power",
+  "gui.oneforallsurvival.greenhouse.water_label": "Drinking water",
+  "gui.oneforallsurvival.greenhouse.condition": "Wear: condition %s%%"
 }

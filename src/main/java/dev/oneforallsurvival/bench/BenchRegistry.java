@@ -134,6 +134,7 @@ public final class BenchRegistry {
                         dev.oneforallsurvival.police.PoliceRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         dev.oneforallsurvival.hospital.HospitalRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         dev.oneforallsurvival.farm.FarmRegistry.tabItems().forEach(item -> output.accept(item.get()));
+                        dev.oneforallsurvival.farm.greenhouse.GreenhouseRegistry.tabItems().forEach(item -> output.accept(item.get()));
                     })
                     .build());
 
