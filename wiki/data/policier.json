@@ -1975,6 +1975,376 @@
         "N’importe qui peut arracher une affiche.",
         "Longueurs : nom 32, motif 80, description 200, récompense 48 caractères."
       ]
+    },
+    {
+      "id": "appel-a-l-aide",
+      "title": "Appeler à l’aide",
+      "group": "Alertes",
+      "lead": "Un coup de sifflet alerte les policiers connectés : nom, distance, direction et un repère à l’écran, jusqu’à ce que l’un d’eux réponde.",
+      "covers": [
+        "appel-a-l-aide"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Policier, établi"
+        },
+        {
+          "k": "S’en sert",
+          "v": "Tout le monde"
+        },
+        {
+          "k": "Reçoivent l’alerte",
+          "v": "Policiers connectés"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Le sifflet se fabrique à l’**établi de policier** (fer et ficelle). Il se donne ou se vend : aucun métier n’est demandé pour souffler."
+        },
+        {
+          "type": "step",
+          "title": "Souffle",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tiens le sifflet et fais un **clic droit**. Tu entends la note ; la barre d’action dit « Tu siffles à l’aide. ». Tu ne sais pas si un policier est connecté."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le policier voit l’alerte",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dans le chat : « ⚠ nom siffle à l’aide, N blocs » avec la direction, et un bouton **[Répondre]**. À l’écran : une colonne de lumière et « Sifflet · N m »."
+            }
+          ],
+          "actorLabel": "Le policier"
+        },
+        {
+          "type": "step",
+          "title": "Répondre ou arriver",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un clic sur [Répondre] (ou `/police alert respond`) ferme l’alerte pour tous : les autres policiers lisent qui la prend. Arriver à 6 blocs la ferme aussi."
+            }
+          ],
+          "actorLabel": "Le policier"
+        },
+        {
+          "type": "text",
+          "text": "Sous une cagoule, le policier lit « Inconnu masqué » à la place du nom. Le 17 donne aussi un repère aux policiers, le 15 aux médecins."
+        },
+        {
+          "type": "numbers",
+          "title": "L’alerte",
+          "list": [
+            {
+              "k": "Délai entre deux coups",
+              "v": "30 s"
+            },
+            {
+              "k": "Vie d’une alerte",
+              "v": "5 min"
+            },
+            {
+              "k": "Arrivée qui la ferme",
+              "v": "6 blocs"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Reprends ton souffle : encore N s.",
+              "text": "Un coup de sifflet par joueur toutes les 30 secondes."
+            },
+            {
+              "msg": "Rien ne se passe.",
+              "text": "À terre, menotté ou étourdi, tu ne peux pas utiliser d’objet : le sifflet non plus."
+            },
+            {
+              "msg": "Aucune alerte ouverte pour toi.",
+              "text": "Elle est déjà prise en charge, ou expirée : une alerte ne survit pas au redémarrage du serveur."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Chaque coup s’inscrit au journal de la police (`WHISTLE`, `/police journal`) avec le vrai nom, même sous cagoule : l’équipe voit le vrai nom dans l’alerte.",
+        "Réglages dans `oneforallsurvival-police-alerts.toml` : `alertMinutes`, `arrivalBlocks`, `whistleCooldownSeconds`. Valeurs par défaut citées ici.",
+        "Les alertes sont en mémoire du serveur : un redémarrage les efface. Moteur commun policier et médecin : le repère « joueur à terre » du médecin n’a pas changé."
+      ]
+    },
+    {
+      "id": "alarmes-reliees",
+      "title": "Alarmes reliées",
+      "group": "Alertes",
+      "lead": "Le transmetteur change un signal de redstone en alerte de police, sous le nom que tu lui donnes. Sans courant, il reste muet.",
+      "covers": [
+        "alarmes-reliees"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Établi d’ingénieur"
+        },
+        {
+          "k": "Le pose",
+          "v": "Tout le monde"
+        },
+        {
+          "k": "Sans usure",
+          "v": "Jamais en panne"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Recette sans forme : 2 lingots de fer, un bloc musical, une bobine, un fusible et un fil, à l’établi d’ingénieur. Il se pose comme un bloc et t’appartient."
+        },
+        {
+          "type": "step",
+          "title": "Donne-lui un nom",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Renomme l’objet à l’enclume avant de le poser, ou fais un clic droit sur le bloc posé avec une **étiquette** nommée. Sans nom : « Alarme de » suivi de ton pseudo."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Branche une source",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Plaque de pression, levier, détecteur, enregistreur de passage ou serrure forcée : toute redstone qui touche le bloc. Il déclenche une fois par front montant."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Alimente-le",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il lui faut du **courant** : 4 FE par tick, sur le réseau de ton bâtiment. Clic droit main vide : « sous courant, il sonnera » ou « sans courant, il est muet »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Les policiers le voient",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "« ⚠ Alarme « nom » déclenchée » avec la distance, le repère et [Répondre], pour les policiers connectés."
+            }
+          ],
+          "actorLabel": "Le policier"
+        },
+        {
+          "type": "text",
+          "text": "Couper le courant du bâtiment le rend muet une demi-seconde plus tard : c’est un geste de cambrioleur, et la coupure se lit au relevé du compteur."
+        },
+        {
+          "type": "numbers",
+          "title": "Le transmetteur",
+          "list": [
+            {
+              "k": "Consommation",
+              "v": "4 FE/tick"
+            },
+            {
+              "k": "Réserve",
+              "v": "40 FE"
+            },
+            {
+              "k": "Délai entre deux alertes",
+              "v": "20 s"
+            },
+            {
+              "k": "Usure",
+              "v": "aucune"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "« nom » : sans courant, il est muet.",
+              "text": "Branche-le à une prise du réseau du bâtiment ; vérifie le disjoncteur et le scellé du compteur."
+            },
+            {
+              "msg": "Le signal reste, l’alerte ne repart pas.",
+              "text": "Un seul déclenchement par front montant, puis 20 secondes avant le suivant."
+            },
+            {
+              "msg": "Il n’a pas le bon nom.",
+              "text": "Un clic droit avec une étiquette nommée le renomme."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Chaque alarme déclenchée s’inscrit au journal (`ALARM`). Le propriétaire est celui qui pose le bloc.",
+        "Réglages : `alarmEnergyPerTick`, `alarmCapacity`, `alarmCooldownSeconds` dans `oneforallsurvival-police-alerts.toml`.",
+        "Sans usure : le socle machine a une option `wears()`, désactivée ici seulement. La compatibilité avec l’alarme d’Advanced Electricity n’a pas été essayée : elle émet de la redstone ordinaire."
+      ]
+    },
+    {
+      "id": "enregistreur-de-passage",
+      "title": "Enregistreur de passage",
+      "group": "Alertes",
+      "lead": "Une machine électrique note qui entre dans sa zone, avec l’heure. Une coupure laisse un trou visible, qui devient un indice.",
+      "covers": [
+        "enregistreur-de-passage"
+      ],
+      "chips": [
+        {
+          "k": "Le fabrique",
+          "v": "Établi d’ingénieur"
+        },
+        {
+          "k": "Le lisent",
+          "v": "Propriétaire, policiers"
+        },
+        {
+          "k": "Le règle",
+          "v": "Propriétaire"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Recette sans forme : 2 lingots de fer, une vitre, du papier, une bobine et un fil, à l’établi d’ingénieur. Il consomme 6 FE par tick et s’use comme les autres machines."
+        },
+        {
+          "type": "step",
+          "title": "Pose-le et alimente-le",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Il note les entrées seulement **sous courant** et en bon état. Sans courant ou en panne, il ne note rien."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Règle la zone",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Clic droit main vide : l’écran montre l’état, la zone (5 × 3 × 5 au départ, au plus 8 × 4 × 8) et le registre. Le propriétaire règle la largeur, la hauteur et la profondeur."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Il note chaque entrée",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Une ligne avec l’heure et le nom tel que le Tab le montre. Tête couverte (cagoule, citrouille sculptée, masque) : « Inconnu masqué », sans nom."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le trou",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Si le courant manque 10 secondes ou plus, la ligne rouge « Aucun relevé de … à … » apparaît. Ceux déjà dedans à la reprise ne sont pas notés : le trou est l’indice."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le policier lit",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un policier ouvre le registre d’un autre par clic droit main vide. La lecture s’inscrit au journal ; un habitant étranger est refusé."
+            }
+          ],
+          "actorLabel": "Le policier"
+        },
+        {
+          "type": "text",
+          "text": "À chaque entrée, il émet une impulsion de redstone d’une seconde, sous courant : branche un transmetteur d’alarme à côté. Le registre garde 200 lignes."
+        },
+        {
+          "type": "numbers",
+          "title": "L’enregistreur",
+          "list": [
+            {
+              "k": "Consommation",
+              "v": "6 FE/tick"
+            },
+            {
+              "k": "Zone de départ",
+              "v": "5 × 3 × 5"
+            },
+            {
+              "k": "Zone maximale",
+              "v": "8 × 4 × 8"
+            },
+            {
+              "k": "Registre",
+              "v": "200 lignes"
+            },
+            {
+              "k": "Trou à partir de",
+              "v": "10 s"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Seuls le propriétaire et les policiers lisent cet enregistreur.",
+              "text": "Tu n’es ni le poseur ni policier."
+            },
+            {
+              "msg": "Seul le propriétaire règle la zone.",
+              "text": "Un policier lit, il ne reconfigure pas."
+            },
+            {
+              "msg": "sans courant, il ne note rien.",
+              "text": "Alimente-le ; en panne, change la pièce usée comme pour une autre machine."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "La lecture d’un enregistreur qui n’est pas le sien par un policier s’inscrit au journal (`RECORDER_READ`). Il note des gens présents, jamais « le voleur » : aucune sanction automatique.",
+        "Objets qui masquent : tag `oneforallsurvival:recorder_masks` (cagoules, citrouille sculptée, masque chirurgical d’Hospitals) ; un datapack le complète. Réglages : `recorder*` dans `oneforallsurvival-police-alerts.toml`.",
+        "Le temps où personne ne charge le bloc n’est pas un trou : personne n’a pu entrer. Les heures sont celles du serveur."
+      ]
     }
   ],
   "planned": [
@@ -2003,46 +2373,6 @@
         "Seule l'équipe lit l'agresseur, pour arbitrer un litige : `/medical traces [joueur]`.",
         "Gestes prévus : Le stéthoscope révèle la nature de la blessure. Le policier requiert un constat auprès du médecin. Constat : blessure, objet, lieu, heure.",
         "Qui : fabrique : Médecin, sur réquisition, utilise : Policier."
-      ]
-    },
-    {
-      "id": "appel-a-l-aide",
-      "name": "Appel à l'aide",
-      "what": "Un sifflet alerte les policiers connectés, avec un repère.",
-      "lot": "Lot P6",
-      "num": 64,
-      "staff": [
-        "Chaque appel s'inscrit au journal.",
-        "Délai entre deux appels en config.",
-        "Gestes prévus : Un habitant souffle dans le sifflet. Les policiers voient nom, distance et repère. Le premier qui répond clôt l'alerte.",
-        "Qui : fabrique : Établi de policier, utilise : Habitants."
-      ]
-    },
-    {
-      "id": "alarmes-reliees",
-      "name": "Alarmes reliées",
-      "what": "Un transmetteur change un signal redstone en alerte de police.",
-      "lot": "Lot P6",
-      "num": 65,
-      "staff": [
-        "Sans usure : il ne tombe pas en panne.",
-        "Une coupure de courant apparaît au compteur.",
-        "Gestes prévus : Le propriétaire nomme le transmetteur. Toute source redstone le déclenche. Sans courant, il reste muet.",
-        "Qui : fabrique : Établi d'ingénieur, pose : Propriétaire."
-      ]
-    },
-    {
-      "id": "enregistreur-de-passage",
-      "name": "Enregistreur de passage",
-      "what": "Machine électrique qui note qui entre dans une zone.",
-      "lot": "Lot P6",
-      "num": 66,
-      "staff": [
-        "Consomme du FE, s'use, peut tomber en panne.",
-        "Objets masquants en config ; registre plafonné.",
-        "Gestes prévus : Note chaque entrée avec l'heure. Tête couverte : « inconnu masqué ». Une coupure laisse un trou visible au registre.",
-        "Chiffres prévus : Zone max 8 × 4 × 8.",
-        "Qui : fabrique : Établi d'ingénieur, pose : Propriétaire, utilise : Propriétaire et policiers."
       ]
     }
   ]

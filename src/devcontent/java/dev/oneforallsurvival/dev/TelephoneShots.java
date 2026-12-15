@@ -375,6 +375,7 @@ public final class TelephoneShots {
                         case "duo-police" -> composerDuoPolice(mc);
                         case "duo-police2" -> composerDuoPolice2(mc);
                         case "duo-serrures" -> composerDuoSerrures(mc);
+                        case "duo-cambriolage" -> composerDuoCambriolage(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
@@ -5994,7 +5995,7 @@ public final class TelephoneShots {
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
             if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)
-                    || "duo-appli-mairie".equals(MODE) || "duo-serrures".equals(MODE)) {
+                    || "duo-appli-mairie".equals(MODE) || "duo-serrures".equals(MODE) || "duo-cambriolage".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -14622,6 +14623,229 @@ public final class TelephoneShots {
             dzOuvrir(mc, bureau);
         }, () -> barreRecue("message.oneforallsurvival.treasury.open_denied") && mc.screen == null && attendu(0.8), 10,
                 "r34-b-refus");
+    }
+
+    // --- Mode duo-cambriolage (lot P5) -----------------------------------------------------------------------------
+
+    private static final BlockPos CB = new BlockPos(500, 150, -1500);
+
+    private static BlockPos cb(int x, int y, int z) {
+        return CB.offset(x, y, z);
+    }
+
+    private static void cbTp(String nom, double x, double z, double lacet) {
+        E2eReseau.rcon("tp " + nom + " " + (CB.getX() + x) + " 150 " + (CB.getZ() + z) + " " + lacet + " 20");
+    }
+
+    private static Map<String, String> cbEtat(BlockPos pos) {
+        return rconLu("e2epolice5 etat " + xyz(pos));
+    }
+
+    private static Map<String, String> cbAlertes() {
+        return rconLu("e2epolice5 alertes");
+    }
+
+    /**
+     * Mode {@code duo-cambriolage} (lot P5, tâche 7), serveur dédié avec le pack : a (Robin, citoyen) est le cambrioleur,
+     * b (Maëlle, policière) est propriétaire d'une boutique (un coffre sous serrure, un transmetteur d'alarme « Boutique »,
+     * un enregistreur de passage, une plaque de pression). a coupe le courant, crochète le coffre (le transmetteur est
+     * muet, l'enregistreur ne note rien), remet le courant ; b lit le trou à l'enregistreur et constate la serrure forcée.
+     * Puis a marche sur la plaque : le transmetteur sonne, b voit l'alerte. a ressort et rentre sous une citrouille :
+     * « Inconnu masqué ». Enfin a siffle ; b répond.
+     *
+     * <p><b>La coupure de courant est simulée</b> : un alimentateur d'essai du serveur ({@code e2epolice5 courant}) remplit
+     * la réserve des deux machines et la coupe ; le disjoncteur, le compteur et le réseau réels ne sont pas dans ce banc.
+     */
+    private static void composerDuoCambriolage(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos coffre = cb(3, 0, 0);
+        BlockPos alarme = cb(4, 0, 0);
+        BlockPos plaque = cb(5, 0, 0);
+        BlockPos enregistreur = cb(1, 0, 1);
+        pas("cb-pret", () -> {
+            journal("duo-cambriolage : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("cb-attente-b", "b_pret", 400);
+            pas("cb-scene", () -> {
+                int x = CB.getX();
+                int z = CB.getZ();
+                List<String> commandes = List.of("deop " + nomA, "deop " + nomB, "gamerule doMobSpawning false",
+                        "gamerule doDaylightCycle false", "time set noon", "weather clear",
+                        "setworldspawn " + (x + 3000) + " 150 " + z,
+                        "fill " + (x - 9) + " 149 " + (z - 9) + " " + (x + 12) + " 149 " + (z + 9) + " minecraft:smooth_stone",
+                        "fill " + (x - 9) + " 150 " + (z - 9) + " " + (x + 12) + " 155 " + (z + 9) + " minecraft:air",
+                        "setblock " + xyz(coffre) + " minecraft:chest[facing=west]",
+                        "role set " + nomA + " citoyen", "role set " + nomB + " policier", "clear " + nomA, "clear " + nomB,
+                        "gamemode survival " + nomA, "gamemode survival " + nomB,
+                        "item replace entity " + nomA + " hotbar.0 with oneforallsurvival:lockpick 16",
+                        "item replace entity " + nomA + " hotbar.1 with oneforallsurvival:whistle",
+                        "item replace entity " + nomB + " hotbar.0 with oneforallsurvival:lock 4",
+                        "e2eserrure tirages 0",
+                        "e2epolice5 effacer",
+                        "e2epolice5 alarme " + xyz(alarme) + " " + nomB + " Boutique",
+                        "e2epolice5 enregistreur " + xyz(enregistreur) + " " + nomB,
+                        "setblock " + xyz(plaque) + " minecraft:stone_pressure_plate",
+                        "e2epolice5 courant " + xyz(alarme) + " on", "e2epolice5 courant " + xyz(enregistreur) + " on");
+                for (String c : commandes) {
+                    journal("scène : " + c + " -> " + E2eReseau.rcon(c));
+                }
+                cbTp(nomA, -5.5, 0.5, -90);
+                cbTp(nomB, -3.5, 3.5, -90);
+            }, () -> attendu(3.0), 30, null);
+            pas("cb-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("cb-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+
+        // 1. b pose sa serrure sur le coffre. a attend.
+        if (DUO_A) {
+            attendreDrapeau("cb-a-attente-serrure", "b_serrure", 200);
+        } else {
+            pas("cb-b-vers-coffre", () -> {
+                cbTp(nomB, 1.5, 0.5, -90);
+                viderChat(mc);
+            }, () -> attendu(1.5), 6, null);
+            srClic(mc, "cb-b-serrure", "lock", Vec3.atCenterOf(coffre).add(-0.4, 0.2, 0),
+                    () -> "true".equals(srSerrure(coffre).get("posee")), "cb01-b-serrure-du-coffre");
+            pas("cb-b-recule", () -> {
+                cbTp(nomB, -3.5, 3.5, -60);
+                poser("b_serrure");
+            }, () -> true, 5, null);
+        }
+
+        // 2. a coupe le courant, entre dans la zone et crochète : l'alarme est muette, l'enregistreur ne note rien.
+        if (DUO_A) {
+            pas("cb-a-coupe", () -> {
+                journal("coupure simulée : " + E2eReseau.rcon("e2epolice5 courant " + xyz(alarme) + " off") + " "
+                        + E2eReseau.rcon("e2epolice5 courant " + xyz(enregistreur) + " off"));
+                cbTp(nomA, 1.5, 0.5, -90);
+                viderChat(mc);
+            }, () -> "false".equals(cbEtat(alarme).get("sous")) && attendu(1.5), 10, "cb02-a-courant-coupe");
+            srCrocheter(mc, "cb-a-crochet", Vec3.atCenterOf(coffre).add(-0.4, 0.2, 0),
+                    () -> "true".equals(srSerrure(coffre).get("forcee")), "cb03-a-crochetage", "cb04-a-coffre-force");
+            pas("cb-a-muet", () -> journal("après le crochetage, courant coupé : alertes " + cbAlertes()),
+                    () -> "0".equals(cbAlertes().get("n")) && attendu(1.0), 10, null);
+            pas("cb-a-trou", () -> {}, () -> attendu(11.0), 20, null);
+            pas("cb-a-courant", () -> {
+                journal("courant rendu : " + E2eReseau.rcon("e2epolice5 courant " + xyz(alarme) + " on") + " "
+                        + E2eReseau.rcon("e2epolice5 courant " + xyz(enregistreur) + " on"));
+                poser("a_courant");
+            }, () -> "RUNNING".equals(cbEtat(enregistreur).get("etat")) && attendu(1.5), 10, null);
+        } else {
+            attendreDrapeau("cb-b-attente-courant", "a_courant", 300);
+            // 3. b lit le trou et constate la serrure forcée.
+            pas("cb-b-bilan", () -> {
+                Map<String, String> r = cbEtat(enregistreur);
+                journal("enregistreur : " + r + " ; alertes " + cbAlertes() + " ; serrure " + srSerrure(coffre));
+                if (!"1".equals(r.get("trous")) || !"0".equals(r.get("entrees")) || !"0".equals(cbAlertes().get("n"))
+                        || !"true".equals(srSerrure(coffre).get("forcee"))) {
+                    echec("cb-b-bilan", "trou, entrées, alertes ou serrure : " + r);
+                }
+                cbTp(nomB, -1.5, 3.5, -60);
+                mainVide(mc);
+            }, () -> attendu(1.5), 8, null);
+            srClic(mc, "cb-b-lit-le-trou", null, Vec3.atCenterOf(enregistreur).add(-0.4, 0, 0),
+                    () -> mc.screen instanceof dev.oneforallsurvival.police.recorder.client.RecorderScreen,
+                    "cb05-b-le-trou-au-registre");
+            pas("cb-b-ferme", () -> fermerEcran(mc), () -> attendu(0.8), 5, null);
+            pas("cb-b-constate", () -> {
+                cbTp(nomB, 1.5, 0.5, -90);
+                viserPoint(mc, Vec3.atCenterOf(coffre).add(-0.4, 0.2, 0));
+            }, () -> attendu(1.5), 6, "cb06-b-serrure-forcee-constatee");
+            pas("cb-b-recule-2", () -> cbTp(nomB, -3.5, 3.5, -60), () -> attendu(1.0), 5, null);
+        }
+        if (DUO_A) {
+            attendreDrapeau("cb-a-attente-constat", "b_constate", 200);
+        } else {
+            pas("cb-b-constat-pose", () -> poser("b_constate"), () -> true, 5, null);
+        }
+
+        // 4. Le courant est revenu : a marche sur la plaque, le transmetteur sonne, b voit l'alerte.
+        if (DUO_A) {
+            pas("cb-a-plaque", () -> cbTp(nomA, 5.5, 0.5, 90), () -> "1".equals(cbAlertes().get("n"))
+                    && attendu(2.0), 15, "cb07-a-la-plaque");
+            pas("cb-a-plaque-lue", () -> {
+                journal("alerte : " + cbAlertes());
+                poser("a_plaque");
+            }, () -> true, 5, null);
+            attendreDrapeau("cb-a-attente-alerte", "b_alerte", 200);
+        } else {
+            attendreDrapeau("cb-b-attente-plaque", "a_plaque", 200);
+            pas("cb-b-alerte", () -> {}, () -> messageRecu("message.oneforallsurvival.alert.line.alarm") && attendu(2.0), 15,
+                    "cb08-b-alerte-et-repere");
+            pas("cb-b-alerte-lue", () -> {
+                journal("alerte vue par b : " + cbAlertes());
+                poser("b_alerte");
+            }, () -> true, 5, null);
+        }
+
+        // 5. a ressort, met une citrouille, rentre : « Inconnu masqué » ; b relit le registre.
+        if (DUO_A) {
+            pas("cb-a-ressort", () -> {
+                cbTp(nomA, -5.5, 0.5, -90);
+                E2eReseau.rcon("item replace entity " + nomA + " armor.head with minecraft:carved_pumpkin");
+            }, () -> attendu(2.0), 6, null);
+            pas("cb-a-rentre", () -> cbTp(nomA, 1.5, 0.5, -90), () -> "1".equals(cbEtat(enregistreur).get("masques"))
+                    && attendu(1.5), 15, "cb09-a-sous-la-citrouille");
+            pas("cb-a-masque", () -> {
+                journal("registre : " + cbEtat(enregistreur));
+                poser("a_masque");
+            }, () -> true, 5, null);
+            attendreDrapeau("cb-a-attente-lu", "b_lu", 200);
+        } else {
+            attendreDrapeau("cb-b-attente-masque", "a_masque", 200);
+            pas("cb-b-vers-registre", () -> {
+                cbTp(nomB, -1.5, 3.5, -60);
+                mainVide(mc);
+            }, () -> attendu(1.5), 8, null);
+            srClic(mc, "cb-b-lit-masque", null, Vec3.atCenterOf(enregistreur).add(-0.4, 0, 0),
+                    () -> mc.screen instanceof dev.oneforallsurvival.police.recorder.client.RecorderScreen,
+                    "cb10-b-inconnu-masque");
+            pas("cb-b-lu", () -> {
+                fermerEcran(mc);
+                poser("b_lu");
+            }, () -> true, 5, null);
+        }
+
+        // 6. a siffle ; b lit l'appel et répond (la commande du bouton [Répondre]).
+        if (DUO_A) {
+            pas("cb-a-siffle-viser", () -> {
+                E2eReseau.rcon("item replace entity " + nomA + " armor.head with minecraft:air");
+                E2eReseau.rcon("e2epolice5 effacer");
+                srTenir(mc, "cb-a-siffle-viser", "whistle");
+            }, () -> attendu(1.5), 6, null);
+            pas("cb-a-siffle", () -> clicDroitDuo(mc), () -> "1".equals(cbAlertes().get("n")) && attendu(1.5), 10,
+                    "cb11-a-siffle");
+            pas("cb-a-siffle-pose", () -> poser("a_siffle"), () -> true, 5, null);
+            attendreDrapeau("cb-a-attente-repondu", "b_repondu", 200);
+            pas("cb-a-cloture", () -> journal("alertes après la réponse : " + cbAlertes()),
+                    () -> "0".equals(cbAlertes().get("n")) && attendu(1.0), 10, null);
+        } else {
+            attendreDrapeau("cb-b-attente-siffle", "a_siffle", 200);
+            pas("cb-b-appel", () -> {}, () -> messageRecu("message.oneforallsurvival.alert.line.whistle") && attendu(2.0), 15,
+                    "cb12-b-lit-l-appel");
+            pas("cb-b-repond", () -> mc.player.connection.sendCommand("police alert respond"),
+                    () -> messageRecu("message.oneforallsurvival.alert.taken_you") && attendu(1.5), 10, null);
+            pas("cb-b-repondu", () -> poser("b_repondu"), () -> true, 5, null);
+        }
+        pas("cb-fin", () -> {
+            mc.options.keyUse.setDown(false);
+            mc.options.keyShift.setDown(false);
+            if (DUO_A) {
+                journal("rangement : " + E2eReseau.rcon("e2epolice5 ranger"));
+            }
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("cb-attente-fin-autre", autreRole() + "_fin", 400);
     }
 
     // --- Mode duo-serrures (lot P3) --------------------------------------------------------------------------------

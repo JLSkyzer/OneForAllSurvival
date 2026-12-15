@@ -72,6 +72,8 @@ final class E2ePolice {
     private static int coups;
     private static int lignesJournal;
     private static long reste;
+    /** Lignes du registre de l'enregistreur du lot P5 à l'arrêt (entrées et trous), relues après la relance. */
+    private static int p5Lignes;
     private static String amendes = "";
     private static long tresorAvant;
 
@@ -219,7 +221,7 @@ final class E2ePolice {
         try {
             Files.writeString(fichier(), "role=" + role + "\nregen=" + regen + "\nx=" + origine.getX() + "\ny="
                     + origine.getY() + "\nz=" + origine.getZ() + "\ncompte=" + compte + "\njournal=" + lignesJournal
-                    + "\nreste=" + reste + "\n",
+                    + "\nreste=" + reste + "\np5lignes=" + p5Lignes + "\n",
                     StandardCharsets.UTF_8);
         } catch (IOException e) {
             LOG.error("[e2e] {} non ecrit", FICHIER, e);
@@ -242,6 +244,7 @@ final class E2ePolice {
         compte = Long.parseLong(p.getProperty("compte", "0"));
         lignesJournal = Integer.parseInt(p.getProperty("journal", "0"));
         reste = Long.parseLong(p.getProperty("reste", "0"));
+        p5Lignes = Integer.parseInt(p.getProperty("p5lignes", "0"));
         origine = new BlockPos(Integer.parseInt(p.getProperty("x")), Integer.parseInt(p.getProperty("y")),
                 Integer.parseInt(p.getProperty("z")));
     }
@@ -419,6 +422,7 @@ final class E2ePolice {
         lotP2();
         lotP3();
         lotP4();
+        lotP5();
 
         if (etapeSeule) {
             pas("police : le figurant menotte quitte avant l'arret", () -> {
@@ -603,6 +607,155 @@ final class E2ePolice {
             dernierNs = 0;
         }, () -> conforme("e2epolice preuves " + nom(), Map.of("taches", "0", "echantillons", "0", "ecouvillons",
                 "0")), () -> ecarts, () -> "lot P4 range");
+    }
+
+    // --- Lot P5 : sifflet, transmetteur d'alarme, enregistreur de passage ---------------------------------------------
+
+    private static BlockPos p5Alarme() {
+        return p3(3, 0, 12);
+    }
+
+    private static BlockPos p5Signal() {
+        return p3(3, 0, 13);
+    }
+
+    private static BlockPos p5Enregistreur() {
+        return p3(9, 0, 12);
+    }
+
+    private static String p5Dedans() {
+        return place(9.5, 12.5);
+    }
+
+    private static boolean p5Alertes(String n, String types) {
+        Map<String, String> m = lire("e2epolice5 alertes");
+        lu = m;
+        return n.equals(m.get("n")) && (types == null || types.equals(m.get("types")));
+    }
+
+    private static boolean p5Journal(String action, int n) {
+        return String.valueOf(n).equals(lire("e2epolice5 journal " + action).get("n"));
+    }
+
+    private static void lotP5() {
+        // L'alimentateur d'essai du serveur remplace le réseau électrique : « couper le courant » est simulé ici.
+        pas("police P5 : transmetteur nomme et enregistreur poses, sifflet donne", () -> {
+            rcon("e2epolice5 effacer");
+            rcon("e2epolice5 alarme " + p3xyz(p5Alarme()) + " " + nom() + " Bijouterie");
+            rcon("e2epolice5 enregistreur " + p3xyz(p5Enregistreur()) + " " + nom() + " autre");
+            rcon("clear " + nom() + " oneforallsurvival:whistle");
+            rcon("give " + nom() + " oneforallsurvival:whistle");
+            rcon("tp " + nom() + " " + place(0.5, 0.5) + " 0 -45");
+        }, () -> ecoule() > 2 && compteObjet(PoliceRegistry.WHISTLE.get()) == 1
+                && conforme("e2epolice5 etat " + p3xyz(p5Alarme()), Map.of("genre", "alarme", "sous", "false",
+                        "nom", "Bijouterie")), () -> ecarts,
+                () -> "transmetteur « Bijouterie » sans courant, sifflet en main");
+        pas("police P5 : sans courant, le signal ne sonne pas", () -> rcon("setblock " + p3xyz(p5Signal())
+                + " minecraft:redstone_block"), () -> ecoule() > 2 && p5Alertes("0", null) && p5Journal("ALARM", 0),
+                () -> "alertes " + lu, () -> "sans courant, le transmetteur reste muet : aucune alerte, aucune ligne");
+        pas("police P5 : sous courant", () -> {
+            rcon("setblock " + p3xyz(p5Signal()) + " minecraft:air");
+            rcon("e2epolice5 courant " + p3xyz(p5Alarme()) + " on");
+        }, () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Alarme()), Map.of("etat", "RUNNING",
+                "sous", "true")), () -> ecarts, () -> "le transmetteur est sous courant");
+        pas("police P5 : le signal sonne", () -> rcon("setblock " + p3xyz(p5Signal()) + " minecraft:redstone_block"),
+                () -> ecoule() > 1.5 && p5Alertes("1", "[ALARM]") && p5Journal("ALARM", 1), () -> "alertes " + lu,
+                () -> "une alerte ALARM « Bijouterie » et une ligne au journal");
+        pas("police P5 : coupure de courant", () -> {
+            rcon("e2epolice5 effacer");
+            rcon("setblock " + p3xyz(p5Signal()) + " minecraft:air");
+            rcon("e2epolice5 courant " + p3xyz(p5Alarme()) + " off");
+        }, () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Alarme()), Map.of("sous", "false")),
+                () -> ecarts, () -> "courant coupe : le transmetteur n'est plus sous courant");
+        pas("police P5 : apres la coupure, le signal est muet", () -> rcon("setblock " + p3xyz(p5Signal())
+                + " minecraft:redstone_block"), () -> ecoule() > 2 && p5Alertes("0", null) && p5Journal("ALARM", 1),
+                () -> "alertes " + lu, () -> "apres la coupure : aucune alerte, la ligne du journal est restee a 1");
+        boolean[] souffle = {false};
+        pas("police P5 : sifflet (vrai clic droit)", () -> {
+            rcon("setblock " + p3xyz(p5Signal()) + " minecraft:air");
+            rcon("e2epolice5 effacer");
+            souffle[0] = false;
+            tenir(PoliceRegistry.WHISTLE.get());
+        }, () -> {
+            if (!souffle[0] && ecoule() > 1) {
+                souffle[0] = true;
+                clicDroit();
+                return false;
+            }
+            return souffle[0] && ecoule() > 2.5 && p5Alertes("1", "[WHISTLE]") && p5Journal("WHISTLE", 1);
+        }, () -> "alertes " + lu, () -> "un coup de sifflet : une alerte WHISTLE et une ligne au journal");
+        pas("police P5 : enregistreur sous courant", () -> {
+            rcon("e2epolice5 effacer");
+            rcon("e2epolice5 courant " + p3xyz(p5Enregistreur()) + " on");
+        }, () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Enregistreur()), Map.of("genre",
+                "enregistreur", "etat", "RUNNING", "entrees", "0")), () -> ecarts,
+                () -> "enregistreur en marche, registre vide");
+        pas("police P5 : entree a visage decouvert", () -> rcon("tp " + nom() + " " + p5Dedans() + " 0 -45"),
+                () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Enregistreur()), Map.of("entrees", "1",
+                        "masques", "0")), () -> ecarts, () -> "une entree notee, nom lu : " + lu.get("noms"));
+        pas("police P5 : sortie, citrouille sculptee", () -> {
+            rcon("tp " + nom() + " " + place(0.5, 0.5) + " 0 -45");
+            rcon("item replace entity " + nom() + " armor.head with minecraft:carved_pumpkin");
+        }, () -> ecoule() > 2, () -> "", () -> "Dev hors de la zone, une citrouille sculptee sur la tete");
+        pas("police P5 : entree sous la citrouille", () -> rcon("tp " + nom() + " " + p5Dedans() + " 0 -45"),
+                () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Enregistreur()), Map.of("entrees", "2",
+                        "masques", "1")), () -> ecarts, () -> "seconde entree : inconnu masque, noms " + lu.get("noms"));
+        pas("police P5 : le policier lit un enregistreur qui n'est pas le sien (viser)", () -> {
+            rcon("item replace entity " + nom() + " armor.head with minecraft:air");
+            rcon("tp " + nom() + " " + place(9.5, 8.5) + " 0 0");
+            tenir(null);
+        }, () -> {
+            viser(Vec3.atCenterOf(p5Enregistreur()).add(0, 0, -0.45));
+            return ecoule() > 1.5;
+        }, () -> "", () -> "vise");
+        boolean[] lit = {false};
+        pas("police P5 : lecture, ecran ouvert et ligne au journal", () -> lit[0] = false, () -> {
+            viser(Vec3.atCenterOf(p5Enregistreur()).add(0, 0, -0.45));
+            if (!lit[0]) {
+                lit[0] = true;
+                clicDroit();
+                return false;
+            }
+            return ecoule() > 2 && mc.screen instanceof dev.oneforallsurvival.police.recorder.client.RecorderScreen
+                    && p5Journal("RECORDER_READ", 1);
+        }, () -> "ecran " + mc.screen, () -> "l'ecran de lecture s'ouvre, RECORDER_READ au journal");
+        pas("police P5 : ecran ferme, courant coupe dix secondes (le trou)", () -> {
+            mc.setScreen(null);
+            rcon("e2epolice5 courant " + p3xyz(p5Enregistreur()) + " off");
+        }, () -> ecoule() > 13, () -> "", () -> "enregistreur coupe treize secondes, Dev hors zone");
+        pas("police P5 : courant revenu, le trou est note", () -> rcon("e2epolice5 courant "
+                + p3xyz(p5Enregistreur()) + " on"), () -> {
+            if (ecoule() < 2) {
+                return false;
+            }
+            boolean ok = conforme("e2epolice5 etat " + p3xyz(p5Enregistreur()), Map.of("trous", "1", "entrees", "2"));
+            if (ok) {
+                p5Lignes = (int) reel(lu, "lignes");
+            }
+            return ok;
+        }, () -> ecarts, () -> "un trou au registre, " + p5Lignes + " lignes en tout");
+        if (!seule) {
+            relireP5("police P5 : dans le meme passage", false);
+        }
+    }
+
+    /** Relit le registre (lignes et trou), puis retire tout le lot P5. */
+    private static void relireP5(String legende, boolean apresRelance) {
+        pas(legende + ", registre relu", () -> {
+            rcon("tp " + nom() + " " + place(0.5, 0.5) + " 0 10");
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && conforme("e2epolice5 etat " + p3xyz(p5Enregistreur()), Map.of("genre",
+                "enregistreur", "lignes", String.valueOf(p5Lignes), "trous", "1", "entrees", "2"))
+                && (!apresRelance || p5Alertes("0", null)), () -> ecarts + " ; alertes " + lu,
+                () -> "registre intact : " + p5Lignes + " lignes dont un trou"
+                        + (apresRelance ? ", alertes effacees par la relance (en memoire)" : ""));
+        pas(legende + " : rangement du lot P5", () -> {
+            rcon("e2epolice5 ranger");
+            rcon("fill " + p3xyz(p3(2, 0, 10)) + " " + p3xyz(p3(10, 1, 14)) + " minecraft:air");
+            rcon("clear " + nom() + " oneforallsurvival:whistle");
+            rcon("item replace entity " + nom() + " armor.head with minecraft:air");
+            dernierNs = 0;
+        }, () -> ecoule() > 1.5, () -> "", () -> "lot P5 range");
     }
 
     // --- Lot P2 : taser, contraventions, cellule ---------------------------------------------------------------------
@@ -925,6 +1078,7 @@ final class E2ePolice {
         relancerP2();
         relireP3("police P3 : apres la relance du serveur");
         relireP4("police P4 : apres la relance du serveur");
+        relireP5("police P5 : apres la relance du serveur", true);
         solder("police relance");
         liberer("police relance");
     }
