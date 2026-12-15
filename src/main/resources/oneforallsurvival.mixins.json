@@ -29,7 +29,8 @@
   ],
   "client": [
     "client.CameraLyingMixin",
-    "client.LocalPlayerMixin"
+    "client.LocalPlayerMixin",
+    "client.WorldBorderVignetteMixin"
   ],
   "injectors": {
     "defaultRequire": 1
