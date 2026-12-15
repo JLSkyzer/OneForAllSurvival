@@ -13,6 +13,8 @@
 
 ## Essais automatiques
 
+- 15/12, mini PC, avec le pack : JUnit, puis **2 158 GameTests sur 2 158** (`test compileDevcontentJava runGameTestServer -PwithPack`).
+
 ## Essais réels
 
 ## Captures regardées
