@@ -866,7 +866,7 @@ final class E2ePolice {
         }, () -> ecarts + " ; avant " + compte + " ms", () -> "menotte, " + compte + " -> " + lu.get("compte")
                 + " ms apres douze secondes hors ligne");
         pas("police : casier et journal relus", () -> dernierNs = 0, () -> conforme("e2epolice casier " + SUSPECT,
-                Map.of("lignes", "[CUFF;ESCORT_START;ESCORT_END;SEARCH;CONFISCATE]"))
+                Map.of("lignes", "[CUFF;ESCORT_START;ESCORT_END;SEARCH;CONFISCATE;POSTER_POST]"))
                 && (int) reel(lire("e2epolice journal " + SUSPECT), "n") == lignesJournal, () -> ecarts
                 + " ; journal " + lire("e2epolice journal " + SUSPECT), () -> "casier relu : " + lu.get("lignes")
                 + " ; journal " + lignesJournal + " lignes, comme avant l'arret");

@@ -39,7 +39,8 @@ serveur journalise chaque retrait sur le compte d'un autre).
 | Banc à deux vrais clients `duo-serrures` (Robin policier, Maëlle habitante et maire) | TOUT PASSE : 14 + 16 images, toutes regardées | `7590541d` |
 | Wiki : `check_wiki.py`, `--versions`, `shoot_wiki.py` | 0 erreur, 255 pages, 0 défaut ; deux relectures par un autre agent (textes, puis images) | `06eac517` |
 | E2E police seule avec le pack (`e2e-p3-seule`) | premier passage TOUT PASSE ; la relance n'a échoué que sur une attente d'essai périmée (le casier porte aussi la pose de l'avis), corrigée | `af7b5f62` |
-| E2E complet avec le pack et sa relance (mini PC) | en cours au moment de ce commit | `ec288a12` |
+| E2E police seule avec le pack, sur le mini PC (premier passage puis relance) | TOUT PASSE aux deux passages, la relance relit la pose de l'avis au casier | `8811a0b8` plus la correction de l'origine |
+| E2E complet avec le pack, sur le mini PC | toutes les étapes jusqu'à la police comprise passent ; échec en phase Blessures (`E2eBlessures`, « choisir hospitals:pill_1 » : recette absente du catalogue, probablement la pharmacie de M6), relance en ricochet : hors périmètre P3, signalé | `8811a0b8` |
 
 ## Défauts trouvés en regardant les captures (aucun essai ne les voyait)
 
