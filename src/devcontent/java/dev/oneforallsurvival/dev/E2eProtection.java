@@ -724,7 +724,9 @@ final class E2eProtection {
                 // plus tôt, au quart d'heure) n'est jamais pris à la place d'un ragoût de l'étape quand leurs dates
                 // diffèrent (vu à la relance complète de la tâche 13 du lot T2).
                 for (java.util.Map.Entry<Long, Integer> e : ragoutsParDate().entrySet()) {
-                    int exces = e.getValue() - ragoutsParDateAvant.getOrDefault(e.getKey(), 0);
+                    // Jamais plus que l'excédent total : une date relue autrement (pile fondue, ragoût redaté par la
+                    // restitution du sac de l'étape précédente) ne doit pas faire retirer le ragoût des vivres.
+                    int exces = Math.min(e.getValue() - ragoutsParDateAvant.getOrDefault(e.getKey(), 0), total - ragoutsAvantEtape);
                     if (e.getKey() != Long.MIN_VALUE && exces > 0) {
                         commande("clear " + nom() + " farmersdelight:beef_stew{" + dev.oneforallsurvival.food.FoodStamp.KEY + ":"
                                 + e.getKey() + "L} " + exces);
