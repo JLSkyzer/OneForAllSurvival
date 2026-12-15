@@ -312,7 +312,8 @@ public final class ConfidentialiteOmbreGameTests {
                     Path journal = FMLPaths.GAMEDIR.get().resolve("logs").resolve("latest.log");
                     String lu;
                     try {
-                        lu = Files.readString(journal, StandardCharsets.UTF_8);
+                        // Le journal est écrit dans le jeu de caractères de la machine ; les secrets cherchés sont en ASCII.
+                        lu = Files.readString(journal, StandardCharsets.ISO_8859_1);
                     } catch (java.io.IOException e) {
                         throw new AssertionError("journal du serveur illisible : " + journal);
                     }
