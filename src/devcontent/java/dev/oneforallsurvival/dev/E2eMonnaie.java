@@ -1234,7 +1234,26 @@ final class E2eMonnaie {
     static void noterStatsAvantArret(Minecraft minecraft) {
         mc = minecraft;
         Map<String, String> lu = lireFichier();
-        lu.put("stats", rcon("eco stats").trim().replace('\n', '|'));
+        // Seulement les deux lignes que la vente change (les autres, dont la trésorerie, bougent encore aux étapes suivantes).
+        List<String> etiquettes = List.of(net.minecraft.locale.Language.getInstance().getOrDefault("command.oneforallsurvival.eco.stats.vaults").split(":")[0].trim(),
+                net.minecraft.locale.Language.getInstance().getOrDefault("economy.oneforallsurvival.kind.transfer.granary_buy").trim());
+        String[] maintenant = rcon("eco stats").trim().split("\n");
+        List<String> out = new ArrayList<>();
+        for (String ligne : lu.get("stats").split("\\|", -1)) {
+            String remplace = ligne;
+            for (String e : etiquettes) {
+                if (ligne.trim().startsWith(e)) {
+                    for (String n : maintenant) {
+                        if (n.trim().startsWith(e)) {
+                            remplace = n;
+                            break;
+                        }
+                    }
+                }
+            }
+            out.add(remplace);
+        }
+        lu.put("stats", String.join("|", out));
         ecrire(lu);
     }
 
