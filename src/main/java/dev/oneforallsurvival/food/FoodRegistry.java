@@ -139,6 +139,32 @@ public final class FoodRegistry {
     public static final RegistryObject<RecipeSerializer<DryingRecipe>> DRYING_SERIALIZER =
             RECIPE_SERIALIZERS.register("drying", DryingRecipe.Serializer::new);
 
+    public static final RegistryObject<RecipeType<SmokingRecipe>> SMOKING_TYPE =
+            RECIPE_TYPES.register("smoking_rack", () -> new RecipeType<>() {
+                @Override
+                public String toString() {
+                    return OneForAllSurvival.MODID + ":smoking_rack";
+                }
+            });
+    public static final RegistryObject<RecipeSerializer<SmokingRecipe>> SMOKING_SERIALIZER =
+            RECIPE_SERIALIZERS.register("smoking_rack", SmokingRecipe.Serializer::new);
+    /** Les rations du fumoir à bois : fumées (périment lentement) et fumées salées (ne périment jamais), plus nourrissantes que les séchées. */
+    public static final RegistryObject<Item> SMOKED_MEAT = ration("smoked_meat", 6, true);
+    public static final RegistryObject<Item> SMOKED_FISH = ration("smoked_fish", 5, false);
+    public static final RegistryObject<Item> SALTED_SMOKED_MEAT = ration("salted_smoked_meat", 6, true);
+    public static final RegistryObject<Item> SALTED_SMOKED_FISH = ration("salted_smoked_fish", 5, false);
+    /** Le fumoir à bois : un bloc de bois qui brûle des bûches, sans courant (feature 30). */
+    public static final RegistryObject<Block> SMOKER = BLOCKS.register("wood_smoker",
+            () -> new SmokerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD)
+                    .strength(2.5F).sound(SoundType.WOOD).noOcclusion()
+                    .lightLevel(state -> state.getValue(SmokerBlock.LIT) ? 11 : 0)));
+    public static final RegistryObject<Item> SMOKER_ITEM = ITEMS.register("wood_smoker",
+            () -> new BlockItem(SMOKER.get(), new Item.Properties()));
+    public static final RegistryObject<BlockEntityType<SmokerBlockEntity>> SMOKER_BE =
+            BLOCK_ENTITIES.register("wood_smoker", () -> BlockEntityType.Builder
+                    .of(SmokerBlockEntity::new, SMOKER.get()).build(null));
+    public static final RegistryObject<MenuType<SmokerMenu>> SMOKER_MENU =
+            MENUS.register("wood_smoker", () -> IForgeMenuType.create(SmokerMenu::fromNetwork));
     /** Les rations du séchoir : séchées (périment lentement, tag slow_perishable) et salées (ne périment jamais). */
     public static final RegistryObject<Item> DRIED_MEAT = ration("dried_meat", 4, true);
     public static final RegistryObject<Item> DRIED_FISH = ration("dried_fish", 3, false);
@@ -180,6 +206,7 @@ public final class FoodRegistry {
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
         return List.of(FRIDGE_ITEM, DESALINATOR_ITEM, DRYER_ITEM, INCUBATOR_ITEM, HOT_PLATE_ITEM, CANTEEN_POT_ITEM, SALT, POTABLE_WATER_BOTTLE,
-                DRIED_MEAT, DRIED_FISH, DRIED_FRUIT, SALTED_MEAT, SALTED_FISH, SALTED_FRUIT, SPOILED_FOOD);
+                DRIED_MEAT, DRIED_FISH, DRIED_FRUIT, SALTED_MEAT, SALTED_FISH, SALTED_FRUIT, SMOKER_ITEM, SMOKED_MEAT, SMOKED_FISH, SALTED_SMOKED_MEAT,
+                SALTED_SMOKED_FISH, SPOILED_FOOD);
     }
 }

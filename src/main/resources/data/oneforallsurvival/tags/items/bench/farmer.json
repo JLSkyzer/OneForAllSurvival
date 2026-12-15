@@ -3,6 +3,9 @@
   "values": [
     "oneforallsurvival:sickle",
     "oneforallsurvival:scythe",
-    "oneforallsurvival:granary"
+    "oneforallsurvival:granary",
+    "oneforallsurvival:feeder",
+    "oneforallsurvival:trough",
+    "oneforallsurvival:wood_smoker"
   ]
 }

@@ -4,6 +4,11 @@
     "oneforallsurvival:dried_meat",
     "oneforallsurvival:dried_fish",
     "oneforallsurvival:dried_fruit",
-    {"id": "#oneforallsurvival:test_slow_perishable", "required": false}
+    "oneforallsurvival:smoked_meat",
+    "oneforallsurvival:smoked_fish",
+    {
+      "id": "#oneforallsurvival:test_slow_perishable",
+      "required": false
+    }
   ]
 }

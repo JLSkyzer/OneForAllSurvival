@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "particle": "oneforallsurvival:block/wood_smoker_side",
+    "front": "oneforallsurvival:block/wood_smoker_front_lit",
+    "side": "oneforallsurvival:block/wood_smoker_side",
+    "top": "oneforallsurvival:block/wood_smoker_top"
+  }
+}

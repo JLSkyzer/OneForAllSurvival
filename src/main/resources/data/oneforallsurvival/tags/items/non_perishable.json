@@ -4,6 +4,11 @@
     "oneforallsurvival:salted_meat",
     "oneforallsurvival:salted_fish",
     "oneforallsurvival:salted_fruit",
-    {"id": "#oneforallsurvival:test_non_perishable", "required": false}
+    "oneforallsurvival:salted_smoked_meat",
+    "oneforallsurvival:salted_smoked_fish",
+    {
+      "id": "#oneforallsurvival:test_non_perishable",
+      "required": false
+    }
   ]
 }

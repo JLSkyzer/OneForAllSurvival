@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "fill=0": {
+      "model": "oneforallsurvival:block/trough_0"
+    },
+    "fill=1": {
+      "model": "oneforallsurvival:block/trough_1"
+    },
+    "fill=2": {
+      "model": "oneforallsurvival:block/trough_2"
+    },
+    "fill=3": {
+      "model": "oneforallsurvival:block/trough_3"
+    },
+    "fill=4": {
+      "model": "oneforallsurvival:block/trough_4"
+    }
+  }
+}

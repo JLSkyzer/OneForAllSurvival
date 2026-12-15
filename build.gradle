@@ -678,7 +678,9 @@ minecraft {
         gameTestServer {
             // Un dossier à part, dont le monde est effacé avant chaque passage (voir plus bas).
             workingDirectory project.file('run-gametest')
-            property 'forge.enabledGameTestNamespaces', mod_id
+            // `-PgtNs=agrib` : seulement les GameTests dont le modèle de structure est dans cet espace (lot B de l'agriculteur :
+            // `@GameTest(template = "agrib:test/plancher")`). Par défaut : tous, ceux du mod et ceux de l'espace `agrib`.
+            property 'forge.enabledGameTestNamespaces', project.findProperty('gtNs') ?: (mod_id + ',agrib')
         }
 
         data {

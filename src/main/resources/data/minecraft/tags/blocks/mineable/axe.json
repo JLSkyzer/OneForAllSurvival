@@ -7,6 +7,9 @@
     "oneforallsurvival:buried_cache",
     "oneforallsurvival:market_stall",
     "oneforallsurvival:farmer_bench",
-    "oneforallsurvival:granary"
+    "oneforallsurvival:granary",
+    "oneforallsurvival:feeder",
+    "oneforallsurvival:trough",
+    "oneforallsurvival:wood_smoker"
   ]
 }

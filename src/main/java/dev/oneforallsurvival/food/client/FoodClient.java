@@ -82,6 +82,7 @@ public final class FoodClient {
                 MenuScreens.register(FoodRegistry.DRYER_MENU.get(), DryerScreen::new);
                 MenuScreens.register(FoodRegistry.INCUBATOR_MENU.get(), IncubatorScreen::new);
                 MenuScreens.register(FoodRegistry.CANTEEN_POT_MENU.get(), CanteenPotScreen::new);
+                MenuScreens.register(FoodRegistry.SMOKER_MENU.get(), SmokerScreen::new);
             });
         }
     }
