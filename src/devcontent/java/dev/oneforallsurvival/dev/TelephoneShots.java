@@ -389,6 +389,7 @@ public final class TelephoneShots {
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-agri" -> composerDuoAgri(mc);
                         case "duo-elevage" -> composerDuoElevage(mc);
+                        case "duo-cave" -> composerDuoCave(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -8320,6 +8321,253 @@ public final class TelephoneShots {
             attendreDrapeau("el-attente-fin-a", "a_fin", 240);
         }
         pas("el-fin", () -> journal("duo-elevage : fini"), () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-cave (lot C de l'agriculteur) ---------------------------------------------------------------------------
+
+    private static Map<String, String> etatCave(BlockPos barrel, String nom) {
+        return rconLu("e2ecave etat " + barrel.getX() + " " + barrel.getY() + " " + barrel.getZ() + " " + nom);
+    }
+
+    private static void mainVideDuo(Minecraft mc) {
+        for (int i = 0; i < 9; i++) {
+            if (mc.player.getInventory().getItem(i).isEmpty()) {
+                mc.player.getInventory().selected = i;
+                return;
+            }
+        }
+    }
+
+    private static boolean cavePasse(Map<String, String> vu, String cle, String valeur) {
+        return valeur.equals(vu.get(cle));
+    }
+
+    /** Vise un bloc, en prenant {@code objet} en main (ou la main vide si {@code objet} est nul). */
+    private static void viserCave(Minecraft mc, String nom, BlockPos bloc, double haut, @Nullable String objet) {
+        pas(nom, () -> {
+            fermerEcran(mc);
+            if (objet == null) {
+                mainVideDuo(mc);
+            } else if (!tenirDuo(mc, new ResourceLocation(objet))) {
+                echec(nom, objet + " absent des 9 premières cases");
+            }
+            viserPoint(mc, bloc.getCenter().add(0, haut, 0));
+        }, () -> attendu(1.0), 5, null);
+    }
+
+    /** Un vrai clic droit sur le bloc visé, jusqu'à l'ouverture de l'écran du tonneau ou de la presse. */
+    private static void ouvrirCave(Minecraft mc, String nom, BlockPos bloc) {
+        viserCave(mc, nom + "-viser", bloc, 0.2, null);
+        pas(nom, () -> clicDroitDuo(mc), () -> mc.screen instanceof dev.oneforallsurvival.farm.cellar.client.CellarScreen
+                && attendu(1.5), 10, null);
+    }
+
+    private static int menuCave(Minecraft mc, boolean notice) {
+        if (mc.player.containerMenu instanceof dev.oneforallsurvival.farm.cellar.CellarMenu m) {
+            return notice ? m.notice() : m.state().ordinal();
+        }
+        return -1;
+    }
+
+    private static void boutonCave(Minecraft mc, int id) {
+        mc.gameMode.handleInventoryButtonClick(mc.player.containerMenu.containerId, id);
+    }
+
+    /**
+     * Mode {@code duo-cave}, serveur dédié : a (Robin, citoyen) et b (Maëlle, agricultrice), sans droits, devant un tonneau
+     * et une presse. a charge le tonneau et se voit refuser le lancement dans l'écran ; b le lance ; a l'ouvre pendant qu'il
+     * travaille puis soulève le couvercle (tout lui est rendu) ; a recharge, b relance, le temps du monde avance, a reprend
+     * le vin et en boit. b presse du caillé en meule, la pose, la fait vieillir ; a (citoyen) la découpe au couteau, puis b.
+     */
+    private static void composerDuoCave(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] tonneau = new BlockPos[1];
+        pas("cv-pret", () -> {
+            journal("duo-cave : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("cv-attente-b", "b_pret", 400);
+            pas("cv-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                tonneau[0] = new BlockPos(x - 2, 150, z + 2);
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 7) + " 149 " + (z - 7) + " " + (x + 7) + " 149 " + (z + 7) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 7) + " 150 " + (z - 7) + " " + (x + 7) + " 154 " + (z + 7) + " minecraft:air"),
+                        E2eReseau.rcon("setblock " + (x - 2) + " 150 " + (z + 2) + " oneforallsurvival:fermenting_barrel"),
+                        E2eReseau.rcon("setblock " + (x + 2) + " 150 " + (z + 2) + " oneforallsurvival:cheese_press"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " agriculteur"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomA + " minecraft:sweet_berries 8"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:water_bucket 1"),
+                        E2eReseau.rcon("give " + nomA + " farmersdelight:iron_knife 1"),
+                        E2eReseau.rcon("give " + nomB + " oneforallsurvival:curd 4"),
+                        E2eReseau.rcon("give " + nomB + " farmersdelight:iron_knife 1"),
+                        E2eReseau.rcon("tp " + nomA + " " + (x - 1.5) + " 150 " + (z + 0.5) + " 0 45"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 1.5) + " 150 " + (z + 0.5) + " 0 45"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(3.0), 20, null);
+            pas("cv-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("cv-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("cv-reperer", () -> {
+            BlockPos o = mc.player.blockPosition();
+            tonneau[0] = new BlockPos(o.getX() - 2, 150, o.getZ() + 2);
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-9, -1, -9), o.offset(9, 1, 9))) {
+                if (BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath().equals("fermenting_barrel")) {
+                    tonneau[0] = new BlockPos(p.getX(), 150, p.getZ());
+                }
+            }
+            if (!"ok".equals(etatCave(tonneau[0], moi).get("tonneau"))) {
+                echec("cv-reperer", "aucun tonneau à " + tonneau[0]);
+            }
+        }, () -> attendu(2.0), 8, "c00-cave");
+        BlockPos[] roue = new BlockPos[1];
+
+        // 1. a charge le tonneau et ne peut pas le lancer ; b le lance.
+        if (DUO_A) {
+            ouvrirCave(mc, "cv-a-ouvrir", tonneau[0]);
+            pas("cv-a-charger", () -> {
+                majClicElevage(mc, true, "minecraft:sweet_berries");
+                majClicElevage(mc, true, "minecraft:water_bucket");
+            }, () -> attendu(1.5), 8, null);
+            pas("cv-a-lancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
+                    () -> menuCave(mc, true) == dev.oneforallsurvival.farm.cellar.CellarBlockEntity.NOTICE_FARMER_ONLY
+                            && cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "0"), 8, "c01-a-refus-dans-l-ecran");
+            pas("cv-a-refus-pose", () -> poser("a_refus"), () -> true, 5, null);
+            attendreDrapeau("cv-attente-lance", "b_lance", 120);
+            pas("cv-a-voit", () -> {}, () -> menuCave(mc, false) == 1 && attendu(1.5), 8, "c03-a-voit-le-vin-travailler");
+            pas("cv-a-soulever", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_INTERRUPT), () -> {
+                Map<String, String> vu = etatCave(tonneau[0], moi);
+                return cavePasse(vu, "tonneau_etat", "0") && compteDuo(mc, new ResourceLocation("minecraft", "sweet_berries")) == 8
+                        && compteDuo(mc, new ResourceLocation("minecraft", "water_bucket")) == 1 && attendu(1.0);
+            }, 8, "c04-a-soulever-le-couvercle");
+            pas("cv-a-rendu", () -> poser("a_rendu"), () -> true, 5, null);
+            // a recharge : le lot est le même, b relance.
+            pas("cv-a-recharger", () -> {
+                majClicElevage(mc, true, "minecraft:sweet_berries");
+                majClicElevage(mc, true, "minecraft:water_bucket");
+            }, () -> attendu(1.5), 8, null);
+            pas("cv-a-recharge-pose", () -> {
+                fermerEcran(mc);
+                poser("a_recharge");
+            }, () -> true, 5, null);
+            attendreDrapeau("cv-attente-relance", "b_relance", 120);
+            pas("cv-a-temps", () -> journal("48 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + tonneau[0].getX() + " 150 "
+                    + tonneau[0].getZ() + " 48000")), () -> attendu(1.0), 6, null);
+            ouvrirCave(mc, "cv-a-rouvrir", tonneau[0]);
+            pas("cv-a-reprendre", () -> {
+                majClicElevage(mc, false, "oneforallsurvival:berry_wine");
+                majClicElevage(mc, false, "minecraft:bucket");
+            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine")) == 4 && attendu(1.5), 8,
+                    "c05-a-reprend-le-vin");
+            pas("cv-a-boire-viser", () -> {
+                fermerEcran(mc);
+                tenirDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine"));
+                viserPoint(mc, mc.player.getEyePosition().add(0.1, 10, 0.1));
+                mc.options.keyUse.setDown(true);
+            }, () -> {
+                if (compteDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine")) == 3) {
+                    mc.options.keyUse.setDown(false);
+                    return true;
+                }
+                return false;
+            }, 10, null);
+            pas("cv-a-bu", () -> {
+                journal("vin bu : " + etatCave(tonneau[0], moi));
+                poser("a_vin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("cv-attente-refus", "a_refus", 200);
+            ouvrirCave(mc, "cv-b-ouvrir", tonneau[0]);
+            pas("cv-b-lancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
+                    () -> cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "1") && attendu(1.0), 8,
+                    "c02-b-lance-le-vin");
+            pas("cv-b-lance-pose", () -> {
+                fermerEcran(mc);
+                poser("b_lance");
+            }, () -> true, 5, null);
+            attendreDrapeau("cv-attente-rendu", "a_rendu", 120);
+            attendreDrapeau("cv-attente-recharge", "a_recharge", 120);
+            ouvrirCave(mc, "cv-b-rouvrir", tonneau[0]);
+            pas("cv-b-relancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
+                    () -> cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "1") && attendu(1.0), 8, null);
+            pas("cv-b-relance-pose", () -> {
+                fermerEcran(mc);
+                poser("b_relance");
+            }, () -> true, 5, null);
+            attendreDrapeau("cv-attente-vin", "a_vin", 240);
+        }
+
+        // 2. b presse son caillé en meule, la pose et la fait vieillir ; a la découpe au couteau, puis b.
+        if (DUO_A) {
+            attendreDrapeau("cv-attente-meule", "b_meule", 240);
+            viserCave(mc, "cv-a-couper-viser", new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
+                    "farmersdelight:iron_knife");
+            pas("cv-a-couper", () -> clicDroitDuo(mc), () -> {
+                Map<String, String> vu = etatCave(tonneau[0], moi);
+                return cavePasse(vu, "meule_coupe", "1") && cavePasse(vu, "sac_affine", "1") && attendu(1.5);
+            }, 10, "c09-a-coupe-une-portion");
+            pas("cv-a-coupe-pose", () -> poser("a_coupe"), () -> true, 5, null);
+            attendreDrapeau("cv-attente-fin-b", "b_fin", 120);
+            pas("cv-a-fin", () -> poser("a_fin"), () -> true, 5, null);
+        } else {
+            BlockPos presse = new BlockPos(tonneau[0].getX() + 4, 150, tonneau[0].getZ());
+            ouvrirCave(mc, "cv-b-presse", presse);
+            pas("cv-b-presser", () -> majClicElevage(mc, true, "oneforallsurvival:curd"), () -> attendu(1.5), 8, null);
+            pas("cv-b-affiner", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
+                    () -> cavePasse(etatCave(tonneau[0], moi), "presse_etat", "1") && attendu(1.0), 8, "c07-b-presse-en-affinage");
+            pas("cv-b-temps-presse", () -> {
+                fermerEcran(mc);
+                journal("6 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + presse.getX() + " 150 " + presse.getZ() + " 6000"));
+            }, () -> attendu(1.0), 6, null);
+            ouvrirCave(mc, "cv-b-presse-rouvrir", presse);
+            pas("cv-b-prendre", () -> majClicElevage(mc, false, "oneforallsurvival:cheese_wheel"),
+                    () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "cheese_wheel")) == 1 && attendu(1.5), 8, null);
+            viserCave(mc, "cv-b-poser-viser", new BlockPos(tonneau[0].getX() + 2, 149, tonneau[0].getZ()), 0.5,
+                    "oneforallsurvival:cheese_wheel");
+            pas("cv-b-poser", () -> clicDroitDuo(mc), () -> {
+                Map<String, String> vu = etatCave(tonneau[0], moi);
+                return cavePasse(vu, "meule", "ok") && cavePasse(vu, "meule_stade", "0") && attendu(1.5);
+            }, 10, null);
+            pas("cv-b-vieillir", () -> journal("30 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + (tonneau[0].getX() + 2)
+                    + " 150 " + tonneau[0].getZ() + " 30000")), () -> cavePasse(etatCave(tonneau[0], moi), "meule_stade", "1")
+                    && attendu(1.0), 8, "c08-b-meule-affinee");
+            pas("cv-b-meule-pose", () -> poser("b_meule"), () -> true, 5, null);
+            attendreDrapeau("cv-attente-coupe", "a_coupe", 120);
+            viserCave(mc, "cv-b-couper-viser", new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
+                    "farmersdelight:iron_knife");
+            pas("cv-b-couper", () -> clicDroitDuo(mc), () -> {
+                Map<String, String> vu = etatCave(tonneau[0], moi);
+                return cavePasse(vu, "meule_coupe", "2") && cavePasse(vu, "sac_affine", "1") && attendu(1.5);
+            }, 10, null);
+            pas("cv-b-fin", () -> {
+                journal("bilan : " + etatCave(tonneau[0], moi));
+                poser("b_fin");
+            }, () -> true, 5, null);
+            attendreDrapeau("cv-attente-fin-a", "a_fin", 120);
+        }
+        pas("cv-fin", () -> {
+            if (DUO_A) {
+                journal("rangement : " + E2eReseau.rcon("e2ecave ranger " + tonneau[0].getX() + " 150 " + tonneau[0].getZ()));
+            }
+            journal("duo-cave : fini");
+        }, () -> attendu(1.0), 5, null);
     }
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------

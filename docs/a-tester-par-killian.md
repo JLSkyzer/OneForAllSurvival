@@ -841,6 +841,24 @@ posent par tous ; l'alerte n'arrive qu'aux policiers connectés.
   dans `oneforallsurvival-police-alerts.toml`.
 - [ ] **P5-16** Le sifflet n'a pas besoin du métier (« la ville appelle »). Un sifflet sans aucun policier connecté sonne quand même,
   silencieusement.
+## Agriculteur (lot C) : fermentation et affinage, code du 16/12, pas encore dans un jar
+
+Pas de changement de protocole. Preuves et limites : `docs/verifications/lot-agriculteur-c.md`.
+
+- [ ] **Tonneau de fermentation** (établi d'agriculteur, pas la table) : 8 baies sucrées + un seau d'eau (ou une bouteille
+  d'eau potable) donnent 4 vins après 48 000 ticks (2 jours Minecraft). Seul un agriculteur (ou l'équipe) ferme le tonneau (bouton « Fermer le tonneau ») ; clic
+  droit sur un tonneau qui travaille ouvre l'écran **sans rien casser** ; le bouton « Soulever le couvercle » rend le
+  lot, à tous. Regarde l'allure des trois états (vide, en cours, prêt) et le texte de refus dans l'écran.
+- [ ] **Vinaigre, choucroute, légumes en saumure, caillé** : cidre de Farmer's Delight, chou + sel, légumes + vinaigre + sel,
+  lait + sel. Les durées sont des valeurs de départ jamais équilibrées par des joueurs.
+- [ ] **Vin oublié** : laisse un vin prêt 72 000 ticks de plus dans le tonneau, il devient du vinaigre (même nombre).
+- [ ] **Presse à fromage** : 4 caillés donnent une meule jeune après 6 000 ticks ; le bouton « Presser » est réservé
+  à l'agriculteur. Pose la meule : elle vieillit seule (affinée après 1 jour, vieille après 4), **deux fois plus vite
+  dans le noir** (lumière du bloc et du ciel ≤ 7 ; en plein air jamais). Un couteau (Farmer's Delight) la découpe en 4 portions
+  à tous ; la casser entière rend la meule avec son âge, entamée rend les portions restantes.
+- [ ] **Conservation** : vin et fromages à péremption lente, vinaigre, choucroute, saumure et meule non périssables, caillé périssable.
+- [ ] **À décider** : le tonneau avance même chunk déchargé (la date du monde compte, pas une boucle) : voulu ? Aucune
+  automatisation (trémie, Create) n'est prouvée en vrai, seulement la capacité d'objets du bloc.
 
 ## Export
 

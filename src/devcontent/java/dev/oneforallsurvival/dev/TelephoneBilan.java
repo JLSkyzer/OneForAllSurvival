@@ -187,6 +187,7 @@ final class TelephoneBilan {
                     "mr-annoncer", "mr-registre", "mr-retrait", "mr-echap");
             case "duo-agri" -> List.of("ag-pret", "duo-protocole", "ag-reperer", "ag-fin");
             case "duo-elevage" -> List.of("el-pret", "duo-protocole", "el-reperer", "el-fin");
+            case "duo-cave" -> List.of("cv-pret", "duo-protocole", "cv-reperer", "cv-fin");
             case "duo-serrures" -> List.of("sr-pret", "sr-fin", "sr-attente-fin-autre");
             // Le cambriolage à deux vrais clients (lot P5, tâche 7) : les pas communs aux deux rôles.
             case "duo-cambriolage" -> List.of("cb-pret", "duo-protocole", "cb-fin", "cb-attente-fin-autre");
