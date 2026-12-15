@@ -86,8 +86,10 @@ public final class PoliceReseauGameTests {
                     "le protocole « 31 », sans les serrures, est refusé");
             helper.assertTrue(!(Boolean) client.invoke(instance, "32") && !(Boolean) serveur.invoke(instance, "32"),
                     "le protocole « 32 », sans le grenier, est refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "33") && (Boolean) serveur.invoke(instance, "33"),
-                    "le protocole « 33 » est accepté");
+            helper.assertTrue(!(Boolean) client.invoke(instance, "33") && !(Boolean) serveur.invoke(instance, "33"),
+                    "le protocole « 33 », sans les alertes avec repère, est refusé");
+            helper.assertTrue((Boolean) client.invoke(instance, "34") && (Boolean) serveur.invoke(instance, "34"),
+                    "le protocole « 34 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

@@ -31,6 +31,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import dev.oneforallsurvival.police.alert.AlertKind;
+import dev.oneforallsurvival.police.alert.RoleAlerts;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -95,6 +97,7 @@ public final class UrgenceGameTests {
         }
         ROLES.clear();
         EmergencyService.forgetCooldown();
+        RoleAlerts.clear();
     }
 
     private static void role(MinecraftServer srv, JoueurDeTest j, String role) {
@@ -179,6 +182,10 @@ public final class UrgenceGameTests {
                         helper.assertTrue(s.clesRecues().contains(ALERT), "alerte au chat du secours");
                     }
                     helper.assertTrue(!c.clesRecues().contains(ALERT), "l'appelant n'a pas l'alerte");
+                    // Lot P5 : le 17 ouvre aussi une alerte avec repère chez les policiers.
+                    helper.assertTrue(RoleAlerts.open(RoleBook.POLICE_ROLE_ID).stream()
+                            .filter(al -> al.kind() == AlertKind.EMERGENCY).count() == 1,
+                            "une alerte d'urgence ouverte : " + RoleAlerts.open());
                 })
                 .thenIdle(2)
                 .thenExecute(() -> {
@@ -186,6 +193,8 @@ public final class UrgenceGameTests {
                             "trafic ouvert dès la sonnerie : " + essai.conso(AppelGameTests.A));
                     helper.assertTrue(EmergencyService.answer(s2.joueur(), id(phoneS2), urgence[0]),
                             "le premier secours prend");
+                    helper.assertTrue(RoleAlerts.open(RoleBook.POLICE_ROLE_ID).isEmpty(),
+                            "« Pris en charge » ferme l'alerte avec repère : " + RoleAlerts.open());
                     helper.assertTrue(!EmergencyService.answer(s1.joueur(), id(phoneS1), urgence[0]),
                             "le second ne prend pas aussi");
                     Optional<Call> enLigne = CallService.callOf(c.joueur());

@@ -85,6 +85,7 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.medical.CarePackets.Takeover> reprises = new ArrayList<>();
     /** Les listes de repères des joueurs à terre reçues (lot M2, tâche 4), dans l'ordre, décodées comme le client les lit. */
     private final List<dev.oneforallsurvival.medical.DownedMarkersPacket> reperes = new ArrayList<>();
+    private final List<dev.oneforallsurvival.police.alert.AlertMarkersPacket> alertes = new ArrayList<>();
     private final List<dev.oneforallsurvival.medical.DiagnosisPacket> diagnostics = new ArrayList<>();
     /** Les pages de dossier médical et leurs avis (lot M3, tâche 7), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.medical.record.RecordPackets.Open> dossiers = new ArrayList<>();
@@ -349,6 +350,10 @@ public final class JoueurDeTest {
                     soinsAvances.add(dev.oneforallsurvival.medical.CarePackets.Progress.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DOWNED_MARKERS) {
                     reperes.add(dev.oneforallsurvival.medical.DownedMarkersPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_ALERT_MARKERS) {
+                    alertes.add(dev.oneforallsurvival.police.alert.AlertMarkersPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_RECORDER_OPEN) {
+                    lectures.add(dev.oneforallsurvival.police.recorder.RecorderOpenPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_RESTRAINT_STATE) {
                     contraintes.add(dev.oneforallsurvival.police.RestraintStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_DIAGNOSIS) {
@@ -531,6 +536,24 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.DownedMarkersPacket> out = new ArrayList<>(reperes);
         reperes.clear();
+        return out;
+    }
+
+    private final List<dev.oneforallsurvival.police.recorder.RecorderOpenPacket> lectures = new ArrayList<>();
+
+    /** Les listes de repères d'alerte reçues depuis le dernier appel (lot P5, décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.police.alert.AlertMarkersPacket> alertesRecues() {
+        lire();
+        List<dev.oneforallsurvival.police.alert.AlertMarkersPacket> out = new ArrayList<>(alertes);
+        alertes.clear();
+        return out;
+    }
+
+    /** Les écrans d'enregistreur reçus depuis le dernier appel (lot P5), retirés. */
+    public List<dev.oneforallsurvival.police.recorder.RecorderOpenPacket> lecturesRecues() {
+        lire();
+        List<dev.oneforallsurvival.police.recorder.RecorderOpenPacket> out = new ArrayList<>(lectures);
+        lectures.clear();
         return out;
     }
 

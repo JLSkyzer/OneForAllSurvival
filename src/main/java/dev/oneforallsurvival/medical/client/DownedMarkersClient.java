@@ -125,7 +125,7 @@ public final class DownedMarkersClient {
      * Un prisme carré de demi-largeur {@code half}, du sol à {@link #COLUMN_HEIGHT} : opaque en bas ({@code alpha}),
      * transparent en haut. Les deux faces de chaque côté (le rendu élimine les faces de dos).
      */
-    static void column(VertexConsumer out, Matrix4fc m, float half, float alpha, float r, float g, float b) {
+    public static void column(VertexConsumer out, Matrix4fc m, float half, float alpha, float r, float g, float b) {
         float y0 = -0.5f;
         float y1 = COLUMN_HEIGHT;
         float[][] corners = {{-half, -half}, {half, -half}, {half, half}, {-half, half}};

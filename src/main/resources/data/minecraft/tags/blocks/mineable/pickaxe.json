@@ -31,6 +31,8 @@
     "oneforallsurvival:signal_receiver",
     "oneforallsurvival:power_station",
     "oneforallsurvival:wall_socket",
-    "oneforallsurvival:greenhouse_controller"
+    "oneforallsurvival:greenhouse_controller",
+    "oneforallsurvival:alarm_transmitter",
+    "oneforallsurvival:passage_recorder"
   ]
 }

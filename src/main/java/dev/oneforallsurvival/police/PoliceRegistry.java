@@ -1,6 +1,10 @@
 package dev.oneforallsurvival.police;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.police.alarm.AlarmTransmitterBlock;
+import dev.oneforallsurvival.police.alarm.AlarmTransmitterBlockEntity;
+import dev.oneforallsurvival.police.alert.RoleAlerts;
+import dev.oneforallsurvival.police.alert.WhistleItem;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
 import dev.oneforallsurvival.police.cell.CellProtection;
 import dev.oneforallsurvival.police.cell.CellService;
@@ -10,6 +14,8 @@ import dev.oneforallsurvival.police.lock.LockpickItem;
 import dev.oneforallsurvival.police.lock.LockpickService;
 import dev.oneforallsurvival.police.lock.Locks;
 import dev.oneforallsurvival.police.poster.PosterItem;
+import dev.oneforallsurvival.police.recorder.PassageRecorderBlock;
+import dev.oneforallsurvival.police.recorder.PassageRecorderBlockEntity;
 import dev.oneforallsurvival.police.poster.PosterService;
 import dev.oneforallsurvival.police.poster.WantedPosterBlock;
 import dev.oneforallsurvival.police.poster.WantedPosterBlockEntity;
@@ -32,7 +38,9 @@ import dev.oneforallsurvival.economy.MoneyStorageRules;
 import java.util.List;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -94,6 +102,10 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> CRIME_TAPE = ITEMS.register("crime_tape",
             () -> new TapeItem(new Item.Properties().stacksTo(16)));
 
+    /** Le sifflet : un coup donne l'alerte avec repère aux policiers connectés ({@link WhistleItem}). */
+    public static final RegistryObject<Item> WHISTLE = ITEMS.register("whistle",
+            () -> new WhistleItem(new Item.Properties().stacksTo(1)));
+
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, OneForAllSurvival.MODID);
 
@@ -118,12 +130,36 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> WANTED_POSTER_ITEM = ITEMS.register("wanted_poster",
             () -> new PosterItem(WANTED_POSTER.get(), new Item.Properties()));
 
+    /** Le transmetteur d'alarme : machine électrique sans usure, alerte les policiers sous courant ({@link AlarmTransmitterBlock}). */
+    public static final RegistryObject<Block> ALARM_TRANSMITTER = BLOCKS.register("alarm_transmitter",
+            () -> new AlarmTransmitterBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F)
+                    .sound(SoundType.METAL).requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> ALARM_TRANSMITTER_ITEM = ITEMS.register("alarm_transmitter",
+            () -> new BlockItem(ALARM_TRANSMITTER.get(), new Item.Properties()));
+
+    /** L'enregistreur de passage : machine électrique qui note qui entre dans sa zone ({@link PassageRecorderBlock}). */
+    public static final RegistryObject<Block> PASSAGE_RECORDER = BLOCKS.register("passage_recorder",
+            () -> new PassageRecorderBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.0F)
+                    .sound(SoundType.METAL).requiresCorrectToolForDrops()));
+
+    public static final RegistryObject<Item> PASSAGE_RECORDER_ITEM = ITEMS.register("passage_recorder",
+            () -> new BlockItem(PASSAGE_RECORDER.get(), new Item.Properties()));
+
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, OneForAllSurvival.MODID);
 
     public static final RegistryObject<BlockEntityType<WantedPosterBlockEntity>> WANTED_POSTER_BE =
             BLOCK_ENTITIES.register("wanted_poster", () -> BlockEntityType.Builder
                     .of(WantedPosterBlockEntity::new, WANTED_POSTER.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<AlarmTransmitterBlockEntity>> ALARM_TRANSMITTER_BE =
+            BLOCK_ENTITIES.register("alarm_transmitter", () -> BlockEntityType.Builder
+                    .of(AlarmTransmitterBlockEntity::new, ALARM_TRANSMITTER.get()).build(null));
+
+    public static final RegistryObject<BlockEntityType<PassageRecorderBlockEntity>> PASSAGE_RECORDER_BE =
+            BLOCK_ENTITIES.register("passage_recorder", () -> BlockEntityType.Builder
+                    .of(PassageRecorderBlockEntity::new, PASSAGE_RECORDER.get()).build(null));
 
     private static final DeferredRegister<MobEffect> EFFECTS =
             DeferredRegister.create(ForgeRegistries.MOB_EFFECTS, OneForAllSurvival.MODID);
@@ -143,7 +179,7 @@ public final class PoliceRegistry {
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
         return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK, CRIME_TAPE,
-                WANTED_POSTER_ITEM);
+                WANTED_POSTER_ITEM, WHISTLE, ALARM_TRANSMITTER_ITEM, PASSAGE_RECORDER_ITEM);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -222,6 +258,12 @@ public final class PoliceRegistry {
         forge.addListener(LockProtection::onLivingDestroy);
         forge.addListener(PoliceRestraints::onUseItemStart);
         forge.addListener(PoliceRestraints::onSwapHands);
+        forge.addListener(RoleAlerts::onServerTick);
+        forge.addListener(RoleAlerts::onLoggedIn);
+        forge.addListener(RoleAlerts::onLoggedOut);
+        forge.addListener(RoleAlerts::onChangedDimension);
+        forge.addListener(RoleAlerts::onServerStopped);
+        forge.addListener(WhistleItem::onLoggedOut);
         forge.addListener(PoliceRestraints::onItemToss);
         forge.addListener(EventPriority.HIGHEST, PoliceRestraints::onEffectRemove);
     }

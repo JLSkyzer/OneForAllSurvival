@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#oneforallsurvival:hides_identity",
+    "minecraft:carved_pumpkin",
+    {
+      "id": "hospitals:mask_helmet",
+      "required": false
+    }
+  ]
+}

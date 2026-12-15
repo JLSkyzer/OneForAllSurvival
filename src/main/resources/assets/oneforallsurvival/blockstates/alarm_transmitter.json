@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,state=stopped,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=north,state=stopped,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=north,state=running,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_running"
+    },
+    "facing=north,state=running,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_alarm"
+    },
+    "facing=north,state=no_power,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=north,state=no_power,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=north,state=fault,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=north,state=fault,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power"
+    },
+    "facing=east,state=stopped,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=east,state=stopped,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=east,state=running,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_running",
+      "y": 90
+    },
+    "facing=east,state=running,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_alarm",
+      "y": 90
+    },
+    "facing=east,state=no_power,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=east,state=no_power,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=east,state=fault,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=east,state=fault,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 90
+    },
+    "facing=south,state=stopped,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=south,state=stopped,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=south,state=running,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_running",
+      "y": 180
+    },
+    "facing=south,state=running,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_alarm",
+      "y": 180
+    },
+    "facing=south,state=no_power,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=south,state=no_power,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=south,state=fault,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=south,state=fault,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 180
+    },
+    "facing=west,state=stopped,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    },
+    "facing=west,state=stopped,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    },
+    "facing=west,state=running,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_running",
+      "y": 270
+    },
+    "facing=west,state=running,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_alarm",
+      "y": 270
+    },
+    "facing=west,state=no_power,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    },
+    "facing=west,state=no_power,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    },
+    "facing=west,state=fault,triggered=false": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    },
+    "facing=west,state=fault,triggered=true": {
+      "model": "oneforallsurvival:block/alarm_transmitter_no_power",
+      "y": 270
+    }
+  }
+}

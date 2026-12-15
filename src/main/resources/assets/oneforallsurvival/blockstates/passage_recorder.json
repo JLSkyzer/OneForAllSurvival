@@ -1,0 +1,124 @@
+{
+  "variants": {
+    "facing=north,powered=false,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power"
+    },
+    "facing=north,powered=true,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power"
+    },
+    "facing=north,powered=false,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power"
+    },
+    "facing=north,powered=true,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power"
+    },
+    "facing=north,powered=false,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault"
+    },
+    "facing=north,powered=true,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault"
+    },
+    "facing=north,powered=false,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_running"
+    },
+    "facing=north,powered=true,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_pulse"
+    },
+    "facing=east,powered=false,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 90
+    },
+    "facing=east,powered=true,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 90
+    },
+    "facing=east,powered=false,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 90
+    },
+    "facing=east,powered=true,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 90
+    },
+    "facing=east,powered=false,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 90
+    },
+    "facing=east,powered=true,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 90
+    },
+    "facing=east,powered=false,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_running",
+      "y": 90
+    },
+    "facing=east,powered=true,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_pulse",
+      "y": 90
+    },
+    "facing=south,powered=false,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 180
+    },
+    "facing=south,powered=true,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 180
+    },
+    "facing=south,powered=false,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 180
+    },
+    "facing=south,powered=true,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 180
+    },
+    "facing=south,powered=false,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 180
+    },
+    "facing=south,powered=true,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 180
+    },
+    "facing=south,powered=false,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_running",
+      "y": 180
+    },
+    "facing=south,powered=true,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_pulse",
+      "y": 180
+    },
+    "facing=west,powered=false,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 270
+    },
+    "facing=west,powered=true,state=stopped": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 270
+    },
+    "facing=west,powered=false,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 270
+    },
+    "facing=west,powered=true,state=no_power": {
+      "model": "oneforallsurvival:block/passage_recorder_no_power",
+      "y": 270
+    },
+    "facing=west,powered=false,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 270
+    },
+    "facing=west,powered=true,state=fault": {
+      "model": "oneforallsurvival:block/passage_recorder_fault",
+      "y": 270
+    },
+    "facing=west,powered=false,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_running",
+      "y": 270
+    },
+    "facing=west,powered=true,state=running": {
+      "model": "oneforallsurvival:block/passage_recorder_pulse",
+      "y": 270
+    }
+  }
+}

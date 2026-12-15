@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "particle": "oneforallsurvival:block/passage_recorder_side",
+    "front": "oneforallsurvival:block/passage_recorder_front_no_power",
+    "side": "oneforallsurvival:block/passage_recorder_side",
+    "top": "oneforallsurvival:block/passage_recorder_top"
+  }
+}

@@ -16,6 +16,9 @@ import dev.oneforallsurvival.phone.net.PhoneSims;
 import dev.oneforallsurvival.phone.net.RelayFailure;
 import dev.oneforallsurvival.phone.net.RelayPlanner;
 import dev.oneforallsurvival.phone.net.SimCard;
+import dev.oneforallsurvival.police.alert.AlertKind;
+import dev.oneforallsurvival.police.alert.RoleAlerts;
+import dev.oneforallsurvival.role.RoleBook;
 import dev.oneforallsurvival.role.RoleSavedData;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -85,6 +88,8 @@ public final class EmergencyService {
     }
 
     private static final Map<Integer, Pending> PENDING = new LinkedHashMap<>();
+    /** Numéro d'appel d'urgence -> numéro de l'alerte avec repère qui l'accompagne (lot P5), fermée à la prise en charge. */
+    private static final Map<Integer, Integer> ALERT_OF_CALL = new java.util.HashMap<>();
     private static final Emergency.Cooldown COOLDOWN = new Emergency.Cooldown();
     private static int nextId = ID_BASE;
 
@@ -170,6 +175,10 @@ public final class EmergencyService {
             pending.responders.put(r.player(), r);
         }
         PENDING.put(id, pending);
+        // Lot P5 : l'appel d'urgence ouvre aussi l'alerte avec repère de son rôle (le chat est déjà écrit plus haut).
+        String alertRole = service == Service.POLICE ? RoleBook.POLICE_ROLE_ID : RoleBook.DOCTOR_ROLE_ID;
+        ALERT_OF_CALL.put(id, RoleAlerts.raise(server, alertRole, AlertKind.EMERGENCY, name, here,
+                caller.getUUID(), false).id());
         CallService.openLine(server, id, new RelayPlanner.Route(antenna.get(), antenna.get()));
         sendCaller(server, pending, null);
         for (Responder r : ringing) {
@@ -310,6 +319,10 @@ public final class EmergencyService {
         }
         PENDING.remove(id);
         CallService.closeLine(id);
+        Integer alertId = ALERT_OF_CALL.remove(id);
+        if (alertId != null) {
+            RoleAlerts.closeTaken(responder, alertId);
+        }
         ServerPlayer caller = server.getPlayerList().getPlayer(p.dispatch.caller());
         Party from = new Party(p.dispatch.caller(), p.callerPhone,
                 p.callerSim == null ? UUID.randomUUID() : p.callerSim.simId(),
@@ -409,6 +422,7 @@ public final class EmergencyService {
         if (PENDING.remove(p.dispatch.id()) == null) {
             return;
         }
+        ALERT_OF_CALL.remove(p.dispatch.id());
         try {
             CallService.closeLine(p.dispatch.id());
         } finally {
@@ -476,6 +490,7 @@ public final class EmergencyService {
             end(server, p, End.SERVER_STOPPING);
         }
         PENDING.clear();
+        ALERT_OF_CALL.clear();
         COOLDOWN.clear();
     }
 

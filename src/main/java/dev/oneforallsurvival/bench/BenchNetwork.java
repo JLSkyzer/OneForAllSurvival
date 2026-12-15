@@ -68,6 +68,8 @@ public final class BenchNetwork {
      * catalogue et de la file ; « 21 » est celui du lot maire) ;
      * « 20 » depuis les menottes chez le client (lot P1, tâche 5, une seule montée pour le lot : état de contrainte et touche
      * pour se débattre, paquets 51 et 52) ;
+     * « 34 » depuis les alertes avec repère et l'enregistreur de passage (lot P5, une seule montée pour le lot : liste des
+     * alertes, écran et réglage de l'enregistreur) ;
      * « 19 » depuis le repère des médecins (lot M2, tâche 4, une seule montée pour le lot : la liste des joueurs à terre) ;
      * « 18 » depuis le soin ciblé (lot M1, tâche 3, une seule montée pour le lot : ouverture, choix et avancement du
      * soin) ;
@@ -83,7 +85,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "33";
+    private static final String PROTOCOL = "34";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -213,6 +215,12 @@ public final class BenchNetwork {
     /** Grenier communal (agriculteur, lot A) : les onglets, et les gestes faits à ces onglets. */
     public static final int ID_GRANARY_DATA = 80;
     public static final int ID_GRANARY_ACTION = 81;
+
+    /** Alertes avec repère (lot P5) : la liste des alertes d'un rôle, serveur vers client. */
+    public static final int ID_ALERT_MARKERS = 90;
+    /** Enregistreur de passage (lot P5) : l'écran de lecture, puis le réglage de la zone. */
+    public static final int ID_RECORDER_OPEN = 91;
+    public static final int ID_RECORDER_SET = 92;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -538,6 +546,21 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::encode)
                 .decoder(dev.oneforallsurvival.police.poster.PosterSubmitPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.police.poster.PosterSubmitPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.alert.AlertMarkersPacket.class, ID_ALERT_MARKERS,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.alert.AlertMarkersPacket::encode)
+                .decoder(dev.oneforallsurvival.police.alert.AlertMarkersPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.alert.AlertMarkersPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.recorder.RecorderOpenPacket.class, ID_RECORDER_OPEN,
+                        NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.police.recorder.RecorderOpenPacket::encode)
+                .decoder(dev.oneforallsurvival.police.recorder.RecorderOpenPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.recorder.RecorderOpenPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.police.recorder.RecorderSetPacket.class, ID_RECORDER_SET,
+                        NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.police.recorder.RecorderSetPacket::encode)
+                .decoder(dev.oneforallsurvival.police.recorder.RecorderSetPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.police.recorder.RecorderSetPacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.farm.granary.GranaryDataPacket.class, ID_GRANARY_DATA,
                         NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(dev.oneforallsurvival.farm.granary.GranaryDataPacket::encode)

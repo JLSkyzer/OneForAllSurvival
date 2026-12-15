@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "particle": "oneforallsurvival:block/alarm_transmitter_side",
+    "front": "oneforallsurvival:block/alarm_transmitter_front_running",
+    "side": "oneforallsurvival:block/alarm_transmitter_side",
+    "top": "oneforallsurvival:block/alarm_transmitter_top"
+  }
+}

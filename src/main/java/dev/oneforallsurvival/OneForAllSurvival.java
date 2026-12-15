@@ -112,6 +112,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.nickname.NicknameConfig.SPEC, "oneforallsurvival-nickname.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.medical.MedicalConfig.SPEC, "oneforallsurvival-medical.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.police.PoliceConfig.SPEC, "oneforallsurvival-police.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.police.alert.AlertConfig.SPEC, "oneforallsurvival-police-alerts.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.hospital.HospitalConfig.SPEC, "oneforallsurvival-hospital.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.FarmConfig.SPEC, "oneforallsurvival-farm.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.greenhouse.GreenhouseConfig.SPEC, "oneforallsurvival-greenhouse.toml");

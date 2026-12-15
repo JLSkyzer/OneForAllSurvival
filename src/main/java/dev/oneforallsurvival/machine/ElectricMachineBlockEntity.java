@@ -325,8 +325,19 @@ public abstract class ElectricMachineBlockEntity extends BlockEntity {
      */
     protected void afterTick(Level level, MachineState tickState) {}
 
+    /**
+     * Cette machine s'use-t-elle en marche ? Vrai par défaut. Une machine « sans usure » (le transmetteur d'alarme, comme
+     * le compteur) ne perd jamais d'état et ne tombe jamais en panne : une alarme ne doit pas lâcher par hasard.
+     */
+    protected boolean wears() {
+        return true;
+    }
+
     /** Un tick d'usure ; à 0 la machine tombe en panne de la pièce annoncée, et peut s'enflammer. */
     private void wear() {
+        if (!wears()) {
+            return;
+        }
         if (loseCondition(MachineWear.wearPerTick(MachineConfig.lifetimeTicks(),
                 !isProtected && isCoastal(), isProtected, MachineConfig.coastalMultiplier()))
                 && MachineConfig.flamesEnabled() && random.nextDouble() < MachineConfig.flameChance()) {

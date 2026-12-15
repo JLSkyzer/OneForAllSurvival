@@ -96,7 +96,30 @@ public final class PoliceCommands {
                 .then(Commands.literal("revoke").then(Commands.argument("numero", IntegerArgumentType.integer(1))
                         .executes(PoliceCommands::warrantRevoke)))
                 .then(Commands.literal("list").executes(PoliceCommands::warrantList)));
+        root.then(Commands.literal("alert").requires(s -> s.getEntity() instanceof ServerPlayer)
+                .then(Commands.literal("respond")
+                        .executes(ctx -> alertRespond(ctx, 0))
+                        .then(Commands.argument("numero", IntegerArgumentType.integer(1))
+                                .executes(ctx -> alertRespond(ctx, IntegerArgumentType.getInteger(ctx, "numero"))))));
         dispatcher.register(root);
+    }
+
+    // --- Les alertes -----------------------------------------------------------------------------------------------
+
+    private static int alertRespond(CommandContext<CommandSourceStack> ctx, int id) throws CommandSyntaxException {
+        ServerPlayer player = ctx.getSource().getPlayerOrException();
+        switch (dev.oneforallsurvival.police.alert.RoleAlerts.respond(player, id)) {
+            case RESPONDED:
+                return 1;
+            case NOT_ALLOWED:
+                ctx.getSource().sendFailure(Component.translatable(
+                        dev.oneforallsurvival.police.alert.RoleAlerts.MESSAGE + "not_allowed"));
+                return 0;
+            default:
+                ctx.getSource().sendFailure(Component.translatable(
+                        dev.oneforallsurvival.police.alert.RoleAlerts.MESSAGE + "none"));
+                return 0;
+        }
     }
 
     // --- Les mandats -----------------------------------------------------------------------------------------------

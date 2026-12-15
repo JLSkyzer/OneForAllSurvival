@@ -66,7 +66,15 @@ public enum PoliceAction {
     TAPE_REMOVE,
     /** Un avis de recherche affiché. */
     POSTER_POST,
-    POSTER_CLOSE;
+    POSTER_CLOSE,
+    /** Un coup de sifflet (alerte avec repère aux policiers). */
+    WHISTLE,
+    /** Un transmetteur d'alarme qui a sonné. */
+    ALARM,
+    /** Un policier qui répond à une alerte, ou qui arrive sur place. */
+    ALERT_RESPOND,
+    /** Un enregistreur de passage lu par un policier qui n'en est pas le propriétaire. */
+    RECORDER_READ;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {
