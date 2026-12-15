@@ -871,6 +871,31 @@ Client et serveur se mettent à jour **ensemble** (un nouveau bloc, un nouveau t
 - [ ] **Rassasié (eau et espace)** : poules qui pondent plus vite, laine qui repousse plus vite, un quart de viande en plus à l'abattage. À tes yeux : le ressenti du rythme.
 - [ ] **Fumoir à bois** : bois, viande ou poisson, sel facultatif ; marche sans courant ; allumé, il fume. Allure du bloc et de l'écran avec les shaders.
 - [ ] **Décision de l'agent à valider** : la faim « normale » pour un animal jamais vu est le défaut (un animal d'avant la mise à jour ne démarre pas affamé) ; seuils : rassasié moins d'une heure, normal moins de trois heures, affamé ensuite (réglables).
+## Agriculteur (lot D) : la serre bricolée, code du 16/12, pas encore dans un jar
+
+Preuves et limites : `docs/verifications/lot-agriculteur-d.md`. Aucun changement de protocole : un client du lot A joue avec ce serveur.
+
+- [ ] **AT-1 Contrôleur et états** : le contrôleur de serre est un bloc d'ingénieur alimenté comme les autres machines
+  (Create : prise, câble, source). Vérifie l'allure du bloc (cloche de verre sur un socle de métal, voyant vert en marche,
+  orange sans courant, rouge en panne) avec Embeddium/Oculus.
+- [ ] **AT-2 Réparation** : une serre usée tombe en panne comme les autres machines ; l'ingénieur la répare avec la pièce que dit
+  l'écran de réparation. Non joué en vrai à deux clients (le socle commun l'est par les lots précédents).
+- [ ] **AT-3 Construire** : une vraie serre de verre sur ton île (parois : verre, vitres, murs pleins, portes fermées ; toit : verre
+  seulement ; jusqu'à 16 x 16 x 8). Trop grande : l'écran le dit. Les coins et un toit en pente sont à essayer chez toi.
+- [ ] **AT-4 Écran et ouverture** : ouvre l'écran (clic droit, tout le monde). Casse une vitre à la main : au plus 3 secondes plus
+  tard (ou en rouvrant l'écran), il dit « Ouverte, près de x y z » à un bloc près. Vérifie sur de vraies constructions (toit en
+  pente, poutres en bois dans le toit : une poutre ne bouche pas le toit mais n'est pas du verre).
+- [ ] **AT-5 Croissance et coupure** : en marche, les cultures du volume poussent environ deux fois plus vite (à mesurer chez toi
+  avec une serre et un champ témoin) ; coupe le courant : rien ne meurt ni ne se dessèche, la vitesse redevient normale.
+- [ ] **AT-6 Eau par tuyau Create** : branche un tuyau d'eau potable (dessalinisateur) sur une face : les terres sans eau
+  voisine restent humides. L'eau ordinaire est refusée. Le réservoir est de 4000 mB et ne se vide pas par tuyau.
+- [ ] **AT-7 Tag `greenhouse_only`** : vide au départ (aucune culture n'est réservée). Pour la réserver à la serre, ajoute une
+  culture dans `data/oneforallsurvival/tags/blocks/greenhouse_only.json` : elle ne pousse plus que dans une serre complète et
+  en marche. À décider : veux-tu réserver quelque chose ?
+- [ ] **AT-8 Textes** : français de l'écran et du bloc, anglais de repli.
+- [ ] **AT-9 Fabrication** : la recette (verre, pot de fleurs, plaque de fer, tube électronique de Create, bobine, fusible, fil)
+  apparaît à l'établi d'ingénieur, pas à la table, quand Create est chargé.
+- [ ] **À décider** : le toit exige du verre (une poutre de bois dans le toit fait dire « Toit non vitré ») ; veux-tu l'assouplir ?
 
 ## Export
 

@@ -12,6 +12,10 @@ import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.farm.FarmRegistry;
+import dev.oneforallsurvival.farm.greenhouse.GreenhouseControllerBlockEntity;
+import dev.oneforallsurvival.farm.greenhouse.GreenhouseRegistry;
+import dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen;
+import dev.oneforallsurvival.food.FoodRegistry;
 import dev.oneforallsurvival.farm.granary.GranaryBlock;
 import dev.oneforallsurvival.farm.granary.GranaryBlockEntity;
 import dev.oneforallsurvival.farm.granary.GranaryMenu;
@@ -39,6 +43,8 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmBlock;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
 
 /**
  * Le chapitre « Agriculteur » du wiki (lot A) : l'établi habillé en grange, la faux sur un champ mûr (avant et après,
@@ -62,6 +68,7 @@ public final class ScenesAgriculteur implements Chapitre {
         etabli(atelier);
         faux(atelier);
         grenier(atelier);
+        serre(atelier);
     }
 
     private static void metier(ServerPlayer j, String role) {
@@ -238,4 +245,110 @@ public final class ScenesAgriculteur implements Chapitre {
                 .prise("grenier-achats")
                 .fermer();
     }
+
+    // --- La serre bricolée (lot D) ------------------------------------------------------------------------------
+
+    /**
+     * Un abri de verre de 7 x 5 x 7 posé sur l'origine : sol de pierre, terre labourée et blé sous le toit, un couloir de
+     * pierre, un bloc de lumière, le contrôleur dans le coin sud-ouest. La vitre du mur ouest (0, 2, 3) est celle qu'on casse.
+     */
+    private static GreenhouseControllerBlockEntity abri(Lieu lieu) {
+        for (int x = 0; x <= 6; x++) {
+            for (int y = 0; y <= 4; y++) {
+                for (int z = 0; z <= 6; z++) {
+                    boolean bord = x == 0 || x == 6 || z == 0 || z == 6 || y == 0 || y == 4;
+                    lieu.poser(x, y, z, !bord ? Blocks.AIR.defaultBlockState()
+                            : y == 0 ? Blocks.STONE.defaultBlockState() : Blocks.GLASS.defaultBlockState());
+                }
+            }
+        }
+        CropBlock ble = (CropBlock) Blocks.WHEAT;
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 5; z++) {
+                if (z == 2) {
+                    continue;
+                }
+                lieu.poser(x, 0, z, Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7));
+                if (!(x == 1 && z == 1)) {
+                    lieu.poser(x, 1, z, ble.getStateForAge(2 + (x + z) % 4));
+                }
+            }
+        }
+        lieu.poser(3, 3, 3, Blocks.LIGHT.defaultBlockState());
+        lieu.poser(1, 1, 1, GreenhouseRegistry.CONTROLLER.get().defaultBlockState()
+                .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        return (GreenhouseControllerBlockEntity) lieu.monde().getBlockEntity(lieu.p(1, 1, 1));
+    }
+
+    private static void alimenter(GreenhouseControllerBlockEntity be) {
+        for (int i = 0; i < 60; i++) {
+            be.energy().receiveEnergy(GreenhouseControllerBlockEntity.MAX_RECEIVE, false);
+        }
+    }
+
+    private void serre(Atelier atelier) {
+        atelier.scene("serre")
+                .serveur("serre de verre, alimentée, eau potable au réservoir", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    coupe[0] = false;
+                    GreenhouseControllerBlockEntity be = abri(lieu);
+                    alimenter(be);
+                    be.pipes().fill(new FluidStack(FoodRegistry.POTABLE_WATER.get(), 2400), IFluidHandler.FluidAction.EXECUTE);
+                    // Le courant reste plein pendant toute la scène : un FE par tic ne vide rien en quelques secondes.
+                    lieu.tenir(monde -> {
+                        if (monde.getBlockEntity(lieu.p(1, 1, 1)) instanceof GreenhouseControllerBlockEntity c
+                                && c.energy().getEnergyStored() < 1500 && !coupe[0]) {
+                            alimenter(c);
+                        }
+                    });
+                    be.scanNow();
+                    ServerPlayer j = lieu.joueur();
+                    metier(j, RoleBook.DEFAULT_ROLE_ID);
+                    equiper(j);
+                })
+                .pause(2500)
+                .camera(new Vec3(-4.5, 6.0, -5.5), new Vec3(3.0, 2.0, 3.0))
+                .repereBloc("controleur", new BlockPos(1, 1, 1), 0.5, 0.9, 0.5)
+                .repereBloc("vitre", new BlockPos(0, 3, 3), 0.5, 0.5, 0.5)
+                .repereBloc("sol", new BlockPos(4, 0, 4), 0.5, 1.0, 0.5)
+                .prise("serre-hero")
+                .echelle(2)
+                .regarder(new BlockPos(1, 1, 1), new Vec3(2.5, 1.4, 2.5))
+                .ouvrirBloc(new BlockPos(1, 1, 1), Direction.SOUTH, GreenhouseScreen.class)
+                .pause(1800)
+                .prise("serre-ecran")
+                .client("constat", mc -> constat("écran de la serre : "
+                        + ((GreenhouseScreen) mc.screen).getMenu().status()))
+                .fermer()
+                .serveur("une vitre du mur ouest cassée", lieu -> {
+                    lieu.poser(0, 2, 3, Blocks.AIR.defaultBlockState());
+                })
+                .pause(600)
+                .camera(new Vec3(-4.5, 6.0, -5.5), new Vec3(3.0, 2.0, 3.0))
+                .repereBloc("trou", new BlockPos(0, 2, 3), 0.5, 0.5, 0.5)
+                .prise("serre-trou")
+                .regarder(new BlockPos(1, 1, 1), new Vec3(2.5, 1.4, 2.5))
+                .ouvrirBloc(new BlockPos(1, 1, 1), Direction.SOUTH, GreenhouseScreen.class)
+                .pause(1800)
+                .prise("serre-ouverte")
+                .client("constat", mc -> constat("écran ouvert : " + ((GreenhouseScreen) mc.screen).getMenu().status()
+                        + " près de " + ((GreenhouseScreen) mc.screen).getMenu().openingAt()))
+                .fermer()
+                .serveur("vitre remise, courant coupé", lieu -> {
+                    lieu.poser(0, 2, 3, Blocks.GLASS.defaultBlockState());
+                    coupe[0] = true;
+                    ((GreenhouseControllerBlockEntity) lieu.monde().getBlockEntity(lieu.p(1, 1, 1)))
+                            .drainEnergy(Integer.MAX_VALUE);
+                })
+                .pause(1500)
+                .regarder(new BlockPos(1, 1, 1), new Vec3(2.5, 1.4, 2.5))
+                .ouvrirBloc(new BlockPos(1, 1, 1), Direction.SOUTH, GreenhouseScreen.class)
+                .pause(1800)
+                .prise("serre-sans-courant")
+                .fermer();
+    }
+
+    /** Le courant tenu plein par la scène de la serre jusqu'à la coupure voulue. */
+    private static final boolean[] coupe = {false};
 }

@@ -41,7 +41,7 @@ import net.minecraftforge.registries.ForgeRegistries;
  * aléatoires est imposé (il fait toujours pousser) pour que la croissance en plus se compte, et la règle de ticks aléatoires
  * du monde est réglée par lot, rendue après.
  */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("agrid")
 @PrefixGameTestTemplate(false)
 public final class SerreGameTests {
 
@@ -193,7 +193,7 @@ public final class SerreGameTests {
 
     // --- 1. complète ------------------------------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 60)
+    @GameTest(template = "test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 60)
     public static void uneSerreSeFermeEtSeLit(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         helper.runAfterDelay(2, () -> {
@@ -229,7 +229,7 @@ public final class SerreGameTests {
 
     // --- 2. l'ouverture se lit à l'écran ----------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 60)
+    @GameTest(template = "test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 60)
     public static void uneVitreCasseeSeLitSurLEcran(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         helper.runAfterDelay(2, () -> {
@@ -254,7 +254,7 @@ public final class SerreGameTests {
 
     // --- 3. la croissance est doublée -------------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 400)
     public static void alimenteeEtCloseLaCroissanceEstDoublee(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         // Vingt ticks pour que la lumière se pose : une culture dans le noir ne pousse pas.
@@ -276,7 +276,7 @@ public final class SerreGameTests {
 
     // --- 4. ouverte, sans courant, en panne : rien ne change --------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 400)
     public static void ouverteSansCourantOuEnPanneRienNeChange(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         alimenter(be);
@@ -306,7 +306,7 @@ public final class SerreGameTests {
 
     // --- 5. la coupure ne tue personne ------------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 500)
+    @GameTest(template = "test/plancher", batch = CROISSANCE, setupTicks = 5, timeoutTicks = 500)
     public static void laCoupureNeTuePersonne(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         alimenter(be);
@@ -328,7 +328,7 @@ public final class SerreGameTests {
 
     // --- 6. plafond par tick et cache -------------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = PLAFOND, setupTicks = 5, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = PLAFOND, setupTicks = 5, timeoutTicks = 200)
     public static void lePlafondParTickEtLeCache(GameTestHelper helper) {
         GreenhouseConfig.setForTest(null, 2);
         GreenhouseControllerBlockEntity be = bati(helper, true);
@@ -347,7 +347,7 @@ public final class SerreGameTests {
 
     // --- 7. l'eau du tuyau ------------------------------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 400)
     public static void leauDuTuyauGardeLaTerreHumide(GameTestHelper helper) {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         for (Direction face : Direction.values()) {
@@ -389,8 +389,24 @@ public final class SerreGameTests {
 
     // --- 8. ouvert à tous, et la réserve à la serre ------------------------------------------------
 
-    @GameTest(template = "agrid:test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = BASE, setupTicks = 5, timeoutTicks = 300)
     public static void ouvertATousEtReserveALaSerre(GameTestHelper helper) {
+        // Fabrication : jamais à la table ; à l'établi d'ingénieur seulement, et seulement avec Create (comme les autres machines).
+        ResourceLocation recetteId = new ResourceLocation("oneforallsurvival", "greenhouse_controller");
+        var acces = helper.getLevel().registryAccess();
+        var surTable = helper.getLevel().getRecipeManager().getRecipes().stream()
+                .filter(r -> r.getResultItem(acces).is(GreenhouseRegistry.CONTROLLER_ITEM.get())).map(r -> r.getId()).toList();
+        helper.assertTrue(surTable.isEmpty(), "aucune recette de table ne doit donner le contrôleur : " + surTable);
+        var recette = dev.oneforallsurvival.bench.BenchCatalog.current().byId(recetteId);
+        if (net.minecraftforge.fml.ModList.get().isLoaded("create")) {
+            helper.assertTrue(recette.isPresent() && recette.get().result().is(GreenhouseRegistry.CONTROLLER_ITEM.get())
+                    && recette.get().result().getCount() == 1, "la recette du contrôleur manque au catalogue : " + recette);
+            helper.assertTrue(recette.get().ingredients().size() == 7, "7 ingrédients attendus, vu " + recette.get().ingredients().size());
+            helper.assertTrue(dev.oneforallsurvival.bench.BenchCatalog.current().kindOf(recetteId)
+                    .orElse(null) == dev.oneforallsurvival.bench.BenchKind.ENGINEER, "la recette doit être à l'établi d'ingénieur");
+        } else {
+            helper.assertTrue(recette.isEmpty(), "sans Create, le contrôleur ne se fabrique pas");
+        }
         GreenhouseControllerBlockEntity be = bati(helper, false);
         BlockPos abs = helper.absolutePos(CONTROLEUR);
         JoueurDeTest citoyen = JoueurDeTest.rejoindre(helper.getLevel(), "Serre-Citoyen", Vec3.atCenterOf(abs.above(2)));
