@@ -387,6 +387,7 @@ public final class TelephoneShots {
                         case "duo-sejour" -> composerDuoSejour(mc);
                         case "duo-paillasse" -> composerDuoPaillasse(mc);
                         case "duo-agri" -> composerDuoAgri(mc);
+                        case "duo-elevage" -> composerDuoElevage(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -8051,6 +8052,272 @@ public final class TelephoneShots {
                 journal("rangement : " + E2eReseau.rcon("e2eagri ranger"));
             }
         }, () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-elevage (lot B de l'agriculteur) -----------------------------------------------------------------------
+
+    private static Map<String, String> etatElevage(BlockPos o, String nom) {
+        return rconLu("e2eelev etat " + o.getX() + " 150 " + o.getZ() + " " + nom);
+    }
+
+    /** Maj+clic sur la première case portant {@code id} du côté du bloc ({@code sac} faux) ou du sac ({@code sac} vrai). */
+    private static void majClicElevage(Minecraft mc, boolean sac, String id) {
+        var menu = mc.player.containerMenu;
+        int blocs = menu.slots.size() - 36;
+        for (var slot : menu.slots) {
+            if ((slot.index >= blocs) == sac && slot.hasItem()
+                    && BuiltInRegistries.ITEM.getKey(slot.getItem().getItem()).toString().equals(id)) {
+                mc.gameMode.handleInventoryMouseClick(menu.containerId, slot.index, 0,
+                        net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                return;
+            }
+        }
+        journal("aucune case de " + id + (sac ? " au sac" : " dans le bloc"));
+    }
+
+    @Nullable
+    private static net.minecraft.world.entity.animal.Cow vacheProche(Minecraft mc) {
+        var vaches = mc.level.getEntitiesOfClass(net.minecraft.world.entity.animal.Cow.class,
+                mc.player.getBoundingBox().inflate(9));
+        return vaches.isEmpty() ? null : vaches.get(0);
+    }
+
+    /** Accroupi, main vide, un clic droit sur une vache : lecture exacte (agriculteur) ou refus (citoyen). */
+    private static void lireUneVache(Minecraft mc, String nom, String cle, String image) {
+        pas(nom + "-viser", () -> {
+            viderMessages();
+            fermerEcran(mc);
+            for (int i = 0; i < 9; i++) {
+                if (mc.player.getInventory().getItem(i).isEmpty()) {
+                    mc.player.getInventory().selected = i;
+                    break;
+                }
+            }
+            var vache = vacheProche(mc);
+            if (vache == null) {
+                echec(nom, "aucune vache en vue");
+                return;
+            }
+            viserPoint(mc, vache.getBoundingBox().getCenter());
+            mc.options.keyShift.setDown(true);
+        }, () -> mc.player.isShiftKeyDown() && attendu(1.0), 6, null);
+        pas(nom + "-clic", () -> mc.gameMode.interact(mc.player, vacheProche(mc),
+                net.minecraft.world.InteractionHand.MAIN_HAND), () -> messageRecu(cle) && attendu(1.0), 8, image);
+        pas(nom + "-relever", () -> mc.options.keyShift.setDown(false), () -> attendu(0.5), 4, null);
+    }
+
+    /**
+     * Mode {@code duo-elevage}, serveur dédié : a (Robin, citoyen) et b (Maëlle, agricultrice), sans droits, devant un
+     * enclos laissé sans nourriture. a ne lit pas l'état exact (refus), b le lit ; a garnit la mangeoire (vrai clic, vrai
+     * Maj+clic), nourrit une vache à la main, remplit l'abreuvoir au seau et fume de la viande au fumoir à bois ; les animaux
+     * repartent, rassasiés avec eau et espace, et b relit leur état.
+     */
+    private static void composerDuoElevage(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] origine = new BlockPos[1];
+        pas("el-pret", () -> {
+            journal("duo-elevage : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("el-attente-b", "b_pret", 400);
+            pas("el-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                origine[0] = new BlockPos(x, 150, z);
+                String nue = "{NoAI:1b,PersistenceRequired:1b,Tags:[\"e2eelev\"]}";
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 7) + " 149 " + (z - 7) + " " + (x + 7) + " 149 " + (z + 7) + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 7) + " 150 " + (z - 7) + " " + (x + 7) + " 154 " + (z + 7) + " minecraft:air"),
+                        E2eReseau.rcon("setblock " + (x - 2) + " 150 " + (z + 2) + " oneforallsurvival:feeder"),
+                        E2eReseau.rcon("setblock " + (x + 2) + " 150 " + (z + 2) + " oneforallsurvival:trough"),
+                        E2eReseau.rcon("setblock " + x + " 150 " + (z + 4) + " oneforallsurvival:wood_smoker"),
+                        E2eReseau.rcon("summon minecraft:cow " + (x - 1.5) + " 150 " + (z - 3.5) + " " + nue),
+                        E2eReseau.rcon("summon minecraft:cow " + (x + 1.5) + " 150 " + (z - 3.5) + " " + nue),
+                        E2eReseau.rcon("summon minecraft:sheep " + (x + 4.5) + " 150 " + (z - 2.5) + " " + nue),
+                        E2eReseau.rcon("summon minecraft:chicken " + (x - 4.5) + " 150 " + (z - 2.5) + " " + nue),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " agriculteur"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomA + " minecraft:wheat 8"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:wheat_seeds 4"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:water_bucket 1"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:beef 2"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:oak_log 2"),
+                        E2eReseau.rcon("e2eelev faim " + (24_000L * 1000L)),
+                        E2eReseau.rcon("tp " + nomA + " " + (x - 1.5) + " 150 " + (z + 0.5) + " 0 45"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 1.5) + " 150 " + (z + 0.5) + " 0 45"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(3.0), 20, null);
+            pas("el-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("el-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("el-reperer", () -> {
+            BlockPos o = mc.player.blockPosition();
+            origine[0] = new BlockPos(o.getX(), 150, o.getZ());
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-9, -1, -9), o.offset(9, 1, 9))) {
+                if (BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath().equals("feeder")) {
+                    origine[0] = new BlockPos(p.getX() + 2, 150, p.getZ() - 2);
+                }
+            }
+            if (vacheProche(mc) == null) {
+                echec("el-reperer", "aucune vache de l'enclos en vue");
+            }
+        }, () -> attendu(2.0), 8, "e00-enclos-affame");
+
+        // 1. a, citoyen : l'état exact lui est refusé. 2. b, agricultrice : il lui est lu.
+        if (DUO_A) {
+            lireUneVache(mc, "el-a-lecture", "message.oneforallsurvival.farmer_only", "e01-a-lecture-refusee");
+            pas("el-a-refus-lu", () -> poser("a_refus"), () -> true, 5, null);
+            attendreDrapeau("el-attente-lecture-b", "b_lu", 120);
+        } else {
+            attendreDrapeau("el-attente-refus", "a_refus", 120);
+            lireUneVache(mc, "el-b-lecture", "message.oneforallsurvival.livestock.report", "e02-b-etat-affame");
+            pas("el-b-lu", () -> {
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                journal("enclos affamé : " + vu);
+                if (!"4".equals(vu.get("vivants")) || !"4".equals(vu.get("hungry"))) {
+                    echec("el-b-lu", vu.toString());
+                }
+                poser("b_lu");
+            }, () -> true, 5, null);
+        }
+
+        // 3. a garnit la mangeoire, nourrit une vache à la main.
+        if (DUO_A) {
+            pas("el-a-viser-mangeoire", () -> {
+                fermerEcran(mc);
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getItem(i).isEmpty()) {
+                        mc.player.getInventory().selected = i;
+                        break;
+                    }
+                }
+                viserPoint(mc, new BlockPos(origine[0].getX() - 2, 150, origine[0].getZ() + 2).getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("el-a-mangeoire-clic", () -> clicDroitDuo(mc),
+                    () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen && attendu(1.5), 10, null);
+            pas("el-a-garnir", () -> {
+                majClicElevage(mc, true, "minecraft:wheat");
+                majClicElevage(mc, true, "minecraft:wheat_seeds");
+            }, () -> attendu(1.5), 8, "e03-a-mangeoire-garnie");
+            pas("el-a-garnie-lue", () -> {
+                fermerEcran(mc);
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                journal("mangeoire garnie : " + vu);
+                if (!"8".equals(vu.get("ble")) || !"4".equals(vu.get("graines"))) {
+                    echec("el-a-garnie-lue", vu.toString());
+                }
+            }, () -> attendu(0.5), 6, null);
+            pas("el-a-main-viser", () -> {
+                tenirDuo(mc, new ResourceLocation("minecraft", "wheat"));
+                var vache = vacheProche(mc);
+                if (vache != null) {
+                    viserPoint(mc, vache.getBoundingBox().getCenter());
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("el-a-main", () -> mc.gameMode.interact(mc.player, vacheProche(mc),
+                    net.minecraft.world.InteractionHand.MAIN_HAND), () -> attendu(1.5), 8, "e04-a-nourrit-a-la-main");
+            pas("el-a-mangeoire-posee", () -> poser("a_mangeoire"), () -> true, 5, null);
+            attendreDrapeau("el-attente-repartis", "b_repartis", 120);
+        } else {
+            attendreDrapeau("el-attente-mangeoire", "a_mangeoire", 200);
+            pas("el-b-repartis", () -> {}, () -> {
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                return "0".equals(vu.get("hungry")) && "4".equals(vu.get("vivants")) && attendu(3.0);
+            }, 40, "e05-b-les-animaux-repartent");
+            pas("el-b-repartis-lu", () -> {
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                journal("après la mangeoire : " + vu);
+                poser("b_repartis");
+            }, () -> true, 5, null);
+        }
+
+        // 4. a remplit l'abreuvoir au seau ; les animaux se rassasient ; b relit l'état.
+        if (DUO_A) {
+            pas("el-a-viser-abreuvoir", () -> {
+                tenirDuo(mc, new ResourceLocation("minecraft", "water_bucket"));
+                viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("el-a-abreuvoir", () -> clicDroitDuo(mc), () -> attendu(2.0), 8, "e06-a-abreuvoir");
+            pas("el-a-eau-lue", () -> {
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                journal("abreuvoir : " + vu);
+                if (Integer.parseInt(vu.getOrDefault("eau", "0")) < 1000) {
+                    echec("el-a-eau-lue", vu.toString());
+                }
+                journal("rassasiés : " + E2eReseau.rcon("e2eelev faim 0"));
+                poser("a_eau");
+            }, () -> true, 5, null);
+            attendreDrapeau("el-attente-rassasies", "b_rassasie", 120);
+        } else {
+            attendreDrapeau("el-attente-eau", "a_eau", 120);
+            lireUneVache(mc, "el-b-relecture", "message.oneforallsurvival.livestock.report", "e07-b-etat-rassasie");
+            pas("el-b-rassasie", () -> {
+                Map<String, String> vu = etatElevage(origine[0], moi);
+                journal("eau et espace : " + vu);
+                if (!"4".equals(vu.get("sated"))) {
+                    echec("el-b-rassasie", vu.toString());
+                }
+                poser("b_rassasie");
+            }, () -> true, 5, null);
+        }
+
+        // 5. a fume de la viande au fumoir à bois, sans courant.
+        if (DUO_A) {
+            pas("el-a-viser-fumoir", () -> {
+                fermerEcran(mc);
+                for (int i = 0; i < 9; i++) {
+                    if (mc.player.getInventory().getItem(i).isEmpty()) {
+                        mc.player.getInventory().selected = i;
+                        break;
+                    }
+                }
+                viserPoint(mc, new BlockPos(origine[0].getX(), 150, origine[0].getZ() + 4).getCenter().add(0, 0.2, 0));
+            }, () -> attendu(1.0), 5, null);
+            pas("el-a-fumoir-clic", () -> clicDroitDuo(mc),
+                    () -> mc.screen instanceof dev.oneforallsurvival.food.client.SmokerScreen && attendu(1.5), 10, null);
+            pas("el-a-fumoir-garnir", () -> {
+                majClicElevage(mc, true, "minecraft:beef");
+                majClicElevage(mc, true, "minecraft:oak_log");
+            }, () -> attendu(1.5), 8, "e08-a-fumoir-garni");
+            pas("el-a-fumoir-travail", () -> {
+                fermerEcran(mc);
+                journal("fumage : " + E2eReseau.rcon("e2eelev accelerer " + origine[0].getX() + " 150 " + (origine[0].getZ() + 4) + " 6100"));
+            }, () -> attendu(1.5), 8, null);
+            pas("el-a-fumoir-rouvrir", () -> clicDroitDuo(mc),
+                    () -> mc.screen instanceof dev.oneforallsurvival.food.client.SmokerScreen && attendu(1.5), 10, "e09-a-ration-prete");
+            pas("el-a-fumoir-prendre", () -> {
+                var menu = mc.player.containerMenu;
+                for (int i = 4; i < 8; i++) {
+                    if (menu.slots.get(i).hasItem()) {
+                        mc.gameMode.handleInventoryMouseClick(menu.containerId, i, 0,
+                                net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                    }
+                }
+            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "smoked_meat")) >= 2 && attendu(1.5), 8, null);
+            pas("el-a-fin", () -> {
+                fermerEcran(mc);
+                journal("rangement : " + E2eReseau.rcon("e2eelev ranger " + (origine[0].getX() + 1600) + " " + origine[0].getZ()));
+                poser("a_fin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("el-attente-fin-a", "a_fin", 240);
+        }
+        pas("el-fin", () -> journal("duo-elevage : fini"), () -> attendu(1.0), 5, null);
     }
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------
