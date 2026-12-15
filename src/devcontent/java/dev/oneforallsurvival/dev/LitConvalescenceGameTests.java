@@ -219,6 +219,33 @@ public final class LitConvalescenceGameTests {
         helper.succeed();
     }
 
+    /** Revue M6 (banc à deux clients) : la pilule jetée à un patient alité, de deux blocs, lui arrive. */
+    @GameTest(template = "test/plancher", batch = REPAS, timeoutTicks = 200)
+    public static void lePatientAliteRamasseCeQuOnLuiJette(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        SalleOutils.brancher();
+        helper.setBlock(SalleOutils.LIT, SalleOutils.lit());
+        JoueurDeTest j = SalleOutils.joueur(helper, s, "li_recoit", 3.5, 5.5);
+        SalleOutils.coucher(helper, j);
+        ServerPlayer donneur = SalleOutils.joueur(helper, s, "li_donne", 1.5, 3.5).joueur();
+        // Comme sur un vrai sol : le donneur à deux blocs, un bloc sous le patient couché sur le dessus du lit.
+        donneur.teleportTo(helper.getLevel(), j.joueur().getX() - 2, j.joueur().getY() - 1, j.joueur().getZ(), -90f, 0f);
+        ServerPlayer patient = j.joueur();
+        var jete = new net.minecraft.world.entity.item.ItemEntity[1];
+        helper.startSequence()
+                .thenIdle(5)
+                .thenExecute(() -> jete[0] = donneur.drop(new ItemStack(Items.PAPER), false))
+                // Les joueurs d'essai ne sont pas tiqués par le serveur (fait F11) : le ramassage vient de doTick.
+                .thenExecuteFor(80, patient::doTick)
+                .thenWaitUntil(() -> helper.assertTrue(patient.getInventory().countItem(Items.PAPER) == 1,
+                        "patient " + patient.position() + " ticks " + patient.tickCount + " boîte "
+                                + patient.getBoundingBox() + " ; jeté " + (jete[0] == null ? "rien"
+                                : jete[0].position() + " retiré " + jete[0].getRemovalReason() + " âge "
+                                        + jete[0].getAge()) + " ; donneur " + donneur.position() + " a "
+                                + donneur.getInventory().countItem(Items.PAPER)))
+                .thenSucceed();
+    }
+
     /** Le clic droit avec cet objet, puis le début de l'usage : vrai si rien ne les annule. */
     private static boolean usageEntier(ServerPlayer p, ItemStack objet) {
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, objet);

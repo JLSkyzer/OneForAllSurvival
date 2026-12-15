@@ -119,3 +119,24 @@ pas nécessaire.
   demande un métier. Nom français « Kit de perfusion » ajouté. Essai `pack_medecin` `leKitDePerfusionSeCommandeALaPaillasse`.
 - **Écart relevé, non corrigé** : le lit rend de la vie à toutes les parties, parties infectées comprises, alors que
   les soins refusent une partie infectée (`TreatmentService`). Le wiki le dit ; à trancher par Killian.
+
+## Essais réels (tâche 11)
+
+Relevés le 13/12/2026, mod au protocole 33.
+
+- GameTests après la fusion des deux parties : 2101 sur 2101, avec et sans le pack. Après les corrections de la revue :
+  2129 sur 2129 avec le pack (`13-174139`).
+- Un vrai client (`runClient -PwithPack -PsoinShots=frames-sejour -PsoinShotsSejour`, `SejourVisuels`, `13-162056`) :
+  « TOUT PASSE, 26 images ». Six appareils en marche par le fil, kit posé par un clic, 4 bips reçus en 3,5 s, caméra à
+  0,85 bloc vers la tête, plus de bip ni de bonus après la coupure, chaîne complète par de vrais clics, flèches et molette
+  de la machine à gélules, 16 pilules versées d'un clic avec leur message, pilule avalée.
+- Deux vrais clients (`deux-clients.ps1 -Mode duo-sejour -AvecPack`, `13-214312`) : a (patient) « TOUT PASSE, 7 images,
+  34 pas » ; b (médecin, sans droits) « TOUT PASSE, 5 images, 45 pas ». Lit, perfusion, bip entendu des deux, coupure (le
+  repos continue), chaîne complète, pilule jetée au patient et avalée au lit, convalescence, refus de l'appareil au
+  patient.
+  Aux passages précédents : a trouvé que la machine à gélules n'offrait aucune pilule sur serveur dédié (corrigé) ;
+  deux passages ont échoué à la réception de la pilule jetée sans que la cause soit établie (position de la pilule non
+  relevée) ; deux passages ont été arrêtés par le garde de mémoire.
+- E2E sur serveur dédié avec le pack, étape `pharmacie` seule puis relance (`13-184137`) : « TOUT PASSE » aux deux
+  passages (26 et 3 PASS). Un joueur sans droits couché ne produit rien, un médecin d'essai déroule la chaîne ; après
+  l'arrêt, perfusion entamée, flacon et contenus des quatre machines sont identiques.
