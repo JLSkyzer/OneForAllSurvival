@@ -34,7 +34,8 @@ import net.minecraftforge.fml.common.Mod;
  * <ul>
  *   <li>{@code e2eagri champ <x> <y> <z>} : 3 x 3 de terre labourée en {@code y - 1} et de blé mûr en {@code y} ;
  *   <li>{@code e2eagri etat <x> <y> <z> <nom>} : blé du champ (mûr, repoussé), blé du joueur et au sol, grenier en
- *       {@code x y z} du second triplet, registre, offre de blé, dette, pièces, métier ;
+ *       {@code x y z} du second triplet, registre, offre de blé, dette, pièces en poche et au coffre-fort (une vente
+ *       est payée au coffre-fort d'abord), métier ;
  *   <li>{@code e2eagri tresor <cuivres>} : le trésor mis à ce solde, l'ancien gardé ; {@code e2eagri rendre} le rend,
  *       {@code e2eagri ranger} le rend et retire les offres.
  * </ul>
@@ -107,6 +108,7 @@ public final class E2eAgriServeur {
                 e -> e.getItem().is(Items.WHEAT)).stream().mapToInt(e -> e.getItem().getCount()).sum();
         int ble = 0;
         long pieces = 0;
+        long coffre = p == null ? 0L : dev.oneforallsurvival.economy.SafeAccounts.get(srv).total(p.getUUID());
         int faucilles = 0;
         if (p != null) {
             for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
@@ -135,7 +137,7 @@ public final class E2eAgriServeur {
         int dette = p == null ? 0 : marche.owed(p.getUUID(), "minecraft:wheat");
         return dire(ctx, "ETAT mur=" + mur + " jeune=" + jeune + " ausol=" + ausol + " ble=" + ble + " faucilles="
                 + faucilles + " grenier=" + stocke + " lignes=" + lignes + " voulu=" + voulu + " dette=" + dette
-                + " pieces=" + pieces + " tresor=" + TreasuryAccount.get(srv).total());
+                + " pieces=" + pieces + " coffre=" + coffre + " tresor=" + TreasuryAccount.get(srv).total());
     }
 
     private static int tresor(CommandContext<CommandSourceStack> ctx) {

@@ -138,6 +138,14 @@ final class E2eAgri {
         return lu;
     }
 
+    /** Le coffre-fort de Dev avant le geste à mesurer : une vente y est payée d'abord, s'il en a un. */
+    private static int coffreAvant;
+
+    /** Ce que Dev a encaissé depuis {@link #coffreAvant} : pièces en poche et au coffre-fort. */
+    private static int encaisse() {
+        return entier("pieces") + entier("coffre") - coffreAvant;
+    }
+
     private static int entier(String cle) {
         return Integer.parseInt(etat().getOrDefault(cle, "-9"));
     }
@@ -287,6 +295,7 @@ final class E2eAgri {
                 ((BenchStockScreen) mc.screen).getMenu().containerId, 0, 0, ClickType.QUICK_MOVE, mc.player),
                 () -> entier("faucilles") == 1, () -> "état " + lu, () -> "la faucille est dans le sac");
         pas(15, "agriculteur : faucille en main, devant le champ", () -> {
+            coffreAvant = entier("coffre");
             mc.player.closeContainer();
             tenir(FAUCILLE);
             viser(Vec3.atCenterOf(champ()).add(0, -0.3, 0));
@@ -304,9 +313,9 @@ final class E2eAgri {
         majClic("agriculteur : maj+clic du blé vers le grenier", false, "minecraft:wheat");
         pas(15, "agriculteur : blé payé", () -> {
             MEMOIRE.setProperty("depot", etat().getOrDefault("grenier", "0"));
-        }, () -> entier("grenier") >= 9 && entier("ble") == 0 && entier("pieces") == 2 * entier("grenier")
+        }, () -> entier("grenier") >= 9 && entier("ble") == 0 && encaisse() == 2 * entier("grenier")
                 && entier("tresor") == 1000 - 2 * entier("grenier"), () -> "état " + lu,
-                () -> "le trésor paie le dépôt : " + lu.get("grenier") + " blés contre " + lu.get("pieces")
+                () -> "le trésor paie le dépôt : " + lu.get("grenier") + " blés contre " + encaisse()
                         + " cuivres");
         onglet("agriculteur : onglet registre", 1);
         pas(10, "agriculteur : le registre nomme Dev", () -> {},
@@ -406,10 +415,11 @@ final class E2eAgri {
             rcon("op " + nom());
             rcon("give " + nom() + " minecraft:wheat " + dette);
             rcon("deop " + nom());
+            coffreAvant = entier("coffre");
         }, () -> ecoule() > 2.0 && entier("ble") > 0, () -> "état " + lu, null);
         ouvrirGrenier("agriculteur : après la relance");
         majClic("agriculteur : reposer ce qui avait été pris", false, "minecraft:wheat");
-        pas(20, "agriculteur : rien de payé", () -> {}, () -> entier("dette") == 0 && entier("pieces") == 0,
+        pas(20, "agriculteur : rien de payé", () -> {}, () -> entier("dette") == 0 && encaisse() == 0,
                 () -> "état " + lu, () -> "reposer ce qu'on avait pris n'est pas payé, même après une relance");
         pas(20, "agriculteur : rangement", () -> {
             mc.player.closeContainer();
