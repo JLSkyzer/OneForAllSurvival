@@ -1228,6 +1228,17 @@ final class E2eMonnaie {
     }
 
     /**
+     * L'étape de l'agriculteur vend du blé au grenier (vente payée, ligne « Granary purchase », coffres-forts) : elle note ici
+     * le {@code /eco stats} d'après sa vente, que la relance de l'étape de la monnaie doit retrouver.
+     */
+    static void noterStatsAvantArret(Minecraft minecraft) {
+        mc = minecraft;
+        Map<String, String> lu = lireFichier();
+        lu.put("stats", rcon("eco stats").trim().replace('\n', '|'));
+        ecrire(lu);
+    }
+
+    /**
      * L'étape du trésor (lot E3), qui suit celle du commerce, paie des salaires au coffre-fort de Dev et y range ce qu'il
      * a reçu : elle note ici le total que la relance de cette étape doit relire, et l'état du registre d'avant l'arrêt.
      */
