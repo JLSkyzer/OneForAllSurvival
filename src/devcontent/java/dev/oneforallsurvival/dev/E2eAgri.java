@@ -346,6 +346,18 @@ final class E2eAgri {
             } catch (IOException e) {
                 LOG.error("[e2e] {} non ecrit", FICHIER, e);
             }
+            // La vente a bougé l'argent (coffre-fort de Dev, trésor, registre, /eco stats) après les notes d'avant l'arrêt des
+            // étapes d'avant : leurs références de relance sont réécrites comme le fait l'étape de la police.
+            try {
+                String stats = rcon("eco stats").trim().replace('\n', '|');
+                String ledger = rcon("eco ledger").split("\n")[0].trim();
+                long coffre = E2eTresor.renoterAvantArret(mc);
+                E2eCommerce.noterStatsAvantArret(mc, stats);
+                E2eMonnaie.noterCoffreAvantArret(mc, coffre, stats, ledger);
+                E2eElectricite.renoterRegistre(mc);
+            } catch (IllegalStateException e) {
+                LOG.info("[e2e] references de relance des etapes d'avant absentes (etape seule) : {}", e.getMessage());
+            }
             rangerSac(false);
             rcon("e2eagri rendre");
         }, () -> ecoule() > 2.0 && mc.player.hasPermissions(2) && Integer.parseInt(MEMOIRE.getProperty("dette")) > 0,
