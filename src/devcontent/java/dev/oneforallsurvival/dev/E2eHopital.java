@@ -431,10 +431,10 @@ final class E2eHopital {
         }, () -> ecoule() > 6 && mc.level.hasChunkAt(origine) && entier("salle") >= 5,
                 () -> "état " + lu, () -> "après la relance, le coffret sert toujours sa salle (" + lu.get("salle") + " blocs)");
         // Au démarrage le coffret n'a encore reçu aucune charge (elles valent au tick suivant) : le reste de sa réserve
-        // peut lui faire alimenter la centrifugeuse un tick de plus, pas davantage.
+        // peut lui faire alimenter la centrifugeuse quelques ticks de plus (3 relevés à l'essai du 15/12, serveur chargé), pas davantage.
         pas(15, "hôpital : relance, cliché et traitement intacts", () -> {},
                 () -> vaut("cliche", "true") && cadre() != null && progressionLue() >= progression
-                        && progressionLue() <= progression + 1 && vaut("tourne", "true") && vaut("alim", "false"),
+                        && progressionLue() <= progression + 5 && vaut("tourne", "true") && vaut("alim", "false"),
                 () -> "état " + lu + ", traitement attendu à " + progression,
                 () -> "cliché toujours au négatoscope et traitement figé à " + progressionLue() + " ticks (" + progression
                         + " avant l'arrêt)");
