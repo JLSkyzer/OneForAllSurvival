@@ -729,7 +729,7 @@ Protocole **33** : client et serveur se mettent à jour **ensemble**. Preuves et
   un citoyen. Essaie avec ta souris sur tes propres champs (blé, carottes, pommes de terre, riz et tomates de Farmer's Delight).
 - [ ] **Déployeur Create avec une faucille** : prouvé seulement par un GameTest avec le pack ; à voir dans une vraie machine.
 - [ ] **Grenier communal** : tout le monde dépose à la main, l'entonnoir dépose et ne prend rien ; seul un agriculteur (ou
-  un joueur nommé) reprend ; onglets Stock, Registre, Droits, Achats ; le relevé coûte une feuille.
+  un joueur nommé) reprend ; onglets Stock, Registre, Droits, Achats ; le relevé coûte une feuille. Un retrait refusé fait passer la mention « retrait réservé » au rouge.
 - [ ] **Rachat par la ville** : `/townhall granary price minecraft:wheat 2 200` (maire ou équipe) ou onglet Achats, objet
   en main. Un dépôt à la main est payé par le trésor ; reprendre puis reposer n'est pas payé.
 - [ ] **Quête « Livrer au grenier »** : trois modèles (blé, pommes de terre, pain), comptés au dépôt.
