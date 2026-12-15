@@ -717,6 +717,32 @@ opérateur) pour la radiographie, l'opération, la centrifugeuse et le purificat
 - **Aucun jar** : l'export attend ton accord. Lit d'hôpital et chaîne de pharmacie : M6. Pack complet jamais lancé sur le
   mini PC ; Mac jamais essayé ; aucune mesure de performance (négatoscope vu de loin sur une machine faible compris).
 
+## Médecin (lot M6) : lit d'hôpital et pharmacie, code des 14 et 15/12, pas encore dans un jar
+
+Avec le pack. Protocole **33** : client et serveur se mettent à jour ensemble. Il faut le métier « médecin » (ou être
+opérateur) pour la pharmacie et la perche à perfusion ; le lit est à tout le monde.
+
+### A. À essayer à deux
+
+- [ ] Ton ami s'allonge dans un lit d'hôpital (debout, main vide, clic droit) : la pose couchée est-elle bien vue chez
+  toi ? Il se relève en s'accroupissant.
+- [ ] Moniteur cardiaque (ou tête de lit) alimenté à côté : **entends-tu le bip ?** (jamais vérifié à l'oreille).
+- [ ] Toi médecin : kit de perfusion (paillasse : fiole, sucre, ficelle, pépite de fer) sur la perche ; couper puis
+  remettre le courant : le bonus part et revient, le temps du kit s'arrête pendant la coupure.
+- [ ] Au lit, ton ami mange, boit, sort son téléphone ; il ne peut ni frapper ni poser de bloc.
+
+### B. À essayer seul
+
+- [ ] Pharmacie complète : balance, isolateur, machine à gélules, embouteilleuse, sous un coffret électrique médical ;
+  verser le flacon (accroupi, clic droit).
+- [ ] Dormir dans un lit ordinaire après une blessure : le sommeil soigne deux fois moins.
+
+### C. À confirmer (choix faits sans toi)
+
+- [ ] Recette du **kit de perfusion** inventée (Hospitals n'en donne aucune) : ingrédients à ajuster si tu veux.
+- [ ] Le lit rend de la vie à une partie infectée (les soins, eux, la refusent) : voulu ou non ?
+- [ ] Toutes les durées, compositions et portées sont des valeurs de départ, jamais équilibrées par des joueurs.
+
 ## Agriculteur (lot A) : code du 13/12, pas encore dans un jar
 
 Protocole **33** : client et serveur se mettent à jour **ensemble**. Preuves et limites : `docs/verifications/lot-agriculteur-a.md`.

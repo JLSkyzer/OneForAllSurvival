@@ -430,13 +430,21 @@ chaque lot : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md` et `tasks/todo
 | M1 | First Aid obligatoire, rôles généralisés (`RoleGate`), deux niveaux de soin ; 33 (soin ciblé), 38 bis (bandage de fortune), 38 A (blessé au lieu de mort), 35 (clôture répartie) | Le monde ne tue plus ; tout le monde a un premier geste ; seul le médecin soigne vraiment | livré, en attente de la revue finale et des essais de Killian (`docs/verifications/lot-m1.md`) |
 | M2 | 38 B (à terre par un joueur, relevage seul en 5 min, achever), 39, 40, 45 | Un joueur mis à terre est secouru ou se relève | livré le 09/12/2026 ([vérification](../../verifications/lot-m2.md)) ; « deux fois plus vite au lit d'hôpital » reporté au lot M6 (réponse Q5) |
 | M3 | Établi par métier et paillasse, nettoyage du pack, groupe sanguin neutralisé ; 49 | Le médecin fabrique, et chaque soin laisse une trace | livré le 10/12/2026 ([vérification](../../verifications/lot-m3.md)) |
-| M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | à faire |
+| M4 | 36, 37, 43, 34 | Les blessures durent et demandent un suivi | livré le 11/12/2026 ([vérification](../../verifications/lot-m4.md)), pas encore dans un jar |
 | M5 | Coffret électrique ; 42, 41, 47, 46 | L'hôpital dépend du courant de l'ingénieur | livré le 13/12/2026 ([vérification](../../verifications/lot-m5.md)), pas encore dans un jar |
-| M6 | 44, 48 | L'hôpital soigne et produit dans la durée | à faire |
+| M6 | 44, 48 | L'hôpital soigne et produit dans la durée | code et wiki faits les 14 et 15/12/2026 ([vérification](../../verifications/lot-m6.md)), pas encore dans un jar |
 
 Conséquences acceptées jusqu'à M3 : les objets de soin restent fabricables sur la table par tous (leur usage est réservé
 dès M1) et aucun soin n'est noté dans un dossier. Jusqu'à M4, aucun saignement n'existe. Jusqu'à M2, un coup mortel d'un
 joueur tue comme avant (Q3, réponse A).
+
+**M6, faits vérifiés (14 et 15/12/2026)** : le lit d'hôpital, le moniteur, la tête de lit, la perche et les quatre
+machines de pharmacie sont branchés (quinze blocs au tag `powered_medical` ; le lit sert sans courant). Hospitals 4.0.0
+a **déjà ses propres flacons** (`pillbottleempty`, `pillbottle_*`, 44 recettes de 8 pilules et un flacon vide, à la
+paillasse) : ils sont laissés tels quels, la chaîne du mod produit son propre flacon de 16 pilules (le tableau de la
+feature 48 disait « flacon d'Hospitals »). Le kit de perfusion d'Hospitals n'avait **aucune recette** ni source en
+survie : le mod en ajoute une à la paillasse (fiole, sucre, ficelle, pépite de fer), à ajuster par Killian. Les quatre
+étapes de la pharmacie sont gardées.
 
 **M5, faits vérifiés (12 et 13/12/2026)** : Hospitals 4.0.0 enregistre 161 blocs et aucune bloc-entité ; seules la
 centrifugeuse et le purificateur avaient un geste, instantané et sans courant. Huit blocs sont branchés sur le coffret

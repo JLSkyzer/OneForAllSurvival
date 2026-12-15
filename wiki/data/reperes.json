@@ -739,6 +739,24 @@
    37.22
   ]
  },
+ "shots/medecin/pharmacie.webp": {
+  "balance": [
+   9.33,
+   49.19
+  ],
+  "embouteilleuse": [
+   94.11,
+   42.41
+  ],
+  "gelules": [
+   65.63,
+   42.41
+  ],
+  "isolateur": [
+   37.15,
+   42.41
+  ]
+ },
  "shots/medecin/platre-ecran.webp": {
   "jambe": [
    17.66,
@@ -789,6 +807,20 @@
   "purificateur": [
    62.87,
    28.62
+  ]
+ },
+ "shots/medecin/sejour-chambre.webp": {
+  "lit": [
+   34.38,
+   69.11
+  ],
+  "moniteur": [
+   70.68,
+   35.77
+  ],
+  "perche": [
+   37.06,
+   14.25
   ]
  },
  "shots/medecin/soigner-ecran.webp": {

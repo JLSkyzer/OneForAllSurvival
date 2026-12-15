@@ -63,9 +63,33 @@
   "icone": "img/objets/farmersdelight__cooking_pot.png",
   "nom": "Marmite"
  },
+ "hospitals:analytical_balance": {
+  "icone": "img/objets/hospitals__analytical_balance.png",
+  "nom": "Balance analytique"
+ },
+ "hospitals:block_of_stainless_steel": {
+  "icone": "img/objets/hospitals__block_of_stainless_steel.png",
+  "nom": "Bloc d'acier inoxydable"
+ },
+ "hospitals:bottle_filling_machine": {
+  "icone": "img/objets/hospitals__bottle_filling_machine.png",
+  "nom": "Embouteilleuse"
+ },
+ "hospitals:capsule_filling_machine": {
+  "icone": "img/objets/hospitals__capsule_filling_machine.png",
+  "nom": "Machine à gélules"
+ },
+ "hospitals:compounding_isolator": {
+  "icone": "img/objets/hospitals__compounding_isolator.png",
+  "nom": "Isolateur de préparation"
+ },
  "hospitals:forceps": {
   "icone": "img/objets/hospitals__forceps.png",
   "nom": "Pince chirurgicale"
+ },
+ "hospitals:iv_kit": {
+  "icone": "img/objets/hospitals__iv_kit.png",
+  "nom": "Kit de perfusion"
  },
  "hospitals:retractor": {
   "icone": "img/objets/hospitals__retractor.png",
@@ -74,6 +98,10 @@
  "hospitals:scalpel": {
   "icone": "img/objets/hospitals__scalpel.png",
   "nom": "Scalpel"
+ },
+ "hospitals:stainless_steel": {
+  "icone": "img/objets/hospitals__stainless_steel.png",
+  "nom": "Acier inoxydable"
  },
  "hospitals:surgicalmarker": {
   "icone": "img/objets/hospitals__surgicalmarker.png",
@@ -143,6 +171,10 @@
   "icone": "img/objets/minecraft__glass.png",
   "nom": "Verre"
  },
+ "minecraft:glass_bottle": {
+  "icone": "img/objets/minecraft__glass_bottle.png",
+  "nom": "Fiole"
+ },
  "minecraft:glass_pane": {
   "icone": "img/objets/minecraft__glass_pane.png",
   "nom": "Vitre"
@@ -195,6 +227,10 @@
   "icone": "img/objets/minecraft__lightning_rod.png",
   "nom": "Paratonnerre"
  },
+ "minecraft:oak_button": {
+  "icone": "img/objets/minecraft__oak_button.png",
+  "nom": "Bouton en chêne"
+ },
  "minecraft:oak_planks": {
   "icone": "img/objets/minecraft__oak_planks.png",
   "nom": "Planches de chêne"
@@ -234,6 +270,10 @@
  "minecraft:string": {
   "icone": "img/objets/minecraft__string.png",
   "nom": "Ficelle"
+ },
+ "minecraft:sugar": {
+  "icone": "img/objets/minecraft__sugar.png",
+  "nom": "Sucre"
  },
  "minecraft:terracotta": {
   "icone": "img/objets/minecraft__terracotta.png",
@@ -350,6 +390,10 @@
  "oneforallsurvival:emerald_coin": {
   "icone": "img/objets/oneforallsurvival__emerald_coin.png",
   "nom": "Pièce d'émeraude"
+ },
+ "oneforallsurvival:empty_pill_flask": {
+  "icone": "img/objets/oneforallsurvival__empty_pill_flask.png",
+  "nom": "Flacon à pilules vide"
  },
  "oneforallsurvival:engineer_bench": {
   "icone": "img/objets/oneforallsurvival__engineer_bench.png",

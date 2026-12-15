@@ -57,7 +57,7 @@
             },
             {
               "type": "text",
-              "text": "Un premier secours remonte une partie du corps, jamais au-delà d'un plafond : 75 % de la partie (50 % pour le bandage de fortune). Au-delà, il faut un médecin.",
+              "text": "Un premier secours remonte une partie du corps, jamais au-delà d'un plafond : 75 % de la partie (50 % pour le bandage de fortune). Au-delà : un médecin, ou le repos au lit d'hôpital.",
               "link": "#medecin/soigner"
             },
             {
@@ -76,7 +76,7 @@
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur garde la main sur tout. Paillasse, dossier médical, radios, opérations, centrifugeuse : réservés au médecin. Le stéthoscope sert à tous."
+              "text": "L'équipe du serveur garde la main sur tout. Paillasse, dossier médical, radios, opérations, centrifugeuse, pharmacie, perfusion : réservés au médecin. Le stéthoscope sert à tous."
             },
             {
               "type": "text",
@@ -276,7 +276,7 @@
             },
             {
               "type": "text",
-              "text": "Plus de recette : téléphone, tablette, ordinateur et puce d'Hospitals, testeur de groupe, œufs de docteur et d'infirmière. Pilules d'Hospitals : pas encore. Celles de Medical Remedies : à la paillasse."
+              "text": "Plus de recette : téléphone, tablette, ordinateur et puce d'Hospitals, testeur de groupe, œufs de docteur et d'infirmière. Pilules d'Hospitals : à la pharmacie. Flacon vide et kit de perfusion : ici."
             }
           ]
         },
@@ -358,7 +358,7 @@
       ],
       "staff": [
         "Recettes de table d'Hospitals, Medical Remedies et First Aid retirées pour tous (`doctorMods`) ; le décor reste à la table par le tag `oneforallsurvival:table_decor`. Le tag `oneforallsurvival:bench/doctor` envoie un autre objet à la paillasse.",
-        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie (lot M6) ; d'ici là, seules les neuf pilules qui servent se fabriquent à la paillasse (recettes provisoires). Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
+        "Pilules d'Hospitals : uniquement par la chaîne de pharmacie. Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
         "C'est une machine du mod : elle s'use et tombe en panne, l'ingénieur la répare ; sans courant elle fabrique à la main. La file avance même joueur parti.",
         "Alambic : un non-médecin ne distille aucun objet médical ; un alambic jamais ouvert (rempli par entonnoirs) n'en produit aucun. Si un citoyen est le dernier à l'avoir ouvert quand une distillation se termine, elle échoue (une unité de combustible perdue) : le médecin le rouvre avant la fin.",
         "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette."
@@ -462,7 +462,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Les soins reçus d'un autre joueur, et ceux faits sur toi par l'écran de soin du mod (bandage de fortune, Medical Remedies, garrot), avec le soignant et la partie. Les mises à terre et les relevages."
+              "text": "Les soins reçus d'autrui ou faits sur toi par l'écran du mod (bandage de fortune, Medical Remedies, garrot), les mises à terre, les relevages et les séjours au lit d'une minute ou plus."
             },
             {
               "type": "text",
@@ -600,7 +600,7 @@
             {
               "at": "tete",
               "title": "Déjà stabilisée",
-              "text": "Grisée et hachurée : un premier secours ne la remonte plus (plafond atteint). Seul un médecin la soigne."
+              "text": "Grisée et hachurée : un premier secours ne la remonte plus (plafond atteint). Il faut un médecin, ou le lit d'hôpital."
             },
             {
               "at": "jambe",
@@ -1226,7 +1226,7 @@
             },
             {
               "type": "text",
-              "text": "Un message le dit. La partie ne remonte plus. Au bout de 20 minutes de jeu la fièvre monte, 20 minutes plus tard l'infection est grave et ronge le torse."
+              "text": "Un message le dit. Les soins ne la remontent plus ; le lit d'hôpital, ou un peu le sommeil, sans chasser l'infection. Après 20 min la fièvre monte, 20 min plus tard elle ronge le torse."
             }
           ],
           "actor": "toi",
@@ -1298,7 +1298,7 @@
         },
         {
           "k": "Fabrique",
-          "v": "Médecin, à la paillasse"
+          "v": "Médecin, à la pharmacie"
         },
         {
           "k": "Répéter",
@@ -1316,6 +1316,14 @@
           "img": "shots/medecin/pilule-antibiotique.webp",
           "alt": "Infobulle d'une pilule : « Famille : antibiotique »",
           "note": "La ligne « Effect » d'Hospitals n'y est plus : elle annonçait des effets que la pilule ne donne plus."
+        },
+        {
+          "type": "text",
+          "text": "Les pilules se fabriquent à la pharmacie du médecin, puis se vendent en flacon.",
+          "link": {
+            "href": "#medecin/chaine-pharmacie",
+            "label": "La pharmacie"
+          }
         },
         {
           "type": "numbers",
@@ -1360,7 +1368,7 @@
       ],
       "staff": [
         "Familles : `pill_families/*.json` (antalgiques `pill_1`, `pill_2` ; antibiotiques `pill_11` à `13` ; corticoïdes `pill_18`, `19` ; opioïdes `pill_22`, `23`).",
-        "`keepOriginalPillEffects = true` rend les effets d'Hospitals (et leur ligne d'infobulle). Recettes provisoires `recipes/interim`, retirées par la chaîne de pharmacie (M6)."
+        "`keepOriginalPillEffects = true` rend les effets d'Hospitals (et leur ligne d'infobulle). Fabrication : la chaîne de pharmacie (ou le créatif et les commandes)."
       ]
     },
     {
@@ -1448,7 +1456,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Soigne-toi ou fais-toi soigner : bandage de fortune, pansements, ou le médecin. L'effet part dès que ta vie remonte au-dessus du plancher et que tête et torse ont plus d'un point.",
+              "text": "Soigne-toi ou fais-toi soigner : bandage de fortune, pansements, le médecin, ou le repos dans un lit d'hôpital. L'effet part dès que ta vie remonte au-dessus du plancher et que tête et torse ont plus d'un point.",
               "link": "#medecin/soigner"
             },
             {
@@ -2194,7 +2202,7 @@
             },
             {
               "type": "text",
-              "text": "Le lit d'hôpital qui la raccourcit n'existe pas encore.",
+              "text": "Allongé dans un lit d'hôpital, elle passe deux fois plus vite.",
               "link": "#medecin/repos-hopital"
             }
           ]
@@ -2230,7 +2238,7 @@
       "id": "coffret-medical",
       "title": "Le coffret électrique médical",
       "group": "L'hôpital",
-      "lead": "Il alimente la salle d'Hospitals. Sans courant : ni radio, ni anesthésie, ni centrifugeuse, ni purificateur.",
+      "lead": "Il alimente la salle d'Hospitals. Sans courant : ni radio, ni anesthésie, ni centrifugeuse, ni purificateur, ni pharmacie, ni bonus au lit.",
       "cover": "shots/medecin/salle.webp",
       "covers": [
         "coffret-electrique-medical"
@@ -3125,6 +3133,636 @@
       ]
     },
     {
+      "id": "repos-hopital",
+      "title": "Se reposer à l'hôpital",
+      "group": "L'hôpital",
+      "lead": "Allongé dans un lit d'hôpital, on guérit lentement. Un moniteur et une perfusion à côté font aller jusqu'à trois fois plus vite.",
+      "cover": "shots/medecin/sejour-cover.webp",
+      "covers": [
+        "repos-hopital"
+      ],
+      "chips": [
+        {
+          "k": "S'allonger",
+          "v": "Tout joueur"
+        },
+        {
+          "k": "Soin",
+          "v": "+1 point par minute"
+        },
+        {
+          "k": "Courant",
+          "v": "Pour les bonus"
+        },
+        {
+          "k": "Perfusion",
+          "v": "Médecin"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/sejour-chambre.webp",
+          "alt": "Maelle allongée sur un lit d'hôpital, un moniteur cardiaque d'un côté et une perche à perfusion de l'autre",
+          "points": [
+            {
+              "at": "lit",
+              "title": "Lit d'hôpital",
+              "text": "Clic droit, main vide : on s'allonge."
+            },
+            {
+              "at": "moniteur",
+              "title": "Moniteur ou tête de lit",
+              "text": "Sous courant, à 2 blocs : repos deux fois plus rapide."
+            },
+            {
+              "at": "perche",
+              "title": "Perche à perfusion",
+              "text": "Avec un kit et du courant, à 3 blocs : une fois et demie plus rapide."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "S'allonger",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Debout, la main principale vide, clic droit sur le lit. Aucun courant ni métier requis. Une personne par lit ; un joueur à terre ne peut pas s'allonger."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/lit-allongee.webp",
+                  "alt": "Maelle allongée sur le lit d'hôpital, sur le dos"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/lit-repos.webp",
+                  "alt": "La vue du patient couché : « Vous vous reposez : toutes vos parties guérissent lentement. » et les icônes des bonus"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Accroupis-toi pour te relever. Si le lit est cassé ou si tu es poussé à plus de 2,5 blocs, le séjour s'arrête."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Ce que le repos soigne",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Chaque minute d'affilée au lit rend 1 point à chacune des huit parties, jusqu'à leur maximum : le lit passe donc le plafond des premiers secours.",
+              "link": {
+                "href": "#medecin/soigner",
+                "label": "Le plafond des premiers secours"
+              }
+            },
+            {
+              "type": "text",
+              "text": "Le lit ne referme pas un saignement, ne ressoude pas une fracture et ne chasse pas une infection. La convalescence, elle, passe deux fois plus vite.",
+              "link": {
+                "href": "#medecin/convalescence",
+                "label": "La convalescence"
+              }
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/lit-effets.webp",
+              "alt": "L'inventaire du patient : les effets « Allongé », « Sous surveillance », « Sous perfusion » et « Convalescence »",
+              "note": "Les icônes disent quels bonus agissent. Un séjour d'une minute ou plus s'inscrit au dossier médical."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "step",
+          "title": "Poser une perfusion",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "recipe",
+                  "item": "hospitals:iv_kit",
+                  "title": "Le kit, à la paillasse"
+                },
+                {
+                  "type": "text",
+                  "text": "Le médecin fabrique le kit à sa paillasse : une fiole, du sucre, de la ficelle et une pépite de fer. La perche et le moniteur s'y fabriquent aussi.",
+                  "link": {
+                    "href": "#medecin/paillasse",
+                    "label": "La paillasse"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Le kit en main, clic droit sur la perche sous courant. Main vide, clic droit : le temps restant. Accroupi, les mains vides : tu reprends le kit entamé."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/perche-pose.webp",
+                  "alt": "La barre de discussion : « Perfusion posée : elle durera 5 min 00 s avec un patient allongé à côté. »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/perche-etat.webp",
+                  "alt": "La barre de discussion : « Perfusion en place : reste 5 min 00 s. »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/kit-entame.webp",
+                  "alt": "L'infobulle d'un kit repris : « Perfusion entamée : reste 2 min 32 s »"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Une perche ne sert qu'un patient à la fois ; chacun prend la plus proche encore libre. Le kit ne se vide qu'avec du courant et un patient à côté ; vide, il disparaît."
+            },
+            {
+              "type": "text",
+              "text": "Le même kit, utilisé hors de la perche avec une poche de sang dans l'inventaire, fait la transfusion d'Hospitals sur celui qui le tient."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Au lit, on peut encore",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/lit-repas.webp",
+                  "alt": "Vue du patient couché : il mange un pain, la barre de faim se remplit"
+                },
+                {
+                  "type": "text",
+                  "text": "Manger, boire, avaler une pilule, ouvrir son inventaire et son téléphone. Frapper, casser, poser ou utiliser autre chose : « Vous êtes allongé : accroupissez-vous pour vous relever. »"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Le patient"
+        },
+        {
+          "type": "text",
+          "text": "Dormir dans un lit ordinaire soigne désormais deux fois moins qu'avec First Aid seul : l'hôpital a son intérêt."
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Repos seul",
+              "v": "1 point par partie et par minute"
+            },
+            {
+              "k": "Moniteur ou tête de lit",
+              "v": "×2 (à 2 blocs, sous courant)"
+            },
+            {
+              "k": "Perfusion",
+              "v": "×1,5 (à 3 blocs, 5 min par kit)"
+            },
+            {
+              "k": "Les deux",
+              "v": "×3"
+            },
+            {
+              "k": "Convalescence",
+              "v": "deux fois plus courte"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Ce lit est déjà occupé.",
+              "text": "Un seul patient par lit."
+            },
+            {
+              "msg": "Les appareils se taisent : le repos reprend son rythme ordinaire.",
+              "text": "Plus de courant ou de kit : le repos continue, sans bonus. Vérifie le coffret.",
+              "link": "#medecin/coffret-medical"
+            },
+            {
+              "msg": "Cette perche ne porte pas de perfusion : présentez-lui un kit.",
+              "text": "Prends un kit en main et refais clic droit."
+            },
+            {
+              "msg": "Cette perche porte déjà une perfusion.",
+              "text": "Reprends d'abord le kit : accroupi, les mains vides."
+            },
+            {
+              "msg": "Seul un médecin peut se servir de cet appareil.",
+              "text": "La perche est réservée au médecin. Le lit, lui, est à tous."
+            },
+            {
+              "msg": "Sans courant : cet appareil ne répond pas.",
+              "text": "Pose un coffret électrique médical alimenté à 8 blocs ou moins.",
+              "link": "#medecin/coffret-medical"
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Coupure de courant : bonus perdus, repos de base gardé.",
+        "Le lit raccourcit aussi la convalescence.",
+        "Réglages `bed*`, `monitorFactor`, `ivFactor`, `ivSeconds`, `bonusRange`, `ivRange`, `lyingMaxDistance`, `sleepHealFactor` (0,5) dans `oneforallsurvival-hospital.toml`.",
+        "Kits : tag `oneforallsurvival:perfusion_kits` (`hospitals:iv_kit`). Recette du mod `recipes/iv_kit.json` : Hospitals n'en donne aucune.",
+        "Le moniteur et la tête de lit ne s'additionnent pas ; ils ne consomment qu'avec un patient à portée."
+      ]
+    },
+    {
+      "id": "chaine-pharmacie",
+      "title": "La pharmacie : fabriquer les pilules",
+      "group": "L'hôpital",
+      "lead": "Quatre machines, dans l'ordre : peser, isoler, mettre en gélules, mettre en flacon. C'est le seul moyen de fabriquer les pilules d'Hospitals.",
+      "cover": "shots/medecin/pharmacie-cover.webp",
+      "covers": [
+        "chaine-pharmacie"
+      ],
+      "chips": [
+        {
+          "k": "Utilise",
+          "v": "Médecin, équipe"
+        },
+        {
+          "k": "Courant",
+          "v": "Coffret médical"
+        },
+        {
+          "k": "Un flacon",
+          "v": "16 pilules"
+        },
+        {
+          "k": "Durée",
+          "v": "Environ 1 min 30"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "hero",
+          "img": "shots/medecin/pharmacie.webp",
+          "alt": "La pharmacie : balance analytique, isolateur, machine à gélules et embouteilleuse, le coffret médical derrière",
+          "points": [
+            {
+              "at": "balance",
+              "title": "Balance analytique",
+              "text": "Les ingrédients donnent une préparation."
+            },
+            {
+              "at": "isolateur",
+              "title": "Isolateur de préparation",
+              "text": "La préparation donne une substance active."
+            },
+            {
+              "at": "gelules",
+              "title": "Machine à gélules",
+              "text": "La substance donne 8 pilules, de la sorte choisie."
+            },
+            {
+              "at": "embouteilleuse",
+              "title": "Embouteilleuse",
+              "text": "16 pilules et un flacon vide donnent un flacon."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Installer la salle",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "recipe",
+                  "item": "hospitals:analytical_balance"
+                },
+                {
+                  "type": "recipe",
+                  "item": "hospitals:compounding_isolator"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "recipe",
+                  "item": "hospitals:capsule_filling_machine"
+                },
+                {
+                  "type": "recipe",
+                  "item": "hospitals:bottle_filling_machine"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Les quatre machines se fabriquent à la paillasse. Elles marchent sous un coffret électrique médical, à 8 blocs ou moins.",
+              "link": {
+                "href": "#medecin/coffret-medical",
+                "label": "Le coffret médical"
+              }
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/pharmacie-refus.webp",
+              "alt": "Un citoyen devant la balance : « Seul un médecin peut se servir de cet appareil. »",
+              "note": "Les autres joueurs n'ouvrent pas les machines."
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Peser",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Ouvre la balance, pose les ingrédients d'une famille dans les trois cases (Maj + clic les range), puis « Lancer ». Le bouton « ? » rappelle les compositions."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/balance-compositions.webp",
+                  "alt": "L'écran de la balance avec la liste des compositions par famille"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/balance-pret.webp",
+                  "alt": "La balance avec deux fleurs, une fiole de miel et du sel : « Prêt : appuyez sur Lancer »"
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/balance-fini.webp",
+                  "alt": "La balance après la pesée : la préparation et la fiole vide dans les sorties"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/preparation.webp",
+                  "alt": "L'infobulle « Préparation (Antalgiques) » : « Suite : isolateur de préparation »"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "numbers",
+          "title": "Les compositions (une pesée)",
+          "list": [
+            {
+              "k": "Antalgiques",
+              "v": "2 fleurs, 1 fiole de miel, 1 sel"
+            },
+            {
+              "k": "Opioïdes",
+              "v": "3 coquelicots, 1 poudre d'os, 1 sel"
+            },
+            {
+              "k": "Antibiotiques",
+              "v": "2 champignons, 1 fiole de miel, 1 poudre d'os"
+            },
+            {
+              "k": "Corticoïdes",
+              "v": "2 poudres d'os, 1 fleur, 1 sel"
+            },
+            {
+              "k": "Autres",
+              "v": "2 sucres, 1 sel"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le sel sort du dessalinateur. S'il y a plus que nécessaire, le reste reste dans les cases ; si deux familles sont possibles, la plus exigeante gagne. La fiole vide du miel revient."
+        },
+        {
+          "type": "step",
+          "title": "Isoler",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Une préparation donne une substance active de la même famille. Si le courant coupe, la machine s'arrête et reprend où elle en était."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/isolateur-marche.webp",
+                  "alt": "L'isolateur en marche, avec les secondes restantes"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/isolateur-pause.webp",
+                  "alt": "L'isolateur sans courant : « Sans courant : pause »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/substance.webp",
+                  "alt": "L'infobulle « Substance active (Antalgiques) » : « Suite : machine à gélules »"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Mettre en gélules",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Pose la substance, choisis la pilule avec « < » et « > » (ou la molette), puis « Lancer » : 8 pilules. Une substance ne donne que les pilules de sa famille."
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/gelules-choix.webp",
+                  "alt": "La machine à gélules : le choix de la pilule entre deux flèches"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/gelules-fini.webp",
+                  "alt": "La machine à gélules avec 8 pilules dans la sortie"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Mettre en flacon",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "recipe",
+                  "item": "oneforallsurvival:empty_pill_flask",
+                  "title": "Le flacon vide, à la paillasse"
+                },
+                {
+                  "type": "text",
+                  "text": "Il faut 16 pilules identiques (donc deux tournées des trois premières machines) et un flacon à pilules vide."
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/flacon-pret.webp",
+                  "alt": "L'embouteilleuse avec 16 pilules et un flacon vide : « Prêt : appuyez sur Lancer »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/flacon-fini.webp",
+                  "alt": "L'embouteilleuse avec le flacon plein dans la sortie"
+                }
+              ]
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
+        },
+        {
+          "type": "step",
+          "title": "Vendre et verser",
+          "blocks": [
+            {
+              "type": "row",
+              "blocks": [
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/flacon-infobulle.webp",
+                  "alt": "L'infobulle « Flacon : Paracétamol », « 16 pilules », « Accroupi + clic droit : verser »"
+                },
+                {
+                  "type": "shot",
+                  "img": "shots/medecin/flacon-vide.webp",
+                  "alt": "L'infobulle du flacon à pilules vide"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "Vends le flacon tel quel. N'importe qui peut le verser : accroupi, clic droit. Les pilules vont dans l'inventaire et le flacon vide reste."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/flacon-verse.webp",
+              "alt": "La barre d'action : « Pilules versées : Paracétamol × 16. »"
+            }
+          ],
+          "actor": "autre",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "numbers",
+          "title": "À retenir",
+          "list": [
+            {
+              "k": "Balance",
+              "v": "5 s"
+            },
+            {
+              "k": "Isolateur",
+              "v": "20 s"
+            },
+            {
+              "k": "Machine à gélules",
+              "v": "15 s, 8 pilules"
+            },
+            {
+              "k": "Embouteilleuse",
+              "v": "10 s, 16 pilules"
+            },
+            {
+              "k": "Ingrédients",
+              "v": "pris à la fin seulement"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Mauvaise composition",
+              "text": "Les cases ne correspondent à aucune famille : vérifie avec « ? »."
+            },
+            {
+              "msg": "Choisissez la pilule",
+              "text": "Sers-toi des flèches « < » et « > » avant de lancer."
+            },
+            {
+              "msg": "Il faut 16 pilules identiques",
+              "text": "Fais une deuxième tournée de la même pilule."
+            },
+            {
+              "msg": "Il manque un flacon vide",
+              "text": "Fabrique-le à la paillasse : 3 verres et un bouton en bois en donnent 2."
+            },
+            {
+              "msg": "Videz la sortie",
+              "text": "Reprends le produit fini avant de relancer."
+            },
+            {
+              "msg": "Seul un médecin peut se servir de cet appareil.",
+              "text": "Les machines sont réservées au médecin."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Ingrédients en données : fleurs, champignons, miel, os, sel…",
+        "Alimentée par le coffret électrique médical.",
+        "Compositions et durées : `data/oneforallsurvival/hospital/pharmacy/families.json` (rechargé par `/reload`).",
+        "Les quatre étapes sont gardées (pas de repli à deux). Les machines ne sont pas reliées aux entonnoirs ; les cases d'entrée sont verrouillées pendant le travail ; casser la machine fait tomber son contenu.",
+        "Les flacons et les recettes de flacon d'Hospitals existent toujours, à la paillasse, à part de cette chaîne."
+      ]
+    },
+    {
       "id": "blocs-hospitals",
       "title": "Blocs d'Hospitals : lesquels servent",
       "group": "L'hôpital",
@@ -3138,7 +3776,7 @@
         },
         {
           "k": "Avec courant",
-          "v": "8"
+          "v": "15"
         },
         {
           "k": "Décor",
@@ -3153,15 +3791,19 @@
         },
         {
           "type": "text",
-          "text": "**Alimentés par le coffret (8)** : Machine, support et négatoscope de radiographie, table d'opération, machine d'anesthésie, centrifugeuse, centrifugeuse réfrigérée, purificateur."
+          "text": "Voir le repos au lit et la pharmacie.",
+          "link": {
+            "href": "#medecin/repos-hopital",
+            "label": "Se reposer à l'hôpital"
+          }
         },
         {
           "type": "text",
-          "text": "**Servent ailleurs** : Lavabo et distributeur de gel : mains propres. Six autres, déjà fonctionnels dans Hospitals (lecteur de badge, plaques de salle), restent tels quels."
+          "text": "**Sous coffret (15)** : radiographie (machine, support, négatoscope), opération (table, anesthésie), centrifugeuses, purificateur, moniteur, tête de lit, perche et les quatre machines de pharmacie."
         },
         {
           "type": "text",
-          "text": "**Plus tard (lot M6)** : Lit, tête de lit, moniteur cardiaque, perche à perfusion et les quatre blocs de pharmacie."
+          "text": "**Servent sans courant** : le lit d'hôpital, et le lavabo et le distributeur de gel pour les mains propres. Six autres, déjà fonctionnels dans Hospitals (lecteur de badge, plaques de salle), restent tels quels."
         },
         {
           "type": "text",
@@ -3183,31 +3825,6 @@
       "staff": [
         "Répartitions First Aid en JSON (`data/oneforallsurvival/firstaid/damage_distributions/`) : seule `electric_fence` existe.",
         "Tous les dégâts du mod passent par une source normale."
-      ]
-    },
-    {
-      "id": "repos-hopital",
-      "num": 44,
-      "name": "Repos à l'hôpital",
-      "lot": "Lot M6",
-      "what": "Le lit d'hôpital fait guérir lentement toutes les parties du corps. S'allonger dans un lit d'hôpital : guérison lente. Bonus : moniteur cardiaque ou tête de lit alimentés à côté. Bonus : perfusion posée par un médecin.",
-      "staff": [
-        "Coupure de courant : bonus perdus, repos de base gardé.",
-        "Côté pack : baisser la guérison par le sommeil de First Aid.",
-        "Le lit raccourcit aussi la convalescence.",
-        "Report décidé le 09/12 (lot M2, question Q5) : la convalescence deux fois plus courte au lit d'hôpital se fait avec « s'allonger au lit », au lot M6."
-      ]
-    },
-    {
-      "id": "chaine-pharmacie",
-      "num": 48,
-      "name": "Chaîne de pharmacie",
-      "lot": "Lot M6",
-      "what": "Quatre blocs d'Hospitals alimentés : seul moyen de fabriquer des pilules d'Hospitals. Balance analytique : peser les ingrédients. Isolateur : une substance active par famille de pilules. Remplisseuses : substance en gélules, puis en flacon. Parcours : Balance → Isolateur → Gélules → Flacons. Blocs : 4.",
-      "staff": [
-        "Ingrédients en données : fleurs, champignons, miel, os, sel…",
-        "Repli possible à deux étapes : isolateur, puis remplissage.",
-        "Alimentée par le coffret électrique médical."
       ]
     }
   ]

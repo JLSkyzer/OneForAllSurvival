@@ -110,3 +110,12 @@ pas nécessaire.
 - Client (`runClient -PwithPack -PsoinShots=frames-salle -PsoinShotsSalle`, `SalleVisuels`) : repos, bonus, voyants,
   coupure, kit repris, en 1280 × 720 et 320 × 240.
 - Les passes complètes restent à faire en fin de lot.
+
+## Kit de perfusion et wiki (15/12/2026)
+
+- **Défaut trouvé à la rédaction du wiki** : `hospitals:iv_kit` n'avait aucune recette (ni jar, ni mod) ni butin ni
+  échange : le bonus de perfusion était inaccessible en survie. Ajout de `recipes/iv_kit.json` (fiole, sucre, ficelle,
+  pépite de fer, condition `hospitals`), rangée à la paillasse du médecin par `doctorMods` ; aucun ingrédient ne
+  demande un métier. Nom français « Kit de perfusion » ajouté. Essai `pack_medecin` `leKitDePerfusionSeCommandeALaPaillasse`.
+- **Écart relevé, non corrigé** : le lit rend de la vie à toutes les parties, parties infectées comprises, alors que
+  les soins refusent une partie infectée (`TreatmentService`). Le wiki le dit ; à trancher par Killian.

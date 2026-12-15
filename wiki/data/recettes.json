@@ -1062,6 +1062,117 @@
   "secondes": 9
  },
  {
+  "recette": "hospitals:pabr",
+  "sortie": "hospitals:analytical_balance",
+  "nombre": 1,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "minecraft:glass",
+    "nombre": 1
+   },
+   {
+    "item": "hospitals:stainless_steel",
+    "nombre": 1
+   }
+  ],
+  "secondes": 6
+ },
+ {
+  "recette": "hospitals:bfmr",
+  "sortie": "hospitals:bottle_filling_machine",
+  "nombre": 1,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "hospitals:stainless_steel",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   }
+  ],
+  "secondes": 7
+ },
+ {
+  "recette": "hospitals:cfmr",
+  "sortie": "hospitals:capsule_filling_machine",
+  "nombre": 1,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "hospitals:stainless_steel",
+    "nombre": 3
+   },
+   {
+    "item": "hospitals:block_of_stainless_steel",
+    "nombre": 1
+   }
+  ],
+  "secondes": 8
+ },
+ {
+  "recette": "hospitals:pcir",
+  "sortie": "hospitals:compounding_isolator",
+  "nombre": 1,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "hospitals:stainless_steel",
+    "nombre": 6
+   },
+   {
+    "item": "minecraft:glass",
+    "nombre": 3
+   }
+  ],
+  "secondes": 13
+ },
+ {
+  "recette": "oneforallsurvival:iv_kit",
+  "sortie": "hospitals:iv_kit",
+  "nombre": 1,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "minecraft:glass_bottle",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:sugar",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_nugget",
+    "nombre": 1
+   }
+  ],
+  "secondes": 8
+ },
+ {
+  "recette": "oneforallsurvival:empty_pill_flask",
+  "sortie": "oneforallsurvival:empty_pill_flask",
+  "nombre": 2,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "minecraft:oak_button",
+    "nombre": 1,
+    "etiquette": "minecraft:wooden_buttons"
+   },
+   {
+    "item": "minecraft:glass",
+    "nombre": 3
+   }
+  ],
+  "secondes": 8
+ },
+ {
   "recette": "oneforallsurvival:cell_door",
   "sortie": "oneforallsurvival:cell_door",
   "nombre": 1,
