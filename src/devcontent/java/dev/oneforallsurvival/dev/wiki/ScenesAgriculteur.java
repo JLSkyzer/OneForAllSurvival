@@ -163,6 +163,10 @@ public final class ScenesAgriculteur implements Chapitre {
     /** Le plant de blé mûr devant le joueur de l'atelier. */
     private static BlockPos scenePos(Minecraft mc) {
         BlockPos devant = mc.player.blockPosition().relative(Direction.NORTH, 2);
+        // Debout sur la terre labourée (15/16 de bloc), les pieds sont dans la case du sol.
+        if (mc.level.getBlockState(devant).is(Blocks.FARMLAND)) {
+            devant = devant.above();
+        }
         Block b = mc.level.getBlockState(devant).getBlock();
         if (b != Blocks.WHEAT) {
             throw new IllegalStateException("pas de blé devant : " + b);
@@ -201,7 +205,7 @@ public final class ScenesAgriculteur implements Chapitre {
                     TreasuryAccount.get(server).add(Coin.COPPER, 2000);
                     GranaryTrade.setOffer(server, RecordAuthor.system(), Items.WHEAT, 2, 200, "réserves d'hiver");
                     GranaryTrade.setOffer(server, RecordAuthor.system(), Items.BREAD, 5, 64, "réserves d'hiver");
-                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(1.8, 0, 1.6), 135F, true);
+                    JoueurDeTest maelle = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(-1.4, 0, 0.5), 270F, true);
                     metier(maelle.joueur(), RoleBook.DEFAULT_ROLE_ID);
                     deposer(lieu, maelle, Items.WHEAT, 48);
                     deposer(lieu, maelle, Items.BREAD, 12);

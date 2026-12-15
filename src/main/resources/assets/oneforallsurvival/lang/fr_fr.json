@@ -2110,7 +2110,7 @@
   "gui.oneforallsurvival.granary.price": "Prix",
   "gui.oneforallsurvival.granary.quantity": "Qté",
   "gui.oneforallsurvival.granary.market.empty": "La ville n'achète rien.",
-  "gui.oneforallsurvival.granary.market.terms": "%s l'unité · encore %s",
+  "gui.oneforallsurvival.granary.market.terms": "%s · encore %s",
   "gui.oneforallsurvival.granary.market.hold": "Tenez en main l'objet à acheter.",
   "gui.oneforallsurvival.granary.market.held": "Acheter : %s",
   "gui.oneforallsurvival.granary.market.set": "Fixer",

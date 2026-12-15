@@ -2110,7 +2110,7 @@
   "gui.oneforallsurvival.granary.price": "Price",
   "gui.oneforallsurvival.granary.quantity": "Qty",
   "gui.oneforallsurvival.granary.market.empty": "The town buys nothing yet.",
-  "gui.oneforallsurvival.granary.market.terms": "%s each · %s more",
+  "gui.oneforallsurvival.granary.market.terms": "%s · %s more",
   "gui.oneforallsurvival.granary.market.hold": "Hold the item to buy.",
   "gui.oneforallsurvival.granary.market.held": "Buy: %s",
   "gui.oneforallsurvival.granary.market.set": "Set",
