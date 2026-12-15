@@ -13,6 +13,8 @@ import dev.oneforallsurvival.police.EscortService;
 import dev.oneforallsurvival.police.EvidenceBag;
 import dev.oneforallsurvival.police.FinePayee;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
+import dev.oneforallsurvival.police.evidence.BloodStains;
+import dev.oneforallsurvival.police.evidence.UvLampItem;
 import dev.oneforallsurvival.police.cell.Detention;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.PlayerCoins;
@@ -81,6 +83,15 @@ public final class E2ePoliceServeur {
                 .then(parNom("detention", E2ePoliceServeur::detention))
                 .then(parNom("amende", E2ePoliceServeur::amende))
                 .then(parNom("pieces", E2ePoliceServeur::pieces))
+                // Les relevés du lot P4 : taches de sang, écouvillons, échantillons, constats ; une tache posée à la main.
+                .then(parNom("preuves", E2ePoliceServeur::preuves))
+                .then(parNom("constat", E2ePoliceServeur::constat))
+                .then(Commands.literal("purge-taches").executes(ctx -> {
+                    BloodStains.get(ctx.getSource().getServer()).clear();
+                    return dire(ctx, "POLICE_PURGE taches=0");
+                }))
+                .then(Commands.literal("tache").then(Commands.argument("pos", BlockPosArgument.blockPos())
+                        .executes(E2ePoliceServeur::tache)))
                 // Le temps avancé : il ne reste que ces secondes de peine (le compte, lui, ne saute jamais).
                 .then(Commands.literal("peine").then(Commands.argument("nom", StringArgumentType.word())
                         .then(Commands.argument("secondes", DoubleArgumentType.doubleArg(0, 3600))
@@ -179,6 +190,85 @@ public final class E2ePoliceServeur {
             }
         }
         return liste(out);
+    }
+
+    /** Une tache de sang fraîche sur ce bloc du sol (le sol, pas la case au-dessus). */
+    private static int tache(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        BlockPos pos = BlockPosArgument.getBlockPos(ctx, "pos");
+        MinecraftServer serveur = ctx.getSource().getServer();
+        BloodStains.get(serveur).add(net.minecraft.world.level.Level.OVERWORLD.location(), pos,
+                serveur.overworld().getGameTime(), System.currentTimeMillis(), serveur.overworld().getGameTime());
+        return dire(ctx, "POLICE_TACHE ok=true taches=" + BloodStains.get(serveur).size());
+    }
+
+    /**
+     * Les preuves d'une agression vues d'un joueur : les taches du registre, celles qu'il a près de lui (rayon 50) et
+     * lesquelles sont déjà prélevées, ses écouvillons, ses échantillons (avec le texte de leurs données : nom ou groupe
+     * sanguin cherchés), la charge de sa lampe UV.
+     */
+    private static int preuves(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_PREUVES absent=true");
+        }
+        long maintenant = p.server.overworld().getGameTime();
+        var proches = BloodStains.get(p.server).near(net.minecraft.world.level.Level.OVERWORLD.location(), p.getX(),
+                p.getY(), p.getZ(), 50, maintenant);
+        int ecouvillons = 0;
+        int echantillons = 0;
+        int lampe = -1;
+        boolean nomOuGroupe = false;
+        for (ItemStack st : p.getInventory().items) {
+            if (st.is(PoliceRegistry.SWAB.get())) {
+                ecouvillons += st.getCount();
+            } else if (st.is(PoliceRegistry.BLOOD_SAMPLE.get())) {
+                echantillons += st.getCount();
+                String donnees = String.valueOf(st.getTag()).toLowerCase(Locale.ROOT);
+                nomOuGroupe |= donnees.contains(E2eATerreServeur.AGRESSEUR.toLowerCase(Locale.ROOT))
+                        || donnees.contains("group") || donnees.contains("uuid");
+            } else if (st.is(PoliceRegistry.UV_LAMP.get())) {
+                lampe = UvLampItem.stored(st);
+            }
+        }
+        return dire(ctx, "POLICE_PREUVES absent=false taches=" + BloodStains.get(p.server).size() + " proches="
+                + proches.size() + " prelevees=" + proches.stream().filter(BloodStains.Stain::sampled).count()
+                + " ecouvillons=" + ecouvillons + " echantillons=" + echantillons + " lampe=" + lampe
+                + " nomOuGroupe=" + nomOuGroupe);
+    }
+
+    /**
+     * Les constats d'agression dans l'inventaire d'un joueur : nombre, lignes, phases, et surtout si le nom de
+     * l'agresseur d'essai (ou son identifiant) paraît dans un texte, une donnée de l'objet ou le dossier du patient.
+     */
+    private static int constat(CommandContext<CommandSourceStack> ctx) {
+        ServerPlayer p = joueur(ctx);
+        if (p == null) {
+            return dire(ctx, "POLICE_CONSTAT absent=true");
+        }
+        int constats = 0;
+        int lignes = 0;
+        boolean achevee = false;
+        boolean fuite = false;
+        String agresseur = E2eATerreServeur.AGRESSEUR.toLowerCase(Locale.ROOT);
+        for (ItemStack st : p.getInventory().items) {
+            if (!st.is(dev.oneforallsurvival.medical.MedicalRegistry.ASSAULT_REPORT.get())) {
+                continue;
+            }
+            constats++;
+            fuite |= String.valueOf(st.getTag()).toLowerCase(Locale.ROOT).contains(agresseur);
+            var lu = dev.oneforallsurvival.medical.record.AssaultReportItem.read(st);
+            if (lu.isPresent()) {
+                for (var l : lu.get().lines()) {
+                    lignes++;
+                    achevee |= l.textKey().endsWith("assault.finished");
+                    fuite |= (l.textKey() + l.args() + l.authorName()
+                            + dev.oneforallsurvival.medical.record.RecordText.text(l).getString())
+                            .toLowerCase(Locale.ROOT).contains(agresseur);
+                }
+            }
+        }
+        return dire(ctx, "POLICE_CONSTAT absent=false constats=" + constats + " lignes=" + lignes + " achevee="
+                + achevee + " fuite=" + fuite);
     }
 
     private static int etat(CommandContext<CommandSourceStack> ctx) {

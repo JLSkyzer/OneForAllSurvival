@@ -418,6 +418,7 @@ final class E2ePolice {
 
         lotP2();
         lotP3();
+        lotP4();
 
         if (etapeSeule) {
             pas("police : le figurant menotte quitte avant l'arret", () -> {
@@ -553,6 +554,55 @@ final class E2ePolice {
             }
             dernierNs = 0;
         }, () -> conforme("e2eserrure mandats", Map.of("nombre", "0")), () -> ecarts, () -> "lot P3 range");
+    }
+
+    // --- Lot P4 : taches de sang, lampe UV, écouvillon --------------------------------------------------------------
+
+    /** Le sol (la dalle) sous la tache, à 2 blocs du policier. */
+    private static BlockPos tache() {
+        return p3(7, -1, 0);
+    }
+
+    private static void lotP4() {
+        pas("police P4 : une tache de sang au sol ; lampe UV chargee dans l'autre main, ecouvillons en main", () -> {
+            rcon("e2epolice purge-taches");
+            rcon("e2epolice tache " + p3xyz(tache()));
+            rcon("clear " + nom() + " oneforallsurvival:swab");
+            rcon("clear " + nom() + " oneforallsurvival:uv_lamp");
+            rcon("give " + nom() + " oneforallsurvival:swab 3");
+            rcon("item replace entity " + nom() + " weapon.offhand with oneforallsurvival:uv_lamp{energy:3000}");
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && conforme("e2epolice preuves " + nom(), Map.of("ecouvillons", "3", "echantillons", "0")),
+                () -> ecarts + " " + lu, () -> "tache posee, lampe en main gauche, 3 ecouvillons");
+        p3Clic("police P4 : la tache est prelevee a l'ecouvillon (lampe UV dans l'autre main)",
+                PoliceRegistry.SWAB.get(), 7.5, -2.0, 0, Vec3.atCenterOf(tache()).add(0, 0.5, 0),
+                () -> conforme("e2epolice preuves " + nom(), Map.of("echantillons", "1", "ecouvillons", "2",
+                        "prelevees", "1", "nomOuGroupe", "false")));
+        p3Clic("police P4 : la meme tache ne se preleve pas deux fois", PoliceRegistry.SWAB.get(), 7.5, -2.0, 0,
+                Vec3.atCenterOf(tache()).add(0, 0.5, 0),
+                () -> conforme("e2epolice preuves " + nom(), Map.of("echantillons", "1", "ecouvillons", "2",
+                        "prelevees", "1", "nomOuGroupe", "false")));
+        if (!seule) {
+            relireP4("police P4 : dans le meme passage");
+        }
+    }
+
+    /** Relit la tache prélevée et l'échantillon, puis retire tout. */
+    private static void relireP4(String legende) {
+        pas(legende + ", tache prelevee et echantillon sans nom relus", () -> {
+            rcon("tp " + nom() + " " + place(7.5, -2.0) + " 0 10");
+            dernierNs = 0;
+        }, () -> ecoule() > 2 && conforme("e2epolice preuves " + nom(), Map.of("echantillons", "1",
+                "prelevees", "1", "nomOuGroupe", "false")), () -> ecarts + " " + lu,
+                () -> "tache prelevee et echantillon relus : " + lu);
+        pas(legende + " : rangement du lot P4", () -> {
+            rcon("e2epolice purge-taches");
+            for (String objet : List.of("swab", "uv_lamp", "blood_sample")) {
+                rcon("clear " + nom() + " oneforallsurvival:" + objet);
+            }
+            dernierNs = 0;
+        }, () -> conforme("e2epolice preuves " + nom(), Map.of("taches", "0", "echantillons", "0", "ecouvillons",
+                "0")), () -> ecarts, () -> "lot P4 range");
     }
 
     // --- Lot P2 : taser, contraventions, cellule ---------------------------------------------------------------------
@@ -874,6 +924,7 @@ final class E2ePolice {
                 + " ; journal " + lignesJournal + " lignes, comme avant l'arret");
         relancerP2();
         relireP3("police P3 : apres la relance du serveur");
+        relireP4("police P4 : apres la relance du serveur");
         solder("police relance");
         liberer("police relance");
     }

@@ -498,6 +498,39 @@ Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-1
 
 - **Aucun jar** : l'export attend ton accord. Bureau du maire, impôt sur les coffres-forts, appli Mairie : lots M2 à M4.
 
+## Police (lot P4) : une agression laisse des preuves, jamais le coupable (code du 16/12, pas encore dans un jar)
+
+Ce que fait le lot : le **stéthoscope** du médecin dit la **nature** du dernier coup ; un blessé qui saigne laisse des **taches de sang** au sol ;
+la **lampe UV** les montre à son seul porteur ; l'**écouvillon** (police) en prélève une et rend un **échantillon** daté, sans nom ni groupe sanguin ;
+le **constat d'agression** est établi par le médecin à la réquisition du policier (bouton « Constat » du dossier). Aucun nom d'agresseur n'est livré :
+seule l'équipe le lit par `/medical traces`. Protocole 34. Plan : `docs/superpowers/plans/2026-12-16-lot-policier-4.md` ; preuves : `docs/verifications/lot-p4.md`.
+
+### A. Prouvé par les essais automatiques (rien à refaire)
+
+Voir le tableau de `docs/verifications/lot-p4.md`.
+
+### B. Reste à essayer à l'œil
+
+- [ ] **P4-1 Taches** : un blessé qui saigne en marchant laisse une piste ; 120 minutes de temps du monde, 2 000 taches au plus. Durée trop longue ou trop courte pour une enquête ?
+- [ ] **P4-2 Lampe UV** : la lueur violette des taches (cyan une fois prélevée) est-elle lisible de jour, en forêt, sur de l'herbe ? Rayon 12 blocs, 5 FE par seconde sur 3 000 FE (10 minutes).
+- [ ] **P4-3 Écouvillon** : un seul prélèvement par tache, lampe chargée dans l'autre main, policier debout. L'heure de l'échantillon est arrondie à 5 minutes.
+- [ ] **P4-4 Stéthoscope** : la ligne « Dernier coup : nature (m:ss) » à droite du patient, lisible sur ton écran ? 30 minutes de mémoire.
+- [ ] **P4-5 Constat** : bouton « Constat » du dossier, papier remis au médecin, « mis à terre » puis « achevé à terre ». Le texte te convient-il ?
+- [ ] **P4-6 Aucun nom** : à ton avis, un recoupement (heure + lieu + qui était là) donne-t-il trop ? Vérifie aussi que `/medical traces` reste réservé à l'équipe.
+
+### C. Choix pris sans toi (à changer d'un mot)
+
+1. La réquisition est du jeu de rôle : le médecin décide d'établir le constat (aucun papier officiel ni commande).
+2. Les taches ne portent aucun identifiant de joueur ; la lampe n'est pas réservée à un métier (seul le prélèvement l'est).
+3. Le constat vaut pour la dernière mise à terre du patient ; le redemander ne double pas les lignes du dossier (30 s entre deux constats).
+4. Une nature « indéterminée » existe pour ce que le mod ne sait pas classer (poison, magie, explosion, etc.).
+
+### D. Limites connues, laissées
+
+- Le constat ne dit pas l'heure à la minute : elle s'arrondit selon la date réelle du serveur.
+- Une tache sous un joueur à terre ou sous garrot n'est pas posée (il ne saigne plus au sol).
+- Aucune lampe UV sans le mod Create installé (recette conditionnée).
+
 ## Police (lot P3) : serrures, crochetage, mandat, bande, avis (code du 13/12, pas encore dans un jar)
 
 Ce que fait le lot : la **serrure** et ses **clés** (porte, trappe, portillon, coffre, tonneau), le **crochet** (serrures, coffre-fort, étal,
