@@ -13,6 +13,8 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
@@ -69,7 +71,20 @@ public final class FeederBlockEntity extends RandomizableContainerBlockEntity {
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inventory) {
-        return ChestMenu.threeRows(id, inventory, this);
+        ChestMenu menu = new ChestMenu(MenuType.GENERIC_9x3, id, inventory, this, 3);
+        // Le coffre vanilla laisse tout entrer au Maj+clic : les cases de la mangeoire ne prennent que les aliments.
+        for (int i = 0; i < SIZE; i++) {
+            Slot ancienne = menu.slots.get(i);
+            Slot filtree = new Slot(this, i, ancienne.x, ancienne.y) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return stack.is(FarmTags.LIVESTOCK_FEED);
+                }
+            };
+            filtree.index = i;
+            menu.slots.set(i, filtree);
+        }
+        return menu;
     }
 
     @Override

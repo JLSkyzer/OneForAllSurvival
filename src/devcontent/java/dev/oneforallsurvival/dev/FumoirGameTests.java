@@ -28,7 +28,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.items.IItemHandler;
 
 /** Le fumoir à bois (lot B de l'agriculteur, feature 30) : sans courant, quatre emplacements, sel, péremption, établi. */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("agrib")
 @PrefixGameTestTemplate(false)
 public final class FumoirGameTests {
 
@@ -59,7 +59,7 @@ public final class FumoirGameTests {
         return j;
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_1", timeoutTicks = 200)
     public static void leFumoirBruleDuBoisEtFumeSansCourantPourTous(GameTestHelper helper) {
         SmokerBlockEntity be = fumoir(helper);
         helper.assertTrue(!(helper.getBlockState(POS).getBlock() instanceof ElectricMachineBlock), "aucune machine électrique");
@@ -109,7 +109,7 @@ public final class FumoirGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_2", timeoutTicks = 200)
     public static void leFumeSaleNePerimeJamaisEtUnAlimentAvarieNEntrePas(GameTestHelper helper) {
         SmokerBlockEntity be = fumoir(helper);
         be.inventory().setStackInSlot(0, new ItemStack(Items.PORKCHOP));
@@ -140,7 +140,7 @@ public final class FumoirGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 100)
+    @GameTest(template = "test/plancher", batch = LOT + "_3", timeoutTicks = 100)
     public static void lesRecettesDuLotBPassentParLEtabli(GameTestHelper helper) {
         List<String> resultats = BenchCatalog.current().recipes(BenchKind.byId("farmer")).stream()
                 .map(r -> BuiltInRegistries.ITEM.getKey(r.result().getItem()).toString()).toList();

@@ -36,7 +36,7 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /** L'élevage (lot B de l'agriculteur, feature 28) : faim, eau, espace, effets, repas à la main, lecture exacte. */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("agrib")
 @PrefixGameTestTemplate(false)
 public final class ElevageGameTests {
 
@@ -88,7 +88,7 @@ public final class ElevageGameTests {
         j.quitter();
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT + "_1", timeoutTicks = 400)
     public static void lAnimalAffameNeMeurtJamaisEtNePondPlus(GameTestHelper helper) {
         Chicken affamee = animal(helper, EntityType.CHICKEN, 1.5, 1.5);
         Chicken normale = animal(helper, EntityType.CHICKEN, 6.5, 6.5);
@@ -108,7 +108,7 @@ public final class ElevageGameTests {
         });
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = LOT + "_2", timeoutTicks = 300)
     public static void unAnimalAffameNeSeReproduitNeSeTraitNiNePondPlus(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         // Reproduction : deux vaches affamées n'ont pas de veau ; deux vaches normales, si.
@@ -127,8 +127,9 @@ public final class ElevageGameTests {
         try {
             j.joueur().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
             j.joueur().interactOn(b, InteractionHand.MAIN_HAND);
-            helper.assertTrue(j.joueur().getMainHandItem().is(Items.BUCKET), "pas de lait d'une vache normale : "
+            helper.assertTrue(j.joueur().getMainHandItem().is(Items.MILK_BUCKET), "normale : le lait vient comme en vanilla : "
                     + j.joueur().getMainHandItem());
+            j.joueur().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
             AnimalCare.setSinceMeal(b, DES_JOURS);
             j.joueur().interactOn(b, InteractionHand.MAIN_HAND);
             helper.assertTrue(j.joueur().getMainHandItem().is(Items.BUCKET), "affamée : toujours le seau vide");
@@ -154,11 +155,11 @@ public final class ElevageGameTests {
         });
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT + "_3", timeoutTicks = 400)
     public static void unAnimalRassasieDonneUnePonteEtUneViandeDePlus(GameTestHelper helper) {
         eau(helper);
         Chicken rassasiee = animal(helper, EntityType.CHICKEN, 3.5, 3.5);
-        Chicken normale = animal(helper, EntityType.CHICKEN, 5.5, 5.5);
+        Chicken normale = animal(helper, EntityType.CHICKEN, 7.5, 6.5);
         AnimalCare.setSinceMeal(rassasiee, 0L);
         AnimalCare.setSinceMeal(normale, AnimalCareRules.DEFAULTS.satedTicks() + 100);
         rassasiee.eggTime = 100;
@@ -212,11 +213,12 @@ public final class ElevageGameTests {
         return plus;
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_4", timeoutTicks = 200)
     public static void sansEauOuTropSerreOnNeDepassePasNormal(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         List<Chicken> poules = new ArrayList<>();
-        for (int i = 0; i < 12; i++) {
+        // Neuf poules : sous le plafond de 12, même si une bête d'un gabarit voisin passe à portée.
+        for (int i = 0; i < 9; i++) {
             Chicken p = animal(helper, EntityType.CHICKEN, 1.5 + (i % 6), 1.5 + (i / 6) * 2);
             AnimalCare.setSinceMeal(p, 0L);
             poules.add(p);
@@ -227,19 +229,23 @@ public final class ElevageGameTests {
         helper.assertTrue(AnimalCare.sinceMeal(temoin) == 0L, "la faim, elle, n'a pas bougé");
         eau(helper);
         AnimalCare.refresh(level, temoin);
-        helper.assertTrue(AnimalCare.hunger(temoin) == Hunger.SATED, "avec eau et 12 animaux : rassasié, vu " + AnimalCare.hunger(temoin));
-        Chicken treizieme = animal(helper, EntityType.CHICKEN, 7.5, 7.5);
+        helper.assertTrue(AnimalCare.hunger(temoin) == Hunger.SATED, "avec eau et peu d'animaux : rassasié, vu " + AnimalCare.hunger(temoin)
+                + " (eau " + AnimalCare.watered(temoin) + ", espace " + AnimalCare.spaced(temoin) + ", bêtes à portée "
+                + level.getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, temoin.getBoundingBox().inflate(8)).size() + ")");
+        for (int i = 0; i < 5; i++) {
+            animal(helper, EntityType.CHICKEN, 3.5 + i, 7.5);
+        }
         AnimalCare.refresh(level, temoin);
         helper.assertTrue(!AnimalCare.spaced(temoin) && AnimalCare.hunger(temoin) == Hunger.NORMAL,
-                "13 animaux : à l'étroit, jamais au-dessus de normal, vu " + AnimalCare.hunger(temoin));
-        helper.assertTrue(temoin.isAlive() && treizieme.isAlive(), "personne ne souffre de l'entassement");
+                "14 animaux ou plus : à l'étroit, jamais au-dessus de normal, vu " + AnimalCare.hunger(temoin));
+        helper.assertTrue(temoin.isAlive(), "personne ne souffre de l'entassement");
         // Jamais en dessous de ce que dit la faim : affamé reste affamé, normal reste normal.
         AnimalCare.setSinceMeal(temoin, AnimalCareRules.DEFAULTS.satedTicks() + 5);
         helper.assertTrue(AnimalCare.hunger(temoin) == Hunger.NORMAL, "normal reste normal");
         helper.succeed();
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_5", timeoutTicks = 200)
     public static void nourrirALaMainCompteCommeUnRepas(GameTestHelper helper) {
         JoueurDeTest j = joueur(helper, "ElevageMain", RoleBook.DEFAULT_ROLE_ID);
         try {
@@ -263,7 +269,7 @@ public final class ElevageGameTests {
         }
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_6", timeoutTicks = 200)
     public static void seulUnAgriculteurLitLEtatExact(GameTestHelper helper) {
         Cow vache = animal(helper, EntityType.COW, 4.5, 4.5);
         JoueurDeTest citoyen = joueur(helper, "ElevageCitoyen", RoleBook.DEFAULT_ROLE_ID);

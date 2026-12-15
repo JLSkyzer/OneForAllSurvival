@@ -32,7 +32,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import net.minecraftforge.items.IItemHandler;
 
 /** La mangeoire et l'abreuvoir (lot B de l'agriculteur, feature 28) : rayon, repas, trémie, seau, tuyau, gorgées. */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("agrib")
 @PrefixGameTestTemplate(false)
 public final class MangeoireGameTests {
 
@@ -74,7 +74,7 @@ public final class MangeoireGameTests {
         return n;
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_1", timeoutTicks = 200)
     public static void laMangeoireNourritLesAnimauxDeSonRayon(GameTestHelper helper) {
         FeederBlockEntity m = mangeoire(helper);
         m.setItem(0, new ItemStack(Items.WHEAT, 8));
@@ -110,7 +110,7 @@ public final class MangeoireGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_2", timeoutTicks = 200)
     public static void unCitoyenRemplitLaMangeoireEtElleResteVivante(GameTestHelper helper) {
         FeederBlockEntity m = mangeoire(helper);
         JoueurDeTest j = joueur(helper, "MangeoireCitoyen");
@@ -133,7 +133,7 @@ public final class MangeoireGameTests {
         }
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = LOT + "_3", timeoutTicks = 300)
     public static void laTremieEtLEntonnoirRemplissentLaMangeoire(GameTestHelper helper) {
         FeederBlockEntity m = mangeoire(helper);
         helper.setBlock(POS.above(), Blocks.HOPPER);
@@ -166,7 +166,7 @@ public final class MangeoireGameTests {
         });
     }
 
-    @GameTest(template = "agrib:test/plancher", batch = LOT, timeoutTicks = 200)
+    @GameTest(template = "test/plancher", batch = LOT + "_4", timeoutTicks = 200)
     public static void lAbreuvoirSeRempliAuSeauEtParTuyauEtLesAnimauxBoivent(GameTestHelper helper) {
         helper.setBlock(POS.below(), Blocks.STONE);
         helper.setBlock(POS, FarmRegistry.TROUGH.get());

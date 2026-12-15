@@ -860,6 +860,18 @@ Pas de changement de protocole. Preuves et limites : `docs/verifications/lot-agr
 - [ ] **À décider** : le tonneau avance même chunk déchargé (la date du monde compte, pas une boucle) : voulu ? Aucune
   automatisation (trémie, Create) n'est prouvée en vrai, seulement la capacité d'objets du bloc.
 
+## Agriculteur (lot B) : élevage et fumoir à bois, code du 16/12, pas encore dans un jar
+
+Client et serveur se mettent à jour **ensemble** (un nouveau bloc, un nouveau type de recette, deux nouveaux menus). Preuves et limites : `docs/verifications/lot-agriculteur-b.md`.
+
+- [ ] **Mangeoire** : pose-la, garnis-la (blé, graines, carottes…), approche des vaches, moutons, poules, cochons à 8 blocs ou moins : les affamés mangent seuls, trois bêtes toutes les 5 secondes. Regarde l'allure du bloc avec Embeddium/Oculus.
+- [ ] **Abreuvoir** : seau d'eau en clic droit (ou tuyau Create) ; le niveau visible monte par paliers ; il garde 8 seaux. Un tuyau de Create réel n'est prouvé que par GameTest.
+- [ ] **Animal affamé, jamais mort** : laisse un enclos sans nourriture plusieurs heures de jeu : plus de reproduction, de ponte, de laine ni de traite (« Elle a trop faim pour donner du lait. »), mais aucun animal ne meurt. Le temps d'une vraie nuit sans mangeoire n'a pas été joué : la faim a été avancée par la console.
+- [ ] **Lecture de l'état exact** (accroupi, main vide, clic droit sur l'animal) : seul l'agriculteur la voit ; un citoyen reçoit « Seul un Agriculteur peut faire cela. ».
+- [ ] **Rassasié (eau et espace)** : poules qui pondent plus vite, laine qui repousse plus vite, un quart de viande en plus à l'abattage. À tes yeux : le ressenti du rythme.
+- [ ] **Fumoir à bois** : bois, viande ou poisson, sel facultatif ; marche sans courant ; allumé, il fume. Allure du bloc et de l'écran avec les shaders.
+- [ ] **Décision de l'agent à valider** : la faim « normale » pour un animal jamais vu est le défaut (un animal d'avant la mise à jour ne démarre pas affamé) ; seuils : rassasié moins d'une heure, normal moins de trois heures, affamé ensuite (réglables).
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
