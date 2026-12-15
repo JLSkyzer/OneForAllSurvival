@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,state=idle": {
+      "model": "oneforallsurvival:block/cheese_press_idle"
+    },
+    "facing=north,state=working": {
+      "model": "oneforallsurvival:block/cheese_press_working"
+    },
+    "facing=north,state=ready": {
+      "model": "oneforallsurvival:block/cheese_press_ready"
+    },
+    "facing=east,state=idle": {
+      "model": "oneforallsurvival:block/cheese_press_idle",
+      "y": 90
+    },
+    "facing=east,state=working": {
+      "model": "oneforallsurvival:block/cheese_press_working",
+      "y": 90
+    },
+    "facing=east,state=ready": {
+      "model": "oneforallsurvival:block/cheese_press_ready",
+      "y": 90
+    },
+    "facing=south,state=idle": {
+      "model": "oneforallsurvival:block/cheese_press_idle",
+      "y": 180
+    },
+    "facing=south,state=working": {
+      "model": "oneforallsurvival:block/cheese_press_working",
+      "y": 180
+    },
+    "facing=south,state=ready": {
+      "model": "oneforallsurvival:block/cheese_press_ready",
+      "y": 180
+    },
+    "facing=west,state=idle": {
+      "model": "oneforallsurvival:block/cheese_press_idle",
+      "y": 270
+    },
+    "facing=west,state=working": {
+      "model": "oneforallsurvival:block/cheese_press_working",
+      "y": 270
+    },
+    "facing=west,state=ready": {
+      "model": "oneforallsurvival:block/cheese_press_ready",
+      "y": 270
+    }
+  }
+}

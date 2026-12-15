@@ -1,0 +1,10 @@
+{
+  "type": "oneforallsurvival:fermenting",
+  "station": "barrel",
+  "ingredients": [
+    {"ingredient": {"item": "minecraft:milk_bucket"}, "count": 1},
+    {"ingredient": {"tag": "forge:salt"}, "count": 1}
+  ],
+  "result": {"item": "oneforallsurvival:curd", "count": 4},
+  "ticks": 6000
+}

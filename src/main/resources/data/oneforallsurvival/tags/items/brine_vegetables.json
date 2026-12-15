@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:carrot",
+    "minecraft:potato",
+    "minecraft:beetroot",
+    {"id": "#forge:vegetables", "required": false},
+    {"id": "farmersdelight:onion", "required": false},
+    {"id": "farmersdelight:tomato", "required": false}
+  ]
+}

@@ -9,6 +9,10 @@
     {
       "id": "#oneforallsurvival:test_non_perishable",
       "required": false
-    }
+    },
+    "oneforallsurvival:cheese_wheel",
+    "oneforallsurvival:vinegar",
+    "oneforallsurvival:sauerkraut",
+    "oneforallsurvival:brined_vegetables"
   ]
 }

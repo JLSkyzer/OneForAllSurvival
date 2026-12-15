@@ -9,6 +9,10 @@
     {
       "id": "#oneforallsurvival:test_slow_perishable",
       "required": false
-    }
+    },
+    "oneforallsurvival:berry_wine",
+    "oneforallsurvival:young_cheese",
+    "oneforallsurvival:aged_cheese",
+    "oneforallsurvival:old_cheese"
   ]
 }

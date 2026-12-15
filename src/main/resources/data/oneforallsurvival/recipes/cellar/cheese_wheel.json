@@ -1,0 +1,9 @@
+{
+  "type": "oneforallsurvival:fermenting",
+  "station": "press",
+  "ingredients": [
+    {"ingredient": {"item": "oneforallsurvival:curd"}, "count": 4}
+  ],
+  "result": {"item": "oneforallsurvival:cheese_wheel"},
+  "ticks": 6000
+}

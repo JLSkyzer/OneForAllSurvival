@@ -82,6 +82,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.farm.FarmRegistry.register(modEventBus);
         // Lot D de l'agriculteur : le contrôleur de serre.
         dev.oneforallsurvival.farm.greenhouse.GreenhouseRegistry.register(modEventBus);
+        // Lot C de l'agriculteur : tonneau de fermentation, presse à fromage, meule.
+        dev.oneforallsurvival.farm.cellar.CellarRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
@@ -116,6 +118,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.hospital.HospitalConfig.SPEC, "oneforallsurvival-hospital.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.FarmConfig.SPEC, "oneforallsurvival-farm.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.greenhouse.GreenhouseConfig.SPEC, "oneforallsurvival-greenhouse.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.cellar.CellarConfig.SPEC, "oneforallsurvival-cellar.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

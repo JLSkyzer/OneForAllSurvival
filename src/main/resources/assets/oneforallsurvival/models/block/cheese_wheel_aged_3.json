@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "oneforallsurvival:block/cheese_wheel_aged_side",
+    "top": "oneforallsurvival:block/cheese_wheel_aged_top",
+    "side": "oneforallsurvival:block/cheese_wheel_aged_side",
+    "cut": "oneforallsurvival:block/cheese_wheel_aged_cut"
+  },
+  "elements": [
+    {
+      "name": "quart3",
+      "from": [
+        8,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        8,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#cut"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#cut"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#side",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

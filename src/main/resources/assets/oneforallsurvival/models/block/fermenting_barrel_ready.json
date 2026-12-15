@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "oneforallsurvival:block/fermenting_barrel_side",
+    "side": "oneforallsurvival:block/fermenting_barrel_side",
+    "top": "oneforallsurvival:block/fermenting_barrel_top_ready",
+    "bottom": "oneforallsurvival:block/fermenting_barrel_bottom"
+  },
+  "elements": [
+    {
+      "name": "tonneau",
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        16,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#top"
+        },
+        "down": {
+          "texture": "#bottom",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

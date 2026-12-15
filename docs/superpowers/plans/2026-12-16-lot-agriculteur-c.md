@@ -54,7 +54,7 @@ F4 `forge:vegetables`, `forge:milk` ; F5 `getCraftingRemainingItem` du seau d'ea
 ### Tâche 1 : le cœur pur et le type de recette
 
 **Fichiers :** `farm/cellar/CellarRules.java` (pur), `farm/cellar/FermentingRecipe.java`, `farm/cellar/CellarStation.java`,
-`FarmConfig` (réglages), test `CellarRulesTest`, `FermentingRecipeTest`.
+`CellarConfig` (réglages), test `CellarRulesTest`.
 **Interfaces produites :**
 `CellarRules.stage(long agedTicks, long agedAt, long oldAt) -> CheeseStage` ; `CellarRules.agingStep(long delta, boolean dark,
 int factor) -> long` ; `CellarRules.isDark(int blockLight, int skyLight, int max) -> boolean` ;

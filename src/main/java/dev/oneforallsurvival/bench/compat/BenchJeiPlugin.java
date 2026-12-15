@@ -7,6 +7,8 @@ import dev.oneforallsurvival.bench.BenchRegistry;
 import dev.oneforallsurvival.bench.client.BenchClientState;
 import dev.oneforallsurvival.bench.client.BenchFormat;
 import dev.oneforallsurvival.bench.client.BenchTheme;
+import dev.oneforallsurvival.farm.cellar.CellarRegistry;
+import dev.oneforallsurvival.farm.cellar.FermentingRecipe;
 import dev.oneforallsurvival.food.DryingRecipe;
 import dev.oneforallsurvival.food.FoodRegistry;
 import dev.oneforallsurvival.food.FoodTags;
@@ -74,6 +76,9 @@ public final class BenchJeiPlugin implements IModPlugin {
     public static final RecipeType<DryingRecipe> DRYING_TYPE =
             RecipeType.create(OneForAllSurvival.MODID, "drying", DryingRecipe.class);
 
+    public static final RecipeType<FermentingRecipe> FERMENTING_TYPE =
+            RecipeType.create(OneForAllSurvival.MODID, "fermenting", FermentingRecipe.class);
+
     private static final Logger LOGGER = LoggerFactory.getLogger("oneforallsurvival-jei");
     private static final ResourceLocation UID = new ResourceLocation(OneForAllSurvival.MODID, "jei");
     /** Propriété de développement : journalise ce que JEI montre pour un objet géré. */
@@ -103,7 +108,8 @@ public final class BenchJeiPlugin implements IModPlugin {
             registration.addRecipeCategories(new Category(registration.getJeiHelpers().getGuiHelper(), kind));
         }
         registration.addRecipeCategories(new GalvanicCategory(registration.getJeiHelpers().getGuiHelper()),
-                new DryingCategory(registration.getJeiHelpers().getGuiHelper()));
+                new DryingCategory(registration.getJeiHelpers().getGuiHelper()),
+                new FermentingCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
@@ -120,6 +126,8 @@ public final class BenchJeiPlugin implements IModPlugin {
                     level.getRecipeManager().getAllRecipesFor(RepairRegistry.GALVANIC_TYPE.get()));
             registration.addRecipes(DRYING_TYPE,
                     level.getRecipeManager().getAllRecipesFor(FoodRegistry.DRYING_TYPE.get()));
+            registration.addRecipes(FERMENTING_TYPE,
+                    level.getRecipeManager().getAllRecipesFor(CellarRegistry.FERMENTING_TYPE.get()));
         }
     }
 
@@ -130,6 +138,8 @@ public final class BenchJeiPlugin implements IModPlugin {
         }
         registration.addRecipeCatalyst(new ItemStack(RepairRegistry.GALVANIC_BATH_ITEM.get()), GALVANIC_TYPE);
         registration.addRecipeCatalyst(new ItemStack(FoodRegistry.DRYER_ITEM.get()), DRYING_TYPE);
+        registration.addRecipeCatalyst(new ItemStack(CellarRegistry.FERMENTING_BARREL_ITEM.get()), FERMENTING_TYPE);
+        registration.addRecipeCatalyst(new ItemStack(CellarRegistry.CHEESE_PRESS_ITEM.get()), FERMENTING_TYPE);
         // La marmite de cantine cuit les recettes du Cooking Pot : elle s'ajoute à sa catégorie, sans en créer une.
         registration.addRecipeCatalyst(new ItemStack(FoodRegistry.CANTEEN_POT_ITEM.get()), FDRecipeTypes.COOKING);
     }
@@ -442,6 +452,73 @@ public final class BenchJeiPlugin implements IModPlugin {
                 int y) {
             String shown = BenchTheme.ellipsize(font, text, right - 24);
             graphics.drawString(font, shown, right - font.width(shown), y, 0xFF555555, false);
+        }
+    }
+
+    /** La catégorie de la cave : les ingrédients (avec leur nombre) à gauche, le produit à droite, la durée dessous. */
+    private static final class FermentingCategory implements IRecipeCategory<FermentingRecipe> {
+        private static final int F_WIDTH = 170;
+        private static final int F_HEIGHT = 44;
+        private final IDrawable icon;
+
+        FermentingCategory(IGuiHelper gui) {
+            this.icon = gui.createDrawableItemStack(new ItemStack(CellarRegistry.FERMENTING_BARREL_ITEM.get()));
+        }
+
+        @Override
+        public RecipeType<FermentingRecipe> getRecipeType() {
+            return FERMENTING_TYPE;
+        }
+
+        @Override
+        public Component getTitle() {
+            return Component.translatable("gui.oneforallsurvival.cellar.jei.title");
+        }
+
+        @Override
+        public int getWidth() {
+            return F_WIDTH;
+        }
+
+        @Override
+        public int getHeight() {
+            return F_HEIGHT;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, FermentingRecipe recipe, IFocusGroup focuses) {
+            int x = 1;
+            for (FermentingRecipe.Entry entry : recipe.entries()) {
+                List<ItemStack> shown = new ArrayList<>();
+                for (ItemStack stack : GalvanicRecipe.realStacks(entry.ingredient())) {
+                    ItemStack copy = stack.copy();
+                    copy.setCount(entry.count());
+                    shown.add(copy);
+                }
+                builder.addSlot(RecipeIngredientRole.INPUT, x, 1).addItemStacks(shown);
+                x += SLOT;
+            }
+            builder.addSlot(RecipeIngredientRole.OUTPUT, F_WIDTH - 19, 1).addItemStack(recipe.result());
+        }
+
+        @Override
+        public void draw(FermentingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX,
+                double mouseY) {
+            var font = Minecraft.getInstance().font;
+            graphics.drawString(font, BenchTheme.ellipsize(font, Component.translatable(
+                    "gui.oneforallsurvival.cellar.jei.time", BenchFormat.duration(Math.max(1, recipe.ticks() / 20)))
+                    .getString(), F_WIDTH - 2), 1, F_HEIGHT - 19, 0xFF555555, false);
+            if (recipe.forgottenAfter() > 0) {
+                graphics.drawString(font, BenchTheme.ellipsize(font, Component.translatable(
+                        "gui.oneforallsurvival.cellar.jei.forgotten", BenchFormat.duration(recipe.forgottenAfter() / 20),
+                        recipe.forgottenResult().getHoverName()).getString(), F_WIDTH - 2), 1, F_HEIGHT - 9, 0xFF555555,
+                        false);
+            }
         }
     }
 }

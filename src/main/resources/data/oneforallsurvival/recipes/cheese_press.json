@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" I ", "PPP", "LSL"],
+  "key": {"I": {"item": "minecraft:iron_ingot"}, "P": {"tag": "minecraft:planks"}, "L": {"tag": "minecraft:logs"}, "S": {"item": "minecraft:stone_slab"}},
+  "result": {"item": "oneforallsurvival:cheese_press"}
+}

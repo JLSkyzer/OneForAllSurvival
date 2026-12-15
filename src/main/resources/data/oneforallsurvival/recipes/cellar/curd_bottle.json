@@ -1,0 +1,11 @@
+{
+  "conditions": [{"type": "forge:mod_loaded", "modid": "farmersdelight"}],
+  "type": "oneforallsurvival:fermenting",
+  "station": "barrel",
+  "ingredients": [
+    {"ingredient": {"item": "farmersdelight:milk_bottle"}, "count": 4},
+    {"ingredient": {"tag": "forge:salt"}, "count": 1}
+  ],
+  "result": {"item": "oneforallsurvival:curd", "count": 4},
+  "ticks": 6000
+}

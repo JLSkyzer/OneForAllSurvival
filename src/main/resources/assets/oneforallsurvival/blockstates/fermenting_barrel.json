@@ -1,0 +1,40 @@
+{
+  "variants": {
+    "facing=north,state=idle": {
+      "model": "oneforallsurvival:block/fermenting_barrel_idle"
+    },
+    "facing=north,state=working": {
+      "model": "oneforallsurvival:block/fermenting_barrel_working"
+    },
+    "facing=north,state=ready": {
+      "model": "oneforallsurvival:block/fermenting_barrel_ready"
+    },
+    "facing=east,state=idle": {
+      "model": "oneforallsurvival:block/fermenting_barrel_idle"
+    },
+    "facing=east,state=working": {
+      "model": "oneforallsurvival:block/fermenting_barrel_working"
+    },
+    "facing=east,state=ready": {
+      "model": "oneforallsurvival:block/fermenting_barrel_ready"
+    },
+    "facing=south,state=idle": {
+      "model": "oneforallsurvival:block/fermenting_barrel_idle"
+    },
+    "facing=south,state=working": {
+      "model": "oneforallsurvival:block/fermenting_barrel_working"
+    },
+    "facing=south,state=ready": {
+      "model": "oneforallsurvival:block/fermenting_barrel_ready"
+    },
+    "facing=west,state=idle": {
+      "model": "oneforallsurvival:block/fermenting_barrel_idle"
+    },
+    "facing=west,state=working": {
+      "model": "oneforallsurvival:block/fermenting_barrel_working"
+    },
+    "facing=west,state=ready": {
+      "model": "oneforallsurvival:block/fermenting_barrel_ready"
+    }
+  }
+}

@@ -6,6 +6,8 @@
     "oneforallsurvival:granary",
     "oneforallsurvival:feeder",
     "oneforallsurvival:trough",
-    "oneforallsurvival:wood_smoker"
+    "oneforallsurvival:wood_smoker",
+    "oneforallsurvival:fermenting_barrel",
+    "oneforallsurvival:cheese_press"
   ]
 }

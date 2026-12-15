@@ -1,0 +1,11 @@
+{
+  "type": "oneforallsurvival:fermenting",
+  "station": "barrel",
+  "ingredients": [
+    {"ingredient": {"tag": "oneforallsurvival:brine_vegetables"}, "count": 4},
+    {"ingredient": {"item": "oneforallsurvival:vinegar"}, "count": 1},
+    {"ingredient": {"tag": "forge:salt"}, "count": 1}
+  ],
+  "result": {"item": "oneforallsurvival:brined_vegetables", "count": 4},
+  "ticks": 24000
+}

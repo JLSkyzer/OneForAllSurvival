@@ -11,7 +11,7 @@ ceux du code livré ; « Wiki » = section du chapitre `wiki/data/agriculteur.js
 |---|---|---|---|---|---|
 | T1 | Le tonneau est un bloc non électrique | 2 | `CaveGameTests.leTonneauTravailleSansCourant` ; `FarmRegistryTest` | Cave : tonneau | tonneau |
 | T2 | On y place les ingrédients, on le ferme, il travaille pendant la durée fixée par la recette | 2 | `CaveGameTests.uneFermentationVaJusquAuBout` ; banc `duo-cave` | Cave : tonneau | tonneau |
-| T3 | Type de recette dédié, en JSON | 1 | `FermentingRecipeTest.leJsonSeLitEtSeRefuse` ; `CaveGameTests.toutesLesRecettesDeDepartSontChargees` | Cave : recettes | recettes |
+| T3 | Type de recette dédié, en JSON | 1 | `CellarRulesTest.laFormeDUneRecetteSeVerifie` ; `CaveGameTests.toutesLesRecettesDeDepartSontChargees` | Cave : recettes | recettes |
 | T4 | On ne peut pas l'ouvrir sans interrompre le travail | 2 | `CaveGameTests.unClicSurUnTonneauQuiTravailleNInterrompt` ; banc `duo-cave` (écran de lecture) | Cave : interrompre | tonneau |
 | T5 | L'interruption rend les ingrédients | 2 | `CaveGameTests.interrompreRendLesIngredients` ; banc `duo-cave` | Cave : interrompre | tonneau |
 | T6 | Recette : baies sucrées + eau → vin de baies (péremption lente) | 4 | `CaveGameTests.leVinDeBaies` ; `PeremptionCaveGameTests.leVinPerimeLentement` | Cave : recettes | recettes |
@@ -36,7 +36,7 @@ ceux du code livré ; « Wiki » = section du chapitre `wiki/data/agriculteur.js
 | R3 | Retirer un produit fini : ouvert à tous | 2 | `CaveGameTests.toutLeMondeRetireUnProduitFini` ; banc `duo-cave` | Cave : qui peut | retrait |
 | R4 | Manger : ouvert à tous (vin, choucroute, saumure, portions) | 3 | `MeuleGameTests.unCitoyenMangeUnePortion` ; banc `duo-cave` | Cave : qui peut | retrait |
 | R5 | Le tonneau et la presse se fabriquent à l'établi d'agriculteur, pas à la table | 2 | `CaveGameTests.tonneauEtPresseSontALEtabli` (recettes retirées de la table, présentes à l'établi) | Cave : fabrication | fabrication |
-| R6 | Recettes, durées, listes portées par des données | 1, 4 | `FermentingRecipeTest` ; réglages `FarmConfig` | Cave : réglages | — |
+| R6 | Recettes, durées, listes portées par des données | 1, 4 | `CellarRulesTest`, `CaveGameTests.toutesLesRecettesDeDepartVontJusquAuProduit` ; réglages `CellarConfig` | Cave : réglages | — |
 | R7 | Produits rattachés aux tags du lot 3, pas de péremption parallèle | 4 | `PeremptionCaveGameTests` (vin lent, vinaigre / choucroute / saumure aucune, caillé normale, fromage lent) | Cave : péremption | péremption |
 | R8 | Durées sur le temps du monde : avancent zones déchargées comprises, s'arrêtent serveur éteint | 2, 3 | `CaveGameTests.laFermentationAvanceHorsChargement` ; `MeuleGameTests.lAgeTraverseUnDechargement` ; E2E cave (relance) | Cave : le temps | hors ligne |
 | R9 | Textes en français, fichier anglais de repli | 2, 5 | `CaveGameTests.chaqueClePorteSaTraduction` | — | — |
