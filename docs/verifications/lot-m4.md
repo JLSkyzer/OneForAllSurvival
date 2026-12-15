@@ -167,3 +167,55 @@ Protocole relu : « 24 » ; prochain identifiant de paquet libre : 58 (à relire
 - E2E complet (08:14 à 08:36) : 501 passés, 1 échec à l'étape du maire (« le maire démonte l'antenne d'un autre : bloc
   antenna state=no_power »), qui précède l'étape blessures : celle-ci n'a donc pas rejoué dans le passage complet ; elle
   a passé seule, premier passage et relance (11/12).
+
+## Clôture du lot (15/12/2026, mini PC, code de `bb6ce8c9` : main avec M5 et M6 fusionnés)
+
+Le code de production n'a pas changé entre `bb6ce8c9` et `94a06497` (seuls des fichiers E2E de `src/devcontent` et des
+docs) : les passes JUnit et GameTests de M6 valent pour ce code, elles n'ont pas été rejouées.
+
+- JUnit complet : 2771 essais, 0 échec, 0 erreur, 0 ignoré (15/12, lot M6). GameTests : 2160 sur 2160 avec le pack
+  (13:31) et sans le pack (14:34), même lot, même code de production.
+- Bancs de non-régression à deux vrais clients (`deux-clients.ps1`, serveur dédié, MCEF, fr_fr, film activé, 0 alerte du
+  guet), tous « TOUT PASSE » des deux côtés, mêmes nombres de pas qu'avant M6 :
+
+| Banc | Passage | Client A (Robin) | Client B (Maëlle) |
+|---|---|---|---|
+| `duo-soins -AvecPack` | `15-181606` | 6 images, 28 pas | 2 images, 19 pas |
+| `duo-hopital -AvecPack` | `15-181916` | 7 images, 43 pas | 7 images, 49 pas |
+| `duo-aterre` (sans pack) | `15-182303` | 2 images, 15 pas | 3 images, 17 pas |
+| `duo` (téléphone, sans pack) | `15-182611` | 42 images, 228 pas | 21 images, 133 pas |
+| `duo-blessures -AvecPack` | `15-183302` | 4 images, 28 pas | 10 images, 53 pas |
+| `duo-paillasse -AvecPack` | `15-191407` | 7 images, 41 pas | 8 images, 41 pas |
+
+- E2E complet sur serveur dédié avec le pack et MCEF (`-PwithMcef -PsansWebDisplays`, client sans JAVA_HOME fixé), code de
+  `94a06497` (production identique à `bb6ce8c9`), passé par la session « agriculteur A » (`15-220049-e2e`, 22:00 à
+  22:42) : **premier passage 795 PASS, 0 FAIL ; relance 202 PASS, 0 FAIL**. L'étape blessures et les étapes hôpital et
+  pharmacie en font partie. Trois passages précédents du même jour n'étaient pas verts : `15-134402` (749 PASS, 1 FAIL,
+  étape agriculteur, corrigée depuis) ; `15-205736` (mon passage, 794 PASS, 1 FAIL : « les ragoûts de l'étape sont
+  retirés », étape agriculteur) ; `15-213306` (716 PASS, 1 FAIL : « hôpital : le saignement interne est traité »,
+  réponse `blessures=1 liste=-INFECTION`, une infection restée après l'opération). Ce dernier échec ne s'est pas
+  reproduit sur les deux passages suivants ; cause non établie (hypothèse non vérifiée : un jet d'infection laissé au
+  hasard pendant l'opération de l'étape hôpital, alors que l'étape blessures impose le jet par `/e2eblessures jet`).
+  À surveiller : un E2E complet n'est pas déterministe sur ce point.
+- **Banc `duo-sejour -AvecPack` (lot M6) : 2 échecs identiques sur deux passages (20:02 et 20:50)** : côté patient, les
+  pas `ds2-a-recue` (« condition non atteinte en 15 s ») puis `ds2-a-avale` : le patient alité ne reçoit pas la pilule que
+  le médecin jette. Le médecin passe tout (45 pas) ; le lit, le moniteur, la coupure de courant et la pharmacie en trois
+  machines passent des deux côtés. Le banc avait passé le 13/12 (`13-214312`) ; l'essai de GameTest voisin
+  (`lePatientAliteRamasseCeQuOnLuiJette`) a déjà été instable le 15/12. Non réglé ici (hors du lot M4) : à reprendre par
+  le lot M6. Le script du banc rend 0 même avec des pas échoués : lire le « bilan » des clients.
+- Les « mains sales » et l'étape « blessures » de l'E2E sont couvertes par le banc `duo-blessures` ci-dessus et par l'E2E.
+
+### Préparer une copie de travail neuve (leçon de cette passe)
+
+Une copie neuve du dépôt ne lance pas les clients sans quatre fichiers non suivis, copiés d'une copie qui joue déjà :
+`run-server/eula.txt`, `server.properties`, `ops.json` ; `art/loading-screen/` (tâche `verifierCalquesEcran`) ;
+`run-mcef/mcef-libraries` (Chromium du launcher, jamais téléchargé) ; `run/options.txt`. Le banc prend aussi un verrou local
+dans `%USERPROFILE%\.claude` de la session du mini PC : une ligne périmée y bloquait le banc ; la copie du script
+(`deux-clients-m4.ps1`, non commitée) pointait ce verrou vers un fichier de la copie.
+
+### Réserves
+
+- Ce que le plan M4 listait comme non prouvé reste tel quel : guérison dépendant de M5 vue dans M5 ; seuils jamais
+  ressentis par un joueur humain (`docs/a-tester-par-killian.md`) ; Mac non essayé ; instrument sale non branché.
+- Objets de test de développement (`test_medical`, `test_stethoscope`) sans texture : visibles en rose et noir dans les
+  captures des bancs `duo-soins` et `duo-blessures` ; ils n'existent pas dans le jar.
