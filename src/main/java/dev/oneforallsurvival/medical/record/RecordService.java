@@ -3,7 +3,9 @@ package dev.oneforallsurvival.medical.record;
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.bench.BenchNetwork;
 import dev.oneforallsurvival.identity.NameVisibility;
+import dev.oneforallsurvival.medical.AssaultTraces;
 import dev.oneforallsurvival.medical.CareGate;
+import dev.oneforallsurvival.medical.NatureService;
 import dev.oneforallsurvival.medical.DoctorAlerts;
 import dev.oneforallsurvival.medical.DownedService;
 import dev.oneforallsurvival.medical.MedicalConfig;
@@ -18,6 +20,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
@@ -64,6 +67,8 @@ public final class RecordService {
     private static final Map<UUID, Long> LAST_NOTE = new HashMap<>();
     /** Par patient. */
     private static final Map<UUID, Long> LAST_COPY = new HashMap<>();
+    /** Par patient : un constat toutes les 30 secondes. */
+    private static final Map<UUID, Long> LAST_REPORT = new HashMap<>();
 
     private RecordService() {}
 
@@ -182,6 +187,54 @@ public final class RecordService {
         }
     }
 
+    /**
+     * Le constat d'agression (lot P4, feature 57), à la réquisition du policier : le médecin qui a ouvert le dossier d'un
+     * patient en établit un, d'après la dernière mise à terre de ce patient. Il reçoit un papier (nature, objet, lieu,
+     * date ; « mis à terre » et, s'il y a eu acharnement, « achevé à terre ») et les mêmes lignes s'inscrivent au dossier.
+     * <b>L'agresseur n'y figure jamais</b> : seul le registre caché le garde, lu par l'équipe seule.
+     */
+    public static void giveReport(ServerPlayer doctor, UUID patientId) {
+        ServerPlayer patient = opened(doctor, patientId);
+        if (patient == null) {
+            return;
+        }
+        MinecraftServer server = doctor.server;
+        long now = server.overworld().getGameTime();
+        if (RecordRules.tooSoon(LAST_REPORT.get(patientId), now, COPY_GAP)) {
+            notice(doctor, patientId, "report_wait");
+            return;
+        }
+        List<AssaultTraces.Trace> episode =
+                AssaultReports.latestEpisode(AssaultTraces.get(server).of(patientId));
+        if (episode.isEmpty()) {
+            notice(doctor, patientId, "report_none");
+            return;
+        }
+        LAST_REPORT.put(patientId, now);
+        RecordText.Stamp stamp = RecordText.Stamp.now(server);
+        RecordText.Author author = RecordText.Author.of(doctor);
+        List<RecordLine> lines = AssaultReports.lines(episode,
+                t -> NatureService.of(server.registryAccess(), t.damageType(), t.item()), stamp, author.id(),
+                author.name());
+        MedicalRecords records = MedicalRecords.get(server);
+        records.remember(patientId, patient.getGameProfile().getName());
+        List<RecordLine> known = records.lines(patientId);
+        for (RecordLine line : lines) {
+            // Le même constat redemandé n'ajoute rien au dossier : les mêmes faits, les mêmes lignes.
+            if (known.stream().noneMatch(k -> k.kind() == RecordKind.ASSAULT && k.textKey().equals(line.textKey())
+                    && k.args().equals(line.args()))) {
+                records.append(patientId, line);
+            }
+        }
+        String patientName = NameVisibility.hidesName(patient) ? "" : DoctorAlerts.nameSeenBy(doctor, patient);
+        ItemStack report = new ItemStack(MedicalRegistry.ASSAULT_REPORT.get());
+        AssaultReportItem.write(report, new RecordSnapshot(patientName, author.name(), stamp.dayTime(),
+                stamp.epochMillis(), lines.stream().map(RecordPackets::bounded).toList()));
+        hand(doctor, report);
+        send(doctor, patient, 0, true);
+        notice(doctor, patientId, "report_given");
+    }
+
     public static void page(ServerPlayer doctor, UUID patientId, int page) {
         ServerPlayer patient = opened(doctor, patientId);
         if (patient != null) {
@@ -275,5 +328,6 @@ public final class RecordService {
         LAST_OPEN.remove(player);
         LAST_NOTE.remove(player);
         LAST_COPY.remove(player);
+        LAST_REPORT.remove(player);
     }
 }

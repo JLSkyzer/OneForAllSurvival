@@ -29,11 +29,12 @@ public final class RecordLayout {
      * @param field   le champ de note ; nul pour une copie
      * @param add     « Ajouter la note » ; nul pour une copie
      * @param copy    « Remettre une copie » ; nul pour une copie
+     * @param report  « Constat » (lot P4) ; nul pour une copie
      * @param newer   page précédente (plus récentes) ; nul pour une copie
      * @param older   page suivante (plus anciennes) ; nul pour une copie
      */
     public record Layout(Box panel, Box title, Box subtitle, Box list, Box bar, Box notice, Box field, Box add,
-            Box copy, Box newer, Box older) {
+            Box copy, Box report, Box newer, Box older) {
 
         /** Largeur offerte au texte d'une rangée (marges de la cuvette ôtées). */
         public int textWidth() {
@@ -63,6 +64,7 @@ public final class RecordLayout {
         Box field = null;
         Box add = null;
         Box copy = null;
+        Box report = null;
         Box newer = null;
         Box older = null;
         int listBottom;
@@ -77,13 +79,16 @@ public final class RecordLayout {
             int half = (room - 4) / 2;
             add = new Box(x + 8, buttons, half, 16);
             copy = new Box(x + 8 + half + 4, buttons, room - half - 4, 16);
-            field = new Box(x + 8, buttons - 19, inner, 16);
+            // Le constat d'agression (lot P4) : à droite du champ de note, pour ne pas serrer les trois boutons du bas.
+            int reportW = 50;
+            field = new Box(x + 8, buttons - 19, inner - reportW - 4, 16);
+            report = new Box(x + 8 + inner - reportW, buttons - 19, reportW, 16);
             listBottom = field.y() - 13;
         }
         Box list = new Box(x + 8, y + 31, inner - 7, listBottom - (y + 31));
         Box bar = new Box(list.x() + list.w() + 2, list.y(), 5, list.h());
         Box notice = new Box(x + 8, listBottom + 2, inner, 9);
-        return new Layout(new Box(x, y, w, h), title, subtitle, list, bar, notice, field, add, copy, newer, older);
+        return new Layout(new Box(x, y, w, h), title, subtitle, list, bar, notice, field, add, copy, report, newer, older);
     }
 
     /** Les rangées de ces lignes à cette largeur : en-tête, puis texte en retrait, sans rien abréger. */

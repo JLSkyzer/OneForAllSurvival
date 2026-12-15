@@ -221,6 +221,8 @@ public final class BenchNetwork {
     /** Enregistreur de passage (lot P5) : l'écran de lecture, puis le réglage de la zone. */
     public static final int ID_RECORDER_OPEN = 91;
     public static final int ID_RECORDER_SET = 92;
+    /** Lot P4 : le constat d'agression demandé depuis l'écran du dossier médical. */
+    public static final int ID_RECORD_GIVE_REPORT = 100;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -470,6 +472,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::encode)
                 .decoder(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::decode)
                 .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.AddNote::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.GiveReport.class, ID_RECORD_GIVE_REPORT,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.medical.record.RecordPackets.GiveReport::encode)
+                .decoder(dev.oneforallsurvival.medical.record.RecordPackets.GiveReport::decode)
+                .consumerMainThread(dev.oneforallsurvival.medical.record.RecordPackets.GiveReport::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy.class, ID_RECORD_GIVE_COPY,
                         NetworkDirection.PLAY_TO_SERVER)
                 .encoder(dev.oneforallsurvival.medical.record.RecordPackets.GiveCopy::encode)

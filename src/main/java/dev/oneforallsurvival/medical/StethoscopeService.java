@@ -147,7 +147,8 @@ public final class StethoscopeService {
                 convalescence == null ? 0 : convalescence.getDuration(), effects,
                 Diagnosis.woundLines(BodyWounds.get(patient), FractureService.now(patient),
                         MedicalConfig.consolidationMinutes(), MedicalConfig.corticoidBonusMinutes(),
-                        MedicalConfig.antibioticDoses()));
+                        MedicalConfig.antibioticDoses()),
+                LastBlow.get(patient));
     }
 
     /** Pour les essais : oublie le dernier geste de ce joueur (le délai entre deux clics ne compte pas pour le test suivant). */

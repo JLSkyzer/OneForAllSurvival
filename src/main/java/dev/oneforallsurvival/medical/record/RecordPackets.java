@@ -189,6 +189,35 @@ public final class RecordPackets {
         }
     }
 
+    /** Client vers serveur : établir le constat d'agression du patient du dossier ouvert (lot P4). */
+    public record GiveReport(UUID patient) {
+
+        public GiveReport {
+            Objects.requireNonNull(patient, "patient");
+        }
+
+        @Override
+        public String toString() {
+            return "RecordPackets.GiveReport[patient=<masqué>]";
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(patient);
+        }
+
+        public static GiveReport decode(FriendlyByteBuf buf) {
+            return new GiveReport(buf.readUUID());
+        }
+
+        public static void handle(GiveReport packet, Supplier<NetworkEvent.Context> context) {
+            context.get().setPacketHandled(true);
+            ServerPlayer sender = context.get().getSender();
+            if (sender != null) {
+                RecordService.giveReport(sender, packet.patient());
+            }
+        }
+    }
+
     /** Client vers serveur : une autre page du dossier ouvert. */
     public record AskPage(UUID patient, int page) {
 

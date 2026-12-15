@@ -171,6 +171,10 @@ public final class RecordScreen extends Screen {
         BenchNetwork.CHANNEL.sendToServer(new RecordPackets.GiveCopy(page.patient()));
     }
 
+    private void giveReport() {
+        BenchNetwork.CHANNEL.sendToServer(new RecordPackets.GiveReport(page.patient()));
+    }
+
     private void turn(int step) {
         int next = page.page() + step;
         if (next >= 0 && next < page.pages()) {
@@ -187,6 +191,10 @@ public final class RecordScreen extends Screen {
             }
             if (layout.copy() != null && layout.copy().contains(mx, my)) {
                 giveCopy();
+                return true;
+            }
+            if (layout.report() != null && layout.report().contains(mx, my)) {
+                giveReport();
                 return true;
             }
             if (layout.newer() != null && layout.newer().contains(mx, my)) {
@@ -304,6 +312,7 @@ public final class RecordScreen extends Screen {
             }
             button(g, l.add(), KEY + "add", mx, my, canAdd(), true);
             button(g, l.copy(), KEY + "give", mx, my, page.total() > 0, false);
+            button(g, l.report(), KEY + "report", mx, my, page.total() > 0, false);
             button(g, l.newer(), KEY + "newer", mx, my, page.page() > 0, false);
             button(g, l.older(), KEY + "older", mx, my, page.page() + 1 < page.pages(), false);
         }

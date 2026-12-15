@@ -74,7 +74,9 @@ public enum PoliceAction {
     /** Un policier qui répond à une alerte, ou qui arrive sur place. */
     ALERT_RESPOND,
     /** Un enregistreur de passage lu par un policier qui n'en est pas le propriétaire. */
-    RECORDER_READ;
+    RECORDER_READ,
+    /** Une tache de sang prélevée à l'écouvillon (lot P4). */
+    SAMPLE;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {

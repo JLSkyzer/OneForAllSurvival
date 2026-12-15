@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:swords",
+    "#minecraft:axes",
+    "minecraft:trident",
+    {"id": "#forge:tools/swords", "required": false},
+    {"id": "#forge:tools/axes", "required": false},
+    {"id": "#forge:tools/knives", "required": false}
+  ]
+}

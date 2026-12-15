@@ -181,6 +181,7 @@ public final class BleedingService {
             }
             if (next.a() % (next.kind() == WoundKind.BLEED_LIGHT ? DROPS_EVERY : DROPS_EVERY / 2) == 0) {
                 drops(player, next.part());
+                dev.oneforallsurvival.police.evidence.BloodTrail.drop(player);
             }
         }
     }

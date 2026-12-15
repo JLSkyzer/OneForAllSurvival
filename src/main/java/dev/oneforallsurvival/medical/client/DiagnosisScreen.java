@@ -106,7 +106,15 @@ public final class DiagnosisScreen extends Screen {
                 : CareScreenLayout.cut(packet.name(), patient.w() - font.width(label), font::width);
         g.drawString(font, label, patient.x(), patient.y(), CareScreen.TEXT_DIM, false);
         g.drawString(font, name, patient.x() + font.width(label), patient.y(), CareScreen.TEXT, false);
-        if (!d.wounds().isEmpty()) {
+        int free = patient.x() + patient.w() - (patient.x() + font.width(label) + font.width(name) + 6);
+        if (d.lastBlow().isPresent()) {
+            Diagnosis.Blow blow = d.lastBlow().get();
+            String text = Component.translatable(DiagnosisLayout.KEY_BLOW,
+                    Component.translatable(DiagnosisLayout.NATURE + blow.nature().key()),
+                    DiagnosisLayout.clock(blow.ageSeconds())).getString();
+            text = CareScreenLayout.cut(text, Math.max(0, free), font::width);
+            g.drawString(font, text, patient.x() + patient.w() - font.width(text), patient.y(), AMBER, false);
+        } else if (!d.wounds().isEmpty()) {
             Component hover = Component.translatable(DiagnosisLayout.KEY_HOVER);
             int x = patient.x() + patient.w() - font.width(hover);
             if (x > patient.x() + font.width(label) + font.width(name) + 6) {

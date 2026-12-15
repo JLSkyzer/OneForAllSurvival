@@ -53,7 +53,7 @@ public final class EtabliPolicierGameTests {
     private static final BlockPos POS = new BlockPos(1, 1, 1);
     private static final Vec3 JOUEUR = new Vec3(2.5, 1.0, 2.5);
     private static final List<String> OBJETS = List.of("handcuffs", "handcuffs_key", "police_baton", "evidence_bag", "fine_book", "cell_door", "lock", "crime_tape",
-            "wanted_poster");
+            "wanted_poster", "swab");
 
     private EtabliPolicierGameTests() {}
 

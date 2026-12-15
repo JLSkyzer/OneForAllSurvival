@@ -50,6 +50,22 @@ class DiagnosisPacketTest {
     }
 
     @Test
+    void laNatureDuDernierCoupSeRelit() {
+        Diagnosis d = Diagnosis.forDoctor(parts(), false, -1, 0, List.of(), List.of(),
+                java.util.Optional.of(new Diagnosis.Blow(WoundNature.SLASHING, 185)));
+        DiagnosisPacket back = relu(paquet(d));
+        assertEquals(WoundNature.SLASHING, back.diagnosis().lastBlow().orElseThrow().nature());
+        assertEquals(185, back.diagnosis().lastBlow().orElseThrow().ageSeconds());
+        assertEquals(paquet(d), back);
+    }
+
+    @Test
+    void sansDernierCoupLaFicheNEnPorteAucun() {
+        Diagnosis d = Diagnosis.forDoctor(parts(), false, -1, 0, List.of(), List.of());
+        assertTrue(relu(paquet(d)).diagnosis().lastBlow().isEmpty());
+    }
+
+    @Test
     void unJoueurSainSansEffetSeRelitTelQuel() {
         Diagnosis d = Diagnosis.forDoctor(parts(), false, -1, 0, List.of(), List.of());
         DiagnosisPacket back = relu(paquet(d));

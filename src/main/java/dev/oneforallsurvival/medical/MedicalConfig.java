@@ -22,6 +22,7 @@ public final class MedicalConfig {
     static final int DEFAULT_DEFIB_USE_TICKS = 20;
     static final int DEFAULT_DEFIB_COOLDOWN_SECONDS = 10;
     static final int DEFAULT_ASSAULT_TRACE_MAX = 500;
+    static final int DEFAULT_LAST_BLOW_MINUTES = 30;
     static final int DEFAULT_RECORD_MAX_LINES = 200;
     static final int DEFAULT_RECORD_NOTE_MAX = 200;
     static final int DEFAULT_RECORD_COPY_LINES = 30;
@@ -45,6 +46,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue DEFIB_USE_TICKS;
     private static final ForgeConfigSpec.IntValue DEFIB_COOLDOWN_SECONDS;
     private static final ForgeConfigSpec.IntValue ASSAULT_TRACE_MAX;
+    private static final ForgeConfigSpec.IntValue LAST_BLOW_MINUTES;
     private static final ForgeConfigSpec.IntValue RECORD_MAX_LINES;
     private static final ForgeConfigSpec.IntValue RECORD_NOTE_MAX;
     private static final ForgeConfigSpec.IntValue RECORD_COPY_LINES;
@@ -137,6 +139,10 @@ public final class MedicalConfig {
                 .comment("Lignes que garde le registre caché des mises à terre et des achèvements (lu par /medical",
                         "traces, niveau 2) ; les plus anciennes partent au-delà.")
                 .defineInRange("assaultTraceMax", DEFAULT_ASSAULT_TRACE_MAX, 10, 10000);
+        LAST_BLOW_MINUTES = builder
+                .comment("Minutes (temps du monde) pendant lesquelles le stéthoscope du médecin lit la nature du dernier",
+                        "coup reçu par un joueur (tranchante, contondante, projectile, chute, brûlure, électricité).")
+                .defineInRange("lastBlowMinutes", DEFAULT_LAST_BLOW_MINUTES, 1, 1440);
         RECORD_MAX_LINES = builder
                 .comment("Lignes que garde le dossier médical d'un joueur ; les plus anciennes partent au-delà, les",
                         "notes des médecins en dernier.")
@@ -352,6 +358,15 @@ public final class MedicalConfig {
             return DEFIB_COOLDOWN_SECONDS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_DEFIB_COOLDOWN_SECONDS;
+        }
+    }
+
+    /** Durée pendant laquelle la nature du dernier coup se lit au stéthoscope, en minutes. */
+    public static int lastBlowMinutes() {
+        try {
+            return LAST_BLOW_MINUTES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_LAST_BLOW_MINUTES;
         }
     }
 

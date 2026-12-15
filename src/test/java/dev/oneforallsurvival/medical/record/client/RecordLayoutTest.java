@@ -68,7 +68,7 @@ class RecordLayoutTest {
                     && l.panel().y() + l.panel().h() <= h, "panneau : " + l.panel());
             List<Box> boites = new ArrayList<>(List.of(l.title(), l.subtitle(), l.list(), l.bar(), l.notice()));
             if (!copie) {
-                boites.addAll(List.of(l.field(), l.add(), l.copy(), l.newer(), l.older()));
+                boites.addAll(List.of(l.field(), l.report(), l.add(), l.copy(), l.newer(), l.older()));
             }
             for (int i = 0; i < boites.size(); i++) {
                 dedans(boites.get(i), l.panel(), "boîte " + i);
@@ -85,7 +85,7 @@ class RecordLayoutTest {
         JsonObject fr = fr();
         Layout l = RecordLayout.compute(320, 240, false);
         // BenchStyle.button abrège au-delà de la largeur moins 4 pixels.
-        for (var b : List.of(List.of("add", l.add()), List.of("give", l.copy()), List.of("newer", l.newer()),
+        for (var b : List.of(List.of("add", l.add()), List.of("give", l.copy()), List.of("report", l.report()), List.of("newer", l.newer()),
                 List.of("older", l.older()))) {
             String libelle = t(fr, s((String) b.get(0)));
             assertTrue(FONT.applyAsInt(libelle) <= ((Box) b.get(1)).w() - 4, "bouton coupé : " + libelle);

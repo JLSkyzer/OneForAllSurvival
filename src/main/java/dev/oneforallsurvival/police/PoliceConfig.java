@@ -44,6 +44,13 @@ public final class PoliceConfig {
     static final int DEFAULT_LOCKPICK_SUCCESS_PERCENT = 50;
     static final int DEFAULT_LOCKPICK_BREAK_PERCENT = 50;
     static final int DEFAULT_WARRANT_MINUTES = 60;
+    static final int DEFAULT_BLOOD_STAIN_MINUTES = 120;
+    static final int DEFAULT_BLOOD_STAIN_MAX = 2000;
+    static final int DEFAULT_UV_CAPACITY = 3000;
+    static final int DEFAULT_UV_DRAIN_PER_SECOND = 5;
+    static final int DEFAULT_UV_RADIUS = 12;
+    static final int DEFAULT_SAMPLE_ROUND_MINUTES = 5;
+    static final int DEFAULT_SAMPLE_COOLDOWN_SECONDS = 2;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -82,6 +89,13 @@ public final class PoliceConfig {
     private static final ForgeConfigSpec.IntValue LOCKPICK_SUCCESS_PERCENT;
     private static final ForgeConfigSpec.IntValue LOCKPICK_BREAK_PERCENT;
     private static final ForgeConfigSpec.IntValue WARRANT_MINUTES;
+    private static final ForgeConfigSpec.IntValue BLOOD_STAIN_MINUTES;
+    private static final ForgeConfigSpec.IntValue BLOOD_STAIN_MAX;
+    private static final ForgeConfigSpec.IntValue UV_CAPACITY;
+    private static final ForgeConfigSpec.IntValue UV_DRAIN_PER_SECOND;
+    private static final ForgeConfigSpec.IntValue UV_RADIUS;
+    private static final ForgeConfigSpec.IntValue SAMPLE_ROUND_MINUTES;
+    private static final ForgeConfigSpec.IntValue SAMPLE_COOLDOWN_SECONDS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -195,6 +209,28 @@ public final class PoliceConfig {
         WARRANT_MINUTES = builder
                 .comment("Durée d'un mandat de perquisition, en minutes du temps du monde (une session).")
                 .defineInRange("warrantMinutes", DEFAULT_WARRANT_MINUTES, 1, 1440);
+        BLOOD_STAIN_MINUTES = builder
+                .comment("Durée d'une tache de sang laissée par un blessé qui saigne, en minutes du temps du monde (deux",
+                        "sessions au départ). Passé ce délai, la tache s'efface.")
+                .defineInRange("bloodStainMinutes", DEFAULT_BLOOD_STAIN_MINUTES, 1, 10080);
+        BLOOD_STAIN_MAX = builder
+                .comment("Taches de sang que garde le serveur ; les plus anciennes partent au-delà.")
+                .defineInRange("bloodStainMax", DEFAULT_BLOOD_STAIN_MAX, 10, 100000);
+        UV_CAPACITY = builder
+                .comment("Capacité de la batterie de la lampe UV, en FE.")
+                .defineInRange("uvLampCapacity", DEFAULT_UV_CAPACITY, 1, 1000000);
+        UV_DRAIN_PER_SECOND = builder
+                .comment("FE que la lampe UV consomme par seconde tant qu'elle est tenue en main.")
+                .defineInRange("uvLampDrainPerSecond", DEFAULT_UV_DRAIN_PER_SECOND, 0, 10000);
+        UV_RADIUS = builder
+                .comment("Rayon, en blocs, dans lequel la lampe UV révèle les taches de sang.")
+                .defineInRange("uvLampRadius", DEFAULT_UV_RADIUS, 1, 32);
+        SAMPLE_ROUND_MINUTES = builder
+                .comment("Un échantillon de sang donne l'heure des faits arrondie à ce nombre de minutes : approximative.")
+                .defineInRange("bloodSampleRoundMinutes", DEFAULT_SAMPLE_ROUND_MINUTES, 1, 120);
+        SAMPLE_COOLDOWN_SECONDS = builder
+                .comment("Délai entre deux prélèvements d'un même policier, en secondes.")
+                .defineInRange("bloodSampleCooldownSeconds", DEFAULT_SAMPLE_COOLDOWN_SECONDS, 0, 600);
         builder.pop();
         SPEC = builder.build();
     }
@@ -339,6 +375,34 @@ public final class PoliceConfig {
 
     public static int warrantMinutes() {
         return readInt(WARRANT_MINUTES, DEFAULT_WARRANT_MINUTES);
+    }
+
+    public static int bloodStainMinutes() {
+        return readInt(BLOOD_STAIN_MINUTES, DEFAULT_BLOOD_STAIN_MINUTES);
+    }
+
+    public static int bloodStainMax() {
+        return readInt(BLOOD_STAIN_MAX, DEFAULT_BLOOD_STAIN_MAX);
+    }
+
+    public static int uvLampCapacity() {
+        return readInt(UV_CAPACITY, DEFAULT_UV_CAPACITY);
+    }
+
+    public static int uvLampDrainPerSecond() {
+        return readInt(UV_DRAIN_PER_SECOND, DEFAULT_UV_DRAIN_PER_SECOND);
+    }
+
+    public static int uvLampRadius() {
+        return readInt(UV_RADIUS, DEFAULT_UV_RADIUS);
+    }
+
+    public static int bloodSampleRoundMinutes() {
+        return readInt(SAMPLE_ROUND_MINUTES, DEFAULT_SAMPLE_ROUND_MINUTES);
+    }
+
+    public static int bloodSampleCooldownSeconds() {
+        return readInt(SAMPLE_COOLDOWN_SECONDS, DEFAULT_SAMPLE_COOLDOWN_SECONDS);
     }
 
     private static int readInt(ForgeConfigSpec.IntValue value, int fallback) {

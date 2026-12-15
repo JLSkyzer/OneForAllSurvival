@@ -8,6 +8,11 @@ import dev.oneforallsurvival.police.alert.WhistleItem;
 import dev.oneforallsurvival.police.cell.CellDoorBlock;
 import dev.oneforallsurvival.police.cell.CellProtection;
 import dev.oneforallsurvival.police.cell.CellService;
+import dev.oneforallsurvival.police.evidence.BloodSampleItem;
+import dev.oneforallsurvival.police.evidence.SwabItem;
+import dev.oneforallsurvival.police.evidence.SwabService;
+import dev.oneforallsurvival.police.evidence.UvLampItem;
+import dev.oneforallsurvival.police.evidence.UvLampService;
 import dev.oneforallsurvival.police.lock.ForcedSignal;
 import dev.oneforallsurvival.police.lock.KeyCopyRecipe;
 import dev.oneforallsurvival.police.lock.LockpickItem;
@@ -106,6 +111,18 @@ public final class PoliceRegistry {
     public static final RegistryObject<Item> WHISTLE = ITEMS.register("whistle",
             () -> new WhistleItem(new Item.Properties().stacksTo(1)));
 
+    /** La lampe UV : batterie FE, révèle les taches de sang à son porteur ({@link UvLampService}). */
+    public static final RegistryObject<Item> UV_LAMP = ITEMS.register("uv_lamp",
+            () -> new UvLampItem(new Item.Properties().stacksTo(1)));
+
+    /** L'écouvillon, consommé par un prélèvement ({@link SwabService}). */
+    public static final RegistryObject<Item> SWAB = ITEMS.register("swab",
+            () -> new SwabItem(new Item.Properties().stacksTo(16)));
+
+    /** L'échantillon de sang : l'heure approximative des faits, jamais un nom. */
+    public static final RegistryObject<Item> BLOOD_SAMPLE = ITEMS.register("blood_sample",
+            () -> new BloodSampleItem(new Item.Properties().stacksTo(16)));
+
     private static final DeferredRegister<RecipeSerializer<?>> RECIPES =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, OneForAllSurvival.MODID);
 
@@ -179,7 +196,7 @@ public final class PoliceRegistry {
     /** Les objets que l'onglet créatif affiche, dans l'ordre. */
     public static List<RegistryObject<? extends Item>> tabItems() {
         return List.of(HANDCUFFS, HANDCUFFS_KEY, POLICE_BATON, TASER, EVIDENCE_BAG, FINE_BOOK, CELL_DOOR_ITEM, LOCK, KEY, LOCKPICK, CRIME_TAPE,
-                WANTED_POSTER_ITEM, WHISTLE, ALARM_TRANSMITTER_ITEM, PASSAGE_RECORDER_ITEM);
+                WANTED_POSTER_ITEM, WHISTLE, ALARM_TRANSMITTER_ITEM, PASSAGE_RECORDER_ITEM, UV_LAMP, SWAB, BLOOD_SAMPLE);
     }
 
     public static void register(IEventBus modEventBus) {
@@ -194,6 +211,7 @@ public final class PoliceRegistry {
                 event.enqueueWork(() -> MoneyStorageRules.register(SEARCH_MENU.get())));
         IEventBus forge = MinecraftForge.EVENT_BUS;
         forge.addListener(PoliceCommands::onRegisterCommands);
+        forge.addListener(UvLampService::onPlayerTick);
         forge.addListener(PoliceRestraints::onServerTick);
         forge.addListener(PoliceRestraints::onLoggedOut);
         forge.addListener(RestraintService::onServerTick);

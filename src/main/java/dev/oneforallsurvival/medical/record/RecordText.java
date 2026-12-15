@@ -105,6 +105,17 @@ public final class RecordText {
         return line(at, RecordKind.STAY, RecordLine.NOBODY, "", "stay", List.of(Integer.toString(minutes)));
     }
 
+    /**
+     * Le constat d'une agression (lot P4, feature 57), signé du médecin : {@code phase} est {@code downed} ou
+     * {@code finished} ; les arguments sont la nature, l'objet tenu, le lieu, la date réelle des faits et le nombre de coups.
+     * <b>Aucun joueur, jamais</b> : ni l'agresseur ni un nom dans les arguments.
+     */
+    public static RecordLine assault(Stamp at, UUID author, String authorName, String phase, String nature, String item,
+            String where, long factsEpochMillis, int hits) {
+        return line(at, RecordKind.ASSAULT, author, authorName, "assault." + phase,
+                List.of(nature, item, where, Long.toString(factsEpochMillis), Integer.toString(hits)));
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -132,6 +143,9 @@ public final class RecordText {
             case FRACTURE, INFECTION, OPERATION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
             case STAY -> Component.translatable(line.textKey(), arg(line, 0));
+            case ASSAULT -> Component.translatable(line.textKey(),
+                    Component.translatable("oneforallsurvival.wound_nature." + arg(line, 0)), heldItem(arg(line, 1)),
+                    arg(line, 2), date(parseLong(arg(line, 3))), arg(line, 4));
             case XRAY -> line.args().isEmpty() ? Component.translatable(line.textKey())
                     : Component.translatable(line.textKey(), arg(line, 0));
         };
@@ -143,7 +157,7 @@ public final class RecordText {
             return java.util.Optional.of(Component.literal(line.authorName()));
         }
         boolean someone = switch (line.kind()) {
-            case CARE, FIRST_AID, NOTE, XRAY, OPERATION -> true;
+            case CARE, FIRST_AID, NOTE, XRAY, OPERATION, ASSAULT -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
             case DOWNED, INFECTION, STAY -> false;
@@ -160,6 +174,20 @@ public final class RecordText {
     /** La date réelle, à l'heure du serveur. */
     public static String date(long epochMillis) {
         return DATE.format(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()));
+    }
+
+    private static long parseLong(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            return 0L;
+        }
+    }
+
+    /** « avec une épée en fer », ou « à mains nues » quand rien n'était tenu. */
+    private static Component heldItem(String id) {
+        return id.equals("minecraft:air") ? Component.translatable(KEY + "assault.bare_hands")
+                : Component.translatable(KEY + "assault.with", item(id));
     }
 
     private static String arg(RecordLine line, int i) {

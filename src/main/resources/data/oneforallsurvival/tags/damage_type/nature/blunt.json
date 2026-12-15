@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:mob_attack",
+    "minecraft:mob_attack_no_aggro",
+    "minecraft:explosion",
+    "minecraft:player_explosion",
+    "minecraft:falling_anvil",
+    "minecraft:falling_block",
+    "minecraft:fly_into_wall",
+    "minecraft:cramming",
+    "minecraft:falling_stalactite"
+  ]
+}

@@ -5,6 +5,7 @@ import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalInt;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -23,7 +24,23 @@ import net.minecraft.network.chat.MutableComponent;
  * @param wounds               ses blessures durables (lot M4), de la tête aux pieds, fractures cachées comprises
  */
 public record Diagnosis(List<PartState> parts, boolean wounded, OptionalInt downedSeconds,
-        OptionalInt convalescenceSeconds, List<EffectLine> effects, List<WoundLine> wounds) {
+        OptionalInt convalescenceSeconds, List<EffectLine> effects, List<WoundLine> wounds,
+        Optional<Blow> lastBlow) {
+
+    /** La nature du dernier coup reçu et son ancienneté (lot P4, feature 57) : lue du médecin seul. */
+    public record Blow(WoundNature nature, int ageSeconds) {
+
+        public Blow {
+            Objects.requireNonNull(nature, "nature");
+            ageSeconds = Math.max(0, Math.min(MAX_SECONDS, ageSeconds));
+        }
+    }
+
+    /** Une fiche sans dernier coup connu. */
+    public Diagnosis(List<PartState> parts, boolean wounded, OptionalInt downedSeconds,
+            OptionalInt convalescenceSeconds, List<EffectLine> effects, List<WoundLine> wounds) {
+        this(parts, wounded, downedSeconds, convalescenceSeconds, effects, wounds, Optional.empty());
+    }
 
     public static final int MAX_EFFECTS = 24;
     /** Borne d'une durée affichée (secondes) : un jour. */
@@ -113,6 +130,7 @@ public record Diagnosis(List<PartState> parts, boolean wounded, OptionalInt down
         convalescenceSeconds = bounded(convalescenceSeconds);
         effects = PacketBounds.first(effects, MAX_EFFECTS);
         wounds = PacketBounds.first(wounds, MAX_WOUNDS);
+        lastBlow = lastBlow == null ? Optional.empty() : lastBlow;
     }
 
     private static OptionalInt bounded(OptionalInt seconds) {
@@ -137,6 +155,14 @@ public record Diagnosis(List<PartState> parts, boolean wounded, OptionalInt down
                 downedTicksLeft < 0 ? OptionalInt.empty() : OptionalInt.of(secondsOf(downedTicksLeft)),
                 convalescenceTicks <= 0 ? OptionalInt.empty() : OptionalInt.of(secondsOf(convalescenceTicks)), effects,
                 wounds);
+    }
+
+    /** La fiche du médecin avec la nature du dernier coup (lot P4). */
+    public static Diagnosis forDoctor(List<PartState> parts, boolean wounded, int downedTicksLeft,
+            int convalescenceTicks, List<EffectLine> effects, List<WoundLine> wounds, Optional<Blow> lastBlow) {
+        Diagnosis d = forDoctor(parts, wounded, downedTicksLeft, convalescenceTicks, effects, wounds);
+        return new Diagnosis(d.parts(), d.wounded(), d.downedSeconds(), d.convalescenceSeconds(), d.effects(),
+                d.wounds(), lastBlow);
     }
 
     /**

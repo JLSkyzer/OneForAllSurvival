@@ -34,6 +34,9 @@ public final class DiagnosisLayout {
     public static final String KEY_NO_EFFECTS = "screen.oneforallsurvival.diagnosis.no_effects";
     public static final String KEY_CLOSE = "screen.oneforallsurvival.diagnosis.close";
 
+    /** « Dernier coup : tranchante (3:05) » : la nature du dernier coup reçu (lot P4). */
+    public static final String KEY_BLOW = "screen.oneforallsurvival.diagnosis.blow";
+    public static final String NATURE = "oneforallsurvival.wound_nature.";
     public static final String KEY_HOVER = "screen.oneforallsurvival.diagnosis.hover";
     /** Racine des libellés courts (dans la ligne) et longs (dans l'infobulle) d'une blessure. */
     public static final String SHORT = "screen.oneforallsurvival.diagnosis.wound.";

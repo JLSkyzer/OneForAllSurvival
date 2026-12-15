@@ -77,6 +77,11 @@ public record DiagnosisPacket(UUID patient, String name, Diagnosis diagnosis) {
             buf.writeByte(w.doses());
             buf.writeByte(w.needed());
         }
+        buf.writeBoolean(d.lastBlow().isPresent());
+        d.lastBlow().ifPresent(b -> {
+            buf.writeByte(b.nature().ordinal());
+            buf.writeVarInt(b.ageSeconds());
+        });
     }
 
     public static DiagnosisPacket decode(FriendlyByteBuf buf) {
@@ -126,8 +131,17 @@ public record DiagnosisPacket(UUID patient, String name, Diagnosis diagnosis) {
             }
             wounds.add(new WoundLine(part, kind, state, seconds, doses, needed));
         }
+        java.util.Optional<Diagnosis.Blow> blow = java.util.Optional.empty();
+        if (buf.readBoolean()) {
+            WoundNature nature = PacketBounds.pick(WoundNature.values(), buf.readUnsignedByte(), "nature");
+            int age = buf.readVarInt();
+            if (age < 0 || age > Diagnosis.MAX_SECONDS) {
+                throw new DecoderException("âge du coup hors bornes");
+            }
+            blow = java.util.Optional.of(new Diagnosis.Blow(nature, age));
+        }
         return new DiagnosisPacket(patient, name,
-                new Diagnosis(parts, wounded, downed, convalescence, effects, wounds));
+                new Diagnosis(parts, wounded, downed, convalescence, effects, wounds, blow));
     }
 
     public static void handle(DiagnosisPacket packet, Supplier<NetworkEvent.Context> context) {
