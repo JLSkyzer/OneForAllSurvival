@@ -13,9 +13,9 @@
 | F7 | vrai | `ServerPlayerGameMode.useItemOn` lit `RightClickBlock.getUseBlock` |
 | F8 | vrai | `BlockBehaviour.BlockStateBase.getSignal` existe, lu par `SignalGetter` |
 
-## Relecture indépendante du code (13/12, agent Java en lecture seule, sur `d319218d`)
+## Relecture indépendante du code (13/12, agent Java en lecture seule, avant le premier essai en jeu)
 
-| Gravité | Constat | Correctif (`5815e1b8`) |
+| Gravité | Constat | Correctif (`b432a307`) |
 |---|---|---|
 | haute | portes coulissantes de Create et porte lourde de l'addon : redstone, villageois, appui retiré et battant voisin passaient la serrure (méthodes redéfinies sans `super`) | mixin `CreateLockDoorMixin` ; GameTest `laPorteCoulissanteDeCreateTientAussi` (avec le pack) |
 | haute | maj-clic dans le stock forcé : marchandise partie sans ligne au registre de l'étal | comparaison avant et après dans `quickMoveStack` |
@@ -24,7 +24,38 @@
 | basse | cadenas fantôme chez un client revenu après la reprise de la dernière serrure | le client oublie un morceau déchargé |
 
 Trouvé en complément : le canon à schémas de Create pouvait écraser un bloc fermé à clé (refusé à la pose). Trouvé
-en écrivant le wiki : le mandat ouvrait le coffre-fort mais chaque retrait était refusé (`6da44899`).
+en écrivant le wiki : le mandat ouvrait le coffre-fort mais chaque retrait était refusé (`c435ee81`).
 
 Laissé : une saisie sous mandat dans un coffre-fort n'écrit pas la somme au casier (la perquisition, elle, y est, et le
 serveur journalise chaque retrait sur le compte d'un autre).
+
+## Passes de fin de lot (13/12)
+
+| Preuve | Résultat | Sur |
+|---|---|---|
+| JUnit | 2 759 essais, 0 échec, 1 ignoré | `d31eab2f` |
+| GameTests sans le pack | 2 127 sur 2 127 | `d31eab2f` |
+| GameTests avec le pack | 2 127 sur 2 127 | `2fd30743` |
+| Banc à deux vrais clients `duo-serrures` (Robin policier, Maëlle habitante et maire) | TOUT PASSE : 14 + 16 images, toutes regardées | `7590541d` |
+| Wiki : `check_wiki.py`, `--versions`, `shoot_wiki.py` | 0 erreur, 255 pages, 0 défaut ; deux relectures par un autre agent (textes, puis images) | `06eac517` |
+| E2E police seule avec le pack (`e2e-p3-seule`) | premier passage TOUT PASSE ; la relance n'a échoué que sur une attente d'essai périmée (le casier porte aussi la pose de l'avis), corrigée | `af7b5f62` |
+| E2E complet avec le pack et sa relance (mini PC) | en cours au moment de ce commit | `ec288a12` |
+
+## Défauts trouvés en regardant les captures (aucun essai ne les voyait)
+
+| Défaut | Correctif |
+|---|---|
+| la porte forcée se refermait à la fin de l'alarme (elle entendait son propre signal) | `d31eab2f` ; le GameTest laisse passer de vrais ticks |
+| le clic encore enfoncé après la réussite manœuvrait la porte et la refermait | `2fd30743` |
+| la bande coupée était presque invisible (les bouts pendants vus par la tranche) | `d31eab2f` |
+| l'heure de l'effraction était en UTC, les autres à l'heure du serveur | `d31eab2f` |
+
+## Non prouvé
+
+- Ruban, affiche et cadenas avec les ombres du pack, et lisibilité de loin : à voir par Killian.
+- Le bruit du crochetage à 16 blocs et le signal de redstone branché sur une alarme : non écoutés, non montés.
+- Trémies, pistons, explosions, feu, wagonnets, contraptions : GameTests seulement, jamais rejoués par deux joueurs.
+  Les méthodes d'extraction des autres mods du pack ne sont pas toutes essayées.
+- Portes coulissantes de Create et porte lourde de l'addon : un GameTest, jamais à l'écran.
+- Trésor forcé : GameTests seulement (le banc à deux clients joue la porte, le coffre-fort et l'étal).
+- Pack complet du mini PC, Mac, aucun jar.
