@@ -87,12 +87,15 @@ public final class CellarBlockEntity extends BlockEntity {
     private final List<ItemStack> batch = new ArrayList<>();
     @Nullable
     private ResourceLocation recipeId;
-    /** Date du monde de la fin du travail ; -1 si le poste ne travaille pas. */
-    private long workUntil = -1;
+    /** Marque « pas de date » : une vraie date peut être négative quand les essais reculent l'horloge. */
+    private static final long UNSET = Long.MIN_VALUE;
+
+    /** Date du monde de la fin du travail ; {@link #UNSET} si le poste ne travaille pas. */
+    private long workUntil = UNSET;
     /** Durée totale de la fermentation en cours, pour la jauge. */
     private int workTotal;
-    /** Date du monde de la fin du dernier produit (sert au vin oublié) ; -1 sans produit. */
-    private long finishedAt = -1;
+    /** Date du monde de la fin du dernier produit (sert au vin oublié) ; {@link #UNSET} sans produit. */
+    private long finishedAt = UNSET;
     private boolean replaced;
     private int noticeCode;
     private long noticeUntil;
@@ -167,7 +170,7 @@ public final class CellarBlockEntity extends BlockEntity {
 
     /** Dérivé du contenu, jamais stocké : travaille, produit prêt, ou rien. */
     public CellarState state() {
-        if (workUntil >= 0) {
+        if (workUntil != UNSET) {
             return CellarState.WORKING;
         }
         for (int slot = station.inputs(); slot < station.slots(); slot++) {
@@ -184,10 +187,10 @@ public final class CellarBlockEntity extends BlockEntity {
 
     /** Essais : l'heure de fin et de fin du produit reculent de {@code ticks}, comme si ce temps du monde s'était écoulé. */
     public void rewind(long ticks) {
-        if (workUntil >= 0) {
+        if (workUntil != UNSET) {
             workUntil -= ticks;
         }
-        if (finishedAt >= 0) {
+        if (finishedAt != UNSET) {
             finishedAt -= ticks;
         }
         setChanged();
@@ -302,7 +305,7 @@ public final class CellarBlockEntity extends BlockEntity {
             return false;
         }
         settle();
-        if (workUntil >= 0) {
+        if (workUntil != UNSET) {
             notice(NOTICE_BUSY);
             player.displayClientMessage(Component.translatable(MSG_BUSY), true);
             return false;
@@ -341,7 +344,7 @@ public final class CellarBlockEntity extends BlockEntity {
         recipeId = recipe.getId();
         workTotal = recipe.ticks();
         workUntil = level.getGameTime() + recipe.ticks();
-        finishedAt = -1;
+        finishedAt = UNSET;
         replaced = false;
         setChanged();
         syncBlockState();
@@ -363,7 +366,7 @@ public final class CellarBlockEntity extends BlockEntity {
             return false;
         }
         settle();
-        if (workUntil < 0) {
+        if (workUntil == UNSET) {
             return false;
         }
         for (ItemStack stack : batch) {
@@ -381,7 +384,7 @@ public final class CellarBlockEntity extends BlockEntity {
     private void clearWork() {
         batch.clear();
         recipeId = null;
-        workUntil = -1;
+        workUntil = UNSET;
         workTotal = 0;
         setChanged();
         syncBlockState();
@@ -397,10 +400,10 @@ public final class CellarBlockEntity extends BlockEntity {
             return;
         }
         long now = level.getGameTime();
-        if (workUntil >= 0 && now >= workUntil) {
+        if (workUntil != UNSET && now >= workUntil) {
             finish();
         }
-        if (workUntil < 0 && finishedAt >= 0 && !replaced) {
+        if (workUntil == UNSET && finishedAt != UNSET && !replaced) {
             FermentingRecipe recipe = recipeById(recipeId);
             if (recipe == null || recipe.forgottenAfter() <= 0) {
                 replaced = true;
@@ -430,7 +433,7 @@ public final class CellarBlockEntity extends BlockEntity {
             items.setStackInSlot(slot++, out);
         }
         batch.clear();
-        workUntil = -1;
+        workUntil = UNSET;
         workTotal = 0;
         finishedAt = end;
         replaced = false;
@@ -457,8 +460,8 @@ public final class CellarBlockEntity extends BlockEntity {
 
     /** Quand toutes les sorties sont vidées, le poste n'a plus de produit fini : ses dates s'effacent. */
     private void refreshAfterOutputs() {
-        if (workUntil < 0 && finishedAt >= 0 && state() == CellarState.IDLE) {
-            finishedAt = -1;
+        if (workUntil == UNSET && finishedAt != UNSET && state() == CellarState.IDLE) {
+            finishedAt = UNSET;
             recipeId = null;
             replaced = false;
             setChanged();
@@ -509,7 +512,7 @@ public final class CellarBlockEntity extends BlockEntity {
             Containers.dropItemStack(world, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, stack.copy());
         }
         batch.clear();
-        workUntil = -1;
+        workUntil = UNSET;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -529,7 +532,7 @@ public final class CellarBlockEntity extends BlockEntity {
         @NotNull
         @Override
         public ItemStack insertItem(int slot, @NotNull ItemStack stack, boolean simulate) {
-            return canInsert && workUntil < 0 && isItemValid(slot, stack) ? super.insertItem(slot, stack, simulate) : stack;
+            return canInsert && workUntil == UNSET && isItemValid(slot, stack) ? super.insertItem(slot, stack, simulate) : stack;
         }
 
         @NotNull
@@ -605,9 +608,9 @@ public final class CellarBlockEntity extends BlockEntity {
             batch.add(ItemStack.of((CompoundTag) t));
         }
         recipeId = tag.contains(TAG_RECIPE) ? new ResourceLocation(tag.getString(TAG_RECIPE)) : null;
-        workUntil = tag.contains(TAG_UNTIL) ? tag.getLong(TAG_UNTIL) : -1;
+        workUntil = tag.contains(TAG_UNTIL) ? tag.getLong(TAG_UNTIL) : UNSET;
         workTotal = tag.getInt(TAG_TOTAL);
-        finishedAt = tag.contains(TAG_FINISHED) ? tag.getLong(TAG_FINISHED) : -1;
+        finishedAt = tag.contains(TAG_FINISHED) ? tag.getLong(TAG_FINISHED) : UNSET;
         replaced = tag.getBoolean(TAG_REPLACED);
     }
 }

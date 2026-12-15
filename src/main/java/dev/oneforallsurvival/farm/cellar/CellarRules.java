@@ -38,15 +38,15 @@ public final class CellarRules {
 
     /**
      * Un produit fini est oublié quand {@code forgetAfter} ticks se sont écoulés depuis {@code finishedAt}. Sans délai
-     * ({@code forgetAfter <= 0}) ou sans date de fin ({@code finishedAt < 0}), jamais.
+     * ({@code forgetAfter <= 0}) ou sans date de fin ({@code finishedAt == Long.MIN_VALUE}), jamais.
      */
     public static boolean forgotten(long now, long finishedAt, long forgetAfter) {
-        return forgetAfter > 0 && finishedAt >= 0 && now - finishedAt >= forgetAfter;
+        return forgetAfter > 0 && finishedAt != Long.MIN_VALUE && now - finishedAt >= forgetAfter;
     }
 
     /** Il reste combien de ticks avant {@code until} à l'instant {@code now} (0 si c'est fait). */
     public static long remaining(long now, long until) {
-        return Math.max(0, until - now);
+        return until == Long.MIN_VALUE ? 0 : Math.max(0, until - now);
     }
 
     /**

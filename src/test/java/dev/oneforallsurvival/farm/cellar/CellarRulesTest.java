@@ -49,7 +49,8 @@ class CellarRulesTest {
         assertFalse(CellarRules.forgotten(1000 + 71999, 1000, 72000));
         assertTrue(CellarRules.forgotten(1000 + 72000, 1000, 72000));
         assertFalse(CellarRules.forgotten(10_000_000, 1000, 0));
-        assertFalse(CellarRules.forgotten(10_000_000, -1, 72000));
+        assertFalse(CellarRules.forgotten(10_000_000, Long.MIN_VALUE, 72000));
+        assertTrue(CellarRules.forgotten(10_000_000, -1, 72000));
     }
 
     @Test

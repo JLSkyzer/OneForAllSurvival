@@ -19,8 +19,11 @@ public final class CheeseWheelBlockEntity extends BlockEntity {
 
     /** Âge cumulé en ticks d'affinage. */
     private long age;
-    /** Date du monde de la dernière lecture ; -1 tant que la meule n'a pas été lue dans un monde. */
-    private long last = -1;
+    /** Marque « pas de date » : une vraie date peut être négative quand les essais reculent l'horloge. */
+    private static final long UNSET = Long.MIN_VALUE;
+
+    /** Date du monde de la dernière lecture ; {@link #UNSET} tant que la meule n'a pas été lue dans un monde. */
+    private long last = UNSET;
 
     public CheeseWheelBlockEntity(BlockPos pos, BlockState state) {
         super(CellarRegistry.CHEESE_WHEEL_BE.get(), pos, state);
@@ -39,7 +42,7 @@ public final class CheeseWheelBlockEntity extends BlockEntity {
 
     /** Essais : la dernière lecture recule de {@code ticks}, comme si ce temps du monde s'était écoulé depuis. */
     public void rewind(long ticks) {
-        if (last >= 0) {
+        if (last != UNSET) {
             last -= ticks;
         }
         setChanged();
@@ -55,7 +58,7 @@ public final class CheeseWheelBlockEntity extends BlockEntity {
             return;
         }
         long now = level.getGameTime();
-        if (last < 0) {
+        if (last == UNSET) {
             last = now;
         }
         boolean dark = CellarRules.isDark(level.getBrightness(LightLayer.BLOCK, worldPosition),
@@ -95,6 +98,6 @@ public final class CheeseWheelBlockEntity extends BlockEntity {
         super.load(tag);
         age = tag.getLong(TAG_AGE);
         // Un âge venu de l'objet (BlockEntityTag) n'a pas de dernière lecture : elle part de la pose.
-        last = tag.contains(TAG_LAST) ? tag.getLong(TAG_LAST) : -1;
+        last = tag.contains(TAG_LAST) ? tag.getLong(TAG_LAST) : UNSET;
     }
 }
