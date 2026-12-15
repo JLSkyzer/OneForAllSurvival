@@ -680,7 +680,7 @@ minecraft {
             workingDirectory project.file('run-gametest')
             // `-PgtNs=agrib` (ou `agric`, lot C : `agric:test/plancher`) : seulement les GameTests dont le modèle de structure est dans cet espace (lot B de l'agriculteur :
             // `@GameTest(template = "agrib:test/plancher")`). Par défaut : tous, ceux du mod et ceux de l'espace `agrib`.
-            property 'forge.enabledGameTestNamespaces', project.findProperty('gtNs') ?: (mod_id + ',agrib,agric')
+            property 'forge.enabledGameTestNamespaces', project.findProperty('gtNs') ?: (mod_id + ',agrib,agric,p5')
         }
 
         data {

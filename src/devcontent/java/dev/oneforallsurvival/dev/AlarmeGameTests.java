@@ -88,7 +88,7 @@ public final class AlarmeGameTests {
     }
 
     /** Sans courant, le signal ne déclenche rien : ni alerte, ni ligne au journal ; et il le dit, muet, à la main. */
-    @GameTest(template = "test/plancher", batch = LOT + "_a")
+    @GameTest(template = "p5:test/plancher", batch = LOT + "_a")
     public static void sansCourantIlResteMuet(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest police = MenottesGameTests.joueur(s, "al_mp", POLICE, 5.5, 5.5);
@@ -112,7 +112,7 @@ public final class AlarmeGameTests {
     }
 
     /** Sous courant : un front montant ouvre l'alerte, sous le nom du transmetteur ; un second signal trop tôt, rien ; pas d'usure. */
-    @GameTest(template = "test/plancher", batch = LOT + "_b", timeoutTicks = 300)
+    @GameTest(template = "p5:test/plancher", batch = LOT + "_b", timeoutTicks = 300)
     public static void sousCourantIlAlerteLesPoliciersUneFoisParDelai(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest police = MenottesGameTests.joueur(s, "al_bp", POLICE, 5.5, 5.5);
@@ -152,7 +152,7 @@ public final class AlarmeGameTests {
     }
 
     /** Une coupure de courant le rend muet en une demi-seconde, même s'il marchait un instant plus tôt. */
-    @GameTest(template = "test/plancher", batch = LOT + "_c", timeoutTicks = 300)
+    @GameTest(template = "p5:test/plancher", batch = LOT + "_c", timeoutTicks = 300)
     public static void laCoupureLeRendMuet(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         MenottesGameTests.joueur(s, "al_cp", POLICE, 5.5, 5.5);
@@ -175,7 +175,7 @@ public final class AlarmeGameTests {
     }
 
     /** Un coffre crocheté émet le signal de la serrure forcée : le transmetteur voisin alerte les policiers. */
-    @GameTest(template = "test/plancher", batch = LOT + "_d", timeoutTicks = 400)
+    @GameTest(template = "p5:test/plancher", batch = LOT + "_d", timeoutTicks = 400)
     public static void uneSerrureCrocheteeDeclencheLAlarme(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();

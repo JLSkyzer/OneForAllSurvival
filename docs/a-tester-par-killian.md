@@ -795,6 +795,53 @@ Protocole **33** : client et serveur se mettent à jour **ensemble**. Preuves et
 - [ ] **À décider** : un joueur qui retire du grenier et fait déposer par un complice se fait payer (le registre nomme les
   deux). La parade envisagée (compteur commun à tous) aurait bloqué les dépôts honnêtes : à toi de dire.
 
+## Policier (lot P5) : la ville appelle la police, le courant protège les bâtiments, code du 16/12, pas encore dans un jar
+
+Avec le pack. Protocole **34** : client et serveur se mettent à jour **ensemble**. Preuves et limites : `docs/verifications/lot-p5.md`.
+Le sifflet est à tout le monde ; le transmetteur et l'enregistreur se fabriquent à l'établi d'ingénieur (recette ordinaire), se
+posent par tous ; l'alerte n'arrive qu'aux policiers connectés.
+
+### A. À essayer à deux (un policier, un habitant)
+
+- [ ] **P5-1 Sifflet** : l'habitant le tient et fait clic droit. Le policier lit « ⚠ nom siffle à l'aide » avec distance et
+  direction, voit une colonne de lumière et un badge « Sifflet · N m » à l'écran, et un bouton **[Répondre]** cliquable.
+  L'habitant, lui, ne lit rien. Un second coup avant 30 s est refusé.
+- [ ] **P5-2 Répondre** : le policier clique [Répondre] (ou `/police alert respond`) ; l'alerte se ferme pour tous, les autres
+  policiers lisent qui la prend. Ou il arrive à moins de 6 blocs : elle se ferme seule.
+- [ ] **P5-3 Cagoule** : l'habitant siffle sous une cagoule : le policier lit « Inconnu masqué » (l'équipe voit le vrai nom).
+- [ ] **P5-4 17 et 15** : appeler le 17 au téléphone ouvre aussi le repère chez les policiers (le 15 chez les médecins) ;
+  « Pris en charge » le ferme.
+- [ ] **P5-5 Transmetteur** : le poser contre une plaque de pression ou un levier, nom donné par une étiquette renommée (clic droit
+  sur le bloc posé) ou par l'objet renommé avant la pose ; sans nom : le tien. **Sous courant**, le signal alerte le policier
+  (« Alarme « nom » déclenchée »).
+- [ ] **P5-6 Coupure** : couper le courant du bâtiment (disjoncteur, scellé brisé au relevé du compteur) : le transmetteur est **muet**
+  une demi-seconde plus tard, la face s'éteint. Remettre le courant : il sonne de nouveau.
+- [ ] **P5-7 Crochetage** : un voleur crochète un coffre ou une porte verrouillée à côté du transmetteur : la serrure forcée émet
+  une seconde de redstone, l'alarme part. Le policier lit une ligne « alarme » au journal (`/police journal`).
+- [ ] **P5-8 Enregistreur** : le poser sous courant, zone réglable (clic droit main vide : propriétaire et équipe règlent, le policier lit).
+  Les entrants sont notés avec l'heure ; sous cagoule, citrouille sculptée ou masque : « Inconnu masqué », sans nom.
+- [ ] **P5-9 Le trou** : couper le courant de l'enregistreur 10 s ou plus, puis le remettre : une ligne rouge « Aucun relevé de… à… » ;
+  ceux qui étaient déjà dedans à la reprise ne sont pas notés (le trou est l'indice). Aucune entrée n'est notée pendant la coupure.
+- [ ] **P5-10 Chaîne** : l'enregistreur à côté d'un transmetteur : chaque entrée donne une impulsion de redstone de 1 s qui déclenche
+  l'alarme.
+- [ ] **P5-11 Lecture** : le policier qui lit l'enregistreur d'un autre laisse une ligne au journal (`RECORDER_READ`) ; un habitant
+  étranger n'ouvre pas l'écran.
+
+### B. À essayer seul
+
+- [ ] **P5-12 Allure** : textures du sifflet, du transmetteur (face éteinte, sous courant, sirène en alarme) et de l'enregistreur
+  (en marche, sans courant, en panne, impulsion) ; l'écran de lecture de l'enregistreur (jamais vu à l'œil par moi).
+- [ ] **P5-13 Usure** : l'enregistreur s'use et tombe en panne comme les autres machines (pièce à changer) ; pas le transmetteur.
+
+### C. À confirmer (choix faits sans toi, « décision de l'agent »)
+
+- [ ] **P5-14** Alerte : 5 minutes de vie, 6 blocs pour l'arrivée, sifflet 30 s de délai, en mémoire du serveur (perdue au redémarrage).
+- [ ] **P5-15** Transmetteur : 4 FE par tick, réserve de 40 FE (une demi-seconde de grâce), délai de 20 s entre deux alertes, sans usure ;
+  enregistreur : 6 FE par tick, zone jusqu'à 8 × 4 × 8, 200 lignes, trou noté à partir de 10 s, impulsion de 1 s. Tous réglables
+  dans `oneforallsurvival-police-alerts.toml`.
+- [ ] **P5-16** Le sifflet n'a pas besoin du métier (« la ville appelle »). Un sifflet sans aucun policier connecté sonne quand même,
+  silencieusement.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,

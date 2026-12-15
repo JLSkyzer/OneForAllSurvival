@@ -100,7 +100,7 @@ public final class AlerteVilleGameTests {
     // --- Lot A : qui reçoit ----------------------------------------------------------------------------------------
 
     /** Deux policiers lisent la ligne et reçoivent un repère ; un habitant témoin et l'appelant, rien. */
-    @GameTest(template = "test/plancher", batch = LOT_A)
+    @GameTest(template = "p5:test/plancher", batch = LOT_A)
     public static void leSiffletPreventLesPoliciersSeulement(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest p1 = policier(s, "av_p1", 2.5, 2.5);
@@ -149,7 +149,7 @@ public final class AlerteVilleGameTests {
     // --- Lot B : le délai et le silence ----------------------------------------------------------------------------
 
     /** Un second coup trop tôt est refusé (une seule alerte), et le sifflet sans aucun policier ne plante pas. */
-    @GameTest(template = "test/plancher", batch = LOT_B)
+    @GameTest(template = "p5:test/plancher", batch = LOT_B)
     public static void leDelaiSepareDeuxCoupsEtSansPolicierOnSiffleQuandMeme(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest appelant = citoyen(s, "av_dl", 2.5, 2.5);
@@ -168,7 +168,7 @@ public final class AlerteVilleGameTests {
     // --- Lot C : le nom masqué -------------------------------------------------------------------------------------
 
     /** Sous une cagoule, l'appelant est « Inconnu masqué » pour le policier ; sans, son nom. */
-    @GameTest(template = "test/plancher", batch = LOT_C)
+    @GameTest(template = "p5:test/plancher", batch = LOT_C)
     public static void unAppelantMasqueResteInconnuPourLePolicier(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest p = policier(s, "av_mp", 2.5, 2.5);
@@ -198,7 +198,7 @@ public final class AlerteVilleGameTests {
     // --- Lot D : répondre ------------------------------------------------------------------------------------------
 
     /** Un habitant ne peut pas répondre ; le premier policier clôt l'alerte pour tous, l'autre lit qui la prend. */
-    @GameTest(template = "test/plancher", batch = LOT_D)
+    @GameTest(template = "p5:test/plancher", batch = LOT_D)
     public static void unPolicierQuiRepondClotLAlertePourTous(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest p1 = policier(s, "av_r1", 2.5, 2.5);
@@ -237,7 +237,7 @@ public final class AlerteVilleGameTests {
     }
 
     /** Un policier qui arrive à moins de six blocs prend l'alerte en charge sans rien taper. */
-    @GameTest(template = "test/plancher", batch = LOT_E)
+    @GameTest(template = "p5:test/plancher", batch = LOT_E)
     public static void arriverSurPlaceClotLAlerte(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest p = policier(s, "av_ar", 12.5, 12.5);
@@ -260,7 +260,7 @@ public final class AlerteVilleGameTests {
     }
 
     /** Le sifflet est fabriqué à l'établi du policier : recette présente, objet dans l'étiquette de l'établi. */
-    @GameTest(template = "test/plancher", batch = LOT_E)
+    @GameTest(template = "p5:test/plancher", batch = LOT_E)
     public static void leSiffletSeFabriqueALEtabliDuPolicier(GameTestHelper helper) {
         var recettes = helper.getLevel().getRecipeManager();
         helper.assertTrue(recettes.byKey(new ResourceLocation("oneforallsurvival", "whistle")).isPresent(),
