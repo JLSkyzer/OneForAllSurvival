@@ -346,7 +346,9 @@ final class E2eAgri {
             } catch (IOException e) {
                 LOG.error("[e2e] {} non ecrit", FICHIER, e);
             }
-            // La vente a bougé l'argent (coffre-fort de Dev, trésor, registre, /eco stats) après les notes d'avant l'arrêt des
+            rangerSac(false);
+            rcon("e2eagri rendre");
+            // Après « e2eagri rendre » (le trésor rendu à son état d'avant l'étape), la vente a bougé l'argent (coffre-fort de Dev, trésor, registre, /eco stats) après les notes d'avant l'arrêt des
             // étapes d'avant : leurs références de relance sont réécrites comme le fait l'étape de la police.
             try {
                 String stats = rcon("eco stats").trim().replace('\n', '|');
@@ -358,8 +360,6 @@ final class E2eAgri {
             } catch (IllegalStateException e) {
                 LOG.info("[e2e] references de relance des etapes d'avant absentes (etape seule) : {}", e.getMessage());
             }
-            rangerSac(false);
-            rcon("e2eagri rendre");
         }, () -> ecoule() > 2.0 && mc.player.hasPermissions(2) && Integer.parseInt(MEMOIRE.getProperty("dette")) > 0,
                 () -> "op " + mc.player.hasPermissions(2) + ", mémoire " + MEMOIRE,
                 () -> "au disque pour la relance : grenier " + MEMOIRE.getProperty("grenier") + ", "
