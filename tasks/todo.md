@@ -100,6 +100,7 @@ attendent ; viser le plus important d'abord. Cahiers : [médecin](../docs/superp
 - [x] **Policier P3** (67, 62, 58, 63 ; 13/12, pas encore dans un jar) : serrures, clés et crochetage (portes, coffres, coffres-forts, étals, trésor), mandats signés par le maire et perquisition, bande de scène de crime, avis de recherche ; protocole 32. [Plan](../docs/superpowers/plans/2026-12-13-lot-policier-3.md), [vérification](../docs/verifications/lot-p3.md) ; wiki à jour. Restes : ligne « Police (lot P3) » de [à tester](../docs/a-tester-par-killian.md), film du policier après ses derniers lots.
 - [ ] **Médecin M4** : blessures qui durent (36, 37, 43, 34). [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-4.md) : tâches 0 (preuves) et 1 (socle, `/medical cure`) faites le 10/12, voir [la vérification](../docs/verifications/lot-m4.md) ; tâches 2 à 9 faites (essais réels à deux clients et E2E étape blessures passés le 11/12) ; reste le wiki final, les passes complètes avec et sans pack, les bancs de non-régression et le rapport.
 - [x] **Médecin M5** (livré le 13/12, pas encore dans un jar) : coffret électrique médical, radiographie, cliché et négatoscope, table et anesthésie, opérations, instruments sales et autoclave, centrifugeuse et purificateur. [Plan](../docs/superpowers/plans/2026-12-10-lot-medecin-5.md), [vérification](../docs/verifications/lot-m5.md), [revue](../docs/verifications/revue-m5.md) ; wiki à jour. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), banc `duo-hopital` à rejouer en entier avec 19 Go libres, son et éclair de la radiographie jamais vérifiés, délais d'abandon jamais vécus, valeurs de départ, pack complet sur le mini PC, Mac. Suite : Médecin M6.
+- [x] **Agriculteur A** (27, 32 : réservations généralisées, établi d’agriculteur, faucille et faux, grenier communal et rachat par la ville, quête « Livrer » ; 15/12, pas encore dans un jar) : protocole 33. [Plan](../docs/superpowers/plans/2026-12-13-lot-agriculteur-a.md), [vérification](../docs/verifications/lot-agriculteur-a.md) ; wiki à jour. Restes : aucun jar (accord de Killian), essais de Killian dans [la liste](../docs/a-tester-par-killian.md), rachat contournable à deux complices (à décider), lots B à D.
 - [ ] **Un film par métier** (demande du 09/12), comme celui du téléphone : le médecin à la fin de ses lots enchaînés (M4), puis policier, maire, chacun à la fin de ses lots.
 ### Calendrier jusqu'au 19/12 (objectif de Killian : tout le médecin M1 à M6, Policier P1, Maire M1)
 
@@ -121,7 +122,7 @@ les blocs d'Hospitals qui doivent servir sont dans le périmètre.
 | 18/12 6 h | **Gel** : correctifs, vérifications, wiki, essais, films |
 | 17/12 à 18/12 | Vérifications, wiki, liste d'essais ; films des métiers |
 
-- [ ] Plus tard : Médecin M6 (dans le calendrier ci-dessus), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots A à D du cahier).
+- [ ] Plus tard : Médecin M6 (dans le calendrier ci-dessus), Policier P2 à P6, Maire M2 à M4, Agriculteur (lots B à D du cahier).
 
 ## Idées pour plus tard
 

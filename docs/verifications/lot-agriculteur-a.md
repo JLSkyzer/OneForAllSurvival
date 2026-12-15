@@ -17,7 +17,23 @@
 
 ## Essais réels
 
+- 15/12, mini PC, banc `duo-agri` (serveur dédié avec le pack, Robin citoyen et Maëlle agricultrice) : **tout passe**, 28 et 26 pas,
+  coupe-circuit de la souris sans alerte. Faux refusée au citoyen (champ intact), récolte replantée par l'agricultrice, dépôt
+  payé 4 argent par la ville, retrait refusé, registre, nomination par pseudo, retrait puis redépôt non payé, établi refusé,
+  relevé recopié et lu.
+- Le premier passage avait 13 faux échecs (mode absent de la liste des pas attendus) et montrait le refus de retrait caché
+  sous l'écran du grenier : les deux sont corrigés (la mention « retrait réservé » passe au rouge 3 s), et le banc a été rejoué.
+
 ## Captures regardées
+
+- Les 13 images du banc : textes entiers, messages de refus lisibles, registre et droits justes.
+- Les 9 images du wiki et les pages du chapitre à 390 et 1280 px.
+- La vidéo du lot (deux points de vue, 78 s), sur planche contact : fin coupée avant l'écran de sortie.
+
+## Relecture indépendante du wiki (15/12)
+
+Sept affirmations corrigées : bouton « Crafter » et stock de l'établi, bonus réservé au métier, droits réglés aussi par le
+maire, retrait des agriculteurs dès la pose, prix en cuivres à l'unité, trésor incapable de payer une unité.
 
 ## Relecture indépendante du code (13/12)
 
