@@ -262,6 +262,38 @@ public final class LitConvalescenceGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Banc `duo-sejour` (15/12) : une pilule jetée qui retombe au sol, à côté d'un lit plein (un bloc sous le patient), était
+     * hors de sa boîte de ramassage (un demi-bloc vers le bas) ; selon une simulation du vol, une part des jets y retombait. Le patient alité la ramasse.
+     */
+    @GameTest(template = "test/plancher", batch = REPAS, timeoutTicks = 200)
+    public static void lePatientAliteRamasseCeQuiRetombeAuSolAcoteDuLit(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        SalleOutils.brancher();
+        helper.setBlock(SalleOutils.LIT, SalleOutils.lit());
+        JoueurDeTest j = SalleOutils.joueur(helper, s, "li_sol", 3.5, 5.5);
+        SalleOutils.coucher(helper, j);
+        ServerPlayer patient = j.joueur();
+        // Au niveau du sol d'une salle : un bloc sous le patient, à 1,4 bloc du patient : hors de la boîte de vanille.
+        var au_sol = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), patient.getX() - 1.4,
+                patient.getY() - 1.0, patient.getZ(), new ItemStack(Items.PAPER));
+        au_sol.setNoGravity(true);
+        au_sol.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        au_sol.setNoPickUpDelay();
+        helper.getLevel().addFreshEntity(au_sol);
+        helper.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    // Les joueurs d'essai ne sont pas tiqués par le serveur (fait F11) : on joue le tic du lit à la main.
+                    patient.doTick();
+                    dev.oneforallsurvival.hospital.lying.LyingService.gatherNearbyItems(patient);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(patient.getInventory().countItem(Items.PAPER) == 1,
+                        "patient " + patient.position() + " ; objet " + au_sol.position() + " retiré "
+                                + au_sol.getRemovalReason()))
+                .thenSucceed();
+    }
+
     /** Le clic droit avec cet objet, puis le début de l'usage : vrai si rien ne les annule. */
     private static boolean usageEntier(ServerPlayer p, ItemStack objet) {
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, objet);

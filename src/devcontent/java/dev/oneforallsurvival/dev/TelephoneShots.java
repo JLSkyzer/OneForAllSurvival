@@ -7164,8 +7164,8 @@ public final class TelephoneShots {
                     List.of(new ResourceLocation("oneforallsurvival:active_substance")), true, 8, 35, "ds04-b-gelules");
             pas("ds2-b-fermer", () -> {
                 mc.player.closeContainer();
-                // À deux blocs : la pilule jetée tombe sur le patient, pas aux pieds de celui qui la jette.
-                hopitalPlacer(moi, new BlockPos(-2, 0, 3), 0, -90f, 0f);
+                // À deux blocs, un peu penché vers le bas : la pilule jetée retombe sur le lit (à plat, le jet peut dépasser le lit).
+                hopitalPlacer(moi, new BlockPos(-2, 0, 3), 0, -90f, 10f);
             }, () -> mc.screen == null && attendu(1.5), 10, null);
             pas("ds2-b-tenir", () -> {
                 for (int i = 0; i < 9; i++) {
@@ -7179,7 +7179,8 @@ public final class TelephoneShots {
             pas("ds2-b-jeter", () -> KeyMapping.click(mc.options.keyDrop.getKey()),
                     () -> mc.player.getMainHandItem().getCount() == 7 && attendu(3.0), 10, "ds05-b-donne");
             pas("ds2-b-donne", () -> {
-                journal("jetée : " + E2eReseau.rcon("data get entity @e[type=item,limit=1] Pos") + " / patient "
+                journal("jetée : " + E2eReseau.rcon("execute at " + AUTRE
+                        + " run data get entity @e[type=item,distance=..8,sort=nearest,limit=1] Pos") + " / patient "
                         + E2eReseau.rcon("data get entity " + AUTRE + " Pos"));
                 poser("b_donne");
             }, () -> true, 5, null);

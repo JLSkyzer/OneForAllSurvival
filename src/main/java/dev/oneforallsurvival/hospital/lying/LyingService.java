@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
@@ -250,6 +251,25 @@ public final class LyingService {
         return true;
     }
 
+    /** Ce qu'un patient alité atteint autour de son lit : vers le bas, de la hauteur d'un lit ; sur les côtés, de plus d'un bloc. */
+    static final double BED_REACH_DOWN = 1.25;
+    static final double BED_REACH_SIDE = 1.5;
+
+    /**
+     * Un patient alité ne peut pas se baisser : la pilule qu'on lui jette, quand elle retombe au sol à côté du lit (un lit
+     * plein monte d'un bloc au-dessus du sol, et la boîte de ramassage d'un joueur couché ne descend que d'un demi-bloc),
+     * resterait hors de sa portée. On étend donc sa boîte de ramassage vers le bas, de la hauteur d'un lit, et d'un demi-bloc de plus sur les côtés ; le délai de
+     * ramassage et les droits du ramassage restent ceux de {@link ItemEntity#playerTouch}.
+     */
+    public static void gatherNearbyItems(ServerPlayer player) {
+        AABB reach = player.getBoundingBox().inflate(BED_REACH_SIDE, 0.5, BED_REACH_SIDE).expandTowards(0.0, -BED_REACH_DOWN, 0.0);
+        for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class, reach)) {
+            if (!item.isRemoved()) {
+                item.playerTouch(player);
+            }
+        }
+    }
+
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) {
             return;
@@ -261,6 +281,9 @@ public final class LyingService {
             }
             if (check(player, state.get())) {
                 refreshView(player, false);
+                if (state.get().cause() == Cause.BED) {
+                    gatherNearbyItems(player);
+                }
                 if (handsAsleep(player) && player.containerMenu != player.inventoryMenu) {
                     player.closeContainer();
                 }

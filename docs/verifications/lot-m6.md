@@ -161,8 +161,34 @@ Relevés le 13/12/2026, mod au protocole 33.
 ### Non prouvé et limites
 
 - Bancs à deux clients de non-régression (`duo`, `duo-soins`, `duo-aterre`, `duo-hopital`) non rejoués après la
-  fusion finale (file du mini PC occupée plus de 4 h par d'autres sessions) ; `duo-sejour` passé le 13/12.
+  fusion finale (file du mini PC occupée plus de 4 h par d'autres sessions) ; `duo-sejour` passé le 13/12, puis
+  **échoué deux fois le 15/12** (voir « Correctif de la pilule jetée » ci-dessous), non rejoué depuis le correctif.
 - Le bip du moniteur n'a jamais été écouté par un humain ; équilibrage de la salle et de la pharmacie jamais vécu en
   partie ; ingrédients de départ à valider par Killian ; pack complet sur le mini PC et Mac non essayés ;
   E2E complet de bout en bout (premier passage puis relance) vert non obtenu à cause de l'étape agriculteur.
 - Aucun film pour M6 seul (décision de Killian du 15/12 : un film quand le métier est fini).
+
+## Correctif de la pilule jetée au patient alité (15/12/2026, nuit)
+
+- **Cause** (jeu, pas régression) : le patient couché sur le lit d'hôpital est à 1,0 bloc au-dessus du sol (relevé du banc :
+  patient en y = 151,0, sol à 150,0), et la boîte de ramassage d'un joueur couché ne descend que d'un demi-bloc
+  (vanille : 1 bloc de côté, 0,5 en hauteur). Une pilule qui retombe **au sol** à côté du lit est donc hors de sa portée ;
+  seule celle qui retombe **sur** le lit est ramassée. Le jet de vanille a une vitesse verticale aléatoire : une
+  simulation du vol (hypothèses non mesurées en jeu : lit plein de 1 bloc, jet à 2 blocs, tangage 0) donne environ trois
+  jets sur quatre sur le lit. Le code de production du ramassage n'a pas changé depuis le 13/12 (aucun filtre de
+  ramassage dans le mod) : le banc de 13/12 était passé par chance du jet, et `lePatientAliteRamasseCeQuOnLuiJette`
+  ne jouait que le cas favorable (pilule posée à la main à un bloc).
+- **Correctif** : `LyingService.gatherNearbyItems`, appelé à chaque tic pour un patient alité sur un lit (`Cause.BED`) :
+  sa boîte de ramassage est étendue d'un bloc un quart vers le bas et à 1,5 bloc de côté ; le délai de ramassage et
+  `ItemEntity.playerTouch` restent ceux de la vanille. Banc : le médecin jette en penchant la tête de 10 degrés
+  (le jet retombe sur le lit) et le journal relève la position réelle de la pilule (l'ancien sélecteur
+  `@e[type=item,limit=1]` prenait un objet quelconque du monde).
+- **Prouvé** : GameTest `lePatientAliteRamasseCeQuiRetombeAuSolAcoteDuLit` (pilule posée un bloc sous le patient, à 1,4 bloc) :
+  rouge avec la portée vers le bas remise à 0, vert avec le correctif ; les 8 essais de `LitConvalescenceGameTests`
+  (dont `lePatientAliteRamasseCeQuOnLuiJette`) verts, avec le pack (batch ciblé, 2 min).
+- **Non prouvé** : le banc `duo-sejour -AvecPack` n'a **pas** pu être rejoué. Deux lancements (23:37 et 00:00) ont perdu
+  le client a au démarrage (« Failed to find a primary monitor », puis « Can't find a primary monitor ») : la session du
+  mini PC était verrouillée (processus `LogonUI` en marche), pas d'écran pour le jeu. À rejouer dès que la session du mini
+  PC est ouverte. Le premier lancement a aussi trouvé une ligne périmée (pid mort, 12:51) dans le verrou local du mini PC
+  (`%USERPROFILE%\.claude\lancement-minecraft.txt` de la session du mini PC), que le banc attendait pour toujours : contourné
+  par une copie du script au verrou redirigé (supprimée), la ligne n'a pas été effacée.
