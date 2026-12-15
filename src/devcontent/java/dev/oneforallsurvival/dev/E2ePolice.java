@@ -259,6 +259,8 @@ final class E2ePolice {
 
     static void premierePhase(boolean etapeSeule) {
         commencer(etapeSeule);
+        // Les positions du lot P3 se calculent quand les étapes se construisent : l'origine doit déjà être connue.
+        origine = net.minecraft.client.Minecraft.getInstance().player.blockPosition();
         pas("police : depart", () -> {
             origine = mc.player.blockPosition();
             role = lire("e2esoins parties " + nom()).getOrDefault("role", "citoyen");
