@@ -151,6 +151,8 @@ public final class GreenhouseControllerBlockEntity extends ElectricMachineBlockE
     private final List<BlockPos> crops = new ArrayList<>();
     private final List<BlockPos> farmland = new ArrayList<>();
     private double credit;
+    /** Culture suivante à faire pousser : à tour de rôle, pour que toutes aient la même part. */
+    private int cursor;
     private int moistureClock;
     private RandomSource random = RandomSource.create();
     /** Compteurs d'essai, non sauvegardés : croissances données en plus, relevés faits. */
@@ -194,7 +196,7 @@ public final class GreenhouseControllerBlockEntity extends ElectricMachineBlockE
         return scans;
     }
 
-    /** Essais seulement : le tirage au sort des cultures et de leurs ticks (un tirage qui fait toujours pousser, par exemple). */
+    /** Essais seulement : le tirage au sort des ticks aléatoires donnés aux cultures (un tirage qui fait toujours pousser, par exemple). */
     public void setRandomForTest(RandomSource random) {
         this.random = random;
     }
@@ -297,7 +299,8 @@ public final class GreenhouseControllerBlockEntity extends ElectricMachineBlockE
         int due = GreenhouseGrowth.due(credit, cap);
         int done = 0;
         for (int attempt = 0; attempt < due * 2 && done < due && !crops.isEmpty(); attempt++) {
-            BlockPos pos = crops.get(random.nextInt(crops.size()));
+            cursor = (cursor + 1) % crops.size();
+            BlockPos pos = crops.get(cursor);
             BlockState s = server.getBlockState(pos);
             if (GreenhouseCrops.isCrop(s) && s.isRandomlyTicking()) {
                 s.randomTick(server, pos, random);

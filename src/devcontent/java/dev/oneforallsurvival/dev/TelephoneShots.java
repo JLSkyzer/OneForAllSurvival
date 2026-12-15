@@ -391,6 +391,7 @@ public final class TelephoneShots {
                         case "duo-agri" -> composerDuoAgri(mc);
                         case "duo-elevage" -> composerDuoElevage(mc);
                         case "duo-cave" -> composerDuoCave(mc);
+                        case "duo-serre" -> composerDuoSerre(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -8118,6 +8119,41 @@ public final class TelephoneShots {
      * repartent, rassasiés avec eau et espace, et b relit leur état.
      */
     private static void composerDuoElevage(Minecraft mc) {
+    // --- duo-serre (lot D de l'agriculteur) ------------------------------------------------------------------------
+
+    @Nullable
+    private static dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen ecranSerre(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen e ? e : null;
+    }
+
+    private static boolean serreLit(Minecraft mc, dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status statut) {
+        var e = ecranSerre(mc);
+        return e != null && e.getMenu().status() == statut;
+    }
+
+    private static Map<String, String> etatSerre(BlockPos controleur) {
+        return rconLu("e2eserre etat " + (controleur.getX() - 1) + " " + (controleur.getY() - 1) + " "
+                + (controleur.getZ() - 1));
+    }
+
+    /** Rouvre l'écran du contrôleur d'un vrai clic droit : le serveur relit le volume avant de l'ouvrir. */
+    private static void rouvrirSerre(Minecraft mc, String nom, BlockPos[] controleur, String image,
+            dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status attendu) {
+        pas(nom + "-viser", () -> {
+            fermerEcran(mc);
+            mc.player.getInventory().selected = 8;
+            viserPoint(mc, controleur[0].getCenter());
+        }, () -> attendu(1.0), 5, null);
+        pas(nom + "-ouvrir", () -> clicDroitDuo(mc), () -> serreLit(mc, attendu) && attendu(2.0), 10, image);
+    }
+
+    /**
+     * Mode {@code duo-serre}, serveur dédié : a (Robin, citoyen) et b (Maëlle, ingénieure). Une serre de verre alimentée
+     * est ouverte à tous : a lit l'écran, la serre est complète et pousse. b casse une vitre du mur d'un vrai coup de poing
+     * (survie) : a lit « ouverte » et la position de l'ouverture. b remet une vitre : complète de nouveau. Le courant
+     * coupé, rien n'est perdu ; rendu, la serre repart.
+     */
+    private static void composerDuoSerre(Minecraft mc) {
         if (SERVEUR == null || AUTRE.isEmpty()) {
             echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
             return;
@@ -8138,6 +8174,21 @@ public final class TelephoneShots {
                 int z = o.getZ();
                 origine[0] = new BlockPos(x, 150, z);
                 String nue = "{NoAI:1b,PersistenceRequired:1b,Tags:[\"e2eelev\"]}";
+        BlockPos[] controleur = new BlockPos[1];
+        int[] memoire = new int[4];
+        long[] tic = {-1L};
+        pas("se-pret", () -> {
+            journal("duo-serre : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("se-attente-b", "b_pret", 400);
+            pas("se-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                int cx = x + 4;
+                int cz = z - 3;
                 noteServeur = String.join(" | ",
                         E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
                         E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
@@ -8569,6 +8620,162 @@ public final class TelephoneShots {
                 journal("rangement : " + E2eReseau.rcon("e2ecave ranger " + tonneau[0].getX() + " 150 " + tonneau[0].getZ()));
             }
             journal("duo-cave : fini");
+                        E2eReseau.rcon("fill " + (x - 3) + " 148 " + (z - 8) + " " + (x + 14) + " 148 " + (z + 8)
+                                + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 3) + " 149 " + (z - 8) + " " + (x + 14) + " 156 " + (z + 8)
+                                + " minecraft:air"),
+                        E2eReseau.rcon("e2eserre bati " + cx + " 149 " + cz),
+                        E2eReseau.rcon("e2eserre courant " + cx + " 149 " + cz + " on"),
+                        E2eReseau.rcon("e2eserre reglage 20"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " ingenieur"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomB + " minecraft:glass 4"),
+                        E2eReseau.rcon("tp " + nomA + " " + (cx + 2.5) + " 150 " + (cz + 2.5) + " 135 20"),
+                        E2eReseau.rcon("tp " + nomB + " " + (cx + 1.5) + " 150 " + (cz + 2.5) + " 90 10"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(4.0), 20, null);
+            pas("se-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("se-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("se-reperer", () -> {
+            BlockPos o = mc.player.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(o.offset(-6, -1, -6), o.offset(6, 3, 6))) {
+                if (BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath()
+                        .equals("greenhouse_controller")) {
+                    controleur[0] = p.immutable();
+                }
+            }
+            if (controleur[0] == null) {
+                echec("se-reperer", "pas de contrôleur de serre près de " + o);
+            }
+        }, () -> attendu(2.0), 8, null);
+        BlockPos[] vitreAt = new BlockPos[1];
+
+        // 1. a, citoyen : l'écran est ouvert à tous ; serre complète, qui pousse.
+        if (DUO_A) {
+            rouvrirSerre(mc, "se-a-ecran", controleur, "s01-a-serre-complete",
+                    dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status.COMPLETE);
+            pas("se-a-pousse", () -> memoire[0] = Integer.parseInt(etatSerre(controleur[0]).getOrDefault("extras", "-1")),
+                    () -> attendu(6.0), 10, null);
+            pas("se-a-pousse-lu", () -> {
+                Map<String, String> vu = etatSerre(controleur[0]);
+                int extras = Integer.parseInt(vu.getOrDefault("extras", "-1")) - memoire[0];
+                journal("serre alimentée, vue par a : " + vu + ", croissances en plus " + extras);
+                if (extras < 3 || !"RUNNING".equals(vu.get("etat"))) {
+                    echec("se-a-pousse-lu", "croissances en plus " + extras + ", état " + vu);
+                }
+                poser("a_vu");
+            }, () -> true, 5, null);
+            attendreDrapeau("se-attente-casse", "b_casse", 120);
+        } else {
+            attendreDrapeau("se-attente-vu", "a_vu", 120);
+            // 2. b, ingénieure : une vitre du mur cassée à la main, en survie.
+            pas("se-b-viser", () -> {
+                vitreAt[0] = controleur[0].offset(-1, 1, 2);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, Vec3.atCenterOf(vitreAt[0]));
+            }, () -> attendu(1.0), 5, null);
+            pas("se-b-casser", () -> {
+                mc.setScreen(new Screen(Component.empty()) {});
+                tic[0] = -1L;
+            }, () -> {
+                if (!mc.level.getBlockState(vitreAt[0]).isAir()) {
+                    viserPoint(mc, Vec3.atCenterOf(vitreAt[0]));
+                    long t = mc.level.getGameTime();
+                    if (t != tic[0]) {
+                        if (tic[0] < 0L) {
+                            mc.gameMode.startDestroyBlock(vitreAt[0], net.minecraft.core.Direction.EAST);
+                        } else {
+                            mc.gameMode.continueDestroyBlock(vitreAt[0], net.minecraft.core.Direction.EAST);
+                        }
+                        mc.player.swing(InteractionHand.MAIN_HAND);
+                        tic[0] = t;
+                    }
+                    return false;
+                }
+                return attendu(2.0);
+            }, 20, "s02-b-vitre-cassee");
+            pas("se-b-casse-pose", () -> {
+                mc.setScreen(null);
+                journal("vitre cassée en " + vitreAt[0]);
+                poser("b_casse");
+            }, () -> true, 5, null);
+        }
+
+        // 3. a rouvre l'écran : « ouverte », et la position de l'ouverture.
+        if (DUO_A) {
+            rouvrirSerre(mc, "se-a-ouverte", controleur, "s03-a-ouverte-nommee",
+                    dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status.OPEN);
+            pas("se-a-ouverte-lue", () -> {
+                BlockPos dit = ecranSerre(mc).getMenu().openingAt();
+                BlockPos attendue = controleur[0].offset(-1, 1, 2);
+                journal("ouverture dite " + dit + ", vitre cassée " + attendue);
+                if (dit.distManhattan(attendue) > 2) {
+                    echec("se-a-ouverte-lue", "l'écran nomme " + dit + " pour une vitre en " + attendue);
+                }
+                Map<String, String> vu = etatSerre(controleur[0]);
+                memoire[1] = Integer.parseInt(vu.getOrDefault("extras", "-1"));
+                poser("a_ouverte");
+            }, () -> true, 5, null);
+            attendreDrapeau("se-attente-pose", "b_pose", 120);
+        } else {
+            attendreDrapeau("se-attente-ouverte", "a_ouverte", 120);
+            // 4. b remet une vitre, par un vrai clic posé sur la face de la vitre voisine.
+            pas("se-b-pose", () -> {
+                tenirDuo(mc, new ResourceLocation("minecraft", "glass"));
+                BlockPos voisine = vitreAt[0].south();
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                        Vec3.atCenterOf(voisine).add(0, 0, -0.5), net.minecraft.core.Direction.NORTH, voisine, false));
+            }, () -> !mc.level.getBlockState(vitreAt[0]).isAir() && attendu(1.5), 8, "s04-b-vitre-remise");
+            pas("se-b-pose-posee", () -> poser("b_pose"), () -> true, 5, null);
+        }
+
+        // 5. a : complète de nouveau, rien de plus pendant l'ouverture ; puis le courant coupé et rendu.
+        if (DUO_A) {
+            rouvrirSerre(mc, "se-a-refermee", controleur, "s05-a-serre-refermee",
+                    dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status.COMPLETE);
+            pas("se-a-coupure", () -> {
+                Map<String, String> vu = etatSerre(controleur[0]);
+                memoire[2] = Integer.parseInt(vu.getOrDefault("cultures", "-1"));
+                memoire[3] = Integer.parseInt(vu.getOrDefault("terres", "-1"));
+                BlockPos c = controleur[0];
+                journal("avant la coupure : " + vu);
+                E2eReseau.rcon("e2eserre courant " + (c.getX() - 1) + " " + (c.getY() - 1) + " " + (c.getZ() - 1) + " off");
+            }, () -> attendu(8.0), 12, "s06-a-sans-courant");
+            pas("se-a-coupure-lue", () -> {
+                Map<String, String> vu = etatSerre(controleur[0]);
+                journal("après la coupure : " + vu);
+                if (!"NO_POWER".equals(vu.get("etat"))
+                        || !String.valueOf(memoire[2]).equals(vu.get("cultures"))
+                        || !String.valueOf(memoire[3]).equals(vu.get("terres"))) {
+                    echec("se-a-coupure-lue", "cultures " + memoire[2] + ", terres " + memoire[3] + ", vu " + vu);
+                }
+                BlockPos c = controleur[0];
+                memoire[0] = Integer.parseInt(vu.getOrDefault("extras", "-1"));
+                E2eReseau.rcon("e2eserre courant " + (c.getX() - 1) + " " + (c.getY() - 1) + " " + (c.getZ() - 1) + " on");
+            }, () -> true, 5, null);
+            pas("se-a-reprise", () -> {}, () -> attendu(6.0), 10, "s07-a-reprise");
+            pas("se-a-reprise-lue", () -> {
+                Map<String, String> vu = etatSerre(controleur[0]);
+                int extras = Integer.parseInt(vu.getOrDefault("extras", "-1")) - memoire[0];
+                journal("après le retour du courant : " + vu + ", croissances en plus " + extras);
+                if (!"RUNNING".equals(vu.get("etat")) || extras < 2) {
+                    echec("se-a-reprise-lue", "état " + vu + ", en plus " + extras);
+                }
+                poser("a_fin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("se-attente-fin", "a_fin", 240);
+        }
+        pas("se-fin", () -> {
+            if (DUO_A) {
+                BlockPos c = controleur[0];
+                journal("rangement : " + E2eReseau.rcon("e2eserre ranger " + (c.getX() - 1) + " " + (c.getY() - 1) + " "
+                        + (c.getZ() - 1)));
+            }
         }, () -> attendu(1.0), 5, null);
     }
 

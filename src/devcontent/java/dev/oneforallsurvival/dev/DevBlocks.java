@@ -73,6 +73,10 @@ public final class DevBlocks {
             helper.register(TEST_INLINE_ID, testInline);
             testSource = new TestSourceBlock(BlockBehaviour.Properties.of().strength(1.0F));
             helper.register(TEST_SOURCE_ID, testSource);
+            // Lot D de l'agriculteur : une culture du tag greenhouse_only (vide en production), pour éprouver la réserve.
+            helper.register(new ResourceLocation("oneforallsurvival", "dev_serre_only"),
+                    new net.minecraft.world.level.block.CropBlock(BlockBehaviour.Properties.copy(
+                            net.minecraft.world.level.block.Blocks.WHEAT)));
         });
         event.register(Registries.BLOCK_ENTITY_TYPE, helper -> {
             testMachineType = BlockEntityType.Builder.of(TestMachineBlockEntity::new, testMachine).build(null);
