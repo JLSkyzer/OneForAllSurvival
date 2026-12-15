@@ -44,3 +44,10 @@ export/
 libs/reggadium-*.jar
 run-titre-forge
 libs/voice-physics-*.jar
+
+# Images et rushs produits sur place : films, captures, rendus de l'ecran de chargement
+art/films/
+art/loading-screen/assets/
+art/loading-screen/preview/
+*.blend1
+waveletNoiseTile.bin
