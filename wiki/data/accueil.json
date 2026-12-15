@@ -36,6 +36,7 @@
     {"title": "Avoir du courant chez soi", "href": "#electricite/abonne",
      "imgs": [{"img": "shots/electricite/abonne-hero.webp", "alt": "Une ligne : un alternateur, un disjoncteur, un compteur, puis un séchoir contre une cabane de bois"}],
      "path": [{"item": "oneforallsurvival:meter"}, {"text": "Ton accord"}, {"text": "Accepté"}, {"text": "Courant", "tone": "ok"}]},
+    {"title": "Vendre ta récolte à la ville", "href": "#agriculteur/grenier-communal", "imgs": [{"img": "shots/agriculteur/grenier.webp", "alt": "Le grenier communal, une joueuse à côté"}], "path": [{"item": "minecraft:wheat"}, {"item": "oneforallsurvival:granary"}, {"text": "Payé", "tone": "ok"}]},
     {"title": "Réparer une machine", "href": "#electricite/reparer",
      "imgs": [{"img": "shots/electricite/usure-etats.webp", "alt": "Trois séchoirs : en bon état, qui fume, en panne"}],
      "path": [{"item": "oneforallsurvival:tester"}, {"item": "oneforallsurvival:welder"}, {"item": "oneforallsurvival:fuse"}, {"text": "Réparée", "tone": "ok"}]}

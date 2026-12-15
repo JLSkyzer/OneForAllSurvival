@@ -1,229 +1,469 @@
 {
-  "id": "agriculteur",
-  "title": "Agriculteur",
-  "intro": "L'agriculteur reçoit des outils, un savoir-faire de conservation et une place dans les échanges, sans priver personne de son potager.",
-  "diagrams": [
+ "id": "agriculteur",
+ "v": 2,
+ "title": "Agriculteur",
+ "tagline": "Il récolte en zone, tient le grenier de la ville et fabrique le matériel de cuisine.",
+ "icon": "oneforallsurvival:sickle",
+ "cover": "shots/agriculteur/cover.webp",
+ "articles": [
+  {
+   "id": "le-metier",
+   "title": "Le métier d’agriculteur",
+   "group": "Le métier",
+   "lead": "Il outille les champs, tient les réserves communes et fabrique le matériel de cuisine, sans priver personne de son potager.",
+   "cover": "shots/agriculteur/metier.webp",
+   "covers": [
+    "metier-agriculteur"
+   ],
+   "chips": [
     {
-      "title": "Du champ au grenier",
-      "steps": ["Semer", "Faucille ou faux", "Récolte replantée", "Grenier communal", "Registre"]
+     "k": "Donne le métier",
+     "v": "Équipe"
     },
     {
-      "title": "De la viande à la ration fumée",
-      "steps": ["Viande ou poisson", "Fumoir à bois + bois", "Aliment fumé", "+ sel : ne périme plus"]
+     "k": "Semer et récolter",
+     "v": "Tous"
     },
     {
-      "title": "Du lait au fromage",
-      "steps": ["Lait + sel", "Tonneau : caillé", "Presse : meule", "Cave sombre : affinage", "Portions au couteau"]
+     "k": "Faux et établi",
+     "v": "Agriculteur, équipe"
     }
-  ],
-  "cards": [
+   ],
+   "blocks": [
     {
-      "id": "metier-agriculteur",
-      "name": "Le métier",
-      "kind": "role",
-      "status": "prevu",
-      "lot": "Lot A",
-      "image": null,
-      "what": "Le rôle existant gagne des outils, la conservation et une place dans les échanges.",
-      "who": {"utilise": "Agriculteur"},
-      "steps": [
-        "Réservé : faux, fermentation, affinage, état d'un animal, droits du grenier.",
-        "Ouvert à tous : faucille, semer, récolter, nourrir, déposer au grenier.",
-        "Ouvert à tous : fumoir, serre, retirer et manger les produits finis."
-      ],
-      "numbers": [
-        {"k": "Bonus de métier", "v": "chance de récolte en plus (faucille, faux)"}
-      ],
-      "staff": [
-        "Seul bonus chiffré du métier : la récolte en plus.",
-        "Aucun mod ajouté : Farmer's Delight et Create suffisent."
-      ]
+     "type": "shot",
+     "img": "shots/agriculteur/metier.webp",
+     "alt": "Un champ de blé mûr sur l’île, à côté d’un joueur"
     },
     {
-      "id": "etabli-agriculteur",
-      "name": "Établi d'agriculteur",
-      "kind": "bloc",
-      "status": "prevu",
-      "lot": "Lot A",
-      "image": null,
-      "what": "L'établi du métier, calqué sur l'établi d'ingénieur, habillé en grange.",
-      "who": {"fabrique": "Table de craft", "pose": "Agriculteur", "utilise": "Agriculteur"},
-      "steps": [
-        "Choisir une recette : les ingrédients sont prélevés tout de suite.",
-        "La fabrication part en file ; annuler rend tout.",
-        "Les autres achètent ou reçoivent ce qu'il fabrique."
-      ],
-      "flow": ["Ingrédients", "File d'attente", "Stock de l'agriculteur", "Vente"],
-      "numbers": [
-        {"k": "Stock", "v": "illimité"},
-        {"k": "Vitesse", "v": "lente à la main, rapide sous courant"}
-      ],
-      "staff": [
-        "Recettes de table retirées : objets agriculteur et tout Farmer's Delight.",
-        "Tout ce qui se mange reste à la table ; couteaux, marmite, planche et caisses à l'agriculteur.",
-        "Fours, cuissons et machines de Create restent hors de la règle.",
-        "Marmite et planche restent utilisables par tous une fois achetées."
-      ]
+     "type": "flow",
+     "title": "Du champ au grenier",
+     "nodes": [
+      {
+       "item": "minecraft:wheat_seeds",
+       "label": "Semer"
+      },
+      {
+       "item": "oneforallsurvival:sickle",
+       "label": "Faucille ou faux"
+      },
+      {
+       "item": "minecraft:wheat",
+       "label": "Récolte replantée"
+      },
+      {
+       "item": "oneforallsurvival:granary",
+       "label": "Grenier communal"
+      }
+     ]
     },
     {
-      "id": "faucille-et-faux",
-      "num": 27,
-      "name": "Faucille et faux",
-      "kind": "objet",
-      "status": "prevu",
-      "lot": "Lot A",
-      "image": null,
-      "what": "Récoltent et replantent d'un coup les cultures mûres d'une zone.",
-      "who": {"fabrique": "Établi d'agriculteur", "utilise": "Faucille : tous"},
-      "steps": [
-        "Frapper une culture : les cultures mûres de la zone sont récoltées.",
-        "Les cultures pas mûres sont ignorées, jamais cassées.",
-        "Chaque case est replantée avec une graine de la récolte."
-      ],
-      "numbers": [
-        {"k": "Faucille", "v": "3 × 3"},
-        {"k": "Faux (agriculteur)", "v": "5 × 5, plus lente, plus solide"},
-        {"k": "Fortune", "v": "s'applique"}
-      ],
-      "staff": [
-        "Pris en charge : CropBlock et le tag sickle_harvestable.",
-        "À vérifier : riz de Farmer's Delight, baies, cacao, verrues du Nether.",
-        "Déployeur de Create : agit comme un citoyen ; faux joueur à vérifier."
-      ]
+     "type": "text",
+     "text": "Tout le monde sème, récolte, nourrit ses bêtes, manie la faucille et dépose au grenier."
     },
     {
-      "id": "mangeoires",
-      "num": 28,
-      "name": "Mangeoires et bien-être animal",
-      "kind": "bloc",
-      "status": "prevu",
-      "lot": "Lot B",
-      "image": null,
-      "what": "Animaux rassasiés, normaux ou affamés ; un affamé ne produit plus, sans mourir.",
-      "who": {"fabrique": "Établi d'agriculteur", "utilise": "Tous (remplissage)"},
-      "steps": [
-        "Remplir la mangeoire : à la main, par trémie ou entonnoir.",
-        "Donner de l'eau : source, chaudron ou abreuvoir à portée.",
-        "Affamé : ni reproduction, ni ponte, ni laine, ni traite."
-      ],
-      "flow": ["Mangeoire pleine", "Animal mange seul", "Rassasié", "Produit plus"],
-      "numbers": [
-        {"k": "Rayon", "v": "8 blocs"},
-        {"k": "Espace max", "v": "12 animaux"}
-      ],
-      "staff": [
-        "Animaux configurables : poule, vache, mouton, cochon, chèvre, lapin.",
-        "La faim se fige en zone déchargée.",
-        "Une mangeoire pleine tient plusieurs sessions RP.",
-        "Seul l'agriculteur lit l'état exact d'un animal."
-      ]
+     "type": "text",
+     "text": "Réservé au métier : la faux, l’établi d’agriculteur et le choix des métiers qui retirent au grenier."
     },
     {
-      "id": "fermentation-affinage",
-      "num": 29,
-      "name": "Fermentation et affinage",
-      "kind": "bloc",
-      "status": "prevu",
-      "lot": "Lot C",
-      "image": null,
-      "what": "Le tonneau fermente, la presse fait des meules qui s'affinent en cave.",
-      "who": {"fabrique": "Établi d'agriculteur", "utilise": "Agriculteur (lancer)"},
-      "steps": [
-        "Remplir et fermer le tonneau ; l'ouvrir annule et rend tout.",
-        "Vin de baies, vinaigre, choucroute, saumure ou caillé selon la recette.",
-        "La meule posée vieillit, puis se découpe au couteau."
-      ],
-      "flow": ["Lait + sel", "Tonneau : caillé", "Presse : meule", "Cave : affinage"],
-      "numbers": [
-        {"k": "Cave", "v": "lumière ≤ 7"},
-        {"k": "Affinage en cave", "v": "× 2"},
-        {"k": "Stades de la meule", "v": "jeune, affinée, vieille"}
-      ],
-      "staff": [
-        "Recettes en JSON, avec un type dédié.",
-        "Seuil de lumière réglable.",
-        "Produits rattachés aux tags de péremption du lot 3.",
-        "Un vin oublié dans le tonneau devient du vinaigre."
-      ]
-    },
-    {
-      "id": "fumoir-a-bois",
-      "num": 30,
-      "name": "Fumoir à bois",
-      "kind": "bloc",
-      "status": "prevu",
-      "lot": "Lot B",
-      "image": null,
-      "what": "Brûle du bois pour fumer viande et poisson, qui se conservent.",
-      "who": {"fabrique": "Établi d'agriculteur", "utilise": "Tous"},
-      "steps": [
-        "Mettre du bois et jusqu'à quatre viandes ou poissons.",
-        "Après plusieurs minutes : aliments fumés, à péremption lente.",
-        "Avec du sel : fumé-salé, qui ne périme plus."
-      ],
-      "flow": ["Viande ou poisson", "Fumoir + bois", "Fumé", "Fumé-salé"],
-      "numbers": [
-        {"k": "Capacité", "v": "4 viandes ou poissons"},
-        {"k": "Combustible", "v": "bûches, planches"}
-      ],
-      "staff": [
-        "Combustible et durée réglables.",
-        "Nom en jeu à distinguer du fumoir vanilla.",
-        "Marche sans électricité, contrairement au séchoir."
-      ]
-    },
-    {
-      "id": "serre-bricolee",
-      "num": 31,
-      "name": "Serre bricolée",
-      "kind": "machine",
-      "status": "prevu",
-      "lot": "Lot D",
-      "image": null,
-      "what": "Un contrôleur électrique double la croissance dans un volume clos de verre.",
-      "who": {"fabrique": "Établi d'ingénieur", "utilise": "Tous (planter)"},
-      "steps": [
-        "Clore un volume de verre ou de vitres.",
-        "Poser le contrôleur : il signale l'ouverture s'il y en a une.",
-        "Sans courant : croissance normale, rien ne meurt."
-      ],
-      "numbers": [
-        {"k": "Volume max", "v": "≈ 16 × 16 × 8"},
-        {"k": "Croissance", "v": "× 2"}
-      ],
-      "staff": [
-        "Machine du socle commun : FE, quatre états, usure, pannes.",
-        "Volume et multiplicateur réglables ; tag greenhouse_only vide au départ.",
-        "Cultures en cache, croissances par tick plafonnées.",
-        "Eau potable par tuyau de Create : terres gardées humides."
-      ]
-    },
-    {
-      "id": "grenier-communal",
-      "num": 32,
-      "name": "Grenier communal",
-      "kind": "bloc",
-      "status": "prevu",
-      "lot": "Lot A",
-      "image": null,
-      "what": "Stock de vivres partagé ; chaque mouvement est inscrit dans un registre.",
-      "who": {"fabrique": "Établi d'agriculteur", "utilise": "Tous (dépôt)", "casse": "Seulement une fois vide"},
-      "steps": [
-        "Tout le monde dépose des produits agricoles ou alimentaires.",
-        "Retirer : seulement si l'agriculteur autorise votre rôle.",
-        "Registre en onglet ; relevé du grenier en objet."
-      ],
-      "flow": ["Dépôt", "Registre", "Retrait autorisé"],
-      "numbers": [
-        {"k": "Capacité", "v": "108 cases"},
-        {"k": "Registre", "v": "500 lignes max"}
-      ],
-      "staff": [
-        "Tag des objets acceptés et capacité configurables.",
-        "Entrées automatiques notées ; sorties automatiques refusées.",
-        "Droits par rôle, plus des joueurs nommés ; contournement staff.",
-        "Rachat des dépôts : relève du cahier de l'économie."
-      ]
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Bonus de récolte",
+       "v": "Agriculteur seul : 20 % de chance d’un produit en plus par case"
+      }
+     ]
     }
-  ]
+   ],
+   "staff": [
+    "Seul bonus chiffré du métier : la récolte en plus (`farmerBonusChance`, 0,2 par défaut).",
+    "Aucun mod ajouté : Farmer’s Delight et Create suffisent."
+   ]
+  },
+  {
+   "id": "etabli-agriculteur",
+   "title": "L’établi d’agriculteur",
+   "group": "Le métier",
+   "lead": "La faucille, la faux, le grenier et le matériel de Farmer’s Delight se fabriquent ici.",
+   "cover": "shots/agriculteur/etabli.webp",
+   "covers": [
+    "etabli-agriculteur"
+   ],
+   "chips": [
+    {
+     "k": "Le fabrique",
+     "v": "Tous, à la table"
+    },
+    {
+     "k": "S’en sert",
+     "v": "Agriculteur, équipe"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:farmer_bench",
+     "title": "Établi d’agriculteur"
+    },
+    {
+     "type": "step",
+     "title": "Clic droit sur l’établi",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/etabli-ecran.webp",
+       "alt": "L’établi d’agriculteur ouvert : les recettes à gauche, la faux choisie"
+      },
+      {
+       "type": "text",
+       "text": "Choisis une recette, puis « Crafter ». Les ingrédients partent de ton inventaire, la file avance seule. Récupère l’objet fini avec le bouton « Stock »."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Sans le métier, il affiche « Réservé au métier d’agriculteur. » : le bloc se pose et se casse, mais ne s’ouvre pas."
+    },
+    {
+     "type": "text",
+     "text": "Ses recettes quittent la table de craft : achète ou fais-toi fabriquer le matériel. Ce qui se mange reste à la table."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Réservé au métier d'agriculteur.",
+       "text": "Demande le métier à l’équipe, ou fais fabriquer par un agriculteur."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Catalogue : tag `oneforallsurvival:bench/farmer` et mods listés dans `farmerMods` ; `table_food` reste à la table.",
+    "Fours, cuissons et machines de Create restent hors de la règle."
+   ]
+  },
+  {
+   "id": "faucille-et-faux",
+   "title": "La faucille et la faux",
+   "group": "Au champ",
+   "lead": "Un clic droit récolte les cultures mûres autour et les replante.",
+   "cover": "shots/agriculteur/faux-apres.webp",
+   "covers": [
+    "faucille-et-faux"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Agriculteur, établi"
+    },
+    {
+     "k": "Faucille",
+     "v": "Tous"
+    },
+    {
+     "k": "Faux",
+     "v": "Agriculteur, équipe"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:sickle",
+     "title": "Faucille"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:scythe",
+     "title": "Faux"
+    },
+    {
+     "type": "step",
+     "title": "Outil en main, clic droit sur une culture",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/faux-avant.webp",
+       "alt": "Avant le coup : un champ de blé mûr, une rangée encore jeune"
+      },
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/faux-apres.webp",
+       "alt": "Après un coup de faux : le carré est replanté, la rangée jeune est intacte"
+      },
+      {
+       "type": "text",
+       "text": "Seules les cultures mûres partent. Chaque case est replantée avec une graine de la récolte ; le reste tombe au sol."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Faucille",
+       "v": "3 × 3, 128 coups, répit de 0,5 s",
+       "item": "oneforallsurvival:sickle"
+      },
+      {
+       "k": "Faux",
+       "v": "5 × 5, 384 coups, répit de 1,5 s",
+       "item": "oneforallsurvival:scythe"
+      },
+      {
+       "k": "Fortune",
+       "v": "s’applique, à la table d’enchantement aussi"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Marchent aussi : cacao, verrues du Nether, baies (le buisson reste), tomates (le pied reste) et riz mûr de Farmer’s Delight."
+    },
+    {
+     "type": "text",
+     "text": "Un terrain protégé contre la casse l’est aussi contre la faucille."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Réservé au métier d'agriculteur.",
+       "text": "La faux est réservée au métier : prends une faucille."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Tags de blocs : `sickle_harvestable`, `sickle_perennial`, `sickle_no_replant`.",
+    "Un déployeur de Create récolte à la faucille sans bonus ; la faux lui est refusée."
+   ]
+  },
+  {
+   "id": "grenier-communal",
+   "title": "Le grenier communal",
+   "group": "Les réserves",
+   "lead": "La réserve de vivres de la ville : on y dépose librement, on retire sur autorisation, tout est noté.",
+   "cover": "shots/agriculteur/grenier.webp",
+   "covers": [
+    "grenier-communal"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Agriculteur, établi"
+    },
+    {
+     "k": "Dépose",
+     "v": "Tous"
+    },
+    {
+     "k": "Retire",
+     "v": "Autorisés"
+    },
+    {
+     "k": "Se casse",
+     "v": "Vide seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:granary",
+     "title": "Grenier communal"
+    },
+    {
+     "type": "step",
+     "title": "Clic droit, puis dépose",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/grenier-stock.webp",
+       "alt": "L’onglet Stock du grenier : blé, pain, carottes et pommes de terre"
+      },
+      {
+       "type": "text",
+       "text": "Seuls les produits de la ferme et de la cuisine entrent. Une trémie peut remplir le grenier, jamais le vider."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Onglet « Registre »",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/grenier-registre.webp",
+       "alt": "L’onglet Registre : chaque dépôt avec son auteur et son jour"
+      },
+      {
+       "type": "text",
+       "text": "Chaque dépôt et chaque retrait, avec le nom et le jour. Avec une feuille de papier, « Copier » en fait un relevé à emporter."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Onglet « Droits » : qui retire",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/grenier-droits.webp",
+       "alt": "L’onglet Droits : le retrait par métier et les joueurs nommés"
+      },
+      {
+       "type": "text",
+       "text": "Au départ, seuls les agriculteurs retirent. Un agriculteur autorise d’autres métiers ; le maire et les agriculteurs nomment aussi des joueurs, par leur pseudo."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Onglet « Achats » : la ville paie",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/grenier-achats.webp",
+       "alt": "L’onglet Achats : le blé et le pain achetés par la ville"
+      },
+      {
+       "type": "text",
+       "text": "Le maire fixe un prix et une quantité. Un dépôt à la main est alors payé par le trésor, tant qu’il peut payer."
+      },
+      {
+       "type": "text",
+       "text": "Commande du maire : `/townhall granary price <objet> <prix en cuivres, à l’unité> <quantité>`, et `/townhall granary remove <objet>` pour arrêter."
+      }
+     ],
+     "actorLabel": "Le maire"
+    },
+    {
+     "type": "text",
+     "text": "Ce que tu retires est à rendre avant tout nouveau paiement : reprendre puis reposer n’est pas payé, même en bottes ou en caisses."
+    },
+    {
+     "type": "text",
+     "text": "Un dépôt net fait aussi avancer les quêtes « Livrer ».",
+     "link": "#economie/quetes"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Capacité",
+       "v": "108 cases, deux pages"
+      },
+      {
+       "k": "Registre",
+       "v": "500 lignes, les plus anciennes partent"
+      },
+      {
+       "k": "Relevé",
+       "v": "les 40 lignes les plus récentes"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Vous n'avez pas le droit de retirer de ce grenier.",
+       "text": "Demande à un agriculteur d’autoriser ton métier, ou de te nommer."
+      },
+      {
+       "msg": "Le grenier doit être vide avant d'être démonté.",
+       "text": "Retire tout, puis casse le bloc."
+      },
+      {
+       "msg": "Il faut une feuille de papier pour recopier le registre.",
+       "text": "Garde du papier dans ton inventaire."
+      },
+      {
+       "msg": "Le trésor ne peut pas payer ce dépôt.",
+       "text": "Le trésor n’a pas de quoi payer une seule unité : ton dépôt reste au grenier, sans paiement."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Réglages : `granarySlots`, `granaryLedgerLines`, `granaryStatementLines` ; objets : tags `granary_accepted` et `granary_refused`.",
+    "Les entrées automatiques n’occupent au plus qu’un cinquième du registre.",
+    "La dette se compte en unités de base (botte, caisse, sac), lues des recettes. Deux joueurs complices peuvent encore se faire payer : le registre les nomme."
+   ]
+  }
+ ],
+ "planned": [
+  {
+   "id": "mangeoires",
+   "name": "Mangeoires et bien-être animal",
+   "what": "Animaux rassasiés, normaux ou affamés ; un affamé ne produit plus, sans mourir.",
+   "lot": "Lot B",
+   "num": 28,
+   "staff": [
+    "Animaux configurables : poule, vache, mouton, cochon, chèvre, lapin.",
+    "La faim se fige en zone déchargée.",
+    "Une mangeoire pleine tient plusieurs sessions RP.",
+    "Seul l'agriculteur lit l'état exact d'un animal.",
+    "Gestes prévus : Remplir la mangeoire : à la main, par trémie ou entonnoir. Donner de l'eau : source, chaudron ou abreuvoir à portée. Affamé : ni reproduction, ni ponte, ni laine, ni traite.",
+    "Chiffres prévus : Rayon 8 blocs, Espace max 12 animaux.",
+    "Qui : fabrique : Établi d'agriculteur, utilise : Tous (remplissage)."
+   ]
+  },
+  {
+   "id": "fermentation-affinage",
+   "name": "Fermentation et affinage",
+   "what": "Le tonneau fermente, la presse fait des meules qui s'affinent en cave.",
+   "lot": "Lot C",
+   "num": 29,
+   "staff": [
+    "Recettes en JSON, avec un type dédié.",
+    "Seuil de lumière réglable.",
+    "Produits rattachés aux tags de péremption du lot 3.",
+    "Un vin oublié dans le tonneau devient du vinaigre.",
+    "Gestes prévus : Remplir et fermer le tonneau ; l'ouvrir annule et rend tout. Vin de baies, vinaigre, choucroute, saumure ou caillé selon la recette. La meule posée vieillit, puis se découpe au couteau.",
+    "Chiffres prévus : Cave lumière ≤ 7, Affinage en cave × 2, Stades de la meule jeune, affinée, vieille.",
+    "Qui : fabrique : Établi d'agriculteur, utilise : Agriculteur (lancer)."
+   ]
+  },
+  {
+   "id": "fumoir-a-bois",
+   "name": "Fumoir à bois",
+   "what": "Brûle du bois pour fumer viande et poisson, qui se conservent.",
+   "lot": "Lot B",
+   "num": 30,
+   "staff": [
+    "Combustible et durée réglables.",
+    "Nom en jeu à distinguer du fumoir vanilla.",
+    "Marche sans électricité, contrairement au séchoir.",
+    "Gestes prévus : Mettre du bois et jusqu'à quatre viandes ou poissons. Après plusieurs minutes : aliments fumés, à péremption lente. Avec du sel : fumé-salé, qui ne périme plus.",
+    "Chiffres prévus : Capacité 4 viandes ou poissons, Combustible bûches, planches.",
+    "Qui : fabrique : Établi d'agriculteur, utilise : Tous."
+   ]
+  },
+  {
+   "id": "serre-bricolee",
+   "name": "Serre bricolée",
+   "what": "Un contrôleur électrique double la croissance dans un volume clos de verre.",
+   "lot": "Lot D",
+   "num": 31,
+   "staff": [
+    "Machine du socle commun : FE, quatre états, usure, pannes.",
+    "Volume et multiplicateur réglables ; tag greenhouse_only vide au départ.",
+    "Cultures en cache, croissances par tick plafonnées.",
+    "Eau potable par tuyau de Create : terres gardées humides.",
+    "Gestes prévus : Clore un volume de verre ou de vitres. Poser le contrôleur : il signale l'ouverture s'il y en a une. Sans courant : croissance normale, rien ne meurt.",
+    "Chiffres prévus : Volume max ≈ 16 × 16 × 8, Croissance × 2.",
+    "Qui : fabrique : Établi d'ingénieur, utilise : Tous (planter)."
+   ]
+  }
+ ]
 }

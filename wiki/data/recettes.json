@@ -1,5 +1,69 @@
 [
  {
+  "recette": "oneforallsurvival:granary",
+  "sortie": "oneforallsurvival:granary",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:hay_block",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 3,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:chest",
+    "nombre": 1,
+    "etiquette": "forge:chests/wooden"
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 2,
+    "etiquette": "minecraft:logs"
+   }
+  ],
+  "secondes": 13
+ },
+ {
+  "recette": "oneforallsurvival:scythe",
+  "sortie": "oneforallsurvival:scythe",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3,
+    "etiquette": "forge:ingots/iron"
+   },
+   {
+    "item": "minecraft:stick",
+    "nombre": 2
+   }
+  ],
+  "secondes": 9
+ },
+ {
+  "recette": "oneforallsurvival:sickle",
+  "sortie": "oneforallsurvival:sickle",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3,
+    "etiquette": "forge:ingots/iron"
+   },
+   {
+    "item": "minecraft:stick",
+    "nombre": 1
+   }
+  ],
+  "secondes": 8
+ },
+ {
   "recette": "oneforallsurvival:antenna",
   "sortie": "oneforallsurvival:antenna",
   "nombre": 1,
@@ -1287,6 +1351,49 @@
    {
     "item": "minecraft:copper_ingot",
     "nombre": 2
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:farmer_bench",
+  "sortie": "oneforallsurvival:farmer_bench",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:wheat_seeds",
+    "minecraft:iron_hoe",
+    "minecraft:wheat_seeds"
+   ],
+   [
+    "minecraft:oak_planks",
+    "minecraft:oak_planks",
+    "minecraft:oak_planks"
+   ],
+   [
+    "minecraft:dark_oak_log",
+    null,
+    "minecraft:dark_oak_log"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:wheat_seeds",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:iron_hoe",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 3,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 2,
+    "etiquette": "minecraft:logs"
    }
   ]
  },

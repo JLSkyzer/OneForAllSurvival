@@ -110,6 +110,10 @@
       const sec = num(r.secondes, 0);
       return "À l'établi de policier" + (sec > 0 ? ` · ${nombre(sec)} s` : "");
     }
+    if (r.poste === "agriculteur") {
+      const sec = num(r.secondes, 0);
+      return "À l'établi d'agriculteur" + (sec > 0 ? ` · ${nombre(sec)} s` : "");
+    }
     return r.grille ? "À la table de fabrication" : "À la table, sans forme";
   }
   R.recipe = function (b, ctx) {

@@ -773,6 +773,17 @@
     {"sortie": "shots/policier/avis-clos.webp", "reperes": false, "source": "run/frames-duo/sr21-a-affaire-close.png", "recadrage": [340, 30, 600, 540]},
     {"sortie": "shots/policier/coffre-fort-force.webp", "reperes": false, "source": "run-client2/frames-duo/sr23-b-coffre-fort-vide.png", "recadrage": [280, 80, 720, 540]},
     {"sortie": "shots/policier/etal-butin.webp", "reperes": false, "source": "run-client2/frames-duo/sr24-b-stock-de-l-etal.png", "recadrage": [440, 175, 400, 370]},
-    {"sortie": "shots/policier/effraction.webp", "reperes": false, "source": "run/frames-duo/sr25-a-lit-l-effraction.png", "recadrage": [0, 140, 1280, 520], "largeur": 900}
+    {"sortie": "shots/policier/effraction.webp", "reperes": false, "source": "run/frames-duo/sr25-a-lit-l-effraction.png", "recadrage": [0, 140, 1280, 520], "largeur": 900},
+    {"sortie": "shots/agriculteur/cover.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/faux-apres.png", "recadrage": [200, 150, 880, 480], "largeur": 880},
+    {"sortie": "shots/agriculteur/metier.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/faux-avant.png", "recadrage": [200, 150, 880, 480], "largeur": 880},
+    {"sortie": "shots/agriculteur/faux-avant.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/faux-avant.png", "recadrage": [200, 170, 880, 450], "largeur": 800},
+    {"sortie": "shots/agriculteur/faux-apres.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/faux-apres.png", "recadrage": [200, 170, 880, 450], "largeur": 800},
+    {"sortie": "shots/agriculteur/etabli.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/etabli-hero.png", "recadrage": [340, 200, 600, 420], "largeur": 600},
+    {"sortie": "shots/agriculteur/etabli-ecran.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/etabli-ecran.png", "recadrage": [196, 86, 888, 550], "largeur": 800},
+    {"sortie": "shots/agriculteur/grenier.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-hero.png", "recadrage": [300, 170, 560, 380], "largeur": 560},
+    {"sortie": "shots/agriculteur/grenier-stock.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-stock.png", "recadrage": [438, 122, 404, 480]},
+    {"sortie": "shots/agriculteur/grenier-registre.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-registre.png", "recadrage": [438, 122, 404, 480]},
+    {"sortie": "shots/agriculteur/grenier-droits.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-droits.png", "recadrage": [438, 122, 404, 480]},
+    {"sortie": "shots/agriculteur/grenier-achats.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-achats.png", "recadrage": [438, 122, 404, 480]}
   ]
 }

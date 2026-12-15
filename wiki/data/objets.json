@@ -135,6 +135,10 @@
   "icone": "img/objets/minecraft__crafting_table.png",
   "nom": "Établi"
  },
+ "minecraft:dark_oak_log": {
+  "icone": "img/objets/minecraft__dark_oak_log.png",
+  "nom": "Bûche de chêne noir"
+ },
  "minecraft:glass": {
   "icone": "img/objets/minecraft__glass.png",
   "nom": "Verre"
@@ -142,6 +146,10 @@
  "minecraft:glass_pane": {
   "icone": "img/objets/minecraft__glass_pane.png",
   "nom": "Vitre"
+ },
+ "minecraft:hay_block": {
+  "icone": "img/objets/minecraft__hay_block.png",
+  "nom": "Botte de paille"
  },
  "minecraft:ink_sac": {
   "icone": "img/objets/minecraft__ink_sac.png",
@@ -154,6 +162,10 @@
  "minecraft:iron_block": {
   "icone": "img/objets/minecraft__iron_block.png",
   "nom": "Bloc de fer"
+ },
+ "minecraft:iron_hoe": {
+  "icone": "img/objets/minecraft__iron_hoe.png",
+  "nom": "Houe en fer"
  },
  "minecraft:iron_ingot": {
   "icone": "img/objets/minecraft__iron_ingot.png",
@@ -230,6 +242,14 @@
  "minecraft:water_bucket": {
   "icone": "img/objets/minecraft__water_bucket.png",
   "nom": "Seau d'eau"
+ },
+ "minecraft:wheat": {
+  "icone": "img/objets/minecraft__wheat.png",
+  "nom": "Blé"
+ },
+ "minecraft:wheat_seeds": {
+  "icone": "img/objets/minecraft__wheat_seeds.png",
+  "nom": "Graines de blé"
  },
  "minecraft:white_wool": {
   "icone": "img/objets/minecraft__white_wool.png",
@@ -339,6 +359,10 @@
   "icone": "img/objets/oneforallsurvival__evidence_bag.png",
   "nom": "Sac de preuves"
  },
+ "oneforallsurvival:farmer_bench": {
+  "icone": "img/objets/oneforallsurvival__farmer_bench.png",
+  "nom": "Établi d'agriculteur"
+ },
  "oneforallsurvival:fine_book": {
   "icone": "img/objets/oneforallsurvival__fine_book.png",
   "nom": "Carnet de contraventions"
@@ -358,6 +382,10 @@
  "oneforallsurvival:gold_coin": {
   "icone": "img/objets/oneforallsurvival__gold_coin.png",
   "nom": "Pièce d'or"
+ },
+ "oneforallsurvival:granary": {
+  "icone": "img/objets/oneforallsurvival__granary.png",
+  "nom": "Grenier communal"
  },
  "oneforallsurvival:handcuffs": {
   "icone": "img/objets/oneforallsurvival__handcuffs.png",
@@ -483,6 +511,10 @@
   "icone": "img/objets/oneforallsurvival__scrap_metal.png",
   "nom": "Ferraille"
  },
+ "oneforallsurvival:scythe": {
+  "icone": "img/objets/oneforallsurvival__scythe.png",
+  "nom": "Faux"
+ },
  "oneforallsurvival:seal": {
   "icone": "img/objets/oneforallsurvival__seal.png",
   "nom": "Scellé"
@@ -490,6 +522,10 @@
  "oneforallsurvival:shower_head": {
   "icone": "img/objets/oneforallsurvival__shower_head.png",
   "nom": "Pomme de douche"
+ },
+ "oneforallsurvival:sickle": {
+  "icone": "img/objets/oneforallsurvival__sickle.png",
+  "nom": "Faucille"
  },
  "oneforallsurvival:signal_receiver": {
   "icone": "img/objets/oneforallsurvival__signal_receiver.png",
