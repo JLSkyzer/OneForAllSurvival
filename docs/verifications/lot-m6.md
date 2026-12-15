@@ -140,3 +140,29 @@ Relevés le 13/12/2026, mod au protocole 33.
 - E2E sur serveur dédié avec le pack, étape `pharmacie` seule puis relance (`13-184137`) : « TOUT PASSE » aux deux
   passages (26 et 3 PASS). Un joueur sans droits couché ne produit rien, un médecin d'essai déroule la chaîne ; après
   l'arrêt, perfusion entamée, flacon et contenus des quatre machines sont identiques.
+
+## Passe finale (15/12/2026, mini PC, après fusion avec main jusqu'à `b1eb23b6`)
+
+- JUnit complet (`test --rerun-tasks`) : 2771 essais, 0 échec, 0 erreur, 0 ignoré.
+- GameTests : 2160 sur 2160 avec le pack (`13:31`) et 2160 sur 2160 sans le pack (`14:34`). Le seul essai rouge des
+  passes précédentes était `lePatientAliteRamasseCeQuOnLuiJette` (la pilule jetée roulait hors de portée dans la
+  maquette sans dalle) : l'essai pose maintenant la pilule à un bloc du lit, au niveau du sol d'une salle, de façon
+  déterministe.
+- E2E complet sur serveur dédié avec le pack et MCEF (`15-134402-e2e`, monde `e2e-m6-complet`) : **749 PASS, 1 FAIL**.
+  Le FAIL est celui de l'étape agriculteur « blé payé » : la vente au grenier est payée au coffre-fort du joueur d'abord et
+  l'étape ne comptait que les pièces en poche (défaut du test connu de la session agri, correctif dans sa copie, non
+  poussé). Les étapes blessures (la correction `b1eb23b6` tient : plus de pilule commandée à la paillasse) et police
+  passent. Un premier passage avait échoué sans MCEF au client (page d'Écho illisible) : script d'essai corrigé.
+- Relance du même monde (`15-143502-e2e`) : 2 PASS puis 1 FAIL dans l'étape monnaie (« le joueur porte 0 cuivres,
+  attendu 0 ») dont le contrôle suit l'étape agriculteur qui n'a pas pu aller au bout ; la persistance du lot M6 est
+  prouvée par l'essai `pharmacie` seule puis sa relance (13/12, « TOUT PASSE », 26 et 3 PASS), pas par ce passage.
+- Protocole réseau : 33 sur main.
+
+### Non prouvé et limites
+
+- Bancs à deux clients de non-régression (`duo`, `duo-soins`, `duo-aterre`, `duo-hopital`) non rejoués après la
+  fusion finale (file du mini PC occupée plus de 4 h par d'autres sessions) ; `duo-sejour` passé le 13/12.
+- Le bip du moniteur n'a jamais été écouté par un humain ; équilibrage de la salle et de la pharmacie jamais vécu en
+  partie ; ingrédients de départ à valider par Killian ; pack complet sur le mini PC et Mac non essayés ;
+  E2E complet de bout en bout (premier passage puis relance) vert non obtenu à cause de l'étape agriculteur.
+- Aucun film pour M6 seul (décision de Killian du 15/12 : un film quand le métier est fini).

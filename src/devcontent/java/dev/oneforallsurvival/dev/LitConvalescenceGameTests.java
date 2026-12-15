@@ -228,13 +228,29 @@ public final class LitConvalescenceGameTests {
         JoueurDeTest j = SalleOutils.joueur(helper, s, "li_recoit", 3.5, 5.5);
         SalleOutils.coucher(helper, j);
         ServerPlayer donneur = SalleOutils.joueur(helper, s, "li_donne", 1.5, 3.5).joueur();
-        // Comme sur un vrai sol : le donneur à deux blocs, un bloc sous le patient couché sur le dessus du lit.
-        donneur.teleportTo(helper.getLevel(), j.joueur().getX() - 2, j.joueur().getY() - 1, j.joueur().getZ(), -90f, 0f);
+        // Comme sur un vrai sol : le donneur à deux blocs, le sol d'une demi-hauteur sous le matelas (dalle basse), comme
+        // le patient couché sur le dessus du lit d'hôpital dans une salle ordinaire.
+        net.minecraft.core.BlockPos dessous = net.minecraft.core.BlockPos.containing(j.joueur().getX() - 2,
+                j.joueur().getY() - 1, j.joueur().getZ());
+        for (int dx = -1; dx <= 4; dx++) {
+            if (dx == 2) {
+                continue; // la case du lit lui-même
+            }
+            helper.getLevel().setBlock(dessous.offset(dx, 0, 0), net.minecraft.world.level.block.Blocks.STONE_SLAB.defaultBlockState(), 3);
+        }
+        donneur.teleportTo(helper.getLevel(), j.joueur().getX() - 2, dessous.getY() + 0.5, j.joueur().getZ(), -90f, 0f);
         ServerPlayer patient = j.joueur();
         var jete = new net.minecraft.world.entity.item.ItemEntity[1];
         helper.startSequence()
                 .thenIdle(5)
-                .thenExecute(() -> jete[0] = donneur.drop(new ItemStack(Items.PAPER), false))
+                .thenExecute(() -> {
+                    jete[0] = donneur.drop(new ItemStack(Items.PAPER), false);
+                    // Une pilule jetée s'arrête à environ un bloc du lit (le vol du lancer varie d'un essai à l'autre) :
+                    // on la pose là où elle s'arrête, sur le sol d'une demi-hauteur sous le matelas.
+                    jete[0].setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                    jete[0].setPos(patient.getX() - 1.0, dessous.getY() + 0.5, patient.getZ());
+                    jete[0].setNoPickUpDelay();
+                })
                 // Les joueurs d'essai ne sont pas tiqués par le serveur (fait F11) : le ramassage vient de doTick.
                 .thenExecuteFor(80, patient::doTick)
                 .thenWaitUntil(() -> helper.assertTrue(patient.getInventory().countItem(Items.PAPER) == 1,
