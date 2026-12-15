@@ -13,6 +13,8 @@
 
 ## Essais automatiques
 
+- 15/12, mini PC, sur `ba61841a` : JUnit au vert (`test`, 58 s) ; **2 158 GameTests sur 2 158 sans le pack** (6 min 46 s) puis **avec le pack** (8 min 46 s).
+- 15/12, E2E sur serveur dédié avec le pack et MCEF, passage « premier » : 514 PASS puis un échec hors lot (`E2eMairie`, « Écho » : le client d'essai n'avait pas MCEF, défaut de mon script de lancement, corrigé). Le pas du phare de nuit (étape Ville) a échoué une fois sur 515 puis passé au rejeu : aléa hors lot. Le passage complet et sa relance n'ont pas pu être rejoués en entier (port RCON 25575 tenu par une autre session) : voir le rapport de fin.
 - 15/12, mini PC, avec le pack : JUnit, puis **2 158 GameTests sur 2 158** (`test compileDevcontentJava runGameTestServer -PwithPack`).
 
 ## Essais réels
