@@ -38,6 +38,8 @@ public final class GranaryScreen extends AbstractContainerScreen<GranaryMenu> {
     private static final int HEIGHT = 222;
     private static final int TAB_H = 16;
     private static final int ROW = 17;
+    /** La mention « retrait réservé » au moment d'un refus. */
+    private static final int REFUSED = 0xFFC0392B;
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM HH:mm", Locale.ROOT);
 
     private enum Tab {
@@ -176,7 +178,8 @@ public final class GranaryScreen extends AbstractContainerScreen<GranaryMenu> {
         }
         if (!menu.mayTake()) {
             g.drawString(font, BenchTheme.ellipsize(font, Component.translatable(KEY + "deposit_only").getString(),
-                    imageWidth - 16), leftPos + 8, topPos + 128, style.colors().textDim(), false);
+                    imageWidth - 16), leftPos + 8, topPos + 128,
+                    menu.refusedRecently() ? REFUSED : style.colors().textDim(), false);
         }
     }
 

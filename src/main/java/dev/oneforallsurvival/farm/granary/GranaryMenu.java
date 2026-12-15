@@ -85,6 +85,13 @@ public final class GranaryMenu extends AbstractContainerMenu {
     /** Côté client : les cases ne se montrent et ne répondent qu'à l'onglet du stock. */
     private boolean showSlots = true;
 
+    /** Côté client : heure du dernier retrait refusé, pour que l'écran le signale (la barre d'action est cachée dessous). */
+    private long refusedAtMillis = Long.MIN_VALUE / 2;
+
+    public boolean refusedRecently() {
+        return System.currentTimeMillis() - refusedAtMillis < 3000L;
+    }
+
     public void setShowSlots(boolean show) {
         showSlots = show;
     }
@@ -143,12 +150,15 @@ public final class GranaryMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slot, int button, ClickType type, Player who) {
+        boolean refused = slot >= 0 && slot < PAGE_SLOTS && getSlot(slot).hasItem() && !withdrawAllowed()
+                && (getCarried().isEmpty() || type == ClickType.QUICK_MOVE || type == ClickType.THROW);
         if (granary == null || !(who instanceof ServerPlayer serverPlayer)) {
+            if (refused) {
+                refusedAtMillis = System.currentTimeMillis();
+            }
             super.clicked(slot, button, type, who);
             return;
         }
-        boolean refused = slot >= 0 && slot < PAGE_SLOTS && getSlot(slot).hasItem() && !withdrawAllowed()
-                && (getCarried().isEmpty() || type == ClickType.QUICK_MOVE || type == ClickType.THROW);
         Map<Item, Integer> before = granary.totals();
         boolean inGranary = slot >= 0 && slot < PAGE_SLOTS;
         if (inGranary && type == ClickType.PICKUP && !withdrawAllowed() && getSlot(slot).hasItem()

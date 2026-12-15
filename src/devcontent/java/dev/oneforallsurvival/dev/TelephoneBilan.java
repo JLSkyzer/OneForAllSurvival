@@ -185,6 +185,7 @@ final class TelephoneBilan {
             case "duo-appli-mairie" -> List.of("duo-configure", "duo-protocole", "duo-fin", "duo-attente-fin-autre");
             case "mairie-repli" -> List.of("mr-correspondant", "mr-maire", "mr-deverrouillage", "mr-ouvrir", "mr-confirmer",
                     "mr-annoncer", "mr-registre", "mr-retrait", "mr-echap");
+            case "duo-agri" -> List.of("ag-pret", "duo-protocole", "ag-reperer", "ag-fin");
             case "duo-serrures" -> List.of("sr-pret", "sr-fin", "sr-attente-fin-autre");
             case "duo-bureau" -> List.of("db-pret", "db-fin", "db-attente-fin-autre");
             // Les réseaux vus par le maire, à deux vrais clients (lot maire M3, tâche 5).
