@@ -219,3 +219,13 @@ dans `%USERPROFILE%\.claude` de la session du mini PC : une ligne périmée y bl
   ressentis par un joueur humain (`docs/a-tester-par-killian.md`) ; Mac non essayé ; instrument sale non branché.
 - Objets de test de développement (`test_medical`, `test_stethoscope`) sans texture : visibles en rose et noir dans les
   captures des bancs `duo-soins` et `duo-blessures` ; ils n'existent pas dans le jar.
+
+### Film du métier (15/12/2026)
+
+`Médecin - présentation.mp4` (2 min 29 s, 1920 x 1080, 30 images par seconde) dans `C:\Users\killi\Videos\Lost Island - Films`,
+tourné avec les bancs ci-dessus et `-PtelephoneShotsFilm` (deux vrais clients côte à côte : Robin le citoyen, Maëlle la
+médecin) : premiers gestes, soin, à terre et relevage, plâtre, dossier, mains propres, antibiotique, établi, radiographie,
+négatoscope, opération (panne de courant comprise), réveil, lit d'hôpital, moniteur, pharmacie. Manque : la pilule donnée
+au patient alité (le banc `duo-sejour` échoue à ce pas : le patient ne la reçoit pas, deux passages sur deux).
+Un second E2E complet lancé par moi (`15-224217-e2e`) tournait encore à la clôture ; son résultat n'est pas pris en compte.
+La plus ancienne vidéo du dossier (`Chargement et écran titre.mp4`) a été supprimée pour garder dix films.
