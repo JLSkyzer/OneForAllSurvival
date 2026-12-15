@@ -47,7 +47,6 @@ final class E2eBlessures {
     private static final String BANDAGE = "oneforallsurvival:makeshift_bandage";
     private static final String PLATRE = "oneforallsurvival:medical_cast";
     private static final String PARACETAMOL = "hospitals:pill_1";
-    private static final String ANTIBIOTIQUE = "hospitals:pill_11";
     private static final int Y_DALLE = 200;
     private static final Pattern CLE_VALEUR = Pattern.compile("(\\w+)=([^\\s]+)");
 
@@ -277,8 +276,7 @@ final class E2eBlessures {
                 () -> mc.screen instanceof BenchScreen && !BenchClientState.catalog().isEmpty() && ecoule() > 1.5,
                 () -> "écran " + mc.screen, () -> "paillasse du médecin ouverte par un vrai clic droit");
         commander(PLATRE);
-        commander(PARACETAMOL);
-        commander(ANTIBIOTIQUE);
+        // Lot M6 : les pilules ne se commandent plus à la paillasse, seule la chaîne de pharmacie les fabrique.
         pas(15, "blessures : aucune recette a la table", () -> {
             mc.player.closeContainer();
             lu = lire(rcon("e2eblessures table"));
