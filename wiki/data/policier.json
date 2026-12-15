@@ -2345,35 +2345,219 @@
         "Objets qui masquent : tag `oneforallsurvival:recorder_masks` (cagoules, citrouille sculptée, masque chirurgical d’Hospitals) ; un datapack le complète. Réglages : `recorder*` dans `oneforallsurvival-police-alerts.toml`.",
         "Le temps où personne ne charge le bloc n’est pas un trou : personne n’a pu entrer. Les heures sont celles du serveur."
       ]
-    }
-  ],
-  "planned": [
+    },
     {
-      "id": "traces-de-sang",
-      "name": "Traces de sang",
-      "what": "Un blessé laisse des taches invisibles : on le suit et on date les faits, jamais un nom.",
-      "lot": "Lot P5",
-      "num": 55,
+      "id": "enquete-sang",
+      "title": "Suivre le sang d’un blessé",
+      "group": "Preuves",
+      "lead": "Un blessé qui saigne laisse des taches : la lampe UV les montre, l’écouvillon en garde l’heure, jamais un nom.",
+      "covers": [
+        "traces-de-sang"
+      ],
+      "chips": [
+        {
+          "k": "Les voit",
+          "v": "Le porteur de la lampe UV"
+        },
+        {
+          "k": "Prélève",
+          "v": "Policier"
+        },
+        {
+          "k": "La fabrique",
+          "v": "Écouvillon : établi de policier"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Un blessé saigne",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tant qu’une blessure saigne, des taches invisibles tombent là où il passe, avec l’heure. Un garrot ou une mise à terre les arrête. Elles s’effacent après 120 minutes (2 000 au plus)."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Prends la lampe UV",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Tiens la **lampe UV** en main : toi seul vois les taches à 12 blocs autour, en violet (en cyan une fois prélevées). Elle consomme 5 FE par seconde sur 3 000 FE ; accroupi sur une source d’énergie, elle se recharge."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Prélève la tache",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Policier debout, **écouvillon** dans une main et lampe UV chargée dans l’autre : clic droit sur la tache. Tu reçois un **échantillon de sang**, une seule fois par tache."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "L’échantillon porte l’heure approximative (arrondie à 5 minutes) et le lieu. **Aucun nom, aucun groupe sanguin** : le lien avec une personne passe par l’enquête. Il se scelle dans un sac de preuves.",
+          "link": "#policier/sac-de-preuves"
+        },
+        {
+          "type": "numbers",
+          "title": "La piste",
+          "list": [
+            {
+              "k": "Rayon de la lampe",
+              "v": "12 blocs"
+            },
+            {
+              "k": "Batterie",
+              "v": "3 000 FE"
+            },
+            {
+              "k": "Consommation",
+              "v": "5 FE par seconde"
+            },
+            {
+              "k": "Durée d’une tache",
+              "v": "120 min de temps du monde"
+            },
+            {
+              "k": "Taches gardées",
+              "v": "2 000 au plus"
+            },
+            {
+              "k": "Heure de l’échantillon",
+              "v": "arrondie à 5 min"
+            },
+            {
+              "k": "Entre deux prélèvements",
+              "v": "2 s"
+            }
+          ]
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Il faut une lampe UV chargée dans l'autre main pour voir la tache.",
+              "text": "Tiens la lampe, chargée, dans l’autre main."
+            },
+            {
+              "msg": "Cette tache est déjà prélevée.",
+              "text": "Une tache ne donne qu’un échantillon."
+            },
+            {
+              "msg": "Rien à prélever ici.",
+              "text": "Vise une tache révélée par la lampe, à portée."
+            }
+          ]
+        }
+      ],
       "staff": [
         "Lampe UV : établi d'ingénieur, batterie FE.",
         "Durée des taches en config, temps du monde.",
         "Gestes prévus : La lampe UV révèle les taches à son porteur. L'écouvillon prélève un échantillon : son heure. Le lien avec une personne vient de l'enquête.",
         "Chiffres prévus : Rayon lampe UV 12 blocs, Durée des taches ≈ 2 sessions.",
-        "Qui : fabrique : Écouvillon : établi policier, utilise : Policier."
+        "Qui : fabrique : Écouvillon : établi policier, utilise : Policier.",
+        "Décision de l’agent : la lampe n’est pas réservée à un métier, seul le prélèvement l’est ; sa recette n’existe qu’avec Create.",
+        "Décision de l’agent : les taches ne portent aucun identifiant de joueur.",
+        "Réglages de la config de la police : bloodStainMinutes, bloodStainMax, uvLampCapacity, uvLampDrainPerSecond, uvLampRadius, bloodSampleRoundMinutes, bloodSampleCooldownSeconds.",
+        "Pas encore de captures en jeu : à ajouter à la passe intégrée."
       ]
     },
     {
-      "id": "rapport-agression",
-      "name": "Rapport d'agression",
-      "what": "Le constat que le policier demande au médecin ; il ne nomme jamais l'agresseur.",
-      "lot": "Lot P5",
-      "num": 57,
+      "id": "constat-agression",
+      "title": "Faire établir un constat d’agression",
+      "group": "Preuves",
+      "lead": "Le stéthoscope dit la nature du dernier coup ; le médecin remet un constat qui ne nomme jamais l’agresseur.",
+      "covers": [
+        "rapport-agression"
+      ],
+      "chips": [
+        {
+          "k": "L’établit",
+          "v": "Médecin, sur réquisition"
+        },
+        {
+          "k": "Le demande",
+          "v": "Policier"
+        },
+        {
+          "k": "Le lit",
+          "v": "Celui qui le tient"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "step",
+          "title": "Le médecin ausculte",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Au stéthoscope, la fiche du patient montre « Dernier coup : nature (m:ss) » : tranchante, contondante, projectile, chute, brûlure, électricité ou indéterminée. Le coup se garde 30 minutes, sans dire qui a frappé."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le policier réquisitionne",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "La réquisition se joue en jeu de rôle : le policier demande, le médecin décide. Rien d’officiel n’est codé."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le médecin établit le constat",
+          "actor": "autre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Dossier ouvert : bouton **Constat**. Papier remis au médecin (nature, objet, lieu, heure), lignes inscrites au dossier : « mis à terre » ou « achevé à terre »."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Le constat vaut pour la dernière mise à terre du patient. Redemandé, il ne double pas les lignes du dossier (30 s entre deux constats). **Le nom de l’agresseur n’y figure jamais**."
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Aucune mise à terre à constater.",
+              "text": "Le patient n’a pas été mis à terre récemment."
+            },
+            {
+              "msg": "Constat déjà remis : patientez.",
+              "text": "Attends 30 secondes avant d’en demander un autre."
+            }
+          ]
+        }
+      ],
       "staff": [
         "Déjà en jeu (médecin) : le serveur retient l'agresseur dans un registre caché.",
         "Seule l'équipe lit l'agresseur, pour arbitrer un litige : `/medical traces [joueur]`.",
         "Gestes prévus : Le stéthoscope révèle la nature de la blessure. Le policier requiert un constat auprès du médecin. Constat : blessure, objet, lieu, heure.",
-        "Qui : fabrique : Médecin, sur réquisition, utilise : Policier."
+        "Qui : fabrique : Médecin, sur réquisition, utilise : Policier.",
+        "Décision de l’agent : la réquisition est du jeu de rôle, aucune commande ni papier officiel.",
+        "Décision de l’agent : nature « indéterminée » pour ce que le mod ne sait pas classer (poison, magie, explosion).",
+        "Les natures se règlent par tags de dégâts et d’objets.",
+        "Pas encore de captures en jeu : à ajouter à la passe intégrée."
       ]
     }
-  ]
+  ],
+  "planned": []
 }

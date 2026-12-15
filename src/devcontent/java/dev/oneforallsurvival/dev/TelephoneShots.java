@@ -376,6 +376,7 @@ public final class TelephoneShots {
                         case "duo-police2" -> composerDuoPolice2(mc);
                         case "duo-serrures" -> composerDuoSerrures(mc);
                         case "duo-cambriolage" -> composerDuoCambriolage(mc);
+                        case "duo-enquete" -> composerDuoEnquete(mc);
                         case "duo-soins" -> composerDuoSoins(mc);
                         case "duo-blessures" -> composerDuoBlessures(mc);
                         case "duo-mairie" -> composerDuoMairie(mc);
@@ -5996,7 +5997,8 @@ public final class TelephoneShots {
         if (DUO && event instanceof net.minecraftforge.client.event.ClientChatReceivedEvent.System s && !s.isOverlay()) {
             TEXTES_RECUS.add(event.getMessage().getString());
             if ("duo-mairie".equals(MODE) || "duo-bureau".equals(MODE) || "duo-reseaux".equals(MODE)
-                    || "duo-appli-mairie".equals(MODE) || "duo-serrures".equals(MODE) || "duo-cambriolage".equals(MODE)) {
+                    || "duo-appli-mairie".equals(MODE) || "duo-serrures".equals(MODE) || "duo-cambriolage".equals(MODE)
+                    || "duo-enquete".equals(MODE)) {
                 journal("chat reçu : " + event.getMessage().getString().replace('\n', ' '));
             }
         }
@@ -15094,6 +15096,236 @@ public final class TelephoneShots {
             poser(ROLE + "_fin");
         }, () -> true, 5, null);
         attendreDrapeau("cb-attente-fin-autre", autreRole() + "_fin", 400);
+    }
+
+    // --- Mode duo-enquete (lot P4) ---------------------------------------------------------------------------------
+
+    private static final BlockPos EQ = new BlockPos(700, 150, -700);
+    private static final String EQ_VICTIME = "Victime";
+
+    private static void eqTp(String nom, double x, double z, double lacet) {
+        E2eReseau.rcon("tp " + nom + " " + (EQ.getX() + x) + " 150 " + (EQ.getZ() + z) + " " + lacet + " 20");
+    }
+
+    @Nullable
+    private static net.minecraft.world.entity.player.Player eqVictime(Minecraft mc) {
+        for (net.minecraft.world.entity.player.Player p : mc.level.players()) {
+            if (EQ_VICTIME.equals(p.getGameProfile().getName())) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static Map<String, String> eqPreuves(String nom) {
+        return rconLu("e2epolice preuves " + nom);
+    }
+
+    /** Le nom de l'agresseur d'essai ne doit apparaître dans aucun texte que ce client a reçu ni lu. */
+    private static void eqSansNom(String ou, String texte) {
+        if (texte.toLowerCase(java.util.Locale.ROOT).contains("agresseur")) {
+            echec(ou, "le nom de l'agresseur apparaît : " + texte);
+        }
+    }
+
+    private static void composerDuoEnquete(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        pas("en-pret", () -> {
+            journal("duo-enquete : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("en-attente-b", "b_pret", 400);
+            pas("en-scene", () -> {
+                int x = EQ.getX();
+                int z = EQ.getZ();
+                List<String> commandes = List.of("deop " + nomA, "deop " + nomB, "difficulty peaceful",
+                        "gamerule naturalRegeneration false", "gamerule doMobSpawning false", "time set noon",
+                        "weather clear", "setworldspawn " + (x + 3000) + " 150 " + z, "e2eaterre ranger",
+                        "e2epolice purge-taches",
+                        "fill " + (x - 8) + " 149 " + (z - 8) + " " + (x + 14) + " 149 " + (z + 8) + " minecraft:smooth_stone",
+                        "fill " + (x - 8) + " 150 " + (z - 8) + " " + (x + 14) + " 155 " + (z + 8) + " minecraft:air",
+                        "role set " + nomA + " policier", "role set " + nomB + " medecin",
+                        "clear " + nomA, "clear " + nomB, "gamemode survival " + nomA, "gamemode survival " + nomB,
+                        "give " + nomA + " oneforallsurvival:swab 4",
+                        "item replace entity " + nomA + " weapon.offhand with oneforallsurvival:uv_lamp{energy:3000}",
+                        "give " + nomB + " hospitals:clipboard 1");
+                for (String c : commandes) {
+                    journal("scène : " + c + " -> " + E2eReseau.rcon(c));
+                }
+                eqTp(nomA, 0.5, 2.5, -90);
+                eqTp(nomB, 9.5, 2.5, 90);
+                journal("figurant : " + E2eReseau.rcon("e2eaterre figurant " + EQ_VICTIME + " " + (x + 3.5) + " 150 "
+                        + (z + 0.5) + " false"));
+            }, () -> attendu(3.0), 30, null);
+            pas("en-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("en-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        if (DUO_A) {
+            eqPolicier(mc, nomA, nomB);
+        } else {
+            eqMedecin(mc, nomA, nomB);
+        }
+        pas("en-fin", () -> {
+            mc.options.keyUse.setDown(false);
+            eqSansNom("en-fin", String.join(" | ", TEXTES_RECUS));
+            poser(ROLE + "_fin");
+        }, () -> true, 5, null);
+        attendreDrapeau("en-attente-fin-autre", autreRole() + "_fin", 400);
+    }
+
+    /** a : Robin, policier. La victime saigne le long d'une piste, est mise à terre ; lampe UV, écouvillon, constat lu. */
+    private static void eqPolicier(Minecraft mc, String nomA, String nomB) {
+        double[] etapes = {3.5, 5.5, 7.5};
+        // 1. La victime se déplace en saignant : une tache par seconde sous elle.
+        pas("en-a-saigne", () -> E2eReseau.rcon("e2eblessures leger " + EQ_VICTIME + " LEFT_ARM"),
+                () -> attendu(7.0), 10, null);
+        for (int i = 1; i < etapes.length; i++) {
+            double x = etapes[i];
+            pas("en-a-piste-" + i, () -> eqTp(EQ_VICTIME, x, 0.5, 0), () -> attendu(7.0), 10, null);
+        }
+        pas("en-a-agression", () -> {
+            journal("agression : " + E2eReseau.rcon("e2eaterre frapper " + EQ_VICTIME + " 100 1"));
+        }, () -> "true".equals(rconLu("e2eaterre etat " + EQ_VICTIME).getOrDefault("aterre", "false"))
+                || rconLu("e2eaterre traces " + EQ_VICTIME).getOrDefault("mises", "0").equals("1"), 20, null);
+        pas("en-a-agressee", () -> poser("a_agression"), () -> true, 5, null);
+        // 2. La lampe UV (main gauche) montre la piste de taches à son seul porteur.
+        pas("en-a-vers-la-piste", () -> {
+            eqTp(nomA, 0.5, 2.5, -70);
+            mc.player.setXRot(35f);
+            viderChat(mc);
+        }, () -> attendu(2.5), 8, "en01-a-taches-a-la-lampe-uv");
+        pas("en-a-lampe-lue", () -> {
+            Map<String, String> p = eqPreuves(nomA);
+            journal("preuves vues par a : " + p);
+            long proches = Long.parseLong(p.getOrDefault("proches", "0"));
+            long lampe = Long.parseLong(p.getOrDefault("lampe", "-1"));
+            if (proches < 3 || lampe <= 0 || lampe >= 3000) {
+                echec("en-a-lampe-lue", "taches proches " + proches + ", charge de la lampe " + lampe);
+            }
+        }, () -> true, 5, null);
+        // 3. Le prélèvement : écouvillon en main, lampe dans l'autre, vrai clic sur la première tache.
+        Vec3 premiere = new Vec3(EQ.getX() + 3.5, EQ.getY() + 0.0, EQ.getZ() + 0.5);
+        pas("en-a-ecouvillon-viser", () -> {
+            eqTp(nomA, 3.5, 2.5, 180);
+            if (!tenirDuo(mc, dpMod("swab"))) {
+                echec("en-a-ecouvillon-viser", "pas d'écouvillon dans la barre");
+            }
+            viserPoint(mc, premiere);
+        }, () -> {
+            viserPoint(mc, premiere);
+            return attendu(1.5);
+        }, 8, null);
+        pas("en-a-ecouvillon", () -> clicDroitDuo(mc), () -> {
+            Map<String, String> p = eqPreuves(nomA);
+            return "1".equals(p.get("echantillons")) && "1".equals(p.get("prelevees")) && attendu(1.0);
+        }, 15, "en02-a-prelevement-de-la-tache");
+        pas("en-a-sans-nom", () -> {
+            Map<String, String> p = eqPreuves(nomA);
+            journal("échantillon : " + p);
+            if (!"false".equals(p.get("nomOuGroupe")) || !"3".equals(p.get("ecouvillons"))) {
+                echec("en-a-sans-nom", p.toString());
+            }
+        }, () -> true, 5, null);
+        pas("en-a-deuxieme-clic", () -> {
+            viserPoint(mc, premiere);
+            clicDroitDuo(mc);
+        }, () -> attendu(2.0), 6, null);
+        pas("en-a-une-seule-fois", () -> {
+            Map<String, String> p = eqPreuves(nomA);
+            if (!"1".equals(p.get("echantillons")) || !"3".equals(p.get("ecouvillons"))) {
+                echec("en-a-une-seule-fois", p.toString());
+            }
+            poser("a_requiert");
+        }, () -> true, 5, null);
+        // 4. Réquisition (en jeu, de vive voix) : b établit le constat et le lui jette ; a le ramasse et le lit.
+        attendreDrapeau("en-a-attente-constat", "b_constat", 300);
+        pas("en-a-ramasser", () -> {
+            eqTp(nomA, 8.5, 3.5, 90);
+            mainVide(mc);
+        }, () -> compteDuo(mc, dpMod("assault_report")) > 0, 20, null);
+        pas("en-a-lire-clic", () -> {
+            tenirDuo(mc, dpMod("assault_report"));
+            mc.player.setXRot(-80f);
+            clicDroitDuo(mc);
+        }, () -> ecranDossier(mc) != null && attendu(1.2), 10, "en05-a-constat-lu");
+        pas("en-a-constat-lu", () -> {
+            String tout = ecranDossier(mc).rows().toString();
+            String lignes = texteDossier(mc);
+            journal("constat lu par a : " + tout);
+            eqSansNom("en-a-constat-lu", tout);
+            if (!lignes.contains("contondante") || !lignes.contains("mis à terre")) {
+                echec("en-a-constat-lu", lignes);
+            }
+            fermerEcran(mc);
+        }, () -> true, 5, null);
+    }
+
+    /** b : Maëlle, médecin. Ouvre le dossier de la victime, établit le constat, le remet au policier. */
+    private static void eqMedecin(Minecraft mc, String nomA, String nomB) {
+        attendreDrapeau("en-b-attente-requisition", "a_requiert", 400);
+        pas("en-b-pres-de-la-victime", () -> {
+            eqTp(nomB, 5.5, 1.5, 0);
+            viderChat(mc);
+            if (!tenirDuo(mc, PLANCHETTE_ID)) {
+                echec("en-b-pres-de-la-victime", "pas de porte-bloc dans la barre");
+            }
+        }, () -> attendu(1.5), 8, null);
+        pas("en-b-viser", () -> {
+            var v = eqVictime(mc);
+            if (v == null) {
+                echec("en-b-viser", "la victime n'est pas visible");
+            } else {
+                viserPoint(mc, v.getBoundingBox().getCenter());
+            }
+        }, () -> {
+            var v = eqVictime(mc);
+            if (v != null) {
+                viserPoint(mc, v.getBoundingBox().getCenter());
+            }
+            return attendu(1.2);
+        }, 8, null);
+        pas("en-b-dossier", () -> clicDroitDuo(mc), () -> ecranDossier(mc) != null && attendu(1.2), 10,
+                "en03-b-dossier-de-la-victime");
+        pas("en-b-constat", () -> {
+            var bouton = ecranDossier(mc).layout().report();
+            ecranDossier(mc).mouseClicked(bouton.x() + bouton.w() / 2.0, bouton.y() + bouton.h() / 2.0, 0);
+        }, () -> texteDossier(mc).contains("Constat") && attendu(1.5), 10, "en04-b-constat-au-dossier");
+        pas("en-b-constat-lu", () -> {
+            String tout = ecranDossier(mc).rows().toString();
+            journal("dossier de la victime lu par b : " + tout);
+            eqSansNom("en-b-constat-lu", tout);
+            Map<String, String> c = rconLu("e2epolice constat " + nomB);
+            journal("constat de b : " + c);
+            if (!"1".equals(c.get("constats")) || !"false".equals(c.get("fuite"))
+                    || Integer.parseInt(c.getOrDefault("lignes", "0")) < 1) {
+                echec("en-b-constat-lu", c.toString());
+            }
+            fermerEcran(mc);
+        }, () -> true, 5, null);
+        pas("en-b-jeter", () -> {
+            eqTp(nomB, 9.5, 3.5, 90);
+            if (!tenirDuo(mc, dpMod("assault_report"))) {
+                echec("en-b-jeter", "pas de constat dans la barre");
+            }
+        }, () -> attendu(1.5), 6, null);
+        pas("en-b-jete", () -> {
+            mc.player.setYRot(90f);
+            mc.player.setXRot(10f);
+            mc.player.drop(false);
+        }, () -> compteDuo(mc, dpMod("assault_report")) == 0, 10, null);
+        pas("en-b-constat-remis", () -> {
+            eqTp(nomB, 11.5, 4.5, 90);
+            poser("b_constat");
+        }, () -> true, 5, null);
     }
 
     // --- Mode duo-serrures (lot P3) --------------------------------------------------------------------------------
