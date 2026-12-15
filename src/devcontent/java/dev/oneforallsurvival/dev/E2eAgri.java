@@ -346,11 +346,6 @@ final class E2eAgri {
             } catch (IOException e) {
                 LOG.error("[e2e] {} non ecrit", FICHIER, e);
             }
-            try {
-                E2eMonnaie.noterStatsAvantArret(mc);
-            } catch (IllegalStateException e) {
-                LOG.info("[e2e] etape de la monnaie absente : stats d'avant l'arret non renotees");
-            }
             rangerSac(false);
             rcon("e2eagri rendre");
         }, () -> ecoule() > 2.0 && mc.player.hasPermissions(2) && Integer.parseInt(MEMOIRE.getProperty("dette")) > 0,

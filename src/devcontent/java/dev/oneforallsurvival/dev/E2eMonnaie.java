@@ -1188,7 +1188,7 @@ final class E2eMonnaie {
     }
 
     /**
-     * Le texte de {@code /eco stats} (lignes séparées par « | ») sans la ligne « Salaires dus » : le rattrapage des jours
+     * Le texte de {@code /eco stats} (lignes séparées par « | ») sans les lignes « Salaires dus », coffres-forts et rachat du grenier : le rattrapage des jours
      * manqués au démarrage (lot E3) change les dettes de la ville entre l'arrêt et la relance ; l'étape du trésor les
      * contrôle exactement, les étapes de la monnaie et du commerce comparent le reste.
      */
@@ -1196,7 +1196,11 @@ final class E2eMonnaie {
         StringBuilder out = new StringBuilder();
         for (String ligne : stats.split("\\|")) {
             String l = ligne.trim();
-            if (!l.startsWith("Wages owed:") && !l.startsWith("Salaires dus")) {
+            // Le lot A de l'agriculteur vend du blé au grenier : la vente est payée au coffre-fort de Dev, ce qui change la ligne
+            // des coffres-forts et celle du rachat du grenier entre la note d'avant l'arrêt et la relance (les étapes de l'agriculteur
+            // contrôlent la vente exactement).
+            if (!l.startsWith("Wages owed:") && !l.startsWith("Salaires dus") && !l.startsWith("Vaults (exact")
+                    && !l.startsWith("Coffres-forts (masse") && !l.startsWith("Granary purchase") && !l.startsWith("Rachat du grenier")) {
                 out.append(out.length() == 0 ? "" : "|").append(ligne);
             }
         }
@@ -1224,36 +1228,6 @@ final class E2eMonnaie {
         lu.put("stats", stats);
         lu.put("ledger", ledger);
         lu.put("autreporte", Long.toString(autrePorte));
-        ecrire(lu);
-    }
-
-    /**
-     * L'étape de l'agriculteur vend du blé au grenier (vente payée, ligne « Granary purchase », coffres-forts) : elle note ici
-     * le {@code /eco stats} d'après sa vente, que la relance de l'étape de la monnaie doit retrouver.
-     */
-    static void noterStatsAvantArret(Minecraft minecraft) {
-        mc = minecraft;
-        Map<String, String> lu = lireFichier();
-        // Seulement les deux lignes que la vente change (les autres, dont la trésorerie, bougent encore aux étapes suivantes).
-        List<String> etiquettes = List.of(net.minecraft.locale.Language.getInstance().getOrDefault("command.oneforallsurvival.eco.stats.vaults").split(":")[0].trim(),
-                net.minecraft.locale.Language.getInstance().getOrDefault("economy.oneforallsurvival.kind.transfer.granary_buy").trim());
-        String[] maintenant = rcon("eco stats").trim().split("\n");
-        List<String> out = new ArrayList<>();
-        for (String ligne : lu.get("stats").split("\\|", -1)) {
-            String remplace = ligne;
-            for (String e : etiquettes) {
-                if (ligne.trim().startsWith(e)) {
-                    for (String n : maintenant) {
-                        if (n.trim().startsWith(e)) {
-                            remplace = n;
-                            break;
-                        }
-                    }
-                }
-            }
-            out.add(remplace);
-        }
-        lu.put("stats", String.join("|", out));
         ecrire(lu);
     }
 

@@ -100,6 +100,11 @@ final class E2eVivres {
     private static int phaseUtilisation;
     private static final List<String> CONTENU_ARMOIRE = new ArrayList<>();
     private static long dateRagout;
+
+    /** La date du ragoût des vivres relevée par l'étape des vivres (que la relance de cette étape relit sur le ragoût du sac). */
+    static long dateDuRagout() {
+        return dateRagout;
+    }
     private static long tempsAvantArret;
 
     private E2eVivres() {}

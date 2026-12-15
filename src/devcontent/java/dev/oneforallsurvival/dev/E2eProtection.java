@@ -738,6 +738,20 @@ final class E2eProtection {
             return false;
         }, () -> "ragouts : " + compter(est(objet("farmersdelight:beef_stew"))) + " au lieu de " + ragoutsAvantEtape
                 + " ; par date " + ragoutsParDate() + " (avant l'étape : " + ragoutsParDateAvant + ")", null);
+        // Le ragoût qui reste au sac n'est pas forcément celui des vivres (le butin vide le sac entre-temps : celui qu'on garde
+        // vient d'un autre étape, daté d'une heure du monde qui change avec la durée de l'essai). La relance de l'étape des vivres
+        // relit la date du sien : on le remet au sac avec cette date.
+        pas("Le ragoût du sac reprend la date relevée par l'étape des vivres", () -> {
+            commande("clear " + nom() + " farmersdelight:beef_stew");
+            commande("give " + nom() + " farmersdelight:beef_stew{" + dev.oneforallsurvival.food.FoodStamp.KEY + ":"
+                    + E2eVivres.dateDuRagout() + "L} " + Math.max(1, ragoutsAvantEtape));
+        }, () -> {
+            ItemStack r = mc.player.getInventory().items.stream().filter(st -> st.is(objet("farmersdelight:beef_stew")))
+                    .findFirst().orElse(ItemStack.EMPTY);
+            return !r.isEmpty() && dev.oneforallsurvival.food.FoodStamp.isStamped(r)
+                    && dev.oneforallsurvival.food.FoodStamp.stamp(r) == E2eVivres.dateDuRagout();
+        }, () -> "ragouts par date " + ragoutsParDate() + " (date voulue " + E2eVivres.dateDuRagout() + ")",
+                () -> "ragoût du sac daté " + E2eVivres.dateDuRagout() + " : " + ragoutsParDate());
     }
 
     /** Les ragoûts de bœuf de l'inventaire par date ({@code Long.MIN_VALUE} : sans date). */
