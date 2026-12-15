@@ -2232,6 +2232,33 @@ public final class PackGameTests {
         helper.succeed();
     }
 
+    /**
+     * Lot M6 : Hospitals ne donne aucune recette au kit de perfusion ; le mod en ajoute une, à la paillasse du médecin
+     * seule, en ingrédients que tout le monde trouve sans métier. Sans Hospitals, elle ne se charge pas.
+     */
+    @GameTest(template = "test/plancher", batch = "pack_medecin")
+    public static void leKitDePerfusionSeCommandeALaPaillasse(GameTestHelper helper) {
+        ResourceLocation id = new ResourceLocation("oneforallsurvival", "iv_kit");
+        var recette = BenchCatalog.current().byId(id).orElse(null);
+        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(id).isEmpty(), "la recette du kit est à la table");
+        if (!ModList.get().isLoaded("hospitals")) {
+            helper.assertTrue(recette == null, "sans Hospitals, la recette du kit est chargée");
+            helper.succeed();
+            return;
+        }
+        Item kit = ForgeRegistries.ITEMS.getValue(new ResourceLocation("hospitals", "iv_kit"));
+        helper.assertTrue(recette != null && recette.result().is(kit) && recette.result().getCount() == 1,
+                "recette du kit absente du catalogue : " + recette);
+        helper.assertTrue(BenchCatalog.current().kindOf(id).orElse(null) == BenchKind.DOCTOR,
+                "le kit n'est pas à la paillasse du médecin : " + BenchCatalog.current().kindOf(id));
+        helper.assertTrue(recettesDonnant(helper, kit).isEmpty(), "le kit se fabrique aussi hors paillasse");
+        List<String> ingredients = recette.ingredients().stream()
+                .flatMap(i -> GalvanicRecipe.realStacks(i).stream()).map(s -> cle(s.getItem())).sorted().toList();
+        helper.assertTrue(ingredients.equals(List.of("minecraft:glass_bottle", "minecraft:iron_nugget",
+                "minecraft:string", "minecraft:sugar")), "ingrédients du kit : " + ingredients);
+        helper.succeed();
+    }
+
     /** Lot M3, tâche 5 : le kit de perfusion d'Hospitals prend chacune des huit poches, sans aucun malus. */
     @GameTest(template = "test/plancher", batch = "pack_sang")
     public static void laTransfusionEstUniverselle(GameTestHelper helper) {

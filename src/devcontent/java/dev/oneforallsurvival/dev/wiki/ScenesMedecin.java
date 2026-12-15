@@ -97,6 +97,7 @@ public final class ScenesMedecin implements Chapitre {
         infection(atelier);
         pilules(atelier);
         ScenesMedecinHopital.scenes(atelier);
+        ScenesMedecinSejour.scenes(atelier);
     }
 
     // --- outils ----------------------------------------------------------------------------------------------------
