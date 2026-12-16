@@ -848,9 +848,12 @@ final class E2eTresor {
     // --------------------------------------------------------------------------------------------- minuit
 
     private static void minuit() {
-        pas("Salaires d'essai : policier et maire à " + TAUX_ESSAI + " par heure ; Dev policier (et maire), Agent policier sans coffre-fort",
+        // Deux « eco salary set » à la suite : le guetteur de fichiers de Forge relit le .toml après le premier et pouvait
+        // remettre le second à zéro (passe intégrée du 16/12, « mayor : none »). On les sépare d'une seconde et demie.
+        pas("Salaire d'essai du policier à " + TAUX_ESSAI + " par heure", () -> rcon("eco salary set policier " + TAUX_ESSAI),
+                () -> ecoule() >= 2.0, () -> "", () -> "salaire du policier réglé");
+        pas("Salaires d'essai : maire à " + TAUX_ESSAI + " par heure ; Dev policier (et maire), Agent policier sans coffre-fort",
                 () -> {
-                    rcon("eco salary set policier " + TAUX_ESSAI);
                     rcon("eco salary set mayor " + TAUX_ESSAI);
                     rcon("role set " + nom() + " policier");
                     rcon("role set " + AGENT + " policier");
