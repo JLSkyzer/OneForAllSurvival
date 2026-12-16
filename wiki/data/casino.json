@@ -2,7 +2,7 @@
  "v": 2,
  "id": "casino",
  "title": "Casino",
- "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. Les jeux viennent ensuite.",
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette est en jeu ; les autres jeux viennent ensuite.",
  "icon": "oneforallsurvival:casino_chip_25",
  "cover": "shots/casino/cover.webp",
  "articles": [
@@ -82,7 +82,7 @@
     },
     {
      "type": "text",
-     "text": "En jeu avec ce lot : coffre, jetons, deux PNJ, statut casino, registre et alerte de trésorerie. Les jeux (roulette, blackjack, dés, machine à sous) arrivent ensuite."
+     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie et la table de roulette (sans animation pour l'instant). Les autres jeux (blackjack, dés, machine à sous) arrivent ensuite."
     },
     {
      "type": "step",
@@ -200,7 +200,7 @@
    "staff": [
     "Statut : `/casino statut add <joueur> <casino>`, retrait `/casino statut remove <joueur> <casino>`, liste `/casino statut list [casino]` ; chaque changement est noté au registre.",
     "Plusieurs joueurs peuvent avoir le statut, chacun pour un casino précis. `/casino info` (ouvert à tous) dit quel casino on gère.",
-    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C1, seuls les PNJ suivent cette règle : un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
+    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C2, la table de roulette suit cette règle, comme les PNJ ; blackjack, dés et machine à sous la suivront. Un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
     "Le coffre retenu l'est jusqu'à la déconnexion ou une nouvelle sélection. Changer de coffre : casser puis reposer ; le contenu suit le casino.",
     "Un casino créé se lit dans les données du monde (`oneforallsurvival_casinos`) : il n'existe pas de commande pour le supprimer."
    ]
@@ -695,6 +695,221 @@
    ]
   },
   {
+   "id": "table-de-roulette",
+   "title": "La table de roulette",
+   "group": "Les jeux",
+   "lead": "On pose ses jetons sur le tapis ; au bout de 30 secondes le serveur tire un numéro, puis paie quelques secondes plus tard.",
+   "cover": "shots/casino/roulette-mises.webp",
+   "covers": [
+    "table-roulette"
+   ],
+   "chips": [
+    {
+     "k": "Donne",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Pose",
+     "v": "Gérant ou équipe"
+    },
+    {
+     "k": "Joue",
+     "v": "Tout le monde"
+    },
+    {
+     "k": "Casse",
+     "v": "L'équipe seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/casino/roulette-table.webp",
+     "alt": "La table de roulette posée dans la salle du casino : un grand tapis vert bordé de bois, le coffre au fond"
+    },
+    {
+     "type": "text",
+     "text": "La table ne se fabrique pas : l'équipe la donne. Cette version tire et paie, sans roue ni bille : l'animation vient plus tard."
+    },
+    {
+     "type": "step",
+     "title": "Ouvrir le tapis",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-tapis.webp",
+       "alt": "Le tapis de la roulette ouvert : les trois jetons à choisir en bas, le 0 et les 36 numéros, les douzaines (1-12, 13-24, 25-36) et les chances simples, « Posez un jeton pour ouvrir les mises »"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur la table (l'écran se ferme si tu t'éloignes à plus de 8 blocs). Les jetons que tu portes se posent ; les touches 1, 2 et 3 choisissent le jeton de 1, de 5 ou de 25."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Miser",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-mises.webp",
+       "alt": "Trois mises sur le tapis : 25 sur le 17, 5 sur le noir, 1 sur la deuxième douzaine, avec le compte à rebours",
+       "marks": [
+        {
+         "at": "plein",
+         "text": "25 jetons sur le 17 : un plein, il paie 35 contre 1."
+        },
+        {
+         "at": "noir",
+         "text": "5 jetons sur le noir : il paie 1 contre 1."
+        },
+        {
+         "at": "douzaine",
+         "text": "1 jeton sur la deuxième douzaine : elle paie 2 contre 1."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Clic gauche sur une case pose le jeton choisi (Maj : 5 jetons du type choisi d'un coup : 5 jetons de 25 font 125, plus que le maximum par défaut). Les jetons misés quittent ton inventaire tout de suite."
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur une case reprend toute ta mise sur cette case, en visant au même endroit que pour miser. « Tout reprendre » les reprend toutes ; si tout le monde reprend, le compte à rebours s'arrête."
+      },
+      {
+       "type": "text",
+       "text": "Le 0 est la case verte à gauche, une colonne la case « 2:1 » à droite, les douzaines et les chances simples les cases sous la grille."
+      },
+      {
+       "type": "text",
+       "text": "Tout près du bord entre deux numéros, on mise sur un cheval ; près d'un coin, sur un carré ; juste sous la rangée du bas, sur une transversale."
+      },
+      {
+       "type": "text",
+       "text": "Sous le 0, le carré 0-1-2-3 ; le bord gauche du 1, du 2 ou du 3 donne un cheval avec le 0. Survole une case : l'infobulle dit la mise et ce qu'elle paie."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Le lancer et les gains",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-resultat.webp",
+       "alt": "Le résultat : « Le 17 sort (noir). Paiement en cours. » et la case du 17 entourée"
+      },
+      {
+       "type": "text",
+       "text": "La première mise ouvre un compte à rebours de 30 s ; à la fin les mises se ferment, le serveur tire le numéro et l'écran l'affiche 6 s. Puis les gains arrivent en jetons dans ton inventaire (au sol s'il est plein)."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-gains.webp",
+       "alt": "Après le paiement : « Lancer : misé 31, reçu 913 » et le 17 en tête de l'historique"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-barre.webp",
+       "alt": "La barre d'objets après le paiement : 37 jetons de 25, 5 de 5 et 7 de 1 (les 913 sont rendus en gros jetons d'abord)"
+      },
+      {
+       "type": "text",
+       "text": "Si tu te déconnectes avant la fin, tes gains t'attendent à ta prochaine connexion."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Plein (un numéro)",
+       "v": "35 contre 1"
+      },
+      {
+       "k": "Cheval (deux numéros)",
+       "v": "17 contre 1"
+      },
+      {
+       "k": "Transversale (trois)",
+       "v": "11 contre 1"
+      },
+      {
+       "k": "Carré (quatre)",
+       "v": "8 contre 1"
+      },
+      {
+       "k": "Douzaine, colonne",
+       "v": "2 contre 1"
+      },
+      {
+       "k": "Rouge/noir, pair/impair, 1-18/19-36",
+       "v": "1 contre 1"
+      },
+      {
+       "k": "Compte à rebours",
+       "v": "30 s (réglable par l'équipe)"
+      },
+      {
+       "k": "Mises par case",
+       "v": "1 à 100 par défaut (réglable)"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Sur le 0, les mises simples (rouge, noir, pair, impair, 1-18, 19-36), les douzaines et les colonnes sont perdues. Un gain « N contre 1 » rend aussi ta mise : un plein de 1 jeton rapporte 36 (35 plus ta mise)."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Mises fermées.",
+       "text": "Le lancer est parti : attends le paiement, puis mise de nouveau."
+      },
+      {
+       "msg": "Mise trop basse pour cette case.",
+       "text": "Le premier jeton d'une case doit atteindre le minimum de la table."
+      },
+      {
+       "msg": "Mise trop haute pour cette case.",
+       "text": "Ta mise sur cette case dépasserait le maximum de la table."
+      },
+      {
+       "msg": "Vous n'avez pas ce jeton.",
+       "text": "Tu n'as pas assez de jetons de la valeur choisie : change de jeton (touches 1, 2, 3)."
+      },
+      {
+       "msg": "Mise impossible.",
+       "text": "Ce que tu as visé n'est pas une mise de la roulette."
+      },
+      {
+       "msg": "Cette table n'existe plus.",
+       "text": "Elle a été cassée : tes mises te sont rendues (si le numéro était déjà tiré, tes gains sont payés). Ton écran se ferme en général avant que tu lises ce message."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Pas de recette : l'objet est dans l'onglet créatif du casino, ou `/give @s oneforallsurvival:roulette_table`.",
+    "À poser avec un emplacement libre de 3 blocs de large sur 2 de profondeur (« Il faut un emplacement libre de 3 blocs de large sur 2 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée.",
+    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir, sinon : « En créatif, accroupissez-vous pour casser cette table. ». La table revient en objet à la casse. Casser n'importe lequel de ses blocs la casse en entier et rend les jetons misés.",
+    "Mises minimum et maximum par case et par joueur : le gérant du casino ou l'équipe les règle sous le tapis (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100) dans le même fichier. Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Sur l'écran, les boutons n'apparaissent que pour eux.",
+    "Réglages : `countdownSeconds` (30 s, 5 à 600) et `resultSeconds` (6 s, 0 à 120) dans la section `roulette`.",
+    "Le tirage se fait au serveur, avec un générateur aléatoire sûr, au moment de la fermeture ; le client ne reçoit le numéro qu'ensuite. Un paquet qui ment (mise inexistante, tapis non ouvert, table lointaine) est refusé.",
+    "Chaque lancer s'inscrit au registre (table, numéro, misé, payé) et dans `/casino suivi`. Les jetons misés restent comptés en circulation jusqu'au paiement ; le gain est toujours payé en jetons, même si le coffre est juste. Si la valeur des jetons en circulation dépasse le coffre, l'alerte de trésorerie part après le lancer ; c'est le rachat des jetons chez le PNJ qui est refusé tant que le coffre ne peut pas payer.",
+    "Les mises survivent à un redémarrage du serveur. Les gains d'un joueur absent sont gardés et donnés à sa connexion."
+   ]
+  },
+  {
    "id": "registre-du-casino",
    "title": "Le registre et le suivi",
    "group": "La trésorerie",
@@ -754,7 +969,7 @@
     },
     {
      "type": "text",
-     "text": "On y trouve : ventes, rachats, rachats refusés, dépôts et retraits au coffre, pose et retrait du bloc, statuts accordés ou retirés, alertes. Les lancers des jeux s'y ajouteront."
+     "text": "On y trouve : ventes, rachats, rachats refusés, dépôts et retraits au coffre, pose et retrait du bloc, statuts accordés ou retirés, alertes. Chaque lancer de la roulette y est noté ; ceux des autres jeux s'y ajouteront."
     },
     {
      "type": "numbers",
@@ -936,18 +1151,6 @@
   }
  ],
  "planned": [
-  {
-   "id": "table-roulette",
-   "name": "Table de roulette",
-   "lot": "Lot C2",
-   "what": "Grande table de roulette européenne, jouable à plusieurs, en jetons. Poser ses jetons sur le tapis. Le lancer part seul après 30 s. Les gains arrivent en jetons. Plein : 35 contre 1 ; Douzaine : 2 contre 1 ; Rouge / noir : 1 contre 1 ; Taille : 3 × 2 blocs. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous ; casse : Staff seulement.",
-   "num": 114,
-   "staff": [
-    "Donnée après un paiement en RP.",
-    "Mises min et max : réglées par le statut casino.",
-    "Sur le 0, les mises simples sont perdues."
-   ]
-  },
   {
    "id": "animation-roulette",
    "name": "Bille synchronisée",

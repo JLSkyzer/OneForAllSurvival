@@ -51,12 +51,26 @@
  },
  "shots/casino/racheteur-ecran.webp": {
   "recevoir": [
-   81.82,
-   75.28
+   26.79,
+   67.8
   ],
   "revendre": [
-   63.64,
-   80.58
+   69.65,
+   90.4
+  ]
+ },
+ "shots/casino/roulette-mises.webp": {
+  "douzaine": [
+   58.38,
+   50.9
+  ],
+  "noir": [
+   60.65,
+   58.9
+  ],
+  "plein": [
+   46.45,
+   30.45
   ]
  },
  "shots/casino/salle-hero.webp": {
@@ -75,12 +89,12 @@
  },
  "shots/casino/vendeur-ecran.webp": {
   "acheter": [
-   66.67,
-   80.58
+   72.9,
+   90.4
   ],
   "total": [
-   60.97,
-   68.23
+   23.38,
+   59.89
   ]
  },
  "shots/economie/bourse-ecran.webp": {

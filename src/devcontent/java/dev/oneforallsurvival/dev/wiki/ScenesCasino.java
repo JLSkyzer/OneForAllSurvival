@@ -485,10 +485,11 @@ public final class ScenesCasino implements Chapitre {
         e.mouseClicked(e.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], e.getGuiTop() + RouletteScreen.CLOTH_Y + c[1], 0);
     }
 
-    private static double[] surCase(Minecraft mc, RouletteBet mise) {
+    /** Le centre de la case ; {@code dx} décale vers le jeton (posé à côté du nom des cases larges). */
+    private static double[] surCase(Minecraft mc, RouletteBet mise, int dx) {
         int[] c = RouletteLayout.center(mise);
         RouletteScreen e = tapis(mc);
-        return new double[] {e.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], e.getGuiTop() + RouletteScreen.CLOTH_Y + c[1]};
+        return new double[] {e.getGuiLeft() + RouletteScreen.CLOTH_X + c[0] + dx, e.getGuiTop() + RouletteScreen.CLOTH_Y + c[1]};
     }
 
     private static boolean phaseDuTapis(Minecraft mc, RouletteTable.Phase phase) {
@@ -530,9 +531,9 @@ public final class ScenesCasino implements Chapitre {
                 .attendre("mises reçues", () -> Minecraft.getInstance().screen instanceof RouletteScreen e && e.state() != null
                         && e.state().mine().size() == 3)
                 .pause(600)
-                .repereInterface("plein", mc -> surCase(mc, RouletteBet.straight(17).orElseThrow()))
-                .repereInterface("noir", mc -> surCase(mc, RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow()))
-                .repereInterface("douzaine", mc -> surCase(mc, RouletteBet.dozen(2).orElseThrow()))
+                .repereInterface("plein", mc -> surCase(mc, RouletteBet.straight(17).orElseThrow(), 0))
+                .repereInterface("noir", mc -> surCase(mc, RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow(), 15))
+                .repereInterface("douzaine", mc -> surCase(mc, RouletteBet.dozen(2).orElseThrow(), 28))
                 .prise("roulette-mises")
                 .serveur("le lancer : le 17 sort", lieu -> {
                     RouletteTables tables = RouletteTables.get(lieu.serveur());
