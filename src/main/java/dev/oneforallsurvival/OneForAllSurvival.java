@@ -155,6 +155,10 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoSelection::onLoggedOut);
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.casino.CasinoCommands());
+        // Lot casino C7 : l'alerte de trésorerie sur Discord (fichier du serveur, envoi hors du fil du serveur).
+        dev.oneforallsurvival.casino.discord.DiscordAlerts.register();
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.discord.DiscordAlerts::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.discord.DiscordAlerts::onServerStopped);
         // Lot casino C2 : la roulette (tirage et paiement au tic du serveur, gains gardés pour un absent, casse réservée à l'équipe).
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onLoggedIn);
@@ -165,6 +169,11 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTables::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTables::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock::onBreak);
+        // Lot casino C6 : la machine à sous (paiement à la fin du tour, jackpot gardé, gains gardés pour un absent, casse réservée à l'équipe).
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachines::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachines::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachines::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachineBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);
         MinecraftForge.EVENT_BUS.addListener(MarketStallBlock::onBreak);

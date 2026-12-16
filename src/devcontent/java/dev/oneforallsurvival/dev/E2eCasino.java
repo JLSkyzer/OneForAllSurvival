@@ -5,7 +5,10 @@ import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
 import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
+import dev.oneforallsurvival.casino.ChipValue;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
+import dev.oneforallsurvival.casino.client.SlotScreen;
+import dev.oneforallsurvival.casino.slots.SlotMachines;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
 import dev.oneforallsurvival.casino.roulette.RouletteLayout;
 import dev.oneforallsurvival.casino.roulette.RouletteTables;
@@ -85,6 +88,8 @@ final class E2eCasino {
     private static long misesAvant;
     private static long payesAvant;
     private static long regAvant;
+    /** Les lancers comptés avant un tour de la machine à sous. */
+    private static long lancersMachine;
 
     private E2eCasino() {}
 
@@ -207,6 +212,52 @@ final class E2eCasino {
         int[] c = RouletteLayout.center(mise);
         RouletteScreen ecran = tapis();
         ecran.mouseClicked(ecran.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], ecran.getGuiTop() + RouletteScreen.CLOTH_Y + c[1], 0);
+    }
+
+    private static SlotScreen machineEcran() {
+        return (SlotScreen) mc.screen;
+    }
+
+    /** Clique {@code fois} fois le jeton {@code i} de l'écran de la machine (0 : 1, 1 : 5, 2 : 25), d'un vrai clic de souris. */
+    private static void clicJeton(int i, int fois) {
+        SlotScreen ecran = machineEcran();
+        int[] c = ecran.chipCenter(i);
+        for (int k = 0; k < fois; k++) {
+            ecran.mouseClicked(c[0], c[1], 0);
+        }
+    }
+
+    /** Tire le levier : le vrai bouton de l'écran, donc le vrai paquet. */
+    private static void tirerLevier() {
+        machineEcran().pullButton().onPress();
+    }
+
+    /** Clic droit de souris sur le jeton {@code i} : retire un jeton de la mise. */
+    private static void retirerJeton(int i, int fois) {
+        SlotScreen ecran = machineEcran();
+        int[] c = ecran.chipCenter(i);
+        for (int k = 0; k < fois; k++) {
+            ecran.mouseClicked(c[0], c[1], 1);
+        }
+    }
+
+    /** Vise la machine à sous et ouvre son écran d'un vrai clic droit. */
+    private static void ouvrirMachine(String legende) {
+        pas(15, legende + " : viser la machine", () -> {
+            mc.setScreen(null);
+            for (int i = 0; i < 9; i++) {
+                if (mc.player.getInventory().getItem(i).isEmpty()) {
+                    mc.player.getInventory().selected = i;
+                    break;
+                }
+            }
+            viser(new Vec3(origine.getX() + 1.5, Y + 1.5, origine.getZ() + 5.5));
+        }, () -> ecoule() > 1.0, () -> "", null);
+        pas(20, legende + " : clic droit sur la machine", E2eCasino::clicDroit,
+                () -> mc.screen instanceof SlotScreen s && s.state() != null && ecoule() > 1.5,
+                () -> "écran " + mc.screen + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
+                () -> "un citoyen ouvre la machine à sous d'un vrai clic droit (cagnotte reçue du serveur : "
+                        + machineEcran().state().pool() + " jetons)");
     }
 
     /** Vise le dessus de la table de roulette et ouvre son tapis d'un vrai clic droit. */
@@ -401,6 +452,71 @@ final class E2eCasino {
                 && "0".equals(etat().get("tnum")),
                 () -> "état " + lu,
                 () -> "le 0 sort : les 100 jetons du 3 sont perdus (845 en main), 2 lancers, 130 misés, 910 payés : " + lu);
+        // 3 ter. La machine à sous (lot C6), jouée avant la mise laissée à la roulette pour que son compte à rebours ne parte pas.
+        pas(30, "machine à sous : posée, 300 jetons en main", () -> {
+            mc.player.closeContainer();
+            rcon("e2ecasino machine " + coin());
+            rcon("e2ecasino joueur " + nom() + " 0");
+            rcon("e2ecasino jetons " + nom() + " 300");
+        }, () -> ecoule() > 2.0 && entier("mbloc") == 1 && entier("mnote") == 1 && entier("jetons") == 300
+                && "IDLE".equals(etat().get("mphase")) && entier("mcagnotte") == 20,
+                () -> "état " + lu, () -> "machine à sous posée et notée au repos, cagnotte de départ 20 jetons, Dev porte 300 jetons : " + lu);
+        ouvrirMachine("machine à sous");
+        pas(40, "machine à sous : 100 jetons, trois prunes, la cagnotte grossit", () -> {
+            lancersMachine = entier("lancers");
+            rcon("e2ecasino sous plum,plum,plum");
+            clicJeton(2, 4);
+            tirerLevier();
+        }, () -> ecoule() > 3.0 && entier("lancers") == lancersMachine + 1 && "IDLE".equals(etat().get("mphase"))
+                && entier("jetons") == 200 && entier("mcagnotte") == 22 && machineEcran().state() != null
+                && !machineEcran().state().spinning() && machineEcran().state().lastStaked() == 100
+                && machineEcran().state().lastPaid() == 0,
+                () -> "état " + lu + ", écran " + machineEcran().state(),
+                () -> "tour perdu : 100 jetons misés d'un vrai clic et du vrai levier, 200 en main, la cagnotte passe de 20 à 22 "
+                        + "(2 % de la mise) ; l'écran dit misé 100, reçu 0");
+        pas(40, "machine à sous : 25 jetons, trois BAR paient 2 000", () -> {
+            lancersMachine = entier("lancers");
+            rcon("e2ecasino sous bar,bar,bar");
+            retirerJeton(2, 3);
+            tirerLevier();
+        }, () -> ecoule() > 3.0 && entier("lancers") == lancersMachine + 1 && "IDLE".equals(etat().get("mphase"))
+                && entier("jetons") == 2175 && machineEcran().state() != null && machineEcran().state().lastPaid() == 2000,
+                () -> "état " + lu + ", écran " + machineEcran().state(),
+                () -> "BAR BAR BAR : 80 fois la mise de 25, 2 000 jetons payés à la fin des rouleaux (2 175 en main)");
+        pas(40, "machine à sous : 100 jetons, trois diamants gagnent la cagnotte", () -> {
+            lancersMachine = entier("lancers");
+            rcon("e2ecasino sous diamond,diamond,diamond");
+            clicJeton(2, 3);
+            tirerLevier();
+        }, () -> ecoule() > 3.0 && entier("lancers") == lancersMachine + 1 && "IDLE".equals(etat().get("mphase"))
+                && entier("jetons") == 2099 && entier("mcagnotte") == 20 && machineEcran().state() != null
+                && machineEcran().state().lastPaid() == 24,
+                () -> "état " + lu + ", écran " + machineEcran().state(),
+                () -> "JACKPOT : la cagnotte (22 + 0,5 + 2 jetons de ces deux mises) paie 24 jetons, elle repart du montant de départ "
+                        + "(20) ; Dev porte 2 099 jetons");
+        pas(30, "machine à sous : une mise trop haute est refusée", () -> {
+            clicJeton(2, 1);
+            tirerLevier();
+        }, () -> ecoule() > 2.0 && entier("jetons") == 2099 && machineEcran().state() != null
+                && machineEcran().state().code() == SlotMachines.Outcome.ABOVE_MAX.ordinal() + 1,
+                () -> "état " + lu + ", écran " + machineEcran().state(),
+                () -> "125 jetons (maximum de la machine : 100) : refusé, rien n'est pris (2 099 en main), l'écran dit « mise trop haute »");
+        pas(40, "machine à sous : un dernier tour perdu avant la relance", () -> {
+            retirerJeton(2, 1);
+            lancersMachine = entier("lancers");
+            rcon("e2ecasino sous plum,plum,plum");
+            tirerLevier();
+        }, () -> ecoule() > 3.0 && entier("lancers") == lancersMachine + 1 && "IDLE".equals(etat().get("mphase"))
+                && entier("jetons") == 1999 && entier("mcagnotte") == 22,
+                () -> "état " + lu + ", écran " + machineEcran().state(),
+                () -> "dernier tour perdu (100 jetons) : la cagnotte vaut 22 jetons, notée pour la relance : " + lu);
+        pas(20, "machine à sous : retour à la roulette", () -> {
+            mc.player.closeContainer();
+            rcon("e2ecasino sous aucun");
+            rcon("e2ecasino joueur " + nom() + " 0");
+            rcon("e2ecasino jetons " + nom() + " 845");
+        }, () -> ecoule() > 2.0 && entier("jetons") == 845, () -> "état " + lu, () -> "845 jetons rendus pour la suite : " + lu);
+        ouvrirTable("roulette (relance)");
 
         // 3 ter. Le blackjack (lot C4), roulette au repos : trois mains aux vrais boutons.
         pas(30, "blackjack : la table posée et 65 jetons en main", () -> {
@@ -507,7 +623,7 @@ final class E2eCasino {
         pas(30, "casino : sortie", () -> {
             mc.player.closeContainer();
             for (String cle : new String[] {"coffre", "vendus", "rachetes", "lignes", "pnj", "refus", "alertes", "lancers",
-                    "mises", "payes", "regLancers", "tmoi"}) {
+                    "mises", "payes", "regLancers", "tmoi", "mcagnotte"}) {
                 MEMOIRE.setProperty(cle, String.valueOf(entier(cle)));
             }
             MEMOIRE.setProperty("role", role);
@@ -573,6 +689,8 @@ final class E2eCasino {
                 && entier("lignes") == Long.parseLong(MEMOIRE.getProperty("lignes")) + 1
                 && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj"))
                 && entier("bbloc") == 1 && entier("bnote") == 1 && entier("bmoi") == 0 && "IDLE".equals(etat().get("bphase"))
+                && entier("mbloc") == 1 && entier("mnote") == 1 && "IDLE".equals(etat().get("mphase"))
+                && String.valueOf(entier("mcagnotte")).equals(MEMOIRE.getProperty("mcagnotte"))
                 && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 0 && "IDLE".equals(etat().get("tphase"))
                 && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
                 && entier("regLancers") == Long.parseLong(MEMOIRE.getProperty("regLancers")) + 1
@@ -582,7 +700,8 @@ final class E2eCasino {
                 () -> "après la relance : casino, coffre posé, " + lu.get("pnj") + " PNJ, coffre " + lu.get("coffre")
                         + ", " + lu.get("lignes") + " lignes au registre, tout relu du disque ; la table relue a tiré toute seule le "
                         + lu.get("tnum") + " (vrai tirage du serveur) et payé la mise de 10 jetons laissée avant l'arrêt : "
-                        + lu.get("payes") + " jetons payés en tout ; la table de blackjack relue est posée, notée et au repos");
+                        + lu.get("payes") + " jetons payés en tout ; la table de blackjack relue est posée, notée et au repos ; la machine à sous est relue au repos avec sa cagnotte de "
+                        + lu.get("mcagnotte") + " jetons");
         ouvrir("casino vendeur après la relance", true, () -> "le PNJ relu du disque s'ouvre encore d'un vrai clic droit");
         pas(30, "casino : un achat de 5 jetons après la relance", () -> {
             appuyer(PLUS_1, 5);

@@ -2,7 +2,7 @@
  "v": 2,
  "id": "casino",
  "title": "Casino",
- "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette et le blackjack sont en jeu ; les autres jeux viennent ensuite.",
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette, le blackjack et la machine à sous sont en jeu ; les autres jeux viennent ensuite.",
  "icon": "oneforallsurvival:casino_chip_25",
  "cover": "shots/casino/cover.webp",
  "articles": [
@@ -82,7 +82,7 @@
     },
     {
      "type": "text",
-     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, la table de roulette (sans animation pour l'instant) et la table de blackjack. Les autres jeux (dés, machine à sous) arrivent ensuite."
+     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, la table de roulette (sans animation pour l'instant), la table de blackjack et la machine à sous. Les dés arrivent ensuite."
     },
     {
      "type": "step",
@@ -200,7 +200,7 @@
    "staff": [
     "Statut : `/casino statut add <joueur> <casino>`, retrait `/casino statut remove <joueur> <casino>`, liste `/casino statut list [casino]` ; chaque changement est noté au registre.",
     "Plusieurs joueurs peuvent avoir le statut, chacun pour un casino précis. `/casino info` (ouvert à tous) dit quel casino on gère.",
-    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C2, la table de roulette suit cette règle, comme les PNJ ; blackjack, dés et machine à sous la suivront. Un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
+    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C2, la table de roulette suit cette règle, comme les PNJ ; la machine à sous la suit aussi ; blackjack et dés la suivront. Un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
     "Le coffre retenu l'est jusqu'à la déconnexion ou une nouvelle sélection. Changer de coffre : casser puis reposer ; le contenu suit le casino.",
     "Un casino créé se lit dans les données du monde (`oneforallsurvival_casinos`) : il n'existe pas de commande pour le supprimer."
    ]
@@ -1186,6 +1186,226 @@
    ]
   },
   {
+   "id": "machine-a-sous",
+   "title": "La machine à sous",
+   "group": "Les jeux",
+   "lead": "Tu mises des jetons, tu tires le levier : trois rouleaux s'arrêtent, et un jackpot grossit à chaque tour.",
+   "cover": "shots/casino/machine-poste.webp",
+   "covers": [
+    "machine-a-sous"
+   ],
+   "chips": [
+    {
+     "k": "Donne",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Pose",
+     "v": "Gérant ou équipe"
+    },
+    {
+     "k": "Joue",
+     "v": "Tout le monde"
+    },
+    {
+     "k": "Casse",
+     "v": "L'équipe seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/casino/machine-poste.webp",
+     "alt": "Une machine à sous rouge posée au bout d'un tapis : trois rouleaux de cerises derrière une vitre, une enseigne JACKPOT en haut et un levier sur le côté"
+    },
+    {
+     "type": "text",
+     "text": "La machine ne se fabrique pas : l'équipe la donne. Elle fait 1 bloc de large sur 2 de haut et se relie au coffre du casino à la pose."
+    },
+    {
+     "type": "step",
+     "title": "Miser et tirer le levier",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/machine-ecran.webp",
+       "alt": "L'écran de la machine : le jackpot en haut, les trois rouleaux, le choix des jetons, la mise composée et le bouton « Tirer le levier »",
+       "marks": [
+        {
+         "at": "cagnotte",
+         "text": "Le jackpot du moment : il grossit à chaque mise."
+        },
+        {
+         "at": "rouleaux",
+         "text": "Les trois rouleaux : la ligne rouge compte."
+        },
+        {
+         "at": "mise",
+         "text": "Ta mise : clic gauche ajoute un jeton, clic droit en retire un."
+        },
+        {
+         "at": "levier",
+         "text": "Le levier prend la mise et lance les rouleaux."
+        },
+        {
+         "at": "bornes",
+         "text": "Les bornes de mise, réglables par un gérant."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur la machine, à moins de 8 blocs. Sur chaque jeton, clic gauche en ajoute un (Maj : 5), clic droit en retire un. Tu ne mises que des jetons que tu portes : la machine ne rend pas la monnaie."
+      },
+      {
+       "type": "text",
+       "text": "Le levier prend la mise tout de suite. Les rouleaux s'arrêtent un à un en 4 s, le résultat reste 2 s, puis les gains arrivent en jetons (au sol si ton inventaire est plein). Un tour à la fois par machine."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/machine-rouleaux.webp",
+       "alt": "Les rouleaux en train de tourner : « Les rouleaux tournent… »"
+      },
+      {
+       "type": "text",
+       "text": "Les rouleaux s'arrêtent sur ce que le serveur a déjà tiré : l'écran n'y change rien. Si tu te déconnectes avant la fin, tes gains t'attendent à ta prochaine connexion."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Les gains",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/machine-gain.webp",
+       "alt": "Après un tour gagnant : deux cerises et un citron, « Dernier tour : misé 70, reçu 210 »",
+       "marks": [
+        {
+         "at": "resultat",
+         "text": "Deux cerises à gauche : la mise fois 3, soit 210 pour 70 misés."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Trois symboles identiques paient un multiple de ta mise (elle est comprise). Une cerise sur le premier rouleau rend ta mise ; deux cerises à gauche paient le triple."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/machine-cagnotte.webp",
+       "alt": "La machine vue de face : l'enseigne JACKPOT en haut et le montant de la cagnotte affiché au-dessus des rouleaux"
+      },
+      {
+       "type": "text",
+       "text": "Trois diamants gagnent le jackpot : toute la cagnotte à partir de 10 jetons misés, en proportion en dessous. Il repart de 20 jetons offerts par le casino."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Trois diamants",
+       "v": "Le jackpot"
+      },
+      {
+       "k": "Trois sept",
+       "v": "×200"
+      },
+      {
+       "k": "Trois BAR",
+       "v": "×80"
+      },
+      {
+       "k": "Trois cloches",
+       "v": "×40"
+      },
+      {
+       "k": "Trois citrons",
+       "v": "×20"
+      },
+      {
+       "k": "Trois cerises",
+       "v": "×10"
+      },
+      {
+       "k": "Deux cerises à gauche",
+       "v": "×3"
+      },
+      {
+       "k": "Une cerise au premier rouleau",
+       "v": "×1"
+      },
+      {
+       "k": "Retour moyen",
+       "v": "92 % (réglable par l'équipe)"
+      },
+      {
+       "k": "Vers le jackpot",
+       "v": "2 % de chaque mise"
+      },
+      {
+       "k": "Montant de départ",
+       "v": "20 jetons"
+      },
+      {
+       "k": "Mises par tour",
+       "v": "1 à 100 par défaut (réglable)"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Le retour de 92 % est une moyenne sur de très nombreux tours, jackpot compris : un tour isolé gagne ou perd bien plus que ça. La prune ne paie jamais."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Mise trop basse.",
+       "text": "Ta mise est sous le minimum de la machine."
+      },
+      {
+       "msg": "Mise trop haute.",
+       "text": "Ta mise dépasse le maximum de la machine."
+      },
+      {
+       "msg": "Jetons insuffisants.",
+       "text": "Tu ne portes pas les jetons de ta mise."
+      },
+      {
+       "msg": "Les rouleaux tournent déjà.",
+       "text": "Un autre tour est en cours : attends son résultat."
+      },
+      {
+       "msg": "Mise impossible.",
+       "text": "La mise demandée n'est pas valable (négative ou trop de jetons d'un coup) : recompose-la."
+      },
+      {
+       "msg": "Cette machine n'existe plus.",
+       "text": "Elle a été cassée : si le tirage était déjà fait, tes gains sont payés."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Pas de recette : l'objet est dans l'onglet créatif du casino, ou `/give @s oneforallsurvival:slot_machine`.",
+    "À poser avec un bloc libre au-dessus (« Il faut un emplacement libre de 1 bloc de large sur 2 de haut. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée.",
+    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette machine. ». En créatif il faut s'accroupir. La machine revient en objet. Casser un de ses blocs la casse en entier : un tour en cours est payé, mais **la cagnotte disparaît avec la machine** (une ligne du registre le note).",
+    "Mises minimum et maximum : le gérant du casino ou l'équipe les règle sous les rouleaux (boutons - et +), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000). Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ».",
+    "Réglages de la section `slots` de `oneforallsurvival-casino.toml` : `returnPercent` (92, de 50 à 98, jackpot compris), `jackpotPermille` (20 pour mille = 2 %, de 0 à 100), `jackpotSeed` (20 jetons), `jackpotFullStake` (10 jetons : la mise qui gagne toute la cagnotte), `spinSeconds` (4) et `resultSeconds` (2). Le serveur ajuste le poids de la prune pour tenir le retour demandé.",
+    "Le tirage se fait au serveur, avec un générateur aléatoire sûr, au levier ; le client ne reçoit les symboles qu'ensuite. Un paquet qui ment (machine lointaine, écran non ouvert, mise inventée) est refusé.",
+    "Chaque tour s'inscrit au registre et dans `/casino suivi` (machines et cagnottes, hors circulation). La cagnotte est une réserve de jetons de la machine, comptée à part. Les gains d'un joueur absent sont gardés et donnés à sa connexion.",
+    "La machine et sa cagnotte survivent à un redémarrage, même en plein tour."
+   ]
+  },
+  {
    "id": "registre-du-casino",
    "title": "Le registre et le suivi",
    "group": "La trésorerie",
@@ -1311,6 +1531,10 @@
     {
      "k": "Déclenche",
      "v": "Rachat refusé"
+    },
+    {
+     "k": "Discord",
+     "v": "Facultatif, équipe"
     }
    ],
    "blocks": [
@@ -1387,6 +1611,10 @@
      "text": "Absent, tu reçois les alertes à ta connexion (20 au plus, les plus anciennes tombent). Avec un téléphone sur toi : « Alerte du casino : lisez le tchat » et un carillon."
     },
     {
+     "type": "text",
+     "text": "L'équipe peut aussi recevoir ces mêmes alertes sur un salon Discord : cela ne change rien pour toi en jeu."
+    },
+    {
      "type": "numbers",
      "list": [
       {
@@ -1421,8 +1649,12 @@
    "staff": [
     "Alerte aussi quand les jetons en circulation dépassent le coffre : message « Casino X : les jetons en circulation (…) dépassent le coffre (…). »",
     "Destinataires : gérants du casino, maire, opérateurs de niveau 2 et plus (même hors ligne : l'avis attend la connexion). Chaque alerte et chaque « rétablie » est notée au registre.",
-    "Bonus, lot C7 (prévu, pas encore en jeu) : envoi sur Discord par un webhook, adresse dans `config/oneforall/alertes-discord.json`, côté serveur seulement. `CasinoAlerts.addListener` est déjà le point d'accroche.",
-    "Essai prévu avec C7 : `/casino alertes test` (la commande n'existe pas encore). Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
+    "Envoi sur Discord (lot C7) : le texte de l'alerte en jeu part sur un salon par un webhook, dans un encadré daté avec le coffre, les jetons en circulation et la position du coffre. Un message par alerte : première alerte, rappel groupé, « Trésorerie rétablie ». Pas de capture : le vrai salon n'est pas montré dans le wiki.",
+    "Réglage : fichier `config/oneforall/alertes-discord.json` du serveur, créé au premier lancement avec `url` vide (rien n'est envoyé). Champs : `actif` (vrai ou faux), `url` (adresse du webhook), `mention` (identifiant numérique d'un rôle Discord, facultatif), `evenements` (`rachat_refuse`, `jetons_au_dessus_du_coffre`, `tresorerie_retablie` ; le rappel groupé part dès que l'un des deux premiers est choisi). Seule une adresse de webhook Discord est acceptée (https, discord.com, /api/webhooks/).",
+    "L'adresse du webhook est un secret : elle permet à n'importe qui de poster sur le salon. Ne la mets ni dans Git, ni sur le wiki, ni dans le tchat. Ce fichier n'est pas une configuration Forge : il n'est jamais envoyé aux joueurs, jamais écrit dans les journaux, et aucune commande ne l'affiche.",
+    "`/casino alertes recharger` relit le fichier sans redémarrer (et dit si l'envoi est actif, sans citer l'adresse) ; `/casino alertes test` envoie un message d'essai même si les évènements sont filtrés, puis dit si Discord l'a reçu. Les deux demandent le niveau 2.",
+    "Envoi sans risque pour le jeu : hors du fil du serveur, 3 s pour se connecter et 5 s pour la réponse, au moins 1 s entre deux messages, limite de débit de Discord respectée (un seul nouvel essai après un « 429 »). Si Discord est lent ou en panne, l'alerte en jeu part quand même ; l'échec est noté une fois dans le journal (sans l'adresse), puis plus rien jusqu'au prochain succès.",
+    "Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
    ]
   }
  ],
@@ -1453,17 +1685,6 @@
    "num": 119,
    "staff": [
     "Commission réglée par le statut casino."
-   ]
-  },
-  {
-   "id": "machine-a-sous",
-   "name": "Machine à sous",
-   "lot": "Lot C6",
-   "what": "Trois rouleaux, un levier, un jackpot qui grossit. Déroulé : Mise → Levier → 3 rouleaux → Gain ou jackpot. Retour moyen : 92 % ; Vers le jackpot : 2 % de la mise ; Taille : 1 × 2 blocs. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous.",
-   "num": 120,
-   "staff": [
-    "Table des gains en données.",
-    "Taux de retour réglable par le staff."
    ]
   },
   {

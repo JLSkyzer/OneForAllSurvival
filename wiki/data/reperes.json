@@ -77,6 +77,34 @@
    34.69
   ]
  },
+ "shots/casino/machine-ecran.webp": {
+  "bornes": [
+   50.0,
+   93.26
+  ],
+  "cagnotte": [
+   50.0,
+   10.41
+  ],
+  "levier": [
+   27.62,
+   85.1
+  ],
+  "mise": [
+   50.0,
+   74.08
+  ],
+  "rouleaux": [
+   50.0,
+   37.35
+  ]
+ },
+ "shots/casino/machine-gain.webp": {
+  "resultat": [
+   50.0,
+   58.57
+  ]
+ },
  "shots/casino/racheteur-ecran.webp": {
   "recevoir": [
    26.79,

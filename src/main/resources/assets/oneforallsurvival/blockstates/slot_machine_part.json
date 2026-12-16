@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/slot_machine_part"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/slot_machine_part"
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/slot_machine_part"
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/slot_machine_part"
+    }
+  }
+}

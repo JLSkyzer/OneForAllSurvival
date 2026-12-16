@@ -7775,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "37", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "39", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8849,6 +8849,17 @@ public final class TelephoneShots {
 
     private static dev.oneforallsurvival.casino.client.BlackjackScreen blackjackDuo(Minecraft mc) {
         return (dev.oneforallsurvival.casino.client.BlackjackScreen) mc.screen;
+    private static boolean ecranMachine(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.casino.client.SlotScreen e && e.state() != null;
+    }
+
+    private static dev.oneforallsurvival.casino.client.SlotScreen machineDuo(Minecraft mc) {
+        return (dev.oneforallsurvival.casino.client.SlotScreen) mc.screen;
+    }
+
+    /** Le milieu du bloc principal de la machine à sous de la scène : contre le mur ouest, face à l'est. */
+    private static net.minecraft.world.phys.Vec3 visee_machine(BlockPos coin) {
+        return new Vec3(coin.getX() + 1.5, 150.5, coin.getZ() + 5.5);
     }
 
     private static boolean ecranCasino(Minecraft mc, int genre) {
@@ -9025,6 +9036,61 @@ public final class TelephoneShots {
                 poser("a_paye_roulette");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-registre", "b_registre", 120);
+            // 5. La machine à sous (lot C6) : a tire le levier, b, gérante, voit les mêmes rouleaux et la même cagnotte.
+            pas("ca6-a-machine", () -> {
+                fermerEcran(mc);
+                String c = coin[0].getX() + " 149 " + coin[0].getZ();
+                journal("machine : " + String.join(" | ", E2eReseau.rcon("e2ecasino machine " + c),
+                        E2eReseau.rcon("e2ecasino joueur " + nomA + " 0"), E2eReseau.rcon("e2ecasino jetons " + nomA + " 300"),
+                        E2eReseau.rcon("e2ecasino sous plum,plum,plum")));
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, visee_machine(coin[0]));
+                poser("a_machine");
+            }, () -> attendu(1.5), 10, null);
+            pas("ca6-a-ouvrir", () -> clicDroitDuo(mc), () -> ecranMachine(mc) && attendu(2.0), 10, "c15-a-machine");
+            attendreDrapeau("ca6-attente-b-ouvert", "b_machine_ouverte", 120);
+            pas("ca6-a-mise", () -> {
+                var ecran = machineDuo(mc);
+                int[] c = ecran.chipCenter(2);
+                for (int i = 0; i < 4; i++) {
+                    ecran.mouseClicked(c[0], c[1], 0);
+                }
+                ecran.pullButton().onPress();
+            }, () -> attendu(1.0), 5, "c16-a-rouleaux-tournent");
+            pas("ca6-a-tour-fini", () -> {}, () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                return "IDLE".equals(vu.get("mphase")) && "22".equals(vu.get("mcagnotte")) && attendu(2.0);
+            }, 20, "c17-a-tour-perdu");
+            pas("ca6-a-tour-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                var etat = machineDuo(mc).state();
+                journal("après le tour perdu : " + vu + ", écran " + etat);
+                if (!"200".equals(vu.get("jetons")) || etat.lastStaked() != 100L || etat.lastPaid() != 0L || etat.pool() != 22L) {
+                    echec("ca6-a-tour-lu", "200 jetons en main, misé 100, reçu 0, cagnotte 22 attendus : " + vu + " / " + etat);
+                }
+                poser("a_machine_tiree");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca6-attente-b-vu", "b_machine_vue", 120);
+            pas("ca6-a-jackpot", () -> {
+                E2eReseau.rcon("e2ecasino sous diamond,diamond,diamond");
+                machineDuo(mc).pullButton().onPress();
+            }, () -> attendu(1.0), 5, "c18-a-jackpot-lance");
+            pas("ca6-a-jackpot-fini", () -> {}, () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                return "IDLE".equals(vu.get("mphase")) && "20".equals(vu.get("mcagnotte")) && attendu(2.0);
+            }, 20, "c19-a-jackpot-paye");
+            pas("ca6-a-jackpot-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                var etat = machineDuo(mc).state();
+                journal("après le jackpot : " + vu + ", écran " + etat);
+                if (!"124".equals(vu.get("jetons")) || etat.lastPaid() != 24L || etat.pool() != 20L) {
+                    echec("ca6-a-jackpot-lu", "124 jetons (200 - 100 + 24 de cagnotte), reçu 24, cagnotte 20 attendus : "
+                            + vu + " / " + etat);
+                }
+                E2eReseau.rcon("e2ecasino sous aucun");
+                poser("a_machine_jackpot");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca6-attente-b-bornes", "b_machine_bornes", 120);
             // 5. Le blackjack (lot C4) : a joue une main aux vrais boutons ; b, gérante, voit la table, le registre et l'alerte.
             java.util.function.Supplier<String> cBjS = () -> coin[0].getX() + " 149 " + coin[0].getZ();
             pas("ca-a-bj-table", () -> {
@@ -9169,6 +9235,53 @@ public final class TelephoneShots {
                 }
                 poser("b_registre");
             }, () -> true, 5, null);
+            // La machine à sous (lot C6) : b, gérante, ouvre la machine, voit les mêmes rouleaux et la même cagnotte, règle les bornes.
+            attendreDrapeau("ca6-attente-machine", "a_machine", 120);
+            pas("ca6-b-approcher", () -> {
+                fermerEcran(mc);
+                // b se tenait à 5,5 blocs de la machine : hors de portée du clic droit (4,5), elle s'approche.
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 3.5) + " 150 " + (coin[0].getZ() + 3.5) + " 180 5");
+            }, () -> attendu(1.5), 5, null);
+            pas("ca6-b-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, visee_machine(coin[0]));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca6-b-ouvrir", () -> clicDroitDuo(mc), () -> ecranMachine(mc) && attendu(2.0), 10, "c20-b-machine-gerante");
+            pas("ca6-b-gerante", () -> {
+                var etat = machineDuo(mc).state();
+                journal("machine vue par la gérante : " + etat);
+                if (!etat.manage() || etat.mine() || etat.pool() != 20L || etat.spinning()) {
+                    echec("ca6-b-gerante", "la gérante doit voir le réglage, la cagnotte de départ 20, un repos : " + etat);
+                }
+                poser("b_machine_ouverte");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca6-attente-tiree", "a_machine_tiree", 120);
+            pas("ca6-b-voit", () -> {}, () -> {
+                var etat = machineDuo(mc).state();
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                String arrets = etat == null ? "" : etat.stops()[0] + "," + etat.stops()[1] + "," + etat.stops()[2];
+                return etat != null && !etat.spinning() && etat.pool() == 22L && arrets.equals(vu.get("mstops")) && attendu(2.0);
+            }, 15, "c21-b-voit-la-cagnotte");
+            pas("ca6-b-vu", () -> {
+                var etat = machineDuo(mc).state();
+                journal("la gérante voit les mêmes rouleaux que le serveur et la cagnotte 22 : " + etat);
+                poser("b_machine_vue");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca6-attente-jackpot", "a_machine_jackpot", 120);
+            pas("ca6-b-jackpot", () -> {}, () -> {
+                var etat = machineDuo(mc).state();
+                return etat != null && !etat.spinning() && etat.pool() == 20L && attendu(2.0);
+            }, 15, "c22-b-cagnotte-repartie");
+            pas("ca6-b-bornes", () -> {
+                appuyerCasino(mc, 5, 1);
+            }, () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                return "101".equals(vu.get("mmax")) && attendu(2.0);
+            }, 10, "c23-b-regle-les-bornes");
+            pas("ca6-b-bornes-lues", () -> {
+                journal("bornes réglées par la gérante : " + etatCasino(coin[0], nomB));
+                poser("b_machine_bornes");
             // Le blackjack : b, gérante, voit la table de a, puis le registre et l'alerte.
             attendreDrapeau("ca-attente-bj-table", "a_bj_table", 120);
             pas("ca-b-bj-viser", () -> {

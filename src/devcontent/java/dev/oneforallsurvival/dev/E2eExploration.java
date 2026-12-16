@@ -960,6 +960,9 @@ final class E2eExploration {
                 E2eClient.failSoft("aucune lampe a porter avant l'arret");
                 return true;
             }
+            // Le joueur est là où l'étape d'avant l'a laissé : deux fois sur trois son oeil était dans la pierre (le bloc de
+            // lumière ne se pose que dans l'air), passe du 16/12. On lui rend la place de sa tête et de ses pieds.
+            rcon("execute at " + nom() + " run fill ~ ~ ~ ~ ~1 ~ minecraft:air");
             if (!lampePortee()) {
                 deplacerLaLampe();
             }
@@ -978,7 +981,10 @@ final class E2eExploration {
         }
         // 20 s et non 8 : un client figé quelques secondes (machine chargée) faisait échouer l'E2E complet (passe du 16/12).
         if ((System.nanoTime() - debutLampeArret) / 1e9 > 20) {
-            E2eClient.failSoft("lampe portee avant l'arret : lumiere " + lumiereTete() + ", portee " + lampePortee());
+            BlockPos oeil = BlockPos.containing(mc.player.getEyePosition());
+            E2eClient.failSoft("lampe portee avant l'arret : lumiere " + lumiereTete() + ", portee " + lampePortee() + ", charge "
+                    + HeadlampItem.stored(mc.player.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)) + " FE, oeil en " + oeil.toShortString()
+                    + " (" + mc.level.getBlockState(oeil) + "), serveur : " + rcon("execute if block " + xyz(oeil) + " minecraft:light"));
             return true;
         }
         return false;

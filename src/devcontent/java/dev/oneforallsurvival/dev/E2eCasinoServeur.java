@@ -16,6 +16,9 @@ import dev.oneforallsurvival.casino.blackjack.BlackjackTable;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
 import dev.oneforallsurvival.casino.roulette.RouletteDraw;
+import dev.oneforallsurvival.casino.slots.SlotMachineBlock;
+import dev.oneforallsurvival.casino.slots.SlotMachines;
+import dev.oneforallsurvival.casino.slots.SlotSymbol;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTables;
@@ -90,6 +93,9 @@ public final class E2eCasinoServeur {
                                 .then(Commands.argument("z", IntegerArgumentType.integer())
                                         .then(Commands.argument("liste", StringArgumentType.word())
                                                 .executes(E2eCasinoServeur::bjCartes))))))
+                .then(Commands.literal("machine").then(xyz(E2eCasinoServeur::machine)))
+                .then(Commands.literal("sous").then(Commands.argument("symboles", StringArgumentType.greedyString())
+                        .executes(E2eCasinoServeur::sous)))
                 .then(Commands.literal("tirage").then(Commands.argument("numero", IntegerArgumentType.integer(-1, 36))
                         .executes(E2eCasinoServeur::tirage)))
                 .then(Commands.literal("jetons").then(Commands.argument("joueur", EntityArgument.player())
@@ -221,6 +227,49 @@ public final class E2eCasinoServeur {
             tables.tickAt(ctx.getSource().getServer(), pos, table.deadline());
         }
         ctx.getSource().sendSuccess(() -> Component.literal("ok bjfin=1 phase=" + table.phase()), false);
+    /** Le bloc principal de la machine à sous de l'étape : contre le mur ouest, face à l'est (vers le joueur). */
+    private static BlockPos machinePos(BlockPos c) {
+        return c.offset(1, 1, 5);
+    }
+
+    /** La machine à sous de l'étape, posée comme le fait la pose d'un joueur (bloc principal, collision, note). */
+    private static int machine(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos main = machinePos(coin(ctx));
+        monde.setBlock(main, CasinoRegistry.SLOT_MACHINE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.EAST), Block.UPDATE_ALL);
+        SlotMachineBlock.build(monde, main, net.minecraft.core.Direction.EAST, CASINO);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok machine=1"), false);
+        return 1;
+    }
+
+    /** Impose les trois symboles du prochain tour (ex. {@code BAR,BAR,BAR}) ; {@code aucun} remet le générateur sûr. */
+    private static int sous(CommandContext<CommandSourceStack> ctx) {
+        String texte = StringArgumentType.getString(ctx, "symboles");
+        if (texte.equalsIgnoreCase("aucun")) {
+            SlotMachines.useSource(null);
+            ctx.getSource().sendSuccess(() -> Component.literal("ok sous=aucun"), false);
+            return 1;
+        }
+        SlotSymbol[] voulus = new SlotSymbol[3];
+        String[] noms = texte.split(",");
+        for (int i = 0; i < 3; i++) {
+            voulus[i] = SlotSymbol.valueOf(noms[i].toUpperCase(java.util.Locale.ROOT));
+        }
+        int[] jets = new int[6];
+        var odds = SlotMachines.currentOdds();
+        for (int i = 0; i < 3; i++) {
+            int curseur = 0;
+            for (SlotSymbol s : SlotSymbol.values()) {
+                if (s == voulus[i]) {
+                    jets[i] = curseur;
+                }
+                curseur += odds.weight(s);
+            }
+        }
+        int[] rang = {0};
+        SlotMachines.useSource(bound -> rang[0] < jets.length ? jets[rang[0]++] % bound : 0);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok sous=" + texte), false);
         return 1;
     }
 
@@ -265,6 +314,9 @@ public final class E2eCasinoServeur {
         ServerLevel monde = ctx.getSource().getServer().overworld();
         BlockPos c = coin(ctx);
         retirerPnj(monde, c);
+        SlotMachines.useSource(null);
+        SlotMachines.get(ctx.getSource().getServer()).remove(ctx.getSource().getServer(),
+                GlobalPos.of(monde.dimension(), machinePos(c)));
         CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
         comptes.position(CASINO).ifPresent(p -> comptes.clearPosition(CASINO, p));
         for (int x = 0; x <= 8; x++) {
@@ -362,6 +414,18 @@ public final class E2eCasinoServeur {
                 if (p != null) {
                     sb.append(" bmoi=").append(t.stakedBy(p.getUUID()));
                     sb.append(" battente=").append(BlackjackTables.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
+            var machine = SlotMachines.get(ctx.getSource().getServer()).at(GlobalPos.of(monde.dimension(), machinePos(c)));
+            sb.append(" mbloc=").append(monde.getBlockState(machinePos(c)).is(CasinoRegistry.SLOT_MACHINE.get()) ? 1 : 0);
+            sb.append(" mnote=").append(machine.isPresent() ? 1 : 0);
+            if (machine.isPresent()) {
+                sb.append(" mphase=").append(machine.get().machine().phase().name());
+                sb.append(" mcagnotte=").append(machine.get().machine().poolUnits());
+                sb.append(" mmin=").append(machine.get().machine().min());
+                sb.append(" mmax=").append(machine.get().machine().max());
+                int[] arrets = machine.get().machine().lastStops();
+                sb.append(" mstops=").append(arrets[0]).append(',').append(arrets[1]).append(',').append(arrets[2]);
+                if (p != null) {
+                    sb.append(" mattente=").append(SlotMachines.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
                 }
             }
         }
