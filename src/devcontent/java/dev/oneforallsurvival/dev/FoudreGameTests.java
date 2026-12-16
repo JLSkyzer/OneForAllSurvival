@@ -369,6 +369,13 @@ public final class FoudreGameTests {
 
     @GameTest(template = "test/plancher", batch = "foudre_chunks")
     public static void laFoudreNeChargeAucunChunk(GameTestHelper helper) {
+        // Un joueur d'essai du lot précédent déclenche des chargements de chunks asynchrones qui finissent après
+        // le début de ce test : on laisse passer 40 ticks avant de relever les chunks déchargés (rouge isolé du 16/12,
+        // « chunk [58, 25] » chargé par le voisin, jamais par la foudre).
+        helper.runAfterDelay(40, () -> laFoudreNeChargeAucunChunk2(helper));
+    }
+
+    private static void laFoudreNeChargeAucunChunk2(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos origine = helper.absolutePos(ECLAIR);
         ChunkPos depart = new ChunkPos(origine);

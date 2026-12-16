@@ -228,7 +228,12 @@ final class E2eElevage {
     }
 
     private static void provisions(String legende, int n, String id) {
-        pas(15, legende, () -> LOG.info("[e2e] {}", rcon("give " + nom() + " " + id + " " + n)),
+        // On vide d'abord l'objet : des graines ou du blé gardés des étapes précédentes (passe complète du 16/12 : 4 graines
+        // au lieu de 2) fausseraient les comptes exacts de la mangeoire, qui prend toute la pile au Maj+clic.
+        pas(15, legende, () -> {
+            rcon("clear " + nom() + " " + id);
+            LOG.info("[e2e] {}", rcon("give " + nom() + " " + id + " " + n));
+        },
                 () -> ecoule() > 1.5, () -> "", null);
     }
 
