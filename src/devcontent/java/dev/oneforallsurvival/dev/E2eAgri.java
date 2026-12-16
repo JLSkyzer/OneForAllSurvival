@@ -242,7 +242,9 @@ final class E2eAgri {
         commencer();
         MEMOIRE.clear();
         pas(30, "agriculteur : Dev sans droits sur sa dalle", () -> {
-            origine = mc.player.blockPosition();
+            // 24 blocs à côté : la cave (E2eCave) pose son tonneau et sa presse sur les mêmes cases (x-2 et x+2, z+2) et,
+            // jouée après, remplaçait le banc et le grenier ; à la relance le clic droit ouvrait la cave (passe du 16/12).
+            origine = mc.player.blockPosition().offset(24, 0, 0);
             role = lire(rcon("e2esoins parties " + nom())).getOrDefault("role", "citoyen");
             int x = origine.getX();
             int z = origine.getZ();

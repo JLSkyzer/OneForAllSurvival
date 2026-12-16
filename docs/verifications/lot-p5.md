@@ -12,9 +12,11 @@ Ce fichier dit ce qui est **prouvé**, avec les chiffres, et ce qui **ne l'est p
 |---|---|---|
 | Compilation (`compileJava`, `compileTestJava`, `compileDevcontentJava`) | verte | après rebase sur `origin/main` |
 | JUnit ciblés (`police.alert.*`, `police.alarm.*`, `police.recorder.*`, `PoliceP5LangTest`) | 27 essais, 0 échec | `AlertRulesTest` 6, `AlertMarkersPacketTest` 5, `AlarmRulesTest` 4, `RecorderRulesTest` 11, `PoliceP5LangTest` 1 |
-| GameTests `-PgtNs=p5` (alerte de la ville, alarme, enregistreur, urgences 17 et 15) | NON JOUÉS | le verrou du mini PC était tenu jusqu'à 01:35 (4 à 5 sessions devant) : consigne du coordinateur, à rejouer dans la passe intégrée |
+| GameTests `-PgtNs=p5` (alerte de la ville, alarme, enregistreur, sifflet et machines à l'établi) | **34 sur 34**, 0 échec (passe intégrée, 16/12 07:53, mini PC, `BUILD SUCCESSFUL` en 1 min 30) ; ce total comprend les essais du trésor, déplacés pour l'occasion dans l'espace `p5` afin de les rejouer seuls (ils sont revenus dans l'espace principal ensuite) | joués pour la première fois : le gabarit `p5:test/plancher` donnait `oneforallsurvival:p5:test/plancher` (nom invalide) et faisait tomber tout le serveur d'essai ; corrigé par `@GameTestHolder("p5")` (voir `tasks/lessons.md`, 16/12). Les urgences 17 et 15 (`UrgenceGameTests`) restent dans l'espace principal : elles passent dans la passe complète |
+| GameTests complets sans pack | 2 237 essais, 1 rouge (trésor commun, sans lien avec le lot, corrigé par un comptage en écart) | 16/12 08:11 : tous les autres verts, dont les 4 classes du lot et `UrgenceGameTests` |
+| GameTests complets avec pack | 2 237 essais, 1 rouge (`laFoudreNeChargeAucunChunk`, chunk chargé par le joueur d'essai du lot précédent, corrigé : 40 ticks d'attente) | 16/12 08:31 : tous les autres verts |
 | Étape E2E « police seule » étendue (sifflet, transmetteur, enregistreur, relance) | ÉCRITE ET COMPILÉE, NON JOUÉE | E2E et banc à rejouer dans la passe intégrée (file du verrou trop longue) |
-| Banc à deux vrais clients `duo-cambriolage` | ÉCRIT ET COMPILÉ, NON JOUÉ | à rejouer dans la passe intégrée |
+| Banc à deux vrais clients `duo-cambriolage` | JOUÉ, TOUT PASSE (16/12, 3e essai) | Robin 29 pas et 6 images, Maëlle 29 pas et 6 images ; images regardées ; corrigé en route : coffre ouvert qui avalait le clic du sifflet, policier trop proche qui prenait l'alerte seul, registre qui note aussi la policière, écran de l'enregistreur aux libellés qui se chevauchaient |
 | Wiki : `check_wiki.py` | 0 erreur, 0 avertissement | trois articles texte seulement : captures à prendre (voir limites) |
 
 ## Commandes de rejeu (passe intégrée, par le lanceur, `-Machine minipc`)
@@ -43,7 +45,7 @@ Ce fichier dit ce qui est **prouvé**, avec les chiffres, et ce qui **ne l'est p
 journal, coupure de 13 s qui laisse un trou), relecture du registre après redémarrage du serveur. L'étape ne compare que ses
 propres lignes (alertes, journal `WHISTLE`/`ALARM`/`RECORDER_READ`, registre de ses blocs).
 
-## Banc `duo-cambriolage` (écrit, non joué)
+## Banc `duo-cambriolage` (joué le 16/12, passé)
 
 Robin (cambrioleur, citoyen) et Maëlle (policière, propriétaire de la boutique). Maëlle pose sa serrure ; Robin coupe le
 courant, entre dans la zone et crochète (alarme muette, enregistreur muet) ; courant rendu, Maëlle lit le **trou** à

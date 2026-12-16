@@ -242,7 +242,7 @@ Ce que fait le lot : First Aid devient obligatoire ; le monde ne tue plus (chute
 **blessé** à 2 cœurs (effet « Blessé » : marche −20 %, minage −30 %, pas de sprint, souffle court) ; un **bandage de fortune** (1 laine + 1 ficelle +
 1 papier = 2, pour tous, 1 cœur, jamais au-delà de la moitié d'une partie) ; un **écran de soin** par partie du corps, sur soi (clic droit) et sur autrui
 (accroupi + clic droit) ; les soins médicaux (seringues, morphine, trousse médicale…) sont **réservés au médecin**, même sur soi ; la clôture électrique
-touche les bras et ne tue plus. Le vide, `/kill` et un autre joueur tuent encore (jusqu'au lot M2). Plan : `docs/superpowers/plans/2026-12-05-lot-medecin-1.md`.
+touche les bras et ne tue plus. Le vide, `/kill` et un autre joueur tuent encore (jusqu'au lot M2). Plan : `docs/superpowers/plans/archive/2026-12-05-lot-medecin-1.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -300,7 +300,7 @@ Ce que fait le lot : un coup qui viderait la tête ou le torse d'un joueur **par
 un **repère** (colonne rouge, icône, nom, distance). Le médecin le relève **accroupi, mains vides, clic droit, 10 s** ; le **défibrillateur** (établi
 d'ingénieur, 3 000 FE, 1 000 FE par choc) le relève en 1 s avec un cœur de plus ; sans médecin, il se relève seul au bout de **5 min**. Tout relevage laisse
 la **convalescence** (5 min). Le **stéthoscope** d'Hospitals ausculte (fiche complète pour le médecin, une ligne pour les autres). Le vide et `/kill` tuent toujours.
-`/medical traces` et `/medical revive <joueur>` pour l'équipe. Plan : `docs/superpowers/plans/2026-12-09-lot-medecin-2.md`.
+`/medical traces` et `/medical revive <joueur>` pour l'équipe. Plan : `docs/superpowers/plans/archive/2026-12-09-lot-medecin-2.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -369,7 +369,7 @@ Ce que fait le lot : le maire (ou l'équipe) qui agit **chez un autre** sur son 
 (démonter, reposer, jumeler, basculer un disjoncteur) il n'y a pas d'écran, donc pas de motif. Chaque geste s'inscrit au **registre public** (« Sur le terrain : … »),
 et le fondateur est prévenu (à sa connexion s'il est absent). L'onglet **Réseaux** du bureau gagne les boutons « Plafond du courant » et « Plafond du forfait »
 (l'en-tête dit « Demain : » quand un changement est annoncé), « clients : 2 (+1) » et des confirmations (baisse d'un plafond, changement de responsable,
-suppression). Protocole **28**. Plan : `docs/superpowers/plans/2026-12-11-lot-maire-3.md`.
+suppression). Protocole **28**. Plan : `docs/superpowers/plans/archive/2026-12-11-lot-maire-3.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -436,7 +436,7 @@ Ce que fait le lot : le trésor est devenu le **bureau du maire** (un meuble de 
 derniers mouvements, **verser à un joueur**, même absent), **Taxes** (ventes, électricité, téléphone, **impôt sur les coffres-forts** de 0 à 5 %, plafonds,
 **barème des amendes**), **Réseaux** (prix, abonnement, responsable, suppression), **Annonces** et **Registre**. Tout geste demande un motif (sauf
 l'annonce) et s'inscrit au registre public. L'impôt est prélevé chaque nuit au-delà de 500 cuivres. Protocole **25**.
-Plan : `docs/superpowers/plans/2026-12-10-lot-maire-2.md`.
+Plan : `docs/superpowers/plans/archive/2026-12-10-lot-maire-2.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -469,7 +469,7 @@ Ce que fait le lot : chaque décision du maire (ou de l'équipe qui le remplace)
 et que personne n'efface. Le maire fixe la **taxe sur les ventes** des étals (`/townhall tax sales <0 à 20> [motif]`, au minuit suivant), publie des
 **annonces** (`/townhall announce Titre | Texte`, 3 par jour) lues au chat, à la connexion pendant 24 h, sur le tableau de la mairie et sur Écho, et les
 changements de taxe, suppressions de réseau et nominations s'annoncent seuls. Une dépense du trésor à partir de 1 000 cuivres prévient l'équipe connectée.
-Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-12-05-lot-maire-1.md`.
+Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/archive/2026-12-05-lot-maire-1.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -503,7 +503,7 @@ Pour essayer : `/role mayor set <pseudo>`. Plan : `docs/superpowers/plans/2026-1
 Ce que fait le lot : le **stéthoscope** du médecin dit la **nature** du dernier coup ; un blessé qui saigne laisse des **taches de sang** au sol ;
 la **lampe UV** les montre à son seul porteur ; l'**écouvillon** (police) en prélève une et rend un **échantillon** daté, sans nom ni groupe sanguin ;
 le **constat d'agression** est établi par le médecin à la réquisition du policier (bouton « Constat » du dossier). Aucun nom d'agresseur n'est livré :
-seule l'équipe le lit par `/medical traces`. Protocole 34. Plan : `docs/superpowers/plans/2026-12-16-lot-policier-4.md` ; preuves : `docs/verifications/lot-p4.md`.
+seule l'équipe le lit par `/medical traces`. Protocole 34. Plan : `docs/superpowers/plans/archive/2026-12-16-lot-policier-4.md` ; preuves : `docs/verifications/lot-p4.md`.
 
 ### A. Prouvé par les essais automatiques (rien à refaire)
 
@@ -535,7 +535,7 @@ Voir le tableau de `docs/verifications/lot-p4.md`.
 
 Ce que fait le lot : la **serrure** et ses **clés** (porte, trappe, portillon, coffre, tonneau), le **crochet** (serrures, coffre-fort, étal,
 trésor), le **mandat de perquisition** (maire ou équipe, 60 min), la **bande de scène de crime** et l'**avis de recherche**. Protocole 32.
-Plan : `docs/superpowers/plans/2026-12-13-lot-policier-3.md` ; preuves : `docs/verifications/lot-p3.md`.
+Plan : `docs/superpowers/plans/archive/2026-12-13-lot-policier-3.md` ; preuves : `docs/verifications/lot-p3.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -572,7 +572,7 @@ Ce que fait le lot : la **matraque** étourdit (25 % au premier coup, +25 % par 
 tombent seules après 30 min **connectées**, à la mort et à la mise à terre ; l'**escorte** (clic droit main vide) ; la **fouille** (accroupi, main vide) et la
 **saisie sous scellé** ; le **sac de preuves** et sa chaîne de garde ; le **casier** (`/police record | note | extract`). Recettes sur la table de craft pour tous.
 Nommer un policier : `/role set <pseudo> policier`. Équipe : `/police journal`, `/police release`, `/police erase`. Protocole **20** et plus.
-Plan : `docs/superpowers/plans/2026-12-05-lot-policier-1.md`.
+Plan : `docs/superpowers/plans/archive/2026-12-05-lot-policier-1.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -614,7 +614,7 @@ Plan : `docs/superpowers/plans/2026-12-05-lot-policier-1.md`.
 Ce que fait le lot : l'**établi de policier** (menottes, clé, matraque, sacs, carnet, porte de cellule ; seul un policier l'ouvre), le **taser** (établi
 d'ingénieur, 8 blocs, étourdit 5 s, 1 point, 6 000 FE à 1 000 FE le tir), les **contraventions** (barème du maire ou motif libre jusqu'à 1 000 cuivres,
 prélevées aussitôt, sinon à chaque minuit) et la **cellule** (porte verrouillable, incarcération de 1 à 30 minutes de temps connecté, parois protégées,
-évasion signalée). Plan : `docs/superpowers/plans/2026-12-10-lot-policier-2.md`.
+évasion signalée). Plan : `docs/superpowers/plans/archive/2026-12-10-lot-policier-2.md`.
 
 ### A. Prouvé par les bancs automatiques (rien à refaire)
 
@@ -662,11 +662,11 @@ Avec le pack. Il faut le métier de médecin (donné par l'équipe) et un second
 
 ### C. À décider
 
-- [ ] **Son de fin de fabrication** : ni l'établi ni la paillasse n'en ont. En ajouter un changerait « le même
+- [x] **Écarté par Killian le 16/12** : **Son de fin de fabrication** : ni l'établi ni la paillasse n'en ont. En ajouter un changerait « le même
   fonctionnement que l'établi » : à toi de dire.
-- [ ] **Noms d'Hospitals et de Medical Remedies en anglais** dans la liste de la paillasse (ces mods n'ont pas de français) :
+- [x] **Écarté par Killian le 16/12** : **Noms d'Hospitals et de Medical Remedies en anglais** dans la liste de la paillasse (ces mods n'ont pas de français) :
   les traduire est un travail à part (environ 120 objets).
-- [ ] Un citoyen qui ouvre l'alambic d'un médecin pendant la distillation l'arrête (une unité de combustible perdue).
+- [x] Un citoyen qui ouvre l'alambic d'un médecin pendant la distillation l'arrête (une unité de combustible perdue) : **gardé, décidé par Killian le 16/12**.
 
 ### D. Pas encore fait
 
@@ -773,7 +773,7 @@ opérateur) pour la pharmacie et la perche à perfusion ; le lit est à tout le 
 ### C. À confirmer (choix faits sans toi)
 
 - [ ] Recette du **kit de perfusion** inventée (Hospitals n'en donne aucune) : ingrédients à ajuster si tu veux.
-- [ ] Le lit rend de la vie à une partie infectée (les soins, eux, la refusent) : voulu ou non ?
+- [x] Le lit rend de la vie à une partie infectée (les soins, eux, la refusent) : **voulu, décidé par Killian le 16/12** (le lit ne guérit pas l'infection, il remonte la vie ; GameTest `leLitSoigneAussiUnePartieInfectee`).
 - [ ] Toutes les durées, compositions et portées sont des valeurs de départ, jamais équilibrées par des joueurs.
 
 ## Agriculteur (lot A) : code du 13/12, pas encore dans un jar
@@ -857,7 +857,7 @@ Pas de changement de protocole. Preuves et limites : `docs/verifications/lot-agr
   dans le noir** (lumière du bloc et du ciel ≤ 7 ; en plein air jamais). Un couteau (Farmer's Delight) la découpe en 4 portions
   à tous ; la casser entière rend la meule avec son âge, entamée rend les portions restantes.
 - [ ] **Conservation** : vin et fromages à péremption lente, vinaigre, choucroute, saumure et meule non périssables, caillé périssable.
-- [ ] **À décider** : le tonneau avance même chunk déchargé (la date du monde compte, pas une boucle) : voulu ? Aucune
+- [x] **Décidé par Killian le 16/12 : on garde** : le tonneau avance même chunk déchargé (la date du monde compte, pas une boucle) : voulu ? Aucune
   automatisation (trémie, Create) n'est prouvée en vrai, seulement la capacité d'objets du bloc.
 
 ## Agriculteur (lot B) : élevage et fumoir à bois, code du 16/12, pas encore dans un jar
@@ -870,7 +870,8 @@ Client et serveur se mettent à jour **ensemble** (un nouveau bloc, un nouveau t
 - [ ] **Lecture de l'état exact** (accroupi, main vide, clic droit sur l'animal) : seul l'agriculteur la voit ; un citoyen reçoit « Réservé au métier d'agriculteur. ».
 - [ ] **Rassasié (eau et espace)** : poules qui pondent plus vite, laine qui repousse plus vite, un quart de viande en plus à l'abattage. À tes yeux : le ressenti du rythme.
 - [ ] **Fumoir à bois** : bois, viande ou poisson, sel facultatif ; marche sans courant ; allumé, il fume. Allure du bloc et de l'écran avec les shaders.
-- [ ] **Décision de l'agent à valider** : la faim « normale » pour un animal jamais vu est le défaut (un animal d'avant la mise à jour ne démarre pas affamé) ; seuils : rassasié moins d'une heure, normal moins de trois heures, affamé ensuite (réglables).
+- [x] **Décidé par Killian le 16/12 : on garde** (décision de l'agent validée) : la faim « normale » pour un animal jamais vu est le défaut (un animal d'avant la mise à jour ne démarre pas affamé) ; seuils : rassasié moins d'une heure, normal moins de trois heures, affamé ensuite (réglables).
+- [ ] **À décider (relevé par la relecture de la passe intégrée, 16/12)** : le cahier (§3) veut que les durées avancent « zones déchargées comprises » ; la progression du **fumoir à bois** compte les tics du bloc, donc se fige chunk déchargé, comme un four. À trancher : on garde (comme un four) ou on rattrape par la date du monde ?
 ## Agriculteur (lot D) : la serre bricolée, code du 16/12, pas encore dans un jar
 
 Preuves et limites : `docs/verifications/lot-agriculteur-d.md`. Aucun changement de protocole : un client du lot A joue avec ce serveur.
