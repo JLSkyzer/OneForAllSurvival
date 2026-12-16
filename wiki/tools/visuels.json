@@ -822,6 +822,14 @@
     {"sortie": "shots/medecin/flacon-fini.webp", "reperes": false, "source": "run-wiki/captures/medecin/flacon-fini.png", "recadrage": [464, 160, 352, 400]},
     {"sortie": "shots/medecin/flacon-infobulle.webp", "reperes": false, "source": "run-wiki/captures/medecin/flacon-infobulle.png", "recadrage": [405, 300, 460, 110]},
     {"sortie": "shots/medecin/flacon-vide.webp", "reperes": false, "source": "run-wiki/captures/medecin/flacon-vide.png", "recadrage": [405, 300, 460, 110]},
-    {"sortie": "shots/medecin/flacon-verse.webp", "reperes": false, "source": "run-wiki/captures/medecin/flacon-verse.png", "recadrage": [0, 260, 1280, 460], "largeur": 900}
+    {"sortie": "shots/medecin/flacon-verse.webp", "reperes": false, "source": "run-wiki/captures/medecin/flacon-verse.png", "recadrage": [0, 260, 1280, 460], "largeur": 900},
+    {"sortie": "shots/agriculteur/mangeoire.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/mangeoire-hero.png", "recadrage": [540, 270, 460, 300]},
+    {"sortie": "shots/agriculteur/mangeoire-hero.webp", "source": "run-wiki/captures/agriculteur-elevage/mangeoire-hero.png", "recadrage": [200, 200, 800, 400]},
+    {"sortie": "shots/agriculteur/mangeoire-ecran.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/mangeoire-ecran.png", "recadrage": [456, 184, 368, 350]},
+    {"sortie": "shots/agriculteur/lecture-rassasie.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/banc-lecture-rassasie.png", "recadrage": [280, 200, 720, 420]},
+    {"sortie": "shots/agriculteur/fumoir.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/fumoir-hero.png", "recadrage": [440, 250, 360, 290]},
+    {"sortie": "shots/agriculteur/fumoir-hero.webp", "source": "run-wiki/captures/agriculteur-elevage/fumoir-hero.png", "recadrage": [360, 200, 540, 330]},
+    {"sortie": "shots/agriculteur/fumoir-ecran-en-cours.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/fumoir-ecran-en-cours.png", "recadrage": [456, 152, 368, 414]},
+    {"sortie": "shots/agriculteur/fumoir-ecran-pret.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/fumoir-ecran-pret.png", "recadrage": [456, 152, 368, 414]}
   ]
 }

@@ -832,39 +832,286 @@
     "Les cultures du volume sont gardées en cache jusqu'au relevé suivant, et les croissances en plus sont plafonnées par tick : une grande serre ne fait pas ramer le serveur.",
     "L'ouverture affichée est approximative (à un bloc près, près d'un goulot ou du premier bloc exposé au ciel). Les cultures d'un autre mod comptent si ce sont des cultures de la ferme (cultures et tiges, tag des cultures ou récoltables à la faucille)."
    ]
-  }
- ],
- "planned": [
+  },
   {
-   "id": "mangeoires",
-   "name": "Mangeoires et bien-être animal",
-   "what": "Animaux rassasiés, normaux ou affamés ; un affamé ne produit plus, sans mourir.",
-   "lot": "Lot B",
-   "num": 28,
+   "id": "elevage",
+   "title": "Mangeoires, abreuvoir et soin des animaux",
+   "group": "L’élevage",
+   "lead": "Un animal qui a faim ne produit plus, mais il ne meurt jamais : une mangeoire pleine tient plusieurs sessions.",
+   "cover": "shots/agriculteur/mangeoire.webp",
+   "covers": [
+    "mangeoires"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Agriculteur, établi"
+    },
+    {
+     "k": "Remplit",
+     "v": "Tous"
+    },
+    {
+     "k": "Lit l’état exact",
+     "v": "Agriculteur"
+    },
+    {
+     "k": "Se casse",
+     "v": "À la hache"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "hero",
+     "img": "shots/agriculteur/mangeoire-hero.webp",
+     "alt": "Un enclos sur l’herbe : un abreuvoir plein, un mouton, deux vaches et une poule ; la mangeoire se devine derrière la vache du milieu",
+     "points": [
+      {
+       "at": "mangeoire",
+       "title": "La mangeoire",
+       "text": "Les animaux d’élevage à 8 blocs y mangent seuls : trois bêtes qui ne sont plus rassasiées servies toutes les 5 secondes, un aliment chacune."
+      },
+      {
+       "at": "abreuvoir",
+       "title": "L’abreuvoir",
+       "text": "Il garde 8 seaux d’eau : tant qu’il n’est pas vide, les animaux à 8 blocs ont de l’eau."
+      }
+     ]
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:feeder",
+     "title": "Mangeoire"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:trough",
+     "title": "Abreuvoir"
+    },
+    {
+     "type": "step",
+     "title": "Remplir la mangeoire",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/mangeoire-ecran.webp",
+       "alt": "L’écran de la mangeoire : blé, graines et carottes rangés dans 27 cases"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit, puis Maj+clic sur les aliments (une trémie ou un entonnoir de Create en déposent aussi). Elle n’accepte que blé, graines, carottes, pommes de terre, betteraves, carottes dorées, pissenlits et pommes."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Donner de l’eau",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Seau d’eau en main, clic droit sur l’abreuvoir (ou un tuyau de Create). Une source, un chaudron d’eau ou un abreuvoir non vide à 8 blocs suffit à un animal."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Lire l’état exact d’un animal",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/lecture-rassasie.webp",
+       "alt": "La même vache après un repas, rassasiée, avec de l’eau et de l’espace"
+      },
+      {
+       "type": "text",
+       "text": "Accroupi, main vide, clic droit sur l’animal : seul un agriculteur lit l’état, le dernier repas, l’eau et l’espace. Les autres voient l’animal, pas ces chiffres."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Rassasié : Repas de moins d’une heure, avec de l’eau et de l’espace : les poules pondent plus vite, la laine repousse plus vite, une chance sur 4 d’une viande de plus à l’abattage."
+    },
+    {
+     "type": "text",
+     "text": "Normal : Repas de moins de trois heures, ou rassasié sans eau ni espace : tout se passe comme dans le jeu de base."
+    },
+    {
+     "type": "text",
+     "text": "Affamé : Plus de trois heures sans repas : plus de reproduction, de ponte, de laine ni de traite. L’animal ne meurt jamais."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Rayon",
+       "v": "8 blocs (pour l’eau, 3 en hauteur seulement)"
+      },
+      {
+       "k": "Espace",
+       "v": "12 animaux au plus à 8 blocs"
+      },
+      {
+       "k": "Mangeoire",
+       "v": "27 cases, 3 animaux / 5 s"
+      },
+      {
+       "k": "Abreuvoir",
+       "v": "8 000 mB, 20 mB par bête toutes les 5 min"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "La faim ne compte que le temps où l’animal est chargé : un élevage loin des joueurs ne s’affame pas pendant ton absence."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Elle a trop faim pour donner du lait.",
+       "text": "Vache ou chèvre affamée : remplis la mangeoire, attends le repas, puis trait."
+      },
+      {
+       "msg": "Réservé au métier d’agriculteur.",
+       "text": "La lecture de l’état exact est réservée à l’agriculteur ; tout le monde peut remplir la mangeoire."
+      }
+     ]
+    }
+   ],
    "staff": [
-    "Animaux configurables : poule, vache, mouton, cochon, chèvre, lapin.",
-    "La faim se fige en zone déchargée.",
-    "Une mangeoire pleine tient plusieurs sessions RP.",
-    "Seul l'agriculteur lit l'état exact d'un animal.",
-    "Gestes prévus : Remplir la mangeoire : à la main, par trémie ou entonnoir. Donner de l'eau : source, chaudron ou abreuvoir à portée. Affamé : ni reproduction, ni ponte, ni laine, ni traite.",
-    "Chiffres prévus : Rayon 8 blocs, Espace max 12 animaux.",
-    "Qui : fabrique : Établi d'agriculteur, utilise : Tous (remplissage)."
+    "Réglages (`livestock`) : `satedTicks` (72 000), `hungryTicks` (216 000), `careRadius` (8), `crowdLimit` (12), `feederMealsPerCycle` (3), `troughDrinkMb` (20).",
+    "Animaux concernés : tag d’entités `oneforallsurvival:livestock` (poule, vache, mouton, cochon, chèvre, lapin) ; aliments de la mangeoire : tag `livestock_feed`.",
+    "La faim avance à chaque seconde vécue d’un animal chargé et se fige en zone déchargée ; un animal jamais vu démarre « normal ». Aucun animal ne meurt ni ne disparaît."
    ]
   },
   {
    "id": "fumoir-a-bois",
-   "name": "Fumoir à bois",
-   "what": "Brûle du bois pour fumer viande et poisson, qui se conservent.",
-   "lot": "Lot B",
-   "num": 30,
+   "title": "Le fumoir à bois",
+   "group": "Les réserves",
+   "lead": "Il brûle du bois pour fumer viande et poisson : sans courant, et avec du sel la ration ne périme plus.",
+   "cover": "shots/agriculteur/fumoir.webp",
+   "covers": [
+    "fumoir-a-bois"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Agriculteur, établi"
+    },
+    {
+     "k": "Utilise",
+     "v": "Tous"
+    },
+    {
+     "k": "Courant",
+     "v": "Aucun"
+    },
+    {
+     "k": "Se casse",
+     "v": "À la hache"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "hero",
+     "img": "shots/agriculteur/fumoir-hero.webp",
+     "alt": "Un fumoir à bois allumé, la flamme visible dans sa bouche",
+     "points": [
+      {
+       "at": "fumoir",
+       "title": "Clic droit",
+       "text": "Tous : l’écran du fumoir. Allumé, il fume et lâche de la fumée."
+      }
+     ]
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:wood_smoker",
+     "title": "Fumoir à bois"
+    },
+    {
+     "type": "step",
+     "title": "Garnir le fumoir",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/fumoir-ecran-en-cours.webp",
+       "alt": "L’écran du fumoir à bois en marche : viandes et poissons en haut, bois et sel en bas"
+      },
+      {
+       "type": "text",
+       "text": "Maj+clic : des viandes et poissons (crus ou cuits) dans les 4 emplacements du haut, du bois (bûche ou planches) et, si tu veux, du sel."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Attendre, puis prendre la ration",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/fumoir-ecran-pret.webp",
+       "alt": "L’écran du fumoir : les rations fumées sont prêtes dans la rangée du dessous"
+      },
+      {
+       "type": "text",
+       "text": "Chaque emplacement fume un aliment à la fois, pendant 5 minutes. Viande ou poisson fumé : péremption lente. Avec du sel (1 par aliment), fumé-salé : il ne périme plus."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Emplacements",
+       "v": "4, un aliment fume dans chacun à la fois"
+      },
+      {
+       "k": "Fumage",
+       "v": "6 000 ticks, soit 5 minutes"
+      },
+      {
+       "k": "Bûche",
+       "v": "9 600 ticks de chaleur"
+      },
+      {
+       "k": "Planches",
+       "v": "2 400 ticks de chaleur"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Le fumoir est ouvert à tous : on le garnit, on le vide, et une trémie peut le servir par le dessus (entrée) et le vider par le dessous (sortie). Un aliment déjà avarié n’y entre pas."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Le fumoir ne chauffe pas",
+       "text": "La case « Bois » est vide : mets une bûche ou des planches. Il s’éteint tout seul quand il n’a plus rien à fumer, sans gaspiller le bois restant."
+      },
+      {
+       "msg": "Un emplacement reste figé",
+       "text": "La sortie de ce rang contient déjà la ration fumée simple alors que tu as du sel (ou l’inverse) : vide la sortie, il repart."
+      }
+     ]
+    }
+   ],
    "staff": [
-    "Combustible et durée réglables.",
-    "Nom en jeu à distinguer du fumoir vanilla.",
-    "Marche sans électricité, contrairement au séchoir.",
-    "Gestes prévus : Mettre du bois et jusqu'à quatre viandes ou poissons. Après plusieurs minutes : aliments fumés, à péremption lente. Avec du sel : fumé-salé, qui ne périme plus.",
-    "Chiffres prévus : Capacité 4 viandes ou poissons, Combustible bûches, planches.",
-    "Qui : fabrique : Établi d'agriculteur, utilise : Tous."
+    "Réglages (`smoker`) : `smokeTicks` (6 000), `logBurnTicks` (9 600), `plankBurnTicks` (2 400), `extraFuels`.",
+    "Recettes `oneforallsurvival:smoking_rack` : même forme que le séchoir, sans électricité ; résultats salés en `salted_result`.",
+    "Le sel (1 par aliment) n’est pris qu’à la fin du fumage ; sans sel, l’aliment sort fumé simple, qui périme lentement."
    ]
   }
- ]
+ ],
+ "planned": []
 }

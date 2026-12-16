@@ -139,6 +139,10 @@
   "icone": "img/objets/minecraft__book.png",
   "nom": "Livre"
  },
+ "minecraft:bucket": {
+  "icone": "img/objets/minecraft__bucket.png",
+  "nom": "Seau"
+ },
  "minecraft:cauldron": {
   "icone": "img/objets/minecraft__cauldron.png",
   "nom": "Chaudron"
@@ -170,6 +174,10 @@
  "minecraft:flower_pot": {
   "icone": "img/objets/minecraft__flower_pot.png",
   "nom": "Pot de fleurs"
+ },
+ "minecraft:furnace": {
+  "icone": "img/objets/minecraft__furnace.png",
+  "nom": "Fourneau"
  },
  "minecraft:glass": {
   "icone": "img/objets/minecraft__glass.png",
@@ -431,6 +439,10 @@
   "icone": "img/objets/oneforallsurvival__farmer_bench.png",
   "nom": "Établi d'agriculteur"
  },
+ "oneforallsurvival:feeder": {
+  "icone": "img/objets/oneforallsurvival__feeder.png",
+  "nom": "Mangeoire"
+ },
  "oneforallsurvival:fermenting_barrel": {
   "icone": "img/objets/oneforallsurvival__fermenting_barrel.png",
   "nom": "Tonneau de fermentation"
@@ -651,6 +663,10 @@
   "icone": "img/objets/oneforallsurvival__treated_fuse.png",
   "nom": "Fusible traité"
  },
+ "oneforallsurvival:trough": {
+  "icone": "img/objets/oneforallsurvival__trough.png",
+  "nom": "Abreuvoir"
+ },
  "oneforallsurvival:vinegar": {
   "icone": "img/objets/oneforallsurvival__vinegar.png",
   "nom": "Vinaigre"
@@ -674,5 +690,9 @@
  "oneforallsurvival:welder": {
   "icone": "img/objets/oneforallsurvival__welder.png",
   "nom": "Poste à souder"
+ },
+ "oneforallsurvival:wood_smoker": {
+  "icone": "img/objets/oneforallsurvival__wood_smoker.png",
+  "nom": "Fumoir à bois"
  }
 }

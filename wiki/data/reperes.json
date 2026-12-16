@@ -1,4 +1,20 @@
 {
+ "shots/agriculteur/fumoir-hero.webp": {
+  "fumoir": [
+   51.85,
+   29.79
+  ]
+ },
+ "shots/agriculteur/mangeoire-hero.webp": {
+  "abreuvoir": [
+   71.51,
+   31.67
+  ],
+  "mangeoire": [
+   49.54,
+   26.9
+  ]
+ },
  "shots/agriculteur/serre-hero.webp": {
   "controleur": [
    52.97,

@@ -27,6 +27,29 @@
   "secondes": 11
  },
  {
+  "recette": "oneforallsurvival:feeder",
+  "sortie": "oneforallsurvival:feeder",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 4,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:hay_block",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 3,
+    "etiquette": "minecraft:logs"
+   }
+  ],
+  "secondes": 12
+ },
+ {
   "recette": "oneforallsurvival:fermenting_barrel",
   "sortie": "oneforallsurvival:fermenting_barrel",
   "nombre": 1,
@@ -107,6 +130,52 @@
    }
   ],
   "secondes": 8
+ },
+ {
+  "recette": "oneforallsurvival:trough",
+  "sortie": "oneforallsurvival:trough",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 4,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:bucket",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 3,
+    "etiquette": "minecraft:logs"
+   }
+  ],
+  "secondes": 12
+ },
+ {
+  "recette": "oneforallsurvival:wood_smoker",
+  "sortie": "oneforallsurvival:wood_smoker",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3,
+    "etiquette": "forge:ingots/iron"
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 5,
+    "etiquette": "minecraft:logs"
+   },
+   {
+    "item": "minecraft:furnace",
+    "nombre": 1
+   }
+  ],
+  "secondes": 13
  },
  {
   "recette": "oneforallsurvival:antenna",
