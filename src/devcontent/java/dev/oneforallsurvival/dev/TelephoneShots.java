@@ -8259,7 +8259,11 @@ public final class TelephoneShots {
                 tenirDuo(mc, new ResourceLocation("minecraft", "water_bucket"));
                 viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, -0.1, 0));
             }, () -> attendu(1.0), 5, null);
-            pas("el-a-abreuvoir", () -> clicDroitDuo(mc), () -> attendu(2.0), 8, "e06-a-abreuvoir");
+            pas("el-a-abreuvoir", () -> {
+                journal("abreuvoir, avant le clic : visée " + mc.hitResult + ", en main " + mc.player.getMainHandItem()
+                        + ", accroupi " + mc.player.isShiftKeyDown() + ", écran " + mc.screen);
+                clicDroitDuo(mc);
+            }, () -> attendu(2.0), 8, "e06-a-abreuvoir");
             pas("el-a-eau-lue", () -> {
                 Map<String, String> vu = etatElevage(origine[0], moi);
                 journal("abreuvoir : " + vu);
