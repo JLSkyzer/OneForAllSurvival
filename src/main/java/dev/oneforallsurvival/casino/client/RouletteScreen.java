@@ -11,6 +11,7 @@ import dev.oneforallsurvival.casino.roulette.RouletteStatePacket;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
 import dev.oneforallsurvival.casino.roulette.RouletteTables;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -83,9 +84,9 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("+"), b -> limits(1, 0))
                 .bounds(leftPos + 168, y, 14, 14).build()));
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("-"), b -> limits(0, -1))
-                .bounds(leftPos + 236, y, 14, 14).build()));
+                .bounds(leftPos + 242, y, 14, 14).build()));
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("+"), b -> limits(0, 1))
-                .bounds(leftPos + 282, y, 14, 14).build()));
+                .bounds(leftPos + 288, y, 14, 14).build()));
     }
 
     private void limits(int minSign, int maxSign) {
@@ -245,7 +246,10 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
             for (RouletteStatePacket.Mine mine : state.mine()) {
                 RouletteBet.fromWire(mine.kind(), mine.p0(), mine.p1()).ifPresent(bet -> {
                     int[] c = RouletteLayout.center(bet);
-                    drawStake(g, ox + c[0], oy + c[1], mine.units());
+                    // Sur les cases larges, le jeton se pose à droite pour ne pas cacher le nom de la case.
+                    int dx = bet.kind() == RouletteBet.Kind.DOZEN ? 28
+                            : Arrays.asList(RouletteLayout.SIMPLE).contains(bet.kind()) ? 15 : 0;
+                    drawStake(g, ox + c[0] + dx, oy + c[1], mine.units());
                 });
             }
             if (state.winning() >= 0 && state.phase() == RouletteTable.Phase.RESULT.ordinal()) {
@@ -353,7 +357,7 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
             g.drawString(font, String.valueOf(state.min()), 140 - font.width(String.valueOf(state.min())) / 2 + 12, y,
                     BenchTheme.TEXT, false);
             g.drawString(font, Component.translatable(GUI + "max"), 190, y, BenchTheme.BRASS_LIGHT, false);
-            g.drawString(font, String.valueOf(state.max()), 254 - font.width(String.valueOf(state.max())) / 2 + 12, y,
+            g.drawString(font, String.valueOf(state.max()), 260 - font.width(String.valueOf(state.max())) / 2 + 12, y,
                     BenchTheme.TEXT, false);
         }
     }

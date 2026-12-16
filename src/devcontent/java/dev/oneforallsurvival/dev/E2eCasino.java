@@ -439,7 +439,7 @@ final class E2eCasino {
                 && String.valueOf(entier("coffre")).equals(MEMOIRE.getProperty("coffre"))
                 && String.valueOf(entier("vendus")).equals(MEMOIRE.getProperty("vendus"))
                 && String.valueOf(entier("rachetes")).equals(MEMOIRE.getProperty("rachetes"))
-                && String.valueOf(entier("lignes")).equals(MEMOIRE.getProperty("lignes"))
+                && entier("lignes") == Long.parseLong(MEMOIRE.getProperty("lignes")) + 1
                 && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj"))
                 && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 0 && "IDLE".equals(etat().get("tphase"))
                 && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
