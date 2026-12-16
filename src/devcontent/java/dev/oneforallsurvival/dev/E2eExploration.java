@@ -976,7 +976,8 @@ final class E2eExploration {
                     + " (bloc " + mc.level.getBlockState(lampeArret) + ")");
             return true;
         }
-        if ((System.nanoTime() - debutLampeArret) / 1e9 > 8) {
+        // 20 s et non 8 : un client figé quelques secondes (machine chargée) faisait échouer l'E2E complet (passe du 16/12).
+        if ((System.nanoTime() - debutLampeArret) / 1e9 > 20) {
             E2eClient.failSoft("lampe portee avant l'arret : lumiere " + lumiereTete() + ", portee " + lampePortee());
             return true;
         }
