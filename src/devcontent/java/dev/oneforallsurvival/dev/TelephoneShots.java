@@ -8119,41 +8119,6 @@ public final class TelephoneShots {
      * repartent, rassasiés avec eau et espace, et b relit leur état.
      */
     private static void composerDuoElevage(Minecraft mc) {
-    // --- duo-serre (lot D de l'agriculteur) ------------------------------------------------------------------------
-
-    @Nullable
-    private static dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen ecranSerre(Minecraft mc) {
-        return mc.screen instanceof dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen e ? e : null;
-    }
-
-    private static boolean serreLit(Minecraft mc, dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status statut) {
-        var e = ecranSerre(mc);
-        return e != null && e.getMenu().status() == statut;
-    }
-
-    private static Map<String, String> etatSerre(BlockPos controleur) {
-        return rconLu("e2eserre etat " + (controleur.getX() - 1) + " " + (controleur.getY() - 1) + " "
-                + (controleur.getZ() - 1));
-    }
-
-    /** Rouvre l'écran du contrôleur d'un vrai clic droit : le serveur relit le volume avant de l'ouvrir. */
-    private static void rouvrirSerre(Minecraft mc, String nom, BlockPos[] controleur, String image,
-            dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status attendu) {
-        pas(nom + "-viser", () -> {
-            fermerEcran(mc);
-            mc.player.getInventory().selected = 8;
-            viserPoint(mc, controleur[0].getCenter());
-        }, () -> attendu(1.0), 5, null);
-        pas(nom + "-ouvrir", () -> clicDroitDuo(mc), () -> serreLit(mc, attendu) && attendu(2.0), 10, image);
-    }
-
-    /**
-     * Mode {@code duo-serre}, serveur dédié : a (Robin, citoyen) et b (Maëlle, ingénieure). Une serre de verre alimentée
-     * est ouverte à tous : a lit l'écran, la serre est complète et pousse. b casse une vitre du mur d'un vrai coup de poing
-     * (survie) : a lit « ouverte » et la position de l'ouverture. b remet une vitre : complète de nouveau. Le courant
-     * coupé, rien n'est perdu ; rendu, la serre repart.
-     */
-    private static void composerDuoSerre(Minecraft mc) {
         if (SERVEUR == null || AUTRE.isEmpty()) {
             echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
             return;
@@ -8174,21 +8139,6 @@ public final class TelephoneShots {
                 int z = o.getZ();
                 origine[0] = new BlockPos(x, 150, z);
                 String nue = "{NoAI:1b,PersistenceRequired:1b,Tags:[\"e2eelev\"]}";
-        BlockPos[] controleur = new BlockPos[1];
-        int[] memoire = new int[4];
-        long[] tic = {-1L};
-        pas("se-pret", () -> {
-            journal("duo-serre : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
-            poser(ROLE + "_pret");
-        }, () -> true, 5, null);
-        if (DUO_A) {
-            attendreDrapeau("se-attente-b", "b_pret", 400);
-            pas("se-scene", () -> {
-                BlockPos o = mc.player.blockPosition();
-                int x = o.getX();
-                int z = o.getZ();
-                int cx = x + 4;
-                int cz = z - 3;
                 noteServeur = String.join(" | ",
                         E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
                         E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
@@ -8620,6 +8570,71 @@ public final class TelephoneShots {
                 journal("rangement : " + E2eReseau.rcon("e2ecave ranger " + tonneau[0].getX() + " 150 " + tonneau[0].getZ()));
             }
             journal("duo-cave : fini");
+        }, () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-serre (lot D de l'agriculteur) ------------------------------------------------------------------------
+
+    @Nullable
+    private static dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen ecranSerre(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.farm.greenhouse.client.GreenhouseScreen e ? e : null;
+    }
+
+    private static boolean serreLit(Minecraft mc, dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status statut) {
+        var e = ecranSerre(mc);
+        return e != null && e.getMenu().status() == statut;
+    }
+
+    private static Map<String, String> etatSerre(BlockPos controleur) {
+        return rconLu("e2eserre etat " + (controleur.getX() - 1) + " " + (controleur.getY() - 1) + " "
+                + (controleur.getZ() - 1));
+    }
+
+    /** Rouvre l'écran du contrôleur d'un vrai clic droit : le serveur relit le volume avant de l'ouvrir. */
+    private static void rouvrirSerre(Minecraft mc, String nom, BlockPos[] controleur, String image,
+            dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status attendu) {
+        pas(nom + "-viser", () -> {
+            fermerEcran(mc);
+            mc.player.getInventory().selected = 8;
+            viserPoint(mc, controleur[0].getCenter());
+        }, () -> attendu(1.0), 5, null);
+        pas(nom + "-ouvrir", () -> clicDroitDuo(mc), () -> serreLit(mc, attendu) && attendu(2.0), 10, image);
+    }
+
+    /**
+     * Mode {@code duo-serre}, serveur dédié : a (Robin, citoyen) et b (Maëlle, ingénieure). Une serre de verre alimentée
+     * est ouverte à tous : a lit l'écran, la serre est complète et pousse. b casse une vitre du mur d'un vrai coup de poing
+     * (survie) : a lit « ouverte » et la position de l'ouverture. b remet une vitre : complète de nouveau. Le courant
+     * coupé, rien n'est perdu ; rendu, la serre repart.
+     */
+    private static void composerDuoSerre(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] controleur = new BlockPos[1];
+        int[] memoire = new int[4];
+        long[] tic = {-1L};
+        pas("se-pret", () -> {
+            journal("duo-serre : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("se-attente-b", "b_pret", 400);
+            pas("se-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                int cx = x + 4;
+                int cz = z - 3;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
                         E2eReseau.rcon("fill " + (x - 3) + " 148 " + (z - 8) + " " + (x + 14) + " 148 " + (z + 8)
                                 + " minecraft:smooth_stone"),
                         E2eReseau.rcon("fill " + (x - 3) + " 149 " + (z - 8) + " " + (x + 14) + " 156 " + (z + 8)
