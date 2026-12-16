@@ -6,6 +6,8 @@ import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
 import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
 import dev.oneforallsurvival.casino.ChipValue;
+import dev.oneforallsurvival.casino.client.DiceScreen;
+import dev.oneforallsurvival.casino.dice.DiceTable;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
 import dev.oneforallsurvival.casino.client.SlotScreen;
 import dev.oneforallsurvival.casino.slots.SlotMachines;
@@ -52,6 +54,12 @@ import org.apache.logging.log4j.Logger;
  * pris), une mise trop haute refusée puis reprise. Les cartes sont imposées par {@code e2ecasino bjcartes} pour fixer les
  * montants, le reste (mises, gestes, paquets, paiement, registre) est le vrai jeu. À la relance, la table de blackjack est
  * relue du disque, au repos, et une main s'y joue encore.
+ *
+ * <p>Lot C5 (le duel de dés) : entre la roulette et sa relance, Dev ouvre d'un vrai clic droit la table de dés, pose un défi de 20 avec les
+ * vrais boutons de l'écran ; un adversaire simulé (un vrai joueur du serveur, mené par {@code e2ecasino desadv|desmiser|deslancer}) pose la
+ * même mise ; Dev lance d'un vrai clic sur « Lancer les dés », l'adversaire lance, les dés sont imposés par {@code e2ecasino destirage} pour
+ * fixer les montants. Premier duel : Dev gagne (38 sur 40, commission de 2). Second (10 contre 10, il ne reste que 2 jetons de 5 à Dev) : une égalité relance, puis l'adversaire gagne 19. Le serveur
+ * paie tout seul à la fin du résultat, au vrai tic. À la relance, la table de dés est relue du disque.
  */
 final class E2eCasino {
 
@@ -205,6 +213,71 @@ final class E2eCasino {
 
     private static RouletteScreen tapis() {
         return (RouletteScreen) mc.screen;
+    }
+
+    private static DiceScreen des() {
+        return (DiceScreen) mc.screen;
+    }
+
+    /** Les valeurs d'avant le duel de dés : ce que le duel change se compare à ces valeurs, jamais à un chiffre global. */
+    private static long desJetons;
+    private static long desLancers;
+    private static long desMises;
+    private static long desPayes;
+    private static long desRegistre;
+
+    private static void notePourDes() {
+        desJetons = entier("jetons");
+        desLancers = entier("lancers");
+        desMises = entier("mises");
+        desPayes = entier("payes");
+        desRegistre = entier("regLancers");
+    }
+
+    /** Le dé d'une place, tel que l'écran l'a reçu du serveur. */
+    private static boolean desLances(int place, int premier, int second) {
+        return des().state() != null && des().state().seats().stream()
+                .anyMatch(s -> s.index() == place && s.first() == premier && s.second() == second);
+    }
+
+    /** Vise le dessus de la table de dés et ouvre son écran d'un vrai clic droit. */
+    private static void ouvrirDes(String legende) {
+        pas(15, legende + " : viser la table de dés", () -> {
+            mc.setScreen(null);
+            for (int i = 0; i < 9; i++) {
+                if (mc.player.getInventory().getItem(i).isEmpty()) {
+                    mc.player.getInventory().selected = i;
+                    break;
+                }
+            }
+            viser(new Vec3(origine.getX() + 2.0, Y + 1.85, origine.getZ() + 3.5));
+        }, () -> ecoule() > 1.0, () -> "", null);
+        pas(20, legende + " : clic droit sur la table de dés", E2eCasino::clicDroit,
+                () -> mc.screen instanceof DiceScreen s && s.state() != null && ecoule() > 1.5,
+                () -> "écran " + mc.screen + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
+                () -> "un citoyen ouvre l'écran du duel de dés d'un vrai clic droit sur la table (phase reçue du serveur : "
+                        + des().state().phase() + ")");
+    }
+
+    /** Dev pose un défi de 20 (quatre jetons de 5) avec le vrai bouton « Miser ». */
+    private static void defiDeDes(String legende, int cinq) {
+        pas(30, legende + " : 20 jetons de défi", () -> {
+            notePourDes();
+            des().keyPressed(50, 0, 0); // touche 2 : le jeton de 5
+            for (int i = 0; i < cinq; i++) {
+                des().betButton().onPress();
+            }
+        }, () -> ecoule() > 1.5 && entier("jetons") == desJetons - 5L * cinq && entier("dmoi") == 5 * cinq && "OFFER".equals(etat().get("dphase"))
+                && des().state() != null && des().state().phase() == DiceTable.Phase.OFFER.ordinal() && des().state().offered() == 5L * cinq,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "défi de " + 5 * cinq + " posé d'un vrai clic : les jetons quittent l'inventaire tout de suite (" + (desJetons - 5L * cinq)
+                        + " en main), l'offre est ouverte pour tout le monde (mise à égaler : " + 5 * cinq + ")");
+        pas(30, legende + " : l'adversaire accepte avec la même mise", () -> rcon("e2ecasino desmiser " + coin() + " " + cinq),
+                () -> ecoule() > 1.5 && "ROLLING".equals(etat().get("dphase")) && entier("dpot") == 10 * cinq
+                        && des().state() != null && des().state().phase() == DiceTable.Phase.ROLLING.ordinal()
+                        && des().state().canThrow() && des().throwButton().visible && des().throwButton().active,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "l'adversaire pose la même mise : le duel est lancé (pot de " + 10 * cinq + "), le bouton « Lancer les dés » est actif pour Dev");
     }
 
     /** Clique la case de cette mise sur le tapis : le vrai gestionnaire de l'écran, donc le vrai paquet. */
@@ -611,12 +684,79 @@ final class E2eCasino {
             rcon("e2ecasino jetons " + nom() + " " + reserve);
         }, () -> ecoule() > 2.0 && entier("jetons") == reserve, () -> "état " + lu + ", réserve " + reserve, null);
         ouvrirTable("roulette (reprise)");
+        // 3 ter. Le duel de dés (lot C5).
+        pas(30, "dés : la table posée, l'adversaire en place avec 100 jetons", () -> {
+            mc.player.closeContainer();
+            rcon("e2ecasino des " + coin());
+            rcon("e2ecasino desadv " + coin() + " 100");
+            rcon("e2ecasino destirage 6 6 1 1 3 4 6 1 2 2 5 6");
+        }, () -> ecoule() > 2.0 && entier("dbloc") == 1 && entier("dnote") == 1 && "IDLE".equals(etat().get("dphase"))
+                && entier("dadvj") == 100,
+                () -> "état " + lu, () -> "table de dés posée et notée (au repos), l'adversaire attend avec 100 jetons : " + lu);
+        ouvrirDes("dés");
+        defiDeDes("dés, premier duel", 4);
+        pas(30, "dés, premier duel : Dev lance (6 et 6)", () -> des().throwButton().onPress(),
+                () -> ecoule() > 1.5 && entier("dlances") == 1 && desLances(0, 6, 6) && !des().throwButton().active,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "Dev lance d'un vrai clic : le serveur tire 6 et 6 (imposés pour fixer les montants), l'écran reçoit les mêmes faces ; "
+                        + "plus de bouton actif : un seul lancer par tour");
+        pas(30, "dés, premier duel : l'adversaire lance (1 et 1) : Dev gagne", () -> rcon("e2ecasino deslancer " + coin()),
+                () -> ecoule() > 1.0 && "RESULT".equals(etat().get("dphase")) && entier("dgagnant") == 0
+                        && des().state() != null && des().state().winner() == 0 && desLances(1, 1, 1),
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "12 contre 2 : Dev gagne, l'écran le dit (place 1) ; rien n'est encore payé (" + (desJetons - 20) + " en main)");
+        pas(30, "dés, premier duel : le vrai paiement du serveur à la fin du résultat", () -> {},
+                () -> entier("jetons") == desJetons - 20 + 38 && entier("lancers") == desLancers + 1
+                        && entier("mises") == desMises + 40 && entier("payes") == desPayes + 38
+                        && entier("regLancers") == desRegistre + 1 && "IDLE".equals(etat().get("dphase"))
+                        && entier("dadvj") == 80 && des().state() != null && des().state().lastStaked() == 20L
+                        && des().state().lastPaid() == 38L,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "pot de 40, commission de 2 (5 %) : Dev reçoit 38 (" + lu.get("jetons") + " en main), l'adversaire n'a plus que 80 ; "
+                        + "le casino compte 1 duel de plus (40 misés, 38 payés) et le registre le note ; l'écran dit misé 20, reçu 38");
+        defiDeDes("dés, second duel", 2);
+        pas(30, "dés, second duel : Dev lance (3 et 4)", () -> des().throwButton().onPress(),
+                () -> ecoule() > 1.5 && entier("dlances") == 1 && desLances(0, 3, 4),
+                () -> "état " + lu + ", écran " + des().state(), () -> "Dev lance : 3 et 4, soit 7");
+        pas(30, "dés, second duel : l'adversaire lance (6 et 1) : égalité", () -> rcon("e2ecasino deslancer " + coin()),
+                () -> ecoule() > 1.0 && "TIE".equals(etat().get("dphase")) && des().state() != null
+                        && des().state().phase() == DiceTable.Phase.TIE.ordinal(),
+                () -> "état " + lu + ", écran " + des().state(), () -> "7 contre 7 : égalité, rien n'est payé, l'écran l'annonce");
+        pas(30, "dés, second duel : l'égalité relance les deux joueurs", () -> {},
+                () -> "ROLLING".equals(etat().get("dphase")) && entier("degal") == 1 && entier("dlances") == 0 && entier("dpot") == 20
+                        && des().state() != null && des().state().ties() == 1 && des().state().canThrow()
+                        && entier("lancers") == desLancers,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "après quelques secondes les dés sont retirés et les deux joueurs relancent (1 égalité, pot de 20 intact, aucun duel noté)");
+        pas(30, "dés, second duel : Dev relance (2 et 2)", () -> des().throwButton().onPress(),
+                () -> ecoule() > 1.5 && entier("dlances") == 1 && desLances(0, 2, 2),
+                () -> "état " + lu + ", écran " + des().state(), () -> "Dev relance : 2 et 2, soit 4");
+        pas(30, "dés, second duel : l'adversaire relance (5 et 6) : l'adversaire gagne", () -> rcon("e2ecasino deslancer " + coin()),
+                () -> ecoule() > 1.0 && "RESULT".equals(etat().get("dphase")) && entier("dgagnant") == 1
+                        && des().state() != null && des().state().winner() == 1,
+                () -> "état " + lu + ", écran " + des().state(), () -> "4 contre 11 : la place 2 gagne");
+        pas(30, "dés, second duel : le paiement va à l'adversaire", () -> {},
+                () -> entier("jetons") == desJetons - 10 && entier("lancers") == desLancers + 1 && entier("mises") == desMises + 20
+                        && entier("payes") == desPayes + 19 && entier("regLancers") == desRegistre + 1
+                        && "IDLE".equals(etat().get("dphase")) && entier("dadvj") == 89 && des().state() != null
+                        && des().state().lastStaked() == 10L && des().state().lastPaid() == 0L,
+                () -> "état " + lu + ", écran " + des().state(),
+                () -> "Dev perd ses 10 (" + lu.get("jetons") + " en main), l'adversaire reçoit 19 (pot de 20, commission de 1 : 5 % arrondis vers le bas) "
+                        + "et a 89 ; le casino compte 1 duel de plus (20 misés, 19 payés) ; l'écran dit misé 10, reçu 0");
+        pas(15, "dés : tirage remis, retour à la roulette", () -> {
+            mc.player.closeContainer();
+            rcon("e2ecasino destirage reset");
+        }, () -> ecoule() > 1.0, () -> "", null);
+        ouvrirTable("roulette, retour");
         pas(30, "roulette : une mise laissée sur le tapis pour la relance", () -> {
+            // Les duels de dés ont usé les jetons de 5 de Dev (la mise de 10 en demande deux) : deux de plus, puis le compte du moment.
+            rcon("e2ecasino cinq " + nom() + " 2");
+            desJetons = entier("jetons");
             rcon("e2ecasino tirage 22");
             tapis().keyPressed(50, 0, 0);
             clicTapis(RouletteBet.straight(22).orElseThrow());
             clicTapis(RouletteBet.straight(22).orElseThrow());
-        }, () -> ecoule() > 2.0 && entier("tmoi") == 10 && entier("jetons") == 835 && "BETTING".equals(etat().get("tphase")),
+        }, () -> ecoule() > 2.0 && entier("tmoi") == 10 && entier("jetons") == desJetons - 10 && "BETTING".equals(etat().get("tphase")),
                 () -> "état " + lu, () -> "10 jetons sur le 22, compte à rebours ouvert : " + lu);
 
         // 4. Pour la relance : l'état noté, la salle laissée en place.
@@ -692,6 +832,7 @@ final class E2eCasino {
                 && entier("mbloc") == 1 && entier("mnote") == 1 && "IDLE".equals(etat().get("mphase"))
                 && String.valueOf(entier("mcagnotte")).equals(MEMOIRE.getProperty("mcagnotte"))
                 && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 0 && "IDLE".equals(etat().get("tphase"))
+                && entier("dbloc") == 1 && entier("dnote") == 1 && "IDLE".equals(etat().get("dphase"))
                 && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
                 && entier("regLancers") == Long.parseLong(MEMOIRE.getProperty("regLancers")) + 1
                 && entier("mises") == Long.parseLong(MEMOIRE.getProperty("mises")) + 10

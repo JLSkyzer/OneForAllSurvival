@@ -77,6 +77,22 @@
    34.69
   ]
  },
+ "shots/casino/des-defi.webp": {
+  "jetons": [
+   30.4,
+   74.75
+  ],
+  "miser": [
+   69.14,
+   74.75
+  ]
+ },
+ "shots/casino/des-lancer.webp": {
+  "lancer": [
+   79.63,
+   74.75
+  ]
+ },
  "shots/casino/machine-ecran.webp": {
   "bornes": [
    50.0,

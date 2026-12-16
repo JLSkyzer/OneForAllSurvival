@@ -74,9 +74,9 @@ public final class DiceScreen extends AbstractContainerScreen<DiceMenu> {
         manageButtons.clear();
         betButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "bet"),
                 b -> send(DiceActionPacket.BET, chip.ordinal(), hasShiftDown() ? 5 : 1, 0, 0))
-                .bounds(leftPos + 198, topPos + 190, 56, 16).build());
+                .bounds(leftPos + 198, topPos + 190, 48, 16).build());
         takeBackButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "take_back"),
-                b -> send(DiceActionPacket.CLEAR, 0, 0, 0, 0)).bounds(leftPos + 258, topPos + 190, 56, 16).build());
+                b -> send(DiceActionPacket.CLEAR, 0, 0, 0, 0)).bounds(leftPos + 248, topPos + 190, 66, 16).build());
         throwButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "throw"),
                 b -> send(DiceActionPacket.THROW, 0, 0, 0, 0)).bounds(leftPos + 198, topPos + 190, 116, 16).build());
         int y = topPos + 222;

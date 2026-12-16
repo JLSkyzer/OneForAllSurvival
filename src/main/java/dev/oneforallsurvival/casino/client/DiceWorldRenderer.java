@@ -40,7 +40,7 @@ import org.joml.Vector3f;
 @Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class DiceWorldRenderer {
 
-    private static final double RANGE = 40.0D;
+    private static final double RANGE = 30.0D;
     /** Arête d'un dé sur la table, en pixels de bloc. */
     private static final float SIZE = 3.0F;
     /** Place de repos (u) du premier dé de chaque joueur ; le second est à {@link #DIE_GAP}. */

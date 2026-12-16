@@ -68,6 +68,9 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
         CANNOT_THROW, BAD_COMMISSION
     }
 
+    /** Après un redémarrage, 60 s pour se reconnecter avant d'être jugé parti. */
+    private static final long RECONNECT_GRACE_NANOS = 60_000_000_000L;
+
     public static final class Entry {
         final String casino;
         final DiceTable table;
@@ -76,6 +79,8 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
         /** Le numéro de l'état envoyé en dernier à chaque joueur (non gardé) : rien n'est renvoyé s'il n'a pas changé. */
         final Map<UUID, Integer> sent = new LinkedHashMap<>();
         int version;
+        /** Table relue du disque : les joueurs absents ne perdent rien avant cette heure (nanosecondes), le temps de se reconnecter. */
+        long graceUntil;
 
         Entry(String casino, DiceTable table) {
             this.casino = casino;
@@ -337,7 +342,8 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
             return;
         }
         DiceTable table = entry.table;
-        if (table.hasBets() && (table.phase() == DiceTable.Phase.OFFER || table.phase() == DiceTable.Phase.ROLLING)) {
+        if (System.nanoTime() > entry.graceUntil && table.hasBets()
+                && (table.phase() == DiceTable.Phase.OFFER || table.phase() == DiceTable.Phase.ROLLING)) {
             // Un joueur parti : l'offre est annulée, ou il perd s'il n'avait pas lancé.
             Set<UUID> online = new HashSet<>();
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
@@ -557,7 +563,9 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
             }
             GlobalPos pos = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, dimension),
                     BlockPos.of(line.getLong("pos")));
-            out.tables.put(pos, new Entry(line.getString("casino"), DiceTable.fromTag(line.getCompound("table"))));
+            Entry restored = new Entry(line.getString("casino"), DiceTable.fromTag(line.getCompound("table")));
+            restored.graceUntil = System.nanoTime() + RECONNECT_GRACE_NANOS;
+            out.tables.put(pos, restored);
         }
         CasinoPayouts.load(tag.getList("pending", Tag.TAG_COMPOUND), out.pending);
         return out;

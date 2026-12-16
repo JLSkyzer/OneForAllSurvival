@@ -8864,6 +8864,23 @@ public final class TelephoneShots {
         return new Vec3(coin.getX() + 1.5, 150.5, coin.getZ() + 5.5);
     }
 
+    /** Le duel de dés de {@code duo-casino} : l'état d'avant (jetons, lancers, mises, payés, lignes de lancer au registre). */
+    private static final long[] BASE_DES = new long[5];
+    private static final String[] CLES_DES = {"jetons", "lancers", "mises", "payes", "regLancers"};
+
+    private static boolean ecranDes(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.casino.client.DiceScreen e && e.state() != null;
+    }
+
+    private static dev.oneforallsurvival.casino.dice.DiceStatePacket etatDes(Minecraft mc) {
+        return ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).state();
+    }
+
+    private static boolean desLances(Minecraft mc, int place, int premier, int second) {
+        var etat = ecranDes(mc) ? etatDes(mc) : null;
+        return etat != null && etat.seats().stream().anyMatch(v -> v.index() == place && v.first() == premier && v.second() == second);
+    }
+
     private static boolean ecranCasino(Minecraft mc, int genre) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.CasinoShopScreen e && e.getMenu().kind() == genre;
     }
@@ -9181,6 +9198,66 @@ public final class TelephoneShots {
                 poser("a_bj2_fin");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-bj-alerte", "b_bj_alerte", 120);
+            // 5. Le duel de dés (lot C5) : deux vrais clients. a défie de 20, b accepte, a lance (6 et 4), b lance (2 et 3) : a gagne
+            // 40 - 2 de commission = 38. Les dés sont imposés pour fixer les montants.
+            pas("ca-a-des", () -> {
+                fermerEcran(mc);
+                String c = coin[0].getX() + " 149 " + coin[0].getZ();
+                journal("dés : " + String.join(" | ", E2eReseau.rcon("e2ecasino des " + c),
+                        E2eReseau.rcon("e2ecasino cinq " + nomB + " 20"), E2eReseau.rcon("e2ecasino cinq " + nomA + " 4"),
+                        E2eReseau.rcon("e2ecasino destirage 6 4 2 3")));
+            }, () -> attendu(1.5), 5, null);
+            // Les montants du duel se comptent depuis l'état d'avant (la roulette, la machine et le blackjack ont déjà joué).
+            pas("ca-a-des-base", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                for (int i = 0; i < BASE_DES.length; i++) {
+                    BASE_DES[i] = Long.parseLong(vu.getOrDefault(CLES_DES[i], "0"));
+                }
+                journal("avant le duel : " + vu);
+                poser("a_des");
+            }, () -> true, 5, null);
+            pas("ca-a-des-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 2.8, 150.85, coin[0].getZ() + 3.5)),
+                    () -> attendu(1.0), 5, null);
+            pas("ca-a-des-ouvrir", () -> clicDroitDuo(mc), () -> ecranDes(mc) && attendu(2.0), 10, "c15-a-des");
+            attendreDrapeau("ca-attente-b-des", "b_des_ouvert", 120);
+            pas("ca-a-defi", () -> {
+                mc.screen.keyPressed(50, 0, 0);
+                for (int i = 0; i < 4; i++) {
+                    ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).betButton().onPress();
+                }
+            }, () -> attendu(2.0), 10, "c16-a-defi");
+            pas("ca-a-defi-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après le défi : " + vu);
+                if (!String.valueOf(BASE_DES[0] - 20).equals(vu.get("jetons")) || !"20".equals(vu.get("dmoi"))
+                        || !"OFFER".equals(vu.get("dphase"))) {
+                    echec("ca-a-defi-lu", (BASE_DES[0] - 20) + " jetons en main, 20 sur la table, offre ouverte attendus : " + vu);
+                }
+                poser("a_defi");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-accepte", "b_accepte", 120);
+            pas("ca-a-lance", () -> ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).throwButton().onPress(),
+                    () -> desLances(mc, 0, 6, 4) && attendu(2.0), 10, "c18-a-lance");
+            pas("ca-a-lance-lu", () -> poser("a_lance"), () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-lance", "b_lance", 120);
+            pas("ca-a-gagne", () -> {}, () -> ecranDes(mc) && etatDes(mc).winner() == 0 && attendu(2.0), 10, "c20-a-gagne");
+            pas("ca-a-des-paye", () -> {}, () -> attendu(7.0), 12, null);
+            pas("ca-a-des-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                Map<String, String> vuB = etatCasino(coin[0], nomB);
+                journal("après le duel : A " + vu + " | B " + vuB);
+                if (!String.valueOf(BASE_DES[0] + 18).equals(vu.get("jetons"))
+                        || !String.valueOf(BASE_DES[1] + 1).equals(vu.get("lancers"))
+                        || !String.valueOf(BASE_DES[2] + 40).equals(vu.get("mises"))
+                        || !String.valueOf(BASE_DES[3] + 38).equals(vu.get("payes"))
+                        || !String.valueOf(BASE_DES[4] + 1).equals(vu.get("regLancers")) || !"IDLE".equals(vu.get("dphase"))
+                        || !"80".equals(vuB.get("jetons"))) {
+                    echec("ca-a-des-lu", "a " + (BASE_DES[0] + 18) + " jetons (mise de 20 rendue 38), b 80, " + (BASE_DES[1] + 1)
+                            + " lancers, " + (BASE_DES[2] + 40) + " misés, " + (BASE_DES[3] + 38) + " payés, " + (BASE_DES[4] + 1)
+                            + " lignes de lancer, table au repos attendus : " + vu + " | " + vuB);
+                }
+                poser("a_des_paye");
+            }, () -> true, 5, "c21-a-des-paye");
             pas("ca-a-fini", () -> poser("a_fin"), () -> true, 5, null);
         } else {
             attendreDrapeau("ca-attente-achete", "a_achete", 120);
@@ -9356,6 +9433,77 @@ public final class TelephoneShots {
                 }
                 poser("b_bj_alerte");
             }, () -> true, 5, null);
+            // Le duel de dés : b ouvre la table, voit le défi de a, accepte, voit lancer a, lance à son tour.
+            attendreDrapeau("ca-attente-des", "a_des", 120);
+            // a est à l'est de la table, b se place au nord d'elle, face au sud (un pas à part : le déplacement doit arriver avant la visée).
+            pas("ca-b-des-place", () -> {
+                fermerEcran(mc);
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 1.5) + " 150 " + (coin[0].getZ() + 1.5) + " 0 5");
+            }, () -> attendu(2.0), 8, null);
+            pas("ca-b-des-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 3.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-des-ouvrir", () -> clicDroitDuo(mc), () -> ecranDes(mc) && attendu(2.0), 10, "c15-b-des-gerante");
+            pas("ca-b-des-gerante", () -> {
+                var etat = etatDes(mc);
+                journal("table de dés de la gérante : " + etat);
+                if (!etat.manage() || etat.mySeat() != -1 || etat.percent() != 5) {
+                    echec("ca-b-des-gerante", "la gérante doit voir les réglages (commission 5 %) et aucune place : " + etat);
+                }
+                poser("b_des_ouvert");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-defi", "a_defi", 120);
+            pas("ca-b-voit-defi", () -> {}, () -> ecranDes(mc) && etatDes(mc).phase() == 1 && etatDes(mc).offered() == 20L
+                    && attendu(2.0), 10, "c17-b-voit-defi");
+            pas("ca-b-accepte", () -> {
+                mc.screen.keyPressed(50, 0, 0);
+                for (int i = 0; i < 4; i++) {
+                    ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).betButton().onPress();
+                }
+            }, () -> ecranDes(mc) && etatDes(mc).phase() == 2 && etatDes(mc).mySeat() == 1 && etatDes(mc).canThrow() && attendu(2.0),
+                    10, "c17-b-accepte");
+            pas("ca-b-accepte-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                journal("après l'acceptation : " + vu);
+                if (!"80".equals(vu.get("jetons")) || !"40".equals(vu.get("dpot")) || !"ROLLING".equals(vu.get("dphase"))) {
+                    echec("ca-b-accepte-lu", "80 jetons en main, pot de 40, duel lancé attendus : " + vu);
+                }
+                poser("b_accepte");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-a-lance", "a_lance", 120);
+            pas("ca-b-voit-lancer", () -> {}, () -> desLances(mc, 0, 6, 4) && attendu(1.0), 10, "c19-b-voit-le-lancer-de-a");
+            pas("ca-b-lance", () -> ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).throwButton().onPress(),
+                    () -> desLances(mc, 1, 2, 3) && etatDes(mc).winner() == 0 && attendu(2.0), 10, "c19-b-lance");
+            pas("ca-b-lance-lu", () -> poser("b_lance"), () -> true, 5, null);
+            attendreDrapeau("ca-attente-des-paye", "a_des_paye", 120);
+            // L'écran de b peut s'être refermé pendant l'attente (le garde de souris du banc rend le curseur et ferme l'écran, constaté au
+            // journal « souris rendue ») : b le rouvre d'un vrai clic droit, en deux pas (visée puis clic) ; s'il ne s'ouvre pas, la lecture
+            // « misé 10, reçu 0 » n'est pas faite ici (elle est prouvée par l'étape E2E) et le journal le dit.
+            pas("ca-b-perd-viser", () -> {
+                journal("écran de b avant la lecture finale : " + mc.screen);
+                if (!ecranDes(mc)) {
+                    fermerEcran(mc);
+                    viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 3.5));
+                }
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-perd-ouvrir", () -> {
+                if (!ecranDes(mc)) {
+                    clicDroitDuo(mc);
+                }
+            }, () -> attendu(2.5), 8, null);
+            pas("ca-b-perd", () -> {
+                if (!ecranDes(mc)) {
+                    journal("écran de b fermé et non rouvert : « misé 20, reçu 0 » non lu ici (prouvé par l'étape E2E, côté perdant)");
+                    return;
+                }
+                var etat = etatDes(mc);
+                journal("table de dés de b après le paiement : " + etat);
+                if (etat.lastStaked() != 20L || etat.lastPaid() != 0L) {
+                    echec("ca-b-perd", "b doit lire « misé 20, reçu 0 » : " + etat);
+                }
+            }, () -> attendu(1.0), 5, "c22-b-perd");
             attendreDrapeau("ca-attente-fin", "a_fin", 120);
         }
         pas("ca-fin", () -> {

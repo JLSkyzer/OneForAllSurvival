@@ -2,7 +2,7 @@
  "v": 2,
  "id": "casino",
  "title": "Casino",
- "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette, le blackjack et la machine à sous sont en jeu ; les autres jeux viennent ensuite.",
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette, le blackjack et la machine à sous et le duel de dés sont en jeu ; les autres jeux viennent ensuite.",
  "icon": "oneforallsurvival:casino_chip_25",
  "cover": "shots/casino/cover.webp",
  "articles": [
@@ -82,7 +82,7 @@
     },
     {
      "type": "text",
-     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, la table de roulette (sans animation pour l'instant), la table de blackjack et la machine à sous. Les dés arrivent ensuite."
+     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, roulette (sans animation pour l'instant), blackjack, machine à sous et duel de dés. Les autres jeux arrivent ensuite."
     },
     {
      "type": "step",
@@ -200,7 +200,7 @@
    "staff": [
     "Statut : `/casino statut add <joueur> <casino>`, retrait `/casino statut remove <joueur> <casino>`, liste `/casino statut list [casino]` ; chaque changement est noté au registre.",
     "Plusieurs joueurs peuvent avoir le statut, chacun pour un casino précis. `/casino info` (ouvert à tous) dit quel casino on gère.",
-    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C2, la table de roulette suit cette règle, comme les PNJ ; la machine à sous la suit aussi ; blackjack et dés la suivront. Un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
+    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C2, la table de roulette suit cette règle, comme les PNJ ; la machine à sous et la table de dés la suivent aussi. Un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
     "Le coffre retenu l'est jusqu'à la déconnexion ou une nouvelle sélection. Changer de coffre : casser puis reposer ; le contenu suit le casino.",
     "Un casino créé se lit dans les données du monde (`oneforallsurvival_casinos`) : il n'existe pas de commande pour le supprimer."
    ]
@@ -1406,6 +1406,254 @@
    ]
   },
   {
+   "id": "duel-de-des",
+   "title": "Le duel de dés",
+   "group": "Les jeux",
+   "lead": "Deux joueurs posent la même mise, lancent deux dés chacun : le plus grand total gagne le pot, moins la commission du casino.",
+   "cover": "shots/casino/des-resultat.webp",
+   "covers": [
+    "duel-des"
+   ],
+   "chips": [
+    {
+     "k": "Donne",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Pose",
+     "v": "Gérant ou équipe"
+    },
+    {
+     "k": "Joue",
+     "v": "Deux joueurs"
+    },
+    {
+     "k": "Casse",
+     "v": "L'équipe seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/casino/des-table.webp",
+     "alt": "La table de dés posée dans la salle du casino : un petit tapis rouge bordé de bois, le coffre au fond"
+    },
+    {
+     "type": "text",
+     "text": "La table ne se fabrique pas : l'équipe la donne. Elle tient sur 2 blocs de large. Deux joueurs s'affrontent, pas plus ; les autres regardent."
+    },
+    {
+     "type": "step",
+     "title": "Ouvrir la table",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/des-ecran.webp",
+       "alt": "L'écran du duel de dés ouvert : deux places libres, les trois jetons à choisir, « Posez des jetons pour défier quelqu'un. »"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur la table (écran fermé au-delà de 8 blocs). Touches 1, 2, 3 : jeton de 1, 5 ou 25. Le gérant voit en plus les boutons - et + des bornes et de la commission."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Lancer un défi",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/des-defi.webp",
+       "alt": "Un défi de 20 jetons posé : « Votre défi de 20 jetons attend un adversaire » avec le compte à rebours",
+       "marks": [
+        {
+         "at": "jetons",
+         "text": "Le jeton choisi : ici le jeton de 5."
+        },
+        {
+         "at": "miser",
+         "text": "« Miser » pose un jeton du type choisi (Maj : 5 d'un coup)."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Ta mise quitte ton inventaire tout de suite. « Reprendre » te la rend tant que personne n'a accepté. Sans adversaire au bout de 2 minutes, le défi expire et ta mise t'est rendue."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Accepter un défi",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Le second joueur pose exactement la même mise (« Posez la même mise : 20 jetons. »). Plus, c'est refusé. Dès qu'il pose un jeton, ta mise ne bouge plus ; quand les mises sont égales, le duel est lancé."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Lancer les dés",
+     "actor": "toi",
+     "actorLabel": "Les deux joueurs",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/des-lancer.webp",
+       "alt": "Le duel lancé : « À vous de lancer ! » et le bouton « Lancer les dés » actif",
+       "marks": [
+        {
+         "at": "lancer",
+         "text": "Chacun lance une fois : le serveur tire les deux dés à ce moment-là."
+        }
+       ]
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/des-robin.webp",
+       "alt": "Tes dés sur l'écran (un 6 et un 4, total 10) ; la seconde place « n'a pas encore lancé »"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/des-sur-la-table.webp",
+       "alt": "Les deux dés de la première place posés sur le tapis rouge de la table, vus d'un peu au-dessus"
+      },
+      {
+       "type": "text",
+       "text": "Les dés roulent aussi sur la table, visibles par tous ceux qui sont à moins de 32 blocs. Chacun a 60 secondes pour lancer ; l'autre voit tes dés dès que tu as lancé."
+      },
+      {
+       "type": "text",
+       "text": "Qui ne lance pas dans le délai, ou se déconnecte avant de lancer, perd le duel : l'autre gagne le pot comme s'il avait gagné aux dés. Si personne ne lance, les deux mises sont rendues, sans commission."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Le résultat et le gain",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/des-resultat.webp",
+       "alt": "Le résultat : « Vous gagnez le duel ! », les deux totaux et le pot de 40 jetons avec la commission de 5 %"
+      },
+      {
+       "type": "text",
+       "text": "Le plus grand total (la somme des deux dés) gagne. Le résultat reste 5 secondes à l'écran, puis le gagnant reçoit le pot moins la commission, en jetons dans son inventaire (au sol s'il est plein)."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/des-gains.webp",
+       "alt": "Après le paiement : « Dernier duel : misé 20, reçu 38 »"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/des-barre.webp",
+       "alt": "La barre d'objets après le gain : 3 jetons de 25, 2 de 5 et 8 de 1, les 38 reçus compris"
+      },
+      {
+       "type": "text",
+       "text": "Égalité : l'écran l'annonce 3 secondes, puis les deux joueurs relancent (nouveau délai de 60 secondes), sans rien payer. Si tu te déconnectes après avoir gagné, tes gains t'attendent à ta prochaine connexion."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Mise",
+       "v": "la même pour les deux joueurs"
+      },
+      {
+       "k": "Commission du casino",
+       "v": "5 % du pot par défaut (bornes de l'équipe : 0 à 20 % par défaut)"
+      },
+      {
+       "k": "Pot de 40, commission de 5 %",
+       "v": "le gagnant reçoit 38"
+      },
+      {
+       "k": "Délai pour lancer",
+       "v": "60 s"
+      },
+      {
+       "k": "Attente d'un adversaire",
+       "v": "2 min"
+      },
+      {
+       "k": "Égalité",
+       "v": "on relance"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "La commission, arrondie à l'unité vers le bas (un pot de 10 n'en paie aucune), est fixée à l'ouverture du défi : un réglage changé en cours de duel ne le touche pas. Elle reste au coffre : aucune pièce n'est créée."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Pas plus que la mise du défi.",
+       "text": "Le défi est posé : pose exactement la même mise que celle annoncée."
+      },
+      {
+       "msg": "Défi accepté : mise verrouillée.",
+       "text": "Un adversaire a déjà posé sur ton défi : ta mise ne bouge plus."
+      },
+      {
+       "msg": "Un duel est déjà en place.",
+       "text": "Un second joueur est déjà en train d'égaler le défi : attends la fin du duel."
+      },
+      {
+       "msg": "Mises fermées.",
+       "text": "Le duel est lancé ou le défi vient d'expirer : attends la fin du duel."
+      },
+      {
+       "msg": "Mise trop basse.",
+       "text": "Ton premier geste doit déjà atteindre le minimum de la table : choisis un jeton plus gros (touches 1, 2, 3) ou Maj + Miser."
+      },
+      {
+       "msg": "Mise trop haute.",
+       "text": "Ta mise dépasserait le maximum de la table."
+      },
+      {
+       "msg": "Jetons insuffisants.",
+       "text": "Tu n'as pas assez de jetons de la valeur choisie : change de jeton (touches 1, 2, 3)."
+      },
+      {
+       "msg": "Vous ne pouvez pas lancer maintenant.",
+       "text": "Ce n'est pas le moment (pas encore lancé, résultat affiché, délai écoulé), ou tu as déjà lancé."
+      },
+      {
+       "msg": "Cette table n'existe plus.",
+       "text": "Elle a été cassée : si le duel était fini, le gain est payé ; sinon les mises sont rendues."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Pas de recette : l'objet est dans l'onglet créatif du casino, ou `/give @s oneforallsurvival:dice_table`.",
+    "À poser avec un emplacement libre de 2 blocs de large sur 1 de profondeur (« Il faut un emplacement libre de 2 blocs de large sur 1 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée.",
+    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir. Casser la table pendant un résultat paie le gagnant ; sinon les mises sont rendues.",
+    "Mises minimum et maximum, et commission : le gérant du casino ou l'équipe les règle sous l'écran (boutons - et +), dans les bornes de `oneforallsurvival-casino.toml`. Refus : « Réservé aux gérants du casino. », « Hors des bornes de l'équipe. » ou « Commission hors des bornes de l'équipe. ».",
+    "Réglages de la section `dice` : `rollSeconds` (60 s), `offerSeconds` (120 s), `tieSeconds` (3 s), `resultSeconds` (5 s), `defaultCommissionPercent` (5), `commissionFloorPercent` (0) et `commissionCeilingPercent` (20).",
+    "Les dés sont tirés au serveur (générateur aléatoire sûr) au moment du lancer ; le client ne fait que les afficher. Le client n'envoie aucune valeur : un paquet venu d'un joueur sans la table ouverte, ou trop loin, est ignoré.",
+    "Chaque duel payé s'inscrit au registre (table, pot, commission, gagnant, payé) et dans `/casino suivi` ; la commission reste au coffre. Un duel annulé ou remboursé n'est pas compté comme un lancer et laisse une ligne « annulée » au registre. Si les jetons en circulation dépassent le coffre, l'alerte de trésorerie part après le paiement.",
+    "Les duels en cours survivent à un redémarrage du serveur. Les gains d'un joueur absent sont gardés et donnés à sa connexion."
+   ]
+  },
+  {
    "id": "registre-du-casino",
    "title": "Le registre et le suivi",
    "group": "La trésorerie",
@@ -1465,7 +1713,7 @@
     },
     {
      "type": "text",
-     "text": "On y trouve : ventes, rachats, rachats refusés, dépôts et retraits au coffre, pose et retrait du bloc, statuts accordés ou retirés, alertes. Chaque lancer de la roulette y est noté ; ceux des autres jeux s'y ajouteront."
+     "text": "On y trouve : ventes, rachats, rachats refusés, dépôts et retraits au coffre, pose et retrait du bloc, statuts accordés ou retirés, alertes. Chaque lancer de roulette et chaque duel de dés payé y sont notés."
     },
     {
      "type": "numbers",
@@ -1480,7 +1728,7 @@
       },
       {
        "k": "Lancers",
-       "v": "avec les jeux (C2)"
+       "v": "roulette et duel de dés"
       }
      ]
     },
@@ -1675,16 +1923,6 @@
    "staff": [
     "L'OBJ ne contient pas d'animation.",
     "Une seule texture pour les trois."
-   ]
-  },
-  {
-   "id": "duel-des",
-   "name": "Duel de dés",
-   "lot": "Lot C5",
-   "what": "Deux joueurs, même mise, deux dés chacun : le plus grand total gagne. Égalité : on relance. Abandon après 60 s : perdu. Déroulé : Mise posée → Même mise acceptée → Deux dés chacun → Plus grand total gagne. Commission : 5 % au casino. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Deux joueurs.",
-   "num": 119,
-   "staff": [
-    "Commission réglée par le statut casino."
    ]
   },
   {

@@ -967,6 +967,33 @@ les cartes se posent dessus pendant la manche.
 - [ ] **CD-7 Comptes** : `/casino suivi` et `/casino registre` notent chaque manche ; un gros gain au-dessus du coffre déclenche l'alerte de trésorerie ;
   les gains d'un joueur parti, ou mort, l'attendent. La table survit à un redémarrage du serveur.
 - [ ] **À décider** : pas d'assurance (le cahier le dit) ; la banque reste sur un 17 souple ; blackjack payé seulement d'entrée (pas après un partage).
+
+## Casino (lot C5) : le duel de dés, code du 16/12, pas encore dans un jar
+
+Le lot C5 ajoute la table de dés : deux joueurs posent la même mise, lancent deux dés chacun, le plus grand total gagne le pot moins la commission du
+casino. Protocole réseau **40**. La table ne se fabrique pas : l'équipe la prend dans l'onglet créatif du casino (ou
+`/give @s oneforallsurvival:dice_table`) et la pose ; elle est reliée au coffre du casino de qui la pose (même règle que la roulette).
+
+- [ ] **CD-1 Poser et casser** : un gérant pose la table (2 de large, 1 de profondeur) : elle prend son casino. L'équipe sans statut retient d'abord un
+  coffre (accroupi + clic droit). Un citoyen sans statut est refusé. Seule l'équipe la casse ; les mises sont rendues (un résultat déjà jugé est payé).
+  À sentir : la table est un gabarit rouge (modèle de blackjack recoloré), pas un vrai modèle.
+- [ ] **CD-2 Défier et accepter** : à deux joueurs, clic droit sur la table, touches 1/2/3 pour le jeton, « Miser » (Maj : 5 d'un coup). Le premier
+  joueur ouvre un défi ; le second doit poser exactement la même mise (moins ou plus est refusé), puis le duel est lancé et les mises sont verrouillées.
+  « Reprendre » rend la mise tant que personne n'a accepté. À décider : mise égale obligatoire (choix du lot) ?
+- [ ] **CD-3 Lancer et résultat** : chacun a 60 s pour lancer ; les dés roulent en vrai sur la table (visibles à moins de 32 blocs) et sur l'écran,
+  le serveur les tire au clic. Le plus grand total gagne ; le résultat reste 5 s, puis le gain arrive en jetons. Égalité : 3 s d'affichage puis
+  les deux relancent. À sentir : le roulement des dés (cubes réels, pas encore de modèle soigné) est-il lisible, la durée de 60 s et de 5 s est-elle bonne ?
+- [ ] **CD-4 Commission et comptes** : 5 % du pot par défaut (pot de 40 : le gagnant reçoit 38), la commission reste au coffre ; le duel s'écrit au
+  registre (`/casino registre`) et dans `/casino suivi` ; un gros gain qui fait passer les jetons en circulation au-dessus du coffre prévient les gérants.
+- [ ] **CD-5 Abandon** : celui qui ne lance pas dans les 60 s, ou qui se déconnecte avant de lancer, perd (l'autre est payé moins la commission). Si
+  personne ne lance, les deux mises sont rendues sans commission. Un défi sans adversaire expire au bout de 2 minutes et la mise est rendue.
+- [ ] **CD-6 Réglages du gérant** : le gérant (ou l'équipe) règle la mise minimum et maximum et la commission (0 à 20 %) sous l'écran ; un joueur
+  ordinaire ne voit pas ces boutons. La commission est fixée à l'ouverture du défi. À décider : défaut 5 %, bornes 0 à 20 %.
+- [ ] **CD-7 Absent et redémarrage** : un gagnant déconnecté retrouve ses gains à sa connexion ; un duel en cours survit à un redémarrage du serveur
+  (prouvé par les tests unitaires et un GameTest, pas par l'essai de relance du serveur réel).
+- [ ] **À décider** : places anonymes (« Place 1/2/Vous ») plutôt que les pseudos ; personne ne peut miser sur un duel des autres (pas de pari de
+  spectateur).
+
 ## Casino (lot C7) : l'alerte de trésorerie sur Discord, code du 16/12, pas encore dans un jar
 
 Le lot C7 envoie l'alerte de trésorerie du casino (rachat refusé, jetons au-dessus du coffre, rappel groupé, trésorerie rétablie) sur un salon

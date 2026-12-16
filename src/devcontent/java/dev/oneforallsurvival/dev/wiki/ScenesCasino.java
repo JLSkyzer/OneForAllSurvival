@@ -18,6 +18,7 @@ import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
 import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
+import dev.oneforallsurvival.casino.client.DiceScreen;
 import dev.oneforallsurvival.casino.client.SlotScreen;
 import dev.oneforallsurvival.casino.slots.SlotMachineBlock;
 import dev.oneforallsurvival.casino.slots.SlotMachines;
@@ -28,6 +29,10 @@ import dev.oneforallsurvival.casino.roulette.RouletteLayout;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTables;
+import dev.oneforallsurvival.casino.dice.DiceDraw;
+import dev.oneforallsurvival.casino.dice.DiceTable;
+import dev.oneforallsurvival.casino.dice.DiceTableBlock;
+import dev.oneforallsurvival.casino.dice.DiceTables;
 import dev.oneforallsurvival.dev.FilmTournage;
 import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.economy.Coin;
@@ -82,6 +87,7 @@ public final class ScenesCasino implements Chapitre {
         roulette(atelier);
         blackjack(atelier);
         machine(atelier);
+        des(atelier);
         gestion(atelier);
     }
 
@@ -681,6 +687,123 @@ public final class ScenesCasino implements Chapitre {
                 .prise("blackjack-barre")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
     }
+
+    // --- le duel de dés (lot C5) ----------------------------------------------------------------------------------------
+
+    private static DiceScreen ecranDes(Minecraft mc) {
+        return (DiceScreen) mc.screen;
+    }
+
+    private static boolean phaseDes(Minecraft mc, DiceTable.Phase phase) {
+        return mc.screen instanceof DiceScreen e && e.state() != null && e.state().phase() == phase.ordinal();
+    }
+
+    /** Un point de l'écran des dés, en pixels de l'écran, d'après son coin haut gauche. */
+    private static double[] surDes(Minecraft mc, double dx, double dy) {
+        DiceScreen e = ecranDes(mc);
+        return new double[] {e.getGuiLeft() + dx, e.getGuiTop() + dy};
+    }
+
+    private static DiceTable tableDes(Lieu lieu) {
+        return DiceTables.get(lieu.serveur()).at(tableGlobale(lieu)).orElseThrow().table();
+    }
+
+    /** Impose les prochains dés (faces de 1 à 6), dans l'ordre des lancers. */
+    private static void desImposes(int... faces) {
+        java.util.ArrayDeque<Integer> file = new java.util.ArrayDeque<>();
+        for (int f : faces) {
+            file.add(f);
+        }
+        DiceDraw.useSource(bound -> file.isEmpty() ? 0 : file.removeFirst() - 1);
+    }
+
+    private void des(Atelier atelier) {
+        atelier.scene("des")
+                .serveur("salle, coffre, table de dés, Robin avec 75 unités de jetons, Maelle avec 20", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(TABLE.getX(), TABLE.getY(), TABLE.getZ(), CasinoRegistry.DICE_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    DiceTableBlock.build(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()), Direction.SOUTH, FORTUNE);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 2), jetons(ChipValue.FIVE, 4), jetons(ChipValue.ONE, 5));
+                    JoueurDeTest m = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(1.9, 0, 3.0), 180F, true);
+                    m.joueur().getInventory().clearContent();
+                    m.joueur().getInventory().setItem(0, jetons(ChipValue.FIVE, 4));
+                })
+                .pause(1200)
+                .camera(new Vec3(-0.2, 1.9, 4.2), new Vec3(-0.2, 0.9, 1.0))
+                .pause(600)
+                .prise("des-table")
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("écran ouvert", () -> Minecraft.getInstance().screen instanceof DiceScreen e && e.state() != null)
+                .pause(600)
+                .repereInterface("limites", mc -> surDes(mc, 90, 229))
+                .repereInterface("commission", mc -> surDes(mc, 90, 245))
+                .prise("des-ecran")
+                .client("quatre jetons de 5 de défi", mc -> {
+                    mc.screen.keyPressed(50, 0, 0);
+                    for (int i = 0; i < 4; i++) {
+                        ecranDes(mc).betButton().onPress();
+                    }
+                })
+                .attendre("défi reçu", () -> phaseDes(Minecraft.getInstance(), DiceTable.Phase.OFFER))
+                .pause(600)
+                .repereInterface("miser", mc -> surDes(mc, 222, 198))
+                .repereInterface("jetons", mc -> surDes(mc, 38, 198))
+                .prise("des-defi")
+                .serveur("Maelle accepte avec la même mise", lieu -> {
+                    DiceTables tables = DiceTables.get(lieu.serveur());
+                    constat("mise de Maelle : " + tables.bet(ScenesEconomie.figurant(MAELLE).joueur(), tableGlobale(lieu),
+                            ChipValue.FIVE, 4));
+                    desImposes(6, 4, 2, 3);
+                })
+                .attendre("duel lancé", () -> phaseDes(Minecraft.getInstance(), DiceTable.Phase.ROLLING)
+                        && ecranDes(Minecraft.getInstance()).state().canThrow())
+                .pause(600)
+                .repereInterface("lancer", mc -> surDes(mc, 256, 198))
+                .prise("des-lancer")
+                .client("Robin lance ses dés", mc -> ecranDes(mc).throwButton().onPress())
+                .attendre("dés de Robin reçus", () -> Minecraft.getInstance().screen instanceof DiceScreen e && e.state() != null
+                        && e.state().seats().stream().anyMatch(v -> v.index() == 0 && v.thrown()))
+                .pause(2600)
+                .prise("des-robin")
+                .fermer()
+                .client("interface masquée, table vue du dessus", mc -> WikiStudio.ath(mc, false))
+                .camera(new Vec3(-0.2, 2.2, 3.3), new Vec3(-0.2, 0.9, 1.1))
+                .pause(2600)
+                .prise("des-sur-la-table")
+                .client("clic droit sur la table", mc -> {
+                    WikiStudio.ath(mc, true);
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("écran rouvert", () -> Minecraft.getInstance().screen instanceof DiceScreen e && e.state() != null)
+                .serveur("Maelle lance à son tour", lieu -> constat("lancer de Maelle : "
+                        + DiceTables.get(lieu.serveur()).throwDice(ScenesEconomie.figurant(MAELLE).joueur(), tableGlobale(lieu))))
+                .attendre("résultat", () -> phaseDes(Minecraft.getInstance(), DiceTable.Phase.RESULT))
+                .pause(2600)
+                .prise("des-resultat")
+                .attendre("duel payé", () -> phaseDes(Minecraft.getInstance(), DiceTable.Phase.IDLE)
+                        && ecranDes(Minecraft.getInstance()).state().lastPaid() > 0)
+                .pause(600)
+                .client("constat", mc -> constat("dés : misé " + ecranDes(mc).state().lastStaked() + ", reçu "
+                        + ecranDes(mc).state().lastPaid()))
+                .prise("des-gains")
+                .serveur("tirage de production rétabli", lieu -> DiceDraw.useSource(null))
+                .fermer()
+                .client("barre visible", mc -> {
+                    barreVisible(mc);
+                    mc.player.getInventory().selected = 8;
+                })
+                .pause(500)
+                .prise("des-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
 
     // --- la machine à sous (lot C6) -------------------------------------------------------------------------------------
 

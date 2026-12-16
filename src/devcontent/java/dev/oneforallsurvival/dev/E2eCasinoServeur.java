@@ -15,6 +15,11 @@ import dev.oneforallsurvival.casino.ChipMath;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTable;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
+import dev.oneforallsurvival.casino.ChipValue;
+import dev.oneforallsurvival.casino.dice.DiceDraw;
+import dev.oneforallsurvival.casino.dice.DiceTable;
+import dev.oneforallsurvival.casino.dice.DiceTableBlock;
+import dev.oneforallsurvival.casino.dice.DiceTables;
 import dev.oneforallsurvival.casino.roulette.RouletteDraw;
 import dev.oneforallsurvival.casino.slots.SlotMachineBlock;
 import dev.oneforallsurvival.casino.slots.SlotMachines;
@@ -66,6 +71,9 @@ import net.minecraftforge.fml.common.Mod;
 public final class E2eCasinoServeur {
 
     static final String CASINO = "Etape-Casino";
+    /** L'adversaire simulé du duel de dés (lot C5) : un vrai joueur du serveur, mené par ces commandes. */
+    static final String ADVERSAIRE = "Adversaire";
+    private static JoueurDeTest adversaire;
 
     private E2eCasinoServeur() {}
 
@@ -73,6 +81,12 @@ public final class E2eCasinoServeur {
             com.mojang.brigadier.Command<CommandSourceStack> action) {
         return Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("y", IntegerArgumentType.integer())
                 .then(Commands.argument("z", IntegerArgumentType.integer()).executes(action)));
+    }
+
+    private static <T> com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> xyzPlus(
+            com.mojang.brigadier.arguments.ArgumentType<T> type, String nom, com.mojang.brigadier.Command<CommandSourceStack> action) {
+        return Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("y", IntegerArgumentType.integer())
+                .then(Commands.argument("z", IntegerArgumentType.integer()).then(Commands.argument(nom, type).executes(action))));
     }
 
     @SubscribeEvent
@@ -96,10 +110,19 @@ public final class E2eCasinoServeur {
                 .then(Commands.literal("machine").then(xyz(E2eCasinoServeur::machine)))
                 .then(Commands.literal("sous").then(Commands.argument("symboles", StringArgumentType.greedyString())
                         .executes(E2eCasinoServeur::sous)))
+                .then(Commands.literal("des").then(xyz(E2eCasinoServeur::des)))
+                .then(Commands.literal("desadv").then(xyzPlus(LongArgumentType.longArg(0), "n", E2eCasinoServeur::desAdversaire)))
+                .then(Commands.literal("desmiser").then(xyzPlus(IntegerArgumentType.integer(1, 50), "n", E2eCasinoServeur::desMiser)))
+                .then(Commands.literal("deslancer").then(xyz(E2eCasinoServeur::desLancer)))
+                .then(Commands.literal("deshater").then(xyz(E2eCasinoServeur::desHater)))
+                .then(Commands.literal("destirage").then(Commands.argument("faces", StringArgumentType.greedyString())
+                        .executes(E2eCasinoServeur::desTirage)))
                 .then(Commands.literal("tirage").then(Commands.argument("numero", IntegerArgumentType.integer(-1, 36))
                         .executes(E2eCasinoServeur::tirage)))
                 .then(Commands.literal("jetons").then(Commands.argument("joueur", EntityArgument.player())
                         .then(Commands.argument("unites", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::jetons))))
+                .then(Commands.literal("cinq").then(Commands.argument("joueur", EntityArgument.player())
+                        .then(Commands.argument("n", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::cinq))))
                 .then(Commands.literal("joueur").then(Commands.argument("joueur", EntityArgument.player())
                         .then(Commands.argument("cuivres", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::joueur))))
                 .then(Commands.literal("etat").then(Commands.argument("x", IntegerArgumentType.integer())
@@ -276,6 +299,90 @@ public final class E2eCasinoServeur {
         return 1;
     }
 
+    /** Le bloc principal de la table de dés de l'étape : au fond à gauche de la salle, face au nord (l'autre bloc est à sa droite). */
+    private static BlockPos desPos(BlockPos c) {
+        return c.offset(1, 1, 3);
+    }
+
+    /** La table de dés de l'étape, posée comme le fait la pose d'un joueur (bloc principal, collision, note). */
+    private static int des(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos main = desPos(coin(ctx));
+        monde.setBlock(main, CasinoRegistry.DICE_TABLE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+        DiceTableBlock.build(monde, main, net.minecraft.core.Direction.NORTH, CASINO);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok des=1"), false);
+        return 1;
+    }
+
+    private static GlobalPos desGlobale(CommandContext<CommandSourceStack> ctx) {
+        return GlobalPos.of(ctx.getSource().getServer().overworld().dimension(), desPos(coin(ctx)));
+    }
+
+    /** L'adversaire entre dans la salle avec ce nombre d'unités de jetons (il repart d'un sac vide). */
+    private static int desAdversaire(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos c = coin(ctx);
+        if (adversaire == null || !adversaire.connecte()) {
+            adversaire = JoueurDeTest.rejoindre(monde, ADVERSAIRE, Vec3.atBottomCenterOf(c.offset(7, 1, 7)));
+        }
+        ServerPlayer p = adversaire.joueur();
+        p.getInventory().clearContent();
+        // Des jetons de 5 seulement : c'est ce que {@code desmiser} pose, quel que soit le nombre d'unites.
+        java.util.EnumMap<ChipValue, Long> sac = new java.util.EnumMap<>(ChipValue.class);
+        sac.put(ChipValue.FIVE, LongArgumentType.getLong(ctx, "n") / 5L);
+        CasinoTrade.giveChips(p, sac);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok desadv=1"), false);
+        return 1;
+    }
+
+    /** L'adversaire pose ce nombre de jetons de 5. */
+    private static int desMiser(CommandContext<CommandSourceStack> ctx) {
+        DiceTables.Outcome sortie = adversaire == null ? DiceTables.Outcome.NO_TABLE : DiceTables.get(ctx.getSource().getServer())
+                .bet(adversaire.joueur(), desGlobale(ctx), ChipValue.FIVE, IntegerArgumentType.getInteger(ctx, "n"));
+        ctx.getSource().sendSuccess(() -> Component.literal("ok desmiser=" + sortie), false);
+        return 1;
+    }
+
+    /** L'adversaire lance ses deux dés (tirage du serveur, imposé ou non par {@code destirage}). */
+    private static int desLancer(CommandContext<CommandSourceStack> ctx) {
+        DiceTables.Outcome sortie = adversaire == null ? DiceTables.Outcome.NO_TABLE : DiceTables.get(ctx.getSource().getServer())
+                .throwDice(adversaire.joueur(), desGlobale(ctx));
+        ctx.getSource().sendSuccess(() -> Component.literal("ok deslancer=" + sortie), false);
+        return 1;
+    }
+
+    /** Avance la table de dés à sa prochaine échéance (offre expirée, délai de lancer, égalité, paiement). */
+    private static int desHater(CommandContext<CommandSourceStack> ctx) {
+        GlobalPos pos = desGlobale(ctx);
+        DiceTables tables = DiceTables.get(ctx.getSource().getServer());
+        var entree = tables.at(pos);
+        if (entree.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ok deshate=0"), false);
+            return 0;
+        }
+        DiceTable table = entree.get().table();
+        tables.tickAt(ctx.getSource().getServer(), pos, table.deadline());
+        ctx.getSource().sendSuccess(() -> Component.literal("ok deshate=1 phase=" + table.phase()), false);
+        return 1;
+    }
+
+    /** Impose les prochains dés (faces de 1 à 6, séparées par des espaces) ; {@code reset} remet le générateur sûr. */
+    private static int desTirage(CommandContext<CommandSourceStack> ctx) {
+        String texte = StringArgumentType.getString(ctx, "faces").strip();
+        if (texte.equals("reset")) {
+            DiceDraw.useSource(null);
+        } else {
+            java.util.ArrayDeque<Integer> file = new java.util.ArrayDeque<>();
+            for (String f : texte.split("\\s+")) {
+                file.add(Integer.parseInt(f));
+            }
+            DiceDraw.useSource(bound -> file.isEmpty() ? 0 : file.removeFirst() - 1);
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ok destirage=" + texte.replace(' ', '_')), false);
+        return 1;
+    }
+
     /** Remplace le tirage (numéro de 0 à 36) ; -1 remet le générateur sûr. */
     private static int tirage(CommandContext<CommandSourceStack> ctx) {
         int numero = IntegerArgumentType.getInteger(ctx, "numero");
@@ -307,6 +414,16 @@ public final class E2eCasinoServeur {
         return 1;
     }
 
+    /** N jetons de 5 (le duel de dés se joue avec eux : le bac de {@code jetons} rend les plus gros jetons d'abord). */
+    private static int cinq(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(ctx, "joueur");
+        java.util.EnumMap<ChipValue, Long> sac = new java.util.EnumMap<>(ChipValue.class);
+        sac.put(ChipValue.FIVE, LongArgumentType.getLong(ctx, "n"));
+        CasinoTrade.giveChips(p, sac);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok cinq=1"), false);
+        return 1;
+    }
+
     private static void retirerPnj(ServerLevel monde, BlockPos c) {
         for (CasinoNpcEntity pnj : monde.getEntitiesOfClass(CasinoNpcEntity.class, zone(c).inflate(2.0D))) {
             pnj.discard();
@@ -320,6 +437,11 @@ public final class E2eCasinoServeur {
         SlotMachines.useSource(null);
         SlotMachines.get(ctx.getSource().getServer()).remove(ctx.getSource().getServer(),
                 GlobalPos.of(monde.dimension(), machinePos(c)));
+        DiceDraw.useSource(null);
+        if (adversaire != null && adversaire.connecte()) {
+            adversaire.quitter();
+        }
+        adversaire = null;
         CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
         comptes.position(CASINO).ifPresent(p -> comptes.clearPosition(CASINO, p));
         for (int x = 0; x <= 8; x++) {
@@ -432,6 +554,25 @@ public final class E2eCasinoServeur {
                 if (p != null) {
                     sb.append(" mattente=").append(SlotMachines.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
                 }
+            }
+        }
+        var des = DiceTables.get(ctx.getSource().getServer()).at(GlobalPos.of(monde.dimension(), desPos(c)));
+        sb.append(" dbloc=").append(monde.getBlockState(desPos(c)).is(CasinoRegistry.DICE_TABLE.get()) ? 1 : 0);
+        sb.append(" dnote=").append(des.isPresent() ? 1 : 0);
+        if (des.isPresent()) {
+            DiceTable t = des.get().table();
+            sb.append(" dphase=").append(t.phase().name());
+            sb.append(" dpot=").append(t.pot());
+            sb.append(" dgagnant=").append(t.winner());
+            sb.append(" degal=").append(t.ties());
+            sb.append(" dlances=").append((t.seat(0) != null && t.seat(0).thrown() ? 1 : 0) + (t.seat(1) != null && t.seat(1).thrown() ? 1 : 0));
+            if (p != null) {
+                sb.append(" dmoi=").append(t.stakedBy(p.getUUID()));
+            }
+            if (adversaire != null && adversaire.connecte()) {
+                sb.append(" dadv=").append(t.stakedBy(adversaire.uuid()));
+                sb.append(" dadvj=").append(CasinoTrade.held(adversaire.joueur()).entrySet().stream()
+                        .mapToLong(e -> e.getKey().units() * e.getValue()).sum());
             }
         }
         sb.append(" pnj=").append(monde.getEntitiesOfClass(CasinoNpcEntity.class, zone(c).inflate(1.0D)).size());
