@@ -476,6 +476,8 @@ final class E2eCasino {
                 () -> "21 contre 17 : la mise doublée (10) paie 20, Dev porte 100 jetons ; le casino compte 2 manches, 20 misés, "
                         + "45 payés : " + lu);
         pas(30, "blackjack : une mise trop haute est refusée", () -> {
+            rcon("e2ecasino joueur " + nom() + " 0");
+            rcon("e2ecasino jetons " + nom() + " 100"); // 4 jetons de 25 : la composition des gains précédents varie
             blackjack().keyPressed(51, 0, 0); // touche 3 : le jeton de 25
             for (int i = 0; i < 5; i++) {
                 blackjack().betButton().onPress();

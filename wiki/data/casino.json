@@ -2,7 +2,7 @@
  "v": 2,
  "id": "casino",
  "title": "Casino",
- "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette est en jeu ; les autres jeux viennent ensuite.",
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette et le blackjack sont en jeu ; les autres jeux viennent ensuite.",
  "icon": "oneforallsurvival:casino_chip_25",
  "cover": "shots/casino/cover.webp",
  "articles": [
@@ -82,7 +82,7 @@
     },
     {
      "type": "text",
-     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie et la table de roulette (sans animation pour l'instant). Les autres jeux (blackjack, dés, machine à sous) arrivent ensuite."
+     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, la table de roulette (sans animation pour l'instant) et la table de blackjack. Les autres jeux (dés, machine à sous) arrivent ensuite."
     },
     {
      "type": "step",
@@ -910,6 +910,270 @@
    ]
   },
   {
+   "id": "table-de-blackjack",
+   "title": "La table de blackjack",
+   "group": "Les jeux",
+   "lead": "Jusqu'à cinq joueurs misent contre la banque : on tire, on reste, on double ou on partage. Le serveur tire les cartes et paie.",
+   "cover": "shots/casino/blackjack-main.webp",
+   "covers": [
+    "blackjack"
+   ],
+   "chips": [
+    {
+     "k": "Donne",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Pose",
+     "v": "Gérant ou équipe"
+    },
+    {
+     "k": "Joue",
+     "v": "Tout le monde"
+    },
+    {
+     "k": "Casse",
+     "v": "L'équipe seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/casino/blackjack-table.webp",
+     "alt": "La table de blackjack posée dans la salle du casino : un tapis vert bordé de bois sur quatre pieds, le coffre au fond"
+    },
+    {
+     "type": "text",
+     "text": "La table ne se fabrique pas : l'équipe la donne. Son modèle est provisoire (un tapis vert sur quatre pieds) : les cartes se posent dessus pendant la manche."
+    },
+    {
+     "type": "step",
+     "title": "Ouvrir la table",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-ecran.webp",
+       "alt": "L'écran de la table : la banque en haut, cinq places vides, les trois jetons à choisir en bas, « Posez un jeton pour ouvrir la table. » et « Mise : de 1 à 100 jetons »"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur la table (l'écran se ferme si tu t'éloignes à plus de 8 blocs). Les touches 1, 2 et 3 choisissent le jeton de 1, de 5 ou de 25."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Miser",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-mise.webp",
+       "alt": "Deux jetons de 5 posés : « Votre mise : 10 jetons » et le compte à rebours avant la distribution",
+       "marks": [
+        {
+         "at": "miser",
+         "text": "Miser pose un jeton du type choisi (Maj : cinq d'un coup)."
+        },
+        {
+         "at": "reprendre",
+         "text": "Tout reprendre rend ta mise : si tout le monde reprend, le compte à rebours s'arrête."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Un seul total de mise par manche, entre le minimum et le maximum de la table (1 à 100 jetons par défaut). Les jetons misés quittent ton inventaire. La première mise lance un compte à rebours de 20 s."
+      },
+      {
+       "type": "text",
+       "text": "La table accueille cinq joueurs. Une sixième mise est refusée : « Table pleine. »"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Jouer sa main",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-main.webp",
+       "alt": "À toi de jouer : un 5 et un 6 contre le 10 de la banque, dont la seconde carte est face cachée ; les boutons Tirer, Rester, Doubler et Partager (grisé)",
+       "marks": [
+        {
+         "at": "tirer",
+         "text": "Tirer : une carte de plus. Au-delà de 21, la main est perdue."
+        },
+        {
+         "at": "rester",
+         "text": "Rester : tu gardes ta main."
+        },
+        {
+         "at": "doubler",
+         "text": "Doubler : une seule carte de plus, et une seconde mise égale à la première."
+        },
+        {
+         "at": "partager",
+         "text": "Partager : seulement avec deux cartes du même rang (grisé ici)."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "La banque donne deux cartes à chaque joueur et à elle-même, dont une face cachée. Tu as 15 s par tour : passé ce délai, ta main reste toute seule. À 21, elle reste d'elle-même."
+      },
+      {
+       "type": "text",
+       "text": "Doubler ne marche qu'avec tes deux premières cartes. Doubler et partager se paient en jetons de la valeur exacte de ta mise (une mise de 10 en jetons de 5, pas en un jeton de 25) ; sinon : « Jetons insuffisants. »"
+      },
+      {
+       "type": "text",
+       "text": "Partager une paire donne deux mains, chacune avec sa mise. On ne partage qu'une fois, et un as partagé ne reçoit qu'une carte par main. Un 21 après un partage n'est pas un blackjack."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "La banque joue, les gains arrivent",
+     "actor": "toi",
+     "actorLabel": "Tout le monde",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-resultat.webp",
+       "alt": "Le résultat : la banque a retourné sa carte (17), la main de Robin à 21 est marquée « gagné » avec sa mise doublée"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-cartes.webp",
+       "alt": "Les cartes de la manche posées sur le tapis de la table, vues du jeu, pendant le résultat"
+      },
+      {
+       "type": "text",
+       "text": "Quand tous ont joué, la banque retourne sa carte et tire jusqu'à 17 (un 17 avec un as aussi), sans tirer si toutes les mains sont perdues. Résultat 5 s, puis paiement en jetons (au sol si l'inventaire est plein)."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-gains.webp",
+       "alt": "Après le paiement : « Dernière manche : misé 20, reçu 40 »"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/blackjack-barre.webp",
+       "alt": "La barre d'objets après le paiement : les jetons rendus en gros jetons d'abord"
+      },
+      {
+       "type": "text",
+       "text": "Si tu te déconnectes avant la fin, tes gains t'attendent à ta prochaine connexion, ou à ta réapparition si tu étais mort."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Main gagnante",
+       "v": "1 contre 1"
+      },
+      {
+       "k": "Blackjack (as et carte à 10, d'entrée)",
+       "v": "3 contre 2"
+      },
+      {
+       "k": "Égalité",
+       "v": "mise rendue"
+      },
+      {
+       "k": "Main perdue",
+       "v": "mise perdue"
+      },
+      {
+       "k": "Banque",
+       "v": "tire jusqu'à 17, reste sur 17"
+      },
+      {
+       "k": "Sabot",
+       "v": "6 jeux, remélangé aux trois quarts"
+      },
+      {
+       "k": "Mises",
+       "v": "1 à 100 par défaut (réglable)"
+      },
+      {
+       "k": "Compte à rebours",
+       "v": "20 s (réglable par l'équipe)"
+      },
+      {
+       "k": "Tour d'un joueur",
+       "v": "15 s (réglable)"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Un gain « 1 contre 1 » te rend aussi ta mise : 10 misés rapportent 20. Un blackjack de 10 rapporte 25. Si la mise est impaire, la demi-unité du blackjack reste au casino. Il n'y a pas d'assurance."
+    },
+    {
+     "type": "text",
+     "text": "Si la carte visible de la banque est un as ou une carte à 10, elle regarde sa carte cachée. Avec un blackjack, la manche s'arrête : les blackjacks des joueurs sont rendus, les autres mises perdues."
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Mises fermées.",
+       "text": "La distribution est partie : attends le paiement, puis mise de nouveau."
+      },
+      {
+       "msg": "Mise trop basse.",
+       "text": "Ta mise doit atteindre le minimum de la table."
+      },
+      {
+       "msg": "Mise trop haute.",
+       "text": "Ta mise dépasserait le maximum de la table."
+      },
+      {
+       "msg": "Jetons insuffisants.",
+       "text": "Tu n'as pas assez de jetons de la valeur choisie, ou pas de quoi payer exactement un doublé ou un partage."
+      },
+      {
+       "msg": "Table pleine.",
+       "text": "Cinq joueurs jouent déjà : attends la fin de la manche."
+      },
+      {
+       "msg": "Ce n'est pas votre tour.",
+       "text": "Attends que la banque arrive à ta place."
+      },
+      {
+       "msg": "Geste interdit ici.",
+       "text": "Doubler avec plus de deux cartes, ou partager sans paire : ces gestes sont refusés."
+      },
+      {
+       "msg": "Cette table n'existe plus.",
+       "text": "Elle a été cassée : tes mises te sont rendues (si le résultat était déjà affiché, tes gains sont payés)."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Pas de recette : l'objet est dans l'onglet créatif du casino, ou `/give @s oneforallsurvival:blackjack_table`.",
+    "À poser avec un emplacement libre de 2 blocs de large sur 1 de profondeur (« Il faut un emplacement libre de 2 blocs de large sur 1 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée (« Cette table n'est reliée à aucun casino. » en cas de table orpheline).",
+    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir : « En créatif, accroupissez-vous pour casser cette table. ». Casser n'importe lequel de ses blocs la casse en entier. En pleine manche, toutes les mises (doublées et partagées comprises) sont rendues ; pendant le résultat, le gain est payé.",
+    "Mises minimum et maximum : le gérant du casino ou l'équipe les règle sur l'écran (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100). Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Le maximum borne la mise de départ ; une mise doublée peut le dépasser.",
+    "Réglages de la section `blackjack` : `countdownSeconds` (20 s, 5 à 600), `turnSeconds` (15 s, 3 à 300) et `resultSeconds` (5 s, 0 à 120).",
+    "Les cartes sont tirées au serveur, d'un sabot de 6 jeux mélangé par un générateur aléatoire sûr ; le sabot ne part jamais vers un client et la carte cachée de la banque n'est envoyée qu'au retournement. Un paquet qui ment (hors tour, geste inconnu, table lointaine) est refusé.",
+    "Chaque manche s'inscrit au registre (table, misé, payé) et dans `/casino suivi`. Les jetons misés restent comptés en circulation jusqu'au paiement ; le gain est toujours payé en jetons, même si le coffre est juste. L'alerte de trésorerie est évaluée après chaque paiement.",
+    "La table survit à un redémarrage du serveur (manche en cours, mises, sabot). Les gains d'un joueur absent sont gardés et donnés à sa connexion ou à sa réapparition. Aucune identité n'est affichée à la table : « Place 1 » à « Place 5 » et « Vous ».",
+    "Le modèle 3D de la table est un substitut ; le vrai modèle Blender viendra plus tard."
+   ]
+  },
+  {
    "id": "registre-du-casino",
    "title": "Le registre et le suivi",
    "group": "La trésorerie",
@@ -1167,17 +1431,6 @@
    "staff": [
     "L'OBJ ne contient pas d'animation.",
     "Une seule texture pour les trois."
-   ]
-  },
-  {
-   "id": "blackjack",
-   "name": "Table de blackjack",
-   "lot": "Lot C4",
-   "what": "Jusqu'à 5 joueurs contre une banque automatique. Déroulé : Mise → 2 cartes → Tirer / rester → Banque tire jusqu'à 17 → Gains. Gagné : 1 contre 1 ; Blackjack : 3 contre 2 ; Égalité : rendue ; Sabot : 6 jeux. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous ; casse : Staff seulement.",
-   "num": 118,
-   "staff": [
-    "Tour non joué en 15 s : le joueur reste.",
-    "Cartes tirées par le serveur."
    ]
   },
   {

@@ -12,6 +12,10 @@ import dev.oneforallsurvival.casino.CasinoVaultBlockEntity;
 import dev.oneforallsurvival.casino.CasinoVaultItem;
 import dev.oneforallsurvival.casino.ChipValue;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTable;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
+import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
@@ -71,6 +75,7 @@ public final class ScenesCasino implements Chapitre {
         racheteur(atelier);
         refus(atelier);
         roulette(atelier);
+        blackjack(atelier);
         gestion(atelier);
     }
 
@@ -561,6 +566,118 @@ public final class ScenesCasino implements Chapitre {
                 })
                 .pause(500)
                 .prise("roulette-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- le blackjack (lot C4) ----------------------------------------------------------------------------------------
+
+    private static GlobalPos blackjackGlobal(Lieu lieu) {
+        return GlobalPos.of(lieu.monde().dimension(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()));
+    }
+
+    private static BlackjackScreen jeu(Minecraft mc) {
+        return (BlackjackScreen) mc.screen;
+    }
+
+    private static boolean phaseDuJeu(Minecraft mc, BlackjackTable.Phase phase) {
+        return mc.screen instanceof BlackjackScreen e && e.state() != null && e.state().phase() == phase.ordinal();
+    }
+
+    /** Le centre d'un bouton de l'écran du blackjack. */
+    private static double[] surBouton(Button b) {
+        return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
+    }
+
+    /** Avance la table à ses échéances (cartes, banque) jusqu'à cette phase, sans attendre l'horloge. */
+    private static void avancerJusqua(Lieu lieu, BlackjackTable.Phase phase) {
+        BlackjackTables tables = BlackjackTables.get(lieu.serveur());
+        BlackjackTable table = tables.at(blackjackGlobal(lieu)).orElseThrow().table();
+        for (int i = 0; i < 60 && table.phase() != phase; i++) {
+            tables.tickAt(lieu.serveur(), blackjackGlobal(lieu), table.deadline());
+        }
+        if (table.phase() != phase) {
+            throw new IllegalStateException("la table n'a pas atteint " + phase + " : " + table.phase());
+        }
+    }
+
+    private void blackjack(Atelier atelier) {
+        atelier.scene("blackjack")
+                .serveur("salle, coffre, table de blackjack, Robin avec 75 unités de jetons, cartes imposées", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(TABLE.getX(), TABLE.getY(), TABLE.getZ(), CasinoRegistry.BLACKJACK_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    BlackjackTableBlock.build(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()), Direction.SOUTH,
+                            FORTUNE);
+                    // Robin : 5 et 6 contre un 10 ; la banque garde un 7 caché (17) ; doubler donne un roi (21).
+                    BlackjackTables.get(lieu.serveur()).at(blackjackGlobal(lieu)).orElseThrow().table().shoe()
+                            .stack(4, 9, 5, 6, 12);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 2), jetons(ChipValue.FIVE, 4),
+                            jetons(ChipValue.ONE, 5));
+                })
+                .pause(1200)
+                .camera(new Vec3(0.0, 1.9, 4.2), new Vec3(0.0, 0.8, 1.0))
+                .pause(600)
+                .prise("blackjack-table")
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("table ouverte", () -> Minecraft.getInstance().screen instanceof BlackjackScreen e && e.state() != null)
+                .pause(600)
+                .prise("blackjack-ecran")
+                .client("deux jetons de 5", mc -> {
+                    mc.screen.keyPressed(50, 0, 0);
+                    jeu(mc).betButton().onPress();
+                    jeu(mc).betButton().onPress();
+                })
+                .attendre("mise reçue", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.BETTING)
+                        && Minecraft.getInstance().screen instanceof BlackjackScreen e && e.state().tableTotal() == 10)
+                .pause(600)
+                .repereInterface("miser", mc -> surBouton(jeu(mc).betButton()))
+                .repereInterface("reprendre", mc -> surBouton(jeu(mc).takeBackButton()))
+                .prise("blackjack-mise")
+                .serveur("la distribution : à Robin de jouer", lieu -> avancerJusqua(lieu, BlackjackTable.Phase.PLAYING))
+                .attendre("à Robin de jouer", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.PLAYING)
+                        && Minecraft.getInstance().screen instanceof BlackjackScreen e && e.hitButton().active)
+                .pause(900)
+                .repereInterface("tirer", mc -> surBouton(jeu(mc).hitButton()))
+                .repereInterface("rester", mc -> surBouton(jeu(mc).standButton()))
+                .repereInterface("doubler", mc -> surBouton(jeu(mc).doubleButton()))
+                .repereInterface("partager", mc -> surBouton(jeu(mc).splitButton()))
+                .prise("blackjack-main")
+                .client("« Doubler »", mc -> jeu(mc).doubleButton().onPress())
+                .attendre("21 et la banque joue", () -> Minecraft.getInstance().screen instanceof BlackjackScreen e
+                        && e.state() != null && !e.hitButton().active)
+                .serveur("la banque retourne sa carte et reste sur 17", lieu -> avancerJusqua(lieu,
+                        BlackjackTable.Phase.RESULT))
+                .attendre("résultat affiché", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.RESULT))
+                .pause(900)
+                .prise("blackjack-resultat")
+                .fermer()
+                .camera(new Vec3(0.0, 2.3, 2.9), new Vec3(0.0, 0.9, 1.0))
+                .pause(700)
+                .prise("blackjack-cartes")
+                .serveur("le paiement", lieu -> avancerJusqua(lieu, BlackjackTable.Phase.IDLE))
+                .camera(new Vec3(0.0, 1.9, 4.2), new Vec3(0.0, 0.8, 1.0))
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("table rouverte, manche payée", () -> Minecraft.getInstance().screen instanceof BlackjackScreen e
+                        && e.state() != null && e.state().lastPaid() > 0)
+                .pause(700)
+                .client("constat", mc -> constat("blackjack : misé " + jeu(mc).state().lastStaked() + ", reçu "
+                        + jeu(mc).state().lastPaid()))
+                .prise("blackjack-gains")
+                .fermer()
+                .client("barre visible", mc -> {
+                    barreVisible(mc);
+                    mc.player.getInventory().selected = 8;
+                })
+                .pause(500)
+                .prise("blackjack-barre")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
     }
 

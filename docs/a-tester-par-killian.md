@@ -945,6 +945,29 @@ du casino (ou `/give @s oneforallsurvival:roulette_table`) et la pose ; elle est
 - [ ] **CB-7 Écran des PNJ** (dette de C1) : le texte « Fait » ou « Refusé » ne recouvre plus les boutons (écran un peu plus grand).
 - [ ] **À décider** : la mise est par case et par joueur (pas un total par table) ; les jetons misés restent comptés en circulation jusqu'au paiement.
 
+## Casino (lot C4) : le blackjack, code du 16/12, pas encore dans un jar
+
+Le lot C4 ajoute la table de blackjack : jusqu'à 5 joueurs contre une banque automatique, le serveur tire les cartes et paie. Protocole réseau **37**.
+La table ne se fabrique pas : l'équipe la prend dans l'onglet créatif du casino (ou `/give @s oneforallsurvival:blackjack_table`) et la pose ; elle est
+reliée au coffre du casino de qui la pose (même règle que la roulette). **Son modèle 3D est un substitut** (tapis vert, bord de bois, quatre pieds) ;
+les cartes se posent dessus pendant la manche.
+
+- [ ] **CD-1 Poser** : un gérant pose la table (2 de large, 1 de profondeur) : elle prend son casino. L'équipe sans statut retient d'abord un coffre
+  (accroupi + clic droit). Un citoyen sans statut est refusé. Seule l'équipe la casse (en créatif : accroupi), et les mises (doublées et partagées
+  comprises) sont rendues. À sentir : la table (taille, hauteur du tapis, place des cartes) est-elle bien posée pour un joueur debout ?
+- [ ] **CD-2 Miser** : clic droit sur la table ; choisir un jeton (touches 1, 2, 3) ; « Miser » pose un jeton (Maj : cinq) ; « Tout reprendre » rend la
+  mise. La première mise ouvre un compte à rebours de 20 s. Une mise hors des bornes (1 à 100 par défaut) est refusée. À décider : 20 s est-il bon ?
+- [ ] **CD-3 Jouer** : deux cartes chacun, une de la banque face cachée ; Tirer, Rester, Doubler (deux premières cartes, mise égale), Partager (paire de même
+  rang, une seule fois). 15 s par tour, puis la main reste. À 21, elle reste toute seule. À sentir : les boutons et la lecture des cartes à l'écran.
+- [ ] **CD-4 La banque et les gains** : elle tire jusqu'à 17 et reste (17 avec un as aussi), sans assurance. Gagné : 1 contre 1 ; blackjack d'entrée :
+  3 contre 2 ; égalité rendue. Le résultat s'affiche 5 s puis les jetons arrivent dans l'inventaire (au sol s'il est plein).
+- [ ] **CD-5 Les cartes en jeu** : les cartes glissent du sabot vers leur place, la carte cachée se retourne, et un joueur qui arrive en cours de manche
+  voit la table à jour. À regarder : la glisse, le retournement, la lisibilité des cartes sur la table à 3 blocs de distance.
+- [ ] **CD-6 À plusieurs** : deux joueurs à la table (places 1 à 5, aucune identité affichée), chacun joue son tour ; un gérant voit les mises sans jouer.
+- [ ] **CD-7 Comptes** : `/casino suivi` et `/casino registre` notent chaque manche ; un gros gain au-dessus du coffre déclenche l'alerte de trésorerie ;
+  les gains d'un joueur parti, ou mort, l'attendent. La table survit à un redémarrage du serveur.
+- [ ] **À décider** : pas d'assurance (le cahier le dit) ; la banque reste sur un 17 souple ; blackjack payé seulement d'entrée (pas après un partage).
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
