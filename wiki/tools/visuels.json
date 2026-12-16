@@ -785,6 +785,11 @@
     {"sortie": "shots/agriculteur/grenier-registre.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-registre.png", "recadrage": [438, 122, 404, 480]},
     {"sortie": "shots/agriculteur/grenier-droits.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-droits.png", "recadrage": [438, 122, 404, 480]},
     {"sortie": "shots/agriculteur/grenier-achats.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-achats.png", "recadrage": [438, 122, 404, 480]},
+    {"sortie": "shots/agriculteur/serre.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-hero.png", "recadrage": [290, 190, 700, 382]},
+    {"sortie": "shots/agriculteur/serre-hero.webp", "source": "run-wiki/captures/agriculteur/serre-hero.png", "recadrage": [360, 185, 540, 370]},
+    {"sortie": "shots/agriculteur/serre-ecran.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-ecran.png", "recadrage": [440, 222, 400, 280]},
+    {"sortie": "shots/agriculteur/serre-ouverte.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-ouverte.png", "recadrage": [440, 222, 400, 280]},
+    {"sortie": "shots/agriculteur/serre-sans-courant.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-sans-courant.png", "recadrage": [440, 222, 400, 280]},
     {"sortie": "shots/medecin/sejour-cover.webp", "reperes": false, "source": "run-wiki/captures/medecin/lit-allongee.png", "recadrage": [330, 170, 640, 330]},
     {"sortie": "shots/medecin/sejour-chambre.webp", "source": "run-wiki/captures/medecin/sejour-chambre.png", "recadrage": [380, 150, 560, 360]},
     {"sortie": "shots/medecin/lit-allongee.webp", "reperes": false, "source": "run-wiki/captures/medecin/lit-allongee.png", "recadrage": [330, 150, 640, 380]},

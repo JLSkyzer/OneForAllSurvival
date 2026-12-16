@@ -167,6 +167,10 @@
   "icone": "img/objets/minecraft__dark_oak_log.png",
   "nom": "Bûche de chêne noir"
  },
+ "minecraft:flower_pot": {
+  "icone": "img/objets/minecraft__flower_pot.png",
+  "nom": "Pot de fleurs"
+ },
  "minecraft:glass": {
   "icone": "img/objets/minecraft__glass.png",
   "nom": "Verre"
@@ -430,6 +434,10 @@
  "oneforallsurvival:granary": {
   "icone": "img/objets/oneforallsurvival__granary.png",
   "nom": "Grenier communal"
+ },
+ "oneforallsurvival:greenhouse_controller": {
+  "icone": "img/objets/oneforallsurvival__greenhouse_controller.png",
+  "nom": "Contrôleur de serre"
  },
  "oneforallsurvival:handcuffs": {
   "icone": "img/objets/oneforallsurvival__handcuffs.png",

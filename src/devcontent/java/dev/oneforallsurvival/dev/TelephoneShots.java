@@ -8658,8 +8658,12 @@ public final class TelephoneShots {
         if (DUO_A) {
             rouvrirSerre(mc, "se-a-ecran", controleur, "s01-a-serre-complete",
                     dev.oneforallsurvival.farm.greenhouse.GreenhouseScan.Status.COMPLETE);
-            pas("se-a-pousse", () -> memoire[0] = Integer.parseInt(etatSerre(controleur[0]).getOrDefault("extras", "-1")),
-                    () -> attendu(6.0), 10, null);
+            pas("se-a-pousse", () -> {
+                // La réserve de départ (3 000 FE à 12 par tick, 12 s) est épuisée pendant l'attente de b : on la remplit.
+                BlockPos c = controleur[0];
+                E2eReseau.rcon("e2eserre courant " + (c.getX() - 1) + " " + (c.getY() - 1) + " " + (c.getZ() - 1) + " on");
+                memoire[0] = Integer.parseInt(etatSerre(controleur[0]).getOrDefault("extras", "-1"));
+            }, () -> attendu(6.0), 10, null);
             pas("se-a-pousse-lu", () -> {
                 Map<String, String> vu = etatSerre(controleur[0]);
                 int extras = Integer.parseInt(vu.getOrDefault("extras", "-1")) - memoire[0];

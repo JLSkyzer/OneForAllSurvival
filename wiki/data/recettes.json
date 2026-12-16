@@ -477,6 +477,45 @@
   "secondes": 10
  },
  {
+  "recette": "oneforallsurvival:greenhouse_controller",
+  "sortie": "oneforallsurvival:greenhouse_controller",
+  "nombre": 1,
+  "poste": "etabli",
+  "ingredients": [
+   {
+    "item": "minecraft:glass",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:flower_pot",
+    "nombre": 1
+   },
+   {
+    "item": "create:iron_sheet",
+    "nombre": 1,
+    "etiquette": "forge:plates/iron"
+   },
+   {
+    "item": "create:electron_tube",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:coil",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:fuse",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:aviation_wire",
+    "nombre": 1,
+    "etiquette": "oneforallsurvival:wire"
+   }
+  ],
+  "secondes": 22
+ },
+ {
   "recette": "oneforallsurvival:headlamp",
   "sortie": "oneforallsurvival:headlamp",
   "nombre": 1,

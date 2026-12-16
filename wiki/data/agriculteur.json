@@ -399,6 +399,195 @@
     "Les entrées automatiques n’occupent au plus qu’un cinquième du registre.",
     "La dette se compte en unités de base (botte, caisse, sac), lues des recettes. Deux joueurs complices peuvent encore se faire payer : le registre les nomme."
    ]
+  },
+  {
+   "id": "serre-bricolee",
+   "title": "La serre bricolée",
+   "group": "Au champ",
+   "lead": "Sous un abri de verre et avec du courant, tes cultures poussent deux fois plus vite.",
+   "cover": "shots/agriculteur/serre.webp",
+   "covers": [
+    "serre-bricolee"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Ingénieur, établi"
+    },
+    {
+     "k": "Pose",
+     "v": "Tous"
+    },
+    {
+     "k": "Utilise",
+     "v": "Tous"
+    },
+    {
+     "k": "Se casse",
+     "v": "Pioche"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:greenhouse_controller",
+     "title": "Contrôleur de serre"
+    },
+    {
+     "type": "hero",
+     "img": "shots/agriculteur/serre-hero.webp",
+     "alt": "Un abri de verre sur l'herbe : des rangs de blé sous le toit, le contrôleur dans le coin",
+     "points": [
+      {
+       "at": "controleur",
+       "title": "Le contrôleur",
+       "text": "Posé à l'intérieur du volume. Clic droit : son écran, pour tout le monde."
+      },
+      {
+       "at": "vitre",
+       "title": "Les parois",
+       "text": "Verre, vitres, blocs pleins, portes, trappes et portillons fermés. Le toit, lui, doit être en verre."
+      },
+      {
+       "at": "sol",
+       "title": "Le sol",
+       "text": "Pas besoin de verre : terre labourée posée sur un bloc plein, pierre, terre. Le sol doit fermer le volume, sans trou ni dalle. Les cultures du volume poussent plus vite."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Fermer un volume de verre",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/serre.webp",
+       "alt": "Un abri de verre de cinq cases de côté sur un socle de pierre, des rangs de blé et le contrôleur à l'intérieur"
+      },
+      {
+       "type": "text",
+       "text": "Entoure tes cultures de murs (verre, vitres, blocs pleins, portes fermées) sous un toit de verre. Pose le contrôleur à l'intérieur."
+      },
+      {
+       "type": "text",
+       "text": "Branche-le au courant comme n'importe quelle machine. En plus, de l'eau potable amenée par un tuyau de Create garde la terre humide : c'est facultatif."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Lire l'écran",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/serre-ecran.webp",
+       "alt": "L'écran du contrôleur de serre : serre complète, en marche, croissance x2, courant et eau potable"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit, main vide. L'écran dit si la serre est complète, combien de cases et de cultures elle compte, la croissance, le courant et l'eau."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Une vitre cassée",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/serre-ouverte.webp",
+       "alt": "L'écran du contrôleur de serre : « Ouverte, près de » suivi des coordonnées de la vitre manquante"
+      },
+      {
+       "type": "text",
+       "text": "Rouvre l'écran : il dit « Ouverte, près de x y z », à un bloc près. Remets une vitre, la serre repart tout de suite à l'ouverture suivante de l'écran, ou au plus tard 3 secondes après."
+      }
+     ],
+     "actorLabel": "Un voisin"
+    },
+    {
+     "type": "states",
+     "list": [
+      {
+       "img": "shots/agriculteur/serre-ecran.webp",
+       "alt": "Serre complète, en marche",
+       "tone": "ok",
+       "title": "En marche",
+       "text": "Serre complète et alimentée : croissance doublée."
+      },
+      {
+       "img": "shots/agriculteur/serre-ouverte.webp",
+       "alt": "Serre ouverte",
+       "tone": "off",
+       "title": "À l'arrêt",
+       "text": "Volume ouvert, ou serre sans culture ni terre labourée : vitesse normale, rien ne meurt."
+      },
+      {
+       "img": "shots/agriculteur/serre-sans-courant.webp",
+       "alt": "Serre sans courant",
+       "tone": "off",
+       "title": "Sans courant",
+       "text": "Vitesse normale. Rien ne se dessèche d'un coup ; le courant revient, la serre repart. Même chose en panne : la serre ne fait rien et aucune culture n'est touchée."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Volume",
+       "v": "16 × 16 × 8 au plus (réglable)"
+      },
+      {
+       "k": "Croissance",
+       "v": "× 2 par défaut (réglable)"
+      },
+      {
+       "k": "Courant",
+       "v": "12 FE par tick, réserve de 3 000 FE"
+      },
+      {
+       "k": "Eau potable",
+       "v": "4 000 mB, une terre sèche : 7 mB au plus"
+      },
+      {
+       "k": "Relevé",
+       "v": "toutes les 3 s, et à l'ouverture de l'écran"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Ouverte, près de x y z",
+       "text": "Une paroi manque près de ce point (à un bloc près) : remets du verre, un bloc plein ou une porte fermée."
+      },
+      {
+       "msg": "Toit non vitré, près de x y z",
+       "text": "Le toit doit être en verre ou en vitres : une poutre ou un bloc plein dans le toit ne compte pas."
+      },
+      {
+       "msg": "Trop grande ou ouverte (16 x 16 x 8 au plus)",
+       "text": "Le volume dépasse la taille permise, ou une ouverture donne sur le dehors : réduis-le ou ferme-le."
+      },
+      {
+       "msg": "Aucune place autour du contrôleur",
+       "text": "Le contrôleur est entouré de blocs pleins : laisse au moins une case libre contre lui."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Machine du socle commun : FE, quatre états, usure, pannes. Réglages dans `oneforallsurvival-greenhouse.toml` : `greenhouseMaxWidth`, `greenhouseMaxHeight`, `greenhouseGrowthMultiplier`, `greenhouseEnergy`, `greenhouseScanTicks`, `greenhouseMaxGrowthsPerTick`, `greenhouseMoisturePeriod`.",
+    "Tag `oneforallsurvival:greenhouse_only` vide au départ : toute culture qu'on y ajoute ne pousse plus que dans une serre complète et en marche. Tag `oneforallsurvival:greenhouse_glass` : verre, vitres et vitres teintées ; ajoute-y d'autres vitres au besoin.",
+    "Les cultures du volume sont gardées en cache jusqu'au relevé suivant, et les croissances en plus sont plafonnées par tick : une grande serre ne fait pas ramer le serveur.",
+    "L'ouverture affichée est approximative (à un bloc près, près d'un goulot ou du premier bloc exposé au ciel). Les cultures d'un autre mod comptent si ce sont des cultures de la ferme (cultures et tiges, tag des cultures ou récoltables à la faucille)."
+   ]
   }
  ],
  "planned": [
@@ -447,22 +636,6 @@
     "Gestes prévus : Mettre du bois et jusqu'à quatre viandes ou poissons. Après plusieurs minutes : aliments fumés, à péremption lente. Avec du sel : fumé-salé, qui ne périme plus.",
     "Chiffres prévus : Capacité 4 viandes ou poissons, Combustible bûches, planches.",
     "Qui : fabrique : Établi d'agriculteur, utilise : Tous."
-   ]
-  },
-  {
-   "id": "serre-bricolee",
-   "name": "Serre bricolée",
-   "what": "Un contrôleur électrique double la croissance dans un volume clos de verre.",
-   "lot": "Lot D",
-   "num": 31,
-   "staff": [
-    "Machine du socle commun : FE, quatre états, usure, pannes.",
-    "Volume et multiplicateur réglables ; tag greenhouse_only vide au départ.",
-    "Cultures en cache, croissances par tick plafonnées.",
-    "Eau potable par tuyau de Create : terres gardées humides.",
-    "Gestes prévus : Clore un volume de verre ou de vitres. Poser le contrôleur : il signale l'ouverture s'il y en a une. Sans courant : croissance normale, rien ne meurt.",
-    "Chiffres prévus : Volume max ≈ 16 × 16 × 8, Croissance × 2.",
-    "Qui : fabrique : Établi d'ingénieur, utilise : Tous (planter)."
    ]
   }
  ]

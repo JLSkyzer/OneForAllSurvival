@@ -203,8 +203,8 @@ final class E2eSerre {
             rcon("e2eserre bati " + coin());
             rcon("e2eserre courant " + coin() + " on");
             rcon("e2eserre reglage 20");
-            // Dans le couloir de pierre (z + 2), contre le contrôleur : la main vide, comme un citoyen.
-            rcon("tp " + nom() + " " + (x + 2.5) + " " + (Y + 1) + " " + (z + 2.5) + " 180 20");
+            // Dans le couloir de pierre (z + 2), en face du contrôleur : la main vide, comme un citoyen.
+            rcon("tp " + nom() + " " + (x + 1.5) + " " + (Y + 1) + " " + (z + 2.5) + " 180 20");
             rcon("effect clear " + nom());
             rcon("e2esoins soigner " + nom());
             rcon("e2epaillasse sac_garder " + nom());
@@ -220,7 +220,8 @@ final class E2eSerre {
 
         // 1. Ouverte à tous, complète : l'écran le dit.
         ouvrir("serre complète", () -> ecran().getMenu().status() == GreenhouseScan.Status.COMPLETE,
-                () -> "écran " + mc.screen + ", relevé " + (mc.screen instanceof GreenhouseScreen e ? e.getMenu().status() : "-"),
+                () -> "écran " + mc.screen + ", relevé " + (mc.screen instanceof GreenhouseScreen e ? e.getMenu().status() : "-")
+                        + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
                 () -> "un citoyen ouvre l'écran du contrôleur d'un vrai clic droit : serre complète, "
                         + ecran().getMenu().value(GreenhouseControllerBlockEntity.DATA_CELLS) + " cases, "
                         + ecran().getMenu().value(GreenhouseControllerBlockEntity.DATA_CROPS) + " cultures");

@@ -22,8 +22,8 @@ public final class GreenhouseScreen extends AbstractContainerScreen<GreenhouseCo
     private static final int HEIGHT = 124;
     private static final int RIGHT = WIDTH - 8;
     // Le libellé le plus long (« Eau potable ») tient avant la barre ; la valeur (« 2028/3000 ») tient après.
-    private static final int BAR_X = 66;
-    private static final int BAR_W = 42;
+    private static final int BAR_X = 70;
+    private static final int BAR_W = 38;
     private static final int BAR_H = 9;
     private static final int ENERGY_Y = 78;
     private static final int WATER_Y = 94;
