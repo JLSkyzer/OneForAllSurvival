@@ -135,7 +135,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Le film monté de toute l'économie (lots E1 à E6) pour la communauté de Lost Island RP (développement seulement, jamais
  * empaqueté). Lancement : {@code ./gradlew runDemoEconomieFilm -PwithPack -PsansJei} ; activé par
- * {@code -Doneforallsurvival.demo.economie}, inerte sinon. Cahier : {@code docs/superpowers/plans/2026-11-19-film-economie.md}.
+ * {@code -Doneforallsurvival.demo.economie}, inerte sinon. Cahier : {@code docs/superpowers/plans/archive/2026-11-19-film-economie.md}.
  *
  * <p>Même chaîne que {@link FilmBandeAnnonce} (briques communes : {@link FilmTournage}, {@link FilmPrise},
  * {@link FilmMaya}) : un client qui se pilote seul dans un monde neuf, avec le pack ; une petite ville bâtie sur un

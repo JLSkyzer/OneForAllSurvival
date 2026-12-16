@@ -22,18 +22,18 @@ gagnent quelques champs ; aucun paquet nouveau, mais leur format change : protoc
 + deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` +
 `runE2eClient -PwithPack`).
 
-**Spec :** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), feature **92** (abonnement), avec 90 (tarif au
+**Spec :** [le téléphone](../../specs/archive/2026-11-08-telephone-design.md), feature **92** (abonnement), avec 90 (tarif au
 lendemain, recette, panneau), 91 (relais : sans effet sur la facture) ; §3 (serveur qui fait foi, repli sans MCEF,
 échéances à minuit avec rattrapage), §4 (maire : plafond, taxe, suppression qui verse la caisse au fondateur), §6
 (économie : facture publique de la feature 86, `/eco stats` compte abonnements et taxe), §8 (« l'abonnement est
 prélevé à minuit et arrive dans la caisse de l'antenne, moins la taxe versée au trésor, et un refus prévient les deux
 parties » ; « une carte suspendue à minuit ne paie pas l'abonnement du jour » ; « seuls le fondateur et l'équipe vident
 la caisse d'une antenne »), §9 (décisions du 2026-11-19 : carte suspendue à minuit sans facture du jour ; taxe 0 % par
-défaut, 20 % au plus, fixée par le maire). [Les retours du 27/11](../specs/2026-11-27-telephone-retours-design.md) ne
+défaut, 20 % au plus, fixée par le maire). [Les retours du 27/11](../../specs/2026-11-27-telephone-retours-design.md) ne
 touchent pas l'abonnement. Économie : [lot E6](archive/2026-11-17-lot-e6-prelevement-fournisseur.md) et
-[sa vérification](../../verifications/lot-e6.md).
+[sa vérification](../../../verifications/lot-e6.md).
 
-**Base :** ce que le lot T2 a laissé pour T6 ([vérification](../../verifications/lot-t2.md), « Pour le lot T6 ») et ce
+**Base :** ce que le lot T2 a laissé pour T6 ([vérification](../../../verifications/lot-t2.md), « Pour le lot T6 ») et ce
 que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse prêt pour le lot T6 »).
 
 ## Ce qui existe déjà (relu dans le code le 04/12/2026)
@@ -167,7 +167,7 @@ que T5 a laissé ([plan](2026-12-03-lot-t5-ecosysteme.md), « Ce que T5 laisse p
 | F3 | `DirectDebit.present` prévient le débiteur absent à sa connexion (`noteRefusedUnseen`, `announce`) et `DebitPayee.refused` n'est appelé qu'au premier refus ; `DirectDebit.describe` passe par `DebitPayee.describe` (le motif affiché est celui de `PhoneBilling`) | 2, 3 | avis à compléter dans `PhoneBilling` |
 | F4 | `e2etresor horloge frontiere <s>` fait passer minuit sur le serveur du banc à deux clients et `DailyDebit.onServerTick` clôt le jour dans les `RoleTimeTracker.PERIOD_TICKS` suivants (établi au T5, F2 : à relire seulement) | 7 | commande `e2etel duo minuit` |
 
-### Verdicts de la tâche 0 (05/12/2026, détail et sources : [lot-t6.md](../../verifications/lot-t6.md))
+### Verdicts de la tâche 0 (05/12/2026, détail et sources : [lot-t6.md](../../../verifications/lot-t6.md))
 
 | # | Verdict | Conséquence pour le plan |
 |---|---|---|

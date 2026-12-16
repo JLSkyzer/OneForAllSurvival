@@ -21,10 +21,10 @@ rôle, une fois pour toutes (le médecin et l'agriculteur en ont besoin).
 
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid 1.20.1-1.1 (fichier CurseForge 5531834), Medical Remedies **1.3.0.0**
 (`marbledsfirstaid`, fichier CurseForge 9506080, version du pack de référence ; le développement jouait la 1.2.1.0
-jusqu'à la tâche 1 : [vérification, tâche 0](../../verifications/lot-m1.md)), Hospitals 4.0.0, JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
+jusqu'à la tâche 1 : [vérification, tâche 0](../../../verifications/lot-m1.md)), Hospitals 4.0.0, JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md), version révisée le 2026-12-03 :
+**Spec :** [le métier de médecin](../../specs/archive/2026-11-08-metier-medecin-design.md), version révisée le 2026-12-03 :
 §1 (critère de réussite), §2 (échecs à éviter : « une blessure ou un dégât du monde qui tue directement », « un citoyen
 qui regarde quelqu'un saigner sans rien pouvoir faire »), §3 (points à vérifier au premier lot), §4 (deux niveaux de
 soin, actions réservées, `RoleGate` généralisé), features **33** (pansements ciblés), **35** (nos dégâts répartis),
@@ -32,7 +32,7 @@ soin, actions réservées, `RoleGate` généralisé), features **33** (pansement
 §9 (décisions des 2026-11-11 et 2026-12-03), §10 (« À vérifier au lot M2 », avancé ici).
 
 **Base :** le lot 5 (clôture : tête et torse gardent un point sous First Aid, `FenceRules.damageForLimbs`,
-[vérification](../../verifications/lot-5.md)), l'établi (lot 1 : `BenchCatalog`), les rôles (lot 0 : `RoleBook`,
+[vérification](../../../verifications/lot-5.md)), l'établi (lot 1 : `BenchCatalog`), les rôles (lot 0 : `RoleBook`,
 `RoleTeams`), le Bien-être (lot 6 : modèle d'un effet du mod, `WellBeingEffect`, `WellBeing.onBreakSpeed`), les tables
 en données rechargeables (E4 : `MobCoinTables`).
 
@@ -215,7 +215,7 @@ sans objet, aucun saignement n'existe.
 | F10 | L'effet du mod est connu du client (paquet d'effets) et `setSprinting(false)` à chaque tic client empêche le sprint, touche maintenue et double appui compris | 6 | Mixin sur la condition de sprint de `LocalPlayer` |
 | F11 | Un `JoueurDeTest` a le modèle de First Aid et ses dégâts passent par `FirstAidLivingDamageEvent` | 6 | Essais du plancher sur un vrai client seulement (banc) |
 
-**Verdicts de la tâche 0 (08/12/2026, [lot-m1.md](../../verifications/lot-m1.md)) :** F1, F5 établis côté serveur
+**Verdicts de la tâche 0 (08/12/2026, [lot-m1.md](../../../verifications/lot-m1.md)) :** F1, F5 établis côté serveur
 (client et HUD : tâche 8) ; F2 : défauts de First Aid (le pack ne livre aucune config), **vie vanilla = somme des
 parties × 20 / 34**, le plancher de 2 cœurs vaut 6,8 points de parties, `setHealth` ne donne pas une vie exacte sous
 First Aid ; F3, F4, F6, F8, F9, F11 établis ; F10 à prouver (tâche 8) ; **F7 faux sur la version** : le pack joue

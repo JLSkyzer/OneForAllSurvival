@@ -22,14 +22,14 @@ celle du navigateur (30 images/s, décision « reste à 30 » du 01/12).
 **Tech Stack :** Forge 47.4.28, Java 17, MCEF 2.1.6 (client), `voicechat-api` 2.6.20, `javax.imageio` (JPEG, JDK),
 JUnit, GameTests, `TelephoneShots`, E2E sur serveur dédié (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), features **94** (FaceTime) et **97** (appareil photo
+**Spec :** [le téléphone](../../specs/archive/2026-11-08-telephone-design.md), features **94** (FaceTime) et **97** (appareil photo
 et Photos), §3 (le serveur fait foi, repli), §4 (« ses données (photos…) sont liées au téléphone »), §5 feature 89
 (24 FE/t), §8 (« le quota de photos tient », scénario de performance en FaceTime). Partage dans **Écho** : lot T5 (Écho
 n'existe pas encore) ; ce lot laisse un identifiant de photo réutilisable par Écho.
 
-**Base :** lot T3 ([plan](2026-11-27-lot-t3-appels-messages.md), [vérification](../../verifications/lot-t3.md)) ;
-plafond de 30 images/s du navigateur ([essai du 30/11](../../verifications/essai-30-11.md),
-[étude](../../verifications/etude-60-images.md)) : décision de Killian, on n'y touche pas.
+**Base :** lot T3 ([plan](2026-11-27-lot-t3-appels-messages.md), [vérification](../../../verifications/lot-t3.md)) ;
+plafond de 30 images/s du navigateur ([essai du 30/11](../../../verifications/essai-30-11.md),
+[étude](../../../verifications/etude-60-images.md)) : décision de Killian, on n'y touche pas.
 
 ## Global Constraints
 
@@ -139,7 +139,7 @@ Aucune tâche suivante n'est envoyée tant que son fait n'est pas établi et not
 | F7 | Un `PlayerModel` dessiné par le jeu dans un rectangle par-dessus la page du téléphone ne coûte pas plus de 1 ms par image (protocole de l'essai du 30/11 : 3 passes, synchro et plafond coupés, témoin) | 9 | vignette fixe (tête seule, mise à jour lente) |
 | F8 | Le client obtient la skin d'un joueur **non suivi** à partir des propriétés de profil (`SkinManager`), et Quick-Skin (pack) ne rend pas ce chemin faux | 9 | skin par défaut hors portée, à dire au wiki |
 
-**Notes de la tâche 0 (02/12/2026, [résultats](../../verifications/lot-t4.md)).** F1, F3, F4, F5, F7 établis ; F2 et F8
+**Notes de la tâche 0 (02/12/2026, [résultats](../../../verifications/lot-t4.md)).** F1, F3, F4, F5, F7 établis ; F2 et F8
 établis en partie ; F6 faux pour la lecture. Les tâches suivantes ne sont pas réécrites ; elles lisent ces points :
 
 - **F1** (tâches 3, 4) : `PhotoRules.CHUNK_BYTES = 30 000` ; la limite client vers serveur est de 32 767 octets de

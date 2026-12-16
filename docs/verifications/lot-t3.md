@@ -1,6 +1,6 @@
 # Vérifications du lot T3 : appels, messages et urgences
 
-Plan : [2026-11-27-lot-t3-appels-messages](../superpowers/plans/2026-11-27-lot-t3-appels-messages.md).
+Plan : [2026-11-27-lot-t3-appels-messages](../superpowers/plans/archive/2026-11-27-lot-t3-appels-messages.md).
 Lot **en cours** : les appels (feature 93, haut-parleur compris), les urgences (95) et leur repli Minecraft sont
 écrits et vus en jeu ; les **messages (96)** sont écrits (tâches 9 et 10) et joués de bout en bout sur serveur dédié avec
 le pack (tâche 11, plus bas) ; l'essai de la voix à deux clients reste à faire. Wiki mis à jour et jars exportés pour un essai sur serveur le 27/11 (voir plus bas).

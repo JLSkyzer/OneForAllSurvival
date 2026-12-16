@@ -26,7 +26,7 @@ Tout ce qui s'écrit au dossier passe par `MedicalRecords.append` (M3).
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid 1.20.1-1.1, Medical Remedies 1.3.0.0, Hospitals 4.0.0, JUnit, GameTests
 (sans puis avec le pack), banc à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack.
 
-**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §2 (échecs : « un citoyen qui regarde
+**Spec :** [le métier de médecin](../../specs/archive/2026-11-08-metier-medecin-design.md) : §2 (échecs : « un citoyen qui regarde
 quelqu'un saigner sans rien pouvoir faire », « une blessure, une infection ou un dégât du monde qui tue directement », « un
 joueur blessé qui ne peut plus rien faire »), §4 (deux niveaux de soin ; actions réservées), features **36** (hémorragie),
 **37** (fractures), **43** (infection des plaies), **34** (pilules utiles), **35** (lignes saignement et infection du tableau),
@@ -35,8 +35,8 @@ joueur blessé qui ne peut plus rien faire »), §4 (deux niveaux de soin ; acti
 pansement », « une fracture garde son malus jusqu'à la consolidation », « une infection ne tue pas »), §9.
 
 **Base :** les lots M1, M2 et **M3 livrés** ([plan M3](2026-12-10-lot-medecin-3.md) : la paillasse, `MedicalRecords`,
-`BenchKind`, `RecordKind`), [vérification M1](../../verifications/lot-m1.md), [vérification M2](../../verifications/lot-m2.md),
-[revue M1 et M2](../../verifications/revue-m1-m2.md). **Ce plan ne commence pas avant que la tâche 7 de M3 soit commitée.**
+`BenchKind`, `RecordKind`), [vérification M1](../../../verifications/lot-m1.md), [vérification M2](../../../verifications/lot-m2.md),
+[revue M1 et M2](../../../verifications/revue-m1-m2.md). **Ce plan ne commence pas avant que la tâche 7 de M3 soit commitée.**
 
 ## Ce qui existe déjà (relu dans le code le 10/12/2026, `974d3f6` ; à relire au début de la tâche 0 après M3)
 
@@ -79,7 +79,7 @@ pansement », « une fracture garde son malus jusqu'à la consolidation », « u
 
 ### Résultats de la tâche 0 (10/12/2026) : ce qui change pour les tâches suivantes
 
-Détail et chiffres : [vérification M4](../../verifications/lot-m4.md).
+Détail et chiffres : [vérification M4](../../../verifications/lot-m4.md).
 
 - **F2, tâche 2** : First Aid range ses répartitions par **`message_id`**, pas par identifiant du type. Les huit types
   `bleeding_<partie>` (et `infection`) ont chacun leur `message_id` propre, donc leur message de mort dans les deux langues.

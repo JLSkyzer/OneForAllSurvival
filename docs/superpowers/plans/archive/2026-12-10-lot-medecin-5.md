@@ -28,7 +28,7 @@ JUnit. L'état « allongé » (table, et lit au lot M6) est un effet du mod avec
 recettes d'ingénieur), JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §4 (« Coffret électrique médical »,
+**Spec :** [le métier de médecin](../../specs/archive/2026-11-08-metier-medecin-design.md) : §4 (« Coffret électrique médical »,
 actions réservées), features **42** (radiographie), **41** (opérations), **47** (autoclave), **46** (centrifugeuse
 alimentée), §3 (« Intégration »), §8 (GameTests « un instrument sale augmente le risque », « une coupure du coffret
 suspend une opération » ; scénario de panne ; scénario d'acceptation de l'hôpital), §9 (décisions des 2026-11-11 et
@@ -38,8 +38,8 @@ sans tuer », « blocs d'Hospitals alimentés par un coffret du mod »). Électr
 
 **Base :** les lots M1 à **M4 finis** (ce plan ne commence pas avant) :
 [plan M1](2026-12-05-lot-medecin-1.md), [plan M2](2026-12-09-lot-medecin-2.md), les plans M3 et M4 (à lire en entier au
-démarrage : leurs noms de classes font foi sur tout nom écrit ici entre « à relire »), [vérification M2](../../verifications/lot-m2.md),
-[revue M1-M2](../../verifications/revue-m1-m2.md). Socle de l'ingénieur : `machine/ElectricMachineBlockEntity`
+démarrage : leurs noms de classes font foi sur tout nom écrit ici entre « à relire »), [vérification M2](../../../verifications/lot-m2.md),
+[revue M1-M2](../../../verifications/revue-m1-m2.md). Socle de l'ingénieur : `machine/ElectricMachineBlockEntity`
 (`wantsToWork`, `energyPerTick`, `workTick`, `afterTick`, `breakDown`, `repair`), `DesalinatorBlockEntity` (cuves de
 fluide, bouteilles, `ContainerData`, menu et écran : modèle de l'autoclave), `WallSocketBlockEntity` (alimentation par
 n'importe quelle face), `ItemBattery`, `RoleGate.requireDoctor`, `FirstAidBody`, `DownedService` (modèle d'état-effet
@@ -48,7 +48,7 @@ et de gestes coupés).
 ## Inventaire des blocs d'Hospitals 4.0.0
 
 Source : jar `hospitals-h2fZRbSr.jar` (sha `46c9b9eb…`, version du pack, identique au jar de développement,
-[vérification M1](../../verifications/lot-m1.md)), **lecture seule**, relevé par `javap -p -c` des 161 blocs enregistrés
+[vérification M1](../../../verifications/lot-m1.md)), **lecture seule**, relevé par `javap -p -c` des 161 blocs enregistrés
 (`HospitalsModBlocks`) le 10/12/2026 ; rien n'a été exécuté. Constats : **aucun bloc-entité** ; seuls 8 blocs ont un
 `use` (`CentrifugeBlock`, `PurifierBlock`, `IDCardScannerBlock`, `RoomFlags`×5) ; tout le reste n'a que forme, orientation
 et lumière. Les menus de la centrifugeuse et du purificateur sont sans bloc (`CentrifugeGUIMenu`, `PurifierGuiMenu`,

@@ -9,7 +9,7 @@ quand il reçoit de la redstone, mais **seulement sous courant** ; l'**enregistr
 qui s'use, note qui entre dans sa zone (« Inconnu masqué » sous une cagoule, un masque, une citrouille) et laisse un
 **trou visible** quand il a été coupé ou en panne.
 
-**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md), features **64, 65, 66** ; §3 (« Appel à
+**Spec :** [le métier de policier](../../specs/archive/2026-11-08-metier-policier-design.md), features **64, 65, 66** ; §3 (« Appel à
 l'aide » dépend de « Notification avec repère, à mettre en commun » ; « alarmes, enregistreur » dépendent de la machine
 électrique du socle), §4 (alerte avec repère, journal), §7 (« un transmetteur sans courant reste muet », « un enregistreur
 note inconnu masqué », scénario de cambriolage), §8 (transmetteur sans usure, enregistreur qui s'use). Règle de Killian : le

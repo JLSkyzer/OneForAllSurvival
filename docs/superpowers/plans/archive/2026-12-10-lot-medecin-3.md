@@ -31,16 +31,16 @@ CurseForge 9506080, celui du pack), Hospitals 4.0.0, Create (recettes du pack), 
 banc à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` +
 `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §3 (« À vérifier au premier lot » :
+**Spec :** [le métier de médecin](../../specs/archive/2026-11-08-metier-medecin-design.md) : §3 (« À vérifier au premier lot » :
 neutraliser le groupe sanguin), §4 (« Paillasse de médecin » en entier, « Actions réservées » : consulter et compléter le
 dossier), §5 **49** (dossier médical), §6 (M3), §7 (« Hors du mod, à faire côté pack » : tout sauf la guérison par le
 sommeil, reportée à M6, voir « Écarts »), §8 (« aucune recette d'Hospitals, de Medical Remedies ou de First Aid ne reste sur la
 table pour un citoyen, sauf `tableAllowedItems` »), §9 (« Pas de groupe sanguin, nulle part » ; décoration rendue à la
-table). Établi d'ingénieur : [cahier de l'électricité, « Établi d'ingénieur »](../specs/archive/2026-11-06-features-lost-island-design.md)
+table). Établi d'ingénieur : [cahier de l'électricité, « Établi d'ingénieur »](../../specs/archive/2026-11-06-features-lost-island-design.md)
 (« un objet sans tag revient à l'ingénieur », conflit de mods tranché par le tag).
 
 **Base :** les lots M1 et M2 **livrés** ([plan M1](2026-12-05-lot-medecin-1.md), [plan M2](2026-12-09-lot-medecin-2.md),
-[vérification M1](../../verifications/lot-m1.md), [vérification M2](../../verifications/lot-m2.md), [revue](../../verifications/revue-m1-m2.md)) ;
+[vérification M1](../../../verifications/lot-m1.md), [vérification M2](../../../verifications/lot-m2.md), [revue](../../../verifications/revue-m1-m2.md)) ;
 le lot 1 (établi : `BenchCatalog`, `WorkshopSavedData`, `BenchOrders`) ; le lot Policier P1 et le lot Maire M1 **commités
 avant la tâche 2** (ils touchent `BenchNetwork`, `OneForAllSurvival`, `lang/*.json` : voir « Conflits possibles »).
 
@@ -75,7 +75,7 @@ avant la tâche 2** (ils touchent `BenchNetwork`, `OneForAllSurvival`, `lang/*.j
 
 ## Faits à prouver avant de s'appuyer dessus (tâche 0)
 
-**Prouvés le 10/12, voir [lot-m3.md](../../verifications/lot-m3.md)** : F2, F4 à F8 établis ; **F3 faux** (aucun bloc de banque
+**Prouvés le 10/12, voir [lot-m3.md](../../../verifications/lot-m3.md)** : F2, F4 à F8 établis ; **F3 faux** (aucun bloc de banque
 de sang) ; **F1 vrai pour les données, faux pour les ressources du client** : les noms neutres de la tâche 5 passent par
 un paquet de ressources intégré au mod, placé au-dessus (`AddPackFindersEvent`, `Pack.Position.TOP`), et non par
 `assets/hospitals/lang` dans le mod. Corrections reportées plus bas : 237 recettes pour 228 résultats ; l'alambic annulé recommence sans fin (tâche 4) ;

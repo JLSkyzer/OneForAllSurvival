@@ -1,4 +1,4 @@
-// Wiki Lost Island, version 2 : rendu des blocs d'article (format décrit dans docs/superpowers/plans/2026-11-27-refonte-wiki.md).
+// Wiki Lost Island, version 2 : rendu des blocs d'article (format décrit dans docs/superpowers/plans/archive/2026-11-27-refonte-wiki.md).
 // Chaque bloc devient du HTML ; les blocs interactifs se branchent par délégation (voir brancher()).
 (function () {
   "use strict";

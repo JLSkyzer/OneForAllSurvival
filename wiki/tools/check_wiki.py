@@ -29,7 +29,7 @@ ANIM_MAX = int(1.5 * 1024 * 1024)
 WIKI_MAX = 80 * 1024 * 1024
 TONS = {"ok", "off", "bad", "info"}
 
-# Champs obligatoires de chaque bloc (format : docs/superpowers/plans/2026-11-27-refonte-wiki.md).
+# Champs obligatoires de chaque bloc (format : docs/superpowers/plans/archive/2026-11-27-refonte-wiki.md).
 BLOCS = {
     "hero": ["img", "alt", "points"],
     "step": ["title", "blocks"],

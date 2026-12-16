@@ -16,9 +16,9 @@ qui regardent le morceau et dessinées par le client, sans toucher aux états de
 **Tech Stack :** Forge 47.4.28, Java 17, mixins, JUnit, GameTests (`JoueurDeTest`), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack.
 
-**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md), features **67, 62, 58, 63** ; §4
+**Spec :** [le métier de policier](../../specs/archive/2026-11-08-metier-policier-design.md), features **67, 62, 58, 63** ; §4
 (actions réservées, journal) ; §7 (« une trémie ne vide pas un coffre verrouillé ; un mandat expiré n'ouvre plus
-rien »). [Le cahier de l'économie](../specs/archive/2026-11-08-economie-design.md) : coffre-fort, étal et trésor « se forcent avec l'outil de crochetage » ;
+rien »). [Le cahier de l'économie](../../specs/archive/2026-11-08-economie-design.md) : coffre-fort, étal et trésor « se forcent avec l'outil de crochetage » ;
 ce crochetage était laissé à ce lot. Règle de Killian : le mod ne code aucune loi.
 
 ## Découpage

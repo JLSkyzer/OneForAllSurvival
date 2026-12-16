@@ -15,11 +15,11 @@ verrou, une détection de volume clos pure et réutilisable, et une détention �
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid (pack), JUnit, GameTests (`JoueurDeTest`), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack, atelier du wiki.
 
-**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
+**Spec :** [le métier de policier](../../specs/archive/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
 plafonnés), §4 (établi, état étourdi, journal), features **54, 60, 61**, §7 (« un taser déchargé ne fait rien », « la
 peine se fige à la déconnexion », « un détenu ne casse pas sa cellule », scénario d'interpellation). Barème :
-[maire](../specs/archive/2026-11-08-metier-maire-design.md), feature 105. Plan et preuves de P1 :
-[plan](2026-12-05-lot-policier-1.md), [vérification](../../verifications/lot-p1.md).
+[maire](../../specs/archive/2026-11-08-metier-maire-design.md), feature 105. Plan et preuves de P1 :
+[plan](2026-12-05-lot-policier-1.md), [vérification](../../../verifications/lot-p1.md).
 
 ## Découpage
 
@@ -130,7 +130,7 @@ police n'a aucun geste sur un joueur à terre** (`PoliceRestraints.mayAct`).
 | F6 | Les états `stunned` et menotté coupent déjà l'usage du taser par la garde `USE_ITEM` | 3 | contrôle dans le taser |
 
 **Verdicts (10/12, tâche 0)** : les six faits tiennent, avec trois écarts reportés aux tâches 4, 5 et 6. Détail :
-[docs/verifications/lot-p2.md](../../verifications/lot-p2.md).
+[docs/verifications/lot-p2.md](../../../verifications/lot-p2.md).
 
 ---
 

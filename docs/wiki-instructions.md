@@ -34,7 +34,7 @@ Le wiki sert à comprendre puis à agir en jeu : **les images d'abord, le texte 
 | `wiki/tools/visuels.json` | Une entrée par visuel : source, recadrage, largeur, séquence, repères |
 | `wiki/tools/build_visuals.py`, `check_wiki.py`, `shoot_wiki.py` | Conversion, contrôles, captures des pages |
 | `src/devcontent/java/dev/oneforallsurvival/dev/wiki/` | L'atelier de captures (`WikiStudio`, une classe `Scenes<Chapitre>`) |
-| `docs/superpowers/plans/2026-11-27-refonte-wiki.md` | Format détaillé des blocs (tableau « Format des données ») |
+| `docs/superpowers/plans/archive/2026-11-27-refonte-wiki.md` | Format détaillé des blocs (tableau « Format des données ») |
 
 ## 4. Écrire un article
 

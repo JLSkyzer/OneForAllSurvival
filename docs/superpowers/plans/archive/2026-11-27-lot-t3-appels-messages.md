@@ -14,8 +14,8 @@ passent.
 
 **Tech Stack:** Forge 47.4.28, Java 17, MCEF 2.1.6 (client), `voicechat-api` 2.6.20, JUnit, GameTests.
 
-**Spec:** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), features 93, 95, 96 (validé le 19/11) ; « Ce que T2
-prépare » de [la vérification T2](../../verifications/lot-t2.md).
+**Spec:** [le téléphone](../../specs/archive/2026-11-08-telephone-design.md), features 93, 95, 96 (validé le 19/11) ; « Ce que T2
+prépare » de [la vérification T2](../../../verifications/lot-t2.md).
 
 ## Global Constraints
 
