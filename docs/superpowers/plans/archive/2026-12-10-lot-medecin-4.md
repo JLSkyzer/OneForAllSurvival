@@ -26,7 +26,7 @@ Tout ce qui s'écrit au dossier passe par `MedicalRecords.append` (M3).
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid 1.20.1-1.1, Medical Remedies 1.3.0.0, Hospitals 4.0.0, JUnit, GameTests
 (sans puis avec le pack), banc à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack.
 
-**Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md) : §2 (échecs : « un citoyen qui regarde
+**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §2 (échecs : « un citoyen qui regarde
 quelqu'un saigner sans rien pouvoir faire », « une blessure, une infection ou un dégât du monde qui tue directement », « un
 joueur blessé qui ne peut plus rien faire »), §4 (deux niveaux de soin ; actions réservées), features **36** (hémorragie),
 **37** (fractures), **43** (infection des plaies), **34** (pilules utiles), **35** (lignes saignement et infection du tableau),

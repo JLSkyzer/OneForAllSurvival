@@ -15,7 +15,7 @@ changent le paquet de la fiche du stéthoscope et un paquet « constat » (proto
 
 **Tech Stack :** Forge 47.4.28, Java 17, JUnit, GameTests, banc à deux clients, E2E sur serveur dédié.
 
-**Spec :** [le métier de policier](../specs/2026-11-08-metier-policier-design.md), features **55** et **57** ; §3
+**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md), features **55** et **57** ; §3
 (« traces de sang » dépend de l'hémorragie M4 ; « rapport d'agression » de l'état à terre 38, du stéthoscope 40, du
 dossier 49 : **présents dans `main`**, vérifié le 16/12), §7 (scénario d'acceptation de l'enquête), §8.
 

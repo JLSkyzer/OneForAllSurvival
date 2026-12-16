@@ -15,7 +15,7 @@ travail. La meule est un bloc posé qui cumule son âge de la même façon (doub
 
 **Tech stack :** Forge 1.20.1, Farmer's Delight 1.3.4 (optionnel pour les recettes qui le citent), JEI, JUnit 5, GameTests.
 
-**Cahier :** [métier d'agriculteur](../specs/2026-11-08-metier-agriculteur-design.md) §3, §4 (actions réservées, établi),
+**Cahier :** [métier d'agriculteur](../specs/archive/2026-11-08-metier-agriculteur-design.md) §3, §4 (actions réservées, établi),
 §5 **29**, §7, §8 ; traçabilité : `docs/verifications/lot-agriculteur-c-tracabilite.md`. Modèle : lot A
 (`docs/verifications/lot-agriculteur-a.md`).
 

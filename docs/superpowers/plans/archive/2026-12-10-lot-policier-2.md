@@ -15,10 +15,10 @@ verrou, une détection de volume clos pure et réutilisable, et une détention �
 **Tech Stack :** Forge 47.4.28, Java 17, First Aid (pack), JUnit, GameTests (`JoueurDeTest`), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack, atelier du wiki.
 
-**Spec :** [le métier de policier](../specs/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
+**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
 plafonnés), §4 (établi, état étourdi, journal), features **54, 60, 61**, §7 (« un taser déchargé ne fait rien », « la
 peine se fige à la déconnexion », « un détenu ne casse pas sa cellule », scénario d'interpellation). Barème :
-[maire](../specs/2026-11-08-metier-maire-design.md), feature 105. Plan et preuves de P1 :
+[maire](../specs/archive/2026-11-08-metier-maire-design.md), feature 105. Plan et preuves de P1 :
 [plan](2026-12-05-lot-policier-1.md), [vérification](../../verifications/lot-p1.md).
 
 ## Découpage

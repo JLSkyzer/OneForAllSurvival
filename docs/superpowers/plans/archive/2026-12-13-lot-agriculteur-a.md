@@ -5,7 +5,7 @@
 **But :** le rôle Agriculteur a enfin des actions propres (établi d'agriculteur, faux), et la ville partage ses vivres
 avec une trace (grenier communal, registre, droits, rachat par la ville).
 
-**Cahiers :** [métier d'agriculteur](../specs/2026-11-08-metier-agriculteur-design.md) (§4 en entier, §5 **27** et **32**,
+**Cahiers :** [métier d'agriculteur](../specs/archive/2026-11-08-metier-agriculteur-design.md) (§4 en entier, §5 **27** et **32**,
 §7), [économie](../specs/archive/2026-11-08-economie-design.md) (§6 « Branchements avec les métiers » : le grenier paie
 les dépôts au prix de la ville ; quête « Livrer »). Établi : [cahier des types de
 recettes](../specs/2026-11-08-etabli-types-de-recettes-design.md) (non exécuté, hors périmètre).

@@ -22,7 +22,7 @@ celle du navigateur (30 images/s, décision « reste à 30 » du 01/12).
 **Tech Stack :** Forge 47.4.28, Java 17, MCEF 2.1.6 (client), `voicechat-api` 2.6.20, `javax.imageio` (JPEG, JDK),
 JUnit, GameTests, `TelephoneShots`, E2E sur serveur dédié (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le téléphone](../specs/2026-11-08-telephone-design.md), features **94** (FaceTime) et **97** (appareil photo
+**Spec :** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), features **94** (FaceTime) et **97** (appareil photo
 et Photos), §3 (le serveur fait foi, repli), §4 (« ses données (photos…) sont liées au téléphone »), §5 feature 89
 (24 FE/t), §8 (« le quota de photos tient », scénario de performance en FaceTime). Partage dans **Écho** : lot T5 (Écho
 n'existe pas encore) ; ce lot laisse un identifiant de photo réutilisable par Écho.

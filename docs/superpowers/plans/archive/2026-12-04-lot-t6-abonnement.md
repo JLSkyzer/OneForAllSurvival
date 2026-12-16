@@ -22,7 +22,7 @@ gagnent quelques champs ; aucun paquet nouveau, mais leur format change : protoc
 + deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` +
 `runE2eClient -PwithPack`).
 
-**Spec :** [le téléphone](../specs/2026-11-08-telephone-design.md), feature **92** (abonnement), avec 90 (tarif au
+**Spec :** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), feature **92** (abonnement), avec 90 (tarif au
 lendemain, recette, panneau), 91 (relais : sans effet sur la facture) ; §3 (serveur qui fait foi, repli sans MCEF,
 échéances à minuit avec rattrapage), §4 (maire : plafond, taxe, suppression qui verse la caisse au fondateur), §6
 (économie : facture publique de la feature 86, `/eco stats` compte abonnements et taxe), §8 (« l'abonnement est

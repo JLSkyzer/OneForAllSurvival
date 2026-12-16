@@ -24,7 +24,7 @@ rôle, une fois pour toutes (le médecin et l'agriculteur en ont besoin).
 jusqu'à la tâche 1 : [vérification, tâche 0](../../verifications/lot-m1.md)), Hospitals 4.0.0, JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md), version révisée le 2026-12-03 :
+**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md), version révisée le 2026-12-03 :
 §1 (critère de réussite), §2 (échecs à éviter : « une blessure ou un dégât du monde qui tue directement », « un citoyen
 qui regarde quelqu'un saigner sans rien pouvoir faire »), §3 (points à vérifier au premier lot), §4 (deux niveaux de
 soin, actions réservées, `RoleGate` généralisé), features **33** (pansements ciblés), **35** (nos dégâts répartis),

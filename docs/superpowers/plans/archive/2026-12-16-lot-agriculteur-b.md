@@ -4,7 +4,7 @@
 > sans essai complet, copie `OneForAllSurvival-wt-agri-b`, poussée à chaque tâche).
 
 **But :** l'élevage demande un soin régulier mais jamais punitif ; on conserve sans courant.
-**Cahier :** [métier d'agriculteur](../specs/2026-11-08-metier-agriculteur-design.md), §4 (actions réservées), §5 **28** et
+**Cahier :** [métier d'agriculteur](../specs/archive/2026-11-08-metier-agriculteur-design.md), §4 (actions réservées), §5 **28** et
 **30**, §7 (vérification), « ce qui serait un échec ». Modèle : le [lot A](2026-12-13-lot-agriculteur-a.md).
 **Traçabilité :** [lot-agriculteur-b-tracabilite.md](../../verifications/lot-agriculteur-b-tracabilite.md).
 

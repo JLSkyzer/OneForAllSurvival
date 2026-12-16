@@ -23,12 +23,12 @@ porte d'UUID, de nom de joueur ni de `phone_id` ; ce qu'un client modifié peut 
 dédié + deux vrais clients** (`tools/minecraft/deux-clients.ps1`, mode `duo` étendu), E2E sur serveur dédié avec le
 pack (`runServer` + `runE2eClient -PwithPack`) pour le bout en bout final.
 
-**Spec :** [le téléphone](../specs/2026-11-08-telephone-design.md), features **98** (Écho), **99** (Ombre), **100** (App
+**Spec :** [le téléphone](../specs/archive/2026-11-08-telephone-design.md), features **98** (Écho), **99** (Ombre), **100** (App
 Store) ; §3 (le serveur fait foi, repli sans MCEF), §4 (données liées au téléphone, notes comprises), §5, §6
 (policier : pas de levée d'anonymat ; économie : applis payées en pièces), §8 (« un message d'Ombre disparaît après
 24 heures, et l'équipe voit son auteur réel » ; « un canal d'Ombre ne se rejoint qu'en tapant son nom exact, et aucune
 liste ne le révèle » ; « deux joueurs ne peuvent pas prendre le même pseudo »), lignes 137, 244, 289, 319-320,
-343-366. Maire : [cahier](../specs/2026-11-08-metier-maire-design.md), feature 108 (compte « Mairie », 3 annonces par
+343-366. Maire : [cahier](../specs/archive/2026-11-08-metier-maire-design.md), feature 108 (compte « Mairie », 3 annonces par
 jour) et 109 (appli Mairie en lecture seule par l'App Store : lot M4, **hors** T5). Économie :
 [cahier](../specs/archive/2026-11-08-economie-design.md) (sources, puits, registre ; `PlayerCoins.take`).
 

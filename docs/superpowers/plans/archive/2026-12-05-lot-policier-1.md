@@ -22,7 +22,7 @@ cible dans le menu). Deux paquets neufs ; protocole **`"20"`** (le « 19 » est 
 à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` +
 `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de policier](../specs/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
+**Spec :** [le métier de policier](../specs/archive/2026-11-08-metier-policier-design.md) : §3 (temps connecté, registres
 plafonnés, dégâts First Aid), §4 (actions réservées, état étourdi, journal ; l'établi et l'alerte avec repère sont
 renvoyés à d'autres lots, voir « Découpage »), features **50, 51, 52, 53, 56, 59**, §7 (GameTests « on ne peut pas
 menotter un joueur debout qui ne s'est pas rendu », « les menottes s'ouvrent après le délai », « la matraque ne met pas à

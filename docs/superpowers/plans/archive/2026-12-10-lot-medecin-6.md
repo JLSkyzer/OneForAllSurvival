@@ -29,7 +29,7 @@ d'une partie.
 GameTests (sans puis avec le pack), banc à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié
 avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md) : §4 (« Les pilules d'Hospitals ne se
+**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §4 (« Les pilules d'Hospitals ne se
 fabriquent plus à la paillasse ni sur la table, mais par la chaîne de pharmacie »), features **44** (repos à l'hôpital),
 **48** (chaîne de pharmacie), **45** (convalescence, « deux fois plus vite au lit », reportée par la réponse Q5 de M2),
 **34** (pilules utiles : les familles), §7 (« Baisser la guérison par le sommeil de First Aid »), §8 (scénario

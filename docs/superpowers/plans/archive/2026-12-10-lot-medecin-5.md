@@ -28,7 +28,7 @@ JUnit. L'état « allongé » (table, et lit au lot M6) est un effet du mod avec
 recettes d'ingénieur), JUnit, GameTests (sans puis avec le pack), banc à deux vrais clients
 (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md) : §4 (« Coffret électrique médical »,
+**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §4 (« Coffret électrique médical »,
 actions réservées), features **42** (radiographie), **41** (opérations), **47** (autoclave), **46** (centrifugeuse
 alimentée), §3 (« Intégration »), §8 (GameTests « un instrument sale augmente le risque », « une coupure du coffret
 suspend une opération » ; scénario de panne ; scénario d'acceptation de l'hôpital), §9 (décisions des 2026-11-11 et

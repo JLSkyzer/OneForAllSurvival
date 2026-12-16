@@ -6,7 +6,7 @@
 un volume clos de verre, double la croissance des cultures qui s'y trouvent tant qu'il est alimenté, garde la terre humide avec
 de l'eau potable de tuyau, et ne fait rien (sans rien détruire) quand il est ouvert, sans courant ou en panne.
 
-**Cahier :** [métier d'agriculteur](../specs/2026-11-08-metier-agriculteur-design.md), §5 **31**, §3 (intégration), §4 (tableau des
+**Cahier :** [métier d'agriculteur](../specs/archive/2026-11-08-metier-agriculteur-design.md), §5 **31**, §3 (intégration), §4 (tableau des
 actions : « planter sous une serre » ouvert à tous), §2 (« ce qui serait un échec »), §7 (vérification).
 **Traçabilité :** [lot-agriculteur-d-tracabilite.md](../../verifications/lot-agriculteur-d-tracabilite.md) (une case vide = lot non terminé).
 **Règles d'exécution :** `M:\srv\projet\OFAS-regles-lots.md` (pyramide d'essais, pas d'E2E complet, push à chaque tâche).

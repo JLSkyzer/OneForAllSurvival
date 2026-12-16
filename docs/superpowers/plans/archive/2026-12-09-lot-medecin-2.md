@@ -28,13 +28,13 @@ Hospitals 4.0.0, Create (recette du défibrillateur, comme le poste à souder), 
 pack), banc à deux vrais clients (`tools/minecraft/deux-clients.ps1`), E2E sur serveur dédié avec le pack
 (`runServer` + `runE2eClient -PwithPack`).
 
-**Spec :** [le métier de médecin](../specs/2026-11-08-metier-medecin-design.md) : §1 (« un joueur mis à terre par un
+**Spec :** [le métier de médecin](../specs/archive/2026-11-08-metier-medecin-design.md) : §1 (« un joueur mis à terre par un
 autre joueur est secouru, ou se relève seul au bout de 5 minutes »), §2 (échec : « un joueur bloqué à terre sans
 médecin connecté, sans aucune issue »), §4 (actions réservées : défibrillateur, diagnostic complet au stéthoscope),
 features **38 B** (à terre), **39** (défibrillateur), **40** (stéthoscope), **45** (convalescence), §8 (GameTests « un
 coup mortel d'un joueur met à terre », « le garde-fou relève au bout du délai », « le vide tue quand même » ; scénario
 d'acceptation de l'état à terre à deux clients), §9 (décisions des 2026-11-11 et 2026-12-03), §10 (« À vérifier au lot
-M2 »). Police : [feature 57](../specs/2026-11-08-metier-policier-design.md) (trace cachée de la mise à terre et de
+M2 »). Police : [feature 57](../specs/archive/2026-11-08-metier-policier-design.md) (trace cachée de la mise à terre et de
 l'achèvement ; le constat et la nature de la blessure restent au lot P5).
 
 **Base :** le lot M1 **fini** (tâches 7 à 9 commitées : ce plan ne commence pas avant), [plan
