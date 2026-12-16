@@ -1,6 +1,6 @@
 # Lot M2 (à terre par un joueur) : vérification
 
-Plan : [lot M2](../superpowers/plans/2026-12-09-lot-medecin-2.md). Ce document se complète à chaque tâche.
+Plan : [lot M2](../superpowers/plans/archive/2026-12-09-lot-medecin-2.md). Ce document se complète à chaque tâche.
 
 ## Tâche 0 : preuves préalables (09/12/2026)
 

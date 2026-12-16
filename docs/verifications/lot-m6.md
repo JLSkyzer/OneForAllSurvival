@@ -1,6 +1,6 @@
 # Lot M6 (médecin) : vérification
 
-[Plan](../superpowers/plans/2026-12-10-lot-medecin-6.md).
+[Plan](../superpowers/plans/archive/2026-12-10-lot-medecin-6.md).
 
 ## Preuves préalables (tâche 0)
 
@@ -117,8 +117,10 @@ pas nécessaire.
   échange : le bonus de perfusion était inaccessible en survie. Ajout de `recipes/iv_kit.json` (fiole, sucre, ficelle,
   pépite de fer, condition `hospitals`), rangée à la paillasse du médecin par `doctorMods` ; aucun ingrédient ne
   demande un métier. Nom français « Kit de perfusion » ajouté. Essai `pack_medecin` `leKitDePerfusionSeCommandeALaPaillasse`.
-- **Écart relevé, non corrigé** : le lit rend de la vie à toutes les parties, parties infectées comprises, alors que
-  les soins refusent une partie infectée (`TreatmentService`). Le wiki le dit ; à trancher par Killian.
+- **Tranché par Killian le 16/12 : voulu.** Le lit rend de la vie à toutes les parties, parties infectées comprises, alors que
+  les soins refusent une partie infectée (`TreatmentService`) ; le code le faisait déjà (`BedService.healAll` ne regarde pas
+  l'infection), rien n'a été changé. Preuve ajoutée à la passe intégrée : GameTest `LitGameTests.leLitSoigneAussiUnePartieInfectee`
+  (la vie du bras infecté remonte au lit, l'infection reste). Le wiki le disait déjà.
 
 ## Essais réels (tâche 11)
 

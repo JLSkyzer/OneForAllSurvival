@@ -1,6 +1,6 @@
 # Lot M3 (médecin) : vérification
 
-Plan : [lot M3](../superpowers/plans/2026-12-10-lot-medecin-3.md). Ce document se complète à chaque tâche.
+Plan : [lot M3](../superpowers/plans/archive/2026-12-10-lot-medecin-3.md). Ce document se complète à chaque tâche.
 
 ## Preuves préalables (tâche 0, 10/12/2026)
 

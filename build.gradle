@@ -296,7 +296,7 @@ minecraft {
             if (project.hasProperty('soinShotsReel')) {
                 property 'oneforallsurvival.soinShots.reel', 'true'
             }
-            // `-PsondeT4=capture|modele|skin` : sondes du lot T4 (plan docs/superpowers/plans/2026-12-02-lot-t4-photos-facetime.md,
+            // `-PsondeT4=capture|modele|skin` : sondes du lot T4 (plan docs/superpowers/plans/archive/2026-12-02-lot-t4-photos-facetime.md,
             // tache 0), developpement seulement. `-PsondeT4Finish` : glFinish autour du dessin du modele (mode modele).
             if (project.hasProperty('sondeT4')) {
                 property 'oneforallsurvival.sondeT4', project.sondeT4
@@ -310,7 +310,7 @@ minecraft {
             if (project.hasProperty('sondeT4Finish')) {
                 property 'oneforallsurvival.sondeT4.finish', 'true'
             }
-            // `-PsondeT5=repli` : sonde du lot T5 (tache 0, fait F8, docs/superpowers/plans/2026-12-03-lot-t5-ecosysteme.md) :
+            // `-PsondeT5=repli` : sonde du lot T5 (tache 0, fait F8, docs/superpowers/plans/archive/2026-12-03-lot-t5-ecosysteme.md) :
             // les caracteres que la police du repli sait dessiner, capture puis fermeture. Voir SondeT5 (devcontent).
             if (project.hasProperty('sondeT5')) {
                 property 'oneforallsurvival.sondeT5', project.sondeT5

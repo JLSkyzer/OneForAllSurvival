@@ -1,6 +1,6 @@
 # Lot M4 (médecin) : vérification
 
-[Plan](../superpowers/plans/2026-12-10-lot-medecin-4.md).
+[Plan](../superpowers/plans/archive/2026-12-10-lot-medecin-4.md).
 
 ## Preuves préalables (tâche 0, 10/12/2026)
 

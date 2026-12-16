@@ -2,7 +2,7 @@
 
 Lot B (16/12) : feature 28 « Mangeoires et bien-être animal » et feature 30 « Fumoir à bois ». Mandat : « l'élevage demande
 un soin régulier mais jamais punitif ; on conserve sans courant ». Tableau de traçabilité écrit avant le code, rempli à la fin :
-[lot-agriculteur-b-tracabilite.md](lot-agriculteur-b-tracabilite.md). Plan : [2026-12-16-lot-agriculteur-b.md](../superpowers/plans/2026-12-16-lot-agriculteur-b.md).
+[lot-agriculteur-b-tracabilite.md](lot-agriculteur-b-tracabilite.md). Plan : [2026-12-16-lot-agriculteur-b.md](../superpowers/plans/archive/2026-12-16-lot-agriculteur-b.md).
 
 ## Décisions de l'agent (à relire)
 

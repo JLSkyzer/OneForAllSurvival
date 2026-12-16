@@ -1,6 +1,6 @@
 # Lot maire M1 : registre public et annonces, vérifications
 
-Plan : [2026-12-05-lot-maire-1](../superpowers/plans/2026-12-05-lot-maire-1.md). Ce fichier est celui du lot maire ;
+Plan : [2026-12-05-lot-maire-1](../superpowers/plans/archive/2026-12-05-lot-maire-1.md). Ce fichier est celui du lot maire ;
 `lot-m1.md` est celui du médecin.
 
 ## Tâche 0 : preuves préalables
@@ -144,7 +144,7 @@ sales. `townRecordLines` = 5 000 reste acceptable.
 
 ### Plan corrigé avant la tâche 1
 
-`docs/superpowers/plans/2026-12-05-lot-maire-1.md` : « Base » (protocole 19 lu, 20 au policier, 21 au maire), tableau « Verdicts
+`docs/superpowers/plans/archive/2026-12-05-lot-maire-1.md` : « Base » (protocole 19 lu, 20 au policier, 21 au maire), tableau « Verdicts
 de la tâche 0 », tâche 2 (panneaux de tarif, surcharges, motifs déjà obligatoires, rangement des essais), tâche 4 (priorité
 `LOW`), tâche 5 (échelle 0,75, mots coupés, protocole), tâche 6 (place, références de relance, pas de minuit au complet), nom de ce
 fichier (`lot-maire-1.md`).

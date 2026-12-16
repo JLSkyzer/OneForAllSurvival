@@ -1,6 +1,6 @@
 # Lot T6 (abonnement du téléphone) : vérification
 
-Plan : [lot T6](../superpowers/plans/2026-12-04-lot-t6-abonnement.md). Ce document se complète à chaque tâche.
+Plan : [lot T6](../superpowers/plans/archive/2026-12-04-lot-t6-abonnement.md). Ce document se complète à chaque tâche.
 
 ## Preuves préalables (tâche 0, 05/12/2026)
 

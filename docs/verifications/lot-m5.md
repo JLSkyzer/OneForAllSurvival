@@ -1,6 +1,6 @@
 # Lot M5 (médecin) : vérification
 
-[Plan](../superpowers/plans/2026-12-10-lot-medecin-5.md).
+[Plan](../superpowers/plans/archive/2026-12-10-lot-medecin-5.md).
 
 ## Inventaire des 161 blocs (tâche 0, 12/12/2026)
 

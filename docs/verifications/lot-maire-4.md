@@ -1,6 +1,6 @@
 # Lot maire M4 : appli Mairie au téléphone (features 108 et 109), 12 et 13/12/2026
 
-Plan : [2026-12-13-lot-maire-4.md](../superpowers/plans/2026-12-13-lot-maire-4.md). Protocole réseau **30**.
+Plan : [2026-12-13-lot-maire-4.md](../superpowers/plans/archive/2026-12-13-lot-maire-4.md). Protocole réseau **30**.
 Pas de jar, pack et launcher du mini PC non touchés.
 
 ## Preuves préalables (F1 à F5 du plan)

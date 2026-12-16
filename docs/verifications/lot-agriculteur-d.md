@@ -1,7 +1,7 @@
 # Lot D de l'agriculteur (serre bricolée) : vérifications
 
-Cahier : [métier d'agriculteur](../superpowers/specs/2026-11-08-metier-agriculteur-design.md), feature 31. Plan :
-[lot D](../superpowers/plans/2026-12-16-lot-agriculteur-d.md). Traçabilité : [tableau](lot-agriculteur-d-tracabilite.md).
+Cahier : [métier d'agriculteur](../superpowers/specs/archive/2026-11-08-metier-agriculteur-design.md), feature 31. Plan :
+[lot D](../superpowers/plans/archive/2026-12-16-lot-agriculteur-d.md). Traçabilité : [tableau](lot-agriculteur-d-tracabilite.md).
 Pas de film, pas de jar (règle du projet et accord de Killian).
 
 ## Tâche 0 : preuves préalables (16/12)

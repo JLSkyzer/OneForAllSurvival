@@ -1,7 +1,7 @@
 # Lot C de l'agriculteur : tableau de traçabilité (cahier → tâche → preuve)
 
-Cahier : `docs/superpowers/specs/2026-11-08-metier-agriculteur-design.md` (§3, §4, §5 feature 29, §7, §8). Plan :
-`docs/superpowers/plans/2026-12-16-lot-agriculteur-c.md`. Une case vide à la fin = lot non terminé. Les noms de tests sont
+Cahier : `docs/superpowers/specs/archive/2026-11-08-metier-agriculteur-design.md` (§3, §4, §5 feature 29, §7, §8). Plan :
+`docs/superpowers/plans/archive/2026-12-16-lot-agriculteur-c.md`. Une case vide à la fin = lot non terminé. Les noms de tests sont
 ceux du code livré : `CaveGameTests` et `MeuleGameTests` (GameTests, `src/devcontent`, espace `agric`), `CellarRulesTest`
 (JUnit), E2E = étape « cave » (`E2eCave`), banc = mode `duo-cave` de `TelephoneShots`. « Wiki » = article « La cave :
 fermentation et affinage » du chapitre Agriculteur ; « À tester » = section « Agriculteur (lot C) » de

@@ -1,6 +1,6 @@
 # Lot Policier P2 : vérification
 
-Plan : [établi, taser, contraventions et cellule](../superpowers/plans/2026-12-10-lot-policier-2.md).
+Plan : [établi, taser, contraventions et cellule](../superpowers/plans/archive/2026-12-10-lot-policier-2.md).
 
 ## Tâche 0 : faits préalables (10/12/2026, base `78636b9`)
 

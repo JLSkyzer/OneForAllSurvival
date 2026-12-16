@@ -1,6 +1,6 @@
 # Lot P1 (menottes, escorte, fouille) : vérification
 
-Plan : [lot P1](../superpowers/plans/2026-12-05-lot-policier-1.md). Ce document se complète à chaque tâche.
+Plan : [lot P1](../superpowers/plans/archive/2026-12-05-lot-policier-1.md). Ce document se complète à chaque tâche.
 
 ## Tâche 0 : preuves préalables (09/12/2026)
 

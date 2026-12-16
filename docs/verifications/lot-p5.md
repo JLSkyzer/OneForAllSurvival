@@ -1,7 +1,7 @@
 # Lot P5 du policier : vérifications
 
 Features 64 (appel à l'aide), 65 (alarmes reliées), 66 (enregistreur de passage). Plan :
-`docs/superpowers/plans/2026-12-16-lot-policier-5.md`. Traçabilité : `docs/verifications/lot-p5-tracabilite.md`.
+`docs/superpowers/plans/archive/2026-12-16-lot-policier-5.md`. Traçabilité : `docs/verifications/lot-p5-tracabilite.md`.
 Protocole réseau **34** (paquets d'alerte 90, enregistreur : ouverture et réglage).
 
 Ce fichier dit ce qui est **prouvé**, avec les chiffres, et ce qui **ne l'est pas**.

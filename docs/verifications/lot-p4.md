@@ -1,7 +1,7 @@
 # Lot P4 du policier : vérifications (16/12/2026)
 
 Cahier : features 55 (traces de sang, lampe UV, échantillon) et 57 (nature au stéthoscope, constat d'agression).
-Tableau cahier -> preuve : [`lot-p4-tracabilite.md`](lot-p4-tracabilite.md). Plan : `docs/superpowers/plans/2026-12-16-lot-policier-4.md`.
+Tableau cahier -> preuve : [`lot-p4-tracabilite.md`](lot-p4-tracabilite.md). Plan : `docs/superpowers/plans/archive/2026-12-16-lot-policier-4.md`.
 Protocole réseau 34 (partagé avec P5 : garder la valeur commune au rebase).
 
 ## Prouvé (essais ciblés, aucun essai complet)

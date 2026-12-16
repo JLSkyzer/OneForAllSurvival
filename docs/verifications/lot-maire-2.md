@@ -1,6 +1,6 @@
 # Lot maire M2 : bureau du maire, impôt, barème et réseaux, vérifications
 
-Plan : [2026-12-10-lot-maire-2](../superpowers/plans/2026-12-10-lot-maire-2.md).
+Plan : [2026-12-10-lot-maire-2](../superpowers/plans/archive/2026-12-10-lot-maire-2.md).
 
 ## Tâche 0 : preuves préalables
 

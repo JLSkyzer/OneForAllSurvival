@@ -1,6 +1,6 @@
 # Lot M1 (premiers gestes et blessé) : vérification
 
-Plan : [lot M1](../superpowers/plans/2026-12-05-lot-medecin-1.md). Ce document se complète à chaque tâche.
+Plan : [lot M1](../superpowers/plans/archive/2026-12-05-lot-medecin-1.md). Ce document se complète à chaque tâche.
 
 ## Preuves préalables (tâche 0, 08/12/2026)
 

@@ -1,7 +1,7 @@
 # Lot C de l'agriculteur : vérifications (fermentation et affinage, 16/12)
 
-Cahier : `docs/superpowers/specs/2026-11-08-metier-agriculteur-design.md`, feature 29. Plan :
-`docs/superpowers/plans/2026-12-16-lot-agriculteur-c.md`. Tableau de traçabilité :
+Cahier : `docs/superpowers/specs/archive/2026-11-08-metier-agriculteur-design.md`, feature 29. Plan :
+`docs/superpowers/plans/archive/2026-12-16-lot-agriculteur-c.md`. Tableau de traçabilité :
 `docs/verifications/lot-agriculteur-c-tracabilite.md`. Aucun film, aucun jar (cahier du lot).
 
 ## Preuves préalables (Task 0)

@@ -1,6 +1,6 @@
 # Lot T5 (Écho, Ombre, App Store) : vérification
 
-Plan : [lot T5](../superpowers/plans/2026-12-03-lot-t5-ecosysteme.md). Ce document se complète à chaque tâche.
+Plan : [lot T5](../superpowers/plans/archive/2026-12-03-lot-t5-ecosysteme.md). Ce document se complète à chaque tâche.
 
 ## Preuves préalables (tâche 0, 03/12/2026)
 
