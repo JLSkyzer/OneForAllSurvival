@@ -316,6 +316,11 @@ public final class CasinoCommands {
         ok(ctx, "follow_chips", a.sold(c), a.redeemed(c), a.staked(c), a.paid(c));
         ok(ctx, "follow_rounds", a.rounds(c), a.staked(c), a.paid(c), a.staked(c) - a.paid(c));
         ok(ctx, "follow_circulation", a.circulationUnits(c), CoinMath.format(a.circulationValue(c)));
+        int slots = dev.oneforallsurvival.casino.slots.SlotMachines.count(ctx.getSource().getServer(), c);
+        if (slots > 0) {
+            ok(ctx, "follow_slots", slots, dev.oneforallsurvival.casino.slots.SlotMachines.jackpotUnits(
+                    ctx.getSource().getServer(), c));
+        }
         ok(ctx, a.alert(c).isShort() ? "follow_short" : "follow_ok");
         return 1;
     }

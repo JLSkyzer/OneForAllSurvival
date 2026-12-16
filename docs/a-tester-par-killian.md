@@ -977,3 +977,25 @@ l'essai A2 (shaders) peut encore casser les photos chez les joueurs. Un export s
 
 Dernier export : `export/2026-12-01-messages/` (protocole 14, messages inclus, correctif du non lu au renvoi). Il a passé JUnit (1 460), les GameTests (1 304, sans et avec
 le pack) et le bout en bout sur serveur dédié avec le pack entre joueurs simulés ; il n'a pas encore été lancé hors développement. Il n'a ni photos ni FaceTime.
+
+## Casino (lot C6) : la machine à sous, code du 16/12, pas encore dans un jar
+
+Le lot C6 ajoute la machine à sous (fonction 120) : 1 bloc de large sur 2 de haut, trois rouleaux, une table de gains, un jackpot qui grossit.
+Protocole réseau **39**. Elle ne se fabrique pas : l'équipe la prend dans l'onglet créatif du casino (ou `/give @s oneforallsurvival:slot_machine`)
+et la pose ; elle est reliée au coffre du casino de qui la pose (même règle que la roulette). **Le modèle 3D est un gabarit de cubes** (le vrai modèle
+Blender viendra plus tard).
+
+- [ ] **CC-1 Poser** : un gérant pose la machine (un bloc libre au-dessus) : elle prend son casino. L'équipe sans statut retient d'abord un coffre. Seule
+  l'équipe la casse (en créatif : accroupi). Casser pendant un tour paie le tirage ; **la cagnotte disparaît avec la machine** (notée au registre).
+- [ ] **CC-2 Jouer** : clic droit, cliquer les jetons (clic droit pour en retirer, Maj : 5 d'un coup), « Tirer le levier » : la mise quitte l'inventaire,
+  les trois rouleaux s'arrêtent l'un après l'autre (4 s), le résultat reste 2 s, puis les gains arrivent en jetons. À sentir : les rouleaux sont-ils
+  lisibles de loin, dans le monde ? Le temps d'attente est-il bon ?
+- [ ] **CC-3 Table de gains** : trois diamants = jackpot ; trois sept x200 ; trois BAR x80 ; trois cloches x40 ; trois citrons x20 ; trois cerises x10 ;
+  deux cerises à gauche x3 ; une cerise sur le premier rouleau x1 (la mise est rendue). À décider : ces multiples ? (le rendement reste 92 % : le serveur
+  règle le poids de la prune).
+- [ ] **CC-4 Jackpot** : 2 % de chaque mise nourrissent la cagnotte affichée sur la machine et sur l'écran ; trois diamants la gagnent en entier à partir
+  de 10 jetons misés (en proportion en dessous) ; elle repart de 20 jetons (offerts par la maison). Réglable dans `oneforallsurvival-casino.toml`,
+  section `slots`. À décider : 2 %, 20 jetons, 10 jetons ?
+- [ ] **CC-5 Bornes** : le gérant règle le minimum et le maximum (boutons - et + sous les jetons) dans les bornes de l'équipe.
+- [ ] **CC-6 Comptes** : `/casino suivi` ajoute les machines et leur cagnotte ; `/casino registre` note chaque tour ; la cagnotte n'est pas en circulation.
+- [ ] **À décider** : un joueur déconnecté retrouve ses gains ; une machine ne tourne que pour un joueur à la fois (les autres regardent).

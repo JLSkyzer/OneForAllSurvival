@@ -46,7 +46,10 @@ import org.slf4j.Logger;
 public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
-    /** « 31 » : serrures, mandats, bande et avis de recherche du policier (lot P3, paquets 74 à 78) ;
+    /** « 39 » : la machine à sous (lot casino C6 : paquets 138 et 139 ; le « 38 » est pris par le lot des dés, C5) ;
+     * « 37 » : le blackjack (lot casino C4, paquets 134 et 135) ;
+     *
+     * « 31 » : serrures, mandats, bande et avis de recherche du policier (lot P3, paquets 74 à 78) ;
      *
      * « 30 » depuis l'appli Mairie du téléphone (lot maire M4 : paquets 72 et 73, appli d'office dans la vue du
      * téléphone) ;
@@ -85,7 +88,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "37";
+    private static final String PROTOCOL = "39";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -232,6 +235,9 @@ public final class BenchNetwork {
     /** Lot casino C4 : les gestes à la table de blackjack (client vers serveur) et son état public (serveur vers client). */
     public static final int ID_BLACKJACK_ACTION = 134;
     public static final int ID_BLACKJACK_STATE = 135;
+    /** Lot casino C6 : les gestes à la machine à sous (client vers serveur) et son état (serveur vers client). */
+    public static final int ID_SLOT_ACTION = 138;
+    public static final int ID_SLOT_STATE = 139;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -310,6 +316,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::encode)
                 .decoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.slots.SlotActionPacket.class, ID_SLOT_ACTION,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.slots.SlotActionPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.slots.SlotActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.slots.SlotActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.slots.SlotStatePacket.class, ID_SLOT_STATE,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.slots.SlotStatePacket::encode)
+                .decoder(dev.oneforallsurvival.casino.slots.SlotStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.slots.SlotStatePacket::handle).add();
         CHANNEL.messageBuilder(PurseActionPacket.class, ID_PURSE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PurseActionPacket::encode).decoder(PurseActionPacket::decode)
                 .consumerMainThread(PurseActionPacket::handle).add();

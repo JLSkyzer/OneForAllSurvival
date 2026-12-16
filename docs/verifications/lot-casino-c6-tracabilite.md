@@ -1,0 +1,30 @@
+# Traçabilité du lot C6 du casino
+
+Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 120, sections 3, 7 lot C6 et 8).
+Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c6.md`. Bilan : `docs/verifications/lot-casino-c6.md`.
+
+Preuves : **J** = JUnit (`casino/slots`), **G** = GameTest (espace `casino`, classe `SlotGameTests`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`.
+Les noms d'essais sont recopiés des sources. Le modèle 3D définitif (Blender) n'est pas de ce lot.
+
+| # | Exigence du cahier | Tâche | Preuve | Wiki | À tester |
+|---|---|---|---|---|---|
+| 1 | 120 : un bloc de 1 x 2 de haut, donné par l'équipe, relié au coffre du casino à la pose (statut = son coffre ; équipe = coffre retenu ; sinon refus) | 2 | G `uneMachinePoseeParUnGerantEstReliee`, `laPoseSuitLesReglesDeLiaison` | article `machine-a-sous` | à jouer |
+| 2 | 120 : seule l'équipe la casse | 2 | G `seuleLEquipeCasseLaMachine` | article `machine-a-sous` | à jouer |
+| 3 | 120 : mise en jetons entre des bornes réglées par un statut casino, dans les bornes de l'équipe | 2, 3 | J `laMiseDoitEtreDansLesBornesEtLaMachineLibre` ; G `seulUnGerantReglesLesBornes`, `leLevierPrendLaMiseEtRefuseLesMisesFausses` ; B (la gérante règle la borne haute) | article `machine-a-sous` | à jouer |
+| 4 | 120 : trois rouleaux qui s'arrêtent l'un après l'autre sur des symboles tirés par le serveur | 1, 2 | J `SlotReelsTest` : `lesRouleauxSArretentUnAUnDansLOrdre`, `leTourneEstToujoursPoseSurLaCaseTireeALArret`, `pourToutTirageLesRouleauxFinissentSurLesSymbolesTires` ; G `leTirageDeProductionPaieSansInjection` ; E, B (vrais rouleaux) | article `machine-a-sous` | à jouer |
+| 5 | 120 : une table de gains en données (combinaisons, multiples de la mise) | 1 | J `SlotPaytableTest` : `chaqueTripleGagneSonMultiple`, `lesCerisesPaientSelonLeurNombreAGauche`, `lePlusRareGagneEnPremier`, `laPruneNeGagneJamais`, `lesTrois_cent_quarante_trois_combinaisonsSontToutesDecidees` ; G `unTourGagnantEstPayeALaFinEtNote` (trois BAR) | article `machine-a-sous` | à jouer |
+| 6 | 120 : rendement moyen de 92 %, le serveur pondère les symboles pour l'atteindre (calcul exact) | 1 | J `SlotOddsTest` : `laMachineParDefautRendQuatreVingtDouzePourCentExactementAuDixMillieme`, `leCalculALaMainDonneLeMemeNumerateurQueLEnumeration`, `lesProbabilitesDesCombinaisonsFontUn`, `leTauxDeBaseDecroitAvecLePoidsDeLaPrune` | article `machine-a-sous` | sans objet (invisible) |
+| 7 | 120 : le rendement est réglable par l'équipe | 1, 2 | J `SlotOddsTest.toutTauxDemandeEstAtteintAuPlusPres`, `uneCibleHorsDePorteeDonneLaBorneAtteignable`, `SlotSimulationTest.leTauxReglableParLEquipeEstSuivi` ; config `slots.returnPercent` | article `machine-a-sous` (staff) | à jouer |
+| 8 | Section 8 : sur 1 000 000 de tirages simulés, la machine rend 92 % à un point près, jackpot compris | 1 | J `SlotSimulationTest.unMillionDeTiragesRendentQuatreVingtDouzePourCentAUnPointPres`, `seizeGrainesAutourDeQuatreVingtDouzePourCent` (voir les limites du bilan) | article `machine-a-sous` (staff) | sans objet |
+| 9 | 120 : un jackpot progressif nourri par 2 % de chaque mise, affiché sur la machine | 1, 2, 3 | J `SlotMachineTest.chaqueMiseNourritLaCagnotteDeDeuxPourCent` ; G `laCagnotteGrossitPuisSeGagne` ; E, B (cagnotte lue à l'écran) | article `machine-a-sous` | à jouer |
+| 10 | 120 : la combinaison la plus rare le gagne ; il repart d'un montant de départ réglable | 1 | J `SlotMachineTest.troisDiamantsPaientToutLaCagnotteAUneMiseEntiere`, `uneMisePlusPetiteQueLaMiseEntiereGagneSaPartProportionnelle`, `laCagnotteNeDescendJamaisSousLeMontantDeDepart` ; G `laCagnotteGrossitPuisSeGagne` ; E (jackpot payé) ; B | article `machine-a-sous` | à jouer |
+| 11 | 120 + 117 : la cagnotte est une réserve de jetons de la machine, comptée au suivi | 2 | J `SlotMachineTest.laCagnotteEstConserveeSurUneLongueSerie` ; G `leSuiviCompteLesMachines`, `seuleLEquipeCasseLaMachine` (cagnotte perdue notée au registre) | articles `machine-a-sous`, `registre-du-casino` | à jouer |
+| 12 | Section 3 : le résultat est tiré par le serveur ; le client ne reçoit que de quoi dessiner ; un paquet menteur ne gagne rien | 2 | G `unClientQuiMentNeJoueRien`, `leTirageDeProductionPaieSansInjection` | article `machine-a-sous` (staff) | sans objet |
+| 13 | 117 : chaque tour est noté (jetons misés, payés, ligne de registre) et les totaux du casino suivent ; alerte de trésorerie | 2 | G `unTourGagnantEstPayeALaFinEtNote` ; E (lancers, registre) | articles `machine-a-sous`, `registre-du-casino` | à jouer |
+| 14 | Le circuit de l'argent reste fermé : rien n'est créé hors le montant de départ offert | 1, 2 | J `laCagnotteEstConserveeSurUneLongueSerie` ; G `unTourGagnantEstPayeALaFinEtNote` (circulation = vendus - misés + payés) | article `le-casino` | à jouer |
+| 15 | Un joueur parti avant la fin retrouve ses gains à sa connexion | 2 | G `unJoueurPartiRetrouveSesGains` | article `machine-a-sous` | à jouer |
+| 16 | La machine, sa cagnotte et un tour en cours survivent à un redémarrage | 1, 2 | J `unTourEnCoursSurvitAUneSauvegarde`, `uneMachineAuRepos_SurvitAUneSauvegardeAvecSesCases` ; G `unTourEtLaCagnotteSurviventALaSauvegarde` ; E `relance()` (machine relue au repos avec sa cagnotte) | article `machine-a-sous` (staff) | à jouer |
+| 17 | Retirer la machine pendant un tour paie le tirage déjà fait | 2 | G `retirerPendantLesRouleauxPaieLeTirage` | article `machine-a-sous` | à jouer |
+| 18 | Une machine tourne à la fois ; paiement seulement à la fin de l'affichage | 1, 2 | J `leTourFiniAPayerSeulementApresLaFinDeLAffichage` ; G `leLevierPrendLaMiseEtRefuseLesMisesFausses`, `unTourGagnantEstPayeALaFinEtNote` | article `machine-a-sous` | à jouer |
+| 19 | Protocole réseau 38 vers 39 : un client ou un serveur plus ancien est refusé | 2 | G `TelephoneReseauGameTests` (version 39, 10 à 38 refusés), `PoliceReseauGameTests`, `AbonnementVuesGameTests` ; E (version lue) | | sans objet |
+| 20 | Scénario d'acceptation : deux joueurs, l'un tire, l'autre voit les mêmes rouleaux et la même cagnotte, le gérant règle les bornes | 4 | B `duo-casino` étendu (`ca6-*`) | | à jouer |

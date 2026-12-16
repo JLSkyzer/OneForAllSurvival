@@ -18,6 +18,12 @@ public final class CasinoConfig {
     static final int DEFAULT_BLACKJACK_COUNTDOWN = 20;
     static final int DEFAULT_BLACKJACK_TURN = 15;
     static final int DEFAULT_BLACKJACK_RESULT = 5;
+    static final double DEFAULT_SLOTS_RETURN = 92.0D;
+    static final int DEFAULT_SLOTS_JACKPOT_PERMILLE = 20;
+    static final int DEFAULT_SLOTS_SEED = 20;
+    static final int DEFAULT_SLOTS_FULL_STAKE = 10;
+    static final int DEFAULT_SLOTS_SPIN = 4;
+    static final int DEFAULT_SLOTS_RESULT = 2;
 
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.LongValue CHIP_PRICE;
@@ -33,6 +39,12 @@ public final class CasinoConfig {
     private static final ForgeConfigSpec.IntValue BLACKJACK_COUNTDOWN;
     private static final ForgeConfigSpec.IntValue BLACKJACK_TURN;
     private static final ForgeConfigSpec.IntValue BLACKJACK_RESULT;
+    private static final ForgeConfigSpec.DoubleValue SLOTS_RETURN;
+    private static final ForgeConfigSpec.IntValue SLOTS_JACKPOT_PERMILLE;
+    private static final ForgeConfigSpec.IntValue SLOTS_SEED;
+    private static final ForgeConfigSpec.IntValue SLOTS_FULL_STAKE;
+    private static final ForgeConfigSpec.IntValue SLOTS_SPIN;
+    private static final ForgeConfigSpec.IntValue SLOTS_RESULT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -68,6 +80,25 @@ public final class CasinoConfig {
                 .defineInRange("turnSeconds", DEFAULT_BLACKJACK_TURN, 3, 300);
         BLACKJACK_RESULT = builder.comment("Secondes pendant lesquelles le résultat d'une manche s'affiche avant le paiement.")
                 .defineInRange("resultSeconds", DEFAULT_BLACKJACK_RESULT, 0, 120);
+        builder.pop();
+        builder.push("slots");
+        SLOTS_RETURN = builder.comment("Taux de retour moyen des machines à sous, jackpot compris, en pourcentage de la mise "
+                + "(92 = la machine rend 92 jetons pour 100 misés, sur la durée). Le serveur règle le poids du symbole vide "
+                + "pour l'atteindre au plus près.")
+                .defineInRange("returnPercent", DEFAULT_SLOTS_RETURN, 50.0D, 98.0D);
+        SLOTS_JACKPOT_PERMILLE = builder.comment("Part de chaque mise qui alimente le jackpot de la machine, en pour mille "
+                + "(20 = 2 %). Elle fait partie du taux de retour.")
+                .defineInRange("jackpotPermille", DEFAULT_SLOTS_JACKPOT_PERMILLE, 0, 100);
+        SLOTS_SEED = builder.comment("Montant de départ du jackpot, en jetons : une machine neuve en part, et un jackpot gagné "
+                + "repart d'au moins ce montant. Offert par la maison, hors du taux de retour.")
+                .defineInRange("jackpotSeed", DEFAULT_SLOTS_SEED, 0, 1_000_000);
+        SLOTS_FULL_STAKE = builder.comment("Mise (en jetons) qui gagne la cagnotte entière avec les trois diamants ; une mise plus "
+                + "petite en gagne la part proportionnelle, ce qui garde le même taux de retour pour toutes les mises.")
+                .defineInRange("jackpotFullStake", DEFAULT_SLOTS_FULL_STAKE, 1, 100_000);
+        SLOTS_SPIN = builder.comment("Secondes de rotation des rouleaux, du levier à l'arrêt du dernier.")
+                .defineInRange("spinSeconds", DEFAULT_SLOTS_SPIN, 1, 60);
+        SLOTS_RESULT = builder.comment("Secondes pendant lesquelles le résultat reste affiché avant le paiement.")
+                .defineInRange("resultSeconds", DEFAULT_SLOTS_RESULT, 0, 60);
         builder.pop();
         SPEC = builder.build();
     }
@@ -189,6 +220,60 @@ public final class CasinoConfig {
             return BLACKJACK_RESULT.get();
         } catch (IllegalStateException e) {
             return DEFAULT_BLACKJACK_RESULT;
+        }
+    }
+
+    /** Taux de retour visé de la machine à sous, jackpot compris, en dix-millièmes de la mise (9 200 = 92 %). */
+    public static long slotsReturnTenThousandths() {
+        double percent;
+        try {
+            percent = SLOTS_RETURN.get();
+        } catch (IllegalStateException e) {
+            percent = DEFAULT_SLOTS_RETURN;
+        }
+        return Math.round(percent * 100.0D);
+    }
+
+    /** Part de chaque mise qui nourrit le jackpot, en pour mille. */
+    public static int slotsJackpotPermille() {
+        try {
+            return SLOTS_JACKPOT_PERMILLE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLOTS_JACKPOT_PERMILLE;
+        }
+    }
+
+    /** Montant de départ du jackpot, en jetons. */
+    public static long slotsJackpotSeed() {
+        try {
+            return SLOTS_SEED.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLOTS_SEED;
+        }
+    }
+
+    /** Mise qui gagne la cagnotte entière, en jetons. */
+    public static long slotsJackpotFullStake() {
+        try {
+            return SLOTS_FULL_STAKE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLOTS_FULL_STAKE;
+        }
+    }
+
+    public static int slotsSpinSeconds() {
+        try {
+            return SLOTS_SPIN.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLOTS_SPIN;
+        }
+    }
+
+    public static int slotsResultSeconds() {
+        try {
+            return SLOTS_RESULT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_SLOTS_RESULT;
         }
     }
 }

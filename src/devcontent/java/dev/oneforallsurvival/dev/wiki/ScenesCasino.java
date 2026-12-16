@@ -14,6 +14,11 @@ import dev.oneforallsurvival.casino.ChipValue;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
 import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
+import dev.oneforallsurvival.casino.client.SlotScreen;
+import dev.oneforallsurvival.casino.slots.SlotMachineBlock;
+import dev.oneforallsurvival.casino.slots.SlotMachines;
+import dev.oneforallsurvival.casino.slots.SlotOdds;
+import dev.oneforallsurvival.casino.slots.SlotSymbol;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
 import dev.oneforallsurvival.casino.roulette.RouletteLayout;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
@@ -71,6 +76,7 @@ public final class ScenesCasino implements Chapitre {
         racheteur(atelier);
         refus(atelier);
         roulette(atelier);
+        machine(atelier);
         gestion(atelier);
     }
 
@@ -561,6 +567,97 @@ public final class ScenesCasino implements Chapitre {
                 })
                 .pause(500)
                 .prise("roulette-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- la machine à sous (lot C6) -------------------------------------------------------------------------------------
+
+    private static final BlockPos MACHINE = new BlockPos(0, 0, 1);
+
+    private static SlotScreen machineEcran(Minecraft mc) {
+        return (SlotScreen) mc.screen;
+    }
+
+    /** Impose les trois symboles du prochain tour (la prise de vue doit montrer un gain précis, pas le hasard). */
+    private static void imposer(SlotSymbol a, SlotSymbol b, SlotSymbol c) {
+        SlotOdds odds = SlotMachines.currentOdds();
+        SlotSymbol[] voulus = {a, b, c};
+        int[] jets = new int[6];
+        for (int i = 0; i < 3; i++) {
+            int curseur = 0;
+            for (SlotSymbol s : SlotSymbol.values()) {
+                if (s == voulus[i]) {
+                    jets[i] = curseur;
+                }
+                curseur += odds.weight(s);
+            }
+        }
+        int[] rang = {0};
+        SlotMachines.useSource(bound -> rang[0] < jets.length ? jets[rang[0]++] % bound : 0);
+    }
+
+    private static double[] surEcran(Minecraft mc, int x, int y) {
+        SlotScreen e = machineEcran(mc);
+        return new double[] {e.getGuiLeft() + x, e.getGuiTop() + y};
+    }
+
+    private void machine(Atelier atelier) {
+        atelier.scene("machine")
+                .serveur("salle, coffre, machine à sous, Robin avec 120 unités de jetons", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    BlockPos principal = lieu.p(MACHINE.getX(), MACHINE.getY(), MACHINE.getZ());
+                    lieu.poser(MACHINE.getX(), MACHINE.getY(), MACHINE.getZ(), CasinoRegistry.SLOT_MACHINE.get()
+                            .defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    SlotMachineBlock.build(lieu.monde(), principal, Direction.SOUTH, FORTUNE);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 4), jetons(ChipValue.FIVE, 4));
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.7, 3.6), new Vec3(0.5, 1.15, 1.5))
+                .pause(600)
+                .prise("machine-poste")
+                .client("clic droit sur la machine", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(MACHINE), Direction.UP);
+                })
+                .attendre("écran ouvert", () -> Minecraft.getInstance().screen instanceof SlotScreen e && e.state() != null)
+                .pause(600)
+                .client("deux jetons de 25 et quatre de 5", mc -> {
+                    SlotScreen e = machineEcran(mc);
+                    e.mouseClicked(e.chipCenter(2)[0], e.chipCenter(2)[1], 0);
+                    e.mouseClicked(e.chipCenter(2)[0], e.chipCenter(2)[1], 0);
+                    for (int i = 0; i < 4; i++) {
+                        e.mouseClicked(e.chipCenter(1)[0], e.chipCenter(1)[1], 0);
+                    }
+                })
+                .pause(600)
+                .repereInterface("cagnotte", mc -> surEcran(mc, 128, 22))
+                .repereInterface("rouleaux", mc -> surEcran(mc, 128, 88))
+                .repereInterface("mise", mc -> surEcran(mc, 128, 178))
+                .repereInterface("levier", mc -> surEcran(mc, 68, 205))
+                .repereInterface("bornes", mc -> surEcran(mc, 128, 225))
+                .prise("machine-ecran")
+                .client("le levier : deux cerises, 70 jetons misés", mc -> {
+                    imposer(SlotSymbol.CHERRY, SlotSymbol.CHERRY, SlotSymbol.LEMON);
+                    machineEcran(mc).pullButton().onPress();
+                })
+                .attendre("rouleaux en route", () -> Minecraft.getInstance().screen instanceof SlotScreen e && e.state() != null
+                        && e.state().spinning())
+                .pause(900)
+                .prise("machine-rouleaux")
+                .attendre("tour payé", () -> Minecraft.getInstance().screen instanceof SlotScreen e && e.state() != null
+                        && !e.state().spinning() && e.state().lastPaid() > 0)
+                .pause(600)
+                .client("constat", mc -> constat("machine : misé " + machineEcran(mc).state().lastStaked() + ", reçu "
+                        + machineEcran(mc).state().lastPaid() + ", cagnotte " + machineEcran(mc).state().pool()))
+                .repereInterface("resultat", mc -> surEcran(mc, 128, 140))
+                .prise("machine-gain")
+                .fermer()
+                .client("la machine de près", mc -> SlotMachines.useSource(null))
+                .camera(new Vec3(0.5, 1.5, 2.9), new Vec3(0.5, 1.45, 1.5))
+                .pause(700)
+                .prise("machine-cagnotte")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
     }
 
