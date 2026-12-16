@@ -516,6 +516,11 @@ final class E2eReparation {
                 && mc.level.getBlockState(m2).is(BenchRegistry.ENGINEER_BENCH.get())
                 && mc.level.getBlockState(m3).is(BenchRegistry.ENGINEER_BENCH.get()),
                 () -> "machines absentes", () -> "relance : les trois machines sont la, position du joueur " + mc.player.blockPosition());
+        // Le joueur rejoint là où le serveur l'a arrêté, pas près des machines : un clic à plus de 6 blocs est ignoré
+        // sans message (passe du 16/12, « rapport incomplet »).
+        pas("Le joueur va près des machines", () -> commande("tp " + nom() + " " + (m2.getX() + 0.5) + " " + (m2.getY() + 1) + " "
+                + (m2.getZ() + 0.5)), () -> ecoule() >= 1.0 && mc.player.distanceToSqr(m1.getX() + 0.5, m1.getY(), m1.getZ() + 0.5) < 25,
+                () -> "joueur en " + mc.player.blockPosition(), () -> "relance : le joueur est près des trois machines");
         pas("L'état du bloc en panne est relu du disque", () -> {}, () -> etat(m2) == MachineState.FAULT,
                 () -> "etat " + etat(m2), () -> "relance : machine 2 FAULT dans l'etat du bloc");
         controle("Le poste a gardé sa charge", () -> batterie() == 200,
