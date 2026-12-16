@@ -8843,6 +8843,14 @@ public final class TelephoneShots {
         mc.screen.keyPressed(touche, 0, 0);
     }
 
+    private static boolean ecranBlackjack(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.casino.client.BlackjackScreen e && e.state() != null;
+    }
+
+    private static dev.oneforallsurvival.casino.client.BlackjackScreen blackjackDuo(Minecraft mc) {
+        return (dev.oneforallsurvival.casino.client.BlackjackScreen) mc.screen;
+    }
+
     private static boolean ecranCasino(Minecraft mc, int genre) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.CasinoShopScreen e && e.getMenu().kind() == genre;
     }
@@ -9017,6 +9025,85 @@ public final class TelephoneShots {
                 poser("a_paye_roulette");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-registre", "b_registre", 120);
+            // 5. Le blackjack (lot C4) : a joue une main aux vrais boutons ; b, gérante, voit la table, le registre et l'alerte.
+            String cBj = coin[0].getX() + " 149 " + coin[0].getZ();
+            pas("ca-a-bj-table", () -> {
+                fermerEcran(mc);
+                viderMessages();
+                journal("blackjack : " + String.join(" | ", E2eReseau.rcon("e2ecasino bj " + cBj),
+                        E2eReseau.rcon("e2ecasino joueur " + nomA + " 0"), E2eReseau.rcon("e2ecasino jetons " + nomA + " 65"),
+                        E2eReseau.rcon("e2ecasino bjcartes " + cBj + " 4_9_5_6_9"), // 5 + 6 contre 10 + 7 ; la carte du tirage : un 10
+                        E2eReseau.rcon("e2ecasino coffre 20000"),
+                        E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 3.5) + " 150 " + (coin[0].getZ() + 3.5) + " 180 5")));
+                poser("a_bj_table");
+            }, () -> attendu(2.0), 10, null);
+            pas("ca-a-bj-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 4.5)),
+                    () -> attendu(1.0), 5, null);
+            pas("ca-a-bj-ouvrir", () -> clicDroitDuo(mc), () -> ecranBlackjack(mc) && attendu(2.0), 10, "c15-a-bj-table");
+            attendreDrapeau("ca-attente-b-bj-ouvert", "b_bj_ouvert", 120);
+            pas("ca-a-bj-mise", () -> {
+                choisirJetonTapis(mc, 50);
+                blackjackDuo(mc).betButton().onPress();
+                blackjackDuo(mc).betButton().onPress();
+            }, () -> attendu(2.0), 10, "c16-a-bj-mise");
+            pas("ca-a-bj-mise-lue", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("blackjack, après la mise : " + vu);
+                if (!"55".equals(vu.get("jetons")) || !"10".equals(vu.get("bmoi")) || !"BETTING".equals(vu.get("bphase"))) {
+                    echec("ca-a-bj-mise-lue", "55 jetons en main, 10 sur la table, mises ouvertes attendus : " + vu);
+                }
+                poser("a_bj_mise");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-bj-voit-mise", "b_bj_voit_mise", 120);
+            pas("ca-a-bj-distribue", () -> {
+                journal("distribution : " + E2eReseau.rcon("e2ecasino bjhater " + cBj) + " | "
+                        + E2eReseau.rcon("e2ecasino bjhater " + cBj));
+            }, () -> attendu(2.0) && ecranBlackjack(mc) && blackjackDuo(mc).hitButton().active, 10, "c17-a-bj-sa-main");
+            pas("ca-a-bj-distribue-lu", () -> {
+                var etat = blackjackDuo(mc).state();
+                journal("blackjack, la main de a : " + etat);
+                if (etat.phase() != 3 || etat.turnSeat() != 0 || !blackjackDuo(mc).doubleButton().active
+                        || blackjackDuo(mc).splitButton().active) {
+                    echec("ca-a-bj-distribue-lu", "à lui de jouer : Tirer et Doubler actifs, Partager grisé attendus : " + etat);
+                }
+                poser("a_bj_main");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-bj-voit-main", "b_bj_voit_main", 120);
+            pas("ca-a-bj-tire", () -> blackjackDuo(mc).hitButton().onPress(), () -> attendu(2.0), 10, "c18-a-bj-tire-21");
+            pas("ca-a-bj-paye", () -> journal("paiement : " + E2eReseau.rcon("e2ecasino bjfin " + cBj)),
+                    () -> attendu(2.0), 10, "c19-a-bj-gain");
+            pas("ca-a-bj-gain-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("blackjack, après le paiement : " + vu);
+                var etat = blackjackDuo(mc).state();
+                if (!"75".equals(vu.get("jetons")) || !"2".equals(vu.get("lancers")) || !"2".equals(vu.get("regLancers"))
+                        || !"40".equals(vu.get("mises")) || !"930".equals(vu.get("payes")) || !"IDLE".equals(vu.get("bphase"))
+                        || etat.lastStaked() != 10 || etat.lastPaid() != 20) {
+                    echec("ca-a-bj-gain-lu", "75 jetons (10 misés, 21 contre 17 : 20 payés), 2 manches au casino, 930 payés : " + vu
+                            + " / " + etat);
+                }
+                poser("a_bj_paye");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-bj-registre", "b_bj_registre", 120);
+            // Deuxième main : un blackjack d'entrée contre un coffre presque vide, donc l'alerte de trésorerie pour b.
+            pas("ca-a-bj2-mise", () -> {
+                journal("deuxième main : " + String.join(" | ", E2eReseau.rcon("e2ecasino coffre 100"),
+                        E2eReseau.rcon("e2ecasino bjcartes " + cBj + " 0_8_12_6")));
+                choisirJetonTapis(mc, 50);
+                blackjackDuo(mc).betButton().onPress();
+            }, () -> attendu(2.0), 10, null);
+            pas("ca-a-bj2-paye", () -> journal("deuxième paiement : " + E2eReseau.rcon("e2ecasino bjhater " + cBj) + " | "
+                    + E2eReseau.rcon("e2ecasino bjhater " + cBj) + " | " + E2eReseau.rcon("e2ecasino bjfin " + cBj)),
+                    () -> attendu(2.0), 10, "c20-a-bj-blackjack");
+            pas("ca-a-bj2-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("blackjack, deuxième main : " + vu);
+                if (!"82".equals(vu.get("jetons")) || !"3".equals(vu.get("lancers")) || !"942".equals(vu.get("payes"))) {
+                    echec("ca-a-bj2-lu", "82 jetons (5 misés, 12 payés), 3 manches, 942 payés attendus : " + vu);
+                }
+                poser("a_bj2_fin");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-bj-alerte", "b_bj_alerte", 120);
             pas("ca-a-fini", () -> poser("a_fin"), () -> true, 5, null);
         } else {
             attendreDrapeau("ca-attente-achete", "a_achete", 120);
@@ -9072,6 +9159,74 @@ public final class TelephoneShots {
                     echec("ca-b-registre", "1 lancer au registre, 30 misés, 910 payés attendus : " + vu);
                 }
                 poser("b_registre");
+            }, () -> true, 5, null);
+            // Le blackjack : b, gérante, voit la table de a, puis le registre et l'alerte.
+            attendreDrapeau("ca-attente-bj-table", "a_bj_table", 120);
+            pas("ca-b-bj-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 4.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-bj-ouvrir", () -> clicDroitDuo(mc), () -> ecranBlackjack(mc) && attendu(2.0), 10, "c15-b-bj-gerante");
+            pas("ca-b-bj-gerante", () -> {
+                var etat = blackjackDuo(mc).state();
+                journal("blackjack de la gérante : " + etat);
+                if (!etat.manage() || etat.mySeat() != -1 || etat.mask() != 0) {
+                    echec("ca-b-bj-gerante", "la gérante voit le réglage, n'a pas de place et aucun geste : " + etat);
+                }
+                poser("b_bj_ouvert");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-bj-mise", "a_bj_mise", 120);
+            pas("ca-b-bj-voit-mise", () -> {}, () -> {
+                var etat = blackjackDuo(mc).state();
+                return etat != null && etat.players() == 1 && etat.tableTotal() == 10 && etat.mySeat() == -1
+                        && etat.seats().size() == 1 && attendu(2.0);
+            }, 10, "c16-b-bj-voit-la-mise");
+            pas("ca-b-bj-vu-mise", () -> poser("b_bj_voit_mise"), () -> true, 5, null);
+            attendreDrapeau("ca-attente-bj-main", "a_bj_main", 120);
+            pas("ca-b-bj-voit-main", () -> {}, () -> {
+                var etat = blackjackDuo(mc).state();
+                return etat != null && etat.phase() == 3 && attendu(2.0);
+            }, 10, "c17-b-bj-voit-sa-main");
+            pas("ca-b-bj-main-lue", () -> {
+                var etat = blackjackDuo(mc).state();
+                journal("la table vue par la gérante : " + etat);
+                // 5 et 6 pour a ; la banque montre un 10 (rang 9) et sa seconde carte reste cachée (-1) pour tout le monde.
+                if (etat.seats().size() != 1 || etat.seats().get(0).hands().get(0).cards().size() != 2
+                        || etat.dealer().size() != 2 || etat.dealer().get(0).card() != 9 || etat.dealer().get(1).card() != -1) {
+                    echec("ca-b-bj-main-lue", "a : 2 cartes ; banque : un 10 visible et une carte cachée attendus : " + etat);
+                }
+                TEXTES_RECUS.clear();
+                poser("b_bj_voit_main");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-bj-paye", "a_bj_paye", 120);
+            pas("ca-b-bj-registre", () -> {}, () -> TEXTES_RECUS.stream().anyMatch(t -> t.contains("Etape-Casino")), 10,
+                    "c19-b-bj-fin-de-main");
+            pas("ca-b-bj-registre-lu", () -> {
+                journal("message de fin d'alerte reçu par la gérante : " + TEXTES_RECUS);
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                journal("registre lu par la gérante : " + vu);
+                if (!"2".equals(vu.get("regLancers")) || !"930".equals(vu.get("payes")) || !"40".equals(vu.get("mises"))) {
+                    echec("ca-b-bj-registre-lu", "2 manches au registre, 40 misés, 930 payés attendus : " + vu);
+                }
+                var etat = blackjackDuo(mc).state();
+                if (etat.dealer().get(1).card() != 6) {
+                    echec("ca-b-bj-registre-lu", "la carte cachée de la banque (un 7) doit être retournée pour tous : " + etat);
+                }
+                TEXTES_RECUS.clear();
+                poser("b_bj_registre");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-bj2", "a_bj2_fin", 120);
+            pas("ca-b-bj-alerte", () -> {}, () -> TEXTES_RECUS.stream().anyMatch(t -> t.contains("Etape-Casino")), 10,
+                    "c20-b-bj-alerte");
+            pas("ca-b-bj-alerte-lue", () -> {
+                journal("alerte du blackjack reçue par la gérante : " + TEXTES_RECUS);
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                journal("registre lu par la gérante après la deuxième main : " + vu);
+                if (!"3".equals(vu.get("regLancers"))) {
+                    echec("ca-b-bj-alerte-lue", "3 manches au registre attendues : " + vu);
+                }
+                poser("b_bj_alerte");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-fin", "a_fin", 120);
         }

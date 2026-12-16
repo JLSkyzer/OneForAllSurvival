@@ -2,6 +2,8 @@ package dev.oneforallsurvival.dev;
 
 import dev.oneforallsurvival.casino.CasinoNpcEntity;
 import dev.oneforallsurvival.casino.CasinoTrade;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
+import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
@@ -41,6 +43,12 @@ import org.apache.logging.log4j.Logger;
  * lancer et l'alerte de trésorerie part (les jetons en circulation dépassent le coffre). Une mise hors bornes est refusée et
  * ses jetons restent en main ; un lancer sur le 0 perd la mise. Une mise est laissée sur le tapis pour la relance : le
  * serveur la relit du disque, le client la revoit à l'écran et la table la paie.
+ *
+ * <p>Lot C4 (le blackjack) : avant cette mise laissée, Dev ouvre la table de blackjack d'un vrai clic droit, mise avec les vrais
+ * boutons de l'écran et joue trois mains : un blackjack d'entrée (3 contre 2), un doublé gagné (jetons de la valeur exacte
+ * pris), une mise trop haute refusée puis reprise. Les cartes sont imposées par {@code e2ecasino bjcartes} pour fixer les
+ * montants, le reste (mises, gestes, paquets, paiement, registre) est le vrai jeu. À la relance, la table de blackjack est
+ * relue du disque, au repos, et une main s'y joue encore.
  */
 final class E2eCasino {
 
@@ -71,6 +79,12 @@ final class E2eCasino {
     private static String role = "citoyen";
     /** Les lignes d'alerte au registre avant le lancer de la roulette. */
     private static long alertesAvant;
+    /** Les jetons de Dev avant le blackjack, et les comptes du casino avant la première main de blackjack. */
+    private static long reserve;
+    private static long lancersAvant;
+    private static long misesAvant;
+    private static long payesAvant;
+    private static long regAvant;
 
     private E2eCasino() {}
 
@@ -212,6 +226,29 @@ final class E2eCasino {
                 () -> "écran " + mc.screen + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
                 () -> "un citoyen ouvre le tapis de la roulette d'un vrai clic droit sur la table (état reçu du serveur : "
                         + tapis().state().phase() + ")");
+    }
+
+    private static BlackjackScreen blackjack() {
+        return (BlackjackScreen) mc.screen;
+    }
+
+    /** Vise le dessus de la table de blackjack (bloc principal) et ouvre son écran d'un vrai clic droit. */
+    private static void ouvrirBlackjack(String legende) {
+        pas(15, legende + " : viser la table de blackjack", () -> {
+            mc.setScreen(null);
+            for (int i = 0; i < 9; i++) {
+                if (mc.player.getInventory().getItem(i).isEmpty()) {
+                    mc.player.getInventory().selected = i;
+                    break;
+                }
+            }
+            viser(new Vec3(origine.getX() + 1.5, Y + 1.85, origine.getZ() + 4.5));
+        }, () -> ecoule() > 1.0, () -> "", null);
+        pas(20, legende + " : clic droit sur la table de blackjack", E2eCasino::clicDroit,
+                () -> mc.screen instanceof BlackjackScreen s && s.state() != null && ecoule() > 1.5,
+                () -> "écran " + mc.screen + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
+                () -> "un citoyen ouvre l'écran du blackjack d'un vrai clic droit sur la table (phase reçue du serveur : "
+                        + blackjack().state().phase() + ")");
     }
 
     /** Vise un PNJ et ouvre son écran d'un vrai clic droit. */
@@ -364,6 +401,98 @@ final class E2eCasino {
                 && "0".equals(etat().get("tnum")),
                 () -> "état " + lu,
                 () -> "le 0 sort : les 100 jetons du 3 sont perdus (845 en main), 2 lancers, 130 misés, 910 payés : " + lu);
+
+        // 3 ter. Le blackjack (lot C4), roulette au repos : trois mains aux vrais boutons.
+        pas(30, "blackjack : la table posée et 65 jetons en main", () -> {
+            mc.player.closeContainer();
+            reserve = entier("jetons");
+            rcon("e2ecasino bj " + coin());
+            rcon("e2ecasino joueur " + nom() + " 0");
+            rcon("e2ecasino jetons " + nom() + " 65");
+        }, () -> ecoule() > 2.0 && entier("bbloc") == 1 && entier("bnote") == 1 && entier("jetons") == 65
+                && "IDLE".equals(etat().get("bphase")) && "IDLE".equals(etat().get("tphase")),
+                () -> "état " + lu, () -> "table de blackjack posée et notée (au repos), Dev porte 65 jetons : " + lu);
+        ouvrirBlackjack("blackjack");
+        pas(30, "blackjack : deux jetons de 5 misés, blackjack d'entrée", () -> {
+            lancersAvant = entier("lancers");
+            misesAvant = entier("mises");
+            payesAvant = entier("payes");
+            regAvant = entier("regLancers");
+            rcon("e2ecasino bjcartes " + coin() + " 0_8_12_6"); // as et roi pour Dev, 9 et 7 pour la banque
+            blackjack().keyPressed(50, 0, 0); // touche 2 : le jeton de 5
+            blackjack().betButton().onPress();
+            blackjack().betButton().onPress();
+        }, () -> ecoule() > 1.5 && entier("jetons") == 55 && entier("bmoi") == 10 && "BETTING".equals(etat().get("bphase"))
+                && blackjack().state() != null && blackjack().state().mySeat() == 0 && blackjack().state().remaining() > 0,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "10 unités misées de deux vrais clics : les jetons quittent l'inventaire tout de suite (55 en main), "
+                        + "Dev a la place 1 et le compte à rebours est ouvert (" + blackjack().state().remaining() / 20 + " s)");
+        pas(20, "blackjack : distribution (échéances avancées par le serveur)", () -> {
+            rcon("e2ecasino bjhater " + coin());
+            rcon("e2ecasino bjhater " + coin());
+        }, () -> ecoule() > 2.0 && "RESULT".equals(etat().get("bphase")) && blackjack().state() != null
+                && blackjack().state().seats().size() == 1
+                && blackjack().state().seats().get(0).hands().get(0).cards().size() == 2
+                && blackjack().state().seats().get(0).hands().get(0).cards().get(0).card() == 0
+                && blackjack().state().seats().get(0).hands().get(0).cards().get(1).card() == 12
+                && blackjack().state().seats().get(0).hands().get(0).outcome() == 1,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "l'écran montre l'as et le roi de Dev et le verdict « blackjack » : la main est jugée sans qu'il joue");
+        pas(20, "blackjack : le paiement du blackjack, 3 contre 2", () -> rcon("e2ecasino bjfin " + coin()),
+                () -> ecoule() > 2.0 && "IDLE".equals(etat().get("bphase")) && entier("jetons") == 80
+                        && entier("lancers") == lancersAvant + 1 && entier("regLancers") == regAvant + 1
+                        && entier("mises") == misesAvant + 10 && entier("payes") == payesAvant + 25
+                        && blackjack().state() != null && blackjack().state().lastStaked() == 10
+                        && blackjack().state().lastPaid() == 25,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "10 misés, 25 payés (mise + 3 contre 2) : Dev porte 80 jetons, le casino compte 1 manche de plus, 10 misés et "
+                        + "25 payés ; l'écran dit misé 10, reçu 25 : " + lu);
+        pas(30, "blackjack : un jeton de 5 misé, le double sera possible", () -> {
+            rcon("e2ecasino jetons " + nom() + " 10"); // deux jetons de 5 pour la valeur exacte du double
+            rcon("e2ecasino bjcartes " + coin() + " 4_9_5_6_12"); // 5 + 6 contre 10 + 7 ; la carte du double : un roi
+            blackjack().keyPressed(50, 0, 0);
+            blackjack().betButton().onPress();
+        }, () -> ecoule() > 2.0 && entier("jetons") == 85 && entier("bmoi") == 5 && "BETTING".equals(etat().get("bphase")),
+                () -> "état " + lu, () -> "5 unités misées, 85 en main (dont 2 jetons de 5 pour doubler) : " + lu);
+        pas(20, "blackjack : la distribution laisse la main à Dev", () -> {
+            rcon("e2ecasino bjhater " + coin());
+            rcon("e2ecasino bjhater " + coin());
+        }, () -> ecoule() > 2.0 && "PLAYING".equals(etat().get("bphase")) && blackjack().state() != null
+                && blackjack().state().turnSeat() == 0 && blackjack().doubleButton().active && blackjack().hitButton().active
+                && blackjack().standButton().active && !blackjack().splitButton().active,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "c'est son tour : Tirer, Rester et Doubler sont actifs, Partager grisé (5 et 6 ne font pas une paire)");
+        pas(20, "blackjack : doubler (vrai bouton)", () -> blackjack().doubleButton().onPress(),
+                () -> ecoule() > 2.0 && entier("jetons") == 80 && entier("bmoi") == 10,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "doubler prend un jeton de 5 de plus exactement : 80 en main, 10 sur la table");
+        pas(20, "blackjack : la banque reste sur 17, le double est payé", () -> rcon("e2ecasino bjfin " + coin()),
+                () -> ecoule() > 2.0 && "IDLE".equals(etat().get("bphase")) && entier("jetons") == 100
+                        && entier("lancers") == lancersAvant + 2 && entier("regLancers") == regAvant + 2
+                        && entier("mises") == misesAvant + 20 && entier("payes") == payesAvant + 45
+                        && blackjack().state() != null && blackjack().state().lastStaked() == 10
+                        && blackjack().state().lastPaid() == 20,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "21 contre 17 : la mise doublée (10) paie 20, Dev porte 100 jetons ; le casino compte 2 manches, 20 misés, "
+                        + "45 payés : " + lu);
+        pas(30, "blackjack : une mise trop haute est refusée", () -> {
+            blackjack().keyPressed(51, 0, 0); // touche 3 : le jeton de 25
+            for (int i = 0; i < 5; i++) {
+                blackjack().betButton().onPress();
+            }
+        }, () -> ecoule() > 2.0 && entier("bmoi") == 100 && entier("jetons") == 0 && blackjack().state() != null
+                && blackjack().state().code() == BlackjackTables.Outcome.ABOVE_MAX.ordinal() + 1,
+                () -> "état " + lu + ", écran " + blackjack().state(),
+                () -> "4 x 25 misés (le maximum de la table : 100), le cinquième refusé : l'écran dit « mise trop haute »");
+        pas(20, "blackjack : Tout reprendre (vrai bouton)", () -> blackjack().takeBackButton().onPress(),
+                () -> ecoule() > 2.0 && entier("bmoi") == 0 && entier("jetons") == 100 && "IDLE".equals(etat().get("bphase")),
+                () -> "état " + lu, () -> "la mise est reprise en entier (100 jetons) et la table se rendort : " + lu);
+        pas(20, "blackjack : les jetons rendus à la roulette", () -> {
+            mc.player.closeContainer();
+            rcon("e2ecasino joueur " + nom() + " 0");
+            rcon("e2ecasino jetons " + nom() + " " + reserve);
+        }, () -> ecoule() > 2.0 && entier("jetons") == reserve, () -> "état " + lu + ", réserve " + reserve, null);
+        ouvrirTable("roulette (reprise)");
         pas(30, "roulette : une mise laissée sur le tapis pour la relance", () -> {
             rcon("e2ecasino tirage 22");
             tapis().keyPressed(50, 0, 0);
@@ -441,6 +570,7 @@ final class E2eCasino {
                 && String.valueOf(entier("rachetes")).equals(MEMOIRE.getProperty("rachetes"))
                 && entier("lignes") == Long.parseLong(MEMOIRE.getProperty("lignes")) + 1
                 && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj"))
+                && entier("bbloc") == 1 && entier("bnote") == 1 && entier("bmoi") == 0 && "IDLE".equals(etat().get("bphase"))
                 && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 0 && "IDLE".equals(etat().get("tphase"))
                 && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
                 && entier("regLancers") == Long.parseLong(MEMOIRE.getProperty("regLancers")) + 1
@@ -450,7 +580,7 @@ final class E2eCasino {
                 () -> "après la relance : casino, coffre posé, " + lu.get("pnj") + " PNJ, coffre " + lu.get("coffre")
                         + ", " + lu.get("lignes") + " lignes au registre, tout relu du disque ; la table relue a tiré toute seule le "
                         + lu.get("tnum") + " (vrai tirage du serveur) et payé la mise de 10 jetons laissée avant l'arrêt : "
-                        + lu.get("payes") + " jetons payés en tout");
+                        + lu.get("payes") + " jetons payés en tout ; la table de blackjack relue est posée, notée et au repos");
         ouvrir("casino vendeur après la relance", true, () -> "le PNJ relu du disque s'ouvre encore d'un vrai clic droit");
         pas(30, "casino : un achat de 5 jetons après la relance", () -> {
             appuyer(PLUS_1, 5);
@@ -460,6 +590,25 @@ final class E2eCasino {
                 && entier("vendus") == Long.parseLong(MEMOIRE.getProperty("vendus")) + 5,
                 () -> "état " + lu + ", attendu coffre " + MEMOIRE.getProperty("coffre") + " + 50",
                 () -> "achat de 5 jetons après la relance : le coffre gagne exactement 50 cuivres, le client perd 50");
+        ouvrirBlackjack("blackjack après la relance");
+        pas(30, "blackjack : une main après la relance, 5 misés", () -> {
+            rcon("e2ecasino jetons " + nom() + " 20");
+            lancersAvant = entier("lancers");
+            payesAvant = entier("payes");
+            rcon("e2ecasino bjcartes " + coin() + " 0_8_12_6");
+            blackjack().keyPressed(50, 0, 0);
+            blackjack().betButton().onPress();
+        }, () -> ecoule() > 2.0 && entier("jetons") == 20 && entier("bmoi") == 5 && "BETTING".equals(etat().get("bphase")),
+                () -> "état " + lu, () -> "la table relue accepte une mise : 5 misés, 20 en main : " + lu);
+        pas(20, "blackjack : la main se joue et se paie après la relance", () -> {
+            rcon("e2ecasino bjhater " + coin());
+            rcon("e2ecasino bjhater " + coin());
+            rcon("e2ecasino bjfin " + coin());
+        }, () -> ecoule() > 2.0 && "IDLE".equals(etat().get("bphase")) && entier("jetons") == 32
+                && entier("lancers") == lancersAvant + 1 && entier("payes") == payesAvant + 12,
+                () -> "état " + lu,
+                () -> "blackjack d'entrée après la relance : 5 misés, 12 payés (5 + 7, la moitié arrondie vers le bas) : Dev porte 32 "
+                        + "jetons et le casino compte la manche : " + lu);
         pas(20, "casino : rangement", () -> {
             mc.player.closeContainer();
             rcon("e2ecasino tirage -1");

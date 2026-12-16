@@ -12,6 +12,9 @@ import dev.oneforallsurvival.casino.CasinoRegistry;
 import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.CasinoVaultBlockEntity;
 import dev.oneforallsurvival.casino.ChipMath;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTable;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTables;
 import dev.oneforallsurvival.casino.roulette.RouletteDraw;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
@@ -50,7 +53,10 @@ import net.minecraftforge.fml.common.Mod;
  *   <li>{@code e2ecasino joueur <joueur> <cuivres>} : le joueur sans pièce ni jeton, puis cette somme en pièces ;
  *   <li>{@code e2ecasino etat <x> <y> <z> <joueur>} : coffre, jetons vendus et rachetés, circulation, registre, alerte, PNJ,
  *       jetons et pièces du joueur ;
- *   <li>{@code e2ecasino ranger <x> <y> <z>} : la salle et les PNJ retirés (le compte du casino reste).
+ *   <li>{@code e2ecasino ranger <x> <y> <z>} : la salle et les PNJ retirés (le compte du casino reste) ;
+ *   <li>lot C4 (blackjack) : {@code e2ecasino bj <x> <y> <z>} pose la table de blackjack (bloc principal en {@code (+1, +1, +4)},
+ *       collision à côté), {@code bjcartes <x> <y> <z> <c1_c2_...>} impose les prochaines cartes du sabot (0 à 51), {@code bjhater}
+ *       avance la table à sa prochaine échéance et {@code bjfin} jusqu'au paiement.
  * </ul>
  */
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE)
@@ -76,6 +82,14 @@ public final class E2eCasinoServeur {
                         .executes(E2eCasinoServeur::coffre)))
                 .then(Commands.literal("table").then(xyz(E2eCasinoServeur::table)))
                 .then(Commands.literal("hater").then(xyz(E2eCasinoServeur::hater)))
+                .then(Commands.literal("bj").then(xyz(E2eCasinoServeur::bj)))
+                .then(Commands.literal("bjhater").then(xyz(E2eCasinoServeur::bjHater)))
+                .then(Commands.literal("bjfin").then(xyz(E2eCasinoServeur::bjFin)))
+                .then(Commands.literal("bjcartes").then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("y", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .then(Commands.argument("liste", StringArgumentType.word())
+                                                .executes(E2eCasinoServeur::bjCartes))))))
                 .then(Commands.literal("tirage").then(Commands.argument("numero", IntegerArgumentType.integer(-1, 36))
                         .executes(E2eCasinoServeur::tirage)))
                 .then(Commands.literal("jetons").then(Commands.argument("joueur", EntityArgument.player())
@@ -141,6 +155,72 @@ public final class E2eCasinoServeur {
                 .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
         RouletteTableBlock.build(monde, main, net.minecraft.core.Direction.NORTH, CASINO);
         ctx.getSource().sendSuccess(() -> Component.literal("ok table=1"), false);
+        return 1;
+    }
+
+    /** Le bloc principal de la table de blackjack de l'étape : face au nord, sa collision à l'est. */
+    private static BlockPos bjPos(BlockPos c) {
+        return c.offset(1, 1, 4);
+    }
+
+    private static int bj(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos main = bjPos(coin(ctx));
+        monde.setBlock(main, CasinoRegistry.BLACKJACK_TABLE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+        BlackjackTableBlock.build(monde, main, net.minecraft.core.Direction.NORTH, CASINO);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok bj=1"), false);
+        return 1;
+    }
+
+    private static int bjCartes(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        var entree = BlackjackTables.get(ctx.getSource().getServer()).at(GlobalPos.of(monde.dimension(), bjPos(coin(ctx))));
+        if (entree.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ok bjcartes=0"), false);
+            return 0;
+        }
+        String[] morceaux = StringArgumentType.getString(ctx, "liste").split("_");
+        int[] cartes = new int[morceaux.length];
+        for (int i = 0; i < morceaux.length; i++) {
+            cartes[i] = Integer.parseInt(morceaux[i]);
+        }
+        entree.get().table().shoe().stack(cartes);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok bjcartes=" + cartes.length), false);
+        return 1;
+    }
+
+    /** Avance la table de blackjack à sa prochaine échéance (distribution, tour, banque ou paiement). */
+    private static int bjHater(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        GlobalPos pos = GlobalPos.of(monde.dimension(), bjPos(coin(ctx)));
+        BlackjackTables tables = BlackjackTables.get(ctx.getSource().getServer());
+        var entree = tables.at(pos);
+        if (entree.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ok bjhate=0"), false);
+            return 0;
+        }
+        BlackjackTable table = entree.get().table();
+        tables.tickAt(ctx.getSource().getServer(), pos, table.deadline());
+        ctx.getSource().sendSuccess(() -> Component.literal("ok bjhate=1 phase=" + table.phase()), false);
+        return 1;
+    }
+
+    /** Joue la table jusqu'au paiement (les joueurs encore à leur tour restent). */
+    private static int bjFin(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        GlobalPos pos = GlobalPos.of(monde.dimension(), bjPos(coin(ctx)));
+        BlackjackTables tables = BlackjackTables.get(ctx.getSource().getServer());
+        var entree = tables.at(pos);
+        if (entree.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ok bjfin=0"), false);
+            return 0;
+        }
+        BlackjackTable table = entree.get().table();
+        for (int i = 0; i < 60 && table.phase() != BlackjackTable.Phase.IDLE; i++) {
+            tables.tickAt(ctx.getSource().getServer(), pos, table.deadline());
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ok bjfin=1 phase=" + table.phase()), false);
         return 1;
     }
 
@@ -266,6 +346,22 @@ public final class E2eCasinoServeur {
                 if (p != null) {
                     sb.append(" tmoi=").append(t.stakedBy(p.getUUID()));
                     sb.append(" tattente=").append(RouletteTables.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
+                }
+            }
+        }
+        if (existe) {
+            var bj = BlackjackTables.get(ctx.getSource().getServer()).at(GlobalPos.of(monde.dimension(), bjPos(c)));
+            sb.append(" bbloc=").append(monde.getBlockState(bjPos(c)).is(CasinoRegistry.BLACKJACK_TABLE.get()) ? 1 : 0);
+            sb.append(" bnote=").append(bj.isPresent() ? 1 : 0);
+            if (bj.isPresent()) {
+                BlackjackTable t = bj.get().table();
+                sb.append(" bphase=").append(t.phase().name());
+                sb.append(" bmises=").append(t.stakedTotal());
+                sb.append(" bmin=").append(t.min());
+                sb.append(" bmax=").append(t.max());
+                if (p != null) {
+                    sb.append(" bmoi=").append(t.stakedBy(p.getUUID()));
+                    sb.append(" battente=").append(BlackjackTables.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
                 }
             }
         }

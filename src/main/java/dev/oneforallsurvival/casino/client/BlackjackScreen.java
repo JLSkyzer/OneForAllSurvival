@@ -108,6 +108,10 @@ public final class BlackjackScreen extends AbstractContainerScreen<BlackjackMenu
         return betButton;
     }
 
+    public Button takeBackButton() {
+        return takeBackButton;
+    }
+
     public Button hitButton() {
         return hitButton;
     }
