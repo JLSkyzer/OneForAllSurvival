@@ -1,5 +1,50 @@
 [
  {
+  "recette": "oneforallsurvival:cheese_press",
+  "sortie": "oneforallsurvival:cheese_press",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 3,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:dark_oak_log",
+    "nombre": 2,
+    "etiquette": "minecraft:logs"
+   },
+   {
+    "item": "minecraft:stone_slab",
+    "nombre": 1
+   }
+  ],
+  "secondes": 11
+ },
+ {
+  "recette": "oneforallsurvival:fermenting_barrel",
+  "sortie": "oneforallsurvival:fermenting_barrel",
+  "nombre": 1,
+  "poste": "agriculteur",
+  "ingredients": [
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 6,
+    "etiquette": "minecraft:planks"
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 2
+   }
+  ],
+  "secondes": 12
+ },
+ {
   "recette": "oneforallsurvival:granary",
   "sortie": "oneforallsurvival:granary",
   "nombre": 1,

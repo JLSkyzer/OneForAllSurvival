@@ -401,6 +401,250 @@
    ]
   },
   {
+   "id": "cave-fermentation-affinage",
+   "title": "La cave : fermentation et affinage",
+   "group": "Les réserves",
+   "lead": "Le tonneau fait du vin, du vinaigre, de la choucroute et du caillé ; la presse en fait des meules qui s’affinent seules.",
+   "cover": "shots/agriculteur/cave.webp",
+   "covers": [
+    "fermentation-affinage"
+   ],
+   "chips": [
+    {
+     "k": "Les fabrique",
+     "v": "Agriculteur, établi"
+    },
+    {
+     "k": "Lance",
+     "v": "Agriculteur, équipe"
+    },
+    {
+     "k": "Reprend le produit",
+     "v": "Tous"
+    },
+    {
+     "k": "Se casse",
+     "v": "Tout outil (hache : plus vite), contenu rendu"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:fermenting_barrel",
+     "title": "Tonneau de fermentation"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:cheese_press",
+     "title": "Presse à fromage"
+    },
+    {
+     "type": "step",
+     "title": "Charge le tonneau, puis « Fermer le tonneau »",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-tonneau-charge.webp",
+       "alt": "L’écran du tonneau : 8 baies sucrées et un seau d’eau, avant la fermeture"
+      },
+      {
+       "type": "text",
+       "text": "Pose exactement les ingrédients d’une recette (le contenu doit être le sien, ni plus ni moins), puis clique sur « Fermer le tonneau »."
+      },
+      {
+       "type": "text",
+       "text": "Seul un agriculteur (ou l’équipe) ferme. Les autres voient « Réservé au métier d'agriculteur. » dans l’écran, et rien n’est pris."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Il travaille seul, même si tu t’éloignes",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-tonneau-travail.webp",
+       "alt": "L’écran du tonneau au travail : la durée restante et la flèche de progression"
+      },
+      {
+       "type": "text",
+       "text": "Le temps du monde compte, pas ta présence : le vin avance aussi quand personne n’est là, mais pas serveur éteint."
+      },
+      {
+       "type": "text",
+       "text": "Ouvrir un tonneau au travail ne casse rien. « Soulever le couvercle » (tout le monde) interrompt et te rend tes ingrédients."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Reprends le produit",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-tonneau-pret.webp",
+       "alt": "L’écran du tonneau : 4 vins de baies prêts, un seau vide rendu"
+      },
+      {
+       "type": "text",
+       "text": "« Produit prêt » : tout le monde peut le retirer. Les contenants (seau, bouteille) reviennent à côté. Il faut vider avant de relancer."
+      }
+     ],
+     "actorLabel": "N’importe qui"
+    },
+    {
+     "type": "items",
+     "list": [
+      {
+       "item": "oneforallsurvival:berry_wine",
+       "label": "Vin de baies",
+       "text": "8 baies sucrées + 1 seau d’eau (ou bouteille d’eau potable) : 4 vins, 2 jours. Oublié 3 jours de plus : du vinaigre."
+      },
+      {
+       "item": "oneforallsurvival:vinegar",
+       "label": "Vinaigre",
+       "text": "2 cidres de Farmer’s Delight : 2 vinaigres, 1 jour. Se fait aussi d’un vin oublié."
+      },
+      {
+       "item": "oneforallsurvival:sauerkraut",
+       "label": "Choucroute",
+       "text": "4 choux de Farmer’s Delight + 1 sel : 4 choucroutes, 1 jour. Ne se périme pas."
+      },
+      {
+       "item": "oneforallsurvival:brined_vegetables",
+       "label": "Légumes en saumure",
+       "text": "4 légumes de la liste, 1 vinaigre, 1 sel : 4 portions, 1 jour. Ne se périme pas."
+      },
+      {
+       "item": "oneforallsurvival:curd",
+       "label": "Caillé",
+       "text": "1 seau de lait (ou 4 bouteilles de Farmer’s Delight) + 1 sel : 4 caillés, 6 000 ticks. Il se périme."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "La presse à fromage",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-presse.webp",
+       "alt": "L’écran de la presse : quatre caillés, bouton « Presser »"
+      },
+      {
+       "type": "text",
+       "text": "4 caillés dans la presse, puis « Presser » (agriculteur) : une meule de fromage jeune après 6 000 ticks. Tout le monde peut la reprendre."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Pose la meule : elle vieillit seule",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-meules.webp",
+       "alt": "Trois meules posées côte à côte : jeune, affinée, vieille"
+      },
+      {
+       "type": "text",
+       "text": "Pose-la sur un bloc plein. Jeune d’abord, affinée après 24 000 ticks, vieille après 96 000. Au sombre (lumière ≤ 7, ciel compris), elle vieillit deux fois plus vite."
+      },
+      {
+       "type": "text",
+       "text": "Elle vieillit même chunk déchargé, mais pas serveur éteint. Casse-la à la main : tu récupères la meule avec son âge."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Découpe-la au couteau",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/agriculteur/cave-meule-entamee.webp",
+       "alt": "Une meule entamée, à côté d’une meule entière"
+      },
+      {
+       "type": "text",
+       "text": "Clic droit avec un couteau (Farmer’s Delight) : une portion de l’étage du moment, quatre par meule. Tout le monde peut couper."
+      },
+      {
+       "type": "text",
+       "text": "Casser une meule entamée rend les portions qui restent, pas une meule entière. Les portions se mangent."
+      }
+     ],
+     "actorLabel": "N’importe qui"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Vin de baies",
+       "v": "2 jours (48 000 ticks), oublié après 72 000 de plus"
+      },
+      {
+       "k": "Vinaigre, choucroute, saumure",
+       "v": "1 jour (24 000 ticks)"
+      },
+      {
+       "k": "Caillé et pressage",
+       "v": "6 000 ticks chacun"
+      },
+      {
+       "k": "Meule",
+       "v": "affinée à 24 000 ticks, vieille à 96 000"
+      },
+      {
+       "k": "Cave sombre",
+       "v": "lumière ≤ 7 : vieillit × 2"
+      },
+      {
+       "k": "Portions par meule",
+       "v": "4"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Réservé au métier d'agriculteur.",
+       "text": "Demande à un agriculteur de fermer le tonneau ou de presser pour toi."
+      },
+      {
+       "msg": "Rien à fermenter ici : ces ingrédients ne font aucune recette (le contenu doit être exactement celui de la recette).",
+       "text": "Retire l’intrus ou complète la recette : 8 baies sucrées, pas 7 ; un seul seau."
+      },
+      {
+       "msg": "Retire d'abord le produit fini avant de relancer.",
+       "text": "Vide les cases de produit du tonneau ou de la presse."
+      },
+      {
+       "msg": "Le couvercle est déjà fermé : le travail est en cours.",
+       "text": "Attends la fin, ou « Soulever le couvercle » pour tout reprendre."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Recettes en JSON, avec un type dédié (`oneforallsurvival:fermenting`) ; durées et oubli dans chaque recette.",
+    "Réglages : `agedAfterTicks`, `oldAfterTicks`, `darkLightMax`, `darkFactor` (fichier `oneforallsurvival-cellar.toml`).",
+    "Produits rattachés aux tags de péremption du lot 3 : vin et portions à péremption lente, vinaigre, choucroute, saumure et meule sans péremption, caillé périssable.",
+    "Un vin oublié dans le tonneau devient du vinaigre, même nombre. Aucune boucle de travail : tout se règle à l’ouverture, par date du monde.",
+    "Gestes prévus : Remplir et fermer le tonneau ; l'ouvrir annule et rend tout. Vin de baies, vinaigre, choucroute, saumure ou caillé selon la recette. La meule posée vieillit, puis se découpe au couteau.",
+    "Chiffres prévus : Cave lumière ≤ 7, Affinage en cave × 2, Stades de la meule jeune, affinée, vieille.",
+    "Qui : fabrique : Établi d'agriculteur, utilise : Agriculteur (lancer)."
+   ]
+  },
+  {
    "id": "serre-bricolee",
    "title": "La serre bricolée",
    "group": "Au champ",
@@ -605,22 +849,6 @@
     "Gestes prévus : Remplir la mangeoire : à la main, par trémie ou entonnoir. Donner de l'eau : source, chaudron ou abreuvoir à portée. Affamé : ni reproduction, ni ponte, ni laine, ni traite.",
     "Chiffres prévus : Rayon 8 blocs, Espace max 12 animaux.",
     "Qui : fabrique : Établi d'agriculteur, utilise : Tous (remplissage)."
-   ]
-  },
-  {
-   "id": "fermentation-affinage",
-   "name": "Fermentation et affinage",
-   "what": "Le tonneau fermente, la presse fait des meules qui s'affinent en cave.",
-   "lot": "Lot C",
-   "num": 29,
-   "staff": [
-    "Recettes en JSON, avec un type dédié.",
-    "Seuil de lumière réglable.",
-    "Produits rattachés aux tags de péremption du lot 3.",
-    "Un vin oublié dans le tonneau devient du vinaigre.",
-    "Gestes prévus : Remplir et fermer le tonneau ; l'ouvrir annule et rend tout. Vin de baies, vinaigre, choucroute, saumure ou caillé selon la recette. La meule posée vieillit, puis se découpe au couteau.",
-    "Chiffres prévus : Cave lumière ≤ 7, Affinage en cave × 2, Stades de la meule jeune, affinée, vieille.",
-    "Qui : fabrique : Établi d'agriculteur, utilise : Agriculteur (lancer)."
    ]
   },
   {

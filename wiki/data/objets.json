@@ -271,6 +271,10 @@
   "icone": "img/objets/minecraft__stick.png",
   "nom": "Bâton"
  },
+ "minecraft:stone_slab": {
+  "icone": "img/objets/minecraft__stone_slab.png",
+  "nom": "Dalle de roche"
+ },
  "minecraft:string": {
   "icone": "img/objets/minecraft__string.png",
   "nom": "Ficelle"
@@ -323,9 +327,17 @@
   "icone": "img/objets/oneforallsurvival__bearing.png",
   "nom": "Roulement de rechange"
  },
+ "oneforallsurvival:berry_wine": {
+  "icone": "img/objets/oneforallsurvival__berry_wine.png",
+  "nom": "Vin de baies"
+ },
  "oneforallsurvival:breaker": {
   "icone": "img/objets/oneforallsurvival__breaker.png",
   "nom": "Disjoncteur d'abonné"
+ },
+ "oneforallsurvival:brined_vegetables": {
+  "icone": "img/objets/oneforallsurvival__brined_vegetables.png",
+  "nom": "Légumes en saumure"
  },
  "oneforallsurvival:cagoule": {
   "icone": "img/objets/oneforallsurvival__cagoule.png",
@@ -338,6 +350,10 @@
  "oneforallsurvival:cell_door": {
   "icone": "img/objets/oneforallsurvival__cell_door.png",
   "nom": "Porte de cellule"
+ },
+ "oneforallsurvival:cheese_press": {
+  "icone": "img/objets/oneforallsurvival__cheese_press.png",
+  "nom": "Presse à fromage"
  },
  "oneforallsurvival:cleaning_kit": {
   "icone": "img/objets/oneforallsurvival__cleaning_kit.png",
@@ -354,6 +370,10 @@
  "oneforallsurvival:crime_tape": {
   "icone": "img/objets/oneforallsurvival__crime_tape.png",
   "nom": "Bande de scène de crime"
+ },
+ "oneforallsurvival:curd": {
+  "icone": "img/objets/oneforallsurvival__curd.png",
+  "nom": "Caillé"
  },
  "oneforallsurvival:defibrillator": {
   "icone": "img/objets/oneforallsurvival__defibrillator.png",
@@ -410,6 +430,10 @@
  "oneforallsurvival:farmer_bench": {
   "icone": "img/objets/oneforallsurvival__farmer_bench.png",
   "nom": "Établi d'agriculteur"
+ },
+ "oneforallsurvival:fermenting_barrel": {
+  "icone": "img/objets/oneforallsurvival__fermenting_barrel.png",
+  "nom": "Tonneau de fermentation"
  },
  "oneforallsurvival:fine_book": {
   "icone": "img/objets/oneforallsurvival__fine_book.png",
@@ -559,6 +583,10 @@
   "icone": "img/objets/oneforallsurvival__salted_meat.png",
   "nom": "Viande salée"
  },
+ "oneforallsurvival:sauerkraut": {
+  "icone": "img/objets/oneforallsurvival__sauerkraut.png",
+  "nom": "Choucroute"
+ },
  "oneforallsurvival:scrap_metal": {
   "icone": "img/objets/oneforallsurvival__scrap_metal.png",
   "nom": "Ferraille"
@@ -622,6 +650,10 @@
  "oneforallsurvival:treated_fuse": {
   "icone": "img/objets/oneforallsurvival__treated_fuse.png",
   "nom": "Fusible traité"
+ },
+ "oneforallsurvival:vinegar": {
+  "icone": "img/objets/oneforallsurvival__vinegar.png",
+  "nom": "Vinaigre"
  },
  "oneforallsurvival:wall_socket": {
   "icone": "img/objets/oneforallsurvival__wall_socket.png",
