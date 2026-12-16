@@ -8255,6 +8255,9 @@ public final class TelephoneShots {
 
         // 4. a remplit l'abreuvoir au seau ; les animaux se rassasient ; b relit l'état.
         if (DUO_A) {
+            // Les vaches ont poussé a ; hors de portée (4,5 blocs) le clic ne touche rien : a revient près de l'abreuvoir.
+            pas("el-a-approche", () -> journal("a s'approche : " + E2eReseau.rcon("tp " + moi + " "
+                    + (origine[0].getX() + 0.5) + " 150 " + (origine[0].getZ() + 0.5) + " 0 45")), () -> attendu(1.5), 5, null);
             pas("el-a-viser-abreuvoir", () -> {
                 tenirDuo(mc, new ResourceLocation("minecraft", "water_bucket"));
                 viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, -0.1, 0));
