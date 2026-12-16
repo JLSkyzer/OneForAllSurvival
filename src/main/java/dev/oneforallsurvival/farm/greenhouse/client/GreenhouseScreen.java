@@ -21,8 +21,9 @@ public final class GreenhouseScreen extends AbstractContainerScreen<GreenhouseCo
     private static final int WIDTH = 176;
     private static final int HEIGHT = 124;
     private static final int RIGHT = WIDTH - 8;
-    private static final int BAR_X = 52;
-    private static final int BAR_W = 64;
+    // Le libellé le plus long (« Eau potable ») tient avant la barre ; la valeur (« 2028/3000 ») tient après.
+    private static final int BAR_X = 66;
+    private static final int BAR_W = 42;
     private static final int BAR_H = 9;
     private static final int ENERGY_Y = 78;
     private static final int WATER_Y = 94;
@@ -84,7 +85,8 @@ public final class GreenhouseScreen extends AbstractContainerScreen<GreenhouseCo
                     "16 x 16 x 8");
             case NO_SPACE -> Component.translatable("gui.oneforallsurvival.greenhouse.status.no_space");
         };
-        label(g, line, 8, 34, status == GreenhouseScan.Status.COMPLETE ? BenchTheme.TEXT_OK : BenchTheme.TEXT_BAD);
+        // Les coordonnées de l'ouverture ne tiennent pas toujours sur une ligne : on passe à la ligne, jamais de points de suspension.
+        g.drawWordWrap(font, line, 8, 34, RIGHT - 8, status == GreenhouseScan.Status.COMPLETE ? BenchTheme.TEXT_OK : BenchTheme.TEXT_BAD);
         if (status == GreenhouseScan.Status.COMPLETE) {
             label(g, Component.translatable("gui.oneforallsurvival.greenhouse.contents",
                     menu.value(GreenhouseControllerBlockEntity.DATA_CELLS),

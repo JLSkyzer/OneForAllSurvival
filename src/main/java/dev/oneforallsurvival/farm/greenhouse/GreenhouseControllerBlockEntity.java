@@ -196,6 +196,12 @@ public final class GreenhouseControllerBlockEntity extends ElectricMachineBlockE
         return scans;
     }
 
+    /** Pour les messages d'échec des essais : l'état utile en une ligne. */
+    public String resume() {
+        return "état " + state() + ", relevé " + (result == null ? "aucun" : result.status()) + ", cultures " + crops.size()
+                + ", terres " + farmland.size() + ", crédit " + credit + ", énergie " + energy().getEnergyStored();
+    }
+
     /** Essais seulement : le tirage au sort des ticks aléatoires donnés aux cultures (un tirage qui fait toujours pousser, par exemple). */
     public void setRandomForTest(RandomSource random) {
         this.random = random;

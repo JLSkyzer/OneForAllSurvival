@@ -110,9 +110,12 @@ public final class E2eSerreServeur {
                 if (z == 2) {
                     continue; // le couloir du joueur : de la pierre
                 }
-                monde.setBlock(c.offset(x, 0, z), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_ALL);
+                // Une terre labourée n'est pas un bloc plein : le volume la contient, il lui faut un sol plein dessous.
+                monde.setBlock(c.offset(x, -1, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                monde.setBlock(c.offset(x, 0, z), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 if (!(x == 1 && z == 1)) {
-                    monde.setBlock(c.offset(x, 1, z), ble.getStateForAge(0), Block.UPDATE_ALL);
+                    // Sans mise à jour des formes voisines : le blé posé avant que la lumière soit calculée ne s'arrache pas.
+                    monde.setBlock(c.offset(x, 1, z), ble.getStateForAge(0), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
                 }
             }
         }
@@ -201,6 +204,14 @@ public final class E2eSerreServeur {
             for (int y = 0; y <= 4; y++) {
                 for (int z = 0; z <= 6; z++) {
                     monde.setBlock(c.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        for (int x = 1; x <= 5; x++) {
+            for (int z = 1; z <= 5; z++) {
+                BlockPos sol = c.offset(x, -1, z);
+                if (monde.getBlockState(sol).is(Blocks.STONE)) {
+                    monde.setBlock(sol, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
             }
         }

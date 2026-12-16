@@ -108,7 +108,9 @@ public final class SerreGameTests {
     }
 
     private static void set(GameTestHelper helper, BlockPos pos, BlockState state) {
-        helper.getLevel().setBlock(helper.absolutePos(pos), state, Block.UPDATE_CLIENTS);
+        // Sans mise à jour des formes voisines : le blé posé dans le noir (la lumière n'est pas encore calculée) serait arraché
+        // par la pose de son voisin, comme le ferait n'importe quel changement de bloc contre une culture trop sombre.
+        helper.getLevel().setBlock(helper.absolutePos(pos), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     /** Le verre, le sol, l'intérieur et la lumière ; sans le contrôleur ni les cultures. */
@@ -130,7 +132,9 @@ public final class SerreGameTests {
         coque(helper);
         for (int x = 1; x <= 5; x++) {
             for (int z = 1; z <= 5; z++) {
-                set(helper, new BlockPos(x, 0, z), Blocks.FARMLAND.defaultBlockState());
+                // Sous le contrôleur, de la pierre : une terre sans culture au-dessus se dessèche en terre nue.
+                set(helper, new BlockPos(x, 0, z), x == 1 && z == 1 ? Blocks.STONE.defaultBlockState()
+                        : Blocks.FARMLAND.defaultBlockState());
                 if (cultures && !(x == 1 && z == 1)) {
                     set(helper, new BlockPos(x, 1, z), Blocks.WHEAT.defaultBlockState());
                 }
@@ -199,11 +203,12 @@ public final class SerreGameTests {
         helper.runAfterDelay(2, () -> {
             helper.assertTrue(be.result().status() == GreenhouseScan.Status.COMPLETE,
                     "serre de verre complète attendue, vu " + be.result().status() + " en " + be.result().at());
-            // 5 x 3 x 5 cases, moins le contrôleur et la lumière (un bloc de lumière est traversable : il compte)
-            helper.assertTrue(be.result().cells().size() == 5 * 3 * 5 - 1,
-                    "74 cases attendues, vu " + be.result().cells().size());
+            // 5 x 3 x 5 cases moins le contrôleur (74), plus les 24 terres labourées : une terre n'est pas un bloc plein,
+            // le volume la contient (la lumière aussi). Sous le contrôleur, la pierre est un mur.
+            helper.assertTrue(be.result().cells().size() == 5 * 3 * 5 - 1 + 24,
+                    "98 cases attendues, vu " + be.result().cells().size());
             helper.assertTrue(be.cropCount() == 24, "24 cultures attendues, vu " + be.cropCount());
-            // La terre sous le contrôleur n'est sous aucune case du volume : 24 terres suivies, 25 posées.
+            // 24 terres suivies (la case sous le contrôleur est de la pierre).
             helper.assertTrue(be.farmlandCount() == 24, "24 terres attendues, vu " + be.farmlandCount());
             // Des murs pleins sont acceptés, un toit qui ne l'est pas de verre non.
             set(helper, new BlockPos(0, 2, 2), Blocks.STONE.defaultBlockState());
@@ -265,7 +270,7 @@ public final class SerreGameTests {
             helper.runAfterDelay(100, () -> {
                 long extras = be.extraGrowths() - avant;
                 // 24 cultures x (2 - 1) x 100 / 4096 par tick, sur 100 ticks : environ 58 croissances en plus.
-                helper.assertTrue(extras >= 55 && extras <= 61, "environ 58 croissances en plus attendues, vu " + extras);
+                helper.assertTrue(extras >= 55 && extras <= 61, "environ 58 croissances en plus attendues, vu " + extras + " (" + be.resume() + ")");
                 helper.assertTrue(be.state() == MachineState.RUNNING, "en marche attendu, vu " + be.state());
                 helper.assertTrue(ages(helper) - agesAvant >= extras, "chaque croissance en plus fait grandir une culture : "
                         + (ages(helper) - agesAvant) + " crans pour " + extras);
@@ -281,11 +286,13 @@ public final class SerreGameTests {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         alimenter(be);
         set(helper, VITRE_MUR, Blocks.AIR.defaultBlockState());
+        be.scanNow(); // le relevé du joueur qui rouvre l'écran : sans lui, le volume ne se relit que toutes les 60 ticks
         long a = be.extraGrowths();
         helper.runAfterDelay(60, () -> {
             helper.assertTrue(be.extraGrowths() == a, "ouverte : aucune croissance en plus, vu " + (be.extraGrowths() - a));
             helper.assertTrue(be.state() == MachineState.STOPPED, "ouverte : à l'arrêt attendu, vu " + be.state());
             set(helper, VITRE_MUR, Blocks.GLASS.defaultBlockState());
+            be.scanNow();
             couper(be);
             long b = be.extraGrowths();
             helper.runAfterDelay(60, () -> {
@@ -297,7 +304,7 @@ public final class SerreGameTests {
                 helper.runAfterDelay(60, () -> {
                     helper.assertTrue(be.extraGrowths() == c, "en panne : aucune croissance en plus");
                     helper.assertTrue(be.state() == MachineState.FAULT, "en panne attendu, vu " + be.state());
-                    helper.assertTrue(cultures(helper) == 24 && terres(helper) == 25, "rien n'est détruit");
+                    helper.assertTrue(cultures(helper) == 24 && terres(helper) == 24, "rien n'est détruit");
                     helper.succeed();
                 });
             });
@@ -311,14 +318,14 @@ public final class SerreGameTests {
         GreenhouseControllerBlockEntity be = bati(helper, true);
         alimenter(be);
         helper.runAfterDelay(60, () -> {
-            helper.assertTrue(be.extraGrowths() > 0, "la serre devait avoir poussé avant la coupure");
+            helper.assertTrue(be.extraGrowths() > 0, "la serre devait avoir poussé avant la coupure (" + be.resume() + ")");
             int cultures = cultures(helper);
             int ages = ages(helper);
             couper(be);
             helper.runAfterDelay(120, () -> {
                 helper.assertTrue(cultures(helper) == cultures, "aucune culture perdue : " + cultures + " avant, "
                         + cultures(helper) + " après");
-                helper.assertTrue(terres(helper) == 25, "aucune terre perdue");
+                helper.assertTrue(terres(helper) == 24, "aucune terre perdue");
                 helper.assertTrue(ages(helper) >= ages, "aucune culture ne recule");
                 helper.assertTrue(be.state() == MachineState.NO_POWER, "sans courant attendu, vu " + be.state());
                 helper.succeed();
@@ -338,7 +345,7 @@ public final class SerreGameTests {
         helper.runAfterDelay(30, () -> {
             long extras = be.extraGrowths() - avant;
             // À cette vitesse, 24 cultures demandent bien plus de 2 croissances par tick : le plafond les borne.
-            helper.assertTrue(extras <= 2 * 30 && extras >= 2 * 30 - 6, "environ 60 croissances (plafond 2) attendues, vu " + extras);
+            helper.assertTrue(extras <= 2 * 30 && extras >= 2 * 30 - 6, "environ 60 croissances (plafond 2) attendues, vu " + extras + " (" + be.resume() + ")");
             int scans = be.scans() - scansAvant;
             helper.assertTrue(scans <= 1, "le volume n'est pas relu à chaque tick : " + scans + " relevés en 30 ticks");
             helper.succeed();
@@ -368,7 +375,7 @@ public final class SerreGameTests {
             for (int x = 1; x <= 5; x++) {
                 for (int z = 1; z <= 5; z++) {
                     if (x == 1 && z == 1) {
-                        continue; // sous le contrôleur, hors du volume
+                        continue; // sous le contrôleur : de la pierre
                     }
                     int h = helper.getBlockState(new BlockPos(x, 0, z)).getValue(FarmBlock.MOISTURE);
                     helper.assertTrue(h >= 6, "terre " + x + "," + z + " humide attendue, humidité " + h);
@@ -381,7 +388,7 @@ public final class SerreGameTests {
             helper.runAfterDelay(GreenhouseConfig.moisturePeriod() + 20, () -> {
                 helper.assertTrue(helper.getBlockState(new BlockPos(2, 0, 2)).getValue(FarmBlock.MOISTURE) <= 1,
                         "sans eau, la terre n'est pas arrosée");
-                helper.assertTrue(cultures(helper) == 24 && terres(helper) == 25, "rien n'est détruit");
+                helper.assertTrue(cultures(helper) == 24 && terres(helper) == 24, "rien n'est détruit");
                 helper.succeed();
             });
         });
