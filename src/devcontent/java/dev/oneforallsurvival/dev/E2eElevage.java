@@ -253,7 +253,8 @@ final class E2eElevage {
         commencer();
         MEMOIRE.clear();
         pas(30, "éleveur : Dev sans droits sur sa dalle", () -> {
-            origine = mc.player.blockPosition();
+            // Décalé de l'agriculteur, qui laisse le joueur sur sa dalle : même origine, donc mêmes cases (passe du 16/12).
+            origine = mc.player.blockPosition().offset(24, 0, 0);
             role = lire(rcon("e2esoins parties " + nom())).getOrDefault("role", "citoyen");
             int x = origine.getX();
             int z = origine.getZ();
