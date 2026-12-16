@@ -401,7 +401,7 @@
     },
     {
      "type": "text",
-     "text": "Un même jeton vaut dans tous les casinos du serveur. Il se revend au prix auquel il s'est vendu, sans frais."
+     "text": "Un même jeton vaut dans tous les casinos du serveur. Il se rachète au prix de vente en vigueur (réglage du serveur, 10 cuivres le jeton par défaut), sans frais."
     },
     {
      "type": "numbers",

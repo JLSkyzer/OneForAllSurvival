@@ -897,6 +897,30 @@ Preuves et limites : `docs/verifications/lot-agriculteur-d.md`. Aucun changement
   apparaît à l'établi d'ingénieur, pas à la table, quand Create est chargé.
 - [ ] **À décider** : le toit exige du verre (une poutre de bois dans le toit fait dire « Toit non vitré ») ; veux-tu l'assouplir ?
 
+## Casino (lot C1) : coffre, jetons, PNJ et alerte de trésorerie, code du 16/12, pas encore dans un jar
+
+Le lot C1 pose la base du casino : pas encore de jeu (la roulette est le lot C2). Protocole réseau **35**. Commandes réservées à
+l'équipe (niveau 2) : `/casino creer <nom>`, `/casino coffre <nom>` (donne le coffre), `/casino statut add|remove|list`,
+`/casino pnj vendeur|racheteur|nom|apparence|retirer`, `/casino selection`. Un gérant lit `/casino suivi` et `/casino registre`.
+
+- [ ] **CA-1 Créer et relier** : `/casino creer "Le Doublon"`, `/casino coffre "Le Doublon"`, pose le coffre (équipe seulement ;
+  un seul coffre en place par casino). Un citoyen ne peut ni le poser ni le casser ; l'équipe le casse et récupère l'objet.
+- [ ] **CA-2 Gérants** : `/casino statut add <joueur> "Le Doublon"` : un joueur ne gère qu'un casino ; le gérant ouvre le coffre,
+  les autres non. Le contenu du coffre survit à sa casse et à son déplacement (il vit dans le compte du casino).
+- [ ] **CA-3 Vendeur** : `/casino pnj vendeur` devant le casino ; un citoyen clique le PNJ, règle ses jetons (1, 5, 25) et
+  achète : 10 cuivres le jeton. Le coffre gagne exactement le prix. À sentir : l'écran est-il clair ? le texte « Fait » est
+  dessiné sur la rangée de boutons du bas (défaut d'affichage connu, à corriger).
+- [ ] **CA-4 Racheteur** : le citoyen rend ses jetons au prix de vente, tout ou rien. Si le coffre ne peut pas payer : refus,
+  rien ne bouge, une alerte part.
+- [ ] **CA-5 Alerte** : gérants, maire et opérateurs reçoivent l'alerte au chat (barre d'action et carillon s'ils ont un
+  téléphone), une première fois tout de suite, puis un rappel groupé toutes les 10 minutes au plus, puis « rétablie ». Un gérant
+  hors ligne la lit à sa connexion. À décider : trop bavard ? bon délai ?
+- [ ] **CA-6 Registre** : `/casino registre` (10 lignes par page, la plus récente d'abord) et `/casino suivi` (vendus, rachetés,
+  en circulation, coffre).
+- [ ] **CA-7 Textes** : français et anglais de repli ; configuration `oneforallsurvival-casino.toml` (prix du jeton, longueur du
+  registre, délai de rappel).
+- [ ] **À décider** : prix du jeton à 10 cuivres, rachat au même prix (le casino ne gagne que par les jeux) ; valeurs 1, 5, 25.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,

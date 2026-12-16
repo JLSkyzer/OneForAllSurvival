@@ -28,6 +28,19 @@ class CasinoLedgerTest {
     }
 
     @Test
+    void unVaEtVientDeJetonsNEfface_PasLesTracesDeGestion() {
+        CasinoLedger ledger = new CasinoLedger();
+        ledger.add(line(0, CasinoLedger.Kind.WITHDRAW, 500), 5);
+        ledger.add(line(1, CasinoLedger.Kind.STATUS_ADDED, 0), 5);
+        for (int i = 2; i < 40; i++) {
+            ledger.add(line(i, CasinoLedger.Kind.SALE, i), 5);
+        }
+        assertEquals(5, ledger.size());
+        assertEquals(2, ledger.latest(CasinoLedger.Kind.WITHDRAW, 10).size() + ledger.latest(CasinoLedger.Kind.STATUS_ADDED, 10).size());
+        assertEquals(3, ledger.latest(CasinoLedger.Kind.SALE, 10).size());
+    }
+
+    @Test
     void lePlafondEffaceLesPlusAnciennes() {
         CasinoLedger ledger = new CasinoLedger();
         for (int i = 0; i < 12; i++) {

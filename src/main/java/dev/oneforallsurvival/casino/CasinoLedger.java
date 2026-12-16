@@ -80,8 +80,22 @@ public final class CasinoLedger {
     public void add(Line line, int maxLines) {
         lines.addLast(line);
         while (lines.size() > Math.max(1, maxLines)) {
-            lines.removeFirst();
+            evictOne();
         }
+    }
+
+    /** Les traces de gestion (retrait, pose, statut) ne tombent qu'après toutes les lignes de mouvement : un va-et-vient de jetons ne les efface pas. */
+    private void evictOne() {
+        java.util.Iterator<Line> it = lines.iterator();
+        while (it.hasNext()) {
+            Kind kind = it.next().kind();
+            if (kind == Kind.SALE || kind == Kind.BUYBACK || kind == Kind.REFUSED || kind == Kind.ROUND
+                    || kind == Kind.ALERT || kind == Kind.RECOVERED) {
+                it.remove();
+                return;
+            }
+        }
+        lines.removeFirst();
     }
 
     public int size() {
