@@ -1035,6 +1035,10 @@
     {
      "k": "Déclenche",
      "v": "Rachat refusé"
+    },
+    {
+     "k": "Discord",
+     "v": "Facultatif, équipe"
     }
    ],
    "blocks": [
@@ -1111,6 +1115,10 @@
      "text": "Absent, tu reçois les alertes à ta connexion (20 au plus, les plus anciennes tombent). Avec un téléphone sur toi : « Alerte du casino : lisez le tchat » et un carillon."
     },
     {
+     "type": "text",
+     "text": "L'équipe peut aussi recevoir ces mêmes alertes sur un salon Discord : cela ne change rien pour toi en jeu."
+    },
+    {
      "type": "numbers",
      "list": [
       {
@@ -1145,8 +1153,12 @@
    "staff": [
     "Alerte aussi quand les jetons en circulation dépassent le coffre : message « Casino X : les jetons en circulation (…) dépassent le coffre (…). »",
     "Destinataires : gérants du casino, maire, opérateurs de niveau 2 et plus (même hors ligne : l'avis attend la connexion). Chaque alerte et chaque « rétablie » est notée au registre.",
-    "Bonus, lot C7 (prévu, pas encore en jeu) : envoi sur Discord par un webhook, adresse dans `config/oneforall/alertes-discord.json`, côté serveur seulement. `CasinoAlerts.addListener` est déjà le point d'accroche.",
-    "Essai prévu avec C7 : `/casino alertes test` (la commande n'existe pas encore). Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
+    "Envoi sur Discord (lot C7) : le texte de l'alerte en jeu part sur un salon par un webhook, dans un encadré daté avec le coffre, les jetons en circulation et la position du coffre. Un message par alerte : première alerte, rappel groupé, « Trésorerie rétablie ». Pas de capture : le vrai salon n'est pas montré dans le wiki.",
+    "Réglage : fichier `config/oneforall/alertes-discord.json` du serveur, créé au premier lancement avec `url` vide (rien n'est envoyé). Champs : `actif` (vrai ou faux), `url` (adresse du webhook), `mention` (identifiant numérique d'un rôle Discord, facultatif), `evenements` (`rachat_refuse`, `jetons_au_dessus_du_coffre`, `tresorerie_retablie` ; le rappel groupé part dès que l'un des deux premiers est choisi). Seule une adresse de webhook Discord est acceptée (https, discord.com, /api/webhooks/).",
+    "L'adresse du webhook est un secret : elle permet à n'importe qui de poster sur le salon. Ne la mets ni dans Git, ni sur le wiki, ni dans le tchat. Ce fichier n'est pas une configuration Forge : il n'est jamais envoyé aux joueurs, jamais écrit dans les journaux, et aucune commande ne l'affiche.",
+    "`/casino alertes recharger` relit le fichier sans redémarrer (et dit si l'envoi est actif, sans citer l'adresse) ; `/casino alertes test` envoie un message d'essai même si les évènements sont filtrés, puis dit si Discord l'a reçu. Les deux demandent le niveau 2.",
+    "Envoi sans risque pour le jeu : hors du fil du serveur, 3 s pour se connecter et 5 s pour la réponse, au moins 1 s entre deux messages, limite de débit de Discord respectée (un seul nouvel essai après un « 429 »). Si Discord est lent ou en panne, l'alerte en jeu part quand même ; l'échec est noté une fois dans le journal (sans l'adresse), puis plus rien jusqu'au prochain succès.",
+    "Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
    ]
   }
  ],

@@ -945,6 +945,30 @@ du casino (ou `/give @s oneforallsurvival:roulette_table`) et la pose ; elle est
 - [ ] **CB-7 Écran des PNJ** (dette de C1) : le texte « Fait » ou « Refusé » ne recouvre plus les boutons (écran un peu plus grand).
 - [ ] **À décider** : la mise est par case et par joueur (pas un total par table) ; les jetons misés restent comptés en circulation jusqu'au paiement.
 
+## Casino (lot C7) : l'alerte de trésorerie sur Discord, code du 16/12, pas encore dans un jar
+
+Le lot C7 envoie l'alerte de trésorerie du casino (rachat refusé, jetons au-dessus du coffre, rappel groupé, trésorerie rétablie) sur un salon
+Discord, par un webhook. **Aucun essai n'a touché le vrai Discord** : ils ont tout joué contre un faux serveur HTTP local. **C'est donc toi qui poses
+l'adresse du webhook**, sur le serveur seulement, jamais dans Git ni dans le tchat. Pas de changement du protocole réseau (envoi côté serveur).
+
+- [ ] **CG-1 Créer le webhook** : dans Discord, paramètres du salon, Intégrations, Webhooks, Nouveau webhook, copier l'adresse. C'est un secret :
+  quiconque l'a peut écrire dans le salon.
+- [ ] **CG-2 Poser l'adresse** : au premier lancement du serveur, le fichier `config/oneforall/alertes-discord.json` est créé avec `"url": ""` (rien
+  n'est envoyé). Colle l'adresse entre les guillemets de `url` ; facultatif : `mention` = l'identifiant numérique d'un rôle Discord (mode développeur,
+  clic droit sur le rôle, copier l'identifiant). Puis `/casino alertes recharger` (équipe) : « envoi actif ». Sans redémarrer.
+- [ ] **CG-3 Message d'essai** : `/casino alertes test` : un encadré bleu « Message d'essai » arrive dans le salon (avec la mention du rôle si réglée) et
+  la commande répond « Discord a reçu le message d'essai (code 204) ». À sentir : le texte et les couleurs te conviennent-ils ?
+- [ ] **CG-4 Vraie alerte** : un casino dont le coffre est trop pauvre, un joueur qui demande un rachat : l'encadré orange arrive sur Discord en même
+  temps que l'alerte en jeu (texte, coffre, jetons en circulation, position du coffre, heure). Dix refus de suite : un seul message, puis un rappel
+  rouge après 10 minutes, puis un message vert « Trésorerie rétablie » après un dépôt. Le rôle est-il bien prévenu, et lui seul ?
+- [ ] **CG-5 Panne** : change une lettre de l'adresse, `/casino alertes recharger`, `/casino alertes test` : « Le message d'essai a échoué : refusé par
+  Discord, code 404 » (ou 401). Le jeu ne ralentit pas, l'alerte en jeu part quand même, et une seule ligne apparaît dans `logs/latest.log` (sans l'adresse).
+- [ ] **CG-6 Secret** : cherche l'adresse dans `logs/latest.log` et dans les messages de l'écran : elle n'y est pas. Le fichier est ignoré par Git (`.gitignore`) ;
+  ne le sauvegarde pas dans un dépôt public.
+- [ ] **À décider** : l'adresse n'est acceptée que si elle est celle d'un webhook Discord (https, discord.com) ; le rappel groupé part dès que le
+  refus ou l'alerte « au-dessus du coffre » est choisi ; au moins 1 s entre deux messages ; seule la mention d'un rôle est permise (jamais `@everyone`).
+  Le wiki ne montre pas de capture du salon (rien d'inventé) : à ajouter si tu en envoies une.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,
