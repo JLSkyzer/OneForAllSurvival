@@ -630,6 +630,26 @@ public final class RouletteGameTests {
         }
     }
 
+    /** Table retirée pendant l'affichage du résultat : le gain dû est payé (pas la mise brute rendue). */
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
+    public static void casserLaTablePendantLeResultatPaieLeGain(GameTestHelper helper) {
+        try (CasinoGameTests.Essai e = nouvel(helper)) {
+            JoueurDeTest gerant = e.gerant("rq_gerant");
+            tablePosee(helper, gerant);
+            JoueurDeTest joueur = e.citoyen("rq_joueur");
+            e.donnerJetons(joueur, 2, 0, 0);
+            helper.assertTrue(miser(helper, joueur, plein(9), ChipValue.ONE, 2) == RouletteTables.Outcome.DONE, "mise");
+            RouletteTable table = entree(helper).table();
+            tables(helper).tickAt(helper.getLevel().getServer(), globale(helper), table.deadline(), () -> 9);
+            helper.assertTrue(table.phase() == RouletteTable.Phase.RESULT, "résultat affiché");
+            tables(helper).remove(helper.getLevel().getServer(), globale(helper));
+            helper.assertTrue(e.jetons(joueur) == 72L, "le plein gagné est payé : 72 attendus, vu " + e.jetons(joueur));
+            helper.assertTrue(e.comptes().rounds(e.casino) == 1L, "le lancer est noté");
+            retirerTable(helper);
+            helper.succeed();
+        }
+    }
+
     /** Le tirage de production (générateur sûr) donne un numéro de la roue, et la table se paie sans injection. */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void leTirageDeProductionDonneUnNumeroDeLaRoue(GameTestHelper helper) {

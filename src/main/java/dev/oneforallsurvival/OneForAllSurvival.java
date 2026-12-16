@@ -158,6 +158,7 @@ public final class OneForAllSurvival {
         // Lot casino C2 : la roulette (tirage et paiement au tic du serveur, gains gardés pour un absent, casse réservée à l'équipe).
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTableBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);

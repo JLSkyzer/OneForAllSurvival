@@ -35,6 +35,7 @@ import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 /**
@@ -108,6 +109,10 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
 
     /** Déclare une table posée, reliée à ce casino. */
     public void register(GlobalPos pos, String casino) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (tables.containsKey(pos) && server != null) {
+            remove(server, pos);
+        }
         tables.put(pos, new Entry(casino, new RouletteTable(CasinoConfig.defaultMinBet(), CasinoConfig.defaultMaxBet())));
         setDirty();
     }
@@ -126,10 +131,15 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
 
     /** La table est retirée (bloc cassé) : ce qui était misé revient aux joueurs, le registre le note. */
     public void remove(MinecraftServer server, GlobalPos pos) {
-        Entry entry = tables.remove(pos);
+        Entry entry = tables.get(pos);
         if (entry == null) {
             return;
         }
+        if (entry.table.phase() == RouletteTable.Phase.RESULT) {
+            // Le numéro est tiré : on paie ce qui est dû avant de retirer la table, au lieu de rendre les mises brutes.
+            settle(server, pos, entry);
+        }
+        tables.remove(pos);
         setDirty();
         Map<UUID, Long> back = entry.table.refundAll();
         back.forEach((player, units) -> credit(server, player, units));
@@ -302,7 +312,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
     private void credit(MinecraftServer server, UUID id, long units) {
         EnumMap<ChipValue, Long> chips = ChipMath.fewest(units);
         ServerPlayer online = server.getPlayerList().getPlayer(id);
-        if (online != null && !(online instanceof FakePlayer)) {
+        if (online != null && !(online instanceof FakePlayer) && online.isAlive() && online.connection != null) {
             CasinoTrade.giveChips(online, chips);
             online.sendSystemMessage(Component.translatable(MESSAGE + "paid", units));
         } else {
@@ -314,7 +324,20 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
 
     /** À la connexion : les gains et les mises rendues gardés pendant l'absence. */
     public static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            deliverPending(player);
+        }
+    }
+
+    /** À la réapparition : ce qui attendait un joueur mort à l'écran de mort. */
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            deliverPending(player);
+        }
+    }
+
+    private static void deliverPending(ServerPlayer player) {
+        if (player instanceof FakePlayer) {
             return;
         }
         RouletteTables data = get(player.server);
