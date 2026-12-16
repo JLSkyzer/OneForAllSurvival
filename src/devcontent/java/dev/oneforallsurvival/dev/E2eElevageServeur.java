@@ -50,6 +50,9 @@ public final class E2eElevageServeur {
     private static final String ETIQUETTE = "e2eelev";
     private static final String ETIQUETTE_LOIN = "e2eelevloin";
 
+    /** Vrai une fois la vache lointaine posée (le serveur redémarré à la relance repart à faux). */
+    private static boolean vacheLointainePosee;
+
     private E2eElevageServeur() {}
 
     @SubscribeEvent
@@ -181,7 +184,10 @@ public final class E2eElevageServeur {
                 if (!level.hasChunkAt(pos)) {
                     return dire(ctx, "LOIN chargee=0");
                 }
-                if (animaux(level, ETIQUETTE_LOIN).isEmpty()) {
+                // Le relevé du client répète « poser » à chaque image : une vache posée dans un chunk tout juste forcé n'est
+                // comptée qu'un instant plus tard, d'où le drapeau (passe intégrée du 16/12 : 24 vaches au lieu d'une).
+                if (!vacheLointainePosee && animaux(level, ETIQUETTE_LOIN).isEmpty()) {
+                    vacheLointainePosee = true;
                     level.setBlock(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
                     net.minecraft.world.entity.animal.Cow vache = net.minecraft.world.entity.EntityType.COW.create(level);
                     vache.moveTo(x + 0.5, 100, z + 0.5);
