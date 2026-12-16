@@ -2009,6 +2009,11 @@
           "actor": "toi",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/appel-sifflet.webp",
+              "alt": "Le message « Tu siffles à l’aide. » à la barre d’action"
+            },
+            {
               "type": "text",
               "text": "Tiens le sifflet et fais un **clic droit**. Tu entends la note ; la barre d’action dit « Tu siffles à l’aide. ». Tu ne sais pas si un policier est connecté."
             }
@@ -2019,6 +2024,11 @@
           "title": "Le policier voit l’alerte",
           "actor": "autre",
           "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/appel-repere.webp",
+              "alt": "Maelle, policière, voit la colonne de lumière « Sifflet · 15 m » et la ligne du chat « Robin siffle à l’aide, à 15 blocs (ouest). [Répondre] »"
+            },
             {
               "type": "text",
               "text": "Dans le chat : « ⚠ nom siffle à l’aide, N blocs » avec la direction, et un bouton **[Répondre]**. À l’écran : une colonne de lumière et « Sifflet · N m »."
@@ -2069,8 +2079,8 @@
               "text": "Un coup de sifflet par joueur toutes les 30 secondes."
             },
             {
-              "msg": "Rien ne se passe.",
-              "text": "À terre, menotté ou étourdi, tu ne peux pas utiliser d’objet : le sifflet non plus."
+              "msg": "Vous êtes étourdi : vous ne pouvez ni frapper ni vous servir d’un objet.",
+              "text": "Étourdi, menotté (« Vous êtes menotté… ») ou à terre (« Vous êtes à terre… »), tu ne peux pas utiliser d’objet : le sifflet non plus."
             },
             {
               "msg": "Aucune alerte ouverte pour toi.",
@@ -2080,10 +2090,11 @@
         }
       ],
       "staff": [
-        "Chaque coup s’inscrit au journal de la police (`WHISTLE`, `/police journal`) avec le vrai nom, même sous cagoule : l’équipe voit le vrai nom dans l’alerte.",
+        "Chaque coup s’inscrit au journal de la police (`WHISTLE`, `/police journal`) avec le nom du compte, même sous cagoule ; dans l’alerte, l’équipe voit le vrai nom ou le surnom selon la visibilité des noms.",
         "Réglages dans `oneforallsurvival-police-alerts.toml` : `alertMinutes`, `arrivalBlocks`, `whistleCooldownSeconds`. Valeurs par défaut citées ici.",
         "Les alertes sont en mémoire du serveur : un redémarrage les efface. Moteur commun policier et médecin : le repère « joueur à terre » du médecin n’a pas changé."
-      ]
+      ],
+      "cover": "shots/policier/appel-repere.webp"
     },
     {
       "id": "alarmes-reliees",
@@ -2104,7 +2115,7 @@
         },
         {
           "k": "Sans usure",
-          "v": "Jamais en panne"
+          "v": "Pas d’usure à la marche"
         }
       ],
       "blocks": [
@@ -2119,7 +2130,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Renomme l’objet à l’enclume avant de le poser, ou fais un clic droit sur le bloc posé avec une **étiquette** nommée. Sans nom : « Alarme de » suivi de ton pseudo."
+              "text": "Renomme l’objet à l’enclume avant de le poser, ou fais un clic droit sur le bloc posé avec une **étiquette** nommée. Sans nom, l’alerte porte ton pseudo."
+            },
+            {
+              "type": "text",
+              "text": "Un coup de foudre à moins de 16 blocs peut quand même le mettre en panne (fusible) s’il n’a pas de parafoudre à portée : l’ingénieur le répare comme une autre machine."
             }
           ]
         },
@@ -2151,6 +2166,11 @@
           "actor": "autre",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/alarme-repere.webp",
+              "alt": "Maelle, policière, voit le repère « Boutique · Alarme · 9 m » et la ligne du chat « Alarme « Boutique » déclenchée, à 9 blocs (est). [Répondre] »"
+            },
+            {
               "type": "text",
               "text": "« ⚠ Alarme « nom » déclenchée » avec la distance, le repère et [Répondre], pour les policiers connectés."
             }
@@ -2179,7 +2199,7 @@
             },
             {
               "k": "Usure",
-              "v": "aucune"
+              "v": "aucune à la marche"
             }
           ]
         },
@@ -2206,7 +2226,8 @@
         "Chaque alarme déclenchée s’inscrit au journal (`ALARM`). Le propriétaire est celui qui pose le bloc.",
         "Réglages : `alarmEnergyPerTick`, `alarmCapacity`, `alarmCooldownSeconds` dans `oneforallsurvival-police-alerts.toml`.",
         "Sans usure : le socle machine a une option `wears()`, désactivée ici seulement. La compatibilité avec l’alarme d’Advanced Electricity n’a pas été essayée : elle émet de la redstone ordinaire."
-      ]
+      ],
+      "cover": "shots/policier/alarme-repere.webp"
     },
     {
       "id": "enregistreur-de-passage",
@@ -2252,6 +2273,11 @@
           "actor": "toi",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/enregistreur-ecran.webp",
+              "alt": "L’écran de l’enregistreur de Maelle : propriétaire, état, zone et boutons – / +, registre en dessous"
+            },
+            {
               "type": "text",
               "text": "Clic droit main vide : l’écran montre l’état, la zone (5 × 3 × 5 au départ, au plus 8 × 4 × 8) et le registre. Le propriétaire règle la largeur, la hauteur et la profondeur."
             }
@@ -2263,8 +2289,13 @@
           "actor": "toi",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/enregistreur-masque.webp",
+              "alt": "Le registre : « Inconnu masqué » pour une tête couverte, la ligne rouge « Aucun relevé de … à … » puis « Maelle » (du plus récent au plus ancien)"
+            },
+            {
               "type": "text",
-              "text": "Une ligne avec l’heure et le nom tel que le Tab le montre. Tête couverte (cagoule, citrouille sculptée, masque) : « Inconnu masqué », sans nom."
+              "text": "Une ligne avec la date, l’heure et le nom tel que le Tab le montre. Tête couverte (cagoule, citrouille sculptée, masque) : « Inconnu masqué », sans nom."
             }
           ]
         },
@@ -2334,7 +2365,7 @@
               "text": "Un policier lit, il ne reconfigure pas."
             },
             {
-              "msg": "sans courant, il ne note rien.",
+              "msg": "État : sans courant, il ne note rien",
               "text": "Alimente-le ; en panne, change la pièce usée comme pour une autre machine."
             }
           ]
@@ -2344,7 +2375,8 @@
         "La lecture d’un enregistreur qui n’est pas le sien par un policier s’inscrit au journal (`RECORDER_READ`). Il note des gens présents, jamais « le voleur » : aucune sanction automatique.",
         "Objets qui masquent : tag `oneforallsurvival:recorder_masks` (cagoules, citrouille sculptée, masque chirurgical d’Hospitals) ; un datapack le complète. Réglages : `recorder*` dans `oneforallsurvival-police-alerts.toml`.",
         "Le temps où personne ne charge le bloc n’est pas un trou : personne n’a pu entrer. Les heures sont celles du serveur."
-      ]
+      ],
+      "cover": "shots/policier/enregistreur-masque.webp"
     },
     {
       "id": "enquete-sang",
@@ -2387,7 +2419,15 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Tiens la **lampe UV** en main : toi seul vois les taches à 12 blocs autour, en violet (en cyan une fois prélevées). Elle consomme 5 FE par seconde sur 3 000 FE ; accroupi sur une source d’énergie, elle se recharge."
+              "text": "Tiens la **lampe UV** en main : toi seul vois les taches à 12 blocs autour, en violet (en cyan une fois prélevées)."
+            },
+            {
+              "type": "text",
+              "text": "Elle consomme 5 FE par seconde sur 3 000 FE ; pour la recharger, accroupi, clic droit sur une machine ou une source d’énergie (« Lampe rechargée : +N FE »)."
+            },
+            {
+              "type": "text",
+              "text": "Elle se fabrique à l’établi d’ingénieur, avec Create."
             }
           ]
         },
@@ -2397,8 +2437,17 @@
           "actor": "toi",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/sang-prelevement.webp",
+              "alt": "Taches violettes et cyan à la lampe UV, et le message « Échantillon prélevé. »"
+            },
+            {
               "type": "text",
-              "text": "Policier debout, **écouvillon** dans une main et lampe UV chargée dans l’autre : clic droit sur la tache. Tu reçois un **échantillon de sang**, une seule fois par tache."
+              "text": "Policier (pas à terre), **écouvillon** dans une main et lampe UV chargée dans l’autre : clic droit sur le bloc taché, accroupi ou non. L’écouvillon est consommé."
+            },
+            {
+              "type": "text",
+              "text": "Tu reçois un **échantillon de sang**, une seule fois par tache tant que le blessé ne saigne pas de nouveau sur le même bloc."
             }
           ]
         },
@@ -2468,9 +2517,9 @@
         "Qui : fabrique : Écouvillon : établi policier, utilise : Policier.",
         "Décision de l’agent : la lampe n’est pas réservée à un métier, seul le prélèvement l’est ; sa recette n’existe qu’avec Create.",
         "Décision de l’agent : les taches ne portent aucun identifiant de joueur.",
-        "Réglages de la config de la police : bloodStainMinutes, bloodStainMax, uvLampCapacity, uvLampDrainPerSecond, uvLampRadius, bloodSampleRoundMinutes, bloodSampleCooldownSeconds.",
-        "Pas encore de captures en jeu : à ajouter à la passe intégrée."
-      ]
+        "Réglages de la config de la police : bloodStainMinutes, bloodStainMax, uvLampCapacity, uvLampDrainPerSecond, uvLampRadius, bloodSampleRoundMinutes, bloodSampleCooldownSeconds."
+      ],
+      "cover": "shots/policier/sang-prelevement.webp"
     },
     {
       "id": "constat-agression",
@@ -2502,7 +2551,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Au stéthoscope, la fiche du patient montre « Dernier coup : nature (m:ss) » : tranchante, contondante, projectile, chute, brûlure, électricité ou indéterminée. Le coup se garde 30 minutes, sans dire qui a frappé."
+              "text": "Clic droit sur le patient avec un stéthoscope (3 blocs, en vue) : sa fiche du patient montre « Dernier coup : nature (m:ss) » : tranchante, contondante, projectile, chute, brûlure, électricité ou indéterminée."
+            },
+            {
+              "type": "text",
+              "text": "Le coup se garde 30 minutes, sans dire qui a frappé."
             }
           ]
         },
@@ -2523,8 +2576,33 @@
           "actor": "autre",
           "blocks": [
             {
+              "type": "shot",
+              "img": "shots/policier/constat-dossier.webp",
+              "alt": "Le dossier de la victime : la ligne de constat « mis à terre. Blessure contondante, à mains nues » et « Constat d’agression remis. »"
+            },
+            {
               "type": "text",
-              "text": "Dossier ouvert : bouton **Constat**. Papier remis au médecin (nature, objet, lieu, heure), lignes inscrites au dossier : « mis à terre » ou « achevé à terre »."
+              "text": "Ouvre le dossier par un clic droit sur le patient avec le porte-bloc (3 blocs, en vue), puis bouton **Constat**."
+            },
+            {
+              "type": "text",
+              "text": "Papier remis au médecin (nature, objet, lieu, heure), lignes inscrites au dossier : « mis à terre » ou « achevé à terre »."
+            }
+          ]
+        },
+        {
+          "type": "step",
+          "title": "Le policier lit le papier",
+          "actor": "toi",
+          "blocks": [
+            {
+              "type": "shot",
+              "img": "shots/policier/constat-copie.webp",
+              "alt": "Le papier du constat ouvert : « Copie du dossier : Victime. Remise par Maelle, jour 1 » et la ligne de constat"
+            },
+            {
+              "type": "text",
+              "text": "Le médecin te passe le papier (en le jetant au sol, par exemple). Clic droit dessus : tu lis la copie du dossier, avec la ligne du constat, sans le nom de l’agresseur."
             }
           ]
         },
@@ -2538,7 +2616,7 @@
           "list": [
             {
               "msg": "Aucune mise à terre à constater.",
-              "text": "Le patient n’a pas été mis à terre récemment."
+              "text": "Le registre n’a aucune mise à terre pour ce patient."
             },
             {
               "msg": "Constat déjà remis : patientez.",
@@ -2554,9 +2632,9 @@
         "Qui : fabrique : Médecin, sur réquisition, utilise : Policier.",
         "Décision de l’agent : la réquisition est du jeu de rôle, aucune commande ni papier officiel.",
         "Décision de l’agent : nature « indéterminée » pour ce que le mod ne sait pas classer (poison, magie, explosion).",
-        "Les natures se règlent par tags de dégâts et d’objets.",
-        "Pas encore de captures en jeu : à ajouter à la passe intégrée."
-      ]
+        "Les natures se règlent par tags de dégâts et d’objets."
+      ],
+      "cover": "shots/policier/constat-dossier.webp"
     }
   ],
   "planned": []

@@ -847,6 +847,14 @@
     {"sortie": "shots/casino/suivi-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/suivi-chat.png", "recadrage": [0, 470, 520, 190]},
     {"sortie": "shots/casino/registre-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/registre-chat.png", "recadrage": [0, 470, 700, 190]},
     {"sortie": "shots/casino/alerte-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/alerte-chat.png", "recadrage": [0, 470, 520, 190]},
-    {"sortie": "shots/casino/alerte-retablie.webp", "reperes": false, "source": "run-wiki/captures/casino/alerte-retablie.png", "recadrage": [0, 470, 520, 190]}
+    {"sortie": "shots/casino/alerte-retablie.webp", "reperes": false, "source": "run-wiki/captures/casino/alerte-retablie.png", "recadrage": [0, 470, 520, 190]},
+    {"sortie": "shots/policier/appel-sifflet.webp", "reperes": false, "source": "build/passe/frames-cambriolage/a/cb11-a-siffle.png", "recadrage": [300, 520, 680, 120]},
+    {"sortie": "shots/policier/appel-repere.webp", "reperes": false, "source": "build/passe/frames-cambriolage/b/cb12-b-lit-l-appel.png", "recadrage": [0, 130, 1280, 530], "largeur": 900},
+    {"sortie": "shots/policier/alarme-repere.webp", "reperes": false, "source": "build/passe/frames-cambriolage/b/cb08-b-alerte-et-repere.png", "recadrage": [0, 170, 1280, 490], "largeur": 900},
+    {"sortie": "shots/policier/enregistreur-ecran.webp", "reperes": false, "source": "build/passe/frames-cambriolage/b/cb05-b-le-trou-au-registre.png", "recadrage": [385, 150, 510, 425]},
+    {"sortie": "shots/policier/enregistreur-masque.webp", "reperes": false, "source": "build/passe/frames-cambriolage/b/cb10-b-inconnu-masque.png", "recadrage": [385, 150, 510, 425]},
+    {"sortie": "shots/policier/sang-prelevement.webp", "reperes": false, "source": "build/passe/frames-enquete/a/en02-a-prelevement-de-la-tache.png", "recadrage": [0, 150, 1280, 520], "largeur": 900},
+    {"sortie": "shots/policier/constat-dossier.webp", "reperes": false, "source": "build/passe/frames-enquete/b/en04-b-constat-au-dossier.png", "recadrage": [270, 110, 740, 500]},
+    {"sortie": "shots/policier/constat-copie.webp", "reperes": false, "source": "build/passe/frames-enquete/a/en05-a-constat-lu.png", "recadrage": [270, 110, 740, 488]}
   ]
 }
