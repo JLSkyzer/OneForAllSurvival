@@ -1,0 +1,103 @@
+package dev.oneforallsurvival.casino;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.economy.MoneyStorageRules;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.common.extensions.IForgeMenuType;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
+
+/** Ce que le casino enregistre : trois jetons, le coffre, le PNJ et les deux écrans. */
+public final class CasinoRegistry {
+
+    private static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, OneForAllSurvival.MODID);
+    private static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, OneForAllSurvival.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, OneForAllSurvival.MODID);
+    private static final DeferredRegister<MenuType<?>> MENUS =
+            DeferredRegister.create(ForgeRegistries.MENU_TYPES, OneForAllSurvival.MODID);
+    private static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, OneForAllSurvival.MODID);
+
+    private static final Map<ChipValue, RegistryObject<Item>> CHIPS = new EnumMap<>(ChipValue.class);
+
+    static {
+        for (ChipValue value : ChipValue.values()) {
+            CHIPS.put(value, ITEMS.register(value.id(), () -> new Item(new Item.Properties().stacksTo(64))));
+        }
+    }
+
+    /**
+     * Le coffre du casino : comme le coffre-fort, dureté -1 et résistance maximale, piston bloqué ; seule l'équipe le
+     * déplace ({@link CasinoVaultBlock#getDestroyProgress}). Son butin est le seul bloc, jamais le contenu.
+     */
+    public static final RegistryObject<Block> VAULT = BLOCKS.register("casino_vault",
+            () -> new CasinoVaultBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL)
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Item> VAULT_ITEM = ITEMS.register("casino_vault",
+            () -> new CasinoVaultItem(VAULT.get(), new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<BlockEntityType<CasinoVaultBlockEntity>> VAULT_BE = BLOCK_ENTITIES
+            .register("casino_vault", () -> BlockEntityType.Builder.of(CasinoVaultBlockEntity::new, VAULT.get()).build(null));
+    /** L'écran du coffre : un rangement permis pour l'argent, comme le coffre-fort. */
+    public static final RegistryObject<MenuType<CasinoVaultMenu>> VAULT_MENU =
+            MENUS.register("casino_vault", () -> IForgeMenuType.create(CasinoVaultMenu::fromNetwork));
+    /** L'écran d'échange des PNJ : seulement les cases du joueur, donc un rangement permis. */
+    public static final RegistryObject<MenuType<CasinoShopMenu>> SHOP_MENU =
+            MENUS.register("casino_shop", () -> IForgeMenuType.create(CasinoShopMenu::fromNetwork));
+
+    public static final RegistryObject<EntityType<CasinoNpcEntity>> NPC = ENTITIES.register("casino_npc",
+            () -> EntityType.Builder.<CasinoNpcEntity>of(CasinoNpcEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).fireImmune()
+                    .build(OneForAllSurvival.MODID + ":casino_npc"));
+
+    private CasinoRegistry() {}
+
+    public static Item chipItem(ChipValue value) {
+        return CHIPS.get(value).get();
+    }
+
+    public static void register(IEventBus modEventBus) {
+        BLOCKS.register(modEventBus);
+        ITEMS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        MENUS.register(modEventBus);
+        ENTITIES.register(modEventBus);
+        modEventBus.addListener(CasinoRegistry::onCommonSetup);
+        modEventBus.addListener(CasinoRegistry::onAttributes);
+    }
+
+    private static void onAttributes(EntityAttributeCreationEvent event) {
+        event.put(NPC.get(), CasinoNpcEntity.createAttributes().build());
+    }
+
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            MoneyStorageRules.register(VAULT_MENU.get());
+            MoneyStorageRules.register(SHOP_MENU.get());
+        });
+    }
+
+    /** Les objets de l'onglet créatif : le coffre sans casino (l'équipe se sert de {@code /casino coffre}) n'y figure pas. */
+    public static List<RegistryObject<? extends Item>> tabItems() {
+        return new ArrayList<>(CHIPS.values());
+    }
+}

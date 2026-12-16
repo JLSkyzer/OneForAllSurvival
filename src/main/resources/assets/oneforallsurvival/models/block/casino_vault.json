@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "oneforallsurvival:block/casino_vault_front",
+    "side": "oneforallsurvival:block/casino_vault_side",
+    "top": "oneforallsurvival:block/casino_vault_top"
+  }
+}

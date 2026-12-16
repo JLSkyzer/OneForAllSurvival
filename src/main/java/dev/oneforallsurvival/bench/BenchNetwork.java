@@ -85,7 +85,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "34";
+    private static final String PROTOCOL = "35";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -223,6 +223,9 @@ public final class BenchNetwork {
     public static final int ID_RECORDER_SET = 92;
     /** Lot P4 : le constat d'agression demandé depuis l'écran du dossier médical. */
     public static final int ID_RECORD_GIVE_REPORT = 100;
+    /** Lot casino C1 : les opérations du coffre du casino et les échanges des PNJ. */
+    public static final int ID_CASINO_VAULT_ACTION = 130;
+    public static final int ID_CASINO_SHOP = 131;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -271,6 +274,16 @@ public final class BenchNetwork {
         CHANNEL.messageBuilder(SafeActionPacket.class, ID_SAFE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(SafeActionPacket::encode).decoder(SafeActionPacket::decode)
                 .consumerMainThread(SafeActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.CasinoVaultActionPacket.class, ID_CASINO_VAULT_ACTION,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.CasinoVaultActionPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.CasinoVaultActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.CasinoVaultActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.CasinoShopPacket.class, ID_CASINO_SHOP,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.CasinoShopPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.CasinoShopPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.CasinoShopPacket::handle).add();
         CHANNEL.messageBuilder(PurseActionPacket.class, ID_PURSE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PurseActionPacket::encode).decoder(PurseActionPacket::decode)
                 .consumerMainThread(PurseActionPacket::handle).add();

@@ -70,6 +70,7 @@ public final class OneForAllSurvival {
         LightRegistry.register(modEventBus);
         ExploreRegistry.register(modEventBus);
         EconomyRegistry.register(modEventBus);
+        dev.oneforallsurvival.casino.CasinoRegistry.register(modEventBus);
         dev.oneforallsurvival.phone.PhoneRegistry.register(modEventBus);
         dev.oneforallsurvival.identity.IdentityRegistry.register(modEventBus);
         // Lot M1 : objets de soin en données, soins médicaux réservés au médecin.
@@ -110,6 +111,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, LightConfig.SPEC, "oneforallsurvival-light.toml");
         context.registerConfig(ModConfig.Type.SERVER, ExploreConfig.SPEC, "oneforallsurvival-explore.toml");
         context.registerConfig(ModConfig.Type.SERVER, EconomyConfig.SPEC, "oneforallsurvival-economy.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.casino.CasinoConfig.SPEC, "oneforallsurvival-casino.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.phone.PhoneConfig.SPEC, "oneforallsurvival-phone.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.nickname.NicknameConfig.SPEC, "oneforallsurvival-nickname.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.medical.MedicalConfig.SPEC, "oneforallsurvival-medical.toml");
@@ -147,6 +149,12 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.payroll.RoleTimeTracker::onLoggedOutEvent);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.payroll.RoleTimeTracker::onServerStopped);
         MinecraftForge.EVENT_BUS.addListener(SafeBlock::onBreak);
+        // Lot casino C1 : coffre du casino (casse), alerte de trésorerie (rappels, avis des absents), sélection.
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoVaultBlock::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoSelection::onLoggedOut);
+        MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.casino.CasinoCommands());
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);
         MinecraftForge.EVENT_BUS.addListener(MarketStallBlock::onBreak);
