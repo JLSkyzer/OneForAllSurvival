@@ -65,6 +65,7 @@ public final class E2eClient {
     private static final boolean SEULE_ELEVAGE = System.getenv("E2E_ELEVAGE_SEUL") != null;
     private static final boolean SEULE_CAVE = System.getenv("E2E_CAVE_SEUL") != null;
     private static final boolean SEULE_SERRE = System.getenv("E2E_SERRE_SEULE") != null;
+    private static final boolean SEULE_CASINO = System.getenv("E2E_CASINO_SEULE") != null;
     private static final boolean SEULE_PHARMACIE = System.getenv("E2E_PHARMACIE_SEULE") != null;
     private static final boolean SEULE_ATERRE = System.getenv("E2E_ATERRE_SEULE") != null;
     private static final boolean SEULE_POLICE = System.getenv("E2E_POLICE_SEULE") != null;
@@ -77,7 +78,7 @@ public final class E2eClient {
     private static final double DIAGNOSTIC_CONNEXION_S = 17;
 
     private enum Phase { TITRE, CONNEXION, CATALOGUE, PROVISIONS, POSER, OUVRIR, COMMANDER, STOCK, OUVRIR_STOCK, PRENDRE,
-        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, POLICE, MAIRIE, PAILLASSE, BLESSURES, HOPITAL, PHARMACIE, AGRICULTEUR, ELEVAGE, CAVE, SERRE, LAMPE_ARRET,
+        REPARATION, VIVRES, RESEAU, PROTECTION, VILLE, EXPLORATION, MONNAIE, COMMERCE, BUTIN, QUETES, TRESOR, ELECTRICITE, TELEPHONE, SOINS, ATERRE, POLICE, MAIRIE, PAILLASSE, BLESSURES, HOPITAL, PHARMACIE, AGRICULTEUR, ELEVAGE, CAVE, SERRE, CASINO, LAMPE_ARRET,
         LAMPE_RELANCE, ARRET, FIN,
         DEPART, DEPART_SORTIE, DEPART_RETOUR }
 
@@ -163,6 +164,7 @@ public final class E2eClient {
             case ELEVAGE -> "Lot B de l'agriculteur : " + E2eElevage.legende();
             case CAVE -> "Lot C de l'agriculteur : " + E2eCave.legende();
             case SERRE -> "Lot D de l'agriculteur : " + E2eSerre.legende();
+            case CASINO -> "Lot C1 du casino : " + E2eCasino.legende();
             case SOINS -> "Lot M1 : Dev sans droits tombe, reste blessé, se reconnecte ; stimpack refusé, médecin simulé";
             case POLICE -> "Lot Policier P1 : matraque sous First Aid, menottes, escorte, fouille, casier";
             case ATERRE -> "Lot M2 : Dev sans droits mis à terre par un joueur, déconnecté à terre, garde-fou ; stéthoscope, défibrillateur";
@@ -357,7 +359,7 @@ public final class E2eClient {
         // La réparation a ses propres délais, pas par pas.
         if (phase != Phase.TITRE && phase != Phase.FIN && phase != Phase.ARRET && phase != Phase.REPARATION && phase != Phase.VIVRES
                 && phase != Phase.RESEAU && phase != Phase.PROTECTION && phase != Phase.VILLE && phase != Phase.EXPLORATION
-                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.POLICE && phase != Phase.MAIRIE && phase != Phase.PAILLASSE && phase != Phase.BLESSURES && phase != Phase.HOPITAL && phase != Phase.PHARMACIE && phase != Phase.AGRICULTEUR && phase != Phase.ELEVAGE && phase != Phase.CAVE && phase != Phase.SERRE && phase != Phase.DEPART_RETOUR && secondes() > 180) {
+                && phase != Phase.MONNAIE && phase != Phase.COMMERCE && phase != Phase.BUTIN && phase != Phase.QUETES && phase != Phase.TRESOR && phase != Phase.ELECTRICITE && phase != Phase.TELEPHONE && phase != Phase.SOINS && phase != Phase.ATERRE && phase != Phase.POLICE && phase != Phase.MAIRIE && phase != Phase.PAILLASSE && phase != Phase.BLESSURES && phase != Phase.HOPITAL && phase != Phase.PHARMACIE && phase != Phase.AGRICULTEUR && phase != Phase.ELEVAGE && phase != Phase.CAVE && phase != Phase.SERRE && phase != Phase.CASINO && phase != Phase.DEPART_RETOUR && secondes() > 180) {
             fail("delai depasse en phase " + phase);
         }
     }
@@ -431,7 +433,7 @@ public final class E2eClient {
                 }
                 // Le catalogue doit arriver a la connexion, sans qu'aucun etabli n'ait ete ouvert.
                 if (!BenchClientState.catalog().isEmpty()) {
-                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE || SEULE_POLICE || SEULE_MAIRIE || SEULE_PAILLASSE || SEULE_BLESSURES || SEULE_HOPITAL || SEULE_PHARMACIE || SEULE_AGRICULTEUR || SEULE_ELEVAGE || SEULE_CAVE || SEULE_SERRE)) {
+                    if (!departFait && RELANCE && (SEULE_TELEPHONE || SEULE_PROTECTION || SEULE_SOINS || SEULE_ATERRE || SEULE_POLICE || SEULE_MAIRIE || SEULE_PAILLASSE || SEULE_BLESSURES || SEULE_HOPITAL || SEULE_PHARMACIE || SEULE_AGRICULTEUR || SEULE_ELEVAGE || SEULE_CAVE || SEULE_SERRE || SEULE_CASINO)) {
                         // L'étape jouée seule (téléphone ou lot 5) n'a pas joué le lot E1 : e2e-monnaie.txt est celui d'un
                         // autre monde, la somme de départ ne se relit pas ici (elle l'est au passage complet).
                         LOG.info("[e2e] relance d'une etape seule : somme de depart non relue (lot E1 non joue)");
@@ -461,6 +463,14 @@ public final class E2eClient {
                             E2eElevage.premierePhase();
                         }
                         passer(Phase.ELEVAGE);
+                    } else if (SEULE_CASINO) {
+                        // L'étape du casino (lot C1) seule (variable d'environnement E2E_CASINO_SEULE).
+                        if (RELANCE) {
+                            E2eCasino.relance();
+                        } else {
+                            E2eCasino.premierePhase();
+                        }
+                        passer(Phase.CASINO);
                     } else if (SEULE_SERRE) {
                         // L'étape de la serre (lot D de l'agriculteur) seule (variable d'environnement E2E_SERRE_SEULE).
                         if (RELANCE) {
@@ -1143,6 +1153,11 @@ public final class E2eClient {
                     passer(Phase.ARRET);
                 }
             }
+            case CASINO -> {
+                if (E2eCasino.avancer(mc) && phase == Phase.CASINO) {
+                    passer(Phase.ARRET);
+                }
+            }
             case AGRICULTEUR -> {
                 if (E2eAgri.avancer(mc) && phase == Phase.AGRICULTEUR) {
                     if (SEULE_AGRICULTEUR) {
@@ -1227,6 +1242,7 @@ public final class E2eClient {
                         E2eCave.rangerAvantArret(mc);
                         E2eElevage.rangerAvantArret(mc);
                         E2eSerre.rangerAvantArret(mc);
+                        E2eCasino.rangerAvantArret(mc);
                         E2eAgri.rangerAvantArret(mc);
                         E2ePharmacie.rangerAvantArret(mc);
                         E2eHopital.rangerAvantArret(mc);

@@ -679,8 +679,8 @@ minecraft {
             // Un dossier à part, dont le monde est effacé avant chaque passage (voir plus bas).
             workingDirectory project.file('run-gametest')
             // `-PgtNs=agrib` (lot B de l'agriculteur : `@GameTestHolder("agrib")`, gabarit `test/plancher` sous `data/agrib/structures/`),
-            // `agric` (lot C), `p5` : seulement les GameTests de cet espace. Par défaut : tous, ceux du mod et ceux de ces espaces.
-            property 'forge.enabledGameTestNamespaces', project.findProperty('gtNs') ?: (mod_id + ',agrib,agric,agrid,p5')
+            // `agric` (lot C), `p5`, `casino` (lots du casino) : seulement les GameTests de cet espace. Par défaut : tous, ceux du mod et ceux de ces espaces.
+            property 'forge.enabledGameTestNamespaces', project.findProperty('gtNs') ?: (mod_id + ',agrib,agric,agrid,p5,casino')
         }
 
         data {

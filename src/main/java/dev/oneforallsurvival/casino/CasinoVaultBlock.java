@@ -165,10 +165,19 @@ public final class CasinoVaultBlock extends HorizontalDirectionalBlock implement
     @Override
     public List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
         BlockEntity be = params.getOptionalParameter(LootContextParams.BLOCK_ENTITY);
-        if (!(be instanceof CasinoVaultBlockEntity vault) || !vault.notedWhenBroken() || vault.casino() == null) {
+        if (!(be instanceof CasinoVaultBlockEntity vault) || vault.casino() == null) {
             return List.of();
         }
-        return List.of(CasinoVaultItem.of(vault.casino()));
+        // Seul le coffre noté d'un casino redonne son objet : un bloc copié ou posé sans lien ne donne rien. Cassé par un
+        // joueur, le bloc est déjà retiré (emplacement effacé) quand le butin tombe : le drapeau de playerWillDestroy en
+        // témoigne ; par Level.destroyBlock (ou un essai), l'emplacement est encore noté.
+        boolean noted = vault.notedWhenBroken();
+        if (!noted) {
+            net.minecraft.world.phys.Vec3 origin = params.getOptionalParameter(LootContextParams.ORIGIN);
+            noted = origin != null && noted(params.getLevel(), BlockPos.containing(origin))
+                    .filter(name -> name.equalsIgnoreCase(vault.casino())).isPresent();
+        }
+        return noted ? List.of(CasinoVaultItem.of(vault.casino())) : List.of();
     }
 
     @Override

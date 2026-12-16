@@ -1,0 +1,204 @@
+package dev.oneforallsurvival.dev;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import dev.oneforallsurvival.casino.CasinoAccounts;
+import dev.oneforallsurvival.casino.CasinoLedger;
+import dev.oneforallsurvival.casino.CasinoNpcEntity;
+import dev.oneforallsurvival.casino.CasinoRegistry;
+import dev.oneforallsurvival.casino.CasinoTrade;
+import dev.oneforallsurvival.casino.CasinoVaultBlockEntity;
+import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.economy.CoinMath;
+import dev.oneforallsurvival.economy.PlayerCoins;
+import dev.oneforallsurvival.economy.SafeAccounts;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.RegisterCommandsEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/**
+ * Le côté serveur de l'étape du casino (lot C1 ; développement seulement), commandes de console (niveau 4). Le casino de
+ * l'étape s'appelle {@code Etape-Casino}. {@code <x> <y> <z>} est le coin bas d'une salle de pierre de 9 x 5 x 9 :
+ *
+ * <ul>
+ *   <li>{@code e2ecasino bati <x> <y> <z>} : la salle, le casino, son coffre posé en {@code (+1, +1, +1)}, un PNJ vendeur en
+ *       {@code (+3,5, +1, +1,5)} et un PNJ racheteur en {@code (+5,5, +1, +1,5)} ;
+ *   <li>{@code e2ecasino coffre <cuivres>} : le contenu du coffre ramené à cette valeur exacte ;
+ *   <li>{@code e2ecasino joueur <joueur> <cuivres>} : le joueur sans pièce ni jeton, puis cette somme en pièces ;
+ *   <li>{@code e2ecasino etat <x> <y> <z> <joueur>} : coffre, jetons vendus et rachetés, circulation, registre, alerte, PNJ,
+ *       jetons et pièces du joueur ;
+ *   <li>{@code e2ecasino ranger <x> <y> <z>} : la salle et les PNJ retirés (le compte du casino reste).
+ * </ul>
+ */
+@Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class E2eCasinoServeur {
+
+    static final String CASINO = "Etape-Casino";
+
+    private E2eCasinoServeur() {}
+
+    private static com.mojang.brigadier.builder.RequiredArgumentBuilder<CommandSourceStack, Integer> xyz(
+            com.mojang.brigadier.Command<CommandSourceStack> action) {
+        return Commands.argument("x", IntegerArgumentType.integer()).then(Commands.argument("y", IntegerArgumentType.integer())
+                .then(Commands.argument("z", IntegerArgumentType.integer()).executes(action)));
+    }
+
+    @SubscribeEvent
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        CommandDispatcher<CommandSourceStack> d = event.getDispatcher();
+        d.register(Commands.literal("e2ecasino").requires(s -> s.hasPermission(4))
+                .then(Commands.literal("bati").then(xyz(E2eCasinoServeur::bati)))
+                .then(Commands.literal("ranger").then(xyz(E2eCasinoServeur::ranger)))
+                .then(Commands.literal("coffre").then(Commands.argument("cuivres", LongArgumentType.longArg(0))
+                        .executes(E2eCasinoServeur::coffre)))
+                .then(Commands.literal("joueur").then(Commands.argument("joueur", EntityArgument.player())
+                        .then(Commands.argument("cuivres", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::joueur))))
+                .then(Commands.literal("etat").then(Commands.argument("x", IntegerArgumentType.integer())
+                        .then(Commands.argument("y", IntegerArgumentType.integer())
+                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                                        .then(Commands.argument("joueur", StringArgumentType.word())
+                                                .executes(E2eCasinoServeur::etat)))))));
+    }
+
+    private static BlockPos coin(CommandContext<CommandSourceStack> ctx) {
+        return new BlockPos(IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "y"),
+                IntegerArgumentType.getInteger(ctx, "z"));
+    }
+
+    private static AABB zone(BlockPos c) {
+        return new AABB(c.getX(), c.getY(), c.getZ(), c.getX() + 9, c.getY() + 5, c.getZ() + 9);
+    }
+
+    private static int bati(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos c = coin(ctx);
+        CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
+        comptes.create(CASINO);
+        retirerPnj(monde, c);
+        for (int x = 0; x <= 8; x++) {
+            for (int y = 0; y <= 4; y++) {
+                for (int z = 0; z <= 8; z++) {
+                    boolean bord = x == 0 || x == 8 || z == 0 || z == 8 || y == 0 || y == 4;
+                    monde.setBlock(c.offset(x, y, z), bord ? Blocks.STONE.defaultBlockState() : Blocks.AIR.defaultBlockState(),
+                            Block.UPDATE_ALL);
+                }
+            }
+        }
+        monde.setBlock(c.offset(4, 4, 4), Blocks.GLOWSTONE.defaultBlockState(), Block.UPDATE_ALL);
+        BlockPos coffre = c.offset(1, 1, 1);
+        BlockState etat = CasinoRegistry.VAULT.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.SOUTH);
+        monde.setBlock(coffre, etat, Block.UPDATE_ALL);
+        if (monde.getBlockEntity(coffre) instanceof CasinoVaultBlockEntity be) {
+            be.setCasino(CASINO);
+        }
+        comptes.setPosition(CASINO, GlobalPos.of(monde.dimension(), coffre));
+        CasinoNpcEntity.spawn(monde, new Vec3(c.getX() + 3.5, c.getY() + 1, c.getZ() + 1.5), 0.0F, CasinoNpcEntity.VENDOR, CASINO);
+        CasinoNpcEntity.spawn(monde, new Vec3(c.getX() + 5.5, c.getY() + 1, c.getZ() + 1.5), 0.0F, CasinoNpcEntity.BUYER, CASINO);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok bati=1"), false);
+        return 1;
+    }
+
+    private static void retirerPnj(ServerLevel monde, BlockPos c) {
+        for (CasinoNpcEntity pnj : monde.getEntitiesOfClass(CasinoNpcEntity.class, zone(c).inflate(2.0D))) {
+            pnj.discard();
+        }
+    }
+
+    private static int ranger(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos c = coin(ctx);
+        retirerPnj(monde, c);
+        CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
+        comptes.position(CASINO).ifPresent(p -> comptes.clearPosition(CASINO, p));
+        for (int x = 0; x <= 8; x++) {
+            for (int y = 0; y <= 4; y++) {
+                for (int z = 0; z <= 8; z++) {
+                    monde.setBlock(c.offset(x, y, z), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        ctx.getSource().sendSuccess(() -> Component.literal("ok ranger=1"), false);
+        return 1;
+    }
+
+    private static int coffre(CommandContext<CommandSourceStack> ctx) {
+        CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
+        long cible = LongArgumentType.getLong(ctx, "cuivres");
+        for (Coin coin : Coin.values()) {
+            comptes.remove(CASINO, coin, comptes.count(CASINO, coin));
+        }
+        CoinMath.decompose(cible).forEach((coin, n) -> comptes.add(CASINO, coin, n));
+        ctx.getSource().sendSuccess(() -> Component.literal("ok coffre=" + comptes.total(CASINO)), false);
+        return 1;
+    }
+
+    private static int joueur(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(ctx, "joueur");
+        PlayerCoins.remove(p, PlayerCoins.held(p));
+        CasinoTrade.held(p).forEach((valeur, n) -> {
+            long reste = n;
+            for (int i = 0; i < p.getInventory().getContainerSize() && reste > 0; i++) {
+                ItemStack pile = p.getInventory().getItem(i);
+                if (pile.getItem() == valeur.item()) {
+                    int pris = (int) Math.min(reste, pile.getCount());
+                    pile.shrink(pris);
+                    reste -= pris;
+                }
+            }
+        });
+        PlayerCoins.giveOrDrop(p, CoinMath.decompose(LongArgumentType.getLong(ctx, "cuivres")));
+        ctx.getSource().sendSuccess(() -> Component.literal("ok joueur=1"), false);
+        return 1;
+    }
+
+    private static int etat(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos c = coin(ctx);
+        CasinoAccounts comptes = CasinoAccounts.get(ctx.getSource().getServer());
+        ServerPlayer p = ctx.getSource().getServer().getPlayerList().getPlayerByName(StringArgumentType.getString(ctx, "joueur"));
+        boolean existe = comptes.exists(CASINO);
+        StringBuilder sb = new StringBuilder();
+        sb.append("casino=").append(existe ? 1 : 0);
+        if (existe) {
+            sb.append(" bloc=").append(monde.getBlockState(c.offset(1, 1, 1)).is(CasinoRegistry.VAULT.get()) ? 1 : 0);
+            sb.append(" note=").append(comptes.position(CASINO).map(g -> g.pos().equals(c.offset(1, 1, 1)) ? 1 : 0).orElse(0));
+            sb.append(" coffre=").append(comptes.total(CASINO));
+            sb.append(" vendus=").append(comptes.sold(CASINO));
+            sb.append(" rachetes=").append(comptes.redeemed(CASINO));
+            sb.append(" circ=").append(comptes.circulationUnits(CASINO));
+            sb.append(" lignes=").append(comptes.ledger(CASINO).size());
+            sb.append(" refus=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.REFUSED, 1000).size());
+            sb.append(" ventes=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.SALE, 1000).size());
+            sb.append(" rachats=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.BUYBACK, 1000).size());
+            sb.append(" alertes=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.ALERT, 1000).size());
+        }
+        sb.append(" pnj=").append(monde.getEntitiesOfClass(CasinoNpcEntity.class, zone(c).inflate(1.0D)).size());
+        if (p != null) {
+            sb.append(" jetons=").append(CasinoTrade.held(p).entrySet().stream()
+                    .mapToLong(e -> e.getKey().units() * e.getValue()).sum());
+            sb.append(" pieces=").append(SafeAccounts.saturatedValue(PlayerCoins.held(p)));
+        }
+        String texte = sb.toString();
+        ctx.getSource().sendSuccess(() -> Component.literal(texte), false);
+        return 1;
+    }
+}

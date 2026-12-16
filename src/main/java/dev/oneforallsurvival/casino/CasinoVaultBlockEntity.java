@@ -36,17 +36,17 @@ public final class CasinoVaultBlockEntity extends BlockEntity {
         this.breaker = player;
     }
 
-    @Nullable
-    Player breaker() {
-        return breaker;
-    }
-
     void setNotedWhenBroken(boolean noted) {
         this.notedWhenBroken = noted;
     }
 
     boolean notedWhenBroken() {
         return notedWhenBroken;
+    }
+
+    @Nullable
+    Player breaker() {
+        return breaker;
     }
 
     @Override

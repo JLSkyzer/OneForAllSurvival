@@ -392,6 +392,7 @@ public final class TelephoneShots {
                         case "duo-elevage" -> composerDuoElevage(mc);
                         case "duo-cave" -> composerDuoCave(mc);
                         case "duo-serre" -> composerDuoSerre(mc);
+                        case "duo-casino" -> composerDuoCasino(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -7774,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "34", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "35", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8808,6 +8809,163 @@ public final class TelephoneShots {
                 BlockPos c = controleur[0];
                 journal("rangement : " + E2eReseau.rcon("e2eserre ranger " + (c.getX() - 1) + " " + (c.getY() - 1) + " "
                         + (c.getZ() - 1)));
+            }
+        }, () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-casino (lot C1 du casino) -----------------------------------------------------------------------------
+
+    private static Map<String, String> etatCasino(BlockPos coin, String joueur) {
+        return rconLu("e2ecasino etat " + coin.getX() + " " + coin.getY() + " " + coin.getZ() + " " + joueur);
+    }
+
+    private static void appuyerCasino(Minecraft mc, int rang, int fois) {
+        List<net.minecraft.client.gui.components.Button> boutons = mc.screen.children().stream()
+                .filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast).toList();
+        for (int i = 0; i < fois; i++) {
+            boutons.get(rang).onPress();
+        }
+    }
+
+    private static boolean ecranCasino(Minecraft mc, int genre) {
+        return mc.screen instanceof dev.oneforallsurvival.casino.client.CasinoShopScreen e && e.getMenu().kind() == genre;
+    }
+
+    /**
+     * Mode {@code duo-casino}, serveur dédié : a (Robin, citoyen avec 1 000 cuivres) achète 38 jetons au PNJ vendeur d'un
+     * casino que b (Maëlle) gère, puis demande un rachat que le coffre ne peut pas payer : refusé en entier, et b, gérante,
+     * lit l'alerte dans sa discussion. Le coffre rempli, le même rachat passe. b ne touche que ce qu'un gérant fait : lire.
+     */
+    private static void composerDuoCasino(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] coin = new BlockPos[1];
+        String alerte = "message.oneforallsurvival.casino.alert.refused";
+        pas("ca-pret", () -> {
+            journal("duo-casino : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("ca-attente-b", "b_pret", 400);
+            pas("ca-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                coin[0] = new BlockPos(o.getX() + 2, 149, o.getZ() - 4);
+                int x = coin[0].getX();
+                int z = coin[0].getZ();
+                String c = x + " 149 " + z;
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("e2ecasino ranger " + c),
+                        E2eReseau.rcon("e2ecasino bati " + c),
+                        E2eReseau.rcon("e2ecasino coffre 0"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("e2ecasino joueur " + nomA + " 1000"),
+                        E2eReseau.rcon("e2ecasino joueur " + nomB + " 0"),
+                        E2eReseau.rcon("casino statut add " + nomB + " Etape-Casino"),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 4.5) + " 150 " + (z + 3.5) + " 180 5"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 6.5) + " 150 " + (z + 3.5) + " 180 5"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(4.0), 20, null);
+            pas("ca-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("ca-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("ca-reperer", () -> {
+            BlockPos o = mc.player.blockPosition();
+            coin[0] = new BlockPos(o.getX() - (DUO_A ? 4 : 6), 149, o.getZ() - 3);
+            Map<String, String> vu = etatCasino(coin[0], nomA);
+            journal("casino repéré en " + coin[0] + " : " + vu);
+            if (!"1".equals(vu.get("bloc")) || !"2".equals(vu.get("pnj"))) {
+                echec("ca-reperer", "coffre ou PNJ absents : " + vu);
+            }
+        }, () -> attendu(2.0), 8, null);
+
+        if (DUO_A) {
+            // 1. a achète 38 jetons : vrai clic droit sur le vendeur, vrais boutons.
+            pas("ca-a-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 3.5, 150.9, coin[0].getZ() + 1.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-a-ouvrir", () -> clicDroitDuo(mc), () -> ecranCasino(mc, 0) && attendu(2.0), 10, "c01-a-vendeur");
+            pas("ca-a-achete", () -> {
+                appuyerCasino(mc, 5, 1);
+                appuyerCasino(mc, 3, 2);
+                appuyerCasino(mc, 1, 3);
+            }, () -> attendu(1.0), 5, "c02-a-38-jetons");
+            pas("ca-a-paye", () -> appuyerCasino(mc, 7, 1), () -> attendu(2.0), 10, "c03-a-achat-fait");
+            pas("ca-a-paye-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après l'achat : " + vu);
+                if (!"380".equals(vu.get("coffre")) || !"38".equals(vu.get("jetons")) || !"620".equals(vu.get("pieces"))) {
+                    echec("ca-a-paye-lu", "coffre 380, 38 jetons et 620 cuivres attendus : " + vu);
+                }
+                E2eReseau.rcon("e2ecasino coffre 100");
+                poser("a_achete");
+            }, () -> true, 5, null);
+            // 2. a demande un rachat que le coffre (100) ne peut pas payer : refusé en entier.
+            pas("ca-a-viser2", () -> {
+                fermerEcran(mc);
+                viderMessages();
+                viserPoint(mc, new Vec3(coin[0].getX() + 5.5, 150.9, coin[0].getZ() + 1.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-a-ouvrir2", () -> clicDroitDuo(mc), () -> ecranCasino(mc, 1) && attendu(2.0), 10, "c04-a-racheteur");
+            pas("ca-a-rachat-refuse", () -> {
+                appuyerCasino(mc, 6, 1);
+                appuyerCasino(mc, 7, 1);
+            }, () -> attendu(2.0), 10, "c05-a-rachat-refuse");
+            pas("ca-a-refus-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après le refus : " + vu);
+                if (!"38".equals(vu.get("jetons")) || !"620".equals(vu.get("pieces")) || !"100".equals(vu.get("coffre"))
+                        || !"1".equals(vu.get("refus")) || !"1".equals(vu.get("alertes"))) {
+                    echec("ca-a-refus-lu", "rien ne devait bouger, un refus et une alerte attendus : " + vu);
+                }
+                poser("a_refuse");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-lu", "b_lu", 120);
+            // 3. le coffre rempli, le même rachat passe.
+            pas("ca-a-rachat", () -> {
+                E2eReseau.rcon("e2ecasino coffre 1000");
+                appuyerCasino(mc, 6, 1);
+                appuyerCasino(mc, 7, 1);
+            }, () -> attendu(2.0), 10, "c06-a-rachat-fait");
+            pas("ca-a-rachat-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après le rachat : " + vu);
+                if (!"0".equals(vu.get("jetons")) || !"1000".equals(vu.get("pieces")) || !"620".equals(vu.get("coffre"))
+                        || !"0".equals(vu.get("circ"))) {
+                    echec("ca-a-rachat-lu", "380 rendus au client, 0 jeton, 0 en circulation attendus : " + vu);
+                }
+                poser("a_fin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("ca-attente-achete", "a_achete", 120);
+            attendreDrapeau("ca-attente-refuse", "a_refuse", 120);
+            // b, gérante : l'alerte du refus est dans sa discussion (jamais seulement dans celle de a).
+            pas("ca-b-alerte", () -> {}, () -> messageRecu(alerte) || TEXTES_RECUS.stream().anyMatch(t -> t.contains("Etape-Casino")),
+                    10, "c07-b-alerte-lue");
+            pas("ca-b-alerte-lue", () -> {
+                journal("alerte reçue par la gérante : " + TEXTES_RECUS);
+                poser("b_lu");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-fin", "a_fin", 120);
+        }
+        pas("ca-fin", () -> {
+            if (DUO_A) {
+                journal("rangement : " + E2eReseau.rcon("e2ecasino ranger " + coin[0].getX() + " 149 " + coin[0].getZ()));
             }
         }, () -> attendu(1.0), 5, null);
     }
