@@ -52,11 +52,11 @@ public final class FarmConfig {
         builder.pop();
         builder.push("smoker");
         SMOKER_TICKS = builder.comment("Durée par défaut d'un fumage, en ticks (6000 = 5 minutes) ; une recette peut fixer la sienne.")
-                .defineInRange("smokeTicks", 6_000, 20, 1_000_000);
+                .defineInRange("smokeTicks", 6_000, 20, 32_000);
         SMOKER_LOG_TICKS = builder.comment("Ticks de fumée que donne une bûche (tag minecraft:logs).")
-                .defineInRange("logBurnTicks", 9_600, 20, 1_000_000);
+                .defineInRange("logBurnTicks", 9_600, 20, 32_000);
         SMOKER_PLANK_TICKS = builder.comment("Ticks de fumée que donne une planche (tag minecraft:planks).")
-                .defineInRange("plankBurnTicks", 2_400, 20, 1_000_000);
+                .defineInRange("plankBurnTicks", 2_400, 20, 32_000);
         SMOKER_EXTRA_FUELS = builder.comment("Autres objets que le fumoir brûle (identifiants), en plus des bûches et des planches.")
                 .defineListAllowEmpty("extraFuels", java.util.List.of("minecraft:stick"), o -> o instanceof String);
         builder.pop();

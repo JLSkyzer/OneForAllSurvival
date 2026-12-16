@@ -90,13 +90,13 @@ public final class AnimalCareEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onInteract(PlayerInteractEvent.EntityInteract event) {
-        if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND
+        if (event.getLevel().isClientSide()
                 || !(event.getTarget() instanceof Animal animal) || !AnimalCare.isLivestock(animal)
                 || !(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         ItemStack held = player.getItemInHand(event.getHand());
-        if (held.isEmpty() && player.isShiftKeyDown()) {
+        if (event.getHand() == InteractionHand.MAIN_HAND && held.isEmpty() && player.isShiftKeyDown()) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
             if (RoleGate.requireFarmer(player)) {

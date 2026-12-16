@@ -263,6 +263,16 @@ public final class ElevageGameTests {
             j.joueur().setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BEEF, 3));
             j.joueur().interactOn(autre, InteractionHand.MAIN_HAND);
             helper.assertTrue(AnimalCare.sinceMeal(autre) >= DES_JOURS, "du bœuf n'est pas un repas pour une vache");
+            // Main secondaire : le blé compte aussi comme un repas, et le seau n'y contourne pas le refus de traire.
+            Cow gauche = animal(helper, EntityType.COW, 2.5, 6.5);
+            AnimalCare.setSinceMeal(gauche, DES_JOURS);
+            j.joueur().setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            j.joueur().setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.BUCKET));
+            j.joueur().interactOn(gauche, InteractionHand.OFF_HAND);
+            helper.assertTrue(j.joueur().getOffhandItem().is(Items.BUCKET), "seau en main secondaire : pas de lait d'une affamée");
+            j.joueur().setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.WHEAT, 2));
+            j.joueur().interactOn(gauche, InteractionHand.OFF_HAND);
+            helper.assertTrue(AnimalCare.sinceMeal(gauche) == 0L, "blé en main secondaire : un repas");
             helper.succeed();
         } finally {
             ranger(helper, j);

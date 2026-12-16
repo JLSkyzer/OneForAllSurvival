@@ -867,7 +867,7 @@ Client et serveur se mettent à jour **ensemble** (un nouveau bloc, un nouveau t
 - [ ] **Mangeoire** : pose-la, garnis-la (blé, graines, carottes…), approche des vaches, moutons, poules, cochons à 8 blocs ou moins : les affamés mangent seuls, trois bêtes toutes les 5 secondes. Regarde l'allure du bloc avec Embeddium/Oculus.
 - [ ] **Abreuvoir** : seau d'eau en clic droit (ou tuyau Create) ; le niveau visible monte par paliers ; il garde 8 seaux. Un tuyau de Create réel n'est prouvé que par GameTest.
 - [ ] **Animal affamé, jamais mort** : laisse un enclos sans nourriture plusieurs heures de jeu : plus de reproduction, de ponte, de laine ni de traite (« Elle a trop faim pour donner du lait. »), mais aucun animal ne meurt. Le temps d'une vraie nuit sans mangeoire n'a pas été joué : la faim a été avancée par la console.
-- [ ] **Lecture de l'état exact** (accroupi, main vide, clic droit sur l'animal) : seul l'agriculteur la voit ; un citoyen reçoit « Seul un Agriculteur peut faire cela. ».
+- [ ] **Lecture de l'état exact** (accroupi, main vide, clic droit sur l'animal) : seul l'agriculteur la voit ; un citoyen reçoit « Réservé au métier d'agriculteur. ».
 - [ ] **Rassasié (eau et espace)** : poules qui pondent plus vite, laine qui repousse plus vite, un quart de viande en plus à l'abattage. À tes yeux : le ressenti du rythme.
 - [ ] **Fumoir à bois** : bois, viande ou poisson, sel facultatif ; marche sans courant ; allumé, il fume. Allure du bloc et de l'écran avec les shaders.
 - [ ] **Décision de l'agent à valider** : la faim « normale » pour un animal jamais vu est le défaut (un animal d'avant la mise à jour ne démarre pas affamé) ; seuils : rassasié moins d'une heure, normal moins de trois heures, affamé ensuite (réglables).

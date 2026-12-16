@@ -133,6 +133,26 @@ public final class MangeoireGameTests {
         }
     }
 
+    @GameTest(template = "test/plancher", batch = LOT + "_5", timeoutTicks = 100)
+    public static void casserLaMangeoireRendToutLeStock(GameTestHelper helper) {
+        FeederBlockEntity m = mangeoire(helper);
+        m.setItem(0, new ItemStack(Items.WHEAT, 20));
+        m.setItem(5, new ItemStack(Items.CARROT, 7));
+        helper.setBlock(POS, Blocks.AIR);
+        int ble = 0;
+        int carotte = 0;
+        for (net.minecraft.world.entity.item.ItemEntity e : helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(helper.absolutePos(POS)).inflate(3))) {
+            if (e.getItem().is(Items.WHEAT)) {
+                ble += e.getItem().getCount();
+            } else if (e.getItem().is(Items.CARROT)) {
+                carotte += e.getItem().getCount();
+            }
+        }
+        helper.assertTrue(ble == 20 && carotte == 7, "rien ne disparait : " + ble + " blé, " + carotte + " carottes");
+        helper.succeed();
+    }
+
     @GameTest(template = "test/plancher", batch = LOT + "_3", timeoutTicks = 300)
     public static void laTremieEtLEntonnoirRemplissentLaMangeoire(GameTestHelper helper) {
         FeederBlockEntity m = mangeoire(helper);

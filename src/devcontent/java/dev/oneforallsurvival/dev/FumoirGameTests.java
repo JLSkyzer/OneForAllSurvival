@@ -92,6 +92,9 @@ public final class FumoirGameTests {
         helper.assertTrue(FoodRegistry.SMOKED_FISH.get().getFoodProperties().getNutrition()
                 > FoodRegistry.DRIED_FISH.get().getFoodProperties().getNutrition(), "poisson fumé plus nourrissant");
         helper.assertTrue(FoodStamp.isPerishable(new ItemStack(FoodRegistry.SMOKED_MEAT.get())), "le fumé périme (lentement)");
+        helper.assertTrue(new ItemStack(FoodRegistry.SMOKED_MEAT.get()).is(net.minecraft.tags.ItemTags.create(
+                new net.minecraft.resources.ResourceLocation("oneforallsurvival", "slow_perishable"))),
+                "la viande fumée est dans le tag slow_perishable");
         // Plus rien à fumer : il s'éteint ; le bois restant n'est pas gaspillé.
         tics(be, 5);
         helper.assertTrue(!helper.getBlockState(POS).getValue(SmokerBlock.LIT), "éteint quand il n'y a plus rien à fumer");
@@ -133,10 +136,20 @@ public final class FumoirGameTests {
         IItemHandler dessous = be.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.DOWN).orElseThrow(() -> new IllegalStateException("capacité absente"));
         helper.assertTrue(dessus.insertItem(0, avarie, true).getCount() == 1, "un aliment avarié n'entre pas : sa date effacée le ferait passer pour frais");
         helper.assertTrue(dessous.getSlots() == 4, "le dessous voit les quatre sorties");
+        helper.assertTrue(dessous.extractItem(0, 1, true).is(FoodRegistry.SALTED_SMOKED_MEAT.get()), "le dessous extrait la ration");
         helper.assertTrue(dessous.insertItem(0, new ItemStack(Items.BEEF), true).getCount() == 1, "le dessous ne reçoit rien");
         // Casser le fumoir rend tout : le contenu tombe au sol, rien ne disparaît.
         be.inventory().setStackInSlot(2, new ItemStack(Items.MUTTON, 3));
         helper.setBlock(POS, Blocks.AIR);
+        int au_sol = 0;
+        for (net.minecraft.world.entity.item.ItemEntity e : helper.getLevel().getEntitiesOfClass(
+                net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(
+                        helper.absolutePos(POS)).inflate(3))) {
+            if (e.getItem().is(Items.MUTTON)) {
+                au_sol += e.getItem().getCount();
+            }
+        }
+        helper.assertTrue(au_sol == 3, "le mouton cru est tombé au sol : " + au_sol);
         helper.succeed();
     }
 
