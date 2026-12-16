@@ -1,219 +1,947 @@
 {
+ "v": 2,
  "id": "casino",
  "title": "Casino",
- "intro": "On achète des jetons, on joue à la roulette, au blackjack, aux dés ou à la machine à sous, puis on revend ses jetons. Le casino ne crée jamais d'argent.",
- "diagrams": [
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. Les jeux viennent ensuite.",
+ "icon": "oneforallsurvival:casino_chip_25",
+ "cover": "shots/casino/cover.webp",
+ "articles": [
   {
-   "title": "Le circuit de l'argent",
-   "steps": [
-    "Pièces du joueur",
-    "PNJ vendeur",
-    "Coffre du casino",
-    "PNJ racheteur",
-    "Pièces du joueur"
+   "id": "le-casino",
+   "title": "Le casino",
+   "group": "Mettre en place",
+   "lead": "On y achète des jetons contre des pièces, puis on les revend : le casino ne crée jamais d'argent.",
+   "cover": "shots/casino/salle-hero.webp",
+   "covers": [
+    "statut-casino",
+    "relier-coffre"
+   ],
+   "chips": [
+    {
+     "k": "Installe",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Gère",
+     "v": "Joueur au statut casino"
+    },
+    {
+     "k": "Achète et revend",
+     "v": "Tout le monde"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "hero",
+     "img": "shots/casino/salle-hero.webp",
+     "alt": "La petite salle d'un casino : le coffre contre le mur du fond, le vendeur de jetons à gauche et le racheteur à droite, derrière leurs comptoirs",
+     "points": [
+      {
+       "at": "coffre",
+       "title": "Le coffre",
+       "text": "Il garde les pièces du casino. L'équipe et les gérants l'ouvrent."
+      },
+      {
+       "at": "vendeur",
+       "title": "Le vendeur",
+       "text": "Il vend des jetons contre des pièces, versées aussitôt au coffre."
+      },
+      {
+       "at": "racheteur",
+       "title": "Le racheteur",
+       "text": "Il rachète les jetons au prix de vente, payés depuis le coffre."
+      }
+     ]
+    },
+    {
+     "type": "flow",
+     "title": "Le circuit de l'argent est fermé",
+     "nodes": [
+      {
+       "item": "oneforallsurvival:gold_coin",
+       "label": "Tes pièces"
+      },
+      {
+       "label": "PNJ vendeur"
+      },
+      {
+       "label": "Coffre du casino"
+      },
+      {
+       "label": "PNJ racheteur"
+      },
+      {
+       "item": "oneforallsurvival:silver_coin",
+       "label": "Tes pièces"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Les pièces payées pour les jetons vont au coffre, et c'est le coffre qui paie les rachats. Rien n'est créé ni détruit."
+    },
+    {
+     "type": "text",
+     "text": "En jeu avec ce lot : coffre, jetons, deux PNJ, statut casino, registre et alerte de trésorerie. Les jeux (roulette, blackjack, dés, machine à sous) arrivent ensuite."
+    },
+    {
+     "type": "step",
+     "title": "Créer le casino et obtenir son coffre",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/coffre-commandes.webp",
+       "alt": "Le tchat : « Casino « Pointe Dorée » créé. /casino coffre pour obtenir son coffre. » puis « Coffre du casino « Pointe Dorée » donné. »"
+      },
+      {
+       "type": "text",
+       "text": "`/casino creer \"Pointe Dorée\"` puis `/casino coffre \"Pointe Dorée\"` : le nom a 3 à 24 caractères, entre guillemets s'il contient une espace."
+      },
+      {
+       "type": "text",
+       "text": "Il faut ensuite poser le coffre, puis y relier les PNJ : voir « Le coffre du casino ».",
+       "link": "#casino/coffre-du-casino"
+      }
+     ],
+     "actorLabel": "L'équipe"
+    },
+    {
+     "type": "step",
+     "title": "Donner le statut casino",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/statut-chat.webp",
+       "alt": "Le tchat : « Maelle gère désormais le casino « Brelan ». » puis « Casino « Brelan » : Maelle »"
+      },
+      {
+       "type": "text",
+       "text": "`/casino statut add Maelle Brelan` : Maelle gère Brelan. Elle ouvre son coffre, lit son suivi et son registre, et reçoit ses alertes. `remove` retire le statut tout de suite."
+      },
+      {
+       "type": "text",
+       "text": "Un joueur ne gère qu'un casino. Un casino peut avoir plusieurs gérants."
+      }
+     ],
+     "actorLabel": "L'équipe"
+    },
+    {
+     "type": "step",
+     "title": "Retenir le coffre, puis faire apparaître un PNJ",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/selection-barre.webp",
+       "alt": "Accroupi devant le coffre, la barre d'action dit : « Coffre retenu : casino Lost Fortune. Le prochain PNJ ou bloc de jeu y sera relié. »"
+      },
+      {
+       "type": "text",
+       "text": "Accroupi, clic droit sur le coffre : il est retenu. Debout, le même clic ouvre le coffre. `/casino selection <casino>` fait la même chose sans le toucher."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/selection-chat.webp",
+       "alt": "Le tchat : « PNJ vendeur créé pour le casino « Lost Fortune ». » ; le vendeur se tient devant le coffre"
+      },
+      {
+       "type": "text",
+       "text": "`/casino pnj vendeur` ou `/casino pnj racheteur` : le PNJ apparaît là où tu es, relié au coffre retenu. Avec le statut casino, c'est ton casino."
+      }
+     ],
+     "actorLabel": "L'équipe"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Casinos",
+       "v": "Plusieurs, un coffre chacun"
+      },
+      {
+       "k": "Casinos gérés",
+       "v": "1 par joueur"
+      },
+      {
+       "k": "Nom",
+       "v": "3 à 24 caractères"
+      },
+      {
+       "k": "Commandes",
+       "v": "Équipe (niveau 2)"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Casino inconnu : Doublon.",
+       "text": "Le casino n'existe pas encore : `/casino creer` d'abord."
+      },
+      {
+       "msg": "Le casino « Doublon » n'a pas de coffre posé : posez-le d'abord, un PNJ ne peut pas être créé sans coffre relié.",
+       "text": "Pose le coffre avant les PNJ."
+      },
+      {
+       "msg": "Retenez d'abord un casino (/casino selection <nom>, ou accroupi + clic droit sur son coffre) ou donnez son nom.",
+       "text": "Sans statut casino ni coffre retenu, la commande ne sait pas quel casino choisir."
+      },
+      {
+       "msg": "Maelle gère déjà le casino « Brelan » : un joueur n'en gère qu'un.",
+       "text": "Retire-lui d'abord son statut (`/casino statut remove`)."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Statut : `/casino statut add <joueur> <casino>`, retrait `/casino statut remove <joueur> <casino>`, liste `/casino statut list [casino]` ; chaque changement est noté au registre.",
+    "Plusieurs joueurs peuvent avoir le statut, chacun pour un casino précis. `/casino info` (ouvert à tous) dit quel casino on gère.",
+    "Liaison : les blocs de jeu des lots C2 à C6 se relieront à la pose, sans commande : au casino du statut, sinon au coffre retenu par l'équipe, sinon pose refusée (« Il faut le statut casino pour poser ce bloc. »). En C1, seuls les PNJ suivent cette règle : un PNJ reste relié au casino de son apparition (pour en changer : `/casino pnj retirer`, puis un nouveau).",
+    "Le coffre retenu l'est jusqu'à la déconnexion ou une nouvelle sélection. Changer de coffre : casser puis reposer ; le contenu suit le casino.",
+    "Un casino créé se lit dans les données du monde (`oneforallsurvival_casinos`) : il n'existe pas de commande pour le supprimer."
    ]
   },
   {
-   "title": "Un tour de roulette",
-   "steps": [
-    "Mises en jetons",
-    "Compte à rebours 30 s",
-    "Serveur tire le numéro",
-    "Bille tombe dessus",
-    "Gains en jetons"
+   "id": "coffre-du-casino",
+   "title": "Le coffre du casino",
+   "group": "Mettre en place",
+   "lead": "Il garde les pièces du casino. Incassable pour les joueurs ; son contenu est gardé par le serveur, pas par le bloc.",
+   "cover": "shots/casino/coffre-hero.webp",
+   "covers": [
+    "coffre-casino"
+   ],
+   "chips": [
+    {
+     "k": "Pose",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Ouvre",
+     "v": "Gérants, équipe"
+    },
+    {
+     "k": "Casse",
+     "v": "L'équipe seulement"
+    },
+    {
+     "k": "Contient",
+     "v": "Des pièces seulement"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "hero",
+     "img": "shots/casino/coffre-hero.webp",
+     "alt": "Un coffre de casino posé contre un mur de planches",
+     "points": [
+      {
+       "at": "face",
+       "title": "Clic droit",
+       "text": "Les gérants du casino et l'équipe l'ouvrent. Les autres lisent « Seuls les gérants du casino et l'équipe ouvrent ce coffre. »"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Il ne se fabrique pas : l'équipe l'obtient par `/casino coffre <nom>`. L'objet porte le nom du casino dans son infobulle, et le bloc posé garde ce nom."
+    },
+    {
+     "type": "step",
+     "title": "Déposer et retirer",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/coffre-ecran.webp",
+       "alt": "L'écran du coffre de « Pointe Dorée » après « Déposer tout » : le total, les lignes par coupure, le panneau de change",
+       "marks": [
+        {
+         "at": "total",
+         "text": "Le total du coffre."
+        },
+        {
+         "at": "lignes",
+         "text": "Clic gauche : déposer ce nombre. Clic droit : retirer."
+        },
+        {
+         "at": "tout",
+         "text": "« Déposer tout » : toutes tes pièces, bourses comprises."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "C'est l'écran du coffre-fort, sur le compte du casino : mêmes boutons, même change. Chaque dépôt et chaque retrait est noté au registre.",
+       "link": "#economie/coffre-fort"
+      }
+     ],
+     "actorLabel": "Gérant ou équipe"
+    },
+    {
+     "type": "step",
+     "title": "Le poser",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit avec l'objet sur un bloc. Il ne se pose qu'à un seul endroit par casino : cassé, il se repose ailleurs et retrouve son contenu."
+      }
+     ],
+     "actorLabel": "L'équipe"
+    },
+    {
+     "type": "text",
+     "text": "Les PNJ paient et encaissent sur le compte du casino, pas sur le bloc : zone déchargée ou coffre cassé, l'échange marche quand même."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Exemplaires",
+       "v": "1 par casino"
+      },
+      {
+       "k": "Portée d'ouverture",
+       "v": "8 blocs"
+      },
+      {
+       "k": "Plafond",
+       "v": "1 000 milliards par coupure"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Seuls les gérants du casino et l'équipe ouvrent ce coffre.",
+       "text": "Il faut le statut casino de ce casino, ou faire partie de l'équipe."
+      },
+      {
+       "msg": "Seule l'équipe casse ce coffre.",
+       "text": "Il reste en place pour tous les autres."
+      },
+      {
+       "msg": "Ce casino a déjà son coffre : cassez-le d'abord.",
+       "text": "Un seul coffre vivant par casino."
+      },
+      {
+       "msg": "Seule l'équipe pose un coffre de casino.",
+       "text": "Un joueur qui obtiendrait l'objet ne pourrait pas le poser."
+      },
+      {
+       "msg": "En créatif, accroupissez-vous pour casser ce coffre.",
+       "text": "Même pour l'équipe : Maj enfoncée pour le casser en créatif."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "À poser avant les PNJ et les tables : un PNJ ne naît que si le casino a un coffre posé.",
+    "Plusieurs casinos possibles, un coffre chacun.",
+    "Un bloc copié ou posé sans lien ne redonne rien en le cassant ; seul le coffre noté d'un casino redonne son objet. Message de pose d'un objet sans casino : « Ce coffre n'est lié à aucun casino : obtenez-le par /casino coffre. »",
+    "Dureté -1, résistance maximale, piston bloqué ; il se casse sans outil particulier, lentement (en survie, par l'équipe).",
+    "Un gérant retiré, ou un coffre cassé pendant que l'écran est ouvert, ferme l'écran."
    ]
   },
   {
-   "title": "Installer un casino",
-   "steps": [
-    "Poser le coffre",
-    "Donner le statut casino (relié au coffre)",
-    "Le joueur pose ses jeux : reliés seuls",
-    "Faire apparaître les PNJ"
+   "id": "jetons",
+   "title": "Les jetons",
+   "group": "Les jetons",
+   "lead": "Trois valeurs : 1, 5 et 25. Un jeton n'est pas de l'argent : un objet ordinaire, acheté au vendeur et revendu au racheteur.",
+   "cover": "shots/casino/vendeur-barre.webp",
+   "covers": [
+    "jeton-casino"
+   ],
+   "chips": [
+    {
+     "k": "S'achète",
+     "v": "PNJ vendeur"
+    },
+    {
+     "k": "Se revend",
+     "v": "PNJ racheteur"
+    },
+    {
+     "k": "Fabrique",
+     "v": "Personne"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "items",
+     "list": [
+      {
+       "item": "oneforallsurvival:casino_chip_1",
+       "text": "Vaut 1 unité : 10 cuivres, une pièce d'argent."
+      },
+      {
+       "item": "oneforallsurvival:casino_chip_5",
+       "text": "Vaut 5 unités : 50 cuivres."
+      },
+      {
+       "item": "oneforallsurvival:casino_chip_25",
+       "text": "Vaut 25 unités : 250 cuivres."
+      }
+     ]
+    },
+    {
+     "type": "shot",
+     "img": "shots/casino/vendeur-barre.webp",
+     "alt": "La barre d'objets après un achat : des jetons de 25, de 5 et de 1, et la monnaie rendue en pièces"
+    },
+    {
+     "type": "text",
+     "text": "Un jeton se range, se donne et se vole comme n'importe quel objet : ni bourse ni coffre-fort. Une pile compte 64 jetons."
+    },
+    {
+     "type": "text",
+     "text": "Un même jeton vaut dans tous les casinos du serveur. Il se revend au prix auquel il s'est vendu, sans frais."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Valeurs",
+       "v": "1, 5 et 25"
+      },
+      {
+       "k": "Prix de l'unité",
+       "v": "10 cuivres (réglable)"
+      },
+      {
+       "k": "Pile",
+       "v": "64"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Vous ne portez pas assez de jetons.",
+       "text": "Le racheteur ne prend que ce que tu portes, armure et main gauche comprises."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Prix réglable en config serveur (`chipPrice` dans `oneforallsurvival-casino.toml`, de 1 à 1 000 000 cuivres ; 10 par défaut, une pièce d'argent). Le prix n'est pas gravé dans le jeton : les jetons déjà portés valent le nouveau prix au rachat.",
+    "Un même jeton vaut dans tous les casinos. Au registre d'un casino, les jetons en circulation = vendus - rachetés - misés + payés aux gagnants ; ce total peut être négatif (jetons d'un autre casino rachetés ici).",
+    "Rachat au prix de vente, sans frais.",
+    "Aucune recette : les jetons n'existent que par le PNJ vendeur (et l'onglet créatif)."
+   ]
+  },
+  {
+   "id": "vendeur-de-jetons",
+   "title": "Le PNJ vendeur de jetons",
+   "group": "Les jetons",
+   "lead": "Il vend des jetons contre des pièces. Elles vont aussitôt dans le coffre du casino, et la monnaie te revient.",
+   "cover": "shots/casino/vendeur-ecran.webp",
+   "covers": [
+    "pnj-vendeur"
+   ],
+   "chips": [
+    {
+     "k": "Fait apparaître",
+     "v": "L'équipe"
+    },
+    {
+     "k": "S'en sert",
+     "v": "Tout le monde"
+    },
+    {
+     "k": "Prix",
+     "v": "10 cuivres l'unité"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "step",
+     "title": "Parle-lui",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/vendeur-ecran.webp",
+       "alt": "L'écran du vendeur : deux jetons de 25, quatre de 5, cinq de 1 ; total 75 jetons ; le prix ; boutons Effacer et Acheter",
+       "marks": [
+        {
+         "at": "total",
+         "text": "Le total, en jetons."
+        },
+        {
+         "at": "acheter",
+         "text": "« Acheter » prend les pièces et donne les jetons d'un seul coup."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur lui, à moins de 6 blocs. « + » et « - » règlent chaque valeur (Maj : 10 par clic, au plus 500 de chaque) ; « Effacer » remet tout à zéro."
+      }
+     ],
+     "actorLabel": "Tout le monde"
+    },
+    {
+     "type": "step",
+     "title": "Acheter",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/vendeur-fait.webp",
+       "alt": "Après « Acheter » : « Fait » s'affiche sous le prix, les compteurs sont revenus à zéro"
+      },
+      {
+       "type": "text",
+       "text": "Le PNJ prend les pièces dans ton inventaire et tes bourses, te rend la monnaie, et verse le prix au coffre. C'est tout ou rien : rien n'est pris s'il te manque des pièces."
+      },
+      {
+       "type": "text",
+       "text": "Les jetons arrivent dans ton inventaire. Voir « Les jetons ».",
+       "link": "#casino/jetons"
+      }
+     ],
+     "actorLabel": "Tout le monde"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Prix",
+       "v": "10 cuivres l'unité (réglable)"
+      },
+      {
+       "k": "Portée",
+       "v": "6 blocs"
+      },
+      {
+       "k": "Par achat",
+       "v": "500 jetons de chaque valeur"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Il vous manque des pièces.",
+       "text": "Le prix dépasse ce que tu portes : rien n'est pris."
+      },
+      {
+       "msg": "Votre inventaire est plein.",
+       "text": "Les jetons ne tiendraient pas : rien n'est pris."
+      },
+      {
+       "msg": "Le coffre du casino est plein : rien n'a été pris.",
+       "text": "Une coupure du coffre atteindrait son plafond : préviens l'équipe."
+      },
+      {
+       "msg": "Ce PNJ n'est relié à aucun casino.",
+       "text": "Le PNJ a perdu son casino : l'équipe le retire et en refait un."
+      },
+      {
+       "msg": "Ce casino n'est plus disponible.",
+       "text": "Le casino a disparu des données du serveur."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Exemple : `/casino pnj vendeur <casino>` ; sans nom, le coffre retenu, sinon le casino de ton statut. Le casino doit avoir son coffre posé.",
+    "Invulnérable et immobile ; il ne disparaît jamais seul. Seuls `/kill` et le vide le suppriment.",
+    "Réglages, sur le PNJ le plus proche (6 blocs) : `/casino pnj nom <texte>` (1 à 32 caractères, sans §), `/casino pnj apparence` (villageois ou colporteur), `/casino pnj retirer`.",
+    "Nom par défaut : « Vendeur de jetons ». Le plafond de 500 par valeur est `shopMaxPerValue` dans la config du casino."
+   ]
+  },
+  {
+   "id": "racheteur-de-jetons",
+   "title": "Le PNJ racheteur de jetons",
+   "group": "Les jetons",
+   "lead": "Il rachète tes jetons au prix de vente, payés depuis le coffre. Si le coffre ne peut pas tout payer, rien ne bouge.",
+   "cover": "shots/casino/racheteur-ecran.webp",
+   "covers": [
+    "pnj-racheteur"
+   ],
+   "chips": [
+    {
+     "k": "Fait apparaître",
+     "v": "L'équipe"
+    },
+    {
+     "k": "S'en sert",
+     "v": "Tout le monde"
+    },
+    {
+     "k": "Rachète",
+     "v": "Au prix de vente"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "step",
+     "title": "Parle-lui",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/racheteur-ecran.webp",
+       "alt": "L'écran du racheteur après « Tout mettre » : les jetons portés sont reportés, le total et la somme reçue s'affichent",
+       "marks": [
+        {
+         "at": "recevoir",
+         "text": "Ce que tu vas recevoir, en pièces."
+        },
+        {
+         "at": "revendre",
+         "text": "« Revendre » rend les pièces et prend les jetons d'un seul coup."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Clic droit sur lui. « Tout mettre » règle chaque valeur sur ce que tu portes ; « + » et « - » règlent à la main (Maj : 10 par clic)."
+      }
+     ],
+     "actorLabel": "Tout le monde"
+    },
+    {
+     "type": "step",
+     "title": "Revendre",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/racheteur-fait.webp",
+       "alt": "Après « Revendre » : « Fait » s'affiche, les compteurs sont à zéro"
+      },
+      {
+       "type": "text",
+       "text": "Les pièces sortent du coffre, la monnaie se fait au besoin (le coffre casse une pièce plus grosse), et les jetons te sont pris. Tout ou rien."
+      }
+     ],
+     "actorLabel": "Tout le monde"
+    },
+    {
+     "type": "step",
+     "title": "Quand le coffre est trop vide",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/refus-ecran.webp",
+       "alt": "L'écran du racheteur : « Refusé : le casino ne peut pas payer. » sous les boutons"
+      },
+      {
+       "type": "text",
+       "text": "Aucune pièce ne sort et aucun jeton n'est pris : reviens plus tard avec tes jetons. L'alerte de trésorerie part vers les gérants.",
+       "link": "#casino/alerte-de-tresorerie"
+      }
+     ],
+     "actorLabel": "Tout le monde"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Rachat",
+       "v": "Au prix de vente, sans frais"
+      },
+      {
+       "k": "Portée",
+       "v": "6 blocs"
+      },
+      {
+       "k": "Par rachat",
+       "v": "500 jetons de chaque valeur"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Le casino ne peut pas payer pour l'instant.",
+       "text": "Message de la barre d'action : le coffre vaut moins que la somme. Rien n'a bougé."
+      },
+      {
+       "msg": "Vous ne portez pas assez de jetons.",
+       "text": "Tu as demandé plus que tu ne portes."
+      },
+      {
+       "msg": "Votre inventaire est plein.",
+       "text": "Les pièces ne tiendraient pas : libère de la place."
+      },
+      {
+       "msg": "Rien à échanger.",
+       "text": "Tous les compteurs sont à zéro."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Exemple : `/casino pnj racheteur <casino>`.",
+    "Le racheteur rachète les jetons de n'importe quel casino : un jeton vaut dans tous. Les jetons d'un autre casino rachetés ici font baisser le total « en circulation » de celui-ci.",
+    "Mêmes réglages que le vendeur : `/casino pnj nom`, `apparence`, `retirer`. Nom par défaut : « Racheteur de jetons »."
+   ]
+  },
+  {
+   "id": "registre-du-casino",
+   "title": "Le registre et le suivi",
+   "group": "La trésorerie",
+   "lead": "Chaque casino tient son livre de comptes : ventes, rachats, mouvements du coffre. On le lit par commande.",
+   "cover": "shots/casino/registre-chat.webp",
+   "covers": [
+    "registre-casino"
+   ],
+   "chips": [
+    {
+     "k": "Lit",
+     "v": "Gérants du casino, équipe"
+    },
+    {
+     "k": "Écrit",
+     "v": "Le jeu, seul"
+    },
+    {
+     "k": "Mémoire",
+     "v": "500 lignes (réglable)"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "step",
+     "title": "Le suivi : où en est la caisse",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/suivi-chat.webp",
+       "alt": "Le tchat après « /casino suivi Brelan » : le coffre, les jetons vendus et rachetés, ceux en circulation, la trésorerie suffisante"
+      },
+      {
+       "type": "text",
+       "text": "`/casino suivi` : la valeur du coffre, les jetons vendus et rachetés, ceux en circulation (en unités et en pièces) et l'état de la trésorerie."
+      }
+     ],
+     "actorLabel": "Gérant ou équipe"
+    },
+    {
+     "type": "step",
+     "title": "Le registre : qui a fait quoi",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/registre-chat.webp",
+       "alt": "Le tchat après « /casino registre Brelan » : une ligne par évènement, avec la date, le genre, la personne, la somme et le détail"
+      },
+      {
+       "type": "text",
+       "text": "`/casino registre Brelan` : dix lignes par page, la plus récente en haut ; `/casino registre Brelan 2` pour la suivante. Gérant : sans nom, c'est ton casino pour `suivi`."
+      }
+     ],
+     "actorLabel": "Gérant ou équipe"
+    },
+    {
+     "type": "text",
+     "text": "On y trouve : ventes, rachats, rachats refusés, dépôts et retraits au coffre, pose et retrait du bloc, statuts accordés ou retirés, alertes. Les lancers des jeux s'y ajouteront."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Page",
+       "v": "10 lignes"
+      },
+      {
+       "k": "Mémoire",
+       "v": "500 lignes par casino"
+      },
+      {
+       "k": "Lancers",
+       "v": "avec les jeux (C2)"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Vous n'avez pas le statut casino.",
+       "text": "Sans statut ni coffre retenu, donne le nom du casino (équipe) ou demande le statut."
+      },
+      {
+       "msg": "Seuls les gérants de « Brelan » et l'équipe y ont accès.",
+       "text": "Un gérant ne lit que son propre casino."
+      },
+      {
+       "msg": "Registre vide.",
+       "text": "Rien n'a encore été noté pour ce casino."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Par commande : coffre, jetons vendus et rachetés (`/casino suivi [casino]`), journal (`/casino registre <casino> [page]`).",
+    "Alerte : jetons en circulation au-delà du coffre, voir « L'alerte de trésorerie ».",
+    "Les lignes les plus anciennes sont effacées d'abord au-delà de `ledgerLines` (50 à 100 000, 500 par défaut). Le registre vit avec le compte du casino, dans les données du monde.",
+    "Le change du coffre (casser une pièce en plus petites) ne s'écrit pas : seul ce qui change sa valeur est noté."
+   ]
+  },
+  {
+   "id": "alerte-de-tresorerie",
+   "title": "L'alerte de trésorerie",
+   "group": "La trésorerie",
+   "lead": "Quand le casino ne peut plus payer, ses gérants, le maire et l'équipe sont prévenus : une alerte, pas une avalanche.",
+   "cover": "shots/casino/alerte-chat.webp",
+   "covers": [
+    "alerte-tresorerie"
+   ],
+   "chips": [
+    {
+     "k": "Reçoivent",
+     "v": "Gérants, maire, équipe"
+    },
+    {
+     "k": "Rappel",
+     "v": "Toutes les 10 min"
+    },
+    {
+     "k": "Déclenche",
+     "v": "Rachat refusé"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "flow",
+     "title": "Un rachat que le coffre ne peut pas payer",
+     "nodes": [
+      {
+       "label": "Rachat impossible"
+      },
+      {
+       "label": "Transaction annulée"
+      },
+      {
+       "label": "Alerte"
+      },
+      {
+       "label": "Action en jeu"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "La première alerte est immédiate",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/alerte-chat.webp",
+       "alt": "Le tchat d'un membre de l'équipe : « Casino Doublon : un rachat de 40 jetons demandé par Robin a été refusé, il manque ... au coffre »"
+      },
+      {
+       "type": "text",
+       "text": "Le message dit le casino, le rachat refusé, ce qui manque au coffre, ce qu'il contient et la valeur des jetons en circulation."
+      }
+     ],
+     "actorLabel": "Gérants, maire, équipe"
+    },
+    {
+     "type": "step",
+     "title": "Puis un seul rappel groupé",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Tant que la trésorerie reste courte, les nouveaux évènements ne font plus de message : un rappel toutes les 10 minutes les regroupe, seulement s'il y en a eu."
+      }
+     ],
+     "actorLabel": "Gérants, maire, équipe"
+    },
+    {
+     "type": "step",
+     "title": "Rétablie : une dernière fois",
+     "actor": "autre",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/alerte-retablie.webp",
+       "alt": "Le même tchat après un dépôt au coffre : « Casino Doublon : trésorerie rétablie » sous l'alerte"
+      },
+      {
+       "type": "text",
+       "text": "Quand le coffre couvre de nouveau la somme refusée et les jetons en circulation, un dernier message l'annonce, une seule fois."
+      }
+     ],
+     "actorLabel": "Gérants, maire, équipe"
+    },
+    {
+     "type": "text",
+     "text": "Une alerte part aussi, par prévention, quand les jetons en circulation dépassent le coffre (par exemple après un gros retrait), avant tout refus."
+    },
+    {
+     "type": "text",
+     "text": "Absent, tu reçois les alertes à ta connexion (20 au plus, les plus anciennes tombent). Avec un téléphone sur toi : « Alerte du casino : lisez le tchat » et un carillon."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Première alerte",
+       "v": "tout de suite"
+      },
+      {
+       "k": "Rappel groupé",
+       "v": "10 min (réglable)"
+      },
+      {
+       "k": "Avis gardés",
+       "v": "20 par joueur absent"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Le casino ne peut pas payer pour l'instant.",
+       "text": "Ce que lit le joueur refusé : à lui de revenir plus tard avec ses jetons."
+      },
+      {
+       "msg": "Refusé : le casino ne peut pas payer.",
+       "text": "Même cas, dans l'écran du PNJ racheteur."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Alerte aussi quand les jetons en circulation dépassent le coffre : message « Casino X : les jetons en circulation (…) dépassent le coffre (…). »",
+    "Destinataires : gérants du casino, maire, opérateurs de niveau 2 et plus (même hors ligne : l'avis attend la connexion). Chaque alerte et chaque « rétablie » est notée au registre.",
+    "Bonus, lot C7 (prévu, pas encore en jeu) : envoi sur Discord par un webhook, adresse dans `config/oneforall/alertes-discord.json`, côté serveur seulement. `CasinoAlerts.addListener` est déjà le point d'accroche.",
+    "Essai prévu avec C7 : `/casino alertes test` (la commande n'existe pas encore). Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
    ]
   }
  ],
- "cards": [
-  {
-   "id": "statut-casino",
-   "name": "Statut casino",
-   "kind": "role",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Statut ajouté au métier, relié à un coffre : l'ouvre et règle les mises.",
-   "who": {
-    "fabrique": "Staff, par commande"
-   },
-   "steps": [
-    "Plusieurs joueurs peuvent l'avoir.",
-    "Chacun est rattaché à un casino précis."
-   ],
-   "staff": [
-    "Syntaxe à confirmer : `/casino statut add <joueur> <casino>`.",
-    "Retrait : `/casino statut remove <joueur> <casino>`."
-   ]
-  },
-  {
-   "id": "relier-coffre",
-   "name": "Relier un jeu à son coffre",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Un jeu posé se relie seul au coffre de celui qui le pose.",
-   "steps": [
-    "Statut casino : on pose, c'est relié.",
-    "Staff sans statut : accroupi + clic droit sur le coffre.",
-    "Puis on pose le jeu : il est relié."
-   ],
-   "staff": [
-    "Sans statut ni coffre choisi, la pose est refusée.",
-    "Changer de coffre : casser puis reposer."
-   ]
-  },
-  {
-   "id": "coffre-casino",
-   "num": 110,
-   "name": "Coffre du casino",
-   "kind": "bloc",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Garde les pièces du casino. Les PNJ y versent et y puisent.",
-   "who": {
-    "pose": "Staff",
-    "utilise": "Statut casino",
-    "casse": "Staff seulement"
-   },
-   "steps": [
-    "Il porte le nom du casino.",
-    "Ne contient que des pièces.",
-    "Chaque mouvement est noté au registre."
-   ],
-   "staff": [
-    "À poser avant les PNJ et les tables.",
-    "Plusieurs casinos possibles, un coffre chacun."
-   ]
-  },
-  {
-   "id": "jeton-casino",
-   "num": 111,
-   "name": "Jeton de casino",
-   "kind": "objet",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "La monnaie de jeu. Ce n'est pas de l'argent : il se range et se vole partout.",
-   "who": {
-    "fabrique": "Personne : s'achète"
-   },
-   "numbers": [
-    {
-     "k": "Valeurs",
-     "v": "1, 5 et 25"
-    },
-    {
-     "k": "Jeton de 1",
-     "v": "1 pièce d'argent"
-    },
-    {
-     "k": "Pile",
-     "v": "64"
-    }
-   ],
-   "staff": [
-    "Prix réglable en config (10 cuivres le jeton de 1).",
-    "Un même jeton vaut dans tous les casinos.",
-    "Rachat au prix de vente, sans frais."
-   ]
-  },
-  {
-   "id": "pnj-vendeur",
-   "num": 112,
-   "name": "PNJ vendeur de jetons",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Vend des jetons contre des pièces, versées aussitôt dans le coffre.",
-   "who": {
-    "pose": "Staff, relié au coffre"
-   },
-   "flow": [
-    "Pièces",
-    "PNJ vendeur",
-    "Coffre",
-    "Jetons au joueur"
-   ],
-   "steps": [
-    "Choisir un nombre de jetons.",
-    "Le PNJ prend les pièces et rend la monnaie.",
-    "Tout ou rien : pièces manquantes, rien n'est pris."
-   ],
-   "staff": [
-    "Exemple : `/casino pnj vendeur <casino>`.",
-    "Invulnérable et immobile."
-   ]
-  },
-  {
-   "id": "pnj-racheteur",
-   "num": 113,
-   "name": "PNJ racheteur de jetons",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Rachète les jetons au prix de vente, payés depuis le coffre.",
-   "who": {
-    "pose": "Staff, relié au coffre"
-   },
-   "flow": [
-    "Jetons",
-    "PNJ racheteur",
-    "Coffre",
-    "Pièces au joueur"
-   ],
-   "steps": [
-    "Coffre trop vide : rachat annulé en entier.",
-    "Le joueur garde ses jetons et revient plus tard.",
-    "Une alerte de trésorerie part."
-   ],
-   "staff": [
-    "Exemple : `/casino pnj racheteur <casino>`."
-   ]
-  },
+ "planned": [
   {
    "id": "table-roulette",
-   "num": 114,
    "name": "Table de roulette",
-   "kind": "bloc",
-   "status": "prevu",
    "lot": "Lot C2",
-   "what": "Grande table de roulette européenne, jouable à plusieurs, en jetons.",
-   "who": {
-    "fabrique": "Personne : donnée",
-    "pose": "Statut casino ou staff",
-    "utilise": "Tous",
-    "casse": "Staff seulement"
-   },
-   "steps": [
-    "Poser ses jetons sur le tapis.",
-    "Le lancer part seul après 30 s.",
-    "Les gains arrivent en jetons."
-   ],
-   "numbers": [
-    {
-     "k": "Plein",
-     "v": "35 contre 1"
-    },
-    {
-     "k": "Douzaine",
-     "v": "2 contre 1"
-    },
-    {
-     "k": "Rouge / noir",
-     "v": "1 contre 1"
-    },
-    {
-     "k": "Taille",
-     "v": "3 × 2 blocs"
-    }
-   ],
+   "what": "Grande table de roulette européenne, jouable à plusieurs, en jetons. Poser ses jetons sur le tapis. Le lancer part seul après 30 s. Les gains arrivent en jetons. Plein : 35 contre 1 ; Douzaine : 2 contre 1 ; Rouge / noir : 1 contre 1 ; Taille : 3 × 2 blocs. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous ; casse : Staff seulement.",
+   "num": 114,
    "staff": [
     "Donnée après un paiement en RP.",
     "Mises min et max : réglées par le statut casino.",
@@ -222,132 +950,28 @@
   },
   {
    "id": "animation-roulette",
-   "num": 115,
    "name": "Bille synchronisée",
-   "kind": "systeme",
-   "status": "prevu",
    "lot": "Lot C3",
-   "what": "La bille tombe toujours sur le numéro tiré, et tout le monde voit le même lancer.",
-   "flow": [
-    "Serveur tire le numéro",
-    "Envoie numéro + départ",
-    "Chaque jeu calcule",
-    "Même lancer pour tous"
-   ],
-   "steps": [
-    "Le résultat est tiré avant l'animation.",
-    "Les gains suivent le serveur, pas l'écran.",
-    "Arriver en cours : on reprend au bon moment."
-   ],
-   "numbers": [
-    {
-     "k": "Durée",
-     "v": "≈ 12 s"
-    }
-   ]
+   "what": "La bille tombe toujours sur le numéro tiré, et tout le monde voit le même lancer. Le résultat est tiré avant l'animation. Les gains suivent le serveur, pas l'écran. Arriver en cours : on reprend au bon moment. Déroulé : Serveur tire le numéro → Envoie numéro + départ → Chaque jeu calcule → Même lancer pour tous. Durée : ≈ 12 s.",
+   "num": 115
   },
   {
    "id": "modeles-blender",
-   "num": 116,
    "name": "Modèles Blender",
-   "kind": "objet",
-   "status": "prevu",
    "lot": "Lot C3",
-   "what": "Trois OBJ séparés : la table fixe, la roue et la bille, animées par le code.",
-   "steps": [
-    "Roue : origine sur l'axe, case 0 vers l'avant.",
-    "Bille : origine au centre.",
-    "1 unité Blender = 1 bloc."
-   ],
+   "what": "Trois OBJ séparés : la table fixe, la roue et la bille, animées par le code. Roue : origine sur l'axe, case 0 vers l'avant. Bille : origine au centre. 1 unité Blender = 1 bloc.",
+   "num": 116,
    "staff": [
     "L'OBJ ne contient pas d'animation.",
     "Une seule texture pour les trois."
    ]
   },
   {
-   "id": "registre-casino",
-   "num": 117,
-   "name": "Registre du casino",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Note les ventes, rachats, mouvements du coffre et chaque lancer.",
-   "staff": [
-    "Par commande : coffre, jetons vendus et rachetés.",
-    "Alerte : jetons en circulation au-delà du coffre."
-   ]
-  },
-  {
-   "id": "alerte-tresorerie",
-   "num": 121,
-   "name": "Alerte de trésorerie",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot C1",
-   "what": "Quand le casino ne peut plus payer, ses gérants, le maire et le staff sont prévenus.",
-   "flow": [
-    "Rachat impossible",
-    "Transaction annulée",
-    "Alerte",
-    "Action RP"
-   ],
-   "steps": [
-    "Message en jeu, ou à la connexion.",
-    "Notification sur le téléphone.",
-    "Inscrite au registre du coffre."
-   ],
-   "numbers": [
-    {
-     "k": "Rappel",
-     "v": "toutes les 10 min"
-    }
-   ],
-   "staff": [
-    "Alerte aussi quand les jetons en circulation dépassent le coffre.",
-    "Bonus, lot C7 : envoi sur Discord par un webhook.",
-    "Adresse dans `config/oneforall/alertes-discord.json`, côté serveur seulement.",
-    "Essai : `/casino alertes test`."
-   ]
-  },
-  {
    "id": "blackjack",
-   "num": 118,
    "name": "Table de blackjack",
-   "kind": "bloc",
-   "status": "prevu",
    "lot": "Lot C4",
-   "what": "Jusqu'à 5 joueurs contre une banque automatique.",
-   "who": {
-    "fabrique": "Personne : donnée",
-    "pose": "Statut casino ou staff",
-    "utilise": "Tous",
-    "casse": "Staff seulement"
-   },
-   "flow": [
-    "Mise",
-    "2 cartes",
-    "Tirer / rester",
-    "Banque tire jusqu'à 17",
-    "Gains"
-   ],
-   "numbers": [
-    {
-     "k": "Gagné",
-     "v": "1 contre 1"
-    },
-    {
-     "k": "Blackjack",
-     "v": "3 contre 2"
-    },
-    {
-     "k": "Égalité",
-     "v": "rendue"
-    },
-    {
-     "k": "Sabot",
-     "v": "6 jeux"
-    }
-   ],
+   "what": "Jusqu'à 5 joueurs contre une banque automatique. Déroulé : Mise → 2 cartes → Tirer / rester → Banque tire jusqu'à 17 → Gains. Gagné : 1 contre 1 ; Blackjack : 3 contre 2 ; Égalité : rendue ; Sabot : 6 jeux. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous ; casse : Staff seulement.",
+   "num": 118,
    "staff": [
     "Tour non joué en 15 s : le joueur reste.",
     "Cartes tirées par le serveur."
@@ -355,70 +979,20 @@
   },
   {
    "id": "duel-des",
-   "num": 119,
    "name": "Duel de dés",
-   "kind": "bloc",
-   "status": "prevu",
    "lot": "Lot C5",
-   "what": "Deux joueurs, même mise, deux dés chacun : le plus grand total gagne.",
-   "who": {
-    "fabrique": "Personne : donnée",
-    "pose": "Statut casino ou staff",
-    "utilise": "Deux joueurs"
-   },
-   "flow": [
-    "Mise posée",
-    "Même mise acceptée",
-    "Deux dés chacun",
-    "Plus grand total gagne"
-   ],
-   "steps": [
-    "Égalité : on relance.",
-    "Abandon après 60 s : perdu."
-   ],
-   "numbers": [
-    {
-     "k": "Commission",
-     "v": "5 % au casino"
-    }
-   ],
+   "what": "Deux joueurs, même mise, deux dés chacun : le plus grand total gagne. Égalité : on relance. Abandon après 60 s : perdu. Déroulé : Mise posée → Même mise acceptée → Deux dés chacun → Plus grand total gagne. Commission : 5 % au casino. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Deux joueurs.",
+   "num": 119,
    "staff": [
     "Commission réglée par le statut casino."
    ]
   },
   {
    "id": "machine-a-sous",
-   "num": 120,
    "name": "Machine à sous",
-   "kind": "machine",
-   "status": "prevu",
    "lot": "Lot C6",
-   "what": "Trois rouleaux, un levier, un jackpot qui grossit.",
-   "who": {
-    "fabrique": "Personne : donnée",
-    "pose": "Statut casino ou staff",
-    "utilise": "Tous"
-   },
-   "flow": [
-    "Mise",
-    "Levier",
-    "3 rouleaux",
-    "Gain ou jackpot"
-   ],
-   "numbers": [
-    {
-     "k": "Retour moyen",
-     "v": "92 %"
-    },
-    {
-     "k": "Vers le jackpot",
-     "v": "2 % de la mise"
-    },
-    {
-     "k": "Taille",
-     "v": "1 × 2 blocs"
-    }
-   ],
+   "what": "Trois rouleaux, un levier, un jackpot qui grossit. Déroulé : Mise → Levier → 3 rouleaux → Gain ou jackpot. Retour moyen : 92 % ; Vers le jackpot : 2 % de la mise ; Taille : 1 × 2 blocs. fabrique : Personne : donnée ; pose : Statut casino ou staff ; utilise : Tous.",
+   "num": 120,
    "staff": [
     "Table des gains en données.",
     "Taux de retour réglable par le staff."
@@ -426,20 +1000,10 @@
   },
   {
    "id": "triche-jeux",
-   "num": 122,
    "name": "Jeu truqué",
-   "kind": "systeme",
-   "status": "prevu",
    "lot": "Lot C8",
-   "what": "Un gérant peut truquer ses jeux en secret, pour le casino ou pour un complice.",
-   "who": {
-    "gere": "Gérant du casino seulement"
-   },
-   "steps": [
-    "Réglage caché, trois forces.",
-    "Rien ne se voit à l'écran.",
-    "Chaque changement laisse une trace."
-   ],
+   "what": "Un gérant peut truquer ses jeux en secret, pour le casino ou pour un complice. Réglage caché, trois forces. Rien ne se voit à l'écran. Chaque changement laisse une trace. gere : Gérant du casino seulement.",
+   "num": 122,
    "staff": [
     "Trace lisible par commande, et annulable.",
     "Machine à sous truquée : 70 % au plus bas."
@@ -447,27 +1011,10 @@
   },
   {
    "id": "controleur-equite",
-   "num": 123,
    "name": "Contrôleur d'équité",
-   "kind": "objet",
-   "status": "prevu",
    "lot": "Lot C8",
-   "what": "L'outil du policier pour prouver qu'un jeu est truqué.",
-   "who": {
-    "fabrique": "Policier, à son établi",
-    "utilise": "Policier"
-   },
-   "flow": [
-    "Clic droit sur le jeu",
-    "Réglage révélé",
-    "Chiffres comparés",
-    "Procès-verbal"
-   ],
-   "steps": [
-    "Montre le réglage et son historique.",
-    "Compare les 500 dernières parties à la normale.",
-    "Repère les joueurs qui gagnent trop."
-   ],
+   "what": "L'outil du policier pour prouver qu'un jeu est truqué. Montre le réglage et son historique. Compare les 500 dernières parties à la normale. Repère les joueurs qui gagnent trop. Déroulé : Clic droit sur le jeu → Réglage révélé → Chiffres comparés → Procès-verbal. fabrique : Policier, à son établi ; utilise : Policier.",
+   "num": 123,
    "staff": [
     "Chaque contrôle va au journal de police.",
     "Les gérants savent qu'un contrôle a eu lieu."

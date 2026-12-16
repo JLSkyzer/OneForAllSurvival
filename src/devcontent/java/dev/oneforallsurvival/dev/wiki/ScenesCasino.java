@@ -1,0 +1,546 @@
+package dev.oneforallsurvival.dev.wiki;
+
+import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.constat;
+import static dev.oneforallsurvival.dev.wiki.ScenesTelephone.ile;
+
+import dev.oneforallsurvival.casino.CasinoAccounts;
+import dev.oneforallsurvival.casino.CasinoAlerts;
+import dev.oneforallsurvival.casino.CasinoNpcEntity;
+import dev.oneforallsurvival.casino.CasinoRegistry;
+import dev.oneforallsurvival.casino.CasinoTrade;
+import dev.oneforallsurvival.casino.CasinoVaultBlockEntity;
+import dev.oneforallsurvival.casino.CasinoVaultItem;
+import dev.oneforallsurvival.casino.ChipValue;
+import dev.oneforallsurvival.casino.client.CasinoShopScreen;
+import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
+import dev.oneforallsurvival.dev.FilmTournage;
+import dev.oneforallsurvival.dev.JoueurDeTest;
+import dev.oneforallsurvival.economy.Coin;
+import dev.oneforallsurvival.economy.client.CoinAccountScreen;
+import java.util.EnumMap;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+
+/**
+ * Le chapitre « Casino » du wiki (lot C1) : la salle (coffre, vendeur et racheteur de jetons), la création et la pose du
+ * coffre, le choix d'un coffre pour y relier un PNJ, l'achat et le rachat de jetons au PNJ, un rachat refusé avec l'alerte
+ * de trésorerie, et les commandes de gestion (statut, suivi, registre). Robin est l'équipe (opérateur) ; Maelle, simulée,
+ * est la seconde cliente. Chaque scène écrit ses positions par rapport à l'origine de son terrain.
+ */
+public final class ScenesCasino implements Chapitre {
+
+    private static final String FORTUNE = "Lost Fortune";
+    private static final String DOREE = "Pointe Dorée";
+    private static final String DOUBLON = "Doublon";
+    private static final String BRELAN = "Brelan";
+    private static final String MAELLE = "Maelle";
+    private static final BlockPos COFFRE = new BlockPos(0, 0, -2);
+
+    @Override
+    public String id() {
+        return "casino";
+    }
+
+    @Override
+    public void scenes(Atelier atelier) {
+        salle(atelier);
+        coffre(atelier);
+        selection(atelier);
+        vendeur(atelier);
+        racheteur(atelier);
+        refus(atelier);
+        gestion(atelier);
+    }
+
+    // --- le décor et les outils ---------------------------------------------------------------------------------------
+
+    /** Le sol de bois sombre, le mur du fond, deux comptoirs et un tapis rouge : la petite salle du casino. */
+    private static void salle(Lieu lieu) {
+        ile(lieu);
+        ScenesEconomie.quitterFigurants();
+        BlockState sol = Blocks.DARK_OAK_PLANKS.defaultBlockState();
+        BlockState mur = Blocks.SPRUCE_PLANKS.defaultBlockState();
+        for (int x = -5; x <= 5; x++) {
+            for (int z = -3; z <= 4; z++) {
+                lieu.poser(x, -1, z, sol);
+            }
+            for (int y = 0; y <= 3; y++) {
+                lieu.poser(x, y, -3, mur);
+            }
+        }
+        for (int z = -2; z <= 1; z++) {
+            for (int y = 0; y <= 3; y++) {
+                lieu.poser(-5, y, z, mur);
+                lieu.poser(5, y, z, mur);
+            }
+        }
+        for (int z = -1; z <= 4; z++) {
+            for (int x = -1; x <= 1; x++) {
+                lieu.poser(x, 0, z, Blocks.RED_CARPET.defaultBlockState());
+            }
+        }
+        for (int x : new int[] {-4, -3, -2, 2, 3, 4}) {
+            lieu.poser(x, 0, 0, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+        }
+    }
+
+    /** Crée le casino s'il manque et vide son coffre, puis y verse ces pièces. */
+    private static void tresorerie(Lieu lieu, String casino, long or, long argent, long cuivre) {
+        CasinoAccounts comptes = CasinoAccounts.get(lieu.serveur());
+        comptes.create(casino);
+        for (Coin c : Coin.values()) {
+            comptes.remove(casino, c, comptes.count(casino, c));
+        }
+        EnumMap<Coin, Long> pieces = new EnumMap<>(Coin.class);
+        pieces.put(Coin.GOLD, or);
+        pieces.put(Coin.SILVER, argent);
+        pieces.put(Coin.COPPER, cuivre);
+        comptes.deposit(casino, pieces);
+    }
+
+    /** Pose le bloc du coffre et le note comme sa pose par l'équipe le fait. */
+    private static void poserCoffre(Lieu lieu, String casino, BlockPos rel) {
+        BlockPos p = lieu.p(rel.getX(), rel.getY(), rel.getZ());
+        lieu.poser(rel.getX(), rel.getY(), rel.getZ(), CasinoRegistry.VAULT.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+        if (!(lieu.monde().getBlockEntity(p) instanceof CasinoVaultBlockEntity be)) {
+            throw new IllegalStateException("pas de bloc d'entité du coffre en " + p);
+        }
+        be.setCasino(casino);
+        CasinoAccounts.get(lieu.serveur()).setPosition(casino, GlobalPos.of(lieu.monde().dimension(), p));
+    }
+
+    private static CasinoNpcEntity pnj(Lieu lieu, double x, double z, int genre, int apparence, String casino) {
+        CasinoNpcEntity npc = CasinoNpcEntity.spawn(lieu.monde(), lieu.v(x, 0, z), 0F, genre, casino);
+        npc.setLook(apparence);
+        return npc;
+    }
+
+    private static void equiper(ServerPlayer j, ItemStack... piles) {
+        j.getInventory().clearContent();
+        for (int i = 0; i < piles.length; i++) {
+            j.getInventory().setItem(i, piles[i]);
+        }
+        j.getInventory().selected = 8;
+    }
+
+    private static ItemStack jetons(ChipValue valeur, int n) {
+        return new ItemStack(valeur.item(), n);
+    }
+
+    private static ItemStack pieces(Coin coin, int n) {
+        return new ItemStack(coin.item(), n);
+    }
+
+    /** Le pas « interface visible, sans le reste » : les noms au-dessus des têtes et rien d'autre. */
+    private static void nomsVisibles(Minecraft mc) {
+        WikiStudio.ath(mc, true);
+        WikiStudio.elements();
+        WikiStudio.reticule(false);
+        mc.gameRenderer.setRenderHand(false);
+    }
+
+    private static void barreVisible(Minecraft mc) {
+        WikiStudio.ath(mc, true);
+        WikiStudio.elements(VanillaGuiOverlay.HOTBAR);
+        WikiStudio.reticule(false);
+        mc.gameRenderer.setRenderHand(false);
+    }
+
+    private static void barreEtMessage(Minecraft mc) {
+        WikiStudio.ath(mc, true);
+        WikiStudio.elements(VanillaGuiOverlay.RECORD_OVERLAY);
+        WikiStudio.reticule(false);
+        mc.gameRenderer.setRenderHand(false);
+    }
+
+    private static CasinoNpcEntity pnjProche(Minecraft mc, int genre) {
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e instanceof CasinoNpcEntity n && n.kind() == genre && n.distanceTo(mc.player) < 5.0F) {
+                return n;
+            }
+        }
+        throw new IllegalStateException("aucun PNJ de genre " + genre + " à moins de 5 blocs");
+    }
+
+    /** Un vrai clic droit, main vide, sur le PNJ. */
+    private static void parler(Minecraft mc, int genre) {
+        FilmTournage.tenirVide(mc);
+        mc.gameMode.interact(mc.player, pnjProche(mc, genre), InteractionHand.MAIN_HAND);
+        mc.player.swing(InteractionHand.MAIN_HAND);
+    }
+
+    private static void appuyer(Minecraft mc, String cle) {
+        AbstractWidget w = FilmTournage.widget(mc.screen, cle)
+                .orElseThrow(() -> new IllegalStateException("aucun bouton " + cle + " sur " + mc.screen));
+        ((Button) w).onPress();
+    }
+
+    /** Le bouton « + » de la rangée {@code rangee} (0 : jeton de 1, 1 : de 5, 2 : de 25), pressé {@code fois} fois. */
+    private static void plus(Minecraft mc, int rangee, int fois) {
+        List<Button> boutons = mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> b.getMessage().getString().equals("+")).toList();
+        if (boutons.size() != 3) {
+            throw new IllegalStateException("trois boutons « + » attendus, trouvés " + boutons.size());
+        }
+        for (int i = 0; i < fois; i++) {
+            boutons.get(rangee).onPress();
+        }
+    }
+
+    private static CasinoShopScreen boutique(Minecraft mc) {
+        if (!(mc.screen instanceof CasinoShopScreen e)) {
+            throw new IllegalStateException("écran d'échange absent : " + mc.screen);
+        }
+        return e;
+    }
+
+    private static boolean resultatRecu() {
+        return Minecraft.getInstance().screen instanceof CasinoShopScreen e && e.getMenu().lastResult() > 0;
+    }
+
+    /** Un point de l'écran du PNJ, par rapport à son coin haut gauche. */
+    private static double[] surBoutique(Minecraft mc, double dx, double dy) {
+        AbstractContainerScreen<?> e = boutique(mc);
+        return new double[] {e.getGuiLeft() + dx, e.getGuiTop() + dy};
+    }
+
+    private static double[] element(Minecraft mc, String id, double dx, double dy) {
+        if (mc.screen instanceof CoinAccountScreen<?> s) {
+            return s.elementCenter(id).map(p -> new double[] {p[0] + dx, p[1] + dy}).orElse(null);
+        }
+        return null;
+    }
+
+    private static void taper(Minecraft mc, String commande) {
+        mc.player.connection.sendCommand(commande);
+    }
+
+    private static void chatHaut(Minecraft mc) {
+        mc.options.chatHeightUnfocused().set(1.0);
+        mc.gui.getChat().clearMessages(false);
+    }
+
+    private static void rangerChat(Scene scene) {
+        scene.client("hauteur du chat rendue", mc -> mc.options.chatHeightUnfocused().set(0.4440559392460575))
+                .client("chat masqué", ScenesEconomie::chatMasque)
+                .serveur("rangement", lieu -> {
+                    ScenesEconomie.retours(lieu.serveur(), false);
+                    ScenesEconomie.quitterFigurants();
+                });
+    }
+
+    // --- la salle : couverture et vue d'ensemble ------------------------------------------------------------------------
+
+    private void salle(Atelier atelier) {
+        atelier.scene("salle")
+                .serveur("salle, coffre garni, vendeur et racheteur", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    pnj(lieu, -2.5, -0.5, CasinoNpcEntity.VENDOR, 0, FORTUNE);
+                    pnj(lieu, 3.5, -0.5, CasinoNpcEntity.BUYER, 1, FORTUNE);
+                    equiper(lieu.joueur());
+                })
+                .pause(1500)
+                .camera(new Vec3(0.5, 2.1, 4.8), new Vec3(0.5, 0.9, -1.2))
+                .client("noms visibles", ScenesCasino::nomsVisibles)
+                .pause(500)
+                .prise("cover")
+                .camera(new Vec3(3.4, 2.0, 3.6), new Vec3(0.2, 0.8, -0.9))
+                .repereBloc("coffre", COFFRE, 0.5, 1.0, 0.5)
+                .repereMonde("vendeur", new Vec3(-2.5, 1.0, -0.5))
+                .repereMonde("racheteur", new Vec3(3.5, 1.0, -0.5))
+                .pause(400)
+                .prise("salle-hero")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- le coffre : le créer, le donner, le poser, l'ouvrir -----------------------------------------------------------
+
+    private void coffre(Atelier atelier) {
+        atelier.scene("coffre")
+                .serveur("terrain nu, Robin avec des pièces, retours de commande visibles", lieu -> {
+                    ile(lieu);
+                    ScenesEconomie.quitterFigurants();
+                    for (int x = -2; x <= 2; x++) {
+                        for (int y = 0; y <= 2; y++) {
+                            lieu.poser(x, y, -1, Blocks.SPRUCE_PLANKS.defaultBlockState());
+                        }
+                    }
+                    equiper(lieu.joueur(), ItemStack.EMPTY, pieces(Coin.GOLD, 3), pieces(Coin.SILVER, 12),
+                            pieces(Coin.COPPER, 7));
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                })
+                .camera(new Vec3(0.5, 1.9, 3.0), new Vec3(0.5, 0.8, -0.5))
+                .client("chat visible", ScenesEconomie::chatVisible)
+                .client("/casino creer", mc -> taper(mc, "casino creer \"" + DOREE + "\""))
+                .attendre("casino créé", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.created"))
+                .client("/casino coffre", mc -> taper(mc, "casino coffre \"" + DOREE + "\""))
+                .attendre("coffre donné", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.vault_given"))
+                .pause(900)
+                .prise("coffre-commandes")
+                .client("chat masqué, coffre en main", mc -> {
+                    ScenesEconomie.chatMasque(mc);
+                    mc.player.getInventory().selected = mc.player.getInventory().findSlotMatchingItem(
+                            CasinoVaultItem.of(DOREE));
+                })
+                .serveur("retours coupés", lieu -> ScenesEconomie.retours(lieu.serveur(), false))
+                .attendre("coffre en main", () -> Minecraft.getInstance().player.getMainHandItem()
+                        .is(CasinoRegistry.VAULT_ITEM.get()))
+                .client("clic droit sur le sol", mc -> FilmTournage.clicDroit(mc,
+                        WikiStudio.origineEnCours().offset(0, -1, 0), Direction.UP))
+                .attendre("coffre posé", () -> Minecraft.getInstance().level.getBlockState(
+                        WikiStudio.origineEnCours()).is(CasinoRegistry.VAULT.get()))
+                .client("main vide", mc -> mc.player.getInventory().selected = 8)
+                .camera(new Vec3(-0.9, 1.5, 3.0), new Vec3(0.5, 0.45, 0.5))
+                .repereBloc("face", new BlockPos(0, 0, 0), 0.5, 1.0, 0.55)
+                .prise("coffre-hero")
+                .regarder(new BlockPos(0, 0, 0), new Vec3(0.0, 0.8, 2.3))
+                .ouvrirBloc(new BlockPos(0, 0, 0), Direction.SOUTH, CasinoVaultScreen.class)
+                .pause(500)
+                .client("« Déposer tout »", mc -> {
+                    double[] c = element(mc, "deposit_all", 0, 0);
+                    if (c == null) {
+                        throw new IllegalStateException("aucun élément deposit_all sur " + mc.screen);
+                    }
+                    mc.screen.mouseClicked(c[0], c[1], 0);
+                })
+                .attendre("tout déposé", () -> Minecraft.getInstance().screen instanceof CasinoVaultScreen s
+                        && s.getMenu().total() > 0)
+                .pause(700)
+                .client("constat du coffre", mc -> constat("coffre du casino après « Déposer tout » : "
+                        + ((CasinoVaultScreen) mc.screen).getMenu().total() + " cuivres"))
+                .repereInterface("total", mc -> element(mc, "row.ruby.64", 0, -18))
+                .repereInterface("lignes", mc -> element(mc, "row.gold.1", -24, 0))
+                .repereInterface("tout", mc -> element(mc, "deposit_all", -43, 0))
+                .prise("coffre-ecran")
+                .fermer();
+    }
+
+    // --- relier un PNJ au coffre retenu ---------------------------------------------------------------------------------
+
+    private void selection(Atelier atelier) {
+        Scene scene = atelier.scene("selection")
+                .serveur("salle, coffre de Lost Fortune, Robin sans PNJ ni sélection", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    dev.oneforallsurvival.casino.CasinoSelection.clear(lieu.joueur().getUUID());
+                    equiper(lieu.joueur());
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                })
+                .regarder(COFFRE, new Vec3(0.0, 0.8, 2.3))
+                .client("accroupi", mc -> {
+                    mc.player.getAbilities().flying = false;
+                    mc.options.keyShift.setDown(true);
+                    FilmTournage.tenirVide(mc);
+                    barreEtMessage(mc);
+                })
+                .pause(900)
+                .client("accroupi + clic droit sur le coffre", mc -> FilmTournage.clicDroit(mc,
+                        WikiStudio.origineEnCours().offset(COFFRE), Direction.SOUTH))
+                .pause(500)
+                .prise("selection-barre")
+                .client("debout", mc -> mc.options.keyShift.setDown(false))
+                .pause(1000)
+                .camera(new Vec3(0.5, 1.62, 1.3), new Vec3(0.5, 0.9, -2.0))
+                .pause(600)
+                .client("chat visible", ScenesEconomie::chatVisible)
+                .client("/casino pnj vendeur", mc -> taper(mc, "casino pnj vendeur"))
+                .attendre("PNJ créé", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.npc_vendor"))
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, -0.8))
+                .client("PNJ visible", mc -> WikiStudio.ath(mc, true))
+                .pause(900)
+                .prise("selection-chat")
+                .serveur("le PNJ de l'essai est retiré", lieu -> lieu.monde().getEntitiesOfClass(CasinoNpcEntity.class,
+                        new net.minecraft.world.phys.AABB(lieu.p(0, 0, 0)).inflate(12)).forEach(Entity::discard));
+        rangerChat(scene);
+    }
+
+    // --- acheter des jetons au PNJ vendeur ----------------------------------------------------------------------------
+
+    private void vendeur(Atelier atelier) {
+        atelier.scene("vendeur")
+                .serveur("salle, vendeur, Robin avec 8 pièces d'or", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    pnj(lieu, 0.5, -1.0, CasinoNpcEntity.VENDOR, 0, FORTUNE);
+                    equiper(lieu.joueur(), pieces(Coin.GOLD, 8));
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.62, 1.7), new Vec3(0.5, 1.2, -1.0))
+                .client("clic droit sur le vendeur", mc -> parler(mc, CasinoNpcEntity.VENDOR))
+                .attendre("écran d'échange", () -> Minecraft.getInstance().screen instanceof CasinoShopScreen)
+                .pause(500)
+                .client("2 jetons de 25, 4 de 5, 5 de 1", mc -> {
+                    plus(mc, 2, 2);
+                    plus(mc, 1, 4);
+                    plus(mc, 0, 5);
+                })
+                .pause(600)
+                .repereInterface("total", mc -> surBoutique(mc, 116, 106))
+                .repereInterface("acheter", mc -> surBoutique(mc, 128, 127))
+                .prise("vendeur-ecran")
+                .client("« Acheter »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.buy"))
+                .attendre("résultat", ScenesCasino::resultatRecu)
+                .pause(700)
+                .client("constat de l'achat", mc -> constat("achat : résultat " + boutique(mc).getMenu().lastResult()
+                        + " (1 = fait)"))
+                .prise("vendeur-fait")
+                .fermer()
+                .client("barre visible", mc -> {
+                    barreVisible(mc);
+                    mc.player.getInventory().selected = 8;
+                })
+                .pause(500)
+                .prise("vendeur-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- revendre des jetons au PNJ racheteur ----------------------------------------------------------------------------
+
+    private void racheteur(Atelier atelier) {
+        atelier.scene("racheteur")
+                .serveur("salle, racheteur, coffre garni, Robin avec 75 unités de jetons", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    pnj(lieu, 0.5, -1.0, CasinoNpcEntity.BUYER, 1, FORTUNE);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 2), jetons(ChipValue.FIVE, 4),
+                            jetons(ChipValue.ONE, 5));
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.62, 1.7), new Vec3(0.5, 1.2, -1.0))
+                .client("clic droit sur le racheteur", mc -> parler(mc, CasinoNpcEntity.BUYER))
+                .attendre("écran d'échange", () -> Minecraft.getInstance().screen instanceof CasinoShopScreen)
+                .pause(500)
+                .client("« Tout mettre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.all"))
+                .pause(600)
+                .repereInterface("recevoir", mc -> surBoutique(mc, 168, 118))
+                .repereInterface("revendre", mc -> surBoutique(mc, 128, 127))
+                .prise("racheteur-ecran")
+                .client("« Revendre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.sell"))
+                .attendre("résultat", ScenesCasino::resultatRecu)
+                .pause(700)
+                .prise("racheteur-fait")
+                .fermer()
+                .client("barre visible", mc -> {
+                    barreVisible(mc);
+                    mc.player.getInventory().selected = 8;
+                })
+                .pause(500)
+                .prise("racheteur-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- un rachat refusé : l'alerte de trésorerie ----------------------------------------------------------------------
+
+    private void refus(Atelier atelier) {
+        Scene scene = atelier.scene("refus")
+                .serveur("Doublon : coffre presque vide, racheteur, Robin avec 40 unités de jetons", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, DOUBLON, 0, 3, 0);
+                    poserCoffre(lieu, DOUBLON, COFFRE);
+                    pnj(lieu, 0.5, -1.0, CasinoNpcEntity.BUYER, 1, DOUBLON);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 1), jetons(ChipValue.FIVE, 3));
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.62, 1.7), new Vec3(0.5, 1.2, -1.0))
+                .client("clic droit sur le racheteur", mc -> parler(mc, CasinoNpcEntity.BUYER))
+                .attendre("écran d'échange", () -> Minecraft.getInstance().screen instanceof CasinoShopScreen)
+                .pause(500)
+                .client("« Tout mettre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.all"))
+                .client("chat visible", ScenesEconomie::chatVisible)
+                .pause(300)
+                .client("« Revendre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.sell"))
+                .attendre("résultat", ScenesCasino::resultatRecu)
+                .attendre("alerte reçue", () -> ScenesEconomie.cle("message.oneforallsurvival.casino.alert.refused"))
+                .pause(900)
+                .client("constat du refus", mc -> constat("rachat refusé : résultat "
+                        + boutique(mc).getMenu().lastResult() + " (6 = refusé)"))
+                .prise("refus-ecran")
+                .fermer()
+                .client("chat haut", mc -> mc.options.chatHeightUnfocused().set(1.0))
+                .pause(500)
+                .prise("alerte-chat")
+                .serveur("5 pièces d'or au coffre : la trésorerie couvre de nouveau", lieu -> {
+                    EnumMap<Coin, Long> or = new EnumMap<>(Coin.class);
+                    or.put(Coin.GOLD, 5L);
+                    CasinoAccounts.get(lieu.serveur()).deposit(DOUBLON, or);
+                    CasinoAlerts.evaluate(lieu.serveur(), DOUBLON);
+                })
+                .attendre("trésorerie rétablie", () -> ScenesEconomie.cle("message.oneforallsurvival.casino.alert.recovered"))
+                .pause(900)
+                .prise("alerte-retablie");
+        rangerChat(scene);
+    }
+
+    // --- le statut, le suivi et le registre ----------------------------------------------------------------------------
+
+    private void gestion(Atelier atelier) {
+        Scene scene = atelier.scene("gestion")
+                .serveur("Brelan : coffre garni, Maelle connectée, retours de commande visibles", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, BRELAN, 6, 0, 0);
+                    poserCoffre(lieu, BRELAN, COFFRE);
+                    JoueurDeTest m = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.5), 180F, true);
+                    m.joueur().getInventory().setItem(0, pieces(Coin.GOLD, 4));
+                    equiper(lieu.joueur(), pieces(Coin.GOLD, 6));
+                    ScenesEconomie.retours(lieu.serveur(), true);
+                })
+                .camera(new Vec3(0.5, 1.9, 4.0), new Vec3(0.5, 2.0, -3.0))
+                .pause(500)
+                .client("chat visible", ScenesEconomie::chatVisible)
+                .client("/casino statut add Maelle Brelan", mc -> taper(mc, "casino statut add " + MAELLE + " " + BRELAN))
+                .attendre("statut accordé", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.status_added"))
+                .client("/casino statut list", mc -> taper(mc, "casino statut list " + BRELAN))
+                .attendre("liste", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.status_line"))
+                .pause(900)
+                .prise("statut-chat")
+                .serveur("Robin achète 40 unités, Maelle 30, Robin en revend 25", lieu -> {
+                    EnumMap<ChipValue, Long> r = new EnumMap<>(ChipValue.class);
+                    r.put(ChipValue.TWENTY_FIVE, 1L);
+                    r.put(ChipValue.FIVE, 3L);
+                    constat("achat de Robin : " + CasinoTrade.buy(lieu.joueur(), BRELAN, r));
+                    EnumMap<ChipValue, Long> m = new EnumMap<>(ChipValue.class);
+                    m.put(ChipValue.TWENTY_FIVE, 1L);
+                    m.put(ChipValue.FIVE, 1L);
+                    constat("achat de Maelle : " + CasinoTrade.buy(ScenesEconomie.figurant(MAELLE).joueur(), BRELAN, m));
+                    EnumMap<ChipValue, Long> s = new EnumMap<>(ChipValue.class);
+                    s.put(ChipValue.TWENTY_FIVE, 1L);
+                    constat("rachat de Robin : " + CasinoTrade.redeem(lieu.joueur(), BRELAN, s));
+                })
+                .client("chat vidé", mc -> mc.gui.getChat().clearMessages(false))
+                .client("/casino suivi Brelan", mc -> taper(mc, "casino suivi " + BRELAN))
+                .attendre("suivi", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.follow_circulation"))
+                .pause(900)
+                .prise("suivi-chat")
+                .client("chat haut, large, vidé", mc -> {
+                    chatHaut(mc);
+                    mc.options.chatWidth().set(1.0);
+                })
+                .client("/casino registre Brelan", mc -> taper(mc, "casino registre " + BRELAN))
+                .attendre("registre", () -> ScenesEconomie.cle("command.oneforallsurvival.casino.ledger_head"))
+                .pause(900)
+                .prise("registre-chat");
+        rangerChat(scene);
+    }
+}
