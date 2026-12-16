@@ -28,6 +28,7 @@ public final class CasinoClientEvents {
             MenuScreens.register(CasinoRegistry.ROULETTE_MENU.get(), RouletteScreen::new);
             MenuScreens.register(CasinoRegistry.BLACKJACK_MENU.get(), BlackjackScreen::new);
             MenuScreens.register(CasinoRegistry.SLOT_MENU.get(), SlotScreen::new);
+            MenuScreens.register(CasinoRegistry.DICE_MENU.get(), DiceScreen::new);
         });
     }
 }

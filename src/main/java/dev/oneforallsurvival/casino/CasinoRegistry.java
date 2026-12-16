@@ -5,6 +5,10 @@ import dev.oneforallsurvival.casino.blackjack.BlackjackMenu;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTableItem;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTablePartBlock;
+import dev.oneforallsurvival.casino.dice.DiceMenu;
+import dev.oneforallsurvival.casino.dice.DiceTableBlock;
+import dev.oneforallsurvival.casino.dice.DiceTableItem;
+import dev.oneforallsurvival.casino.dice.DiceTablePartBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteMenu;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTableItem;
@@ -114,6 +118,18 @@ public final class CasinoRegistry {
     /** L'écran de la machine à sous : seulement les cases du joueur, donc un rangement permis. */
     public static final RegistryObject<MenuType<SlotMenu>> SLOT_MENU =
             MENUS.register("slot_machine", () -> IForgeMenuType.create(SlotMenu::fromNetwork));
+    /** La table de dés : un bloc principal (2 x 1) et un bloc de collision invisible ; seule l'équipe la casse. */
+    public static final RegistryObject<Block> DICE_TABLE = BLOCKS.register("dice_table",
+            () -> new DiceTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Block> DICE_TABLE_PART = BLOCKS.register("dice_table_part",
+            () -> new DiceTablePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK).noLootTable()));
+    public static final RegistryObject<Item> DICE_TABLE_ITEM = ITEMS.register("dice_table",
+            () -> new DiceTableItem(DICE_TABLE.get(), new Item.Properties().stacksTo(1)));
+    /** L'écran de la table de dés : seulement les cases du joueur, donc un rangement permis. */
+    public static final RegistryObject<MenuType<DiceMenu>> DICE_MENU =
+            MENUS.register("dice", () -> IForgeMenuType.create(DiceMenu::fromNetwork));
 
     public static final RegistryObject<EntityType<CasinoNpcEntity>> NPC = ENTITIES.register("casino_npc",
             () -> EntityType.Builder.<CasinoNpcEntity>of(CasinoNpcEntity::new, MobCategory.MISC)
@@ -147,6 +163,7 @@ public final class CasinoRegistry {
             MoneyStorageRules.register(ROULETTE_MENU.get());
             MoneyStorageRules.register(BLACKJACK_MENU.get());
             MoneyStorageRules.register(SLOT_MENU.get());
+            MoneyStorageRules.register(DICE_MENU.get());
         });
     }
 
@@ -156,6 +173,7 @@ public final class CasinoRegistry {
         items.add(ROULETTE_TABLE_ITEM);
         items.add(BLACKJACK_TABLE_ITEM);
         items.add(SLOT_MACHINE_ITEM);
+        items.add(DICE_TABLE_ITEM);
         return items;
     }
 }

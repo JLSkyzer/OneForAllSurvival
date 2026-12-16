@@ -88,7 +88,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "39";
+    private static final String PROTOCOL = "40";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -238,6 +238,9 @@ public final class BenchNetwork {
     /** Lot casino C6 : les gestes à la machine à sous (client vers serveur) et son état (serveur vers client). */
     public static final int ID_SLOT_ACTION = 138;
     public static final int ID_SLOT_STATE = 139;
+    /** Lot casino C5 : les gestes à la table de dés (client vers serveur) et son état public (serveur vers client). */
+    public static final int ID_DICE_ACTION = 140;
+    public static final int ID_DICE_STATE = 141;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -326,6 +329,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.slots.SlotStatePacket::encode)
                 .decoder(dev.oneforallsurvival.casino.slots.SlotStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.slots.SlotStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.dice.DiceActionPacket.class, ID_DICE_ACTION,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.dice.DiceActionPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.dice.DiceActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.dice.DiceActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.dice.DiceStatePacket.class, ID_DICE_STATE,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.dice.DiceStatePacket::encode)
+                .decoder(dev.oneforallsurvival.casino.dice.DiceStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.dice.DiceStatePacket::handle).add();
         CHANNEL.messageBuilder(PurseActionPacket.class, ID_PURSE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PurseActionPacket::encode).decoder(PurseActionPacket::decode)
                 .consumerMainThread(PurseActionPacket::handle).add();

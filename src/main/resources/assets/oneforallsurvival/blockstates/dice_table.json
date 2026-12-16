@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/dice_table"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/dice_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/dice_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/dice_table",
+      "y": 270
+    }
+  }
+}

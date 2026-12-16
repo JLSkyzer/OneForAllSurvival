@@ -24,6 +24,13 @@ public final class CasinoConfig {
     static final int DEFAULT_SLOTS_FULL_STAKE = 10;
     static final int DEFAULT_SLOTS_SPIN = 4;
     static final int DEFAULT_SLOTS_RESULT = 2;
+    static final int DEFAULT_DICE_ROLL = 60;
+    static final int DEFAULT_DICE_OFFER = 120;
+    static final int DEFAULT_DICE_TIE = 3;
+    static final int DEFAULT_DICE_RESULT = 5;
+    static final int DEFAULT_DICE_COMMISSION = 5;
+    static final int DEFAULT_DICE_COMMISSION_FLOOR = 0;
+    static final int DEFAULT_DICE_COMMISSION_CEILING = 20;
 
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.LongValue CHIP_PRICE;
@@ -45,6 +52,13 @@ public final class CasinoConfig {
     private static final ForgeConfigSpec.IntValue SLOTS_FULL_STAKE;
     private static final ForgeConfigSpec.IntValue SLOTS_SPIN;
     private static final ForgeConfigSpec.IntValue SLOTS_RESULT;
+    private static final ForgeConfigSpec.IntValue DICE_ROLL;
+    private static final ForgeConfigSpec.IntValue DICE_OFFER;
+    private static final ForgeConfigSpec.IntValue DICE_TIE;
+    private static final ForgeConfigSpec.IntValue DICE_RESULT;
+    private static final ForgeConfigSpec.IntValue DICE_COMMISSION;
+    private static final ForgeConfigSpec.IntValue DICE_COMMISSION_FLOOR;
+    private static final ForgeConfigSpec.IntValue DICE_COMMISSION_CEILING;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -99,6 +113,23 @@ public final class CasinoConfig {
                 .defineInRange("spinSeconds", DEFAULT_SLOTS_SPIN, 1, 60);
         SLOTS_RESULT = builder.comment("Secondes pendant lesquelles le résultat reste affiché avant le paiement.")
                 .defineInRange("resultSeconds", DEFAULT_SLOTS_RESULT, 0, 60);
+        builder.push("dice");
+        DICE_ROLL = builder.comment("Secondes dont chaque joueur dispose pour lancer ses dés une fois le duel accepté ; "
+                + "passé ce délai, celui qui n'a pas lancé perd (si personne n'a lancé, les mises sont rendues).")
+                .defineInRange("rollSeconds", DEFAULT_DICE_ROLL, 5, 600);
+        DICE_OFFER = builder.comment("Secondes pendant lesquelles une mise sans adversaire reste sur la table avant d'être rendue.")
+                .defineInRange("offerSeconds", DEFAULT_DICE_OFFER, 10, 3_600);
+        DICE_TIE = builder.comment("Secondes d'affichage d'une égalité avant que les deux joueurs relancent.")
+                .defineInRange("tieSeconds", DEFAULT_DICE_TIE, 2, 60);
+        DICE_RESULT = builder.comment("Secondes pendant lesquelles le résultat d'un duel s'affiche avant le paiement "
+                + "(au moins le temps que roulent les dés).")
+                .defineInRange("resultSeconds", DEFAULT_DICE_RESULT, 2, 120);
+        DICE_COMMISSION = builder.comment("Commission du casino sur le pot d'une table neuve, en pour cent (5 = 5 %).")
+                .defineInRange("defaultCommissionPercent", DEFAULT_DICE_COMMISSION, 0, 100);
+        DICE_COMMISSION_FLOOR = builder.comment("Borne de l'équipe : la commission qu'un gérant règle ne peut pas être plus basse (pour cent).")
+                .defineInRange("commissionFloorPercent", DEFAULT_DICE_COMMISSION_FLOOR, 0, 100);
+        DICE_COMMISSION_CEILING = builder.comment("Borne de l'équipe : la commission qu'un gérant règle ne peut pas être plus haute (pour cent).")
+                .defineInRange("commissionCeilingPercent", DEFAULT_DICE_COMMISSION_CEILING, 0, 100);
         builder.pop();
         SPEC = builder.build();
     }
@@ -275,5 +306,70 @@ public final class CasinoConfig {
         } catch (IllegalStateException e) {
             return DEFAULT_SLOTS_RESULT;
         }
+    }
+    /** Secondes dont chaque joueur dispose pour lancer ses dés au duel de dés. */
+    public static int diceRollSeconds() {
+        try {
+            return DICE_ROLL.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DICE_ROLL;
+        }
+    }
+
+    /** Secondes pendant lesquelles une mise sans adversaire reste sur la table de dés. */
+    public static int diceOfferSeconds() {
+        try {
+            return DICE_OFFER.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DICE_OFFER;
+        }
+    }
+
+    /** Secondes d'affichage d'une égalité aux dés. */
+    public static int diceTieSeconds() {
+        try {
+            return DICE_TIE.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DICE_TIE;
+        }
+    }
+
+    /** Secondes d'affichage du résultat d'un duel avant le paiement. */
+    public static int diceResultSeconds() {
+        try {
+            return DICE_RESULT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DICE_RESULT;
+        }
+    }
+
+    /** Les bornes de l'équipe pour la commission, en pour cent : [plancher, plafond], le plafond jamais sous le plancher. */
+    public static int diceCommissionFloor() {
+        try {
+            return DICE_COMMISSION_FLOOR.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_DICE_COMMISSION_FLOOR;
+        }
+    }
+
+    public static int diceCommissionCeiling() {
+        int ceiling;
+        try {
+            ceiling = DICE_COMMISSION_CEILING.get();
+        } catch (IllegalStateException e) {
+            ceiling = DEFAULT_DICE_COMMISSION_CEILING;
+        }
+        return Math.max(ceiling, diceCommissionFloor());
+    }
+
+    /** La commission d'une table de dés neuve, ramenée dans les bornes de l'équipe. */
+    public static int defaultDiceCommission() {
+        int value;
+        try {
+            value = DICE_COMMISSION.get();
+        } catch (IllegalStateException e) {
+            value = DEFAULT_DICE_COMMISSION;
+        }
+        return Math.max(diceCommissionFloor(), Math.min(value, diceCommissionCeiling()));
     }
 }

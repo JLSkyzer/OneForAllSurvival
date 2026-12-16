@@ -174,6 +174,11 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachines::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachines::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.slots.SlotMachineBlock::onBreak);
+        // Lot casino C5 : le duel de dés (offre, lancers, commission et paiement au tic du serveur, gains gardés pour un absent).
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.dice.DiceTables::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.dice.DiceTables::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.dice.DiceTables::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.dice.DiceTableBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);
         MinecraftForge.EVENT_BUS.addListener(MarketStallBlock::onBreak);
