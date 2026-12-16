@@ -15342,11 +15342,12 @@ public final class TelephoneShots {
                         "e2epolice5 enregistreur " + xyz(enregistreur) + " " + nomB,
                         "setblock " + xyz(plaque) + " minecraft:stone_pressure_plate",
                         "e2epolice5 courant " + xyz(alarme) + " on", "e2epolice5 courant " + xyz(enregistreur) + " on");
+                // Les deux joueurs d'abord (voir le mode duo-enquete) : sinon le « fill » du sol tombe sur une zone non chargée.
+                cbTp(nomA, -5.5, 0.5, -90);
+                cbTp(nomB, -3.5, 3.5, -90);
                 for (String c : commandes) {
                     journal("scène : " + c + " -> " + E2eReseau.rcon(c));
                 }
-                cbTp(nomA, -5.5, 0.5, -90);
-                cbTp(nomB, -3.5, 3.5, -90);
             }, () -> attendu(3.0), 30, null);
             pas("cb-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
         } else {
@@ -15554,11 +15555,13 @@ public final class TelephoneShots {
                         "give " + nomA + " oneforallsurvival:swab 4",
                         "item replace entity " + nomA + " weapon.offhand with oneforallsurvival:uv_lamp{energy:3000}",
                         "give " + nomB + " hospitals:clipboard 1");
+                // Les deux joueurs d'abord : le « fill » échoue (« That position is not loaded ») sur une zone que personne ne
+                // charge, et ils flottaient alors au-dessus du vide jusqu'au renvoi « Voler n'est pas autorisé » (16/12).
+                eqTp(nomA, 0.5, 2.5, -90);
+                eqTp(nomB, 9.5, 2.5, 90);
                 for (String c : commandes) {
                     journal("scène : " + c + " -> " + E2eReseau.rcon(c));
                 }
-                eqTp(nomA, 0.5, 2.5, -90);
-                eqTp(nomB, 9.5, 2.5, 90);
                 journal("figurant : " + E2eReseau.rcon("e2eaterre figurant " + EQ_VICTIME + " " + (x + 3.5) + " 150 "
                         + (z + 0.5) + " false"));
             }, () -> attendu(3.0), 30, null);

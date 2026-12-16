@@ -218,7 +218,10 @@ public final class E2ePoliceServeur {
         int echantillons = 0;
         int lampe = -1;
         boolean nomOuGroupe = false;
-        for (ItemStack st : p.getInventory().items) {
+        // La lampe UV se tient dans la main gauche : la liste « offhand » n'est pas dans « items » (banc duo-enquete, 16/12).
+        List<ItemStack> pieces = new java.util.ArrayList<>(p.getInventory().items);
+        pieces.addAll(p.getInventory().offhand);
+        for (ItemStack st : pieces) {
             if (st.is(PoliceRegistry.SWAB.get())) {
                 ecouvillons += st.getCount();
             } else if (st.is(PoliceRegistry.BLOOD_SAMPLE.get())) {
