@@ -679,6 +679,9 @@ public final class ScenesCasino implements Chapitre {
                 })
                 .pause(500)
                 .prise("blackjack-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
     // --- la machine à sous (lot C6) -------------------------------------------------------------------------------------
 
     private static final BlockPos MACHINE = new BlockPos(0, 0, 1);

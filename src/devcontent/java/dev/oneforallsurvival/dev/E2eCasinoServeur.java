@@ -227,6 +227,9 @@ public final class E2eCasinoServeur {
             tables.tickAt(ctx.getSource().getServer(), pos, table.deadline());
         }
         ctx.getSource().sendSuccess(() -> Component.literal("ok bjfin=1 phase=" + table.phase()), false);
+        return 1;
+    }
+
     /** Le bloc principal de la machine à sous de l'étape : contre le mur ouest, face à l'est (vers le joueur). */
     private static BlockPos machinePos(BlockPos c) {
         return c.offset(1, 1, 5);
@@ -414,6 +417,8 @@ public final class E2eCasinoServeur {
                 if (p != null) {
                     sb.append(" bmoi=").append(t.stakedBy(p.getUUID()));
                     sb.append(" battente=").append(BlackjackTables.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
+                }
+            }
             var machine = SlotMachines.get(ctx.getSource().getServer()).at(GlobalPos.of(monde.dimension(), machinePos(c)));
             sb.append(" mbloc=").append(monde.getBlockState(machinePos(c)).is(CasinoRegistry.SLOT_MACHINE.get()) ? 1 : 0);
             sb.append(" mnote=").append(machine.isPresent() ? 1 : 0);

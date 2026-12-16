@@ -8849,6 +8849,8 @@ public final class TelephoneShots {
 
     private static dev.oneforallsurvival.casino.client.BlackjackScreen blackjackDuo(Minecraft mc) {
         return (dev.oneforallsurvival.casino.client.BlackjackScreen) mc.screen;
+    }
+
     private static boolean ecranMachine(Minecraft mc) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.SlotScreen e && e.state() != null;
     }
@@ -9282,6 +9284,7 @@ public final class TelephoneShots {
             pas("ca6-b-bornes-lues", () -> {
                 journal("bornes réglées par la gérante : " + etatCasino(coin[0], nomB));
                 poser("b_machine_bornes");
+            }, () -> true, 5, null);
             // Le blackjack : b, gérante, voit la table de a, puis le registre et l'alerte.
             attendreDrapeau("ca-attente-bj-table", "a_bj_table", 120);
             pas("ca-b-bj-viser", () -> {
