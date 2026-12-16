@@ -414,6 +414,29 @@ final class E2eElevage {
         }
     }
 
+    /**
+     * Juste avant l'arrêt, étape finie ou non : relit l'état et le garde pour la relance.
+     */
+    static void noterAvantArret(Minecraft minecraft) {
+        if (origine == null || minecraft.player == null) {
+            return;
+        }
+        mc = minecraft;
+        // Les étapes qui suivent durent une demi-heure, pendant laquelle les vaches boivent, mangent et s'éloignent : ce que la
+        // relance doit retrouver est l'état d'AVANT L'ARRÊT, relu ici, pas celui de la fin de l'étape (passe du 16/12).
+        if (MEMOIRE.getProperty("ble") != null) {
+            Map<String, String> e = lire(rcon("e2eelev etat " + ancre() + " " + nom()));
+            for (String cle : new String[] {"ble", "graines", "eau", "max", "vivants"}) {
+                MEMOIRE.setProperty(cle, e.getOrDefault(cle, "-1"));
+            }
+            try (var w = Files.newBufferedWriter(fichier(), StandardCharsets.UTF_8)) {
+                MEMOIRE.store(w, "etape de l'eleveur, relue avant l'arret");
+            } catch (IOException ex) {
+                throw new IllegalStateException(ex);
+            }
+        }
+    }
+
     static void rangerAvantArret(Minecraft minecraft) {
         if (origine == null || index >= PAS.size() || minecraft.player == null) {
             return;
@@ -443,7 +466,7 @@ final class E2eElevage {
             rcon("role set " + nom() + " agriculteur");
             rcon("deop " + nom());
         }, () -> ecoule() > 4.0 && !mc.player.hasPermissions(2) && mc.player.onGround()
-                && entier("vivants") == 4
+                && String.valueOf(entier("vivants")).equals(MEMOIRE.getProperty("vivants", "4"))
                 && String.valueOf(entier("ble")).equals(MEMOIRE.getProperty("ble"))
                 && String.valueOf(entier("graines")).equals(MEMOIRE.getProperty("graines"))
                 && String.valueOf(entier("eau")).equals(MEMOIRE.getProperty("eau"))

@@ -1240,6 +1240,7 @@ public final class E2eClient {
                         // Le lot 6 d'abord : après un échec sous la douche, le joueur n'est plus opérateur, et un joueur qui n'est
                         // pas opérateur est expulsé « pour spam » dès qu'il envoie une dizaine de commandes d'affilée.
                         E2eCave.rangerAvantArret(mc);
+                        E2eElevage.noterAvantArret(mc);
                         E2eElevage.rangerAvantArret(mc);
                         E2eSerre.rangerAvantArret(mc);
                         E2eCasino.rangerAvantArret(mc);
