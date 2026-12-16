@@ -922,6 +922,29 @@ l'équipe (niveau 2) : `/casino creer <nom>`, `/casino coffre <nom>` (donne le c
   registre, délai de rappel).
 - [ ] **À décider** : prix du jeton à 10 cuivres, rachat au même prix (le casino ne gagne que par les jeux) ; valeurs 1, 5, 25.
 
+## Casino (lot C2) : la roulette sans animation, code du 16/12, pas encore dans un jar
+
+Le lot C2 ajoute la table de roulette : on mise, le serveur tire, les gains sont payés, les comptes tombent juste. **Pas encore de roue ni de
+bille** (lot C3) : le résultat s'écrit à l'écran. Protocole réseau **36**. La table ne se fabrique pas : l'équipe la prend dans l'onglet créatif
+du casino (ou `/give @s oneforallsurvival:roulette_table`) et la pose ; elle est reliée au coffre du casino de qui la pose (même règle que les PNJ).
+
+- [ ] **CB-1 Poser** : un gérant pose la table (3 de large, 2 de profondeur, rien dans l'emprise) : elle prend son casino. L'équipe sans statut
+  retient d'abord un coffre (accroupi + clic droit). Un citoyen sans statut est refusé. Seule l'équipe la casse (en créatif : accroupi) et les
+  jetons misés sont rendus. À sentir : la table est un gabarit (tapis vert et bois), la vraie table vient avec la roue au lot C3.
+- [ ] **CB-2 Miser** : clic droit sur la table, choisir un jeton (touches 1, 2, 3), clic gauche sur une case pour miser (Maj : 5 jetons à la fois),
+  clic droit sur une case pour reprendre sa mise. Plein, cheval, transversale, carré, douzaine, colonne, rouge/noir, pair/impair, 1-18/19-36 ;
+  en plus (choix du lot) les chevaux avec le 0 et le carré 0-1-2-3. Les jetons quittent l'inventaire tout de suite. À sentir : les petites zones
+  (chevaux, carrés) sont-elles assez faciles à viser ?
+- [ ] **CB-3 Lancer** : la première mise ouvre un compte à rebours de 30 s ; à la fin le serveur tire, l'écran dit « Le N sort (couleur) » 6 s, puis
+  paie en jetons dans l'inventaire (au sol si plein). Sur le 0, les mises simples sont perdues. À décider : 30 s et 6 s sont-ils bons ?
+- [ ] **CB-4 Bornes** : le gérant règle le minimum et le maximum par case (boutons - et + sous le tapis, Maj : 10) dans les bornes de l'équipe
+  (config `betFloor` 1, `betCeiling` 1000). Une mise hors bornes est refusée et rendue. À décider : défaut 1 à 100 ?
+- [ ] **CB-5 Absent** : un joueur qui se déconnecte avant la fin retrouve ses gains à sa connexion. Les mises survivent à un redémarrage du serveur.
+- [ ] **CB-6 Comptes** : `/casino suivi` ajoute les lancers, le misé et le payé ; `/casino registre` note chaque lancer (table, numéro, misé, payé) ;
+  un gros gain qui fait passer les jetons en circulation au-dessus du coffre déclenche l'alerte de trésorerie.
+- [ ] **CB-7 Écran des PNJ** (dette de C1) : le texte « Fait » ou « Refusé » ne recouvre plus les boutons (écran un peu plus grand).
+- [ ] **À décider** : la mise est par case et par joueur (pas un total par table) ; les jetons misés restent comptés en circulation jusqu'au paiement.
+
 ## Export
 
 **Pas de jar pour les lots T4 et T5** : il attend ton accord. Aux questions T4 de la section D ci-dessus, tu avais répondu « oui » le 02/12 (sauf la 4,

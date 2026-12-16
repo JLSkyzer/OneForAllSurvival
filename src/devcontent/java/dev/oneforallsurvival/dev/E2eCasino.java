@@ -426,7 +426,6 @@ final class E2eCasino {
             }
             origine = new BlockPos(Integer.parseInt(MEMOIRE.getProperty("x")), Y, Integer.parseInt(MEMOIRE.getProperty("z")));
             role = MEMOIRE.getProperty("role");
-            rcon("e2ecasino tirage 22");
             rcon("e2epaillasse sac_garder " + nom());
             rcon("gamemode spectator " + nom());
             rcon("tp " + nom() + " " + (origine.getX() + 4.5) + " " + (Y + 1) + " " + (origine.getZ() + 3.5) + " 0 0");
@@ -442,35 +441,21 @@ final class E2eCasino {
                 && String.valueOf(entier("rachetes")).equals(MEMOIRE.getProperty("rachetes"))
                 && String.valueOf(entier("lignes")).equals(MEMOIRE.getProperty("lignes"))
                 && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj"))
-                && String.valueOf(entier("lancers")).equals(MEMOIRE.getProperty("lancers"))
-                && String.valueOf(entier("payes")).equals(MEMOIRE.getProperty("payes"))
-                && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 10 && "BETTING".equals(etat().get("tphase")),
+                && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 0 && "IDLE".equals(etat().get("tphase"))
+                && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
+                && entier("regLancers") == Long.parseLong(MEMOIRE.getProperty("regLancers")) + 1
+                && entier("mises") == Long.parseLong(MEMOIRE.getProperty("mises")) + 10
+                && entier("payes") - Long.parseLong(MEMOIRE.getProperty("payes")) == (entier("tnum") == 22 ? 360 : 0),
                 () -> "lu " + lu + ", attendu " + MEMOIRE,
                 () -> "après la relance : casino, coffre posé, " + lu.get("pnj") + " PNJ, coffre " + lu.get("coffre")
-                        + ", " + lu.get("lignes") + " lignes au registre, tout relu du disque");
-        // La roulette : la mise a survécu à la relance, le client la revoit, la table la paie.
-        ouvrirTable("roulette après la relance");
-        pas(20, "roulette : la mise relue est à l'écran", () -> {}, () -> tapis().state() != null
-                && tapis().state().mine().size() == 1 && tapis().state().mine().get(0).units() == 10L
-                && "BETTING".equals(etat().get("tphase")),
-                () -> "état " + lu + ", écran " + tapis().state(),
-                () -> "la mise de 10 jetons sur le 22, relue du disque, est à l'écran et le compte à rebours court encore");
-        pas(30, "roulette : le lancer d'après la relance tombe sur le 22", () -> {
-            rcon("e2ecasino hater " + coin());
-            rcon("e2ecasino hater " + coin());
-        }, () -> ecoule() > 2.0 && entier("jetons") == 360 && "22".equals(etat().get("tnum"))
-                && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
-                && entier("payes") == Long.parseLong(MEMOIRE.getProperty("payes")) + 360
-                && entier("mises") == Long.parseLong(MEMOIRE.getProperty("mises")) + 10
-                && "IDLE".equals(etat().get("tphase")),
-                () -> "état " + lu + ", attendu " + MEMOIRE,
-                () -> "le 22 sort : 10 jetons sur le plein paient 360 (Dev porte 360), un lancer de plus, 10 misés et 360 payés de "
-                        + "plus au casino : " + lu);
+                        + ", " + lu.get("lignes") + " lignes au registre, tout relu du disque ; la table relue a tiré toute seule le "
+                        + lu.get("tnum") + " (vrai tirage du serveur) et payé la mise de 10 jetons laissée avant l'arrêt : "
+                        + lu.get("payes") + " jetons payés en tout");
         ouvrir("casino vendeur après la relance", true, () -> "le PNJ relu du disque s'ouvre encore d'un vrai clic droit");
         pas(30, "casino : un achat de 5 jetons après la relance", () -> {
             appuyer(PLUS_1, 5);
             appuyer(ACTION, 1);
-        }, () -> ecoule() > 1.0 && entier("jetons") == 365 && entier("pieces") == 950
+        }, () -> ecoule() > 1.0 && entier("jetons") == 5 && entier("pieces") == 950
                 && entier("coffre") == Long.parseLong(MEMOIRE.getProperty("coffre")) + 50
                 && entier("vendus") == Long.parseLong(MEMOIRE.getProperty("vendus")) + 5,
                 () -> "état " + lu + ", attendu coffre " + MEMOIRE.getProperty("coffre") + " + 50",

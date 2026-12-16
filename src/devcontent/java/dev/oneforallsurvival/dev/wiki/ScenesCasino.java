@@ -13,6 +13,12 @@ import dev.oneforallsurvival.casino.CasinoVaultItem;
 import dev.oneforallsurvival.casino.ChipValue;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
 import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
+import dev.oneforallsurvival.casino.client.RouletteScreen;
+import dev.oneforallsurvival.casino.roulette.RouletteBet;
+import dev.oneforallsurvival.casino.roulette.RouletteLayout;
+import dev.oneforallsurvival.casino.roulette.RouletteTable;
+import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
+import dev.oneforallsurvival.casino.roulette.RouletteTables;
 import dev.oneforallsurvival.dev.FilmTournage;
 import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.economy.Coin;
@@ -64,6 +70,7 @@ public final class ScenesCasino implements Chapitre {
         vendeur(atelier);
         racheteur(atelier);
         refus(atelier);
+        roulette(atelier);
         gestion(atelier);
     }
 
@@ -404,8 +411,8 @@ public final class ScenesCasino implements Chapitre {
                     plus(mc, 0, 5);
                 })
                 .pause(600)
-                .repereInterface("total", mc -> surBoutique(mc, 116, 106))
-                .repereInterface("acheter", mc -> surBoutique(mc, 128, 127))
+                .repereInterface("total", mc -> surBoutique(mc, 50, 106))
+                .repereInterface("acheter", mc -> surBoutique(mc, 156, 160))
                 .prise("vendeur-ecran")
                 .client("« Acheter »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.buy"))
                 .attendre("résultat", ScenesCasino::resultatRecu)
@@ -442,8 +449,8 @@ public final class ScenesCasino implements Chapitre {
                 .pause(500)
                 .client("« Tout mettre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.all"))
                 .pause(600)
-                .repereInterface("recevoir", mc -> surBoutique(mc, 168, 118))
-                .repereInterface("revendre", mc -> surBoutique(mc, 128, 127))
+                .repereInterface("recevoir", mc -> surBoutique(mc, 60, 120))
+                .repereInterface("revendre", mc -> surBoutique(mc, 156, 160))
                 .prise("racheteur-ecran")
                 .client("« Revendre »", mc -> appuyer(mc, "gui.oneforallsurvival.casino.sell"))
                 .attendre("résultat", ScenesCasino::resultatRecu)
@@ -456,6 +463,103 @@ public final class ScenesCasino implements Chapitre {
                 })
                 .pause(500)
                 .prise("racheteur-barre")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- la roulette (lot C2) -----------------------------------------------------------------------------------------
+
+    private static final BlockPos TABLE = new BlockPos(0, 0, 1);
+
+    private static GlobalPos tableGlobale(Lieu lieu) {
+        return GlobalPos.of(lieu.monde().dimension(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()));
+    }
+
+    private static RouletteScreen tapis(Minecraft mc) {
+        return (RouletteScreen) mc.screen;
+    }
+
+    /** Clique la case de cette mise : le vrai gestionnaire de l'écran, donc le vrai paquet. */
+    private static void cliquerCase(Minecraft mc, RouletteBet mise) {
+        int[] c = RouletteLayout.center(mise);
+        RouletteScreen e = tapis(mc);
+        e.mouseClicked(e.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], e.getGuiTop() + RouletteScreen.CLOTH_Y + c[1], 0);
+    }
+
+    private static double[] surCase(Minecraft mc, RouletteBet mise) {
+        int[] c = RouletteLayout.center(mise);
+        RouletteScreen e = tapis(mc);
+        return new double[] {e.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], e.getGuiTop() + RouletteScreen.CLOTH_Y + c[1]};
+    }
+
+    private static boolean phaseDuTapis(Minecraft mc, RouletteTable.Phase phase) {
+        return mc.screen instanceof RouletteScreen e && e.state() != null && e.state().phase() == phase.ordinal();
+    }
+
+    private void roulette(Atelier atelier) {
+        atelier.scene("roulette")
+                .serveur("salle, coffre, table de roulette, Robin avec 75 unités de jetons", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(TABLE.getX(), TABLE.getY(), TABLE.getZ(), CasinoRegistry.ROULETTE_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    RouletteTableBlock.build(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()), Direction.SOUTH,
+                            FORTUNE);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 2), jetons(ChipValue.FIVE, 4),
+                            jetons(ChipValue.ONE, 5));
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
+                .pause(600)
+                .prise("roulette-table")
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("tapis ouvert", () -> Minecraft.getInstance().screen instanceof RouletteScreen e && e.state() != null)
+                .pause(600)
+                .prise("roulette-tapis")
+                .client("25 sur le 17, 5 sur le noir, 1 sur la 2e douzaine", mc -> {
+                    mc.screen.keyPressed(51, 0, 0);
+                    cliquerCase(mc, RouletteBet.straight(17).orElseThrow());
+                    mc.screen.keyPressed(50, 0, 0);
+                    cliquerCase(mc, RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow());
+                    mc.screen.keyPressed(49, 0, 0);
+                    cliquerCase(mc, RouletteBet.dozen(2).orElseThrow());
+                })
+                .attendre("mises reçues", () -> Minecraft.getInstance().screen instanceof RouletteScreen e && e.state() != null
+                        && e.state().mine().size() == 3)
+                .pause(600)
+                .repereInterface("plein", mc -> surCase(mc, RouletteBet.straight(17).orElseThrow()))
+                .repereInterface("noir", mc -> surCase(mc, RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow()))
+                .repereInterface("douzaine", mc -> surCase(mc, RouletteBet.dozen(2).orElseThrow()))
+                .prise("roulette-mises")
+                .serveur("le lancer : le 17 sort", lieu -> {
+                    RouletteTables tables = RouletteTables.get(lieu.serveur());
+                    RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
+                    tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), () -> 17);
+                })
+                .attendre("résultat affiché", () -> phaseDuTapis(Minecraft.getInstance(), RouletteTable.Phase.RESULT))
+                .pause(600)
+                .prise("roulette-resultat")
+                .serveur("le paiement", lieu -> {
+                    RouletteTables tables = RouletteTables.get(lieu.serveur());
+                    RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
+                    tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), null);
+                })
+                .attendre("lancer payé", () -> phaseDuTapis(Minecraft.getInstance(), RouletteTable.Phase.IDLE)
+                        && tapis(Minecraft.getInstance()).state().lastPaid() > 0)
+                .pause(600)
+                .client("constat", mc -> constat("roulette : misé " + tapis(mc).state().lastStaked() + ", reçu "
+                        + tapis(mc).state().lastPaid()))
+                .prise("roulette-gains")
+                .fermer()
+                .client("barre visible", mc -> {
+                    barreVisible(mc);
+                    mc.player.getInventory().selected = 8;
+                })
+                .pause(500)
+                .prise("roulette-barre")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
     }
 
