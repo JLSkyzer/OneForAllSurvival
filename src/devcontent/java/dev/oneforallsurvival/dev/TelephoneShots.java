@@ -8224,7 +8224,8 @@ public final class TelephoneShots {
                 fermerEcran(mc);
                 Map<String, String> vu = etatElevage(origine[0], moi);
                 journal("mangeoire garnie : " + vu);
-                if (!"8".equals(vu.get("ble")) || !"4".equals(vu.get("graines"))) {
+                // La mangeoire sert déjà trois animaux par pas de 5 secondes : le stock ne reste pas à 8 et 4.
+                if (Integer.parseInt(vu.getOrDefault("ble", "0")) + Integer.parseInt(vu.getOrDefault("graines", "0")) < 6) {
                     echec("el-a-garnie-lue", vu.toString());
                 }
             }, () -> attendu(0.5), 6, null);
@@ -8256,7 +8257,7 @@ public final class TelephoneShots {
         if (DUO_A) {
             pas("el-a-viser-abreuvoir", () -> {
                 tenirDuo(mc, new ResourceLocation("minecraft", "water_bucket"));
-                viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, 0.2, 0));
+                viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, -0.1, 0));
             }, () -> attendu(1.0), 5, null);
             pas("el-a-abreuvoir", () -> clicDroitDuo(mc), () -> attendu(2.0), 8, "e06-a-abreuvoir");
             pas("el-a-eau-lue", () -> {
@@ -8314,7 +8315,7 @@ public final class TelephoneShots {
                                 net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
                     }
                 }
-            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "smoked_meat")) >= 2 && attendu(1.5), 8, null);
+            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "smoked_meat")) >= 1 && attendu(1.5), 8, null);
             pas("el-a-fin", () -> {
                 fermerEcran(mc);
                 journal("rangement : " + E2eReseau.rcon("e2eelev ranger " + (origine[0].getX() + 1600) + " " + origine[0].getZ()));

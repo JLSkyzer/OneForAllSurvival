@@ -192,7 +192,8 @@ final class E2eElevage {
             } else {
                 tenir(tenu);
             }
-            viser(bloc.get().getCenter().add(0, 0.2, 0));
+            // L'abreuvoir est bas : viser un peu plus haut que son bord passerait par-dessus.
+            viser(bloc.get().getCenter().add(0, mainVide ? 0.2 : -0.1, 0));
         }, () -> ecoule() > 1.0, () -> "", null);
     }
 
@@ -227,7 +228,7 @@ final class E2eElevage {
     }
 
     private static void provisions(String legende, int n, String id) {
-        pas(15, legende, () -> LOG.info("[e2e] {}", rcon("e2epaillasse provisions " + nom() + " " + n + " " + id)),
+        pas(15, legende, () -> LOG.info("[e2e] {}", rcon("give " + nom() + " " + id + " " + n)),
                 () -> ecoule() > 1.5, () -> "", null);
     }
 
