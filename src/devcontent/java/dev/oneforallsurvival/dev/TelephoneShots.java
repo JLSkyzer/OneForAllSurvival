@@ -8260,10 +8260,16 @@ public final class TelephoneShots {
                 viserPoint(mc, new BlockPos(origine[0].getX() + 2, 150, origine[0].getZ() + 2).getCenter().add(0, -0.1, 0));
             }, () -> attendu(1.0), 5, null);
             pas("el-a-abreuvoir", () -> {
-                journal("abreuvoir, avant le clic : visée " + mc.hitResult + ", en main " + mc.player.getMainHandItem()
+                String cible = mc.hitResult instanceof net.minecraft.world.phys.BlockHitResult bhr
+                        ? bhr.getType() + " " + bhr.getBlockPos() + " face " + bhr.getDirection() + " "
+                        + mc.level.getBlockState(bhr.getBlockPos()).getBlock().getDescriptionId() : String.valueOf(mc.hitResult);
+                journal("abreuvoir, avant le clic : visée " + cible + ", en main " + mc.player.getMainHandItem()
                         + ", accroupi " + mc.player.isShiftKeyDown() + ", écran " + mc.screen);
                 clicDroitDuo(mc);
             }, () -> attendu(2.0), 8, "e06-a-abreuvoir");
+            pas("el-a-abreuvoir-apres", () -> journal("abreuvoir, après le clic : en main " + mc.player.getMainHandItem()
+                    + ", trou au sol " + mc.level.getBlockState(origine[0].offset(2, 0, 2)).getBlock().getDescriptionId()),
+                    () -> true, 3, null);
             pas("el-a-eau-lue", () -> {
                 Map<String, String> vu = etatElevage(origine[0], moi);
                 journal("abreuvoir : " + vu);
