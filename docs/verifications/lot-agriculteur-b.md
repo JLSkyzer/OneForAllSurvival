@@ -49,3 +49,13 @@ Un repas par animal et par heure vécue. Une mangeoire pleine (27 cases de 64) p
 - Le temps de faim d'un animal (jours) et le fumage de 5 minutes sont simulés par la console de l'essai (`e2eelev`), pas attendus.
 - GameTests non rejoués avec `-PwithPack` ; aucun essai de l'apparence avec shaders ou Embeddium ; pas d'essai sur Mac.
 - Un fumoir dont la sortie porte la version salée (ou simple) alors que le sel a changé s'arrête sans message jusqu'à ce qu'on vide la sortie.
+
+## Passe intégrée du 16/12 : relance de l'élevage NON PROUVÉE
+
+- E2E complet (10e essai) : premier passage 856 PASS, 0 FAIL, avec l'étape de l'éleveur. Relance : 203 PASS, puis 1 échec, à la dernière étape,
+  « éleveur : après la relance du serveur ». Juste avant l'arrêt le serveur compte 4 vaches rassasiées (faim 6 180, abreuvoir 920 mB) ; six minutes
+  après la relance il en compte 3 (faim 13 800, abreuvoir 860 mB). La faim a donc avancé de 7 620 ticks pendant que la relance jouait ses autres étapes
+  (la zone est chargée), et une vache de l'enclos n'est plus comptée.
+- **Non tranché** : vache sortie de la zone chargée (comptage des seules entités chargées, `E2eElevageServeur.animaux`), ou vache perdue au redémarrage
+  (ce qui contredrait « ni mort ni disparition »). À regarder en priorité : le fichier d'entités de la région de l'enclos après la relance, et l'étape
+  jouée seule juste après un redémarrage. L'échafaudage a aussi été corrigé (état relu juste avant l'arrêt, cases séparées de l'agriculteur et de la cave).
