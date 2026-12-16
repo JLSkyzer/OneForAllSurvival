@@ -10,7 +10,7 @@ import java.util.function.ToIntFunction;
 /**
  * Règles de la liste des joueurs (touche TAB) qui ne dépendent pas du dessin : métier lu dans le préfixe d'équipe, rang
  * de tri, couleur affichée, ping, jour et heure, troncature. Logique pure (spécification
- * {@code docs/superpowers/specs/2026-11-14-liste-joueurs-design.md}, sections 2, 3, 5 et 6).
+ * {@code docs/superpowers/specs/archive/2026-11-14-liste-joueurs-design.md}, sections 2, 3, 5 et 6).
  */
 public final class TabRules {
 

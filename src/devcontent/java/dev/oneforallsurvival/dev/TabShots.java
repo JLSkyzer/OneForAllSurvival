@@ -49,7 +49,7 @@ import org.apache.logging.log4j.Logger;
  * Captures de contrôle de la liste des joueurs (développement seulement, jamais empaqueté). Activé par
  * {@code -Doneforallsurvival.tabShots=<dossier>} (propriété Gradle {@code -PtabShots=<dossier>}, relatif au dossier du
  * jeu), inerte sinon. Le client crée un monde plat neuf {@value #MONDE}, y rejoue les cas des maquettes
- * ({@code docs/superpowers/specs/2026-11-14-liste-joueurs/}) et ferme le jeu.
+ * ({@code docs/superpowers/specs/archive/2026-11-14-liste-joueurs/}) et ferme le jeu.
  *
  * <p>Les autres joueurs sont factices, côté client seulement : des {@link PlayerInfo} ajoutés à la liste de la connexion
  * (champs privés, noms officiels du développement). Leurs équipes, elles, passent par le vrai chemin : rôles créés par

@@ -29,7 +29,7 @@ lendemain, recette, panneau), 91 (relais : sans effet sur la facture) ; §3 (ser
 prélevé à minuit et arrive dans la caisse de l'antenne, moins la taxe versée au trésor, et un refus prévient les deux
 parties » ; « une carte suspendue à minuit ne paie pas l'abonnement du jour » ; « seuls le fondateur et l'équipe vident
 la caisse d'une antenne »), §9 (décisions du 2026-11-19 : carte suspendue à minuit sans facture du jour ; taxe 0 % par
-défaut, 20 % au plus, fixée par le maire). [Les retours du 27/11](../../specs/2026-11-27-telephone-retours-design.md) ne
+défaut, 20 % au plus, fixée par le maire). [Les retours du 27/11](../../specs/archive/2026-11-27-telephone-retours-design.md) ne
 touchent pas l'abonnement. Économie : [lot E6](archive/2026-11-17-lot-e6-prelevement-fournisseur.md) et
 [sa vérification](../../../verifications/lot-e6.md).
 

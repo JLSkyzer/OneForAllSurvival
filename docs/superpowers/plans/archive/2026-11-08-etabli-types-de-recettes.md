@@ -8,7 +8,7 @@
 
 **Tech Stack:** Forge 1.20.1-47.4.28, Java 17, ForgeGradle 6, JUnit 5, GameTests, `ForgeConfigSpec`, réflexion Java.
 
-**Spec:** `docs/superpowers/specs/2026-11-08-etabli-types-de-recettes-design.md` (approuvé par Killian le 2026-11-08).
+**Spec:** `docs/superpowers/specs/archive/2026-11-08-etabli-types-de-recettes-design.md` (approuvé par Killian le 2026-11-08).
 
 ## Global Constraints
 

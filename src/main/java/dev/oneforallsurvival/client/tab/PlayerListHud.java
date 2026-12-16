@@ -31,7 +31,7 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * Liste des joueurs (touche TAB) « Verre ambré », à la place de celle de vanilla : métier et couleur lus dans les équipes
  * du mod, maire dans un bandeau, jour et heure du monde. Mêmes conditions d'affichage que vanilla ; ni animation, ni
- * voile sur le jeu. Spécification : {@code docs/superpowers/specs/2026-11-14-liste-joueurs-design.md}.
+ * voile sur le jeu. Spécification : {@code docs/superpowers/specs/archive/2026-11-14-liste-joueurs-design.md}.
  */
 @Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, value = Dist.CLIENT)
 public final class PlayerListHud {
