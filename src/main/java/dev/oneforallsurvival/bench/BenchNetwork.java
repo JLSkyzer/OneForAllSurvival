@@ -85,7 +85,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "36";
+    private static final String PROTOCOL = "37";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -229,6 +229,9 @@ public final class BenchNetwork {
     /** Lot casino C2 : les gestes à la table de roulette (client vers serveur) et son état (serveur vers client). */
     public static final int ID_ROULETTE_ACTION = 132;
     public static final int ID_ROULETTE_STATE = 133;
+    /** Lot casino C4 : les gestes à la table de blackjack (client vers serveur) et son état public (serveur vers client). */
+    public static final int ID_BLACKJACK_ACTION = 134;
+    public static final int ID_BLACKJACK_STATE = 135;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -297,6 +300,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.roulette.RouletteStatePacket::encode)
                 .decoder(dev.oneforallsurvival.casino.roulette.RouletteStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.roulette.RouletteStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.blackjack.BlackjackActionPacket.class, ID_BLACKJACK_ACTION,
+                NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.blackjack.BlackjackActionPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.blackjack.BlackjackActionPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.blackjack.BlackjackActionPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket.class, ID_BLACKJACK_STATE,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::encode)
+                .decoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::handle).add();
         CHANNEL.messageBuilder(PurseActionPacket.class, ID_PURSE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PurseActionPacket::encode).decoder(PurseActionPacket::decode)
                 .consumerMainThread(PurseActionPacket::handle).add();

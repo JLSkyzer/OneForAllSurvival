@@ -15,6 +15,9 @@ public final class CasinoConfig {
     static final int DEFAULT_BET_CEILING = 1_000;
     static final int DEFAULT_BET_MIN = 1;
     static final int DEFAULT_BET_MAX = 100;
+    static final int DEFAULT_BLACKJACK_COUNTDOWN = 20;
+    static final int DEFAULT_BLACKJACK_TURN = 15;
+    static final int DEFAULT_BLACKJACK_RESULT = 5;
 
     public static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.LongValue CHIP_PRICE;
@@ -27,6 +30,9 @@ public final class CasinoConfig {
     private static final ForgeConfigSpec.IntValue BET_CEILING;
     private static final ForgeConfigSpec.IntValue BET_MIN;
     private static final ForgeConfigSpec.IntValue BET_MAX;
+    private static final ForgeConfigSpec.IntValue BLACKJACK_COUNTDOWN;
+    private static final ForgeConfigSpec.IntValue BLACKJACK_TURN;
+    private static final ForgeConfigSpec.IntValue BLACKJACK_RESULT;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -54,6 +60,14 @@ public final class CasinoConfig {
                 .defineInRange("defaultMinBet", DEFAULT_BET_MIN, 1, 100_000);
         BET_MAX = builder.comment("Mise maximale d'une table neuve, par case et par joueur (unités de jeton).")
                 .defineInRange("defaultMaxBet", DEFAULT_BET_MAX, 1, 1_000_000);
+        builder.pop();
+        builder.push("blackjack");
+        BLACKJACK_COUNTDOWN = builder.comment("Secondes entre la première mise d'une table de blackjack et la distribution.")
+                .defineInRange("countdownSeconds", DEFAULT_BLACKJACK_COUNTDOWN, 5, 600);
+        BLACKJACK_TURN = builder.comment("Secondes dont un joueur dispose pour jouer sa main ; passé ce délai, il reste.")
+                .defineInRange("turnSeconds", DEFAULT_BLACKJACK_TURN, 3, 300);
+        BLACKJACK_RESULT = builder.comment("Secondes pendant lesquelles le résultat d'une manche s'affiche avant le paiement.")
+                .defineInRange("resultSeconds", DEFAULT_BLACKJACK_RESULT, 0, 120);
         builder.pop();
         SPEC = builder.build();
     }
@@ -149,5 +163,32 @@ public final class CasinoConfig {
             value = DEFAULT_BET_MAX;
         }
         return Math.max(defaultMinBet(), Math.min(value, betCeiling()));
+    }
+
+    /** Secondes du compte à rebours des mises d'une table de blackjack. */
+    public static int blackjackCountdownSeconds() {
+        try {
+            return BLACKJACK_COUNTDOWN.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BLACKJACK_COUNTDOWN;
+        }
+    }
+
+    /** Secondes de réflexion d'un joueur avant que sa main reste d'elle-même. */
+    public static int blackjackTurnSeconds() {
+        try {
+            return BLACKJACK_TURN.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BLACKJACK_TURN;
+        }
+    }
+
+    /** Secondes d'affichage du résultat d'une manche avant le paiement. */
+    public static int blackjackResultSeconds() {
+        try {
+            return BLACKJACK_RESULT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_BLACKJACK_RESULT;
+        }
     }
 }

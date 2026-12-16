@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/blackjack_table_part"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/blackjack_table_part"
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/blackjack_table_part"
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/blackjack_table_part"
+    }
+  }
+}

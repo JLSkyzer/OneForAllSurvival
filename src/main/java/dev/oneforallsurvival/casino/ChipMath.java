@@ -37,4 +37,37 @@ public final class ChipMath {
         }
         return out;
     }
+
+    /**
+     * Des jetons pris parmi ceux que le joueur tient et qui valent exactement {@code units} (les plus gros d'abord), ou rien si
+     * la valeur exacte est impossible (le casino ne rend pas la monnaie à la table).
+     */
+    public static java.util.Optional<EnumMap<ChipValue, Long>> exact(long units, Map<ChipValue, Long> held) {
+        if (units <= 0L) {
+            return java.util.Optional.empty();
+        }
+        long h25 = Math.max(0L, held.getOrDefault(ChipValue.TWENTY_FIVE, 0L));
+        long h5 = Math.max(0L, held.getOrDefault(ChipValue.FIVE, 0L));
+        long h1 = Math.max(0L, held.getOrDefault(ChipValue.ONE, 0L));
+        for (long n25 = Math.min(units / 25L, h25); n25 >= 0L; n25--) {
+            long rest = units - n25 * 25L;
+            for (long n5 = Math.min(rest / 5L, h5); n5 >= 0L; n5--) {
+                long n1 = rest - n5 * 5L;
+                if (n1 <= h1) {
+                    EnumMap<ChipValue, Long> out = new EnumMap<>(ChipValue.class);
+                    if (n25 > 0L) {
+                        out.put(ChipValue.TWENTY_FIVE, n25);
+                    }
+                    if (n5 > 0L) {
+                        out.put(ChipValue.FIVE, n5);
+                    }
+                    if (n1 > 0L) {
+                        out.put(ChipValue.ONE, n1);
+                    }
+                    return java.util.Optional.of(out);
+                }
+            }
+        }
+        return java.util.Optional.empty();
+    }
 }

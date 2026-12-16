@@ -160,6 +160,11 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onRespawn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTableBlock::onBreak);
+        // Lot casino C4 : le blackjack (cartes, tours et paiement au tic du serveur, gains gardés pour un absent, casse réservée à l'équipe).
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTables::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTables::onLoggedIn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTables::onRespawn);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryBlock::onBreak);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.farm.granary.GranaryCompression::onReload);
         MinecraftForge.EVENT_BUS.addListener(MarketStallBlock::onBreak);

@@ -1,6 +1,10 @@
 package dev.oneforallsurvival.casino;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.casino.blackjack.BlackjackMenu;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTableItem;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTablePartBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteMenu;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTableItem;
@@ -81,6 +85,19 @@ public final class CasinoRegistry {
     public static final RegistryObject<MenuType<RouletteMenu>> ROULETTE_MENU =
             MENUS.register("roulette", () -> IForgeMenuType.create(RouletteMenu::fromNetwork));
 
+    /** La table de blackjack : un bloc principal (modèle débordant sur sa voisine) et un bloc de collision invisible ; seule l'équipe la casse. */
+    public static final RegistryObject<Block> BLACKJACK_TABLE = BLOCKS.register("blackjack_table",
+            () -> new BlackjackTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Block> BLACKJACK_TABLE_PART = BLOCKS.register("blackjack_table_part",
+            () -> new BlackjackTablePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK).noLootTable()));
+    public static final RegistryObject<Item> BLACKJACK_TABLE_ITEM = ITEMS.register("blackjack_table",
+            () -> new BlackjackTableItem(BLACKJACK_TABLE.get(), new Item.Properties().stacksTo(1)));
+    /** L'écran de la table de blackjack : seulement les cases du joueur, donc un rangement permis. */
+    public static final RegistryObject<MenuType<BlackjackMenu>> BLACKJACK_MENU =
+            MENUS.register("blackjack", () -> IForgeMenuType.create(BlackjackMenu::fromNetwork));
+
     public static final RegistryObject<EntityType<CasinoNpcEntity>> NPC = ENTITIES.register("casino_npc",
             () -> EntityType.Builder.<CasinoNpcEntity>of(CasinoNpcEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).fireImmune()
@@ -111,6 +128,7 @@ public final class CasinoRegistry {
             MoneyStorageRules.register(VAULT_MENU.get());
             MoneyStorageRules.register(SHOP_MENU.get());
             MoneyStorageRules.register(ROULETTE_MENU.get());
+            MoneyStorageRules.register(BLACKJACK_MENU.get());
         });
     }
 
@@ -118,6 +136,7 @@ public final class CasinoRegistry {
     public static List<RegistryObject<? extends Item>> tabItems() {
         List<RegistryObject<? extends Item>> items = new ArrayList<>(CHIPS.values());
         items.add(ROULETTE_TABLE_ITEM);
+        items.add(BLACKJACK_TABLE_ITEM);
         return items;
     }
 }
