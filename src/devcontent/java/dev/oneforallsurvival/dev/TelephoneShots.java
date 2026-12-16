@@ -8347,7 +8347,7 @@ public final class TelephoneShots {
     }
 
     /** Vise un bloc, en prenant {@code objet} en main (ou la main vide si {@code objet} est nul). */
-    private static void viserCave(Minecraft mc, String nom, BlockPos bloc, double haut, @Nullable String objet) {
+    private static void viserCave(Minecraft mc, String nom, java.util.function.Supplier<BlockPos> bloc, double haut, @Nullable String objet) {
         pas(nom, () -> {
             fermerEcran(mc);
             if (objet == null) {
@@ -8355,12 +8355,12 @@ public final class TelephoneShots {
             } else if (!tenirDuo(mc, new ResourceLocation(objet))) {
                 echec(nom, objet + " absent des 9 premières cases");
             }
-            viserPoint(mc, bloc.getCenter().add(0, haut, 0));
+            viserPoint(mc, bloc.get().getCenter().add(0, haut, 0));
         }, () -> attendu(1.0), 5, null);
     }
 
     /** Un vrai clic droit sur le bloc visé, jusqu'à l'ouverture de l'écran du tonneau ou de la presse. */
-    private static void ouvrirCave(Minecraft mc, String nom, BlockPos bloc) {
+    private static void ouvrirCave(Minecraft mc, String nom, java.util.function.Supplier<BlockPos> bloc) {
         viserCave(mc, nom + "-viser", bloc, 0.2, null);
         pas(nom, () -> clicDroitDuo(mc), () -> mc.screen instanceof dev.oneforallsurvival.farm.cellar.client.CellarScreen
                 && attendu(1.5), 10, null);
@@ -8445,7 +8445,7 @@ public final class TelephoneShots {
 
         // 1. a charge le tonneau et ne peut pas le lancer ; b le lance.
         if (DUO_A) {
-            ouvrirCave(mc, "cv-a-ouvrir", tonneau[0]);
+            ouvrirCave(mc, "cv-a-ouvrir", () -> tonneau[0]);
             pas("cv-a-charger", () -> {
                 majClicElevage(mc, true, "minecraft:sweet_berries");
                 majClicElevage(mc, true, "minecraft:water_bucket");
@@ -8474,7 +8474,7 @@ public final class TelephoneShots {
             attendreDrapeau("cv-attente-relance", "b_relance", 120);
             pas("cv-a-temps", () -> journal("48 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + tonneau[0].getX() + " 150 "
                     + tonneau[0].getZ() + " 48000")), () -> attendu(1.0), 6, null);
-            ouvrirCave(mc, "cv-a-rouvrir", tonneau[0]);
+            ouvrirCave(mc, "cv-a-rouvrir", () -> tonneau[0]);
             pas("cv-a-reprendre", () -> {
                 majClicElevage(mc, false, "oneforallsurvival:berry_wine");
                 majClicElevage(mc, false, "minecraft:bucket");
@@ -8498,7 +8498,7 @@ public final class TelephoneShots {
             }, () -> true, 5, null);
         } else {
             attendreDrapeau("cv-attente-refus", "a_refus", 200);
-            ouvrirCave(mc, "cv-b-ouvrir", tonneau[0]);
+            ouvrirCave(mc, "cv-b-ouvrir", () -> tonneau[0]);
             pas("cv-b-lancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
                     () -> cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "1") && attendu(1.0), 8,
                     "c02-b-lance-le-vin");
@@ -8508,7 +8508,7 @@ public final class TelephoneShots {
             }, () -> true, 5, null);
             attendreDrapeau("cv-attente-rendu", "a_rendu", 120);
             attendreDrapeau("cv-attente-recharge", "a_recharge", 120);
-            ouvrirCave(mc, "cv-b-rouvrir", tonneau[0]);
+            ouvrirCave(mc, "cv-b-rouvrir", () -> tonneau[0]);
             pas("cv-b-relancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
                     () -> cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "1") && attendu(1.0), 8, null);
             pas("cv-b-relance-pose", () -> {
@@ -8521,7 +8521,7 @@ public final class TelephoneShots {
         // 2. b presse son caillé en meule, la pose et la fait vieillir ; a la découpe au couteau, puis b.
         if (DUO_A) {
             attendreDrapeau("cv-attente-meule", "b_meule", 240);
-            viserCave(mc, "cv-a-couper-viser", new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
+            viserCave(mc, "cv-a-couper-viser", () -> new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
                     "farmersdelight:iron_knife");
             pas("cv-a-couper", () -> clicDroitDuo(mc), () -> {
                 Map<String, String> vu = etatCave(tonneau[0], moi);
@@ -8531,19 +8531,19 @@ public final class TelephoneShots {
             attendreDrapeau("cv-attente-fin-b", "b_fin", 120);
             pas("cv-a-fin", () -> poser("a_fin"), () -> true, 5, null);
         } else {
-            BlockPos presse = new BlockPos(tonneau[0].getX() + 4, 150, tonneau[0].getZ());
+            java.util.function.Supplier<BlockPos> presse = () -> new BlockPos(tonneau[0].getX() + 4, 150, tonneau[0].getZ());
             ouvrirCave(mc, "cv-b-presse", presse);
             pas("cv-b-presser", () -> majClicElevage(mc, true, "oneforallsurvival:curd"), () -> attendu(1.5), 8, null);
             pas("cv-b-affiner", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
                     () -> cavePasse(etatCave(tonneau[0], moi), "presse_etat", "1") && attendu(1.0), 8, "c07-b-presse-en-affinage");
             pas("cv-b-temps-presse", () -> {
                 fermerEcran(mc);
-                journal("6 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + presse.getX() + " 150 " + presse.getZ() + " 6000"));
+                journal("6 000 ticks : " + E2eReseau.rcon("e2ecave avancer " + presse.get().getX() + " 150 " + presse.get().getZ() + " 6000"));
             }, () -> attendu(1.0), 6, null);
             ouvrirCave(mc, "cv-b-presse-rouvrir", presse);
             pas("cv-b-prendre", () -> majClicElevage(mc, false, "oneforallsurvival:cheese_wheel"),
                     () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "cheese_wheel")) == 1 && attendu(1.5), 8, null);
-            viserCave(mc, "cv-b-poser-viser", new BlockPos(tonneau[0].getX() + 2, 149, tonneau[0].getZ()), 0.5,
+            viserCave(mc, "cv-b-poser-viser", () -> new BlockPos(tonneau[0].getX() + 2, 149, tonneau[0].getZ()), 0.5,
                     "oneforallsurvival:cheese_wheel");
             pas("cv-b-poser", () -> clicDroitDuo(mc), () -> {
                 Map<String, String> vu = etatCave(tonneau[0], moi);
@@ -8554,7 +8554,7 @@ public final class TelephoneShots {
                     && attendu(1.0), 8, "c08-b-meule-affinee");
             pas("cv-b-meule-pose", () -> poser("b_meule"), () -> true, 5, null);
             attendreDrapeau("cv-attente-coupe", "a_coupe", 120);
-            viserCave(mc, "cv-b-couper-viser", new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
+            viserCave(mc, "cv-b-couper-viser", () -> new BlockPos(tonneau[0].getX() + 2, 150, tonneau[0].getZ()), 0.1,
                     "farmersdelight:iron_knife");
             pas("cv-b-couper", () -> clicDroitDuo(mc), () -> {
                 Map<String, String> vu = etatCave(tonneau[0], moi);

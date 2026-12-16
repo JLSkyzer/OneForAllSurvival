@@ -105,7 +105,9 @@ public final class CellarScreen extends AbstractContainerScreen<CellarMenu> {
         g.drawString(font, title, titleLabelX, titleLabelY, style.colors().title(), false);
         label(g, Component.translatable(KEY + "inputs"), CellarMenu.inputX(0), 14, style.colors().textDim());
         int outX = CellarMenu.outputX(menu.station(), 0);
-        label(g, Component.translatable(KEY + "outputs"), outX, barrel() ? 6 : 14, style.colors().textDim());
+        if (!barrel()) {
+            label(g, Component.translatable(KEY + "outputs"), outX, 14, style.colors().textDim());
+        }
         CellarState state = menu.state();
         Component status = switch (state) {
             case IDLE -> Component.translatable(KEY + "state.idle");
@@ -114,8 +116,8 @@ public final class CellarScreen extends AbstractContainerScreen<CellarMenu> {
         };
         label(g, status, 8, 46, state == CellarState.READY ? style.colors().textOk() : style.colors().text());
         int notice = menu.notice();
-        if (notice != 0) {
-            boolean good = notice == CellarBlockEntity.NOTICE_STARTED;
+        boolean good = notice == CellarBlockEntity.NOTICE_STARTED;
+        if (notice != 0 && !(good && state == CellarState.READY)) {
             label(g, Component.translatable(noticeKey(notice)), 8, 57, good ? style.colors().textOk() : REFUSED);
         } else {
             label(g, hint(state), 8, 57, style.colors().textDim());
