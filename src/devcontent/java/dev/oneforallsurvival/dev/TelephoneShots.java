@@ -15434,6 +15434,9 @@ public final class TelephoneShots {
         }, () -> true, 5, null);
         if (DUO_A) {
             attendreDrapeau("cb-attente-b", "b_pret", 400);
+            // Zone chargée avant le sol (voir le mode duo-enquete).
+            pas("cb-scene-charge", () -> journal("zone chargée : " + E2eReseau.rcon("forceload add " + (CB.getX() - 10) + " "
+                    + (CB.getZ() - 10) + " " + (CB.getX() + 13) + " " + (CB.getZ() + 10))), () -> attendu(4.0), 10, null);
             pas("cb-scene", () -> {
                 int x = CB.getX();
                 int z = CB.getZ();
@@ -15454,12 +15457,11 @@ public final class TelephoneShots {
                         "e2epolice5 enregistreur " + xyz(enregistreur) + " " + nomB,
                         "setblock " + xyz(plaque) + " minecraft:stone_pressure_plate",
                         "e2epolice5 courant " + xyz(alarme) + " on", "e2epolice5 courant " + xyz(enregistreur) + " on");
-                // Les deux joueurs d'abord (voir le mode duo-enquete) : sinon le « fill » du sol tombe sur une zone non chargée.
-                cbTp(nomA, -5.5, 0.5, -90);
-                cbTp(nomB, -3.5, 3.5, -90);
                 for (String c : commandes) {
                     journal("scène : " + c + " -> " + E2eReseau.rcon(c));
                 }
+                cbTp(nomA, -5.5, 0.5, -90);
+                cbTp(nomB, -3.5, 3.5, -90);
             }, () -> attendu(3.0), 30, null);
             pas("cb-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
         } else {
@@ -15495,7 +15497,8 @@ public final class TelephoneShots {
                     () -> "true".equals(srSerrure(coffre).get("forcee")), "cb03-a-crochetage", "cb04-a-coffre-force");
             pas("cb-a-muet", () -> journal("après le crochetage, courant coupé : alertes " + cbAlertes()),
                     () -> "0".equals(cbAlertes().get("n")) && attendu(1.0), 10, null);
-            pas("cb-a-trou", () -> {}, () -> attendu(11.0), 20, null);
+            // Le coffre crocheté s'est ouvert devant a : on le referme, sinon le clic droit du sifflet tomberait dans le coffre.
+            pas("cb-a-trou", () -> fermerEcran(mc), () -> attendu(11.0), 20, null);
             pas("cb-a-courant", () -> {
                 journal("courant rendu : " + E2eReseau.rcon("e2epolice5 courant " + xyz(alarme) + " on") + " "
                         + E2eReseau.rcon("e2epolice5 courant " + xyz(enregistreur) + " on"));
@@ -15507,8 +15510,10 @@ public final class TelephoneShots {
             pas("cb-b-bilan", () -> {
                 Map<String, String> r = cbEtat(enregistreur);
                 journal("enregistreur : " + r + " ; alertes " + cbAlertes() + " ; serrure " + srSerrure(coffre));
-                if (!"1".equals(r.get("trous")) || !"0".equals(r.get("entrees")) || !"0".equals(cbAlertes().get("n"))
-                        || !"true".equals(srSerrure(coffre).get("forcee"))) {
+                // b (le policier) est lui-même passé dans la zone en posant sa serrure : le registre le note, c'est voulu.
+                // Ce qui compte : le cambrioleur, lui, n'y figure pas, puisque le courant était coupé.
+                if (!"1".equals(r.get("trous")) || String.valueOf(r.get("noms")).contains(nomA)
+                        || !"0".equals(cbAlertes().get("n")) || !"true".equals(srSerrure(coffre).get("forcee"))) {
                     echec("cb-b-bilan", "trou, entrées, alertes ou serrure : " + r);
                 }
                 cbTp(nomB, -1.5, 3.5, -60);
@@ -15519,7 +15524,8 @@ public final class TelephoneShots {
                     "cb05-b-le-trou-au-registre");
             pas("cb-b-ferme", () -> fermerEcran(mc), () -> attendu(0.8), 5, null);
             pas("cb-b-constate", () -> {
-                cbTp(nomB, 1.5, 0.5, -90);
+                // à 3,5 blocs : à 1,5 le coffre remplissait tout l'écran (image cb06 du 16/12, un aplat brun)
+                cbTp(nomB, -0.5, 0.5, -90);
                 viserPoint(mc, Vec3.atCenterOf(coffre).add(-0.4, 0.2, 0));
             }, () -> attendu(1.5), 6, "cb06-b-serrure-forcee-constatee");
             pas("cb-b-recule-2", () -> cbTp(nomB, -3.5, 3.5, -60), () -> attendu(1.0), 5, null);
@@ -15582,6 +15588,10 @@ public final class TelephoneShots {
             pas("cb-a-siffle-viser", () -> {
                 E2eReseau.rcon("item replace entity " + nomA + " armor.head with minecraft:air");
                 E2eReseau.rcon("e2epolice5 effacer");
+                // a regarde vers l'ouest (le coffre derrière lui : un clic droit sur lui l'ouvrirait au lieu de siffler) et b
+                // s'éloigne à plus de 6 blocs : à moins, le policier prendrait l'alerte tout seul à l'arrivée.
+                cbTp(nomA, -5.5, 0.5, 90);
+                cbTp(nomB, 9.5, 0.5, 90);
                 srTenir(mc, "cb-a-siffle-viser", "whistle");
             }, () -> attendu(1.5), 6, null);
             pas("cb-a-siffle", () -> clicDroitDuo(mc), () -> "1".equals(cbAlertes().get("n")) && attendu(1.5), 10,
@@ -15653,6 +15663,10 @@ public final class TelephoneShots {
         }, () -> true, 5, null);
         if (DUO_A) {
             attendreDrapeau("en-attente-b", "b_pret", 400);
+            // La zone de la scène est chargée avant de poser le sol : sinon le « fill » répond « That position is not
+            // loaded », et les joueurs, téléportés dans le vide, sont renvoyés pour vol (passe intégrée du 16/12).
+            pas("en-scene-charge", () -> journal("zone chargée : " + E2eReseau.rcon("forceload add " + (EQ.getX() - 9) + " "
+                    + (EQ.getZ() - 9) + " " + (EQ.getX() + 15) + " " + (EQ.getZ() + 9))), () -> attendu(4.0), 10, null);
             pas("en-scene", () -> {
                 int x = EQ.getX();
                 int z = EQ.getZ();
@@ -15667,13 +15681,11 @@ public final class TelephoneShots {
                         "give " + nomA + " oneforallsurvival:swab 4",
                         "item replace entity " + nomA + " weapon.offhand with oneforallsurvival:uv_lamp{energy:3000}",
                         "give " + nomB + " hospitals:clipboard 1");
-                // Les deux joueurs d'abord : le « fill » échoue (« That position is not loaded ») sur une zone que personne ne
-                // charge, et ils flottaient alors au-dessus du vide jusqu'au renvoi « Voler n'est pas autorisé » (16/12).
-                eqTp(nomA, 0.5, 2.5, -90);
-                eqTp(nomB, 9.5, 2.5, 90);
                 for (String c : commandes) {
                     journal("scène : " + c + " -> " + E2eReseau.rcon(c));
                 }
+                eqTp(nomA, 0.5, 2.5, -90);
+                eqTp(nomB, 9.5, 2.5, 90);
                 journal("figurant : " + E2eReseau.rcon("e2eaterre figurant " + EQ_VICTIME + " " + (x + 3.5) + " 150 "
                         + (z + 0.5) + " false"));
             }, () -> attendu(3.0), 30, null);
@@ -15761,10 +15773,21 @@ public final class TelephoneShots {
         }, () -> true, 5, null);
         // 4. Réquisition (en jeu, de vive voix) : b établit le constat et le lui jette ; a le ramasse et le lit.
         attendreDrapeau("en-a-attente-constat", "b_constat", 300);
-        pas("en-a-ramasser", () -> {
-            eqTp(nomA, 8.5, 3.5, 90);
-            mainVide(mc);
-        }, () -> compteDuo(mc, dpMod("assault_report")) > 0, 20, null);
+        // Le constat jeté retombe à quelques blocs de b, pas sous les pieds de a : a va se placer sur l'objet au sol
+        // (passe intégrée du 16/12 : « en-a-ramasser » restait sans objet à 8,5 blocs).
+        pas("en-a-ramasser", () -> mainVide(mc), () -> {
+            if (compteDuo(mc, dpMod("assault_report")) > 0) {
+                return true;
+            }
+            net.minecraft.world.item.Item constat = ForgeRegistries.ITEMS.getValue(dpMod("assault_report"));
+            var au_sol = mc.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    mc.player.getBoundingBox().inflate(60), e -> e.getItem().is(constat));
+            if (!au_sol.isEmpty() && au_sol.get(0).distanceToSqr(mc.player) > 0.5) {
+                var e = au_sol.get(0);
+                E2eReseau.rcon("tp " + nomA + " " + e.getX() + " " + e.getY() + " " + e.getZ());
+            }
+            return false;
+        }, 20, null);
         pas("en-a-lire-clic", () -> {
             tenirDuo(mc, dpMod("assault_report"));
             mc.player.setXRot(-80f);

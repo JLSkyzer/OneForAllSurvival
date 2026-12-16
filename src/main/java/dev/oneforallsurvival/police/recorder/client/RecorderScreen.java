@@ -84,7 +84,7 @@ public final class RecorderScreen extends Screen {
     /** Deux boutons « - » et « + » pour une des trois tailles de la zone. */
     private void axis(int axis, int value, int max) {
         int y = top + 56 + axis * 14;
-        int base = left + 150;
+        int base = left + W - 44;
         Button minus = Button.builder(Component.literal("-"), b -> change(axis, value - 1))
                 .bounds(base, y, 14, 12).build();
         Button plus = Button.builder(Component.literal("+"), b -> change(axis, value + 1))
@@ -139,7 +139,7 @@ public final class RecorderScreen extends Screen {
         g.drawString(font, Component.translatable(KEY + "zone_max", max.x(), max.y(), max.z()), left + 8, top + 72,
                 GREY, false);
         if (data.canConfigure()) {
-            g.drawString(font, Component.translatable(KEY + "axes"), left + 100, top + 58, GREY, false);
+            g.drawString(font, Component.translatable(KEY + "axes"), left + 8, top + 84, GREY, false);
         } else {
             g.drawString(font, Component.translatable(KEY + "read_only"), left + 8, top + 84, GREY, false);
         }
@@ -154,7 +154,7 @@ public final class RecorderScreen extends Screen {
             int y = top + LIST_TOP + i * ROW;
             if (line.kind() == Kind.GAP) {
                 g.fill(left + 7, y - 1, left + W - 7, y + ROW - 2, GAP_BACK);
-                g.drawString(font, Component.translatable(KEY + "gap", line.from(), line.to()), left + 10, y, RED, false);
+                drawFitted(g, Component.translatable(KEY + "gap", line.from(), line.to()), left + 10, y, RED, W - 20);
             } else if (line.masked()) {
                 g.drawString(font, Component.literal(line.from() + "  ").append(NameVisibility.maskedName()
                         .copy().withStyle(net.minecraft.ChatFormatting.ITALIC)), left + 10, y, GREY, false);
@@ -167,6 +167,21 @@ public final class RecorderScreen extends Screen {
                     lines.size()), left + 8, top + H - 14, GREY, false);
         }
         super.render(g, mouseX, mouseY, partialTick);
+    }
+
+    /** Écrit le texte, réduit s'il dépasse la largeur donnée (les dates complètes d'un trou débordaient du panneau). */
+    private void drawFitted(GuiGraphics g, Component text, int x, int y, int color, int maxWidth) {
+        int w = font.width(text);
+        if (w <= maxWidth) {
+            g.drawString(font, text, x, y, color, false);
+            return;
+        }
+        float scale = (float) maxWidth / w;
+        g.pose().pushPose();
+        g.pose().translate(x, y + (1 - scale) * font.lineHeight / 2f, 0);
+        g.pose().scale(scale, scale, 1f);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popPose();
     }
 
     private String stateKey() {
