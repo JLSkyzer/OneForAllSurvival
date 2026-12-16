@@ -67,14 +67,14 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class CasinoGameTests {
 
-    private static final String LOT = "casino_c1";
+    static final String LOT = "casino_c1";
     private static final String LOT_ALERTE = "casino_c1_alerte";
     private static final String LOT_HORLOGE = "casino_c1_horloge";
     private static final String REFUS = "message.oneforallsurvival.casino.alert.refused";
     private static final String RAPPEL = "message.oneforallsurvival.casino.alert.reminder";
     private static final String RETABLIE = "message.oneforallsurvival.casino.alert.recovered";
-    private static final BlockPos COFFRE = new BlockPos(1, 0, 1);
-    private static final Vec3 JOUEUR = new Vec3(4.5, 0, 4.5);
+    static final BlockPos COFFRE = new BlockPos(1, 0, 1);
+    static final Vec3 JOUEUR = new Vec3(4.5, 0, 4.5);
     private static final Vec3 PNJ = new Vec3(3.5, 0, 1.5);
 
     private CasinoGameTests() {}
@@ -89,7 +89,7 @@ public final class CasinoGameTests {
         EconomyClock.reset();
     }
 
-    private static String suffixe() {
+    static String suffixe() {
         String s = Long.toString(System.nanoTime(), 36);
         return s.substring(Math.max(0, s.length() - 5));
     }
@@ -99,7 +99,7 @@ public final class CasinoGameTests {
     }
 
     /** Une pièce de pièces, un casino, un coffre posé par l'équipe : tout est rendu en fin d'essai. */
-    private static final class Essai implements AutoCloseable {
+    static final class Essai implements AutoCloseable {
         final GameTestHelper helper;
         final String sfx = suffixe();
         final String casino = "Casino " + sfx;

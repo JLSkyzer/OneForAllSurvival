@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/roulette_table"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/roulette_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/roulette_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/roulette_table",
+      "y": 270
+    }
+  }
+}

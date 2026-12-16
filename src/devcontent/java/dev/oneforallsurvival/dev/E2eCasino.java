@@ -3,6 +3,10 @@ package dev.oneforallsurvival.dev;
 import dev.oneforallsurvival.casino.CasinoNpcEntity;
 import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.client.CasinoShopScreen;
+import dev.oneforallsurvival.casino.client.RouletteScreen;
+import dev.oneforallsurvival.casino.roulette.RouletteBet;
+import dev.oneforallsurvival.casino.roulette.RouletteLayout;
+import dev.oneforallsurvival.casino.roulette.RouletteTables;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,6 +34,13 @@ import org.apache.logging.log4j.Logger;
  * alerte au registre), et le même rachat passe quand le coffre est rempli. À la relance du serveur, le casino, son coffre,
  * ses PNJ et son registre sont relus du disque et un nouvel achat fonctionne encore. L'étape ne compare que ses propres
  * lignes : aucune valeur globale (économie, trésor, {@code /eco stats}).
+ *
+ * <p>Lot C2 (la roulette) : la même étape continue à la table. Dev ouvre le tapis d'un vrai clic droit, choisit un jeton,
+ * clique les cases (vrais gestes de l'écran, vrais paquets), attend le vrai compte à rebours de 30 s puis le résultat :
+ * le serveur tire le numéro (ici imposé par {@code e2ecasino tirage} pour fixer les montants) et paie ; le registre note le
+ * lancer et l'alerte de trésorerie part (les jetons en circulation dépassent le coffre). Une mise hors bornes est refusée et
+ * ses jetons restent en main ; un lancer sur le 0 perd la mise. Une mise est laissée sur le tapis pour la relance : le
+ * serveur la relit du disque, le client la revoit à l'écran et la table la paie.
  */
 final class E2eCasino {
 
@@ -58,6 +69,8 @@ final class E2eCasino {
     private static Map<String, String> lu = Map.of();
     private static BlockPos origine;
     private static String role = "citoyen";
+    /** Les lignes d'alerte au registre avant le lancer de la roulette. */
+    private static long alertesAvant;
 
     private E2eCasino() {}
 
@@ -171,6 +184,36 @@ final class E2eCasino {
         }
     }
 
+    private static RouletteScreen tapis() {
+        return (RouletteScreen) mc.screen;
+    }
+
+    /** Clique la case de cette mise sur le tapis : le vrai gestionnaire de l'écran, donc le vrai paquet. */
+    private static void clicTapis(RouletteBet mise) {
+        int[] c = RouletteLayout.center(mise);
+        RouletteScreen ecran = tapis();
+        ecran.mouseClicked(ecran.getGuiLeft() + RouletteScreen.CLOTH_X + c[0], ecran.getGuiTop() + RouletteScreen.CLOTH_Y + c[1], 0);
+    }
+
+    /** Vise le dessus de la table de roulette et ouvre son tapis d'un vrai clic droit. */
+    private static void ouvrirTable(String legende) {
+        pas(15, legende + " : viser la table", () -> {
+            mc.setScreen(null);
+            for (int i = 0; i < 9; i++) {
+                if (mc.player.getInventory().getItem(i).isEmpty()) {
+                    mc.player.getInventory().selected = i;
+                    break;
+                }
+            }
+            viser(new Vec3(origine.getX() + 4.5, Y + 1.85, origine.getZ() + 5.5));
+        }, () -> ecoule() > 1.0, () -> "", null);
+        pas(20, legende + " : clic droit sur la table", E2eCasino::clicDroit,
+                () -> mc.screen instanceof RouletteScreen s && s.state() != null && ecoule() > 1.5,
+                () -> "écran " + mc.screen + ", regard sur " + mc.hitResult + ", joueur en " + mc.player.position(),
+                () -> "un citoyen ouvre le tapis de la roulette d'un vrai clic droit sur la table (état reçu du serveur : "
+                        + tapis().state().phase() + ")");
+    }
+
     /** Vise un PNJ et ouvre son écran d'un vrai clic droit. */
     private static void ouvrir(String legende, boolean vendeur, Supplier<String> succes) {
         pas(15, legende + " : viser", () -> {
@@ -270,10 +313,70 @@ final class E2eCasino {
                 () -> "rachat : le coffre perd exactement 380 cuivres (1 000 vers 620), le client les retrouve (1 000), plus de "
                         + "jetons, 38 vendus et 38 rachetés : 0 en circulation");
 
+        // 3 bis. La roulette (lot C2).
+        pas(30, "roulette : la table posée et 65 jetons en main", () -> {
+            mc.player.closeContainer();
+            alertesAvant = entier("alertes");
+            rcon("e2ecasino table " + coin());
+            rcon("e2ecasino jetons " + nom() + " 65");
+            rcon("e2ecasino tirage 17");
+        }, () -> ecoule() > 2.0 && entier("tbloc") == 1 && entier("tnote") == 1 && entier("jetons") == 65
+                && "IDLE".equals(etat().get("tphase")),
+                () -> "état " + lu, () -> "table de roulette posée et notée (au repos), Dev porte 65 jetons : " + lu);
+        ouvrirTable("roulette");
+        pas(30, "roulette : 25 jetons sur le 17 et 5 sur le noir", () -> {
+            tapis().keyPressed(51, 0, 0); // touche 3 : le jeton de 25
+            clicTapis(RouletteBet.straight(17).orElseThrow());
+            tapis().keyPressed(50, 0, 0); // touche 2 : le jeton de 5
+            clicTapis(RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow());
+        }, () -> ecoule() > 1.5 && entier("jetons") == 35 && entier("tmoi") == 30 && "BETTING".equals(etat().get("tphase"))
+                && tapis().state() != null && tapis().state().mine().size() == 2 && tapis().state().remaining() > 0,
+                () -> "état " + lu + ", écran " + tapis().state(),
+                () -> "deux mises posées d'un vrai clic : les jetons quittent l'inventaire tout de suite (35 en main, 30 sur le "
+                        + "tapis), le compte à rebours est ouvert (" + tapis().state().remaining() / 20 + " s restantes)");
+        pas(75, "roulette : le vrai compte à rebours, le lancer tombe sur le 17", () -> {}, () -> entier("lancers") == 1
+                && entier("jetons") == 945 && tapis().state() != null && tapis().state().lastPaid() == 910,
+                () -> "état " + lu + ", écran " + tapis().state(),
+                () -> "lancer au bout de son compte à rebours : le 17 sort (noir), 25 sur le plein paient 900 et 5 sur le noir "
+                        + "paient 10 : Dev porte 945 jetons ; l'écran dit misé " + tapis().state().lastStaked() + ", reçu "
+                        + tapis().state().lastPaid() + " ; le casino compte 1 lancer, 30 misés, 910 payés et le registre le note : "
+                        + lu);
+        pas(20, "roulette : l'alerte de trésorerie du gros gain", () -> {}, () -> entier("alertes") == alertesAvant + 1 && entier("regLancers") == 1
+                && entier("mises") == 30 && entier("payes") == 910,
+                () -> "état " + lu,
+                () -> "les jetons en circulation (8 800 cuivres) dépassent le coffre (620) : une alerte de plus au registre : " + lu);
+        pas(30, "roulette : une mise hors bornes est refusée, ses jetons restent en main", () -> {
+            rcon("e2ecasino tirage 0");
+            tapis().keyPressed(51, 0, 0);
+            for (int i = 0; i < 5; i++) {
+                clicTapis(RouletteBet.straight(3).orElseThrow());
+            }
+        }, () -> ecoule() > 2.0 && entier("tmoi") == 100 && entier("jetons") == 845
+                && tapis().state() != null && tapis().state().code() == RouletteTables.Outcome.ABOVE_MAX.ordinal() + 1,
+                () -> "état " + lu + ", écran " + tapis().state(),
+                () -> "4 x 25 posés sur le 3 (le maximum de la table : 100), le cinquième refusé : rien n'est pris (845 en main) et "
+                        + "l'écran dit « mise trop haute »");
+        pas(30, "roulette : le lancer tombe sur le 0 : la mise est perdue", () -> {
+            rcon("e2ecasino hater " + coin());
+            rcon("e2ecasino hater " + coin());
+        }, () -> ecoule() > 2.0 && entier("lancers") == 2 && entier("jetons") == 845 && entier("mises") == 130
+                && entier("payes") == 910 && entier("regLancers") == 2 && "IDLE".equals(etat().get("tphase"))
+                && "0".equals(etat().get("tnum")),
+                () -> "état " + lu,
+                () -> "le 0 sort : les 100 jetons du 3 sont perdus (845 en main), 2 lancers, 130 misés, 910 payés : " + lu);
+        pas(30, "roulette : une mise laissée sur le tapis pour la relance", () -> {
+            rcon("e2ecasino tirage 22");
+            tapis().keyPressed(50, 0, 0);
+            clicTapis(RouletteBet.straight(22).orElseThrow());
+            clicTapis(RouletteBet.straight(22).orElseThrow());
+        }, () -> ecoule() > 2.0 && entier("tmoi") == 10 && entier("jetons") == 835 && "BETTING".equals(etat().get("tphase")),
+                () -> "état " + lu, () -> "10 jetons sur le 22, compte à rebours ouvert : " + lu);
+
         // 4. Pour la relance : l'état noté, la salle laissée en place.
         pas(30, "casino : sortie", () -> {
             mc.player.closeContainer();
-            for (String cle : new String[] {"coffre", "vendus", "rachetes", "lignes", "pnj", "refus", "alertes"}) {
+            for (String cle : new String[] {"coffre", "vendus", "rachetes", "lignes", "pnj", "refus", "alertes", "lancers",
+                    "mises", "payes", "regLancers", "tmoi"}) {
                 MEMOIRE.setProperty(cle, String.valueOf(entier(cle)));
             }
             MEMOIRE.setProperty("role", role);
@@ -323,6 +426,7 @@ final class E2eCasino {
             }
             origine = new BlockPos(Integer.parseInt(MEMOIRE.getProperty("x")), Y, Integer.parseInt(MEMOIRE.getProperty("z")));
             role = MEMOIRE.getProperty("role");
+            rcon("e2ecasino tirage 22");
             rcon("e2epaillasse sac_garder " + nom());
             rcon("gamemode spectator " + nom());
             rcon("tp " + nom() + " " + (origine.getX() + 4.5) + " " + (Y + 1) + " " + (origine.getZ() + 3.5) + " 0 0");
@@ -337,21 +441,43 @@ final class E2eCasino {
                 && String.valueOf(entier("vendus")).equals(MEMOIRE.getProperty("vendus"))
                 && String.valueOf(entier("rachetes")).equals(MEMOIRE.getProperty("rachetes"))
                 && String.valueOf(entier("lignes")).equals(MEMOIRE.getProperty("lignes"))
-                && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj")),
+                && String.valueOf(entier("pnj")).equals(MEMOIRE.getProperty("pnj"))
+                && String.valueOf(entier("lancers")).equals(MEMOIRE.getProperty("lancers"))
+                && String.valueOf(entier("payes")).equals(MEMOIRE.getProperty("payes"))
+                && entier("tbloc") == 1 && entier("tnote") == 1 && entier("tmoi") == 10 && "BETTING".equals(etat().get("tphase")),
                 () -> "lu " + lu + ", attendu " + MEMOIRE,
                 () -> "après la relance : casino, coffre posé, " + lu.get("pnj") + " PNJ, coffre " + lu.get("coffre")
                         + ", " + lu.get("lignes") + " lignes au registre, tout relu du disque");
+        // La roulette : la mise a survécu à la relance, le client la revoit, la table la paie.
+        ouvrirTable("roulette après la relance");
+        pas(20, "roulette : la mise relue est à l'écran", () -> {}, () -> tapis().state() != null
+                && tapis().state().mine().size() == 1 && tapis().state().mine().get(0).units() == 10L
+                && "BETTING".equals(etat().get("tphase")),
+                () -> "état " + lu + ", écran " + tapis().state(),
+                () -> "la mise de 10 jetons sur le 22, relue du disque, est à l'écran et le compte à rebours court encore");
+        pas(30, "roulette : le lancer d'après la relance tombe sur le 22", () -> {
+            rcon("e2ecasino hater " + coin());
+            rcon("e2ecasino hater " + coin());
+        }, () -> ecoule() > 2.0 && entier("jetons") == 360 && "22".equals(etat().get("tnum"))
+                && entier("lancers") == Long.parseLong(MEMOIRE.getProperty("lancers")) + 1
+                && entier("payes") == Long.parseLong(MEMOIRE.getProperty("payes")) + 360
+                && entier("mises") == Long.parseLong(MEMOIRE.getProperty("mises")) + 10
+                && "IDLE".equals(etat().get("tphase")),
+                () -> "état " + lu + ", attendu " + MEMOIRE,
+                () -> "le 22 sort : 10 jetons sur le plein paient 360 (Dev porte 360), un lancer de plus, 10 misés et 360 payés de "
+                        + "plus au casino : " + lu);
         ouvrir("casino vendeur après la relance", true, () -> "le PNJ relu du disque s'ouvre encore d'un vrai clic droit");
         pas(30, "casino : un achat de 5 jetons après la relance", () -> {
             appuyer(PLUS_1, 5);
             appuyer(ACTION, 1);
-        }, () -> ecoule() > 1.0 && entier("jetons") == 5 && entier("pieces") == 950
+        }, () -> ecoule() > 1.0 && entier("jetons") == 365 && entier("pieces") == 950
                 && entier("coffre") == Long.parseLong(MEMOIRE.getProperty("coffre")) + 50
                 && entier("vendus") == Long.parseLong(MEMOIRE.getProperty("vendus")) + 5,
                 () -> "état " + lu + ", attendu coffre " + MEMOIRE.getProperty("coffre") + " + 50",
                 () -> "achat de 5 jetons après la relance : le coffre gagne exactement 50 cuivres, le client perd 50");
         pas(20, "casino : rangement", () -> {
             mc.player.closeContainer();
+            rcon("e2ecasino tirage -1");
             rangerSac(true);
         }, () -> ecoule() > 2.0 && mc.player.hasPermissions(2), () -> "Dev pas rendu opérateur", null);
     }

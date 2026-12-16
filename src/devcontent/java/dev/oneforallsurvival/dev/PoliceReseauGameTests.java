@@ -90,8 +90,10 @@ public final class PoliceReseauGameTests {
                     "le protocole « 33 », sans les alertes avec repère, est refusé");
             helper.assertTrue(!(Boolean) client.invoke(instance, "34") && !(Boolean) serveur.invoke(instance, "34"),
                     "le protocole « 34 », sans le casino, est refusé");
-            helper.assertTrue((Boolean) client.invoke(instance, "35") && (Boolean) serveur.invoke(instance, "35"),
-                    "le protocole « 35 » est accepté");
+            helper.assertTrue(!(Boolean) client.invoke(instance, "35") && !(Boolean) serveur.invoke(instance, "35"),
+                    "le protocole « 35 », sans la roulette, est refusé");
+            helper.assertTrue((Boolean) client.invoke(instance, "36") && (Boolean) serveur.invoke(instance, "36"),
+                    "le protocole « 36 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

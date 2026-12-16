@@ -1,6 +1,10 @@
 package dev.oneforallsurvival.casino;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.casino.roulette.RouletteMenu;
+import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
+import dev.oneforallsurvival.casino.roulette.RouletteTableItem;
+import dev.oneforallsurvival.casino.roulette.RouletteTablePartBlock;
 import dev.oneforallsurvival.economy.MoneyStorageRules;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -24,7 +28,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
 
-/** Ce que le casino enregistre : trois jetons, le coffre, le PNJ et les deux écrans. */
+/** Ce que le casino enregistre : trois jetons, le coffre, le PNJ, la table de roulette et les écrans. */
 public final class CasinoRegistry {
 
     private static final DeferredRegister<Item> ITEMS =
@@ -64,6 +68,19 @@ public final class CasinoRegistry {
     public static final RegistryObject<MenuType<CasinoShopMenu>> SHOP_MENU =
             MENUS.register("casino_shop", () -> IForgeMenuType.create(CasinoShopMenu::fromNetwork));
 
+    /** La table de roulette : un bloc principal (modèle débordant) et cinq blocs de collision invisibles ; seule l'équipe la casse. */
+    public static final RegistryObject<Block> ROULETTE_TABLE = BLOCKS.register("roulette_table",
+            () -> new RouletteTableBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK)));
+    public static final RegistryObject<Block> ROULETTE_TABLE_PART = BLOCKS.register("roulette_table_part",
+            () -> new RouletteTablePartBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).noOcclusion()
+                    .strength(-1.0F, 3600000.0F).sound(SoundType.WOOD).pushReaction(PushReaction.BLOCK).noLootTable()));
+    public static final RegistryObject<Item> ROULETTE_TABLE_ITEM = ITEMS.register("roulette_table",
+            () -> new RouletteTableItem(ROULETTE_TABLE.get(), new Item.Properties().stacksTo(1)));
+    /** Le tapis de mise de la roulette : seulement les cases du joueur, donc un rangement permis. */
+    public static final RegistryObject<MenuType<RouletteMenu>> ROULETTE_MENU =
+            MENUS.register("roulette", () -> IForgeMenuType.create(RouletteMenu::fromNetwork));
+
     public static final RegistryObject<EntityType<CasinoNpcEntity>> NPC = ENTITIES.register("casino_npc",
             () -> EntityType.Builder.<CasinoNpcEntity>of(CasinoNpcEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).fireImmune()
@@ -93,11 +110,14 @@ public final class CasinoRegistry {
         event.enqueueWork(() -> {
             MoneyStorageRules.register(VAULT_MENU.get());
             MoneyStorageRules.register(SHOP_MENU.get());
+            MoneyStorageRules.register(ROULETTE_MENU.get());
         });
     }
 
     /** Les objets de l'onglet créatif : le coffre sans casino (l'équipe se sert de {@code /casino coffre}) n'y figure pas. */
     public static List<RegistryObject<? extends Item>> tabItems() {
-        return new ArrayList<>(CHIPS.values());
+        List<RegistryObject<? extends Item>> items = new ArrayList<>(CHIPS.values());
+        items.add(ROULETTE_TABLE_ITEM);
+        return items;
     }
 }

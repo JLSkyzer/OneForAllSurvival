@@ -11,6 +11,11 @@ import dev.oneforallsurvival.casino.CasinoNpcEntity;
 import dev.oneforallsurvival.casino.CasinoRegistry;
 import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.CasinoVaultBlockEntity;
+import dev.oneforallsurvival.casino.ChipMath;
+import dev.oneforallsurvival.casino.roulette.RouletteDraw;
+import dev.oneforallsurvival.casino.roulette.RouletteTable;
+import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
+import dev.oneforallsurvival.casino.roulette.RouletteTables;
 import dev.oneforallsurvival.economy.Coin;
 import dev.oneforallsurvival.economy.CoinMath;
 import dev.oneforallsurvival.economy.PlayerCoins;
@@ -69,6 +74,12 @@ public final class E2eCasinoServeur {
                 .then(Commands.literal("ranger").then(xyz(E2eCasinoServeur::ranger)))
                 .then(Commands.literal("coffre").then(Commands.argument("cuivres", LongArgumentType.longArg(0))
                         .executes(E2eCasinoServeur::coffre)))
+                .then(Commands.literal("table").then(xyz(E2eCasinoServeur::table)))
+                .then(Commands.literal("hater").then(xyz(E2eCasinoServeur::hater)))
+                .then(Commands.literal("tirage").then(Commands.argument("numero", IntegerArgumentType.integer(-1, 36))
+                        .executes(E2eCasinoServeur::tirage)))
+                .then(Commands.literal("jetons").then(Commands.argument("joueur", EntityArgument.player())
+                        .then(Commands.argument("unites", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::jetons))))
                 .then(Commands.literal("joueur").then(Commands.argument("joueur", EntityArgument.player())
                         .then(Commands.argument("cuivres", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::joueur))))
                 .then(Commands.literal("etat").then(Commands.argument("x", IntegerArgumentType.integer())
@@ -114,6 +125,53 @@ public final class E2eCasinoServeur {
         CasinoNpcEntity.spawn(monde, new Vec3(c.getX() + 3.5, c.getY() + 1, c.getZ() + 1.5), 0.0F, CasinoNpcEntity.VENDOR, CASINO);
         CasinoNpcEntity.spawn(monde, new Vec3(c.getX() + 5.5, c.getY() + 1, c.getZ() + 1.5), 0.0F, CasinoNpcEntity.BUYER, CASINO);
         ctx.getSource().sendSuccess(() -> Component.literal("ok bati=1"), false);
+        return 1;
+    }
+
+    /** Le bloc principal de la table de l'étape : au milieu du fond de la salle, face au nord (vers le joueur). */
+    private static BlockPos tablePos(BlockPos c) {
+        return c.offset(4, 1, 5);
+    }
+
+    /** La table de roulette de l'étape, posée comme le fait la pose d'un joueur (bloc principal, collisions, note). */
+    private static int table(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        BlockPos main = tablePos(coin(ctx));
+        monde.setBlock(main, CasinoRegistry.ROULETTE_TABLE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, net.minecraft.core.Direction.NORTH), Block.UPDATE_ALL);
+        RouletteTableBlock.build(monde, main, net.minecraft.core.Direction.NORTH, CASINO);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok table=1"), false);
+        return 1;
+    }
+
+    /** Remplace le tirage (numéro de 0 à 36) ; -1 remet le générateur sûr. */
+    private static int tirage(CommandContext<CommandSourceStack> ctx) {
+        int numero = IntegerArgumentType.getInteger(ctx, "numero");
+        RouletteDraw.useSource(numero < 0 ? null : bound -> numero);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok tirage=" + numero), false);
+        return 1;
+    }
+
+    /** Avance la table à la prochaine échéance (tirage, puis paiement) sans attendre le compte à rebours. */
+    private static int hater(CommandContext<CommandSourceStack> ctx) {
+        ServerLevel monde = ctx.getSource().getServer().overworld();
+        GlobalPos pos = GlobalPos.of(monde.dimension(), tablePos(coin(ctx)));
+        RouletteTables tables = RouletteTables.get(ctx.getSource().getServer());
+        var entree = tables.at(pos);
+        if (entree.isEmpty()) {
+            ctx.getSource().sendSuccess(() -> Component.literal("ok hate=0"), false);
+            return 0;
+        }
+        RouletteTable table = entree.get().table();
+        tables.tickAt(ctx.getSource().getServer(), pos, table.deadline(), null);
+        ctx.getSource().sendSuccess(() -> Component.literal("ok hate=1 phase=" + table.phase()), false);
+        return 1;
+    }
+
+    private static int jetons(CommandContext<CommandSourceStack> ctx) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(ctx, "joueur");
+        CasinoTrade.giveChips(p, ChipMath.fewest(LongArgumentType.getLong(ctx, "unites")));
+        ctx.getSource().sendSuccess(() -> Component.literal("ok jetons=1"), false);
         return 1;
     }
 
@@ -190,6 +248,26 @@ public final class E2eCasinoServeur {
             sb.append(" ventes=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.SALE, 1000).size());
             sb.append(" rachats=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.BUYBACK, 1000).size());
             sb.append(" alertes=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.ALERT, 1000).size());
+            sb.append(" lancers=").append(comptes.rounds(CASINO));
+            sb.append(" mises=").append(comptes.staked(CASINO));
+            sb.append(" payes=").append(comptes.paid(CASINO));
+            sb.append(" regLancers=").append(comptes.ledger(CASINO).latest(CasinoLedger.Kind.ROUND, 1000).size());
+            var table = RouletteTables.get(ctx.getSource().getServer())
+                    .at(GlobalPos.of(monde.dimension(), tablePos(c)));
+            sb.append(" tbloc=").append(monde.getBlockState(tablePos(c)).is(CasinoRegistry.ROULETTE_TABLE.get()) ? 1 : 0);
+            sb.append(" tnote=").append(table.isPresent() ? 1 : 0);
+            if (table.isPresent()) {
+                RouletteTable t = table.get().table();
+                sb.append(" tphase=").append(t.phase().name());
+                sb.append(" tmises=").append(t.stakedTotal());
+                sb.append(" tnum=").append(t.winning());
+                sb.append(" tmin=").append(t.min());
+                sb.append(" tmax=").append(t.max());
+                if (p != null) {
+                    sb.append(" tmoi=").append(t.stakedBy(p.getUUID()));
+                    sb.append(" tattente=").append(RouletteTables.get(ctx.getSource().getServer()).pendingUnits(p.getUUID()));
+                }
+            }
         }
         sb.append(" pnj=").append(monde.getEntitiesOfClass(CasinoNpcEntity.class, zone(c).inflate(1.0D)).size());
         if (p != null) {

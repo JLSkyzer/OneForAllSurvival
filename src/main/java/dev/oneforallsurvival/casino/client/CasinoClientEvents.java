@@ -25,6 +25,7 @@ public final class CasinoClientEvents {
         event.enqueueWork(() -> {
             MenuScreens.register(CasinoRegistry.VAULT_MENU.get(), CasinoVaultScreen::new);
             MenuScreens.register(CasinoRegistry.SHOP_MENU.get(), CasinoShopScreen::new);
+            MenuScreens.register(CasinoRegistry.ROULETTE_MENU.get(), RouletteScreen::new);
         });
     }
 }

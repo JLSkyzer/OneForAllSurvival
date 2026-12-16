@@ -27,8 +27,8 @@ import net.minecraft.world.item.ItemStack;
 public final class CasinoShopScreen extends AbstractContainerScreen<CasinoShopMenu> {
 
     private static final String GUI = "gui.oneforallsurvival.casino.";
-    private static final int W = 176;
-    private static final int H = 150;
+    private static final int W = 204;
+    private static final int H = 176;
     private static final int PAD = 8;
     private static final int ROW_Y = 28;
     private static final int ROW_H = 24;
@@ -84,19 +84,19 @@ public final class CasinoShopScreen extends AbstractContainerScreen<CasinoShopMe
                     .bounds(x + 52, y, 16, 16).build());
             y += ROW_H;
         }
-        int by = topPos + ROW_Y + 3 * ROW_H + 30;
+        int by = topPos + ROW_Y + 3 * ROW_H + 52;
         if (buyer) {
             addRenderableWidget(Button.builder(Component.translatable(GUI + "all"), b -> {
                 for (ChipValue value : ChipValue.values()) {
                     counts.put(value, Math.min(CasinoConfig.shopMaxPerValue(), held(value)));
                 }
-            }).bounds(leftPos + PAD, by, 60, 16).build());
+            }).bounds(leftPos + PAD, by, 76, 16).build());
         } else {
             addRenderableWidget(Button.builder(Component.translatable(GUI + "clear"), b -> {
                 for (ChipValue value : ChipValue.values()) {
                     counts.put(value, 0);
                 }
-            }).bounds(leftPos + PAD, by, 60, 16).build());
+            }).bounds(leftPos + PAD, by, 76, 16).build());
         }
         addRenderableWidget(Button.builder(Component.translatable(GUI + (buyer ? "sell" : "buy")), b -> send())
                 .bounds(leftPos + W - PAD - 80, by, 80, 16).build());
@@ -146,8 +146,9 @@ public final class CasinoShopScreen extends AbstractContainerScreen<CasinoShopMe
         int result = menu.lastResult();
         if (result > 0) {
             CasinoTrade.Result r = CasinoTrade.Result.values()[Math.min(result - 1, CasinoTrade.Result.values().length - 1)];
-            g.drawString(font, Component.translatable(GUI + "result." + r.name().toLowerCase(java.util.Locale.ROOT)), PAD,
-                    H - 12, r == CasinoTrade.Result.DONE ? BenchTheme.TEXT : BenchTheme.TEXT_DIM, false);
+            // Sur sa propre ligne, à la ligne s'il le faut : jamais sur la rangée des boutons.
+            g.drawWordWrap(font, Component.translatable(GUI + "result." + r.name().toLowerCase(java.util.Locale.ROOT)), PAD,
+                    y + 26, W - 2 * PAD, r == CasinoTrade.Result.DONE ? BenchTheme.TEXT : BenchTheme.TEXT_DIM);
         }
     }
 

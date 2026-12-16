@@ -7775,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "35", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "36", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8828,6 +8828,21 @@ public final class TelephoneShots {
         }
     }
 
+    private static boolean ecranTapis(Minecraft mc) {
+        return mc.screen instanceof dev.oneforallsurvival.casino.client.RouletteScreen e && e.state() != null;
+    }
+
+    private static void clicTapisDuo(Minecraft mc, dev.oneforallsurvival.casino.roulette.RouletteBet mise) {
+        int[] c = dev.oneforallsurvival.casino.roulette.RouletteLayout.center(mise);
+        var ecran = (dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen;
+        ecran.mouseClicked(ecran.getGuiLeft() + dev.oneforallsurvival.casino.client.RouletteScreen.CLOTH_X + c[0],
+                ecran.getGuiTop() + dev.oneforallsurvival.casino.client.RouletteScreen.CLOTH_Y + c[1], 0);
+    }
+
+    private static void choisirJetonTapis(Minecraft mc, int touche) {
+        mc.screen.keyPressed(touche, 0, 0);
+    }
+
     private static boolean ecranCasino(Minecraft mc, int genre) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.CasinoShopScreen e && e.getMenu().kind() == genre;
     }
@@ -8949,8 +8964,60 @@ public final class TelephoneShots {
                         || !"0".equals(vu.get("circ"))) {
                     echec("ca-a-rachat-lu", "380 rendus au client, 0 jeton, 0 en circulation attendus : " + vu);
                 }
-                poser("a_fin");
+                poser("a_rachat_fait");
             }, () -> true, 5, null);
+            // 4. La roulette (lot C2) : a mise sur le 17 et sur le noir, b, gérante, voit le tapis avec son réglage.
+            pas("ca-a-table", () -> {
+                fermerEcran(mc);
+                String c = coin[0].getX() + " 149 " + coin[0].getZ();
+                journal("table : " + String.join(" | ", E2eReseau.rcon("e2ecasino table " + c),
+                        E2eReseau.rcon("e2ecasino jetons " + nomA + " 65"), E2eReseau.rcon("e2ecasino tirage 17")));
+                poser("a_table");
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-a-viser3", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
+                    () -> attendu(1.0), 5, null);
+            pas("ca-a-ouvrir3", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(2.0), 10, "c08-a-tapis");
+            attendreDrapeau("ca-attente-b-tapis", "b_tapis", 120);
+            pas("ca-a-mise", () -> {
+                choisirJetonTapis(mc, 51);
+                clicTapisDuo(mc, dev.oneforallsurvival.casino.roulette.RouletteBet.straight(17).orElseThrow());
+                choisirJetonTapis(mc, 50);
+                clicTapisDuo(mc, dev.oneforallsurvival.casino.roulette.RouletteBet.simple(
+                        dev.oneforallsurvival.casino.roulette.RouletteBet.Kind.BLACK).orElseThrow());
+            }, () -> attendu(2.0), 10, "c09-a-mises");
+            pas("ca-a-mise-lue", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après les mises : " + vu);
+                if (!"35".equals(vu.get("jetons")) || !"30".equals(vu.get("tmoi")) || !"BETTING".equals(vu.get("tphase"))) {
+                    echec("ca-a-mise-lue", "35 jetons en main, 30 sur le tapis, mises ouvertes attendus : " + vu);
+                }
+                poser("a_mise");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-vu", "b_vu", 120);
+            pas("ca-a-tirage", () -> journal("tirage : " + E2eReseau.rcon("e2ecasino hater "
+                    + coin[0].getX() + " 149 " + coin[0].getZ())), () -> attendu(2.0), 10, "c10-a-resultat");
+            pas("ca-a-tire-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après le tirage : " + vu);
+                if (!"RESULT".equals(vu.get("tphase")) || !"17".equals(vu.get("tnum")) || !"35".equals(vu.get("jetons"))) {
+                    echec("ca-a-tire-lu", "résultat 17 affiché, rien encore de payé (35 jetons) attendus : " + vu);
+                }
+                poser("a_tire");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-pret-gain", "b_pret_gain", 120);
+            pas("ca-a-paye-roulette", () -> journal("paiement : " + E2eReseau.rcon("e2ecasino hater "
+                    + coin[0].getX() + " 149 " + coin[0].getZ())), () -> attendu(2.0), 10, "c11-a-gains");
+            pas("ca-a-gain-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                journal("après le paiement : " + vu);
+                if (!"945".equals(vu.get("jetons")) || !"1".equals(vu.get("lancers")) || !"30".equals(vu.get("mises"))
+                        || !"910".equals(vu.get("payes")) || !"1".equals(vu.get("regLancers")) || !"IDLE".equals(vu.get("tphase"))) {
+                    echec("ca-a-gain-lu", "945 jetons (25 sur le 17 paient 900, 5 sur le noir 10), 1 lancer, 30 misés, 910 payés : " + vu);
+                }
+                poser("a_paye_roulette");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-b-registre", "b_registre", 120);
+            pas("ca-a-fini", () -> poser("a_fin"), () -> true, 5, null);
         } else {
             attendreDrapeau("ca-attente-achete", "a_achete", 120);
             attendreDrapeau("ca-attente-refuse", "a_refuse", 120);
@@ -8960,6 +9027,51 @@ public final class TelephoneShots {
             pas("ca-b-alerte-lue", () -> {
                 journal("alerte reçue par la gérante : " + TEXTES_RECUS);
                 poser("b_lu");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-rachat", "a_rachat_fait", 120);
+            // La roulette : b, gérante, ouvre le tapis (son réglage des mises est visible), puis lit lancer et alerte.
+            attendreDrapeau("ca-attente-table", "a_table", 120);
+            pas("ca-b-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-ouvrir", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(2.0), 10, "c12-b-tapis-gerante");
+            pas("ca-b-gerante", () -> {
+                var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
+                journal("tapis de la gérante : " + etat);
+                if (!etat.manage() || !etat.mine().isEmpty()) {
+                    echec("ca-b-gerante", "la gérante doit voir le réglage des mises et aucune mise à elle : " + etat);
+                }
+                poser("b_tapis");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-mise", "a_mise", 120);
+            pas("ca-b-voit-mise", () -> {}, () -> {
+                var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
+                return etat != null && etat.tableTotal() == 30 && etat.players() == 1 && etat.mine().isEmpty() && attendu(2.0);
+            }, 10, "c13-b-voit-la-table");
+            pas("ca-b-vu", () -> poser("b_vu"), () -> true, 5, null);
+            attendreDrapeau("ca-attente-tire", "a_tire", 120);
+            pas("ca-b-resultat", () -> {
+                var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
+                journal("tapis de la gérante après le tirage : " + etat);
+                if (etat.winning() != 17) {
+                    echec("ca-b-resultat", "le 17 devait s'afficher aussi chez la gérante : " + etat);
+                }
+                TEXTES_RECUS.clear();
+                poser("b_pret_gain");
+            }, () -> true, 5, null);
+            attendreDrapeau("ca-attente-paye-roulette", "a_paye_roulette", 120);
+            pas("ca-b-alerte-roulette", () -> {}, () -> TEXTES_RECUS.stream().anyMatch(t -> t.contains("Etape-Casino")),
+                    10, "c14-b-alerte-gain");
+            pas("ca-b-registre", () -> {
+                journal("alerte du gros gain reçue par la gérante : " + TEXTES_RECUS);
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                journal("registre lu par la gérante : " + vu);
+                if (!"1".equals(vu.get("regLancers")) || !"910".equals(vu.get("payes")) || !"30".equals(vu.get("mises"))) {
+                    echec("ca-b-registre", "1 lancer au registre, 30 misés, 910 payés attendus : " + vu);
+                }
+                poser("b_registre");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-fin", "a_fin", 120);
         }

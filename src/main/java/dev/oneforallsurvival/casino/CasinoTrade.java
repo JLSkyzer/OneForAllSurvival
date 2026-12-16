@@ -77,7 +77,7 @@ public final class CasinoTrade {
         return out;
     }
 
-    static void removeChips(ServerPlayer player, Map<ChipValue, Long> chips) {
+    public static void removeChips(ServerPlayer player, Map<ChipValue, Long> chips) {
         Inventory inventory = player.getInventory();
         for (Map.Entry<ChipValue, Long> entry : chips.entrySet()) {
             long left = entry.getValue();
