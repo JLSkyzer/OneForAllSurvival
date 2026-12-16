@@ -3193,5 +3193,16 @@
   "gui.oneforallsurvival.casino.blackjack.notice.full": "Table full.",
   "gui.oneforallsurvival.casino.blackjack.notice.not_your_turn": "Not your turn.",
   "gui.oneforallsurvival.casino.blackjack.notice.illegal": "Not allowed here.",
-  "gui.oneforallsurvival.casino.blackjack.notice.done": "Done."
+  "gui.oneforallsurvival.casino.blackjack.notice.done": "Done.",
+  "command.oneforallsurvival.casino.alertes_created": "Discord alerts: file created (config/oneforall/alertes-discord.json) with an empty address: nothing is sent. Fill in \"url\" then /casino alertes recharger.",
+  "command.oneforallsurvival.casino.alertes_on": "Discord alerts: file reloaded, sending is on (events: %s).",
+  "command.oneforallsurvival.casino.alertes_disabled": "Discord alerts: file reloaded, sending is off (\"actif\" is false).",
+  "command.oneforallsurvival.casino.alertes_no_url": "Discord alerts: file reloaded, no address: nothing is sent.",
+  "command.oneforallsurvival.casino.alertes_bad_url": "Discord alerts: file reloaded, address refused (not a Discord webhook address): nothing is sent.",
+  "command.oneforallsurvival.casino.alertes_unreadable": "Discord alerts: unreadable file, the previous setting is kept.",
+  "command.oneforallsurvival.casino.alertes_warning": "Discord alerts, warning: %s.",
+  "command.oneforallsurvival.casino.alertes_test_off": "Test message impossible: no valid address is set (see /casino alertes recharger).",
+  "command.oneforallsurvival.casino.alertes_test_queued": "Test message on its way to Discord…",
+  "command.oneforallsurvival.casino.alertes_test_ok": "Discord received the test message (code %s).",
+  "command.oneforallsurvival.casino.alertes_test_failed": "The test message failed: %s."
 }

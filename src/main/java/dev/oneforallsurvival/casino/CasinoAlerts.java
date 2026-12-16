@@ -32,8 +32,9 @@ import org.slf4j.Logger;
  * sur le téléphone de qui en porte un, avis gardé à la connexion pour un absent, ligne au registre du casino. La règle
  * « pas d'avalanche » est {@link AlertState}. Fil du serveur seulement.
  *
- * <p>L'envoi sur Discord (lot C7) s'abonne par {@link #addListener} : il reçoit chaque message, avec le casino, le genre
- * et la position du coffre.
+ * <p>L'envoi sur Discord (lot C7, {@code casino.discord.DiscordAlerts}) s'abonne par {@link #addListener} : il reçoit
+ * chaque message, avec le casino, le genre, la cause et la position du coffre. Les abonnés sont appelés dans le fil du
+ * serveur et ne doivent rien y attendre.
  */
 public final class CasinoAlerts {
 
@@ -42,9 +43,12 @@ public final class CasinoAlerts {
     private static final float CHIME_VOLUME = 0.5F;
     private static final float CHIME_PITCH = 1.3F;
 
-    /** Ce qu'un abonné (le futur envoi sur Discord) reçoit pour chaque message d'alerte envoyé. */
+    /** Pourquoi le message part : un rachat refusé, les jetons au-dessus du coffre, un rappel groupé ou la fin de l'alerte. */
+    public enum Cause { REFUSED, ABOVE, REMINDER, RECOVERED }
+
+    /** Ce qu'un abonné (l'envoi sur Discord, lot C7) reçoit pour chaque message d'alerte envoyé. */
     public record AlertEvent(String casino, AlertState.Kind kind, Component text, Optional<GlobalPos> position,
-            long vault, long circulation) {}
+            long vault, long circulation, Cause cause) {}
 
     @FunctionalInterface
     public interface Listener {
@@ -79,7 +83,7 @@ public final class CasinoAlerts {
         AlertState.Step step = accounts.alert(casino).onShortage(now, need);
         accounts.alertChanged();
         if (step.kind() == AlertState.Kind.FIRST) {
-            send(server, accounts, casino, AlertState.Kind.FIRST, Component.translatable(MESSAGE + "refused",
+            send(server, accounts, casino, AlertState.Kind.FIRST, Cause.REFUSED, Component.translatable(MESSAGE + "refused",
                     display(accounts, casino), units, playerName, CoinMath.format(missing), CoinMath.format(vault),
                     CoinMath.format(circulation)), vault, circulation);
         }
@@ -100,7 +104,7 @@ public final class CasinoAlerts {
             if (!state.isShort() && circulation > vault) {
                 state.onShortage(now, circulation);
                 accounts.alertChanged();
-                send(server, accounts, casino, AlertState.Kind.FIRST, Component.translatable(MESSAGE + "above",
+                send(server, accounts, casino, AlertState.Kind.FIRST, Cause.ABOVE, Component.translatable(MESSAGE + "above",
                         display(accounts, casino), CoinMath.format(vault), CoinMath.format(circulation)), vault,
                         circulation);
             } else if (state.isShort() && circulation > vault) {
@@ -110,7 +114,7 @@ public final class CasinoAlerts {
         } else if (state.isShort()) {
             state.onRecovered();
             accounts.alertChanged();
-            send(server, accounts, casino, AlertState.Kind.RECOVERED, Component.translatable(MESSAGE + "recovered",
+            send(server, accounts, casino, AlertState.Kind.RECOVERED, Cause.RECOVERED, Component.translatable(MESSAGE + "recovered",
                     display(accounts, casino), CoinMath.format(vault), CoinMath.format(circulation)), vault,
                     circulation);
         }
@@ -134,7 +138,7 @@ public final class CasinoAlerts {
                 accounts.alertChanged();
                 long vault = accounts.total(casino);
                 long circulation = accounts.circulationValue(casino);
-                send(server, accounts, casino, AlertState.Kind.REMINDER, Component.translatable(MESSAGE + "reminder",
+                send(server, accounts, casino, AlertState.Kind.REMINDER, Cause.REMINDER, Component.translatable(MESSAGE + "reminder",
                         display(accounts, casino), step.grouped(), CoinMath.format(vault),
                         CoinMath.format(circulation)), vault, circulation);
             }
@@ -173,7 +177,7 @@ public final class CasinoAlerts {
     }
 
     private static void send(MinecraftServer server, CasinoAccounts accounts, String casino, AlertState.Kind kind,
-            Component text, long vault, long circulation) {
+            Cause cause, Component text, long vault, long circulation) {
         long now = EconomyClock.now();
         boolean recovered = kind == AlertState.Kind.RECOVERED;
         accounts.note(casino, new CasinoLedger.Line(now, null, "", recovered ? CasinoLedger.Kind.RECOVERED
@@ -189,7 +193,7 @@ public final class CasinoAlerts {
         }
         LOGGER.warn("Casino {} : {} (coffre {} cuivres, jetons en circulation {} cuivres)", casino, kind, vault,
                 circulation);
-        AlertEvent event = new AlertEvent(casino, kind, text, accounts.position(casino), vault, circulation);
+        AlertEvent event = new AlertEvent(casino, kind, text, accounts.position(casino), vault, circulation, cause);
         for (Listener listener : LISTENERS) {
             try {
                 listener.onAlert(server, event);

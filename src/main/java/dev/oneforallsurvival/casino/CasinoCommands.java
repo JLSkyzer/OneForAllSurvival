@@ -29,7 +29,7 @@ import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
 /**
- * Les commandes du casino : {@code /casino creer|coffre|selection|statut|pnj|suivi|registre|info}. L'équipe (niveau 2)
+ * Les commandes du casino : {@code /casino creer|coffre|selection|statut|pnj|suivi|registre|alertes|info}. L'équipe (niveau 2)
  * crée les casinos, donne leurs coffres, accorde le statut et pose les PNJ ; un gérant lit le suivi et le registre de son
  * casino ; {@code info} est ouvert à tous (son propre statut). Un nom avec une espace se met entre guillemets.
  */
@@ -91,6 +91,7 @@ public final class CasinoCommands {
                                 .then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> ledger(ctx,
                                         StringArgumentType.getString(ctx, "casino"),
                                         IntegerArgumentType.getInteger(ctx, "page"))))))
+                .then(dev.oneforallsurvival.casino.discord.DiscordCommands.node())
                 .then(Commands.literal("info").executes(CasinoCommands::info));
     }
 

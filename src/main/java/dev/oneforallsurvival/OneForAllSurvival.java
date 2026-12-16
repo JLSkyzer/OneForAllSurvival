@@ -155,6 +155,10 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoSelection::onLoggedOut);
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.casino.CasinoCommands());
+        // Lot casino C7 : l'alerte de trésorerie sur Discord (fichier du serveur, envoi hors du fil du serveur).
+        dev.oneforallsurvival.casino.discord.DiscordAlerts.register();
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.discord.DiscordAlerts::onServerStarting);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.discord.DiscordAlerts::onServerStopped);
         // Lot casino C2 : la roulette (tirage et paiement au tic du serveur, gains gardés pour un absent, casse réservée à l'équipe).
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.roulette.RouletteTables::onLoggedIn);
