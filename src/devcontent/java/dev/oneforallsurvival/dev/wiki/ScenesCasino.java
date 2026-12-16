@@ -588,18 +588,6 @@ public final class ScenesCasino implements Chapitre {
         return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
     }
 
-    /** Avance la table à ses échéances (cartes, banque) jusqu'à cette phase, sans attendre l'horloge. */
-    private static void avancerJusqua(Lieu lieu, BlackjackTable.Phase phase) {
-        BlackjackTables tables = BlackjackTables.get(lieu.serveur());
-        BlackjackTable table = tables.at(blackjackGlobal(lieu)).orElseThrow().table();
-        for (int i = 0; i < 60 && table.phase() != phase; i++) {
-            tables.tickAt(lieu.serveur(), blackjackGlobal(lieu), table.deadline());
-        }
-        if (table.phase() != phase) {
-            throw new IllegalStateException("la table n'a pas atteint " + phase + " : " + table.phase());
-        }
-    }
-
     private void blackjack(Atelier atelier) {
         atelier.scene("blackjack")
                 .serveur("salle, coffre, table de blackjack, Robin avec 75 unités de jetons, cartes imposées", lieu -> {
@@ -638,35 +626,32 @@ public final class ScenesCasino implements Chapitre {
                 .repereInterface("miser", mc -> surBouton(jeu(mc).betButton()))
                 .repereInterface("reprendre", mc -> surBouton(jeu(mc).takeBackButton()))
                 .prise("blackjack-mise")
-                .serveur("la distribution : à Robin de jouer", lieu -> avancerJusqua(lieu, BlackjackTable.Phase.PLAYING))
-                .attendre("à Robin de jouer", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.PLAYING)
-                        && Minecraft.getInstance().screen instanceof BlackjackScreen e && e.hitButton().active)
-                .pause(900)
+                .attendre("la distribution, à Robin de jouer (temps réel)", () -> phaseDuJeu(Minecraft.getInstance(),
+                        BlackjackTable.Phase.PLAYING) && Minecraft.getInstance().screen instanceof BlackjackScreen e
+                        && e.hitButton().active, 60_000)
+                .pause(1500)
                 .repereInterface("tirer", mc -> surBouton(jeu(mc).hitButton()))
                 .repereInterface("rester", mc -> surBouton(jeu(mc).standButton()))
                 .repereInterface("doubler", mc -> surBouton(jeu(mc).doubleButton()))
                 .repereInterface("partager", mc -> surBouton(jeu(mc).splitButton()))
                 .prise("blackjack-main")
-                .client("« Doubler »", mc -> jeu(mc).doubleButton().onPress())
-                .attendre("21 et la banque joue", () -> Minecraft.getInstance().screen instanceof BlackjackScreen e
-                        && e.state() != null && !e.hitButton().active)
-                .serveur("la banque retourne sa carte et reste sur 17", lieu -> avancerJusqua(lieu,
-                        BlackjackTable.Phase.RESULT))
-                .attendre("résultat affiché", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.RESULT))
-                .pause(900)
-                .prise("blackjack-resultat")
                 .fermer()
                 .camera(new Vec3(0.0, 2.3, 2.9), new Vec3(0.0, 0.9, 1.0))
-                .pause(700)
+                .pause(800)
                 .prise("blackjack-cartes")
-                .serveur("le paiement", lieu -> avancerJusqua(lieu, BlackjackTable.Phase.IDLE))
                 .camera(new Vec3(0.0, 1.9, 4.2), new Vec3(0.0, 0.8, 1.0))
                 .client("clic droit sur la table", mc -> {
                     FilmTournage.tenirVide(mc);
                     FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
                 })
-                .attendre("table rouverte, manche payée", () -> Minecraft.getInstance().screen instanceof BlackjackScreen e
-                        && e.state() != null && e.state().lastPaid() > 0)
+                .attendre("table rouverte", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.PLAYING)
+                        && Minecraft.getInstance().screen instanceof BlackjackScreen e && e.doubleButton().active)
+                .client("« Doubler »", mc -> jeu(mc).doubleButton().onPress())
+                .attendre("résultat affiché", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.RESULT))
+                .pause(700)
+                .prise("blackjack-resultat")
+                .attendre("manche payée", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.IDLE)
+                        && jeu(Minecraft.getInstance()).state().lastPaid() > 0, 20_000)
                 .pause(700)
                 .client("constat", mc -> constat("blackjack : misé " + jeu(mc).state().lastStaked() + ", reçu "
                         + jeu(mc).state().lastPaid()))

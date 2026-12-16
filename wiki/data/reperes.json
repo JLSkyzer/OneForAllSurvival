@@ -29,6 +29,34 @@
    35.56
   ]
  },
+ "shots/casino/blackjack-main.webp": {
+  "doubler": [
+   70.37,
+   88.98
+  ],
+  "partager": [
+   88.89,
+   88.98
+  ],
+  "rester": [
+   88.89,
+   81.64
+  ],
+  "tirer": [
+   70.37,
+   81.64
+  ]
+ },
+ "shots/casino/blackjack-mise.webp": {
+  "miser": [
+   64.81,
+   81.64
+  ],
+  "reprendre": [
+   84.25,
+   81.64
+  ]
+ },
  "shots/casino/coffre-ecran.webp": {
   "lignes": [
    27.18,

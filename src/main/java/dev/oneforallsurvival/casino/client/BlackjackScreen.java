@@ -81,9 +81,9 @@ public final class BlackjackScreen extends AbstractContainerScreen<BlackjackMenu
         manageButtons.clear();
         betButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "bet"),
                 b -> send(BlackjackActionPacket.BET, chip.ordinal(), hasShiftDown() ? 5 : 1, 0, 0))
-                .bounds(leftPos + 198, topPos + 190, 56, 16).build());
+                .bounds(leftPos + 190, topPos + 190, 36, 16).build());
         takeBackButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "take_back"),
-                b -> send(BlackjackActionPacket.CLEAR, 0, 0, 0, 0)).bounds(leftPos + 258, topPos + 190, 56, 16).build());
+                b -> send(BlackjackActionPacket.CLEAR, 0, 0, 0, 0)).bounds(leftPos + 230, topPos + 190, 82, 16).build());
         hitButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "hit"),
                 b -> send(BlackjackActionPacket.HIT, 0, 0, 0, 0)).bounds(leftPos + 198, topPos + 190, 56, 16).build());
         standButton = addRenderableWidget(Button.builder(Component.translatable(GUI + "stand"),
@@ -98,9 +98,9 @@ public final class BlackjackScreen extends AbstractContainerScreen<BlackjackMenu
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("+"), b -> limits(1, 0))
                 .bounds(leftPos + 104, y, 14, 14).build()));
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("-"), b -> limits(0, -1))
-                .bounds(leftPos + 164, y, 14, 14).build()));
+                .bounds(leftPos + 176, y, 14, 14).build()));
         manageButtons.add(addRenderableWidget(Button.builder(Component.literal("+"), b -> limits(0, 1))
-                .bounds(leftPos + 212, y, 14, 14).build()));
+                .bounds(leftPos + 224, y, 14, 14).build()));
         refresh();
     }
 
@@ -462,7 +462,7 @@ public final class BlackjackScreen extends AbstractContainerScreen<BlackjackMenu
             g.drawString(font, min, 90 - font.width(min) / 2, y, BenchTheme.TEXT, false);
             g.drawString(font, Component.translatable(GUI + "max"), 128, y, BenchTheme.BRASS_LIGHT, false);
             String max = String.valueOf(state.max());
-            g.drawString(font, max, 195 - font.width(max) / 2, y, BenchTheme.TEXT, false);
+            g.drawString(font, max, 207 - font.width(max) / 2, y, BenchTheme.TEXT, false);
         } else {
             g.drawString(font, Component.translatable(GUI + "limits", state.min(), state.max()), 8, 224, BenchTheme.TEXT_DIM,
                     false);

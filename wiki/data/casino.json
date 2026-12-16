@@ -955,11 +955,15 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-ecran.webp",
-       "alt": "L'écran de la table : la banque en haut, cinq places vides, les trois jetons à choisir en bas, « Posez un jeton pour ouvrir la table. » et « Mise : de 1 à 100 jetons »"
+       "alt": "L'écran de la table : la banque en haut, les trois jetons à choisir en bas, « Posez un jeton pour ouvrir la table. », les boutons Miser et Tout reprendre et les réglages « Mise min. » et « Mise max. »"
       },
       {
        "type": "text",
        "text": "Clic droit sur la table (l'écran se ferme si tu t'éloignes à plus de 8 blocs). Les touches 1, 2 et 3 choisissent le jeton de 1, de 5 ou de 25."
+      },
+      {
+       "type": "text",
+       "text": "Seuls les gérants du casino et l'équipe voient les réglages « Mise min. » et « Mise max. » ; un joueur lit « Mise : de 1 à 100 jetons »."
       }
      ]
     },
@@ -972,7 +976,7 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-mise.webp",
-       "alt": "Deux jetons de 5 posés : « Votre mise : 10 jetons » et le compte à rebours avant la distribution",
+       "alt": "Deux jetons de 5 posés : « Votre mise : 10 jetons », « Mises ouvertes : distribution dans 19 s » et les boutons Miser et Tout reprendre",
        "marks": [
         {
          "at": "miser",
@@ -1003,7 +1007,7 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-main.webp",
-       "alt": "À toi de jouer : un 5 et un 6 contre le 10 de la banque, dont la seconde carte est face cachée ; les boutons Tirer, Rester, Doubler et Partager (grisé)",
+       "alt": "À toi de jouer : un 5 et un 6 (11) contre le 10 de la banque, dont la seconde carte est face cachée ; Tirer, Rester et Doubler sont actifs, Partager est grisé",
        "marks": [
         {
          "at": "tirer",
@@ -1046,12 +1050,12 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-resultat.webp",
-       "alt": "Le résultat : la banque a retourné sa carte (17), la main de Robin à 21 est marquée « gagné » avec sa mise doublée"
+       "alt": "Le résultat : la banque a retourné son 7 et reste sur 17 ; la main 5, 6 et roi (21) est marquée « 21 gagné », mise doublée à 20"
       },
       {
        "type": "shot",
        "img": "shots/casino/blackjack-cartes.webp",
-       "alt": "Les cartes de la manche posées sur le tapis de la table, vues du jeu, pendant le résultat"
+       "alt": "Les cartes de la manche posées sur le tapis de la table, vues du jeu : le 10 et la carte cachée de la banque, le 5 et le 6 du joueur"
       },
       {
        "type": "text",
@@ -1065,7 +1069,7 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-barre.webp",
-       "alt": "La barre d'objets après le paiement : les jetons rendus en gros jetons d'abord"
+       "alt": "La barre d'objets après le paiement : 3 jetons de 25, 3 de 5 et 5 de 1 (les jetons rendus en gros jetons d'abord)"
       },
       {
        "type": "text",
