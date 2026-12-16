@@ -257,7 +257,8 @@ final class E2eCave {
         commencer();
         MEMOIRE.clear();
         pas(30, "cave : Dev citoyen sans droits sur sa dalle", () -> {
-            origine = mc.player.blockPosition();
+            // Décalée de l'agriculteur (E2eAgri) : les deux posent un banc et un grenier / tonneau et une presse sur les mêmes cases.
+            origine = mc.player.blockPosition().offset(-24, 0, 0);
             role = lire(rcon("e2esoins parties " + nom())).getOrDefault("role", "citoyen");
             int x = origine.getX();
             int z = origine.getZ();
