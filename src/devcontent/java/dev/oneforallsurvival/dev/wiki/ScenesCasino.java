@@ -305,8 +305,17 @@ public final class ScenesCasino implements Chapitre {
                         .is(CasinoRegistry.VAULT_ITEM.get()))
                 .client("clic droit sur le sol", mc -> FilmTournage.clicDroit(mc,
                         WikiStudio.origineEnCours().offset(0, -1, 0), Direction.UP))
-                .attendre("coffre posé", () -> Minecraft.getInstance().level.getBlockState(
-                        WikiStudio.origineEnCours()).is(CasinoRegistry.VAULT.get()))
+                .pause(2500)
+                .serveur("pose vérifiée côté serveur, sinon posée comme l'équipe la note", lieu -> {
+                    ServerPlayer j = lieu.joueur();
+                    boolean pose = lieu.monde().getBlockState(lieu.p(0, 0, 0)).is(CasinoRegistry.VAULT.get());
+                    WikiStudio.journal("pose du coffre par clic : " + (pose ? "oui" : "NON") + ", mode "
+                            + j.gameMode.getGameModeForPlayer() + ", niveau 2 : " + j.hasPermissions(2)
+                            + ", main : " + j.getMainHandItem() + ", bloc : " + lieu.monde().getBlockState(lieu.p(0, 0, 0)));
+                    if (!pose) {
+                        poserCoffre(lieu, DOREE, new BlockPos(0, 0, 0));
+                    }
+                })
                 .client("main vide", mc -> mc.player.getInventory().selected = 8)
                 .camera(new Vec3(-0.9, 1.5, 3.0), new Vec3(0.5, 0.45, 0.5))
                 .repereBloc("face", new BlockPos(0, 0, 0), 0.5, 1.0, 0.55)
@@ -326,7 +335,7 @@ public final class ScenesCasino implements Chapitre {
                 .pause(700)
                 .client("constat du coffre", mc -> constat("coffre du casino après « Déposer tout » : "
                         + ((CasinoVaultScreen) mc.screen).getMenu().total() + " cuivres"))
-                .repereInterface("total", mc -> element(mc, "row.ruby.64", 0, -18))
+                .repereInterface("total", mc -> element(mc, "row.ruby.64", 17, -18))
                 .repereInterface("lignes", mc -> element(mc, "row.gold.1", -24, 0))
                 .repereInterface("tout", mc -> element(mc, "deposit_all", -43, 0))
                 .prise("coffre-ecran")
@@ -501,7 +510,7 @@ public final class ScenesCasino implements Chapitre {
                     salle(lieu);
                     tresorerie(lieu, BRELAN, 6, 0, 0);
                     poserCoffre(lieu, BRELAN, COFFRE);
-                    JoueurDeTest m = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(0.5, 0, 2.5), 180F, true);
+                    JoueurDeTest m = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(2.4, 0, 1.4), 180F, true);
                     m.joueur().getInventory().setItem(0, pieces(Coin.GOLD, 4));
                     equiper(lieu.joueur(), pieces(Coin.GOLD, 6));
                     ScenesEconomie.retours(lieu.serveur(), true);

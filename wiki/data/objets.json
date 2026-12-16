@@ -355,6 +355,18 @@
   "icone": "img/objets/oneforallsurvival__canteen_pot.png",
   "nom": "Marmite de cantine"
  },
+ "oneforallsurvival:casino_chip_1": {
+  "icone": "img/objets/oneforallsurvival__casino_chip_1.png",
+  "nom": "Jeton de casino (1)"
+ },
+ "oneforallsurvival:casino_chip_25": {
+  "icone": "img/objets/oneforallsurvival__casino_chip_25.png",
+  "nom": "Jeton de casino (25)"
+ },
+ "oneforallsurvival:casino_chip_5": {
+  "icone": "img/objets/oneforallsurvival__casino_chip_5.png",
+  "nom": "Jeton de casino (5)"
+ },
  "oneforallsurvival:cell_door": {
   "icone": "img/objets/oneforallsurvival__cell_door.png",
   "nom": "Porte de cellule"

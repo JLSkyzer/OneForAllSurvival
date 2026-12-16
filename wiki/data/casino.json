@@ -496,8 +496,8 @@
      "blocks": [
       {
        "type": "shot",
-       "img": "shots/casino/vendeur-fait.webp",
-       "alt": "Après « Acheter » : « Fait » s'affiche sous le prix, les compteurs sont revenus à zéro"
+       "img": "shots/casino/vendeur-barre.webp",
+       "alt": "Après « Acheter » : des jetons blancs, rouges et verts sont dans la barre d'objets"
       },
       {
        "type": "text",
@@ -620,8 +620,8 @@
      "blocks": [
       {
        "type": "shot",
-       "img": "shots/casino/racheteur-fait.webp",
-       "alt": "Après « Revendre » : « Fait » s'affiche, les compteurs sont à zéro"
+       "img": "shots/casino/racheteur-barre.webp",
+       "alt": "Après « Revendre » : des pièces sont dans la barre d'objets, les jetons ont disparu"
       },
       {
        "type": "text",
@@ -638,7 +638,7 @@
       {
        "type": "shot",
        "img": "shots/casino/refus-ecran.webp",
-       "alt": "L'écran du racheteur : « Refusé : le casino ne peut pas payer. » sous les boutons"
+       "alt": "L'écran du racheteur : « Refusé : le casino ne peut pas payer. » au bas de l'écran"
       },
       {
        "type": "text",
@@ -849,7 +849,7 @@
       {
        "type": "shot",
        "img": "shots/casino/alerte-chat.webp",
-       "alt": "Le tchat d'un membre de l'équipe : « Casino Doublon : un rachat de 40 jetons demandé par Robin a été refusé, il manque ... au coffre »"
+       "alt": "Le tchat d'un membre de l'équipe : « Casino Doublon : un rachat de 40 jetons demandé par Robin a été refusé, il manque 3 or 7 argent au coffre (…) »"
       },
       {
        "type": "text",

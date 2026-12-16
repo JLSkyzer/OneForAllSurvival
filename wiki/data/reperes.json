@@ -29,6 +29,60 @@
    35.56
   ]
  },
+ "shots/casino/coffre-ecran.webp": {
+  "lignes": [
+   27.18,
+   33.06
+  ],
+  "total": [
+   55.0,
+   10.74
+  ],
+  "tout": [
+   2.5,
+   55.79
+  ]
+ },
+ "shots/casino/coffre-hero.webp": {
+  "face": [
+   46.83,
+   34.69
+  ]
+ },
+ "shots/casino/racheteur-ecran.webp": {
+  "recevoir": [
+   81.82,
+   75.28
+  ],
+  "revendre": [
+   63.64,
+   80.58
+  ]
+ },
+ "shots/casino/salle-hero.webp": {
+  "coffre": [
+   51.39,
+   33.98
+  ],
+  "racheteur": [
+   76.83,
+   45.4
+  ],
+  "vendeur": [
+   32.6,
+   31.91
+  ]
+ },
+ "shots/casino/vendeur-ecran.webp": {
+  "acheter": [
+   66.67,
+   80.58
+  ],
+  "total": [
+   60.97,
+   68.23
+  ]
+ },
  "shots/economie/bourse-ecran.webp": {
   "change": [
    87.5,
