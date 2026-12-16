@@ -45,6 +45,8 @@ public final class SlotWorldRenderer {
     private static final float WIN_STEP = 4.2F;
     /** Profondeur de la face des fenêtres (la face avant de la machine est en z = 2). */
     private static final float FRONT_Z = 1.8F;
+    /** Profondeur du texte de l'enseigne : devant la face avant de la tête de la machine (z = 1), sinon il est caché dedans. */
+    private static final float SIGN_Z = 0.85F;
 
     /** Une machine dont l'enseigne reste à écrire, avec sa matrice déjà placée devant la machine. */
     private record Sign(PoseStack.Pose pose, SlotClient.View view) {}
@@ -150,15 +152,15 @@ public final class SlotWorldRenderer {
         Font font = mc.font;
         Component title = Component.translatable("gui.oneforallsurvival.casino.slots.sign");
         Component amount = Component.literal(String.valueOf(view.packet().pool()));
-        drawCentered(font, stack, buffers, title, 8F, 30.9F, 0.24F, 0xFFE9C06E);
-        drawCentered(font, stack, buffers, amount, 8F, 28.4F, 0.3F, 0xFFFFFFFF);
+        drawCentered(font, stack, buffers, title, 8F, 30.8F, 0.22F, 0xFFE9C06E);
+        drawCentered(font, stack, buffers, amount, 8F, 28.5F, 0.26F, 0xFFFFFFFF);
     }
 
     private static void drawCentered(Font font, PoseStack stack, MultiBufferSource buffers, Component text, float xCenter, float y,
             float scale, int color) {
         stack.pushPose();
         // Vu de face la gauche du spectateur est du côté des x croissants : on retourne x ; le haut de la police est le bas du bloc.
-        stack.translate(xCenter / 16.0D, y / 16.0D, (FRONT_Z - 0.2F) / 16.0D);
+        stack.translate(xCenter / 16.0D, y / 16.0D, SIGN_Z / 16.0D);
         stack.scale(-scale / 16F, -scale / 16F, scale / 16F);
         float width = font.width(text);
         font.drawInBatch(text, -width / 2F, 0F, color, false, stack.last().pose(), buffers, Font.DisplayMode.NORMAL, 0,

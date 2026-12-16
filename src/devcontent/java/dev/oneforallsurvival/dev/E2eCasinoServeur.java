@@ -80,7 +80,7 @@ public final class E2eCasinoServeur {
                 .then(Commands.literal("table").then(xyz(E2eCasinoServeur::table)))
                 .then(Commands.literal("hater").then(xyz(E2eCasinoServeur::hater)))
                 .then(Commands.literal("machine").then(xyz(E2eCasinoServeur::machine)))
-                .then(Commands.literal("sous").then(Commands.argument("symboles", StringArgumentType.word())
+                .then(Commands.literal("sous").then(Commands.argument("symboles", StringArgumentType.greedyString())
                         .executes(E2eCasinoServeur::sous)))
                 .then(Commands.literal("tirage").then(Commands.argument("numero", IntegerArgumentType.integer(-1, 36))
                         .executes(E2eCasinoServeur::tirage)))

@@ -791,7 +791,8 @@
     {"sortie": "shots/agriculteur/grenier-stock.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-stock.png", "recadrage": [438, 122, 404, 480]},
     {"sortie": "shots/agriculteur/grenier-registre.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-registre.png", "recadrage": [438, 122, 404, 480]},
     {"sortie": "shots/agriculteur/grenier-droits.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-droits.png", "recadrage": [438, 122, 404, 480]},
-    {"sortie": "shots/agriculteur/grenier-achats.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-achats.png", "recadrage": [438, 122, 404, 480]},
+    {"sortie": "shots/agriculteur/grenier-achats.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/grenier-achats.png", "recadrage": [438, 122, 404, 480]}
+,
     {"sortie": "shots/agriculteur/serre.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-hero.png", "recadrage": [290, 190, 700, 382]},
     {"sortie": "shots/agriculteur/serre-hero.webp", "source": "run-wiki/captures/agriculteur/serre-hero.png", "recadrage": [360, 185, 540, 370]},
     {"sortie": "shots/agriculteur/serre-ecran.webp", "reperes": false, "source": "run-wiki/captures/agriculteur/serre-ecran.png", "recadrage": [440, 222, 400, 280]},
@@ -850,6 +851,11 @@
     {"sortie": "shots/casino/roulette-resultat.webp", "reperes": false, "source": "run-wiki/captures/casino/roulette-resultat.png", "recadrage": [330, 135, 620, 450]},
     {"sortie": "shots/casino/roulette-gains.webp", "reperes": false, "source": "run-wiki/captures/casino/roulette-gains.png", "recadrage": [330, 135, 620, 450]},
     {"sortie": "shots/casino/roulette-barre.webp", "reperes": false, "source": "run-wiki/captures/casino/roulette-barre.png", "recadrage": [250, 300, 780, 420]},
+    {"sortie": "shots/casino/machine-poste.webp", "reperes": false, "source": "run-wiki/captures/casino/machine-poste.png", "recadrage": [300, 120, 430, 520]},
+    {"sortie": "shots/casino/machine-ecran.webp", "source": "run-wiki/captures/casino/machine-ecran.png", "recadrage": [246, 115, 536, 490]},
+    {"sortie": "shots/casino/machine-rouleaux.webp", "reperes": false, "source": "run-wiki/captures/casino/machine-rouleaux.png", "recadrage": [246, 115, 536, 490]},
+    {"sortie": "shots/casino/machine-gain.webp", "source": "run-wiki/captures/casino/machine-gain.png", "recadrage": [246, 115, 536, 490]},
+    {"sortie": "shots/casino/machine-cagnotte.webp", "reperes": false, "source": "run-wiki/captures/casino/machine-cagnotte.png", "recadrage": [250, 90, 520, 480]},
     {"sortie": "shots/casino/suivi-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/suivi-chat.png", "recadrage": [0, 470, 520, 190]},
     {"sortie": "shots/casino/registre-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/registre-chat.png", "recadrage": [0, 470, 700, 190]},
     {"sortie": "shots/casino/alerte-chat.webp", "reperes": false, "source": "run-wiki/captures/casino/alerte-chat.png", "recadrage": [0, 470, 520, 190]},

@@ -9143,6 +9143,11 @@ public final class TelephoneShots {
             }, () -> true, 5, null);
             // La machine à sous (lot C6) : b, gérante, ouvre la machine, voit les mêmes rouleaux et la même cagnotte, règle les bornes.
             attendreDrapeau("ca6-attente-machine", "a_machine", 120);
+            pas("ca6-b-approcher", () -> {
+                fermerEcran(mc);
+                // b se tenait à 5,5 blocs de la machine : hors de portée du clic droit (4,5), elle s'approche.
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 3.5) + " 150 " + (coin[0].getZ() + 3.5) + " 180 5");
+            }, () -> attendu(1.5), 5, null);
             pas("ca6-b-viser", () -> {
                 fermerEcran(mc);
                 mc.player.getInventory().selected = 8;
