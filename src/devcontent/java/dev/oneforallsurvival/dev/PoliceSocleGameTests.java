@@ -318,7 +318,8 @@ public final class PoliceSocleGameTests {
         }
         // Les quatre objets du métier, le taser, le carnet et la porte de cellule (lot P2), puis la serrure, la clé, le
         // crochet, la bande et l'affiche (lot P3).
-        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 8, "douze objets à l'onglet créatif");
+        helper.assertTrue(PoliceRegistry.tabItems().size() == OBJETS.size() + 14,
+                "dix-huit objets à l'onglet créatif (lots P1 à P5) : " + PoliceRegistry.tabItems().size());
         helper.succeed();
     }
 

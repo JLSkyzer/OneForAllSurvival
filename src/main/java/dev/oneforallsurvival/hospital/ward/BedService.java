@@ -40,7 +40,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
  * Le lit d'hôpital (lot M6, feature 44) : un clic droit à main vide y couche (tout joueur, sans courant), et tant qu'on y
  * reste, connecté, toutes les parties du corps guérissent lentement. Un moniteur cardiaque ou une unité de tête de lit
  * alimentés à côté doublent le repos (pas les deux ensemble), une perfusion le multiplie encore par un et demi, avec un
- * plafond. La convalescence y passe deux fois plus vite. Le lit ne soigne ni fracture, ni saignement, ni infection, et
+ * plafond. La convalescence y passe deux fois plus vite. Le lit ne guérit ni fracture, ni saignement, ni infection (une partie infectée y regagne pourtant de la vie : décision de Killian, 16/12), et
  * ne relève pas un joueur à terre.
  */
 public final class BedService {

@@ -31,7 +31,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * les policiers au front montant d'un signal de redstone, et seulement sous courant. Le courant d'essai est poussé dans sa
  * réserve (4 FE par tick) ; une coupure vide la réserve en une demi-seconde. Un lot par essai : les alertes sont globales.
  */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("p5")
 @PrefixGameTestTemplate(false)
 public final class AlarmeGameTests {
 
@@ -82,14 +82,18 @@ public final class AlarmeGameTests {
         ((MachineEnergyStorage) be.energy()).setStored(AlertConfig.alarmCapacity());
     }
 
+    /** Le journal est commun à tout le serveur d'essai : chaque essai compte les lignes écrites depuis son départ. */
+    private static long avant;
+
     private static long lignesAlarme(GameTestHelper helper) {
         return PoliceJournal.get(helper.getLevel().getServer()).all().stream()
                 .filter(e -> e.action() == PoliceAction.ALARM).count();
     }
 
     /** Sans courant, le signal ne déclenche rien : ni alerte, ni ligne au journal ; et il le dit, muet, à la main. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_a")
+    @GameTest(template = "test/plancher", batch = LOT + "_a")
     public static void sansCourantIlResteMuet(GameTestHelper helper) {
+        avant = lignesAlarme(helper);
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest police = MenottesGameTests.joueur(s, "al_mp", POLICE, 5.5, 5.5);
         AlarmTransmitterBlockEntity be = poser(helper, ALARME, "Bijouterie");
@@ -103,7 +107,7 @@ public final class AlarmeGameTests {
                 .thenIdle(25)
                 .thenExecute(() -> {
                     helper.assertTrue(RoleAlerts.open(POLICE).isEmpty(), "aucune alerte : " + RoleAlerts.open());
-                    helper.assertTrue(lignesAlarme(helper) == 0, "rien au journal");
+                    helper.assertTrue(lignesAlarme(helper) - avant == 0, "rien au journal");
                     AlertMarkersPacket vu = police.alertesRecues().isEmpty() ? null : police.alertesRecues().get(0);
                     helper.assertTrue(vu == null, "aucun repère chez le policier");
                 })
@@ -112,10 +116,12 @@ public final class AlarmeGameTests {
     }
 
     /** Sous courant : un front montant ouvre l'alerte, sous le nom du transmetteur ; un second signal trop tôt, rien ; pas d'usure. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_b", timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = LOT + "_b", timeoutTicks = 300)
     public static void sousCourantIlAlerteLesPoliciersUneFoisParDelai(GameTestHelper helper) {
+        avant = lignesAlarme(helper);
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
-        JoueurDeTest police = MenottesGameTests.joueur(s, "al_bp", POLICE, 5.5, 5.5);
+        // Le policier à plus de six blocs du transmetteur : arrivé sur place, il prendrait l'alerte en charge de lui-même.
+        JoueurDeTest police = MenottesGameTests.joueur(s, "al_bp", POLICE, 12.5, 12.5);
         JoueurDeTest habitant = SerrureGameTests.citoyen(s, "al_bh", 6.5, 6.5);
         AlarmTransmitterBlockEntity be = poser(helper, ALARME, "Bijouterie");
         helper.startSequence()
@@ -130,7 +136,7 @@ public final class AlarmeGameTests {
                             && RoleAlerts.open(POLICE).get(0).kind() == AlertKind.ALARM
                             && "Bijouterie".equals(RoleAlerts.open(POLICE).get(0).label()),
                             "une alerte « Bijouterie » : " + RoleAlerts.open());
-                    helper.assertTrue(lignesAlarme(helper) == 1, "une ligne au journal");
+                    helper.assertTrue(lignesAlarme(helper) - avant == 1, "une ligne au journal");
                     helper.assertTrue(habitant.composantsRecus().stream().noneMatch(c ->
                             c.getString().contains("Bijouterie")), "l'habitant ne lit rien");
                     // Un second front trop tôt : retiré puis remis.
@@ -152,8 +158,9 @@ public final class AlarmeGameTests {
     }
 
     /** Une coupure de courant le rend muet en une demi-seconde, même s'il marchait un instant plus tôt. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_c", timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = LOT + "_c", timeoutTicks = 300)
     public static void laCoupureLeRendMuet(GameTestHelper helper) {
+        avant = lignesAlarme(helper);
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         MenottesGameTests.joueur(s, "al_cp", POLICE, 5.5, 5.5);
         AlarmTransmitterBlockEntity be = poser(helper, ALARME, "");
@@ -167,7 +174,7 @@ public final class AlarmeGameTests {
                     helper.assertTrue(be.state() == MachineState.NO_POWER, "coupé : " + be.state());
                     helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
                     helper.assertTrue(RoleAlerts.open(POLICE).isEmpty(), "muet après la coupure : " + RoleAlerts.open());
-                    helper.assertTrue(lignesAlarme(helper) == 0, "rien au journal");
+                    helper.assertTrue(lignesAlarme(helper) - avant == 0, "rien au journal");
                     helper.assertTrue(be.displayName().equals("Marc"), "sans étiquette : le nom du propriétaire");
                 })
                 .thenExecute(s::ranger)
@@ -175,8 +182,9 @@ public final class AlarmeGameTests {
     }
 
     /** Un coffre crocheté émet le signal de la serrure forcée : le transmetteur voisin alerte les policiers. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_d", timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT + "_d", timeoutTicks = 400)
     public static void uneSerrureCrocheteeDeclencheLAlarme(GameTestHelper helper) {
+        avant = lignesAlarme(helper);
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerLevel level = helper.getLevel();
         BlockPos coffre = SerrureGameTests.coffre(helper, new BlockPos(3, 1, 5));
@@ -201,11 +209,30 @@ public final class AlarmeGameTests {
                     }
                     helper.assertTrue(RoleAlerts.open(POLICE).stream().anyMatch(a -> a.kind() == AlertKind.ALARM
                             && "Boutique".equals(a.label())), "l'alarme part avec la serrure forcée : " + RoleAlerts.open());
-                    helper.assertTrue(lignesAlarme(helper) == 1, "une ligne ALARM au journal");
+                    helper.assertTrue(lignesAlarme(helper) - avant == 1, "une ligne ALARM au journal");
                     voleur.closeContainer();
                     SerrureGameTests.oublier(level, coffre);
                 })
                 .thenExecute(s::ranger)
                 .thenSucceed();
+    }
+
+    /**
+     * Cahier du policier, §3 : le transmetteur et l'enregistreur sont des machines électriques du socle, fabriquées à
+     * l'établi d'ingénieur (celui par défaut : aucun des établis de métier ne les réclame).
+     */
+    @GameTest(template = "test/plancher", batch = LOT + "_f")
+    public static void lesMachinesDeLAlarmeSeFabriquentALEtabliDIngenieur(GameTestHelper helper) {
+        var recettes = helper.getLevel().getRecipeManager();
+        for (String id : new String[] {"alarm_transmitter", "passage_recorder"}) {
+            var cle = new net.minecraft.resources.ResourceLocation("oneforallsurvival", id);
+            var objet = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(cle);
+            helper.assertTrue(objet != null && objet != net.minecraft.world.item.Items.AIR, id + " est un objet du mod");
+            // Une recette d'établi quitte la table : elle vit dans le catalogue de l'établi qui la fabrique.
+            helper.assertTrue(recettes.byKey(cle).isEmpty(), id + " n'est plus sur la table");
+            helper.assertTrue(dev.oneforallsurvival.bench.BenchCatalog.current().kindOf(cle).orElse(null)
+                    == dev.oneforallsurvival.bench.BenchKind.ENGINEER, id + " se fabrique à l'établi d'ingénieur");
+        }
+        helper.succeed();
     }
 }

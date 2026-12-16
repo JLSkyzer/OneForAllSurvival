@@ -79,10 +79,12 @@ public final class EtabliPolicierGameTests {
     @GameTest(template = "test/plancher", batch = LOT)
     public static void lesRecettesDePoliceSontALEtabli(GameTestHelper helper) {
         var table = helper.getLevel().getRecipeManager();
-        List<String> attendus = OBJETS.stream().map(n -> mod(n).toString()).sorted().toList();
+        List<String> tous = new java.util.ArrayList<>(OBJETS);
+        tous.add("whistle"); // lot P5 : le sifflet se fabrique à l'établi du policier
+        List<String> attendus = tous.stream().map(n -> mod(n).toString()).sorted().toList();
         helper.assertTrue(police().id().equals("police"), "métier police absent");
         helper.assertTrue(resultats(police()).equals(attendus), "catalogue de la police : " + resultats(police()));
-        for (String nom : OBJETS) {
+        for (String nom : tous) {
             helper.assertTrue(table.byKey(mod(nom)).isEmpty(), "recette encore sur la table : " + nom);
             helper.assertTrue(BenchCatalog.current().kindOf(mod(nom)).orElse(null) == police(), "pas à la police : " + nom);
             helper.assertTrue(!BenchCatalog.isTableOnly(mod(nom)), "encore au tag table_only : " + nom);

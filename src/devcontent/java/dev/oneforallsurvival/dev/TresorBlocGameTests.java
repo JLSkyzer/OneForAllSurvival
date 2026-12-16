@@ -811,6 +811,8 @@ public final class TresorBlocGameTests {
             JoueurDeTest chef = essai.equipe("tb_paquet_chef");
             JoueurDeTest citoyen = essai.citoyen("tb_paquet_citoyen");
             TreasuryAccount tresor = essai.garderTresor();
+            // Le trésor est commun à tous les essais du lot : on compte l'écart, pas un total (leçon du 16/12).
+            long base = tresor.count(Coin.COPPER);
             tresor.add(Coin.COPPER, 10L);
             poserEtVerifier(helper, chef, A);
             BlockPos abs = helper.absolutePos(A);
@@ -831,7 +833,8 @@ public final class TresorBlocGameTests {
             // Revue finale, M1 : le droit d'abord, comme à l'ouverture ; un citoyen n'apprend pas où est le trésor.
             helper.assertTrue(agir(citoyen, helper.absolutePos(B), retrait, "essai") == Result.NOT_ALLOWED,
                     "un citoyen sans droit, devant un bloc qui n'est pas le trésor : NOT_ALLOWED");
-            helper.assertTrue(tresor.count(Coin.COPPER) == 9L && porte(chef, Coin.COPPER) == 1L, "un seul retrait a passé");
+            helper.assertTrue(tresor.count(Coin.COPPER) == base + 9L && porte(chef, Coin.COPPER) == 1L,
+                    "un seul retrait a passé : trésor " + tresor.count(Coin.COPPER) + ", porté " + porte(chef, Coin.COPPER));
             helper.succeed();
         }
     }

@@ -139,7 +139,7 @@ public final class UrgenceGameTests {
      * affichée) ; le second qui répond ne prend pas ; l'autre lit « Pris en charge » ; l'appel tient deux relevés sans
      * carte ; raccroché verrouillé, la consommation revient à la veille ; le journal dit qui a répondu.
      */
-    @GameTest(template = "p5:test/plancher", batch = LOT, timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 400)
     public static void deuxSecoursLePremierPrend(GameTestHelper helper) {
         Essai essai = new Essai(helper);
         MinecraftServer srv = essai.serveur();

@@ -166,6 +166,33 @@ public final class LitGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Décision de Killian (16/12) : le lit soigne aussi les parties infectées d'un patient alité (leur vie remonte comme
+     * celle des autres) ; il ne guérit pas l'infection elle-même, qui exige les antibiotiques.
+     */
+    @GameTest(template = "test/plancher", batch = MAX, timeoutTicks = 400)
+    public static void leLitSoigneAussiUnePartieInfectee(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        SalleOutils.brancher();
+        SalleOutils.regler("bedHealSeconds", 1);
+        helper.setBlock(SalleOutils.LIT, SalleOutils.lit());
+        JoueurDeTest j = SalleOutils.joueur(helper, s, "li_infecte", 3.5, 5.5);
+        ServerPlayer p = j.joueur();
+        FirstAidBody.set(p, EnumPlayerPart.RIGHT_ARM, 1f);
+        BodyWounds.add(p, new Wound(EnumPlayerPart.RIGHT_ARM, WoundKind.INFECTION, helper.getLevel().getGameTime(), 0, 0));
+        SalleOutils.coucher(helper, j);
+        helper.startSequence()
+                .thenIdle(120)
+                .thenExecute(() -> {
+                    float vie = FirstAidBody.parts(p).stream().filter(x -> x.part() == EnumPlayerPart.RIGHT_ARM)
+                            .findFirst().orElseThrow().current();
+                    helper.assertTrue(vie > 1.5f, "la partie infectée a guéri au lit : " + vie);
+                    helper.assertTrue(BodyWounds.get(p).stream().anyMatch(w -> w.kind() == WoundKind.INFECTION),
+                            "l'infection reste (seuls les antibiotiques la guérissent)");
+                })
+                .thenSucceed();
+    }
+
     /** Un lit, une place : le second est refusé, avec un mot. */
     @GameTest(template = "test/plancher", batch = OCCUPE, timeoutTicks = 200)
     public static void unLitOccupeRefuse(GameTestHelper helper) {

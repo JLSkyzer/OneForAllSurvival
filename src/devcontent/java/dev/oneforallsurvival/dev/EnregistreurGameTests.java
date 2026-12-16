@@ -41,7 +41,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * propriétaire, aux policiers et à l'équipe. L'horloge du serveur est pilotée ({@link EconomyClock#setClock}) : on ne
  * attend pas dix vraies secondes. Un lot par essai (horloge et alertes sont globales).
  */
-@GameTestHolder("oneforallsurvival")
+@GameTestHolder("p5")
 @PrefixGameTestTemplate(false)
 public final class EnregistreurGameTests {
 
@@ -106,7 +106,7 @@ public final class EnregistreurGameTests {
     // --- Lot A : ce qu'il note -------------------------------------------------------------------------------------
 
     /** Une entrée par passage ; cagoule et citrouille : « inconnu masqué » sans nom ; le nom du Tab sinon. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_a", timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT + "_a", timeoutTicks = 400)
     public static void ilNoteQuiEntreEtGardeLesMasquesAnonymes(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerPlayer clair = SerrureGameTests.citoyen(s, "en_clair", 11.5, 11.5).joueur();
@@ -127,7 +127,7 @@ public final class EnregistreurGameTests {
                 .thenExecute(() -> {
                     List<Entry> lignes = be.log().entries();
                     helper.assertTrue(lignes.size() == 3, "trois entrées : " + lignes);
-                    long clairs = lignes.stream().filter(e -> !e.masked() && e.name().equals("en_clair")).count();
+                    long clairs = lignes.stream().filter(e -> !e.masked() && e.name().equals(clair.getGameProfile().getName())).count();
                     long masques = lignes.stream().filter(e -> e.masked() && e.name().isEmpty()).count();
                     helper.assertTrue(clairs == 1 && masques == 2, "un nom, deux masqués sans nom : " + lignes);
                     helper.assertTrue(lignes.stream().noneMatch(e -> e.toString().contains("en_c")),
@@ -148,7 +148,7 @@ public final class EnregistreurGameTests {
     // --- Lot B : coupure, trou, silence ----------------------------------------------------------------------------
 
     /** Sans courant il n'écrit rien ; la coupure laisse un trou « aucun relevé de… à… », et le passant n'y est pas nommé. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_b", timeoutTicks = 500)
+    @GameTest(template = "test/plancher", batch = LOT + "_b", timeoutTicks = 500)
     public static void laCoupureLaisseUnTrouEtPersonneDedans(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerPlayer voleur = SerrureGameTests.citoyen(s, "en_voleur", 11.5, 11.5).joueur();
@@ -187,7 +187,7 @@ public final class EnregistreurGameTests {
     // --- Lot C : qui lit -------------------------------------------------------------------------------------------
 
     /** Le propriétaire et le policier lisent, un habitant non ; la lecture d'un policier est au journal, celle du propriétaire non. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_c", timeoutTicks = 300)
+    @GameTest(template = "test/plancher", batch = LOT + "_c", timeoutTicks = 300)
     public static void seulsLeProprietaireEtLesPoliciersLisent(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest proprio = SerrureGameTests.citoyen(s, "en_proprio", 4.5, 4.5);
@@ -226,7 +226,7 @@ public final class EnregistreurGameTests {
     // --- Lot D : l'impulsion et l'alarme reliée ---------------------------------------------------------------------
 
     /** Une entrée émet une impulsion de redstone ; un transmetteur sous courant à côté alerte les policiers. */
-    @GameTest(template = "p5:test/plancher", batch = LOT + "_d", timeoutTicks = 400)
+    @GameTest(template = "test/plancher", batch = LOT + "_d", timeoutTicks = 400)
     public static void uneEntreeDeclencheLeTransmetteurRelie(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         MenottesGameTests.joueur(s, "en_dpol", POLICE, 8.5, 8.5);
