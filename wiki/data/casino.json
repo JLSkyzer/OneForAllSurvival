@@ -940,11 +940,11 @@
     {
      "type": "shot",
      "img": "shots/casino/blackjack-table.webp",
-     "alt": "La table de blackjack posée dans la salle du casino : un tapis vert bordé de bois sur quatre pieds, le coffre au fond"
+     "alt": "La table de blackjack posée dans la salle du casino : un tapis vert bordé de bois sur pieds, le coffre au fond"
     },
     {
      "type": "text",
-     "text": "La table ne se fabrique pas : l'équipe la donne. Son modèle est provisoire (un tapis vert sur quatre pieds) : les cartes se posent dessus pendant la manche."
+     "text": "La table ne se fabrique pas : l'équipe la donne. Son modèle est provisoire (un tapis vert sur pieds) : les cartes se posent dessus pendant la manche."
     },
     {
      "type": "step",
@@ -990,7 +990,7 @@
       },
       {
        "type": "text",
-       "text": "Un seul total de mise par manche, entre le minimum et le maximum de la table (1 à 100 jetons par défaut). Les jetons misés quittent ton inventaire. La première mise lance un compte à rebours de 20 s."
+       "text": "Un seul total de mise par manche, de 1 à 100 jetons par défaut ; dès ta première pose il doit atteindre le minimum. Les jetons misés quittent ton inventaire. Le compte à rebours dure 20 s."
       },
       {
        "type": "text",
@@ -1033,7 +1033,7 @@
       },
       {
        "type": "text",
-       "text": "Doubler ne marche qu'avec tes deux premières cartes. Doubler et partager se paient en jetons de la valeur exacte de ta mise (une mise de 10 en jetons de 5, pas en un jeton de 25) ; sinon : « Jetons insuffisants. »"
+       "text": "Doubler ne marche qu'avec tes deux premières cartes. Doubler et partager se paient en jetons de la valeur exacte de ta mise (10 en jetons de 5, pas en un de 25) ; sans eux le bouton reste grisé."
       },
       {
        "type": "text",
@@ -1059,7 +1059,7 @@
       },
       {
        "type": "text",
-       "text": "Quand tous ont joué, la banque retourne sa carte et tire jusqu'à 17 (un 17 avec un as aussi), sans tirer si toutes les mains sont perdues. Résultat 5 s, puis paiement en jetons (au sol si l'inventaire est plein)."
+       "text": "Quand tous ont joué, la banque retourne sa carte et tire jusqu'à 17 (un 17 avec un as aussi), sans tirer s'il ne reste que des mains perdues ou des blackjacks. Résultat 5 s, puis paiement en jetons."
       },
       {
        "type": "shot",
@@ -1069,7 +1069,7 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-barre.webp",
-       "alt": "La barre d'objets après le paiement : 3 jetons de 25, 3 de 5 et 5 de 1 (les jetons rendus en gros jetons d'abord)"
+       "alt": "La barre d'objets après le paiement : 3 jetons de 25, 3 de 5 et 5 de 1 ; les 40 gagnés sont arrivés en un jeton de 25 et trois de 5"
       },
       {
        "type": "text",
@@ -1136,7 +1136,7 @@
       },
       {
        "msg": "Mise trop basse.",
-       "text": "Ta mise doit atteindre le minimum de la table."
+       "text": "Ta mise après ce clic doit déjà atteindre le minimum de la table : pose assez de jetons d'un coup (Maj : cinq)."
       },
       {
        "msg": "Mise trop haute.",
@@ -1155,8 +1155,16 @@
        "text": "Attends que la banque arrive à ta place."
       },
       {
+       "msg": "Rien à reprendre.",
+       "text": "Tu n'as rien misé sur cette table : « Tout reprendre » n'a rien à rendre."
+      },
+      {
+       "msg": "Geste impossible.",
+       "text": "Ce geste n'existe pas à cette table ou ne correspond à aucune main : il est refusé."
+      },
+      {
        "msg": "Geste interdit ici.",
-       "text": "Doubler avec plus de deux cartes, ou partager sans paire : ces gestes sont refusés."
+       "text": "Doubler avec plus de deux cartes, partager sans paire ou une seconde fois : ces gestes sont refusés."
       },
       {
        "msg": "Cette table n'existe plus.",
@@ -1167,8 +1175,8 @@
    ],
    "staff": [
     "Pas de recette : l'objet est dans l'onglet créatif du casino, ou `/give @s oneforallsurvival:blackjack_table`.",
-    "À poser avec un emplacement libre de 2 blocs de large sur 1 de profondeur (« Il faut un emplacement libre de 2 blocs de large sur 1 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée (« Cette table n'est reliée à aucun casino. » en cas de table orpheline).",
-    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir : « En créatif, accroupissez-vous pour casser cette table. ». Casser n'importe lequel de ses blocs la casse en entier. En pleine manche, toutes les mises (doublées et partagées comprises) sont rendues ; pendant le résultat, le gain est payé.",
+    "À poser avec un emplacement libre de 2 blocs de large sur 1 de profondeur (« Il faut un emplacement libre de 2 blocs de large sur 1 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (« Retenez d'abord un coffre de casino (accroupi + clic droit, ou /casino selection). ») ; un autre joueur lit « Il faut le statut casino pour poser ce bloc. ». Une table sans casino connu dit à l'ouverture « Cette table n'est reliée à aucun casino. ».",
+    "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. » (en créatif, non accroupi, il lit d'abord « En créatif, accroupissez-vous pour casser cette table. »). Casser n'importe lequel de ses blocs la casse en entier. En pleine manche, toutes les mises (doublées et partagées comprises) sont rendues ; pendant le résultat, le gain est payé.",
     "Mises minimum et maximum : le gérant du casino ou l'équipe les règle sur l'écran (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100). Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Le maximum borne la mise de départ ; une mise doublée peut le dépasser.",
     "Réglages de la section `blackjack` : `countdownSeconds` (20 s, 5 à 600), `turnSeconds` (15 s, 3 à 300) et `resultSeconds` (5 s, 0 à 120).",
     "Les cartes sont tirées au serveur, d'un sabot de 6 jeux mélangé par un générateur aléatoire sûr ; le sabot ne part jamais vers un client et la carte cachée de la banque n'est envoyée qu'au retournement. Un paquet qui ment (hors tour, geste inconnu, table lointaine) est refusé.",

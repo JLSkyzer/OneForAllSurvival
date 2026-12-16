@@ -452,7 +452,7 @@ public final class BlackjackScreen extends AbstractContainerScreen<BlackjackMenu
         g.drawString(font, Component.translatable(GUI + "mine", mine), 8, 212, BenchTheme.TEXT, false);
         if (state.lastStaked() >= 0L) {
             Component last = Component.translatable(GUI + "last", state.lastStaked(), state.lastPaid());
-            g.drawString(font, last, 150, 212, state.lastPaid() > state.lastStaked() ? BenchTheme.TEXT_OK : BenchTheme.TEXT_DIM,
+            g.drawString(font, last, W - 8 - font.width(last), 212, state.lastPaid() > state.lastStaked() ? BenchTheme.TEXT_OK : BenchTheme.TEXT_DIM,
                     false);
         }
         if (state.manage()) {

@@ -583,6 +583,16 @@ public final class ScenesCasino implements Chapitre {
         return mc.screen instanceof BlackjackScreen e && e.state() != null && e.state().phase() == phase.ordinal();
     }
 
+    /** Le bord gauche d'un bouton (dans l'espace qui le sépare du voisin) : le repère ne couvre jamais son libellé. */
+    private static double[] bordGauche(Button b) {
+        return new double[] {b.getX() - 3.0, b.getY() + b.getHeight() / 2.0};
+    }
+
+    /** Le bord haut d'un bouton. */
+    private static double[] bordHaut(Button b) {
+        return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() - 1.0};
+    }
+
     /** Le centre d'un bouton de l'écran du blackjack. */
     private static double[] surBouton(Button b) {
         return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
@@ -623,17 +633,17 @@ public final class ScenesCasino implements Chapitre {
                 .attendre("mise reçue", () -> phaseDuJeu(Minecraft.getInstance(), BlackjackTable.Phase.BETTING)
                         && Minecraft.getInstance().screen instanceof BlackjackScreen e && e.state().tableTotal() == 10)
                 .pause(600)
-                .repereInterface("miser", mc -> surBouton(jeu(mc).betButton()))
-                .repereInterface("reprendre", mc -> surBouton(jeu(mc).takeBackButton()))
+                .repereInterface("miser", mc -> bordHaut(jeu(mc).betButton()))
+                .repereInterface("reprendre", mc -> bordHaut(jeu(mc).takeBackButton()))
                 .prise("blackjack-mise")
                 .attendre("la distribution, à Robin de jouer (temps réel)", () -> phaseDuJeu(Minecraft.getInstance(),
                         BlackjackTable.Phase.PLAYING) && Minecraft.getInstance().screen instanceof BlackjackScreen e
                         && e.hitButton().active, 60_000)
                 .pause(1500)
-                .repereInterface("tirer", mc -> surBouton(jeu(mc).hitButton()))
-                .repereInterface("rester", mc -> surBouton(jeu(mc).standButton()))
-                .repereInterface("doubler", mc -> surBouton(jeu(mc).doubleButton()))
-                .repereInterface("partager", mc -> surBouton(jeu(mc).splitButton()))
+                .repereInterface("tirer", mc -> bordGauche(jeu(mc).hitButton()))
+                .repereInterface("rester", mc -> bordGauche(jeu(mc).standButton()))
+                .repereInterface("doubler", mc -> bordGauche(jeu(mc).doubleButton()))
+                .repereInterface("partager", mc -> bordGauche(jeu(mc).splitButton()))
                 .prise("blackjack-main")
                 .fermer()
                 .camera(new Vec3(0.0, 2.3, 2.9), new Vec3(0.0, 0.9, 1.0))
