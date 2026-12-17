@@ -4,8 +4,8 @@ Traçabilité ligne à ligne : `lot-substances-tracabilite.md`. Points d'essai :
 
 ## Vérifié
 
-- GameTests de l'espace `substances` et suite complète (voir la passe finale ci-dessous).
-- JUnit : suite complète.
+- Passe finale du 17/12 sur `0e8b7660` (chicha comprise) : GameTests 2380/2380 (15:08), JUnit 3117 essais, 0 échec, 0 erreur (15:14).
+- Banc à deux `duo-cave` rejoué le 17/12 après le changement du vin et du brassage : tout passe (33 et 34 pas).
 - Banc à deux vrais clients `duo-substances` (17/12, troisième essai) : tout passe des deux côtés (39 et 26 pas) :
   nuage vu par l'autre, trouble des paliers 2 à 4, malaise, tangage vu par l'autre, dépistage accepté (procès-verbal)
   et refusé, charbon actif, fumée du labo à 30 blocs, herbe-songe, montée et descente.

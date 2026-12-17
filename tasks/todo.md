@@ -199,4 +199,4 @@ Plan : `docs/superpowers/plans/2026-12-17-lot-substances.md` ; traçabilité : `
 - [x] S2 : ivresse, boissons au tonneau, alambic, café (d5e699c2)
 - [x] S3 : herbe-songe, labo clandestin, poussière d'épave (d5e699c2)
 - [x] S4 : dépistage, procès-verbal, charbon actif (58bbdbc7)
-- [ ] Wiki, points à tester, bancs à deux, E2E, une passe complète, ménage
+- [x] Wiki, points à tester, bancs à deux (substances, cave), passe complète (GameTests 2380/2380, JUnit), ménage
