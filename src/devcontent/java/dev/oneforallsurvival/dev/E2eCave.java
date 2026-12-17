@@ -278,18 +278,24 @@ final class E2eCave {
                 && Math.abs(mc.player.getY() - (Y + 1)) < 0.1 && "ok".equals(etat().get("tonneau")) && "ok".equals(etat().get("presse")),
                 () -> "op " + mc.player.hasPermissions(2) + ", état " + lu,
                 () -> "Dev citoyen, sans droits, entre un tonneau et une presse (" + lu + ")");
+        // Le refus au citoyen se montre sur les légumes en saumure (réservés) ; le vin, une boisson, se brasse par tous.
+        provisions("cave : des carottes", 4, "minecraft:carrot");
+        provisions("cave : du vinaigre", 1, "oneforallsurvival:vinegar");
+        provisions("cave : du sel pour la saumure", 1, "oneforallsurvival:salt");
         provisions("cave : des baies sucrées", 8, "minecraft:sweet_berries");
         provisions("cave : un seau d'eau", 1, "minecraft:water_bucket");
         ouvrir("cave : tonneau (citoyen)", E2eCave::tonneau);
-        charger("cave : citoyen", "minecraft:sweet_berries", "minecraft:water_bucket");
+        charger("cave : citoyen", "minecraft:carrot", "oneforallsurvival:vinegar", "oneforallsurvival:salt");
         bouton("cave : le citoyen veut lancer", CellarMenu.BUTTON_START);
         pas(10, "cave : le refus se lit dans l'écran", () -> {},
                 () -> mc.player.containerMenu instanceof CellarMenu m && m.notice() == REFUS && entier("tonneau_etat") == 0,
                 () -> "notice " + (mc.player.containerMenu instanceof CellarMenu m ? m.notice() : -1) + ", état " + lu,
-                () -> "un citoyen ne lance rien : le refus s'affiche dans l'écran et le tonneau reste au repos, sans que rien ne soit pris");
-        pas(15, "cave : Dev devient agriculteur", () -> rcon("role set " + nom() + " agriculteur"),
-                () -> ecoule() > 1.0, () -> "", null);
-        bouton("cave : l'agriculteur lance", CellarMenu.BUTTON_START);
+                () -> "un citoyen ne lance pas la saumure : le refus s'affiche dans l'écran et le tonneau reste au repos, sans que rien ne soit pris");
+        majClic("cave : reprendre les carottes", false, "minecraft:carrot");
+        majClic("cave : reprendre le vinaigre", false, "oneforallsurvival:vinegar");
+        majClic("cave : reprendre le sel", false, "oneforallsurvival:salt");
+        charger("cave : citoyen, le vin", "minecraft:sweet_berries", "minecraft:water_bucket");
+        bouton("cave : le citoyen lance le vin", CellarMenu.BUTTON_START);
         pas(15, "cave : le vin travaille", () -> {}, () -> entier("tonneau_etat") == 1 && entier("tonneau_reste") > 47_000
                 && entier("tonneau_entrees") == 0, () -> "état " + lu,
                 () -> "fermentation lancée : 8 baies et un seau pris, reste " + lu.get("tonneau_reste") + " ticks sur 48 000");
@@ -300,14 +306,16 @@ final class E2eCave {
                         && m.state() == dev.oneforallsurvival.farm.cellar.CellarState.WORKING,
                 () -> "état " + lu, () -> "rouvrir un tonneau qui travaille ne l'interrompt pas (toujours en cours)");
         avancerTemps("cave : 48 000 ticks de temps du monde", E2eCave::tonneau, 48_000);
-        pas(15, "cave : le vin est prêt", () -> {}, () -> entier("tonneau_etat") == 2 && entier("tonneau_vin") == 4,
-                () -> "état " + lu, () -> "après 48 000 ticks : 4 vins prêts au tonneau, sans qu'on y ait touché");
+        pas(15, "cave : Dev devient agriculteur", () -> rcon("role set " + nom() + " agriculteur"),
+                () -> ecoule() > 1.0, () -> "", null);
+        pas(15, "cave : le vin est prêt", () -> {}, () -> entier("tonneau_etat") == 2 && entier("tonneau_vin") == 1,
+                () -> "état " + lu, () -> "après 48 000 ticks : la bouteille de vin est prête au tonneau, sans qu'on y ait touché");
         ouvrir("cave : rouvrir pour reprendre", E2eCave::tonneau);
         majClic("cave : reprendre le vin", false, "oneforallsurvival:berry_wine");
         majClic("cave : reprendre le seau", false, "minecraft:bucket");
         pas(15, "cave : le sac contient le vin", () -> {},
-                () -> entier("sac_vin") == 4 && entier("tonneau_etat") == 0, () -> "état " + lu,
-                () -> "4 vins dans le sac, tonneau au repos (vin de baies, " + lu.get("sac_vin") + ")");
+                () -> entier("sac_vin") == 1 && entier("tonneau_etat") == 0, () -> "état " + lu,
+                () -> "la bouteille de vin dans le sac, tonneau au repos (" + lu.get("sac_vin") + ")");
         provisions("cave : un seau de lait", 1, "minecraft:milk_bucket");
         provisions("cave : du sel", 1, "oneforallsurvival:salt");
         pas(10, "cave : fermer", () -> mc.player.closeContainer(), () -> ecoule() > 0.5, () -> "", null);
@@ -443,8 +451,8 @@ final class E2eCave {
                 () -> "absent".equals(etat().get("meule")) && entier("sac_affine") >= 1, () -> "état " + lu,
                 () -> "la quatrième portion coupe la meule : plus de bloc, " + lu.get("sac_affine") + " portion(s) affinée(s) dans le sac");
         avancerTemps("cave : le vin se termine", E2eCave::tonneau, 20_000);
-        pas(15, "cave : le second vin est prêt", () -> {}, () -> entier("tonneau_etat") == 2 && entier("tonneau_vin") == 4,
-                () -> "état " + lu, () -> "le second vin est prêt après la relance : 4 vins");
+        pas(15, "cave : le second vin est prêt", () -> {}, () -> entier("tonneau_etat") == 2 && entier("tonneau_vin") == 1,
+                () -> "état " + lu, () -> "le second vin est prêt après la relance : une bouteille");
         pas(20, "cave : rangement", () -> {
             mc.player.closeContainer();
             rangerSac(true);

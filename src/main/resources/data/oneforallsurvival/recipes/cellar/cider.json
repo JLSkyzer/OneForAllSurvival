@@ -1,0 +1,29 @@
+{
+  "type": "oneforallsurvival:fermenting",
+  "station": "barrel",
+  "open_to_all": true,
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "minecraft:apple"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": [
+        {
+          "item": "minecraft:water_bucket"
+        },
+        {
+          "item": "oneforallsurvival:potable_water_bottle"
+        }
+      ],
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "oneforallsurvival:cider",
+    "count": 1
+  },
+  "ticks": 36000
+}

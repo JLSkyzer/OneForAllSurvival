@@ -1,0 +1,29 @@
+{
+  "type": "oneforallsurvival:processing",
+  "station": "lab",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "oneforallsurvival:dried_ruin_mushroom"
+      },
+      "count": 3
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:gunpowder"
+      },
+      "count": 1
+    },
+    {
+      "ingredient": {
+        "item": "minecraft:sugar"
+      },
+      "count": 1
+    }
+  ],
+  "result": {
+    "item": "oneforallsurvival:wreck_dust",
+    "count": 4
+  },
+  "ticks": 6000
+}

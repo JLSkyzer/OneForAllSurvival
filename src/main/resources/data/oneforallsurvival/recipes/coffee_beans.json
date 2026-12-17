@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "oneforallsurvival:coffee_cherries"
+    }
+  ],
+  "result": {
+    "item": "oneforallsurvival:coffee_beans",
+    "count": 2
+  }
+}

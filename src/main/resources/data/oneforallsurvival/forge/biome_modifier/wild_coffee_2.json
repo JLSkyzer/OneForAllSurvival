@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_jungle",
+  "features": "oneforallsurvival:patch_wild_coffee",
+  "step": "vegetal_decoration"
+}

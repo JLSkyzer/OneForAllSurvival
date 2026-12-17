@@ -12,6 +12,8 @@ public final class SubstanceConfig {
     private static final ForgeConfigSpec.DoubleValue WILD_TOBACCO_CHANCE;
     private static final ForgeConfigSpec.DoubleValue WILD_DREAMHERB_CHANCE;
 
+    private static final ForgeConfigSpec.IntValue LEVEL_TICKS;
+
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Plantes de l'île (feature 129)").push("plants");
@@ -24,6 +26,10 @@ public final class SubstanceConfig {
         WILD_DREAMHERB_CHANCE = builder.comment("Même chose pour l'herbe-songe sauvage (1 sur 40).")
                 .defineInRange("wildDreamherbChance", 1.0 / 40.0, 0.0, 1.0);
         builder.pop();
+        builder.comment("Ivresse (feature 132)").push("drink");
+        LEVEL_TICKS = builder.comment("Durée d'un palier d'ivresse en ticks (2400 = deux minutes).")
+                .defineInRange("levelTicks", 2400, 200, 72000);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -31,6 +37,10 @@ public final class SubstanceConfig {
 
     private static double value(ForgeConfigSpec.DoubleValue value) {
         return SPEC.isLoaded() ? value.get() : value.getDefault();
+    }
+
+    public static int levelTicks() {
+        return SPEC.isLoaded() ? LEVEL_TICKS.get() : LEVEL_TICKS.getDefault();
     }
 
     public static double tobaccoSeedChance() {

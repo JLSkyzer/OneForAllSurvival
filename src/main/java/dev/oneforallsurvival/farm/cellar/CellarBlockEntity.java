@@ -300,10 +300,6 @@ public final class CellarBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide) {
             return false;
         }
-        if (!RoleGate.requireFarmer(player)) {
-            notice(NOTICE_FARMER_ONLY);
-            return false;
-        }
         settle();
         if (workUntil != UNSET) {
             notice(NOTICE_BUSY);
@@ -318,6 +314,11 @@ public final class CellarBlockEntity extends BlockEntity {
             }
         }
         FermentingRecipe recipe = findRecipe();
+        // Les boissons se brassent par tout le monde ; le reste (et un contenu sans recette) reste à l'agriculteur.
+        if ((recipe == null || !recipe.openToAll()) && !RoleGate.requireFarmer(player)) {
+            notice(NOTICE_FARMER_ONLY);
+            return false;
+        }
         if (recipe == null) {
             notice(NOTICE_NO_RECIPE);
             player.displayClientMessage(Component.translatable(MSG_NO_RECIPE), true);

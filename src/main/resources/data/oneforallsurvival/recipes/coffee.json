@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "oneforallsurvival:roasted_coffee_beans"
+    },
+    {
+      "item": "oneforallsurvival:roasted_coffee_beans"
+    },
+    {
+      "item": "minecraft:glass_bottle"
+    },
+    [
+      {
+        "item": "minecraft:water_bucket"
+      },
+      {
+        "item": "oneforallsurvival:potable_water_bottle"
+      }
+    ]
+  ],
+  "result": {
+    "item": "oneforallsurvival:coffee"
+  }
+}

@@ -461,8 +461,12 @@ public final class SechoirGameTests {
         for (var r : recettes) {
             helper.assertTrue(r.resultFor(false).getCount() == 1 && r.resultFor(true).getCount() == 1,
                     r.getId() + " : une ration pour un aliment");
-            helper.assertTrue(!r.resultFor(false).is(r.resultFor(true).getItem()), r.getId() + " : sec et salé distincts");
+            // Les feuilles et le champignon (cahier des substances) se sèchent sans sel : une seule sortie.
+            helper.assertTrue(!r.saltable() || !r.resultFor(false).is(r.resultFor(true).getItem()),
+                    r.getId() + " : sec et salé distincts");
         }
+        helper.assertTrue(recettes.stream().filter(DryingRecipe::saltable).count() >= 3,
+                "les trois aliments gardent leur version salée");
         helper.succeed();
     }
 

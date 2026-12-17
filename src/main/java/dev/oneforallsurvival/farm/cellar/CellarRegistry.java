@@ -6,7 +6,6 @@ import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Block;
@@ -98,14 +97,9 @@ public final class CellarRegistry {
 
     // --- Produits fermentés ------------------------------------------------------------------------------------
 
+    /** La bouteille de vin de baies : quatre verres, bus un par un (feature 133). */
     public static final RegistryObject<Item> BERRY_WINE = ITEMS.register("berry_wine",
-            () -> new Item(new Item.Properties().stacksTo(16).food(
-                    new FoodProperties.Builder().nutrition(2).saturationMod(0.3F).alwaysEat().build())) {
-                @Override
-                public UseAnim getUseAnimation(net.minecraft.world.item.ItemStack stack) {
-                    return UseAnim.DRINK;
-                }
-            });
+            () -> new dev.oneforallsurvival.substance.DrinkItem(new Item.Properties().stacksTo(16), 1));
     public static final RegistryObject<Item> VINEGAR = ITEMS.register("vinegar",
             () -> new Item(new Item.Properties().stacksTo(16)));
     public static final RegistryObject<Item> SAUERKRAUT = food("sauerkraut", 4, 0.5F);

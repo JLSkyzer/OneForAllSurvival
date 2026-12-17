@@ -1,12 +1,33 @@
 {
   "type": "oneforallsurvival:fermenting",
   "station": "barrel",
+  "open_to_all": true,
   "ingredients": [
-    {"ingredient": {"item": "minecraft:sweet_berries"}, "count": 8},
-    {"ingredient": [{"item": "minecraft:water_bucket"}, {"item": "oneforallsurvival:potable_water_bottle"}], "count": 1}
+    {
+      "ingredient": {
+        "item": "minecraft:sweet_berries"
+      },
+      "count": 8
+    },
+    {
+      "ingredient": [
+        {
+          "item": "minecraft:water_bucket"
+        },
+        {
+          "item": "oneforallsurvival:potable_water_bottle"
+        }
+      ],
+      "count": 1
+    }
   ],
-  "result": {"item": "oneforallsurvival:berry_wine", "count": 4},
+  "result": {
+    "item": "oneforallsurvival:berry_wine",
+    "count": 1
+  },
   "ticks": 48000,
-  "forgotten_result": {"item": "oneforallsurvival:vinegar"},
+  "forgotten_result": {
+    "item": "oneforallsurvival:vinegar"
+  },
   "forgotten_after": 72000
 }

@@ -1133,3 +1133,29 @@ charbon de bois. Clic droit main vide : on prend un tuyau ; on maintient le clic
 - [ ] **CH-6 À plusieurs au micro** : à quatre sur la grande, voyez-vous les quatre fils sans confusion ? (Prouvé à deux
   vrais clients au plus ; les quatre prises le sont par essai serveur.)
 - [ ] **CH-7 À décider** : 30 / 60 / 100 bouffées par charge et les trois recettes.
+
+## Tabac, alcool et drogues (17/12)
+
+Ce que les essais automatiques ne disent pas : si c'est agréable, lisible et bien dosé. Tout est neuf, rien n'a encore été
+essayé dans ton jeu.
+
+- [ ] **SU-1 Plantes** : casse de l'herbe jusqu'à trouver des graines de tabac et d'herbe-songe ; poudre d'os sur l'herbe ;
+  cherche les plants sauvages (plaines, savanes, bords de rivière, dans des chunks neufs). Les cultures sont-elles
+  reconnaissables à chaque étage ?
+- [ ] **SU-2 Champignon des ruines** : il pousse à l'ombre près des mécanismes anciens. Le trouve-t-on assez, ou trop peu ?
+- [ ] **SU-3 Séchage** : au four (2 min) et au séchoir (30 s), puis tabac à chicha à la table (2 séchés + 1 sucre).
+- [ ] **SU-4 Cigarette et cigare** : briquet dans l'autre main, clic droit pour allumer, maintenir pour aspirer, relâcher.
+  Le nuage plaît-il ? Une cigarette tenue allumée se consume seule : la durée (30 s par bouffée) est-elle bonne ?
+- [ ] **SU-5 Pipe** : tabac séché dans l'autre main, clic droit pour charger, allume, fume 8 fois.
+- [ ] **SU-6 Ivresse** : bois jusqu'au palier 5. La vue trouble, la marche qui dévie et le malaise sont-ils supportables ?
+  À deux, voit-on l'autre tanguer ?
+- [ ] **SU-7 Café et lait** : un café ôte un palier, le lait remet à zéro.
+- [ ] **SU-8 Tonneau** : en citoyen, brasse bière, cidre, vin et moût de canne. La bouteille compte-t-elle bien 4 verres ?
+- [ ] **SU-9 Alambic** : sur un feu de camp, puis au charbon sans feu. Sans écran : les messages suffisent-ils ?
+- [ ] **SU-10 Herbe-songe** : roulé puis gâteau (l'effet du gâteau arrive après une minute). Les couleurs et les sons
+  étouffés sont-ils bien dosés, sans mal au cœur ?
+- [ ] **SU-11 Labo** : la fumée verte se voit-elle assez de loin pour qu'un voisin la repère ?
+- [ ] **SU-12 Poussière d'épave** : montée puis descente ; l'écran assombri reste-t-il jouable ?
+- [ ] **SU-13 Dépistage** : à deux, en policier (moins de 2 blocs) : accepte, refuse, et menotté.
+- [ ] **SU-14 Procès-verbal** : le livre se lit-il bien ? Retrouve la ligne au casier.
+- [ ] **SU-15 Charbon actif** : en médecin, sur un joueur ivre ou en descente ; vérifie la ligne au dossier.

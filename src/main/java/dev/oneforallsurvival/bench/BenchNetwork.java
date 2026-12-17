@@ -47,6 +47,7 @@ public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
     /** « 39 » : la machine à sous (lot casino C6 : paquets 138 et 139 ; le « 38 » est pris par le lot des dés, C5) ;
+     * « 44 » depuis les boissons (cahier des substances : une recette de cave dit si tout le monde peut la lancer) ;
      * « 37 » : le blackjack (lot casino C4, paquets 134 et 135) ;
      *
      * « 31 » : serrures, mandats, bande et avis de recherche du policier (lot P3, paquets 74 à 78) ;
@@ -90,7 +91,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "43";
+    private static final String PROTOCOL = "44";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);

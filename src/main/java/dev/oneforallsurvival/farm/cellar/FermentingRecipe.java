@@ -27,7 +27,8 @@ import net.minecraft.world.level.Level;
  * <p>JSON : {@code station} ({@code barrel} par défaut, ou {@code press}), {@code ingredients} (liste de
  * {@code {"ingredient": ..., "count": n}}), {@code result}, {@code ticks}, et facultativement {@code forgotten_result} et
  * {@code forgotten_after} (ticks après la fin, toujours ensemble). Les restes des récipients (seau, bouteille) sont rendus
- * par l'objet lui-même, jamais par la recette.
+ * par l'objet lui-même, jamais par la recette. {@code open_to_all} (facultatif) : tout le monde peut la lancer (les
+ * boissons) ; sans lui, le geste reste à l'agriculteur.
  */
 public final class FermentingRecipe implements Recipe<Container> {
 
@@ -46,6 +47,12 @@ public final class FermentingRecipe implements Recipe<Container> {
     private final ItemStack forgottenResult;
     private final int ticks;
     private final long forgottenAfter;
+    /** Vrai pour les boissons : tout le monde peut les lancer (feature 133). */
+    private boolean openToAll;
+
+    public boolean openToAll() {
+        return openToAll;
+    }
 
     public FermentingRecipe(ResourceLocation id, CellarStation station, List<Entry> entries, ItemStack result, int ticks,
             ItemStack forgottenResult, long forgottenAfter) {
@@ -189,7 +196,10 @@ public final class FermentingRecipe implements Recipe<Container> {
             if (error != null) {
                 throw new JsonSyntaxException(id + " : " + error);
             }
-            return new FermentingRecipe(id, station, entries, result, ticks, forgotten, after);
+            FermentingRecipe recipe =
+                    new FermentingRecipe(id, station, entries, result, ticks, forgotten, after);
+            recipe.openToAll = GsonHelper.getAsBoolean(json, "open_to_all", false);
+            return recipe;
         }
 
         @Override
@@ -204,7 +214,10 @@ public final class FermentingRecipe implements Recipe<Container> {
             int ticks = buf.readVarInt();
             ItemStack forgotten = buf.readItem();
             long after = buf.readVarLong();
-            return new FermentingRecipe(id, station, entries, result, ticks, forgotten, after);
+            FermentingRecipe recipe =
+                    new FermentingRecipe(id, station, entries, result, ticks, forgotten, after);
+            recipe.openToAll = buf.readBoolean();
+            return recipe;
         }
 
         @Override
@@ -219,6 +232,7 @@ public final class FermentingRecipe implements Recipe<Container> {
             buf.writeVarInt(recipe.ticks);
             buf.writeItem(recipe.forgottenResult);
             buf.writeVarLong(recipe.forgottenAfter);
+            buf.writeBoolean(recipe.openToAll);
         }
     }
 }

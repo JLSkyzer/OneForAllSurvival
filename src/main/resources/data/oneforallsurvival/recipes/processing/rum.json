@@ -1,0 +1,17 @@
+{
+  "type": "oneforallsurvival:processing",
+  "station": "still",
+  "ingredients": [
+    {
+      "ingredient": {
+        "item": "oneforallsurvival:cane_must"
+      },
+      "count": 2
+    }
+  ],
+  "result": {
+    "item": "oneforallsurvival:rum",
+    "count": 1
+  },
+  "ticks": 2400
+}

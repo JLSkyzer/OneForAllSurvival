@@ -7776,8 +7776,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "43", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;42:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "44", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;42:true;43:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8432,6 +8432,9 @@ public final class TelephoneShots {
                         E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
                         E2eReseau.rcon("give " + nomA + " minecraft:sweet_berries 8"),
                         E2eReseau.rcon("give " + nomA + " minecraft:water_bucket 1"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:carrot 4"),
+                        E2eReseau.rcon("give " + nomA + " oneforallsurvival:vinegar 1"),
+                        E2eReseau.rcon("give " + nomA + " oneforallsurvival:salt 1"),
                         E2eReseau.rcon("give " + nomA + " farmersdelight:iron_knife 1"),
                         E2eReseau.rcon("give " + nomB + " oneforallsurvival:curd 4"),
                         E2eReseau.rcon("give " + nomB + " farmersdelight:iron_knife 1"),
@@ -8461,13 +8464,24 @@ public final class TelephoneShots {
         // 1. a charge le tonneau et ne peut pas le lancer ; b le lance.
         if (DUO_A) {
             ouvrirCave(mc, "cv-a-ouvrir", () -> tonneau[0]);
+            // Le refus se montre sur la saumure (réservée) ; le vin, une boisson, se brasserait par tous.
             pas("cv-a-charger", () -> {
-                majClicElevage(mc, true, "minecraft:sweet_berries");
-                majClicElevage(mc, true, "minecraft:water_bucket");
+                majClicElevage(mc, true, "minecraft:carrot");
+                majClicElevage(mc, true, "oneforallsurvival:vinegar");
+                majClicElevage(mc, true, "oneforallsurvival:salt");
             }, () -> attendu(1.5), 8, null);
             pas("cv-a-lancer", () -> boutonCave(mc, dev.oneforallsurvival.farm.cellar.CellarMenu.BUTTON_START),
                     () -> menuCave(mc, true) == dev.oneforallsurvival.farm.cellar.CellarBlockEntity.NOTICE_FARMER_ONLY
                             && cavePasse(etatCave(tonneau[0], moi), "tonneau_etat", "0"), 8, "c01-a-refus-dans-l-ecran");
+            pas("cv-a-echanger", () -> {
+                majClicElevage(mc, false, "minecraft:carrot");
+                majClicElevage(mc, false, "oneforallsurvival:vinegar");
+                majClicElevage(mc, false, "oneforallsurvival:salt");
+            }, () -> attendu(1.5), 8, null);
+            pas("cv-a-charger-vin", () -> {
+                majClicElevage(mc, true, "minecraft:sweet_berries");
+                majClicElevage(mc, true, "minecraft:water_bucket");
+            }, () -> attendu(1.5), 8, null);
             pas("cv-a-refus-pose", () -> poser("a_refus"), () -> true, 5, null);
             attendreDrapeau("cv-attente-lance", "b_lance", 120);
             pas("cv-a-voit", () -> {}, () -> menuCave(mc, false) == 1 && attendu(1.5), 8, "c03-a-voit-le-vin-travailler");
@@ -8493,7 +8507,7 @@ public final class TelephoneShots {
             pas("cv-a-reprendre", () -> {
                 majClicElevage(mc, false, "oneforallsurvival:berry_wine");
                 majClicElevage(mc, false, "minecraft:bucket");
-            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine")) == 4 && attendu(1.5), 8,
+            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine")) == 1 && attendu(1.5), 8,
                     "c05-a-reprend-le-vin");
             pas("cv-a-boire-viser", () -> {
                 fermerEcran(mc);
@@ -8501,7 +8515,7 @@ public final class TelephoneShots {
                 viserPoint(mc, mc.player.getEyePosition().add(0.1, 10, 0.1));
                 mc.options.keyUse.setDown(true);
             }, () -> {
-                if (compteDuo(mc, new ResourceLocation("oneforallsurvival", "berry_wine")) == 3) {
+                if (dev.oneforallsurvival.substance.DrinkItem.glasses(mc.player.getMainHandItem()) == 3) {
                     mc.options.keyUse.setDown(false);
                     return true;
                 }

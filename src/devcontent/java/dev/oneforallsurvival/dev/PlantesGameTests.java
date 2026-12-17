@@ -146,6 +146,8 @@ public final class PlantesGameTests {
         // Le vrai geste : la poudre d'os de Minecraft, qui passe par l'évènement du mod.
         int used = 0;
         for (int i = 0; i < 60 && wild(helper) == 0; i++) {
+            // L'herbe poussée au-dessus du bloc visé ferait refuser la poudre suivante (Minecraft veut de l'air).
+            clear(helper);
             ItemStack meal = new ItemStack(Items.BONE_MEAL);
             var player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(level);
             boolean applied = net.minecraft.world.item.BoneMealItem.applyBonemeal(meal, level,

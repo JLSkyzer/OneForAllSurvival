@@ -133,13 +133,13 @@ public final class CaveGameTests {
             be.settle();
             helper.assertTrue(be.state() == CellarState.READY, "fini : " + be.state());
             helper.assertTrue(helper.getBlockState(POS).getValue(CellarBlock.STATE) == CellarState.READY, "le bloc le montre");
-            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 4, "4 vins");
+            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 1, "une bouteille de vin");
             helper.assertTrue(compte(be.inventory(), Items.BUCKET) == 1, "le seau est rendu");
             // Un citoyen retire le produit fini : ouvert à tous.
             CellarMenu menu = ouvrir(helper, be, citoyen);
             menu.clicked(3, 0, ClickType.QUICK_MOVE, citoyen.joueur());
             menu.clicked(4, 0, ClickType.QUICK_MOVE, citoyen.joueur());
-            helper.assertTrue(compte(citoyen, objet("oneforallsurvival:berry_wine")) == 4, "le citoyen a les vins");
+            helper.assertTrue(compte(citoyen, objet("oneforallsurvival:berry_wine")) == 1, "le citoyen a la bouteille");
             helper.assertTrue(compte(citoyen, Items.BUCKET) == 1, "et le seau");
             helper.assertTrue(be.state() == CellarState.IDLE, "au repos : " + be.state());
             helper.assertTrue(helper.getBlockState(POS).getValue(CellarBlock.STATE) == CellarState.IDLE, "le bloc le montre");
@@ -154,11 +154,13 @@ public final class CaveGameTests {
     @GameTest(template = "test/plancher", batch = LOT)
     public static void unCitoyenNeLanceRienEtLEquipeContourne(GameTestHelper helper) {
         CellarBlockEntity be = poste(helper, CellarStation.BARREL);
-        vin(be);
+        be.inventory().setStackInSlot(0, new ItemStack(Items.CARROT, 4));
+        be.inventory().setStackInSlot(1, new ItemStack(objet("oneforallsurvival:vinegar")));
+        be.inventory().setStackInSlot(2, new ItemStack(objet("oneforallsurvival:salt")));
         JoueurDeTest citoyen = joueur(helper, "CaveRefus", RoleBook.DEFAULT_ROLE_ID);
         try {
             helper.assertTrue(!fermente(helper, be, citoyen), "un citoyen ne lance pas");
-            helper.assertTrue(be.state() == CellarState.IDLE && be.inventory().getStackInSlot(0).getCount() == 8,
+            helper.assertTrue(be.state() == CellarState.IDLE && be.inventory().getStackInSlot(0).getCount() == 4,
                     "rien n'a bougé");
             helper.assertTrue(be.data().get(CellarBlockEntity.DATA_NOTICE) == CellarBlockEntity.NOTICE_FARMER_ONLY,
                     "le refus se montre dans l'écran");
@@ -221,15 +223,15 @@ public final class CaveGameTests {
             helper.assertTrue(fermente(helper, be, agriculteur), "lancé");
             be.rewind(48000);
             be.settle();
-            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 4, "du vin d'abord");
+            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 1, "du vin d'abord");
             be.rewind(71_999);
             be.settle();
-            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 4, "pas encore oublié");
+            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 1, "pas encore oublié");
             be.rewind(1);
             be.settle();
             helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:berry_wine")) == 0, "plus de vin");
-            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:vinegar")) == 4,
-                    "rien n'est perdu : 4 vinaigres, vus : " + compte(be.inventory(), objet("oneforallsurvival:vinegar")));
+            helper.assertTrue(compte(be.inventory(), objet("oneforallsurvival:vinegar")) == 1,
+                    "rien n'est perdu : un vinaigre pour la bouteille, vu : " + compte(be.inventory(), objet("oneforallsurvival:vinegar")));
             helper.assertTrue(be.state() == CellarState.READY, "le produit attend toujours");
             helper.succeed();
         } finally {
@@ -258,7 +260,7 @@ public final class CaveGameTests {
             // Sans aucun geste : le bloc se règle seul dans la seconde de jeu qui suit.
             helper.startSequence().thenWaitUntil(() -> helper.assertTrue(revenu.state() == CellarState.READY, "pas fini seul"))
                     .thenExecute(() -> {
-                        helper.assertTrue(compte(revenu.inventory(), objet("oneforallsurvival:berry_wine")) == 4, "4 vins");
+                        helper.assertTrue(compte(revenu.inventory(), objet("oneforallsurvival:berry_wine")) == 1, "la bouteille");
                         ranger(helper, agriculteur);
                         vider(helper);
                     }).thenSucceed();
@@ -368,7 +370,7 @@ public final class CaveGameTests {
             helper.assertTrue(dessus.insertItem(2, new ItemStack(Items.SWEET_BERRIES, 8), false).getCount() == 8,
                     "plus rien ne se verse pendant le travail");
             be.rewind(48000);
-            helper.assertTrue(dessous.extractItem(0, 64, false).getCount() == 4, "le dessous livre le vin (et règle le temps)");
+            helper.assertTrue(dessous.extractItem(0, 64, false).getCount() == 1, "le dessous livre le vin (et règle le temps)");
             // Une denrée avariée n'entre pas.
             ItemStack gate = new ItemStack(Items.SWEET_BERRIES, 8);
             FoodStamp.setStamp(gate, -10_000_000L);
@@ -426,7 +428,7 @@ public final class CaveGameTests {
                     vins += bas.getItem(i).getCount();
                 }
             }
-            helper.assertTrue(vins == 4, "la trémie du dessous reprend le vin : " + vins);
+            helper.assertTrue(vins == 1, "la trémie du dessous reprend le vin : " + vins);
             ranger(helper, agriculteur);
             helper.setBlock(dessus, Blocks.AIR);
             vider(helper);

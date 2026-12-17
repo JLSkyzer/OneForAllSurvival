@@ -1190,7 +1190,7 @@ public final class E2eTelephoneServeur {
                         .append(';');
             }
             return dire(ctx, "PROTOCOLE version=" + version.invoke(instance) + " refuses=[" + refuses + "] accepte25="
-                    + ((Boolean) client.invoke(instance, "43") && (Boolean) serveur.invoke(instance, "43")));
+                    + ((Boolean) client.invoke(instance, "44") && (Boolean) serveur.invoke(instance, "44")));
         } catch (ReflectiveOperationException e) {
             return dire(ctx, "PROTOCOLE illisible=" + nettoyer(String.valueOf(e)));
         }
