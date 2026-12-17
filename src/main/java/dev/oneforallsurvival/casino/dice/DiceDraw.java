@@ -23,6 +23,11 @@ public final class DiceDraw {
         return draw(source);
     }
 
+    /** Un entier de 0 à la borne exclue, du même générateur (la triche des jeux tire avec lui). */
+    public static int nextInt(int bound) {
+        return source.applyAsInt(bound);
+    }
+
     /** Une face de 1 à 6 tirée avec ce générateur (pour les essais). */
     public static int draw(IntUnaryOperator random) {
         return 1 + random.applyAsInt(DiceRules.FACES);

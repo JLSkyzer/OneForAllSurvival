@@ -19,6 +19,10 @@ import dev.oneforallsurvival.casino.client.BlackjackScreen;
 import dev.oneforallsurvival.casino.client.CasinoVaultScreen;
 import dev.oneforallsurvival.casino.client.RouletteScreen;
 import dev.oneforallsurvival.casino.client.DiceScreen;
+import dev.oneforallsurvival.casino.client.FairReportScreen;
+import dev.oneforallsurvival.casino.client.RiggingScreen;
+import dev.oneforallsurvival.casino.fairness.FairnessService;
+import dev.oneforallsurvival.casino.fairness.RigSetting;
 import dev.oneforallsurvival.casino.client.SlotScreen;
 import dev.oneforallsurvival.casino.slots.SlotMachineBlock;
 import dev.oneforallsurvival.casino.slots.SlotMachines;
@@ -91,6 +95,7 @@ public final class ScenesCasino implements Chapitre {
         blackjack(atelier);
         machine(atelier);
         des(atelier);
+        controle(atelier);
         gestion(atelier);
     }
 
@@ -954,6 +959,106 @@ public final class ScenesCasino implements Chapitre {
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
     }
 
+
+    // --- la triche et le contrôle d'équité (lot C8) -------------------------------------------------------------------
+
+    /**
+     * Robin, gérant, règle sa roulette en faveur de Maelle ; 150 lancers sont vraiment joués et payés par le serveur (mises
+     * de Maelle, tirage de production truqué par le réglage) ; puis Robin, avec le contrôleur d'équité, contrôle la table.
+     */
+    private void controle(Atelier atelier) {
+        atelier.scene("controle")
+                .serveur("salle, table de roulette, Robin gérant, Maelle avantagée, 150 lancers joués", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 40, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(TABLE.getX(), TABLE.getY(), TABLE.getZ(), CasinoRegistry.ROULETTE_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    RouletteTableBlock.build(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()), Direction.SOUTH,
+                            FORTUNE);
+                    CasinoAccounts.get(lieu.serveur()).addManager(lieu.joueur().getUUID(), FORTUNE);
+                    JoueurDeTest m = ScenesEconomie.figurant(lieu, MAELLE, new Vec3(1.9, 0, 3.0), 180F, true);
+                    RouletteTables tables = RouletteTables.get(lieu.serveur());
+                    var jeu = FairnessService.resolve(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()))
+                            .orElseThrow();
+                    constat("réglage : " + FairnessService.rig(lieu.joueur(), jeu, RigSetting.Mode.PLAYER,
+                            RigSetting.Strength.STRONG, MAELLE));
+                    for (int i = 0; i < 150; i++) {
+                        m.joueur().getInventory().clearContent();
+                        m.joueur().getInventory().setItem(0, jetons(ChipValue.ONE, 10));
+                        tables.place(m.joueur(), tableGlobale(lieu), RouletteBet.straight(i % 37).orElseThrow(),
+                                ChipValue.ONE, 2);
+                        RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
+                        tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), null);
+                        tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), null);
+                    }
+                    m.joueur().getInventory().clearContent();
+                    equiper(lieu.joueur(), new ItemStack(CasinoRegistry.FAIRNESS_TESTER.get()));
+                    lieu.joueur().getInventory().selected = 8;
+                })
+                .pause(1200)
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
+                .pause(600)
+                .client("clic droit sur la table, main vide", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("tapis ouvert, onglet du gérant", () -> Minecraft.getInstance().screen instanceof RouletteScreen e
+                        && e.state() != null && bouton("gui.oneforallsurvival.casino.fair.tab") != null
+                        && bouton("gui.oneforallsurvival.casino.fair.tab").visible)
+                .pause(600)
+                .repereInterface("onglet", mc -> centre(bouton("gui.oneforallsurvival.casino.fair.tab")))
+                .prise("triche-onglet")
+                .client("onglet Coulisses", mc -> bouton("gui.oneforallsurvival.casino.fair.tab").onPress())
+                .attendre("réglage à l'écran", () -> Minecraft.getInstance().screen instanceof RiggingScreen)
+                .pause(600)
+                .prise("triche-reglage")
+                .fermer()
+                .client("contrôleur en main", mc -> mc.player.getInventory().selected = 0)
+                .pause(600)
+                .client("clic droit sur la table avec le contrôleur", mc -> FilmTournage.clicDroit(mc,
+                        WikiStudio.origineEnCours().offset(TABLE), Direction.UP))
+                .pause(1500)
+                .prise("controle-en-cours")
+                .attendre("rapport", () -> Minecraft.getInstance().screen instanceof FairReportScreen)
+                .pause(600)
+                .prise("controle-rapport")
+                .client("la molette, vers le bas", mc -> {
+                    for (int i = 0; i < 12; i++) {
+                        mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, -1);
+                    }
+                })
+                .pause(600)
+                .prise("controle-rapport-bas")
+                .client("dresser le procès-verbal", mc -> appuyer(mc, "gui.oneforallsurvival.casino.fair.report.seal"))
+                .pause(1200)
+                .client("procès-verbal en main", mc -> {
+                    barreVisible(mc);
+                    for (int i = 0; i < 9; i++) {
+                        if (mc.player.getInventory().getItem(i).is(CasinoRegistry.FAIRNESS_REPORT.get())) {
+                            mc.player.getInventory().selected = i;
+                        }
+                    }
+                })
+                .pause(600)
+                .prise("controle-pv")
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    /** Le bouton de l'écran ouvert qui porte ce libellé, ou rien. */
+    private static Button bouton(String cle) {
+        var ecran = Minecraft.getInstance().screen;
+        if (ecran == null) {
+            return null;
+        }
+        String libelle = net.minecraft.network.chat.Component.translatable(cle).getString();
+        return ecran.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> libelle.equals(b.getMessage().getString())).findFirst().orElse(null);
+    }
+
+    private static double[] centre(Button b) {
+        return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
+    }
 
     // --- la machine à sous (lot C6) -------------------------------------------------------------------------------------
 

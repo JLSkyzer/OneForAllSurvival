@@ -7775,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "41", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "42", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -9634,11 +9634,172 @@ public final class TelephoneShots {
             }, () -> attendu(1.0), 5, "c22-b-perd");
             attendreDrapeau("ca-attente-fin", "a_fin", 120);
         }
+        duoTriche(mc, nomA, nomB, coin);
         pas("ca-fin", () -> {
             if (DUO_A) {
                 journal("rangement : " + E2eReseau.rcon("e2ecasino ranger " + coin[0].getX() + " 149 " + coin[0].getZ()));
             }
         }, () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-casino, lot C8 : le gérant truque, le policier fabrique le contrôleur et prouve ---------------------
+
+    /** L'onglet caché « Coulisses » de l'écran de jeu ouvert, ou rien. */
+    @Nullable
+    private static net.minecraft.client.gui.components.Button coulissesDuo(Minecraft mc) {
+        if (mc.screen == null) {
+            return null;
+        }
+        String libelle = Component.translatable("gui.oneforallsurvival.casino.fair.tab").getString();
+        return mc.screen.children().stream().filter(net.minecraft.client.gui.components.Button.class::isInstance)
+                .map(net.minecraft.client.gui.components.Button.class::cast)
+                .filter(b -> libelle.equals(b.getMessage().getString())).findFirst().orElse(null);
+    }
+
+    /** Sélectionne dans la barre la case de cet objet ; faux s'il n'y est pas. */
+    private static boolean choisirCaseDuo(Minecraft mc, ResourceLocation id) {
+        for (int i = 0; i < 9; i++) {
+            if (BuiltInRegistries.ITEM.getKey(mc.player.getInventory().getItem(i).getItem()).equals(id)) {
+                mc.player.getInventory().selected = i;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void duoTriche(Minecraft mc, String nomA, String nomB, BlockPos[] coin) {
+        ResourceLocation controleur = dpMod("fairness_tester");
+        ResourceLocation pv = dpMod("fairness_report");
+        java.util.function.DoubleFunction<Vec3> table = y -> new Vec3(coin[0].getX() + 4.5, y, coin[0].getZ() + 5.5);
+        if (DUO_A) {
+            // a devient policier : l'établi de policier dans la salle, les matériaux du contrôleur dans son sac.
+            pas("c8-a-policier", () -> {
+                fermerEcran(mc);
+                int x = coin[0].getX();
+                int z = coin[0].getZ();
+                noteServeur = String.join(" | ", E2eReseau.rcon("clear " + nomA),
+                        E2eReseau.rcon("role set " + nomA + " policier"),
+                        E2eReseau.rcon("setblock " + (x + 7) + " 150 " + (z + 3) + " oneforallsurvival:police_bench"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:iron_ingot 4"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:glass_pane 1"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:paper 2"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:redstone 1"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:compass 1"),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 5.5) + " 150 " + (z + 3.5) + " -90 10"));
+                journal("policier : " + noteServeur);
+                mc.player.getInventory().selected = 8;
+                poser("a_c8_pret");
+            }, () -> attendu(3.0), 15, null);
+            attendreDrapeau("c8-attente-truque", "b_c8_truque", 200);
+            pas("c8-a-viser-etabli", () -> viserPoint(mc,
+                    new Vec3(coin[0].getX() + 7.5, 150.8, coin[0].getZ() + 3.5)), () -> attendu(1.0), 5, null);
+            pas("c8-a-etabli", () -> clicDroitDuo(mc), () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchScreen
+                    && !dev.oneforallsurvival.bench.client.BenchClientState.catalog().isEmpty() && attendu(1.0), 10,
+                    "c24-a-etabli");
+            d2Fabriquer(mc, "c8-a-controleur", controleur, "c25-a-etabli-controleur");
+            pas("c8-a-stock", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchScreen) mc.screen;
+                int[] p = e.hoverPoint("stock");
+                e.mouseClicked(p[0], p[1], 0);
+            }, () -> mc.screen instanceof dev.oneforallsurvival.bench.client.BenchStockScreen && attendu(1.0), 8, null);
+            pas("c8-a-prendre", () -> {
+                var e = (dev.oneforallsurvival.bench.client.BenchStockScreen) mc.screen;
+                for (int c = 0; c < 9; c++) {
+                    if (e.getMenu().slots.get(c).hasItem()) {
+                        mc.gameMode.handleInventoryMouseClick(e.getMenu().containerId, c, 0,
+                                net.minecraft.world.inventory.ClickType.QUICK_MOVE, mc.player);
+                        return;
+                    }
+                }
+                journal("stock vide");
+            }, () -> attendu(1.5), 5, null);
+            pas("c8-a-fabrique", () -> {
+                fermerEcran(mc);
+                if (compteDuo(mc, controleur) != 1 || !choisirCaseDuo(mc, controleur)) {
+                    echec("c8-a-fabrique", "un contrôleur d'équité fabriqué et dans la barre attendu : "
+                            + compteDuo(mc, controleur));
+                }
+                E2eReseau.rcon("tp " + nomA + " " + (coin[0].getX() + 4.5) + " 150 " + (coin[0].getZ() + 3.5) + " 0 20");
+            }, () -> attendu(2.0), 8, null);
+            pas("c8-a-viser-table", () -> {
+                choisirCaseDuo(mc, controleur);
+                viserPoint(mc, table.apply(150.85));
+            }, () -> attendu(1.0), 5, null);
+            pas("c8-a-controle", () -> clicDroitDuo(mc), () -> attendu(1.5), 8, "c26-a-controle-en-cours");
+            pas("c8-a-rapport", () -> {}, () -> mc.screen instanceof dev.oneforallsurvival.casino.client.FairReportScreen
+                    && attendu(2.0), 20, "c27-a-rapport");
+            pas("c8-a-rapport-lu", () -> {
+                var rapport = ((dev.oneforallsurvival.casino.client.FairReportScreen) mc.screen).report();
+                journal("rapport : " + rapport);
+                if (rapport.setting().mode() != dev.oneforallsurvival.casino.fairness.RigSetting.Mode.HOUSE
+                        || rapport.setting().strength() != dev.oneforallsurvival.casino.fairness.RigSetting.Strength.STRONG
+                        || !nomB.equals(rapport.setBy()) || rapport.history().isEmpty()) {
+                    echec("c8-a-rapport-lu", "réglage casino, fort, posé par " + nomB + " attendu : " + rapport);
+                }
+            }, () -> true, 5, null);
+            pas("c8-a-pv", () -> appuyerCasino(mc, 0, 1), () -> compteDuo(mc, pv) == 1 && attendu(1.5), 8,
+                    "c28-a-pv-dresse");
+            // Le policier joint le procès-verbal au casier de la gérante d'un vrai clic sur elle.
+            pas("c8-a-approcher", () -> {
+                fermerEcran(mc);
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 4.5) + " 150 " + (coin[0].getZ() + 2.0) + " 0 5");
+                E2eReseau.rcon("tp " + nomA + " " + (coin[0].getX() + 4.5) + " 150 " + (coin[0].getZ() + 4.0) + " 180 5");
+                choisirCaseDuo(mc, pv);
+            }, () -> attendu(2.5), 8, null);
+            pas("c8-a-joindre", () -> {
+                var autre = lAutre(mc);
+                if (autre == null || !choisirCaseDuo(mc, pv)) {
+                    echec("c8-a-joindre", "la gérante ou le procès-verbal manque");
+                    return;
+                }
+                viserPoint(mc, autre.position().add(0, 1.0, 0));
+                mc.gameMode.interact(mc.player, autre, net.minecraft.world.InteractionHand.MAIN_HAND);
+            }, () -> attendu(2.0), 10, "c29-a-pv-joint");
+            pas("c8-a-joindre-lu", () -> {
+                Map<String, String> vu = rconLu("e2ecasino pv " + nomB);
+                journal("casier de la gérante : " + vu);
+                if (!"1".equals(vu.get("pv"))) {
+                    echec("c8-a-joindre-lu", "un PV d'équité au casier attendu : " + vu);
+                }
+                poser("a_c8_fin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("c8-attente-a-pret", "a_c8_pret", 300);
+            pas("c8-b-place", () -> {
+                fermerEcran(mc);
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 4.5) + " 150 " + (coin[0].getZ() + 3.5) + " 0 20");
+            }, () -> attendu(2.0), 8, null);
+            pas("c8-b-viser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, table.apply(150.85));
+            }, () -> attendu(1.0), 5, null);
+            pas("c8-b-ouvrir", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && coulissesDuo(mc) != null
+                    && coulissesDuo(mc).visible && attendu(1.5), 10, "c23-b-onglet-gerant");
+            pas("c8-b-regler", () -> {
+                coulissesDuo(mc).onPress();
+                appuyerCasino(mc, 0, 1); // en faveur du casino
+                appuyerCasino(mc, 1, 2); // force : forte
+                appuyerCasino(mc, 2, 1); // appliquer
+            }, () -> mc.screen instanceof dev.oneforallsurvival.casino.client.RiggingScreen && attendu(2.5), 10,
+                    "c23-b-coulisses");
+            pas("c8-b-regle-lu", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                journal("réglage de la table : " + vu.get("truque"));
+                if (!"HOUSE:STRONG".equals(vu.get("truque"))) {
+                    echec("c8-b-regle-lu", "réglage HOUSE:STRONG attendu : " + vu);
+                }
+                fermerEcran(mc);
+                viderMessages();
+                TEXTES_RECUS.clear();
+                // La gérante libère la place devant la table.
+                E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 2.5) + " 150 " + (coin[0].getZ() + 2.5) + " -30 10");
+                poser("b_c8_truque");
+            }, () -> true, 5, null);
+            pas("c8-b-prevenue", () -> {}, () -> messageRecu("message.oneforallsurvival.casino.fair.notice"), 240,
+                    "c24-b-prevenue-du-controle");
+            attendreDrapeau("c8-attente-fin", "a_c8_fin", 240);
+        }
     }
 
     // --- duo-paillasse (lot M3, tâche 8) ---------------------------------------------------------------------------

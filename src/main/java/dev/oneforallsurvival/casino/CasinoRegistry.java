@@ -136,6 +136,12 @@ public final class CasinoRegistry {
     public static final RegistryObject<MenuType<DiceMenu>> DICE_MENU =
             MENUS.register("dice", () -> IForgeMenuType.create(DiceMenu::fromNetwork));
 
+    /** Le contrôleur d'équité du policier et le procès-verbal qu'il dresse (lot C8, features 122 et 123). */
+    public static final RegistryObject<Item> FAIRNESS_TESTER = ITEMS.register("fairness_tester",
+            () -> new dev.oneforallsurvival.casino.fairness.FairnessTesterItem(new Item.Properties().stacksTo(1)));
+    public static final RegistryObject<Item> FAIRNESS_REPORT = ITEMS.register("fairness_report",
+            () -> new dev.oneforallsurvival.casino.fairness.FairnessReportItem(new Item.Properties().stacksTo(1)));
+
     public static final RegistryObject<EntityType<CasinoNpcEntity>> NPC = ENTITIES.register("casino_npc",
             () -> EntityType.Builder.<CasinoNpcEntity>of(CasinoNpcEntity::new, MobCategory.MISC)
                     .sized(0.6F, 1.95F).clientTrackingRange(10).updateInterval(3).fireImmune()
@@ -179,6 +185,7 @@ public final class CasinoRegistry {
         items.add(BLACKJACK_TABLE_ITEM);
         items.add(SLOT_MACHINE_ITEM);
         items.add(DICE_TABLE_ITEM);
+        items.add(FAIRNESS_TESTER);
         return items;
     }
 }

@@ -27,6 +27,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import dev.oneforallsurvival.casino.CasinoRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.core.BlockPos;
@@ -769,6 +770,8 @@ final class E2eCasino {
             rcon("e2ecasino destirage reset");
         }, () -> ecoule() > 1.0, () -> "", null);
         ouvrirTable("roulette, retour");
+        triche();
+        ouvrirTable("roulette, après le contrôle");
         pas(30, "roulette : une mise laissée sur le tapis pour la relance", () -> {
             // Les duels de dés ont usé les jetons de 5 de Dev (la mise de 10 en demande deux) : deux de plus, puis le compte du moment.
             rcon("e2ecasino cinq " + nom() + " 2");
@@ -787,6 +790,7 @@ final class E2eCasino {
                     "mises", "payes", "regLancers", "tmoi", "mcagnotte"}) {
                 MEMOIRE.setProperty(cle, String.valueOf(entier(cle)));
             }
+            MEMOIRE.setProperty("truque", String.valueOf(etat().get("truque")));
             MEMOIRE.setProperty("role", role);
             MEMOIRE.setProperty("x", String.valueOf(origine.getX()));
             MEMOIRE.setProperty("z", String.valueOf(origine.getZ()));
@@ -800,6 +804,75 @@ final class E2eCasino {
                 () -> "au disque pour la relance : coffre " + MEMOIRE.getProperty("coffre") + ", "
                         + MEMOIRE.getProperty("vendus") + " vendus, " + MEMOIRE.getProperty("rachetes") + " rachetés, "
                         + MEMOIRE.getProperty("lignes") + " lignes au registre");
+    }
+
+    /**
+     * Lot C8 (features 122 et 123) : Dev n'est d'abord que client, il ne voit pas l'onglet caché ; nommé gérant, il truque la
+     * roulette avec les vrais boutons ; devenu policier, il contrôle la table avec le contrôleur d'équité et dresse le
+     * procès-verbal. La preuve statistique est celle des GameTests et de JUnit ; ici, les gestes, les paquets et les écrans.
+     */
+    private static void triche() {
+        pas(15, "triche : un client ne voit pas l'onglet du gérant", () -> {},
+                () -> ecoule() > 1.0 && mc.screen instanceof RouletteScreen && coulisses() != null && !coulisses().visible,
+                () -> "écran " + mc.screen + ", onglet " + coulisses(),
+                () -> "l'écran de la roulette d'un client n'a aucun onglet visible");
+        pas(15, "triche : Dev nommé gérant du casino", () -> {
+            mc.player.closeContainer();
+            rcon("casino statut add " + nom() + " Etape-Casino");
+        }, () -> ecoule() > 1.0, () -> "", null);
+        ouvrirTable("roulette, gérant");
+        pas(30, "triche : le gérant voit l'onglet « Coulisses »", () -> {},
+                () -> ecoule() > 1.0 && coulisses() != null && coulisses().visible,
+                () -> "onglet " + coulisses(), () -> "le serveur a répondu au gérant : l'onglet caché apparaît");
+        pas(20, "triche : réglage « en faveur du casino », fort, appliqué avec les vrais boutons", () -> {
+            coulisses().onPress();
+            appuyer(0, 1); // mode : normal -> casino
+            appuyer(1, 2); // force : légère -> forte
+            appuyer(2, 1); // « Appliquer »
+        }, () -> ecoule() > 2.0 && "HOUSE:STRONG".equals(etat().get("truque"))
+                && mc.screen instanceof dev.oneforallsurvival.casino.client.RiggingScreen,
+                () -> "état " + lu + ", écran " + mc.screen,
+                () -> "le serveur tient le réglage HOUSE, fort : " + lu.get("truque"));
+        pas(15, "triche : Dev quitte la table et devient policier, contrôleur en main", () -> {
+            appuyer(3, 1); // « Retour »
+            mc.player.closeContainer();
+            mc.setScreen(null);
+            rcon("casino statut remove " + nom() + " Etape-Casino");
+            rcon("role set " + nom() + " policier");
+            rcon("item replace entity " + nom() + " hotbar.0 with oneforallsurvival:fairness_tester");
+            mc.player.getInventory().selected = 0;
+        }, () -> ecoule() > 1.5 && mc.player.getMainHandItem().is(CasinoRegistry.FAIRNESS_TESTER.get()),
+                () -> "main " + mc.player.getMainHandItem(), null);
+        pas(15, "triche : viser la table", () -> viser(new Vec3(origine.getX() + 4.5, Y + 1.85, origine.getZ() + 5.5)),
+                () -> ecoule() > 1.0, () -> "", null);
+        pas(30, "triche : le contrôle d'un vrai clic droit, puis le rapport", E2eCasino::clicDroit,
+                () -> mc.screen instanceof dev.oneforallsurvival.casino.client.FairReportScreen s && ecoule() > 4.0
+                        && s.report().setting().mode() == dev.oneforallsurvival.casino.fairness.RigSetting.Mode.HOUSE
+                        && s.report().setting().strength() == dev.oneforallsurvival.casino.fairness.RigSetting.Strength.STRONG
+                        && nom().equals(s.report().setBy()) && !s.report().history().isEmpty(),
+                () -> "écran " + mc.screen + ", regard sur " + mc.hitResult,
+                () -> "après quelques secondes, le rapport dit : réglage en faveur du casino, fort, posé par " + nom()
+                        + ", avec son historique");
+        pas(20, "triche : le procès-verbal", () -> appuyer(0, 1),
+                () -> ecoule() > 1.5 && mc.player.getInventory().items.stream()
+                        .anyMatch(s -> s.is(CasinoRegistry.FAIRNESS_REPORT.get())),
+                () -> "inventaire sans procès-verbal", () -> "le procès-verbal est dans l'inventaire du policier");
+        pas(15, "triche : Dev rangé, redevenu citoyen", () -> {
+            mc.setScreen(null);
+            rcon("clear " + nom() + " oneforallsurvival:fairness_tester");
+            rcon("clear " + nom() + " oneforallsurvival:fairness_report");
+            rcon("role set " + nom() + " citoyen");
+        }, () -> ecoule() > 1.0, () -> "", null);
+    }
+
+    /** L'onglet caché de l'écran de jeu ouvert, ou rien. */
+    private static Button coulisses() {
+        if (mc.screen == null) {
+            return null;
+        }
+        String libelle = net.minecraft.network.chat.Component.translatable("gui.oneforallsurvival.casino.fair.tab").getString();
+        return mc.screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> libelle.equals(b.getMessage().getString())).findFirst().orElse(null);
     }
 
     /** Dev rendu à son sac, à son rôle et opérateur. {@code tout} : la salle retirée aussi. */
@@ -844,6 +917,7 @@ final class E2eCasino {
             rcon("deop " + nom());
         }, () -> ecoule() > 4.0 && !mc.player.hasPermissions(2) && mc.player.onGround()
                 && entier("casino") == 1 && entier("bloc") == 1 && entier("note") == 1
+                && String.valueOf(etat().get("truque")).equals(MEMOIRE.getProperty("truque"))
                 && String.valueOf(entier("coffre")).equals(MEMOIRE.getProperty("coffre"))
                 && String.valueOf(entier("vendus")).equals(MEMOIRE.getProperty("vendus"))
                 && String.valueOf(entier("rachetes")).equals(MEMOIRE.getProperty("rachetes"))

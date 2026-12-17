@@ -27,6 +27,11 @@ public final class RouletteDraw {
         return SECURE.nextInt();
     }
 
+    /** Un entier de 0 à la borne exclue, du même générateur (la triche des jeux tire avec lui). */
+    public static int nextInt(int bound) {
+        return source.applyAsInt(bound);
+    }
+
     /** Un numéro de 0 à 36 tiré avec ce générateur (pour les essais). */
     public static int draw(IntUnaryOperator random) {
         return random.applyAsInt(RouletteBet.NUMBERS);

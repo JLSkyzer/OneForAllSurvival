@@ -125,6 +125,9 @@ public final class E2eCasinoServeur {
                         .then(Commands.argument("n", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::cinq))))
                 .then(Commands.literal("joueur").then(Commands.argument("joueur", EntityArgument.player())
                         .then(Commands.argument("cuivres", LongArgumentType.longArg(0)).executes(E2eCasinoServeur::joueur))))
+                // Lot C8 : les PV d'équité joints au casier d'un joueur connecté.
+                .then(Commands.literal("pv").then(Commands.argument("joueur", EntityArgument.player())
+                        .executes(E2eCasinoServeur::pv)))
                 .then(Commands.literal("etat").then(Commands.argument("x", IntegerArgumentType.integer())
                         .then(Commands.argument("y", IntegerArgumentType.integer())
                                 .then(Commands.argument("z", IntegerArgumentType.integer())
@@ -487,6 +490,15 @@ public final class E2eCasinoServeur {
         return 1;
     }
 
+    private static int pv(CommandContext<CommandSourceStack> ctx)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(ctx, "joueur");
+        long pv = dev.oneforallsurvival.police.CriminalRecords.get(ctx.getSource().getServer()).lines(p.getUUID()).stream()
+                .filter(l -> l.action() == dev.oneforallsurvival.police.PoliceAction.FAIRNESS_NOTE).count();
+        ctx.getSource().sendSuccess(() -> Component.literal("pv=" + pv), false);
+        return 1;
+    }
+
     private static int etat(CommandContext<CommandSourceStack> ctx) {
         ServerLevel monde = ctx.getSource().getServer().overworld();
         BlockPos c = coin(ctx);
@@ -515,6 +527,10 @@ public final class E2eCasinoServeur {
                     .at(GlobalPos.of(monde.dimension(), tablePos(c)));
             sb.append(" tbloc=").append(monde.getBlockState(tablePos(c)).is(CasinoRegistry.ROULETTE_TABLE.get()) ? 1 : 0);
             sb.append(" tnote=").append(table.isPresent() ? 1 : 0);
+            // Lot C8 : le réglage secret de la table, lu côté serveur.
+            var reglage = dev.oneforallsurvival.casino.fairness.FairnessService.setting(ctx.getSource().getServer(),
+                    GlobalPos.of(monde.dimension(), tablePos(c)));
+            sb.append(" truque=").append(reglage.mode().name()).append(':').append(reglage.strength().name());
             if (table.isPresent()) {
                 RouletteTable t = table.get().table();
                 sb.append(" tphase=").append(t.phase().name());

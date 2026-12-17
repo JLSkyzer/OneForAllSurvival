@@ -78,6 +78,7 @@ public final class BenchNetwork {
      * soin) ;
      * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
      * la vue de l'opérateur, abonnement de l'état du téléphone) ;
+     * « 42 » depuis la triche des jeux et le contrôle d'équité (lot casino C8, paquets 142 à 146 ; 41 est au lot C3) ;
      * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
      * l'état du téléphone, vignette au chemin de lecture des photos) ;
      * « 15 » depuis les photos (lot T4, tâche 3 : envoi par morceaux et état des photos, une seule montée pour tout le lot,
@@ -88,7 +89,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "41";
+    private static final String PROTOCOL = "42";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -244,6 +245,13 @@ public final class BenchNetwork {
     /** Lot casino C3 : de quoi dessiner la roue et la bille d'une table (serveur vers client, joueurs proches). */
     public static final int ID_ROULETTE_SPIN = 142;
 
+    /** La triche des jeux et le contrôle d'équité (lot casino C8). */
+    public static final int ID_RIG_QUERY = 143;
+    public static final int ID_RIG_SET = 144;
+    public static final int ID_RIG_STATE = 145;
+    public static final int ID_FAIR_REPORT = 146;
+    public static final int ID_FAIR_SEAL = 147;
+
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
 
@@ -346,6 +354,21 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.dice.DiceStatePacket::encode)
                 .decoder(dev.oneforallsurvival.casino.dice.DiceStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.dice.DiceStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Query.class, ID_RIG_QUERY, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Query::encode).decoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Query::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.fairness.RiggingPackets.Query::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Set.class, ID_RIG_SET, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Set::encode).decoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Set::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.fairness.RiggingPackets.Set::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.fairness.RiggingPackets.State.class, ID_RIG_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.State::encode).decoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.State::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.fairness.RiggingPackets.State::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Report.class, ID_FAIR_REPORT, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Report::encode).decoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Report::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.fairness.RiggingPackets.Report::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Seal.class, ID_FAIR_SEAL, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Seal::encode).decoder(dev.oneforallsurvival.casino.fairness.RiggingPackets.Seal::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.fairness.RiggingPackets.Seal::handle).add();
         CHANNEL.messageBuilder(PurseActionPacket.class, ID_PURSE_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(PurseActionPacket::encode).decoder(PurseActionPacket::decode)
                 .consumerMainThread(PurseActionPacket::handle).add();

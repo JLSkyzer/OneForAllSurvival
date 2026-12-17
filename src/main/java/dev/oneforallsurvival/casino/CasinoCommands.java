@@ -8,6 +8,10 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.oneforallsurvival.casino.fairness.FairBook;
+import dev.oneforallsurvival.casino.fairness.FairnessData;
+import dev.oneforallsurvival.casino.fairness.FairnessService;
+import dev.oneforallsurvival.casino.fairness.RigSetting;
 import dev.oneforallsurvival.economy.CoinMath;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -86,6 +90,10 @@ public final class CasinoCommands {
                         .then(Commands.literal("retirer").executes(CasinoCommands::removeNpc)))
                 .then(Commands.literal("suivi").executes(ctx -> follow(ctx, null))
                         .then(nameArg().executes(ctx -> follow(ctx, StringArgumentType.getString(ctx, "casino")))))
+                .then(Commands.literal("triche").requires(s -> s.hasPermission(2))
+                        .then(Commands.literal("voir").executes(CasinoCommands::rigged))
+                        .then(Commands.literal("annuler").then(nameArg().executes(CasinoCommands::cancelRig)))
+                        .then(Commands.literal("historique").then(nameArg().executes(CasinoCommands::rigHistory))))
                 .then(Commands.literal("registre")
                         .then(nameArg().executes(ctx -> ledger(ctx, StringArgumentType.getString(ctx, "casino"), 1))
                                 .then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(ctx -> ledger(ctx,
@@ -210,6 +218,64 @@ public final class CasinoCommands {
     }
 
     // ---------------------------------------------------------------------------------------------
+
+    // --- La triche des jeux (lot C8) : l'équipe la voit et l'annule. ---------------------------------------------
+
+    private static int rigged(CommandContext<CommandSourceStack> ctx) {
+        MinecraftServer server = ctx.getSource().getServer();
+        int count = 0;
+        for (var e : FairnessData.get(server).all()) {
+            FairBook book = e.getValue();
+            RigSetting s = book.setting();
+            if (!book.removed() && s.rigged()) {
+                ok(ctx, "rig.line", book.casino, Component.translatable(book.game.nameKey()),
+                        e.getKey().pos().toShortString(), e.getKey().dimension().location().toString(),
+                        s.mode().name(), s.strength().name(), s.targetName());
+                count++;
+            }
+        }
+        if (count == 0) {
+            ok(ctx, "rig.none");
+        }
+        return count;
+    }
+
+    private static int cancelRig(CommandContext<CommandSourceStack> ctx) {
+        Optional<String> name = known(ctx, StringArgumentType.getString(ctx, "casino"));
+        if (name.isEmpty()) {
+            return 0;
+        }
+        CommandSourceStack source = ctx.getSource();
+        UUID by = source.getEntity() instanceof Player p ? p.getUUID() : null;
+        int count = FairnessService.cancel(source.getServer(), name.get(), by, source.getTextName());
+        ok(ctx, "rig.cancelled", count, name.get());
+        return count;
+    }
+
+    private static int rigHistory(CommandContext<CommandSourceStack> ctx) {
+        Optional<String> name = known(ctx, StringArgumentType.getString(ctx, "casino"));
+        if (name.isEmpty()) {
+            return 0;
+        }
+        record Entry(FairBook book, net.minecraft.core.GlobalPos pos, FairBook.Change change) {}
+        java.util.List<Entry> entries = new java.util.ArrayList<>();
+        for (var e : FairnessData.get(ctx.getSource().getServer()).all()) {
+            if (e.getValue().casino.equalsIgnoreCase(name.get())) {
+                e.getValue().changes().forEach(c -> entries.add(new Entry(e.getValue(), e.getKey(), c)));
+            }
+        }
+        entries.sort(Comparator.comparingLong((Entry e) -> e.change().time()).reversed());
+        if (entries.isEmpty()) {
+            ok(ctx, "rig.history_none", name.get());
+            return 0;
+        }
+        entries.stream().limit(200).forEach(e -> ok(ctx, "rig.history_line",
+                TIME.format(java.time.Instant.ofEpochMilli(e.change().time())),
+                Component.translatable(e.book().game.nameKey()), e.pos().pos().toShortString(),
+                e.change().setting().mode().name(), e.change().setting().strength().name(),
+                e.change().setting().targetName(), e.change().whoName()));
+        return entries.size();
+    }
 
     private static int spawn(CommandContext<CommandSourceStack> ctx, int kind, String named) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();

@@ -124,11 +124,18 @@ public final class SlotMachine {
      */
     @Nullable
     public Spin pull(UUID player, long stake, long now, Settings settings, IntUnaryOperator random) {
+        return pull(player, stake, now, settings, random, odds -> drawSymbols(odds, random));
+    }
+
+    /** Comme le précédent, les symboles venant de {@code draw} (la triche des jeux, lot C8). */
+    @Nullable
+    public Spin pull(UUID player, long stake, long now, Settings settings, IntUnaryOperator random,
+            java.util.function.Function<SlotOdds, SlotSymbol[]> draw) {
         if (check(stake) != Placement.OK) {
             return null;
         }
         poolMilli = Math.min(MAX_POOL_MILLI, poolMilli + stake * settings.jackpotPermille());
-        SlotSymbol[] symbols = drawSymbols(settings.odds(), random);
+        SlotSymbol[] symbols = draw.apply(settings.odds());
         int[] stops = new int[SlotReels.REELS];
         for (int i = 0; i < stops.length; i++) {
             stops[i] = SlotReels.stopFor(symbols[i], random);

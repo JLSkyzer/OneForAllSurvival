@@ -153,6 +153,7 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
             settle(server, pos, entry);
         }
         tables.remove(pos);
+        dev.oneforallsurvival.casino.fairness.FairnessData.get(server).retire(pos);
         setDirty();
         Map<UUID, Long> back = entry.table.refundAll();
         back.forEach((player, units) -> CasinoPayouts.credit(server, player, units, pending, MESSAGE));
@@ -297,7 +298,9 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
         }
         MinecraftServer server = player.server;
         long now = now(server);
-        if (!entry.table.throwDice(player.getUUID(), now, timing(), faces)) {
+        IntSupplier drawn = dev.oneforallsurvival.casino.fairness.FairnessService.diceFaces(server, pos, entry.casino,
+                player.getUUID(), faces);
+        if (!entry.table.throwDice(player.getUUID(), now, timing(), drawn)) {
             return Outcome.CANNOT_THROW;
         }
         setDirty();
@@ -403,6 +406,7 @@ public final class DiceTables extends net.minecraft.world.level.saveddata.SavedD
         if (round == null) {
             return;
         }
+        dev.oneforallsurvival.casino.fairness.FairnessService.recordDice(server, pos, entry.casino, round);
         entry.last.clear();
         for (DiceTable.Share share : round.shares()) {
             entry.last.put(share.player(), new long[] {share.staked(), share.paid()});

@@ -147,6 +147,7 @@ public final class BlackjackTables extends net.minecraft.world.level.saveddata.S
             settle(server, pos, entry);
         }
         tables.remove(pos);
+        dev.oneforallsurvival.casino.fairness.FairnessData.get(server).retire(pos);
         setDirty();
         Map<UUID, Long> back = entry.table.refundAll();
         back.forEach((player, units) -> CasinoPayouts.credit(server, player, units, pending, MESSAGE));
@@ -264,6 +265,7 @@ public final class BlackjackTables extends net.minecraft.world.level.saveddata.S
             CasinoTrade.removeChips(player, paid);
         }
         MinecraftServer server = player.server;
+        watchCards(server, pos, entry);
         BlackjackTable.Move move = table.act(id, action, now(server), timing());
         if (move != BlackjackTable.Move.OK) {
             if (paid != null) {
@@ -312,6 +314,7 @@ public final class BlackjackTables extends net.minecraft.world.level.saveddata.S
         BlackjackTable table = entry.table;
         if (table.due(now)) {
             BlackjackTable.Phase before = table.phase();
+            watchCards(server, pos, entry);
             table.advance(now, timing());
             setDirty();
             if (before == BlackjackTable.Phase.BETTING) {
@@ -328,8 +331,15 @@ public final class BlackjackTables extends net.minecraft.world.level.saveddata.S
         }
     }
 
+    /** Chaque carte de la table passe par le livre d'équité du monde (triche et preuve, lot C8). */
+    private void watchCards(MinecraftServer server, GlobalPos pos, Entry entry) {
+        entry.table.useCardPicker((shoe, owner, hand) -> dev.oneforallsurvival.casino.fairness.FairnessService
+                .blackjackCard(server, pos, entry.casino, shoe, owner, hand));
+    }
+
     private void settle(MinecraftServer server, GlobalPos pos, Entry entry) {
         BlackjackTable.Round round = entry.table.settle();
+        dev.oneforallsurvival.casino.fairness.FairnessService.recordBlackjack(server, pos, entry.casino, round);
         entry.last.clear();
         for (BlackjackTable.Share share : round.shares()) {
             entry.last.put(share.player(), new long[] {share.staked(), share.paid()});

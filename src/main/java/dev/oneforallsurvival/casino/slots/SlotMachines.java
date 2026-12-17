@@ -193,6 +193,7 @@ public final class SlotMachines extends net.minecraft.world.level.saveddata.Save
             settle(server, pos, entry);
         }
         machines.remove(pos);
+        dev.oneforallsurvival.casino.fairness.FairnessData.get(server).retire(pos);
         setDirty();
         CasinoAccounts accounts = CasinoAccounts.get(server);
         accounts.displayName(entry.casino).ifPresent(name -> accounts.note(name, new CasinoLedger.Line(
@@ -252,7 +253,10 @@ public final class SlotMachines extends net.minecraft.world.level.saveddata.Save
         MinecraftServer server = player.server;
         SlotMachine.Settings settings = settings();
         CasinoTrade.removeChips(player, chips);
-        SlotMachine.Spin spin = entry.machine.pull(player.getUUID(), stake, now(server), settings, source);
+        IntUnaryOperator random = source;
+        SlotMachine.Spin spin = entry.machine.pull(player.getUUID(), stake, now(server), settings, random,
+                odds -> dev.oneforallsurvival.casino.fairness.FairnessService.slotSymbols(server, pos, entry.casino,
+                        player.getUUID(), odds, settings.jackpotPermille(), random));
         if (spin == null) {
             CasinoTrade.giveChips(player, chips);
             return Outcome.INVALID;
@@ -334,6 +338,7 @@ public final class SlotMachines extends net.minecraft.world.level.saveddata.Save
         }
         entry.last.clear();
         entry.last.put(done.player(), new long[] {done.staked(), done.paid()});
+        dev.oneforallsurvival.casino.fairness.FairnessService.recordSlots(server, pos, entry.casino, done);
         if (done.paid() > 0L) {
             CasinoPayouts.credit(server, done.player(), done.paid(), pending, MESSAGE);
         }

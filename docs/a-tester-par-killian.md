@@ -1064,3 +1064,19 @@ Blender viendra plus tard).
 - [ ] **CC-5 Bornes** : le gérant règle le minimum et le maximum (boutons - et + sous les jetons) dans les bornes de l'équipe.
 - [ ] **CC-6 Comptes** : `/casino suivi` ajoute les machines et leur cagnotte ; `/casino registre` note chaque tour ; la cagnotte n'est pas en circulation.
 - [ ] **À décider** : un joueur déconnecté retrouve ses gains ; une machine ne tourne que pour un joueur à la fois (les autres regardent).
+
+## Casino (lot C8) : la triche des jeux et le contrôleur d'équité, code du 17/12, pas encore dans un jar
+
+Le lot C8 ajoute les fonctions 122 et 123 : un gérant peut truquer ses jeux en secret, un policier peut le prouver. Protocole réseau **42**.
+Le mod n'interdit rien : les suites (amende, retrait du statut, fermeture) se jouent en RP.
+
+- [ ] **C8-1 Coulisses** : gérant, ouvre un de tes jeux : un onglet « Coulisses » apparaît à droite. Un client ne le voit pas. Choisis le sens, la force, applique.
+- [ ] **C8-2 Sensation** : joue sur un jeu réglé « Léger » puis « Fort » : en léger, la triche se sent-elle trop ? En fort, assez ? (Forces choisies par l'agent.)
+- [ ] **C8-3 La trace** : remets « Normal » avant un contrôle : le rapport liste quand même les changements sur 30 jours.
+- [ ] **C8-4 Staff** : `/casino triche voir`, `/casino triche historique <casino>`, `/casino triche annuler <casino>`.
+- [ ] **C8-5 Le contrôleur** : policier, fabrique-le à ton établi (4 lingots de fer, 1 vitre, 2 papiers, 1 redstone, 1 boussole). Clic droit sur un jeu, 4 secondes sans
+  bouger. À décider : la recette ? la durée ?
+- [ ] **C8-6 Le rapport** : est-il lisible ? Le verdict a besoin de 30 parties au moins.
+- [ ] **C8-7 La preuve** : « Dresser le procès-verbal », puis clic droit sur une personne pour le joindre à son casier ; range-le dans un sac de preuves.
+- [ ] **C8-8 Scène RP** : un gérant truque, un joueur se plaint, un policier contrôle et dresse le PV. Est-ce que ça se joue bien ?
+- [ ] **À décider** : au blackjack le rapport ne donne pas de taux « normal » (il dépend de la façon de jouer) ; un joueur à visage caché est noté sans nom.

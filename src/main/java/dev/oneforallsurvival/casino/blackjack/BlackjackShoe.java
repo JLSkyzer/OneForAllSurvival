@@ -76,6 +76,30 @@ public final class BlackjackShoe {
         return cards[next++];
     }
 
+    /** La carte à {@code offset} places du dessus, sans la tirer. */
+    public int peek(int offset) {
+        return cards[next + offset];
+    }
+
+    /** Tire la carte à {@code offset} places du dessus : la carte du dessus prend sa place. */
+    public int draw(int offset) {
+        if (offset > 0 && offset < remaining()) {
+            int swap = cards[next];
+            cards[next] = cards[next + offset];
+            cards[next + offset] = swap;
+        }
+        return draw();
+    }
+
+    /** Le nombre de cartes de chaque sorte restant au sabot. */
+    public int[] counts() {
+        int[] counts = new int[BlackjackRules.CARDS];
+        for (int i = next; i < cards.length; i++) {
+            counts[cards[i]]++;
+        }
+        return counts;
+    }
+
     /**
      * Pour les essais seulement : les prochaines cartes seront celles-ci, dans cet ordre, avant le reste du sabot. Aucun
      * paquet du jeu ne peut y accéder.

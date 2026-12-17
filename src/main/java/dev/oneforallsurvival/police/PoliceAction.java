@@ -76,7 +76,13 @@ public enum PoliceAction {
     /** Un enregistreur de passage lu par un policier qui n'en est pas le propriétaire. */
     RECORDER_READ,
     /** Une tache de sang prélevée à l'écouvillon (lot P4). */
-    SAMPLE;
+    SAMPLE,
+    /** Un jeu du casino contrôlé au contrôleur d'équité (lot C8). */
+    FAIRNESS_CHECK,
+    /** Un procès-verbal d'équité dressé. */
+    FAIRNESS_REPORT,
+    /** Un procès-verbal d'équité joint au casier d'une personne. */
+    FAIRNESS_NOTE;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {

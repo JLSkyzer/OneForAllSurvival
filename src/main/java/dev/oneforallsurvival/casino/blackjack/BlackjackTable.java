@@ -151,6 +151,18 @@ public final class BlackjackTable {
         this.shoe = shoe;
     }
 
+    /** Qui choisit la carte suivante du sabot : {@code owner} nul pour la banque, {@code hand} la main qui la reçoit. */
+    public interface CardPicker {
+        int draw(BlackjackShoe shoe, UUID owner, List<Integer> hand);
+    }
+
+    private CardPicker picker;
+
+    /** Le serveur y branche la triche et le livre d'équité (lot C8) ; nul : la carte du dessus. */
+    public void useCardPicker(CardPicker picker) {
+        this.picker = picker;
+    }
+
     /** Remplace le générateur du mélange (essais seulement : aucun paquet n'y accède) ; nul : le générateur sûr. */
     public void useShuffleSource(java.util.function.IntUnaryOperator random) {
         this.shuffleSource = random;
@@ -386,11 +398,11 @@ public final class BlackjackTable {
         for (int card = 0; card < 2; card++) {
             for (Seat seat : seats) {
                 if (seat != null) {
-                    seat.hands.get(0).add(drawCard(), at);
+                    seat.hands.get(0).add(drawCard(seat.player, seat.hands.get(0)), at);
                     at += timing.dealStep;
                 }
             }
-            dealer.add(drawCard(), at);
+            dealer.add(drawCard(null, dealer), at);
             at += timing.dealStep;
         }
         phase = Phase.DEALING;
@@ -401,8 +413,8 @@ public final class BlackjackTable {
      * Le point où se choisit une carte (cahier : « les cartes sont tirées par le serveur »). Toute carte posée sur la table
      * vient d'ici ; c'est aussi le seul endroit à modifier pour que la table favorise quelqu'un (lot de la triche).
      */
-    private int drawCard() {
-        return shoe.draw();
+    private int drawCard(UUID owner, Hand hand) {
+        return picker == null ? shoe.draw() : picker.draw(shoe, owner, java.util.Collections.unmodifiableList(hand.cards));
     }
 
     private void afterDeal(long now, Timing timing) {
@@ -488,7 +500,7 @@ public final class BlackjackTable {
 
     private void dealerStep(long now, Timing timing) {
         if (dealer.total() < BlackjackRules.DEALER_STANDS_ON) {
-            dealer.add(drawCard(), now);
+            dealer.add(drawCard(null, dealer), now);
             deadline = now + timing.dealerStep;
         } else {
             phase = Phase.RESULT;
@@ -537,12 +549,12 @@ public final class BlackjackTable {
         Seat seat = seats[turnSeat];
         Hand hand = seat.hands.get(turnHand);
         switch (action) {
-            case HIT -> hand.add(drawCard(), now);
+            case HIT -> hand.add(drawCard(seat.player, hand), now);
             case STAND -> hand.done = true;
             case DOUBLE -> {
                 hand.stake *= 2L;
                 hand.doubled = true;
-                hand.add(drawCard(), now);
+                hand.add(drawCard(seat.player, hand), now);
                 hand.done = true;
             }
             case SPLIT -> split(seat, hand, now, timing);
@@ -574,8 +586,8 @@ public final class BlackjackTable {
         first.fromSplit = true;
         first.add(a, atA);
         second.add(b, atB);
-        first.add(drawCard(), now);
-        second.add(drawCard(), now + timing.dealStep);
+        first.add(drawCard(seat.player, first), now);
+        second.add(drawCard(seat.player, second), now + timing.dealStep);
         seat.hands.add(second);
         if (BlackjackRules.rank(a) == BlackjackRules.ACE) {
             // Après un partage d'as, chaque main ne reçoit qu'une carte.

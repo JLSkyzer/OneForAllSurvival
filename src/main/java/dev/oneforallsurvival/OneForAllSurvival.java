@@ -151,6 +151,8 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(SafeBlock::onBreak);
         // Lot casino C1 : coffre du casino (casse), alerte de trésorerie (rappels, avis des absents), sélection.
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoVaultBlock::onBreak);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.fairness.FairnessControl::onServerTick);
+        MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.fairness.FairnessControl::onLoggedOut);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onServerTick);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoSelection::onLoggedOut);

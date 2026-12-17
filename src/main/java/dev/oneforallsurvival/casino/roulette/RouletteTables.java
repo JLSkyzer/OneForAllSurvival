@@ -151,6 +151,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
             settle(server, pos, entry);
         }
         tables.remove(pos);
+        dev.oneforallsurvival.casino.fairness.FairnessData.get(server).retire(pos);
         setDirty();
         Map<UUID, Long> back = entry.table.refundAll();
         back.forEach((player, units) -> credit(server, player, units));
@@ -278,7 +279,9 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
             return;
         }
         if (entry.table.drawDue(now)) {
-            int number = draw == null ? RouletteDraw.next() : draw.getAsInt();
+            int number = draw == null
+                    ? dev.oneforallsurvival.casino.fairness.FairnessService.rouletteNumber(server, pos, entry.casino, entry.table)
+                    : draw.getAsInt();
             RouletteTable.Round round = entry.table.close(number, now, RouletteDraw.nextSeed(), spinTicks(), resultTicks());
             entry.revealed = false;
             setDirty();
@@ -330,6 +333,8 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
     }
 
     private void settle(MinecraftServer server, GlobalPos pos, Entry entry) {
+        // Avant de vider les mises : la partie est notée au livre d'équité.
+        dev.oneforallsurvival.casino.fairness.FairnessService.recordRoulette(server, pos, entry.casino, entry.table);
         RouletteTable.Round round = entry.table.settle();
         entry.last.clear();
         for (RouletteTable.Share share : round.shares()) {

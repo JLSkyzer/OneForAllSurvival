@@ -2,7 +2,7 @@
  "v": 2,
  "id": "casino",
  "title": "Casino",
- "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette, le blackjack et la machine à sous et le duel de dés sont en jeu ; les autres jeux viennent ensuite.",
+ "tagline": "On achète des jetons, on les revend, et le coffre du casino garde l'argent. La roulette, le blackjack, la machine à sous et le duel de dés sont en jeu ; un gérant peut les truquer, la police peut le prouver.",
  "icon": "oneforallsurvival:casino_chip_25",
  "cover": "shots/casino/cover.webp",
  "articles": [
@@ -1938,30 +1938,194 @@
     "Envoi sans risque pour le jeu : hors du fil du serveur, 3 s pour se connecter et 5 s pour la réponse, au moins 1 s entre deux messages, limite de débit de Discord respectée (un seul nouvel essai après un « 429 »). Si Discord est lent ou en panne, l'alerte en jeu part quand même ; l'échec est noté une fois dans le journal (sans l'adresse), puis plus rien jusqu'au prochain succès.",
     "Délai du rappel : `alertReminderMinutes` (1 à 1 440)."
    ]
-  }
- ],
- "planned": [
+  },
   {
-   "id": "triche-jeux",
-   "name": "Jeu truqué",
-   "lot": "Lot C8",
-   "what": "Un gérant peut truquer ses jeux en secret, pour le casino ou pour un complice. Réglage caché, trois forces. Rien ne se voit à l'écran. Chaque changement laisse une trace. gere : Gérant du casino seulement.",
-   "num": 122,
+   "id": "jeu-truque",
+   "title": "Jeu truqué",
+   "group": "La triche et la police",
+   "lead": "Un gérant peut régler ses jeux en secret, pour le casino ou pour un complice. La police peut le prouver.",
+   "cover": "shots/casino/triche-reglage.webp",
+   "covers": [
+    "triche-jeux"
+   ],
+   "chips": [
+    {
+     "k": "Règle",
+     "v": "Le gérant du casino"
+    },
+    {
+     "k": "Voit et annule",
+     "v": "L'équipe"
+    },
+    {
+     "k": "Prouve",
+     "v": "Le policier"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "step",
+     "title": "Ouvrir les coulisses",
+     "actor": "toi",
+     "actorLabel": "Gérant",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/triche-onglet.webp",
+       "alt": "Le tapis de la roulette ouvert par le gérant, avec à droite un onglet « Coulisses »",
+       "marks": [
+        {
+         "at": "onglet",
+         "text": "L'onglet « Coulisses » : les gérants de ce casino sont les seuls à le voir."
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "text": "Ouvre un jeu de ton casino (roulette, blackjack, machine à sous ou duel de dés) : clic droit, puis « Coulisses »."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Choisir le réglage",
+     "actor": "toi",
+     "actorLabel": "Gérant",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/triche-reglage.webp",
+       "alt": "L'écran « Coulisses du jeu » : sens, force, joueur, boutons « Appliquer » et « Retour »"
+      },
+      {
+       "type": "text",
+       "text": "« Sens » : Normal, Favoriser le casino ou Favoriser un joueur (écris son pseudo). « Force » : Léger, Moyen, Fort. Puis « Appliquer »."
+      },
+      {
+       "type": "text",
+       "text": "Roulette : le tirage évite les mises posées, ou fait tomber celles du joueur. Blackjack : de meilleures cartes. Machine : retour 86, 80 ou 70 % pour le casino, gains plus fréquents pour un joueur."
+      },
+      {
+       "type": "text",
+       "text": "Duel de dés : seulement pour un joueur (de plus gros totaux). Le casino ne joue pas, il ne peut pas être favorisé."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Rien ne change à l'écran des joueurs : le résultat reste tiré par le serveur avant l'animation."
+    },
+    {
+     "type": "text",
+     "text": "Chaque changement laisse une trace (qui, quand, sens, force) que tu ne peux pas effacer. Remettre en normal avant un contrôle n'efface ni la trace ni les parties passées."
+    }
+   ],
    "staff": [
-    "Trace lisible par commande, et annulable.",
-    "Machine à sous truquée : 70 % au plus bas."
+    "/casino triche voir : les jeux truqués, avec leur position.",
+    "/casino triche historique <casino> : la trace des réglages. /casino triche annuler <casino> : tous ses jeux reviennent à la normale (noté « équipe »).",
+    "Seul un gérant du casino règle ; l'équipe non gérante ne le peut pas."
    ]
   },
   {
    "id": "controleur-equite",
-   "name": "Contrôleur d'équité",
-   "lot": "Lot C8",
-   "what": "L'outil du policier pour prouver qu'un jeu est truqué. Montre le réglage et son historique. Compare les 500 dernières parties à la normale. Repère les joueurs qui gagnent trop. Déroulé : Clic droit sur le jeu → Réglage révélé → Chiffres comparés → Procès-verbal. fabrique : Policier, à son établi ; utilise : Policier.",
-   "num": 123,
+   "title": "Contrôleur d'équité",
+   "group": "La triche et la police",
+   "lead": "L'outil du policier : quelques secondes devant un jeu, puis le réglage, les chiffres et un procès-verbal.",
+   "cover": "shots/casino/controle-rapport.webp",
+   "covers": [
+    "controleur-equite"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Policier, à son établi"
+    },
+    {
+     "k": "Utilise",
+     "v": "Policier"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:fairness_tester",
+     "title": "Contrôleur d'équité"
+    },
+    {
+     "type": "step",
+     "title": "Contrôler un jeu",
+     "actor": "toi",
+     "actorLabel": "Policier",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/controle-en-cours.webp",
+       "alt": "La table de roulette, contrôleur en main, avec « Contrôle en cours » au-dessus de la barre"
+      },
+      {
+       "type": "text",
+       "text": "Contrôleur en main, clic droit sur le jeu. Ne bouge pas et garde l'outil en main pendant 4 secondes, à moins de 5 blocs : sinon « Contrôle interrompu. »"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Lire le rapport",
+     "actor": "toi",
+     "actorLabel": "Policier",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/controle-rapport.webp",
+       "alt": "Le rapport d'équité : le réglage en place, qui l'a posé, l'historique, puis les chiffres"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/controle-rapport-bas.webp",
+       "alt": "La suite du rapport : le taux de retour, le verdict et les joueurs qui gagnent trop"
+      },
+      {
+       "type": "text",
+       "text": "1. Le réglage et ses changements sur 30 jours. 2. Le retour réel des 500 dernières parties et le verdict. 3. Les joueurs qui gagnent trop. La molette fait défiler."
+      },
+      {
+       "type": "text",
+       "text": "Verdicts : dans la normale, écart suspect, écart anormal. Un jeu honnête n'est presque jamais déclaré anormal. Sous 30 parties : pas assez pour juger."
+      },
+      {
+        "type": "text",
+        "text": "Machine à sous : un gros gain peut faire monter le retour au-dessus du normal. Le verdict regarde alors les rouleaux : trop de symboles vides pour une machine honnête."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Dresser le procès-verbal",
+     "actor": "toi",
+     "actorLabel": "Policier",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/casino/controle-pv.webp",
+       "alt": "Le procès-verbal d'équité dans la barre d'inventaire"
+      },
+      {
+       "type": "text",
+       "text": "« Dresser le procès-verbal » : un objet numéroté, un seul par contrôle. Clic droit : le relire. Sur une personne : le joindre à son casier. Il se range dans un sac de preuves."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Le contrôle ne change rien au jeu. Les gérants apprennent qu'un contrôle a eu lieu, sans voir le rapport. Les suites se jouent en RP."
+    }
+   ],
    "staff": [
-    "Chaque contrôle va au journal de police.",
-    "Les gérants savent qu'un contrôle a eu lieu."
+    "Chaque contrôle et chaque procès-verbal va au journal des actions de police.",
+    "Le verdict juge l'écart au hasard de chaque partie (à la machine à sous, aussi les symboles vides des rouleaux) : suspect à partir de 3 écarts types, anormal à partir de 4,5. Un joueur est listé à partir de 20 parties et 4 écarts types.",
+    "Au blackjack le verdict juge les cartes reçues, pas la façon de jouer."
    ]
   }
- ]
+ ],
+ "planned": []
 }
