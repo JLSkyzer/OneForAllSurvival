@@ -834,6 +834,7 @@
     {"sortie": "shots/agriculteur/fumoir-ecran-pret.webp", "reperes": false, "source": "run-wiki/captures/agriculteur-elevage/fumoir-ecran-pret.png", "recadrage": [456, 152, 368, 414]},
     {"sortie": "shots/casino/cover.webp", "reperes": false, "source": "run-wiki/captures/casino/cover.png", "recadrage": [0, 90, 1280, 540], "largeur": 1000},
     {"sortie": "shots/casino/salle-hero.webp", "source": "run-wiki/captures/casino/salle-hero.png", "recadrage": [120, 170, 1100, 500]},
+    {"sortie": "shots/casino/salle-jeux.webp", "reperes": false, "source": "run-wiki/captures/casino/salle-jeux.png", "recadrage": [0, 150, 1280, 450]},
     {"sortie": "shots/casino/coffre-commandes.webp", "reperes": false, "source": "run-wiki/captures/casino/coffre-commandes.png", "recadrage": [0, 470, 520, 190]},
     {"sortie": "shots/casino/coffre-hero.webp", "source": "run-wiki/captures/casino/coffre-hero.png", "recadrage": [260, 120, 820, 460]},
     {"sortie": "shots/casino/coffre-ecran.webp", "source": "run-wiki/captures/casino/coffre-ecran.png", "recadrage": [320, 118, 640, 484]},

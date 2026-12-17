@@ -85,6 +85,11 @@
      "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, roulette (roue et bille animées), blackjack, machine à sous et duel de dés. Les autres jeux arrivent ensuite."
     },
     {
+     "type": "shot",
+     "img": "shots/casino/salle-jeux.webp",
+     "alt": "La salle des jeux : la table de roulette, la table de blackjack, la table de dés et deux machines à sous, sur un plancher de bois"
+    },
+    {
      "type": "step",
      "title": "Créer le casino et obtenir son coffre",
      "actor": "toi",
@@ -983,7 +988,7 @@
     {
      "type": "shot",
      "img": "shots/casino/blackjack-table.webp",
-     "alt": "La table de blackjack posée dans la salle du casino : un tapis vert bordé de bois sur pieds, le coffre au fond"
+     "alt": "La table de blackjack posée dans la salle du casino : un feutre vert à cinq places cerclé d'un bourrelet de cuir rouge, le sabot et les jetons de la banque au fond, des pieds tournés"
     },
     {
      "type": "text",
@@ -1258,7 +1263,7 @@
     {
      "type": "shot",
      "img": "shots/casino/machine-poste.webp",
-     "alt": "Une machine à sous rouge posée au bout d'un tapis : trois rouleaux de cerises derrière une vitre, une enseigne JACKPOT en haut et un levier sur le côté"
+     "alt": "Une machine à sous posée au bout d'un tapis : un fronton JACKPOT cintré, trois rouleaux de cerises dans un cadre de laiton, des boutons, le tableau des gains et un bac à jetons"
     },
     {
      "type": "text",
@@ -1478,7 +1483,7 @@
     {
      "type": "shot",
      "img": "shots/casino/des-table.webp",
-     "alt": "La table de dés posée dans la salle du casino : un petit tapis rouge bordé de bois, le coffre au fond"
+     "alt": "La table de dés posée dans la salle du casino : une cuve à feutre rouge sur des pieds tournés, des picots sur le mur du fond et un gobelet à dés, le coffre au fond"
     },
     {
      "type": "text",

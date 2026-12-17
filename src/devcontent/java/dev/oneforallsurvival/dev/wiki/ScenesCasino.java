@@ -97,6 +97,10 @@ public final class ScenesCasino implements Chapitre {
         des(atelier);
         controle(atelier);
         gestion(atelier);
+        salleDesJeux(atelier);
+        if (System.getProperty("oneforallsurvival.wiki.seul", "").contains("sens")) {
+            sens(atelier);
+        }
     }
 
     // --- le décor et les outils ---------------------------------------------------------------------------------------
@@ -1154,6 +1158,153 @@ public final class ScenesCasino implements Chapitre {
                 .pause(700)
                 .prise("machine-cagnotte")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- la salle des jeux et les quatre orientations -------------------------------------------------------------------
+
+    /** Le sol de bois sombre de {@code x0} à {@code x1} et de {@code z0} à {@code z1}, vidé au-dessus. */
+    private static void plancher(Lieu lieu, int x0, int x1, int z0, int z1) {
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                lieu.poser(x, -1, z, Blocks.DARK_OAK_PLANKS.defaultBlockState());
+                for (int y = 0; y <= 3; y++) {
+                    lieu.poser(x, y, z, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    private static GlobalPos global(Lieu lieu, BlockPos rel) {
+        return GlobalPos.of(lieu.monde().dimension(), lieu.p(rel.getX(), rel.getY(), rel.getZ()));
+    }
+
+    private static void poserBlackjack(Lieu lieu, BlockPos rel, Direction face) {
+        lieu.poser(rel.getX(), rel.getY(), rel.getZ(), CasinoRegistry.BLACKJACK_TABLE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, face));
+        BlackjackTableBlock.build(lieu.monde(), lieu.p(rel.getX(), rel.getY(), rel.getZ()), face, FORTUNE);
+    }
+
+    private static void poserDes(Lieu lieu, BlockPos rel, Direction face) {
+        lieu.poser(rel.getX(), rel.getY(), rel.getZ(), CasinoRegistry.DICE_TABLE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, face));
+        DiceTableBlock.build(lieu.monde(), lieu.p(rel.getX(), rel.getY(), rel.getZ()), face, FORTUNE);
+    }
+
+    private static void poserMachine(Lieu lieu, BlockPos rel, Direction face) {
+        lieu.poser(rel.getX(), rel.getY(), rel.getZ(), CasinoRegistry.SLOT_MACHINE.get().defaultBlockState()
+                .setValue(HorizontalDirectionalBlock.FACING, face));
+        SlotMachineBlock.build(lieu.monde(), lieu.p(rel.getX(), rel.getY(), rel.getZ()), face, FORTUNE);
+    }
+
+    private static JoueurDeTest joueurDeJetons(Lieu lieu, String nom, double x) {
+        JoueurDeTest j = ScenesEconomie.figurant(lieu, nom, new Vec3(x, 0, 11.0), 180F, true);
+        j.joueur().getInventory().clearContent();
+        j.joueur().getInventory().setItem(0, jetons(ChipValue.FIVE, 40));
+        j.joueur().getInventory().setItem(1, jetons(ChipValue.ONE, 40));
+        return j;
+    }
+
+    private void salleDesJeux(Atelier atelier) {
+        BlockPos roulette = new BlockPos(-2, 0, 0);
+        BlockPos blackjack = new BlockPos(3, 0, 1);
+        BlockPos des = new BlockPos(-2, 0, 4);
+        atelier.scene("salle-jeux")
+                .serveur("la salle : roulette, blackjack, dés et deux machines à sous", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    salle(lieu);
+                    plancher(lieu, -7, 7, -2, 8);
+                    tresorerie(lieu, FORTUNE, 40, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(roulette.getX(), 0, roulette.getZ(), CasinoRegistry.ROULETTE_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    RouletteTableBlock.build(lieu.monde(), lieu.p(roulette.getX(), 0, roulette.getZ()), Direction.SOUTH, FORTUNE);
+                    poserBlackjack(lieu, blackjack, Direction.SOUTH);
+                    poserDes(lieu, des, Direction.SOUTH);
+                    poserMachine(lieu, new BlockPos(2, 0, -2), Direction.SOUTH);
+                    poserMachine(lieu, new BlockPos(4, 0, -2), Direction.SOUTH);
+                    equiper(lieu.joueur());
+                })
+                .pause(1500)
+                .camera(new Vec3(0.4, 3.9, 8.6), new Vec3(0.3, 0.6, 1.0))
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false))
+                .serveur("des mises partout", lieu -> {
+                    JoueurDeTest a = joueurDeJetons(lieu, MAELLE, 5.5);
+                    JoueurDeTest b = joueurDeJetons(lieu, "Hugo", -5.5);
+                    constat("salle : blackjack " + BlackjackTables.get(lieu.serveur()).bet(a.joueur(), global(lieu, blackjack),
+                            ChipValue.FIVE, 2) + ", dés "
+                            + DiceTables.get(lieu.serveur()).bet(a.joueur(), global(lieu, des), ChipValue.FIVE, 2) + " puis "
+                            + DiceTables.get(lieu.serveur()).bet(b.joueur(), global(lieu, des), ChipValue.FIVE, 2)
+                            + ", machines " + SlotMachines.get(lieu.serveur())
+                                    .pull(a.joueur(), global(lieu, new BlockPos(2, 0, -2)), 1, 0, 0) + " "
+                            + SlotMachines.get(lieu.serveur())
+                                    .pull(b.joueur(), global(lieu, new BlockPos(4, 0, -2)), 1, 0, 0));
+                })
+                .pause(85_000)
+                .serveur("les dés roulent", lieu -> {
+                    DiceTables t = DiceTables.get(lieu.serveur());
+                    constat("salle : lancer " + t.throwDice(ScenesEconomie.figurant(MAELLE).joueur(), global(lieu, des)));
+                })
+                .pause(2600)
+                .prise("salle-jeux")
+                .serveur("figurants partis", lieu -> ScenesEconomie.quitterFigurants());
+    }
+
+    /** Vérification des quatre orientations (« -PwikiSeul=casino:sens ») : chaque jeu garni, vu du côté de son joueur. */
+    private void sens(Atelier atelier) {
+        Direction[] faces = {Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.EAST};
+        Scene scene = atelier.scene("sens")
+                .serveur("quatre de chaque, une par orientation", lieu -> {
+                    ScenesEconomie.quitterFigurants();
+                    ile(lieu);
+                    plancher(lieu, -4, 22, -4, 14);
+                    tresorerie(lieu, FORTUNE, 40, 40, 30);
+                    for (int i = 0; i < faces.length; i++) {
+                        poserBlackjack(lieu, new BlockPos(i * 6, 0, 0), faces[i]);
+                        poserDes(lieu, new BlockPos(i * 6, 0, 5), faces[i]);
+                        poserMachine(lieu, new BlockPos(i * 6, 0, 10), faces[i]);
+                    }
+                    equiper(lieu.joueur());
+                })
+                .pause(1500)
+                .camera(new Vec3(9.0, 9.0, 18.0), new Vec3(9.0, 0.0, 4.0))
+                .client("interface masquée", mc -> WikiStudio.ath(mc, false))
+                .serveur("mises et tirages", lieu -> {
+                    JoueurDeTest a = joueurDeJetons(lieu, MAELLE, 8.0);
+                    JoueurDeTest b = joueurDeJetons(lieu, "Hugo", 10.0);
+                    for (int i = 0; i < faces.length; i++) {
+                        BlackjackTables.get(lieu.serveur()).bet(a.joueur(), global(lieu, new BlockPos(i * 6, 0, 0)),
+                                ChipValue.FIVE, 2);
+                        BlackjackTables.get(lieu.serveur()).bet(b.joueur(), global(lieu, new BlockPos(i * 6, 0, 0)),
+                                ChipValue.FIVE, 1);
+                        SlotMachines.get(lieu.serveur()).pull(a.joueur(), global(lieu, new BlockPos(i * 6, 0, 10)), 1, 0, 0);
+                    }
+                })
+                .pause(86_000)
+                .serveur("les dés", lieu -> {
+                    DiceTables t = DiceTables.get(lieu.serveur());
+                    for (int i = 0; i < faces.length; i++) {
+                        GlobalPos p = global(lieu, new BlockPos(i * 6, 0, 5));
+                        t.bet(ScenesEconomie.figurant(MAELLE).joueur(), p, ChipValue.FIVE, 2);
+                        t.bet(ScenesEconomie.figurant("Hugo").joueur(), p, ChipValue.FIVE, 2);
+                        t.throwDice(ScenesEconomie.figurant(MAELLE).joueur(), p);
+                        t.throwDice(ScenesEconomie.figurant("Hugo").joueur(), p);
+                    }
+                })
+                .pause(2600);
+        for (int i = 0; i < faces.length; i++) {
+            Direction f = faces[i];
+            Direction cote = f.getClockWise();
+            for (int rang = 0; rang < 3; rang++) {
+                double large = rang == 2 ? 0.0 : 0.5;
+                Vec3 centre = new Vec3(i * 6 + 0.5 + cote.getStepX() * large, rang == 2 ? 1.1 : 0.8,
+                        rang * 5 + 0.5 + cote.getStepZ() * large);
+                double recul = rang == 2 ? 2.4 : 1.7;
+                scene.camera(centre.add(f.getStepX() * recul, rang == 2 ? 0.7 : 1.5, f.getStepZ() * recul), centre)
+                        .pause(350)
+                        .prise("sens-" + new String[] {"blackjack", "des", "machine"}[rang] + "-" + f.getSerializedName());
+            }
+        }
+        scene.serveur("figurants partis", lieu -> ScenesEconomie.quitterFigurants());
     }
 
     // --- un rachat refusé : l'alerte de trésorerie ----------------------------------------------------------------------

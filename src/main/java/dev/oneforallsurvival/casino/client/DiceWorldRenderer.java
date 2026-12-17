@@ -49,8 +49,9 @@ public final class DiceWorldRenderer {
     private static final float REST_V = 8.0F;
     /** Le pot, au milieu de la table et un peu vers le fond (cercles peints par tools/casino/tables.py). */
     private static final float[] POT_U = {14.0F, 18.0F};
-    private static final float POT_V = 12.0F;
-    private static final float START_V = 1.5F;
+    private static final float POT_V = 11.2F;
+    /** Le départ du lancer, assez loin du bourrelet du joueur pour que le dé ne le traverse pas. */
+    private static final float START_V = 3.2F;
     /** Hauteur maximale du rebond, en pixels de bloc. */
     private static final float BOUNCE = 4.0F;
 
@@ -168,21 +169,29 @@ public final class DiceWorldRenderer {
         float v = START_V + (restV - START_V) * slow;
         float bounce = (float) Math.abs(Math.sin(t * Math.PI * 3.0)) * (1F - t) * (1F - t) * BOUNCE;
         float[] xz = point(facing, u, v);
-        float y = (float) (DiceTableBlock.TOP / 16.0D) + (SIZE / 2F + bounce) / 16F;
-        stack.pushPose();
-        stack.translate(xz[0] / 16F, y, xz[1] / 16F);
         float seed = face * 31F + seat * 7F + die * 13F;
         Vector3f axis = new Vector3f((float) Math.sin(seed), (float) Math.cos(seed * 1.3F), (float) Math.sin(seed * 0.7F) + 0.4F)
                 .normalize();
         float spin = (1F - t) * (1F - t) * (float) (Math.PI * 2.0) * 3F;
+        Quaternionf turn = new Quaternionf();
         if (spin > 0F) {
-            stack.mulPose(new Quaternionf().rotateAxis(spin, axis));
+            turn.rotateAxis(spin, axis);
         }
         // Orientation de repos : le dessus montre la face tirée, tournée d'un petit angle propre au dé.
-        stack.mulPose(new Quaternionf().rotateY((float) Math.toRadians((seed * 37F) % 50F - 25F)));
-        stack.mulPose(orientation(face));
+        turn.rotateY((float) Math.toRadians((seed * 37F) % 50F - 25F)).mul(orientation(face));
+        // Le dé, penché en roulant, repose sur son coin le plus bas : il ne s'enfonce pas dans le feutre.
+        float y = (float) (DiceTableBlock.TOP / 16.0D) + (support(turn, SIZE / 2F) + bounce) / 16F;
+        stack.pushPose();
+        stack.translate(xz[0] / 16F, y, xz[1] / 16F);
+        stack.mulPose(turn);
         cube(stack, consumer, SIZE / 32F, light);
         stack.popPose();
+    }
+
+    /** La demi-hauteur d'un cube de demi-arête {@code half} une fois tourné : la distance de son centre à son point le plus bas. */
+    static float support(Quaternionf turn, float half) {
+        Matrix3f m = turn.get(new Matrix3f());
+        return half * (Math.abs(m.m01) + Math.abs(m.m11) + Math.abs(m.m21));
     }
 
     /** Le cube centré sur l'origine, demi-arête {@code h} (en blocs) : 1 dessus, 6 dessous, 2 nord, 5 sud, 3 est, 4 ouest. */

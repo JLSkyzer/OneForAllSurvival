@@ -1,5 +1,16 @@
 {
-  "parent": "oneforallsurvival:block/slot_machine",
+  "loader": "forge:obj",
+  "model": "oneforallsurvival:models/block/casino/slot_machine.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "t": "oneforallsurvival:block/roulette",
+    "f": "oneforallsurvival:block/slot_machine",
+    "particle": "oneforallsurvival:block/roulette"
+  },
+  "gui_light": "side",
   "display": {
     "gui": {
       "rotation": [
@@ -36,15 +47,15 @@
         180,
         0
       ],
-      "scale": [
-        0.36,
-        0.36,
-        0.36
-      ],
       "translation": [
         0,
         -2,
         0
+      ],
+      "scale": [
+        0.36,
+        0.36,
+        0.36
       ]
     },
     "thirdperson_righthand": {

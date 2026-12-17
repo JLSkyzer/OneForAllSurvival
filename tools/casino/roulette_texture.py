@@ -59,6 +59,17 @@ def metal(size, base, seed):
     return img
 
 
+def lacquer(size, base):
+    """Une laque unie au reflet en biais."""
+    img = Image.new("RGB", size, base)
+    px = img.load()
+    for x in range(size[0]):
+        for y in range(size[1]):
+            shine = max(0.0, 1.0 - abs(x + y - size[0] * 0.8) / (size[0] * 0.3)) * 18
+            px[x, y] = tuple(min(255, int(c + shine)) for c in base)
+    return img
+
+
 def disc():
     """Le dessus de la roue : couronne des numéros, cases de la même couleur, cône de bois au centre."""
     s = 2 * L.SCALE
@@ -176,6 +187,8 @@ def main(root):
         "noir": Image.new("RGB", size, (18, 16, 16)),
         "noyer": wood(size, (86, 48, 24), 8, 24),
         "placage": wood(size, (142, 88, 40), 9, 30),
+        "laque": lacquer(size, (168, 28, 38)),
+        "nuit": lacquer(size, (20, 26, 58)),
     }
     for name, (col, row) in L.SWATCH.items():
         atlas.paste(swatches[name], ((512 + col * 128) * k, row * 128 * k))

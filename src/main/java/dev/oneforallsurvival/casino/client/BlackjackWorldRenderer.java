@@ -40,17 +40,22 @@ public final class BlackjackWorldRenderer {
 
     private static final double RANGE = 40.0D;
     /** Taille d'une carte sur la table, en pixels de bloc. */
-    private static final float CARD_W = 3.4F;
-    private static final float CARD_H = 4.8F;
-    private static final float SEAT_U0 = 3.2F;
-    private static final float SEAT_STEP = 6.4F;
-    private static final float HAND_V0 = 8.0F;
-    private static final float HAND_V1 = 3.0F;
-    private static final float DEALER_V = 13.0F;
+    private static final float CARD_W = 3.0F;
+    private static final float CARD_H = 4.2F;
+    /** Les places et les rangées tiennent dans le feutre, entre les bourrelets du modèle (1,4 pixel au bord). */
+    private static final float SEAT_U0 = 4.4F;
+    private static final float SEAT_STEP = 5.8F;
+    private static final float HAND_V0 = 7.8F;
+    private static final float HAND_V1 = 3.5F;
+    private static final float DEALER_V = 12.4F;
     /** Le cercle de mise de chaque place, près du joueur (peint sur la table par tools/casino/tables.py). */
-    private static final float BET_V = 2.6F;
-    private static final float SHOE_U = 29.0F;
-    private static final float SHOE_V = 13.0F;
+    private static final float BET_V = 3.2F;
+    /** La bouche du sabot du modèle, au fond à droite du joueur : les cartes en sortent. */
+    private static final float SHOE_U = 27.4F;
+    private static final float SHOE_V = 12.4F;
+    /** La première carte d'une main, à gauche du centre de sa place, et l'étalement le plus large d'une main. */
+    private static final float HAND_LEFT = 0.5F;
+    private static final float HAND_FAN = 1.6F;
 
     private BlackjackWorldRenderer() {}
 
@@ -153,10 +158,10 @@ public final class BlackjackWorldRenderer {
                 float v = h == 1 ? HAND_V1 : HAND_V0;
                 boolean doubled = (hands.get(h).flags() & BlackjackStatePacket.DOUBLED) != 0;
                 long units = hands.get(h).stake();
-                chip(stack, chips, facing, baseU - 2.45F, doubled ? v - 0.85F : v, doubled ? units / 2 : units, seat.index(),
+                chip(stack, chips, facing, baseU - 2.35F, doubled ? v - 0.85F : v, doubled ? units / 2 : units, seat.index(),
                         light);
                 if (doubled) {
-                    chip(stack, chips, facing, baseU - 2.45F, v + 0.85F, units / 2, seat.index(), light);
+                    chip(stack, chips, facing, baseU - 2.35F, v + 0.85F, units / 2, seat.index(), light);
                 }
             }
         }
@@ -192,11 +197,12 @@ public final class BlackjackWorldRenderer {
             float baseU = SEAT_U0 + seat.index() * SEAT_STEP;
             for (int h = 0; h < seat.hands().size(); h++) {
                 List<BlackjackStatePacket.CardView> cards = seat.hands().get(h).cards();
-                float step = cards.size() <= 1 ? 0F : Math.min(1.0F, 2.6F / (cards.size() - 1));
+                float step = cards.size() <= 1 ? 0F : Math.min(1.0F, HAND_FAN / (cards.size() - 1));
                 float v = seat.hands().size() > 1 && h == 1 ? HAND_V1 : HAND_V0;
                 for (int i = 0; i < cards.size(); i++) {
                     float age = view.ageOf(cards.get(i), partial);
-                    card(stack, consumer, facing, cards.get(i).card(), baseU + i * step, v + i * 0.15F, age, 1F, light);
+                    card(stack, consumer, facing, cards.get(i).card(), baseU - HAND_LEFT + i * step, v + i * 0.15F, age, 1F,
+                            light);
                 }
             }
         }
@@ -222,7 +228,7 @@ public final class BlackjackWorldRenderer {
         float cu = SHOE_U + (u - SHOE_U) * t;
         float cv = SHOE_V + (v - SHOE_V) * t;
         float lift = (1F - t) * 3F;
-        float y = (float) (BlackjackTableBlock.TOP / 16.0D) + 0.004F + lift / 16F + (age < BlackjackClient.SLIDE_TICKS ? 0F : 0F);
+        float y = (float) (BlackjackTableBlock.TOP / 16.0D) + 0.004F + lift / 16F;
         float hw = CARD_W * widthFactor / 2F;
         float hh = CARD_H / 2F;
         float[] a = point(facing, cu - hw, cv - hh);

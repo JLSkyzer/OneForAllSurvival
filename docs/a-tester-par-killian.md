@@ -1099,3 +1099,20 @@ elles sont remplacées par `countdownMinSeconds` (60) et `countdownMaxSeconds` (
   à sous ? « Lancer dans N s » au-dessus de la roue te gêne-t-il ?
 - [ ] **À décider** : au-delà de 4 joueurs sur une même case, les piles se superposent. Le tableau de la roulette a été agrandi en
   profondeur.
+
+## Casino : les vrais modèles 3D (blackjack, dés, machine à sous), code du 17/12, pas encore dans un jar
+
+Les trois gabarits de cubes sont remplacés par des modèles faits dans Blender, dans le style de la roulette. Emprise, collisions,
+règles et paiements inchangés ; une table ou une machine déjà posée garde sa place.
+
+- [ ] **CM-1 La salle** : les quatre jeux côte à côte vont-ils bien ensemble ? Quelque chose te gêne-t-il (le levier passé à
+  droite du joueur, le sabot, le râtelier de la banque, le gobelet des dés, le mur à picots) ?
+- [ ] **CM-2 Blackjack** : de ta place, les cartes et les jetons se lisent-ils ? Elles sont un peu plus petites qu'avant pour
+  tenir entre les bourrelets. Essaie à cinq, avec un partage et un doublement.
+- [ ] **CM-3 Dés** : le bord de la cuve cache-t-il les dés ou les mises depuis les côtés ? Les dés roulent-ils sans traverser ?
+- [ ] **CM-4 Machine à sous** : les rouleaux, la cagnotte et le tableau des gains se lisent-ils ? La machine plaît-elle de dos
+  et de côté ?
+- [ ] **CM-5 Les quatre sens** : pose chaque jeu tourné des quatre côtés et joue une manche : rien ne doit flotter ni
+  s'enfoncer.
+- [ ] **CM-6 Fluidité** : avec plusieurs tables et machines à l'écran, sens-tu une baisse d'images par seconde ? (Non mesuré.)
+

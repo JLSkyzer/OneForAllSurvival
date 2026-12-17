@@ -20,7 +20,9 @@ DISC = (0, 0, 512, 512)          # le dessus de la roue, vu de dessus
 MAT = (0, 512, 768, 512)         # le tapis (x, y, largeur, hauteur) : toute la table, 16 texels par pixel de bloc
 # Pastilles de matière (colonne, ligne) de 128 x 128 à partir de (512, 0)
 SWATCH = {"bois": (0, 0), "bois_sombre": (1, 0), "laiton": (2, 0), "chrome": (3, 0), "ivoire": (0, 1),
-          "tapis": (1, 1), "cuir": (2, 1), "noir": (3, 1), "noyer": (0, 2), "placage": (1, 2)}
+          "tapis": (1, 1), "cuir": (2, 1), "noir": (3, 1), "noyer": (0, 2), "placage": (1, 2),
+          # La machine à sous : laque rouge et fond bleu nuit du fronton.
+          "laque": (2, 2), "nuit": (3, 2)}
 # Le tableau de mise, en pixels de bloc. La cuve de la roue monte au-dessus du tapis et va jusqu'à x = CENTER_X - BOWL_R :
 # vu de biais, son rebord cache ce qui la touche. Le 0 commence donc à distance d'elle, et la dernière colonne s'arrête
 # avant la bande de cuir (x = -14,2).

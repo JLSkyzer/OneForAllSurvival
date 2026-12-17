@@ -177,3 +177,7 @@ Tout est arrêté : aucun agent, aucune JVM, verrou et file vidés. Travail en c
 - `…-wt-usure` : cause de l'échec de `azerolamachinetombeenpanne` ; beaucoup de GameTests modifiés, à relire avant tout commit.
 - Rejeu M2 (tâche 11) : commité et poussé (3432617), son rapport final manque.
 Reprise : relancer un agent par copie (brief `task-N-brief.md`), en lui disant de relire d'abord le `git diff` de sa copie.
+
+## Casino : modèles 3D de la table de blackjack, de la table de dés et de la machine à sous (17/12)
+
+- [x] Modèles Blender, rendu recalé, essais ciblés, wiki : [bilan](../docs/verifications/lot-casino-modeles.md). Reste : les points CM-1 à CM-6 de `docs/a-tester-par-killian.md`.
