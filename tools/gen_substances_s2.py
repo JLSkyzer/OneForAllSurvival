@@ -301,15 +301,15 @@ def bricks(name, lit):
             joint = y % 4 == 3 or (x + (4 if (y // 4) % 2 else 0)) % 8 == 7
             t.px(x, y, "6E6660" if joint else "96503C")
     # La bouche du foyer, au milieu des deux dernières assises.
-    for y in range(10, 16):
-        for x in range(4, 12):
+    for y in range(13, 16):
+        for x in range(5, 11):
             t.px(x, y, "1E1916")
     for x, y, c in ((5, 15, "4A3020"), (6, 15, "4A3020"), (9, 15, "4A3020"), (10, 15, "4A3020")):
         t.px(x, y, c)
     if lit:
-        for x, top in ((5, 13), (6, 11), (7, 12), (8, 11), (9, 12), (10, 13)):
+        for x, top in ((5, 14), (6, 13), (7, 13), (8, 13), (9, 13), (10, 14)):
             for y in range(top, 15):
-                t.px(x, y, "FFE27A" if y >= 14 else "F5A324" if y >= 12 else "D9521C")
+                t.px(x, y, "FFE27A" if y >= 15 else "F5A324" if y >= 14 else "D9521C")
     t.save("block", name)
 
 

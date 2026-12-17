@@ -246,4 +246,25 @@ public final class PlantesGameTests {
     private static boolean absent(String chemin) {
         return PlantesGameTests.class.getResource("/assets/oneforallsurvival/" + chemin + ".json") == null;
     }
+
+    /** Les plants sauvages sont inscrits dans leurs biomes au démarrage : sans cela le monde n'en ferait jamais. */
+    @GameTest(template = "test/plancher", batch = "plantes")
+    public static void lesPlantsSauvagesSontInscritsDansLeursBiomes(GameTestHelper helper) {
+        porte(helper, net.minecraft.world.level.biome.Biomes.PLAINS, "patch_wild_tobacco");
+        porte(helper, net.minecraft.world.level.biome.Biomes.SAVANNA, "patch_wild_tobacco");
+        porte(helper, net.minecraft.world.level.biome.Biomes.RIVER, "patch_wild_dreamherb");
+        porte(helper, net.minecraft.world.level.biome.Biomes.FOREST, "patch_wild_coffee");
+        porte(helper, net.minecraft.world.level.biome.Biomes.JUNGLE, "patch_wild_coffee");
+        helper.succeed();
+    }
+
+    private static void porte(GameTestHelper helper,
+            net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome, String plant) {
+        var cle = new ResourceLocation("oneforallsurvival", plant);
+        boolean la = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(biome).getGenerationSettings().features().stream()
+                .flatMap(net.minecraft.core.HolderSet::stream)
+                .anyMatch(f -> f.unwrapKey().map(k -> k.location().equals(cle)).orElse(false));
+        helper.assertTrue(la, plant + " absent de " + biome.location());
+    }
 }

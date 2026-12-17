@@ -196,6 +196,11 @@ public final class WikiStudio {
      */
     private static volatile java.util.Set<net.minecraft.resources.ResourceLocation> elementsGardes;
 
+    /** Comme {@link #elements}, pour une couche d'interface du mod (l'assombrissement d'un effet, par exemple). */
+    static void couche(net.minecraft.resources.ResourceLocation id) {
+        elementsGardes = java.util.Set.of(id);
+    }
+
     static void elements(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay... gardes) {
         java.util.Set<net.minecraft.resources.ResourceLocation> ids = new java.util.HashSet<>();
         for (var g : gardes) {

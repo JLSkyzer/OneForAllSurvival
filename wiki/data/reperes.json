@@ -1033,6 +1033,42 @@
    50.41
   ]
  },
+ "shots/substances/alambic-atelier.webp": {
+  "alambic": [
+   40.24,
+   24.64
+  ],
+  "feu": [
+   39.88,
+   60.5
+  ],
+  "sechoir": [
+   77.43,
+   49.28
+  ],
+  "tonneau": [
+   64.17,
+   47.86
+  ]
+ },
+ "shots/substances/plantes-sauvages.webp": {
+  "cafe": [
+   60.03,
+   39.97
+  ],
+  "champignon": [
+   79.23,
+   45.13
+  ],
+  "songe": [
+   39.97,
+   39.97
+  ],
+  "tabac": [
+   19.91,
+   39.97
+  ]
+ },
  "shots/telephone/alternateur.webp": {
   "alternateur": [
    58.2,

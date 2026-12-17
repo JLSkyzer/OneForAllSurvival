@@ -178,6 +178,32 @@
   "secondes": 13
  },
  {
+  "recette": "oneforallsurvival:processing/apple_brandy",
+  "sortie": "oneforallsurvival:apple_brandy",
+  "nombre": 1,
+  "poste": "alambic",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:cider",
+    "nombre": 2
+   }
+  ],
+  "secondes": 120
+ },
+ {
+  "recette": "oneforallsurvival:processing/rum",
+  "sortie": "oneforallsurvival:rum",
+  "nombre": 1,
+  "poste": "alambic",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:cane_must",
+    "nombre": 2
+   }
+  ],
+  "secondes": 120
+ },
+ {
   "recette": "oneforallsurvival:antenna",
   "sortie": "oneforallsurvival:antenna",
   "nombre": 1,
@@ -1215,6 +1241,27 @@
   "secondes": 9
  },
  {
+  "recette": "oneforallsurvival:processing/wreck_dust",
+  "sortie": "oneforallsurvival:wreck_dust",
+  "nombre": 4,
+  "poste": "labo",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_ruin_mushroom",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:gunpowder",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:sugar",
+    "nombre": 1
+   }
+  ],
+  "secondes": 300
+ },
+ {
   "recette": "hospitals:pabr",
   "sortie": "hospitals:analytical_balance",
   "nombre": 1,
@@ -1308,6 +1355,23 @@
   "secondes": 8
  },
  {
+  "recette": "oneforallsurvival:activated_charcoal",
+  "sortie": "oneforallsurvival:activated_charcoal",
+  "nombre": 2,
+  "poste": "paillasse",
+  "ingredients": [
+   {
+    "item": "minecraft:charcoal",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   }
+  ],
+  "secondes": 7
+ },
+ {
   "recette": "oneforallsurvival:empty_pill_flask",
   "sortie": "oneforallsurvival:empty_pill_flask",
   "nombre": 2,
@@ -1324,6 +1388,27 @@
    }
   ],
   "secondes": 8
+ },
+ {
+  "recette": "oneforallsurvival:breathalyzer",
+  "sortie": "oneforallsurvival:breathalyzer",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:glass_pane",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   }
+  ],
+  "secondes": 9
  },
  {
   "recette": "oneforallsurvival:cell_door",
@@ -1512,6 +1597,27 @@
   "secondes": 7
  },
  {
+  "recette": "oneforallsurvival:saliva_test",
+  "sortie": "oneforallsurvival:saliva_test",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_nugget",
+    "nombre": 1
+   }
+  ],
+  "secondes": 7
+ },
+ {
   "recette": "oneforallsurvival:wanted_poster",
   "sortie": "oneforallsurvival:wanted_poster",
   "nombre": 3,
@@ -1557,6 +1663,103 @@
    },
    {
     "item": "minecraft:string",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:cigar",
+  "sortie": "oneforallsurvival:cigar",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_tobacco",
+    "nombre": 3
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:cigarette",
+  "sortie": "oneforallsurvival:cigarette",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_tobacco",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:clandestine_lab",
+  "sortie": "oneforallsurvival:clandestine_lab",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:glass",
+    null,
+    "minecraft:glass"
+   ],
+   [
+    "minecraft:glass",
+    "minecraft:cauldron",
+    "minecraft:glass"
+   ],
+   [
+    "minecraft:iron_ingot",
+    "minecraft:iron_ingot",
+    "minecraft:iron_ingot"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:glass",
+    "nombre": 4
+   },
+   {
+    "item": "minecraft:cauldron",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 3
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:coffee",
+  "sortie": "oneforallsurvival:coffee",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:roasted_coffee_beans",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:glass_bottle",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:water_bucket",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:coffee_beans",
+  "sortie": "oneforallsurvival:coffee_beans",
+  "nombre": 2,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:coffee_cherries",
     "nombre": 1
    }
   ]
@@ -1643,6 +1846,46 @@
    },
    {
     "item": "oneforallsurvival:hookah",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:dream_roll",
+  "sortie": "oneforallsurvival:dream_roll",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_dreamherb",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:dreamherb_cake",
+  "sortie": "oneforallsurvival:dreamherb_cake",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_dreamherb",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:wheat",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:sugar",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:egg",
     "nombre": 1
    }
   ]
@@ -1964,6 +2207,36 @@
   ]
  },
  {
+  "recette": "oneforallsurvival:pipe",
+  "sortie": "oneforallsurvival:pipe",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    null,
+    null,
+    "minecraft:oak_planks"
+   ],
+   [
+    "minecraft:oak_planks",
+    "minecraft:oak_planks",
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:oak_planks",
+    "nombre": 3,
+    "etiquette": "minecraft:planks"
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:police_bench",
   "sortie": "oneforallsurvival:police_bench",
   "nombre": 1,
@@ -2092,6 +2365,39 @@
   ]
  },
  {
+  "recette": "oneforallsurvival:still",
+  "sortie": "oneforallsurvival:still",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    null,
+    "minecraft:copper_ingot",
+    null
+   ],
+   [
+    "minecraft:copper_ingot",
+    null,
+    "minecraft:copper_ingot"
+   ],
+   [
+    "minecraft:copper_ingot",
+    "minecraft:barrel",
+    "minecraft:copper_ingot"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:copper_ingot",
+    "nombre": 5
+   },
+   {
+    "item": "minecraft:barrel",
+    "nombre": 1
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:wall_socket",
   "sortie": "oneforallsurvival:wall_socket",
   "nombre": 1,
@@ -2127,5 +2433,73 @@
     "nombre": 1
    }
   ]
+ },
+ {
+  "recette": "oneforallsurvival:cellar/beer",
+  "sortie": "oneforallsurvival:beer",
+  "nombre": 1,
+  "poste": "tonneau",
+  "ingredients": [
+   {
+    "item": "minecraft:wheat",
+    "nombre": 8
+   },
+   {
+    "item": "minecraft:water_bucket",
+    "nombre": 1
+   }
+  ],
+  "secondes": 1800
+ },
+ {
+  "recette": "oneforallsurvival:cellar/wine",
+  "sortie": "oneforallsurvival:berry_wine",
+  "nombre": 1,
+  "poste": "tonneau",
+  "ingredients": [
+   {
+    "item": "minecraft:sweet_berries",
+    "nombre": 8
+   },
+   {
+    "item": "minecraft:water_bucket",
+    "nombre": 1
+   }
+  ],
+  "secondes": 2400
+ },
+ {
+  "recette": "oneforallsurvival:cellar/cane_must",
+  "sortie": "oneforallsurvival:cane_must",
+  "nombre": 2,
+  "poste": "tonneau",
+  "ingredients": [
+   {
+    "item": "minecraft:sugar_cane",
+    "nombre": 8
+   },
+   {
+    "item": "minecraft:water_bucket",
+    "nombre": 1
+   }
+  ],
+  "secondes": 1200
+ },
+ {
+  "recette": "oneforallsurvival:cellar/cider",
+  "sortie": "oneforallsurvival:cider",
+  "nombre": 1,
+  "poste": "tonneau",
+  "ingredients": [
+   {
+    "item": "minecraft:apple",
+    "nombre": 8
+   },
+   {
+    "item": "minecraft:water_bucket",
+    "nombre": 1
+   }
+  ],
+  "secondes": 1800
  }
 ]

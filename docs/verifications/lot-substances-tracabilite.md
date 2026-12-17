@@ -6,7 +6,7 @@ Une ligne par exigence du cahier `2026-11-11-substances-design.md`. Essais : JU 
 
 | # | Exigence | Lot | Essai | Wiki | Point |
 |---|---|---|---|---|---|
-| 129a | Tabac sauvage en plaine et savane, herbe-songe près des rivières | S1 | E2E (génération) | 129 | SU-1 |
+| 129a | Tabac sauvage en plaine et savane, herbe-songe près des rivières | S1 | GT PlantesGameTests.lesPlantsSauvagesSontInscritsDansLeursBiomes (la pousse dans un monde neuf n'est pas jouée) | 129 | SU-1 |
 | 129b | Champignon des ruines : pâle, à l'ombre, près des ruines, replantable dans le noir | S1 | GT TabacGameTests.leChampignonNePousseQuALOmbre | 129 | SU-2 |
 | 129c | Graines à la récolte, culture comme le blé, par tout le monde, sous la serre | S1 | GT PlantesGameTests.uneCultureMureRendFeuillesEtGraines | 129 | SU-1 |
 | 129d | Graines dans l'herbe : 1/20 et 1/50, réglables, modificateur global | S1 | GT PlantesGameTests.lesGrainesTombentAuxChancesReglees, laGrandeHerbeNeTireQuUneFois | 129 | SU-1 |

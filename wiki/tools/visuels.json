@@ -904,6 +904,23 @@
   {"sortie": "shots/loisirs/fumeurs-quatre.webp", "source": "run-wiki/captures/loisirs/fumeurs-quatre.png", "recadrage": [60, 90, 1160, 600], "reperes": false},
   {"sortie": "shots/loisirs/fumeurs-pris.webp", "source": "run-wiki/captures/loisirs/fumeurs-pris.png", "recadrage": [240, 180, 800, 540], "reperes": false},
   {"sortie": "shots/loisirs/bouffee-aspire.webp", "source": "run-wiki/captures/loisirs/bouffee-aspire.png", "recadrage": [240, 0, 880, 660], "reperes": false},
-  {"sortie": "shots/loisirs/bouffee-nuage.webp", "source": "run-wiki/captures/loisirs/bouffee-nuage.png", "recadrage": [240, 0, 880, 660], "reperes": false}
- ]
+  {"sortie": "shots/loisirs/bouffee-nuage.webp", "source": "run-wiki/captures/loisirs/bouffee-nuage.png", "recadrage": [240, 0, 880, 660], "reperes": false},
+    {"sortie": "shots/substances/cover.webp", "reperes": false, "source": "run-wiki/captures/substances/plantes-sauvages.png", "recadrage": [0, 120, 1280, 520], "largeur": 1000},
+    {"sortie": "shots/substances/plantes-sauvages.webp", "source": "run-wiki/captures/substances/plantes-sauvages.png", "largeur": 1000},
+    {"sortie": "shots/substances/plantes-cultures.webp", "source": "run-wiki/captures/substances/plantes-cultures.png", "largeur": 1000},
+    {"sortie": "shots/substances/alambic-atelier.webp", "source": "run-wiki/captures/substances/alambic-atelier.png", "largeur": 1000},
+    {"sortie": "shots/substances/fumer-aspire.webp", "source": "run-wiki/captures/substances/fumer-aspire.png", "largeur": 1000},
+    {"sortie": "shots/substances/fumer-nuage.webp", "source": "run-wiki/captures/substances/fumer-nuage.png", "largeur": 1000},
+    {"sortie": "shots/substances/ivresse-sobre.webp", "source": "run-wiki/captures/substances/ivresse-sobre.png", "largeur": 1000},
+    {"sortie": "shots/substances/ivresse-palier-2.webp", "source": "run-wiki/captures/substances/ivresse-palier-2.png", "largeur": 1000},
+    {"sortie": "shots/substances/ivresse-palier-4.webp", "source": "run-wiki/captures/substances/ivresse-palier-4.png", "largeur": 1000},
+    {"sortie": "shots/substances/songe-couleurs.webp", "source": "run-wiki/captures/substances/songe-couleurs.png", "largeur": 1000},
+    {"sortie": "shots/substances/poussiere-descente.webp", "source": "run-wiki/captures/substances/poussiere-descente.png", "largeur": 1000},
+    {"sortie": "shots/substances/labo-de-pres.webp", "source": "run-wiki/captures/substances/labo-de-pres.png", "largeur": 1000},
+    {"sortie": "shots/substances/labo-de-loin.webp", "source": "run-wiki/captures/substances/labo-de-loin.png", "largeur": 1000},
+    {"sortie": "shots/substances/depistage-demande.webp", "source": "run-wiki/captures/substances/depistage-demande.png", "largeur": 1000},
+    {"sortie": "shots/substances/depistage-proces-verbal.webp", "source": "run-wiki/captures/substances/depistage-proces-verbal.png", "largeur": 1000},
+    {"sortie": "shots/substances/charbon-avant.webp", "source": "run-wiki/captures/substances/charbon-avant.png", "largeur": 1000},
+    {"sortie": "shots/substances/charbon-apres.webp", "source": "run-wiki/captures/substances/charbon-apres.png", "largeur": 1000}
+  ]
 }

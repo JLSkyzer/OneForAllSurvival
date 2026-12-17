@@ -6,12 +6,15 @@ import dev.oneforallsurvival.dev.JoueurDeTest;
 import dev.oneforallsurvival.farm.cellar.CellarRegistry;
 import dev.oneforallsurvival.food.FoodRegistry;
 import dev.oneforallsurvival.role.RoleBook;
+import dev.oneforallsurvival.role.RoleEvents;
 import dev.oneforallsurvival.role.RoleSavedData;
 import dev.oneforallsurvival.substance.DrugTests;
+import dev.oneforallsurvival.substance.ProcessorBlock;
 import dev.oneforallsurvival.substance.SubstanceRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffect;
@@ -72,8 +75,11 @@ public final class ScenesSubstances implements Chapitre {
         atelier.scene("alambic")
                 .serveur("atelier", lieu -> {
                     jardin(lieu);
-                    lieu.poser(-1, 0, -1, Blocks.CAMPFIRE.defaultBlockState());
-                    lieu.poser(-1, 1, -1, SubstanceRegistry.STILL.get().defaultBlockState());
+                    lieu.poser(-1, -1, -1, Blocks.NETHERRACK.defaultBlockState());
+                    lieu.poser(-1, 0, -1, Blocks.FIRE.defaultBlockState());
+                    lieu.poser(-1, 1, -1, SubstanceRegistry.STILL.get().defaultBlockState()
+                            .setValue(ProcessorBlock.FACING, Direction.SOUTH)
+                            .setValue(ProcessorBlock.LIT, true));
                     lieu.poser(1, 0, -1, CellarRegistry.FERMENTING_BARREL.get().defaultBlockState());
                     lieu.poser(2, 0, -1, FoodRegistry.DRYER.get().defaultBlockState());
                 })
@@ -99,6 +105,9 @@ public final class ScenesSubstances implements Chapitre {
                 .serveur("elle aspire", lieu -> {
                     ServerPlayer m = ScenesEconomie.figurant("Maelle").joueur();
                     m.gameMode.useItem(m, m.serverLevel(), m.getMainHandItem(), InteractionHand.MAIN_HAND);
+                    // Un figurant n'est pas tiqué : sans ceci son équipement n'atteint pas le client.
+                    m.doTick();
+                    m.doTick();
                 })
                 .pause(600)
                 .prise("fumer-aspire")
@@ -121,7 +130,11 @@ public final class ScenesSubstances implements Chapitre {
                 .serveur("palier 2", lieu -> effet(lieu, SubstanceRegistry.DRUNK.get(), 240))
                 .pause(2500)
                 .prise("ivresse-palier-2")
-                .serveur("palier 4", lieu -> effet(lieu, SubstanceRegistry.DRUNK.get(), 480))
+                .serveur("palier 4", lieu -> {
+                    // Sans retrait, le plus fort resterait « caché » sous le précédent.
+                    Scene.joueur(lieu.serveur()).removeAllEffects();
+                    effet(lieu, SubstanceRegistry.DRUNK.get(), 480);
+                })
                 .pause(2500)
                 .prise("ivresse-palier-4")
                 .serveur("herbe-songe", lieu -> {
@@ -133,6 +146,12 @@ public final class ScenesSubstances implements Chapitre {
                 .serveur("descente", lieu -> {
                     Scene.joueur(lieu.serveur()).removeAllEffects();
                     effet(lieu, SubstanceRegistry.DUST_CRASH.get(), 60);
+                })
+                .client("le voile seul", mc -> {
+                    WikiStudio.ath(mc, true);
+                    WikiStudio.couche(new net.minecraft.resources.ResourceLocation("oneforallsurvival",
+                            "substance_vision"));
+                    WikiStudio.reticule(false);
                 })
                 .pause(2000)
                 .prise("poussiere-descente")
@@ -161,11 +180,12 @@ public final class ScenesSubstances implements Chapitre {
                     paysage(lieu);
                     ServerPlayer robin = Scene.joueur(lieu.serveur());
                     robin.removeAllEffects();
+                    effet(lieu, SubstanceRegistry.DRUNK.get(), 100);
                     ServerPlayer p = ScenesEconomie.figurant(lieu, "Sacha", new Vec3(0.5, 0, 0.0), 0F, true).joueur();
                     role(p, RoleBook.POLICE_ROLE_ID);
                     p.setItemInHand(InteractionHand.MAIN_HAND, pile("breathalyzer", 1));
                 })
-                .camera(new Vec3(0.5, 1.7, 1.5), new Vec3(0.5, 1.4, 0.0))
+                .camera(new Vec3(0.5, 1.8, 1.9), new Vec3(0.5, 1.5, 0.0))
                 .client("tchat", ScenesEconomie::chatVisible)
                 .serveur("il demande", lieu -> {
                     ServerPlayer p = ScenesEconomie.figurant("Sacha").joueur();
@@ -182,7 +202,6 @@ public final class ScenesSubstances implements Chapitre {
                             .orElseThrow(() -> new IllegalStateException("pas de procès-verbal")).copy();
                 })
                 .pause(800)
-                .prise("depistage-resultat")
                 .client("le livre", mc -> mc.setScreen(new BookViewScreen(new BookViewScreen.WrittenBookAccess(proces))))
                 .pause(800)
                 .prise("depistage-proces-verbal")
@@ -196,7 +215,7 @@ public final class ScenesSubstances implements Chapitre {
                     role(d, RoleBook.DOCTOR_ROLE_ID);
                     d.setItemInHand(InteractionHand.MAIN_HAND, pile("activated_charcoal", 2));
                 })
-                .camera(new Vec3(0.5, 1.7, 1.8), new Vec3(0.5, 1.3, 0.0))
+                .camera(new Vec3(0.5, 1.9, 2.6), new Vec3(0.5, 1.4, 0.0))
                 .client("tchat", ScenesEconomie::chatVisible)
                 .serveur("ivre", lieu -> effet(lieu, SubstanceRegistry.DRUNK.get(), 360))
                 .pause(2500)
@@ -211,7 +230,10 @@ public final class ScenesSubstances implements Chapitre {
     }
 
     private static void role(ServerPlayer j, String id) {
-        RoleSavedData.get(j.server).book().assign(j.getUUID(), id);
+        RoleSavedData roles = RoleSavedData.get(j.server);
+        roles.book().assign(j.getUUID(), id);
+        roles.setDirty();
+        RoleEvents.refreshAll(j.server);
     }
 
     private static void jardin(Lieu lieu) {
@@ -235,7 +257,8 @@ public final class ScenesSubstances implements Chapitre {
     }
 
     private static void effet(Lieu lieu, MobEffect effet, int secondes) {
-        Scene.joueur(lieu.serveur()).addEffect(new MobEffectInstance(effet, secondes * 20));
+        Scene.joueur(lieu.serveur()).addEffect(
+                new MobEffectInstance(effet, secondes * 20, 0, false, false, true));
     }
 
     private static ItemStack pile(String nom, int n) {

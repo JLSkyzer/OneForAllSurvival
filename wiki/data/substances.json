@@ -1,224 +1,945 @@
 {
+ "v": 2,
  "id": "substances",
  "title": "Substances",
- "intro": "Tabac, alcool et drogues : tout le monde peut les produire, la police dépiste, le médecin dégrise. Ce qui est interdit se décide en RP : le jeu n'interdit rien.",
- "diagrams": [
+ "tagline": "Tabac, alcool et drogues : tout le monde peut les produire, la police dépiste, le médecin dégrise. Ce qui est interdit se décide en RP.",
+ "icon": "oneforallsurvival:cigarette",
+ "cover": "shots/substances/cover.webp",
+ "articles": [
   {
-   "title": "Du champ à la fumée",
-   "steps": [
-    "Plante sauvage",
-    "Graines, culture",
-    "Séchage",
-    "Cigarette, cigare, pipe"
-   ]
-  }
- ],
- "cards": [
-  {
-   "status": "prevu",
    "id": "plantes-ile",
-   "num": 129,
-   "name": "Trois plantes de l'île",
-   "kind": "systeme",
-   "lot": "Lot S1",
-   "what": "Tabac, herbe-songe et champignon des ruines, trouvés sauvages puis cultivés par tous.",
-   "steps": [
-    "Casser de l'herbe : parfois une graine.",
-    "Poudre d'os sur l'herbe : parfois un plant sauvage.",
-    "Champignon des ruines : à l'ombre des ruines."
+   "title": "Les plantes de l’île",
+   "group": "Cultiver",
+   "lead": "Tabac, herbe-songe, café et champignon des ruines : on les trouve sauvages, puis tout le monde peut les cultiver.",
+   "cover": "shots/substances/plantes-sauvages.webp",
+   "covers": [
+    "plantes-ile"
    ],
-   "numbers": [
+   "chips": [
     {
-     "k": "Graine de tabac",
-     "v": "1 sur 20"
+     "k": "Cultive",
+     "v": "Tout le monde"
     },
     {
-     "k": "Graine d'herbe-songe",
-     "v": "1 sur 50"
+     "k": "Récolte",
+     "v": "Tout le monde"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "hero",
+     "img": "shots/substances/plantes-sauvages.webp",
+     "alt": "Quatre plantes sauvages côte à côte sur de l’herbe et de la pierre moussue",
+     "points": [
+      {
+       "at": "tabac",
+       "title": "Tabac sauvage",
+       "text": "Plaines et savanes."
+      },
+      {
+       "at": "songe",
+       "title": "Herbe-songe sauvage",
+       "text": "Au bord des rivières."
+      },
+      {
+       "at": "cafe",
+       "title": "Caféier sauvage",
+       "text": "Forêts et jungles : il donne le café."
+      },
+      {
+       "at": "champignon",
+       "title": "Champignon des ruines",
+       "text": "À l’ombre, près des ruines anciennes."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Trouve des graines",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Casse de l’herbe : parfois une graine de tabac ou d’herbe-songe. La poudre d’os sur un bloc d’herbe fait parfois pousser un plant sauvage."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Cultive comme du blé",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Terre labourée, eau, lumière. La récolte mûre rend la plante et de quoi replanter : les cerises de café se replantent. La serre fonctionne aussi."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/plantes-cultures.webp",
+       "alt": "Trois rangées de cultures, du semis au plant mûr : tabac, herbe-songe et caféier"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Le champignon des ruines",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Il ne vient ni de l’herbe ni de la poudre d’os. Il pousse dans la pénombre autour des mécanismes anciens. Cueilli, il se replante sur un bloc plein, à l’ombre."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Graine de tabac",
+       "v": "1 sur 20"
+      },
+      {
+       "k": "Graine d’herbe-songe",
+       "v": "1 sur 50"
+      }
+     ]
     }
    ],
    "staff": [
     "Chances réglables en config.",
-    "Poudre d'os : plant sauvage 1 sur 15 (tabac), 1 sur 40 (herbe-songe)."
+    "Poudre d’os : plant sauvage 1 sur 15 (tabac), 1 sur 40 (herbe-songe), par plante poussée.",
+    "Les plants sauvages n’apparaissent que dans des chunks jamais visités."
    ]
   },
   {
-   "status": "prevu",
    "id": "sechage",
-   "num": 130,
-   "name": "Séchage",
-   "kind": "systeme",
-   "lot": "Lot S1",
-   "what": "Une feuille se sèche avant d'être fumée.",
-   "steps": [
-    "Au four : lent.",
-    "Au séchoir électrique : rapide.",
-    "Feuille fraîche : ne donne rien."
-   ]
-  },
-  {
-   "status": "prevu",
-   "id": "tabac",
-   "num": 131,
-   "name": "Tabac",
-   "kind": "objet",
-   "lot": "Lot S1",
-   "what": "Cigarette, cigare, pipe et tabac à chicha.",
-   "who": {
-    "fabrique": "Tout le monde"
-   },
-   "numbers": [
+   "title": "Sécher la récolte",
+   "group": "Cultiver",
+   "lead": "Une feuille fraîche ne se fume pas : on la sèche au séchoir (rapide) ou au four (lent).",
+   "cover": "shots/substances/alambic-atelier.webp",
+   "covers": [
+    "sechage"
+   ],
+   "chips": [
     {
-     "k": "Cigarette",
-     "v": "5 bouffées"
-    },
-    {
-     "k": "Cigare",
-     "v": "12 bouffées"
-    },
-    {
-     "k": "Pipe",
-     "v": "8 par charge"
+     "k": "Sèche",
+     "v": "Tout le monde"
     }
    ],
-   "steps": [
-    "Allumer au briquet ou près d'un feu.",
-    "Maintenir clic droit, puis relâcher.",
-    "Trop d'un coup : nausée."
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/substances/alambic-atelier.webp",
+     "alt": "Un atelier : alambic sur un feu, tonneau et séchoir",
+     "title": "Le séchoir est à droite"
+    },
+    {
+     "type": "step",
+     "title": "Au séchoir",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Mets les feuilles fraîches ou le champignon dans le séchoir, comme pour un aliment. Il lui faut du courant. Le sel n’est pas utilisé.",
+       "link": "#electricite"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Ou au four",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Le four ordinaire fait la même chose, bien plus lentement."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Séchoir",
+       "v": "30 s"
+      },
+      {
+       "k": "Four",
+       "v": "2 min"
+      }
+     ]
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:shisha_tobacco",
+     "title": "Tabac à chicha"
+    },
+    {
+     "type": "text",
+     "text": "Le tabac à chicha charge la chicha.",
+     "link": "#loisirs"
+    }
    ]
   },
   {
-   "status": "prevu",
-   "id": "ivresse",
-   "num": 132,
-   "name": "Ivresse",
-   "kind": "systeme",
-   "lot": "Lot S2",
-   "what": "Chaque verre fait monter un palier, de 0 à 5. Elle redescend seule.",
-   "steps": [
-    "2 : vue trouble.",
-    "3 : marche qui tangue.",
-    "4 : nausée. 5 : malaise court."
+   "id": "tabac",
+   "title": "Fumer le tabac",
+   "group": "Fumer",
+   "lead": "Cigarette, cigare ou pipe : on allume, on maintient le clic droit pour aspirer, on relâche pour souffler.",
+   "cover": "shots/substances/fumer-nuage.webp",
+   "covers": [
+    "tabac"
    ],
-   "numbers": [
+   "chips": [
     {
-     "k": "Redescend",
-     "v": "1 palier / 2 min"
+     "k": "Fabrique",
+     "v": "Tout le monde, table"
     },
     {
-     "k": "Dégâts",
-     "v": "aucun"
+     "k": "Fume",
+     "v": "Tout le monde"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:cigarette",
+     "title": "Cigarette"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:cigar",
+     "title": "Cigare"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:pipe",
+     "title": "Pipe"
+    },
+    {
+     "type": "step",
+     "title": "Allume",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Tiens la cigarette ou le cigare, un briquet dans l’autre main, et fais un clic droit. Sans briquet, tiens-toi à moins de 2 blocs d’un feu, d’un feu de camp allumé ou de lave."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Charge la pipe",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Pipe dans une main, tabac séché dans l’autre : clic droit, elle est chargée. Mets ensuite un briquet dans l’autre main (ou approche un feu) et refais un clic droit."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Aspire, puis relâche",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Maintiens le clic droit, puis relâche : le nuage sort. Les autres le voient."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/fumer-aspire.webp",
+       "alt": "Une joueuse aspire sur sa cigarette"
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/fumer-nuage.webp",
+       "alt": "La même joueuse souffle un nuage de fumée"
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Cigarette",
+       "v": "5 bouffées"
+      },
+      {
+       "k": "Cigare",
+       "v": "12 bouffées"
+      },
+      {
+       "k": "Pipe",
+       "v": "8 par charge"
+      },
+      {
+       "k": "Sans aspirer",
+       "v": "1 bouffée perdue / 30 s"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Fumer détend, sans effet de jeu. Après la cigarette, il reste un mégot. Trop fumer (8 bouffées en 2 minutes) donne la nausée, sans dégât."
+    },
+    {
+     "type": "problems",
+     "list": [
+      {
+       "msg": "Il faut un briquet dans l’autre main, ou un feu tout près.",
+       "text": "Prends un briquet dans l’autre main, ou approche-toi d’un feu."
+      },
+      {
+       "msg": "La pipe est vide : prends du tabac séché dans l’autre main.",
+       "text": "Le tabac doit être séché, pas frais."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ivresse",
+   "title": "L’ivresse",
+   "group": "Boire",
+   "lead": "Chaque verre monte d’un palier (deux pour les alcools forts). Ça redescend seul, et ça ne blesse jamais.",
+   "cover": "shots/substances/ivresse-palier-4.webp",
+   "covers": [
+    "ivresse"
+   ],
+   "chips": [
+    {
+     "k": "Boit",
+     "v": "Tout le monde"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "row",
+     "blocks": [
+      {
+       "type": "shot",
+       "img": "shots/substances/ivresse-sobre.webp",
+       "alt": "La vue d’un joueur sobre",
+       "title": "Sobre"
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/ivresse-palier-2.webp",
+       "alt": "La même vue, bords troubles",
+       "title": "Palier 2"
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/ivresse-palier-4.webp",
+       "alt": "La même vue, très trouble",
+       "title": "Palier 4"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Palier 1 : rien à l’écran. Palier 2 : les bords se troublent. Palier 3 : la marche dévie et les autres te voient tanguer. Palier 4 : nausée. Palier 5 : malaise."
+    },
+    {
+     "type": "text",
+     "text": "Le malaise : vue noire 5 secondes, forte lenteur 30 secondes, puis retour au palier 4."
+    },
+    {
+     "type": "step",
+     "title": "Dégrise",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Un café ôte un palier. Le lait remet à zéro."
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:coffee_beans",
+       "title": "Grains de café"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:coffee",
+       "title": "Café"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Les cerises de café viennent du caféier. Les grains se grillent au four avant le café. Le café rend la bouteille vide."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Redescend",
+       "v": "1 palier / 2 min"
+      },
+      {
+       "k": "Maximum",
+       "v": "5"
+      },
+      {
+       "k": "Dégâts",
+       "v": "aucun"
+      }
+     ]
     }
    ],
    "staff": [
-    "Le lait remet à zéro, le café baisse d'un palier."
+    "Le lait remet à zéro, le café baisse d’un palier.",
+    "Durée d’un palier réglable (levelTicks, 2400)."
    ]
   },
   {
-   "status": "prevu",
    "id": "boissons",
-   "num": 133,
-   "name": "Bière, cidre, rhum",
-   "kind": "machine",
-   "lot": "Lot S2",
-   "what": "On brasse au tonneau, on distille à l'alambic.",
-   "who": {
-    "fabrique": "Tout le monde (alambic)"
-   },
-   "flow": [
-    "Céréale ou fruit",
-    "Tonneau",
-    "Boisson",
-    "Alambic",
-    "Alcool fort"
+   "title": "Bière, cidre, vin, rhum",
+   "group": "Boire",
+   "lead": "Le tonneau brasse, l’alambic distille. Une bouteille fait quatre verres.",
+   "cover": "shots/substances/alambic-atelier.webp",
+   "covers": [
+    "boissons"
    ],
-   "numbers": [
+   "chips": [
     {
-     "k": "Bière, cidre, vin",
-     "v": "+1 palier"
+     "k": "Brasse, distille",
+     "v": "Tout le monde"
     },
     {
-     "k": "Rhum, eau-de-vie",
-     "v": "+2 paliers"
+     "k": "Boit",
+     "v": "Tout le monde"
     }
-   ]
-  },
-  {
-   "status": "prevu",
-   "id": "herbe-songe",
-   "num": 134,
-   "name": "Herbe-songe",
-   "kind": "objet",
-   "lot": "Lot S3",
-   "what": "La drogue douce : couleurs, lenteur et petite faim.",
-   "steps": [
-    "Roulé : se fume.",
-    "Gâteau : effet après 1 min, deux fois plus long."
    ],
-   "numbers": [
+   "blocks": [
     {
-     "k": "Durée",
-     "v": "3 min, 10 au plus"
+     "type": "hero",
+     "img": "shots/substances/alambic-atelier.webp",
+     "alt": "Un alambic sur un feu, un tonneau et un séchoir",
+     "points": [
+      {
+       "at": "tonneau",
+       "title": "Tonneau",
+       "text": "Bière, cidre, vin, moût de canne."
+      },
+      {
+       "at": "alambic",
+       "title": "Alambic",
+       "text": "Rhum et eau-de-vie."
+      },
+      {
+       "at": "feu",
+       "title": "Feu dessous",
+       "text": "Ou un charbon mis dans l’alambic."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Brasse au tonneau",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Mets les ingrédients dans le tonneau, puis « Fermer le tonneau » : ces quatre recettes sont ouvertes à tous. Le tonneau, lui, se fabrique chez l’agriculteur.",
+       "link": "#agriculteur/cave-fermentation-affinage"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:beer",
+       "title": "Bière"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:cider",
+       "title": "Cidre"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:berry_wine",
+       "title": "Vin de baies"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:cane_must",
+       "title": "Moût de canne (par 2)"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Construis l’alambic",
+     "blocks": [
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:still",
+       "title": "Alambic"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Distille",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit avec un moût de canne ou un cidre en main : il en faut deux, pleins. Chauffe par un feu dessous, ou clic droit avec un charbon."
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:rum",
+       "title": "Rhum"
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:apple_brandy",
+       "title": "Eau-de-vie de pomme"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Récupère",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit main vide : lis où en est l’alambic, ou prends la bouteille. Accroupi, main vide, avant que ça travaille : reprends les ingrédients."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Bouteille",
+       "v": "4 verres"
+      },
+      {
+       "k": "Bière, cidre, vin",
+       "v": "+1 palier par verre"
+      },
+      {
+       "k": "Rhum, eau-de-vie",
+       "v": "+2 paliers par verre"
+      },
+      {
+       "k": "Distillation",
+       "v": "2 min"
+      },
+      {
+       "k": "Bière, cidre au tonneau",
+       "v": "30 min"
+      },
+      {
+       "k": "Vin de baies",
+       "v": "40 min"
+      },
+      {
+       "k": "Moût de canne",
+       "v": "20 min"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Un vin oublié au tonneau tourne en vinaigre. La bouteille vide ne se récupère pas."
+    },
+    {
+     "type": "problems",
+     "list": [
+      {
+       "msg": "Alambic vide : verse un moût ou une boisson.",
+       "text": "Rien n’est dedans."
+      },
+      {
+       "msg": "Il faut de la chaleur : un feu dessous, ou du charbon.",
+       "text": "Le feu s’est éteint en cours de route : remets-en un, ou mets un charbon."
+      },
+      {
+       "msg": "Cela n’a rien à faire là.",
+       "text": "Mauvais ingrédient, ou bouteille entamée."
+      }
+     ]
     }
    ]
   },
   {
-   "status": "prevu",
-   "id": "poussiere-epave",
-   "num": 135,
-   "name": "Poussière d'épave",
-   "kind": "objet",
-   "lot": "Lot S3",
-   "what": "La drogue dure : une montée forte, puis une descente qu'on ne peut pas éviter.",
-   "flow": [
-    "Labo clandestin",
-    "4 doses",
-    "Montée 60 s",
-    "Descente 3 min"
+   "id": "herbe-songe",
+   "title": "L’herbe-songe",
+   "group": "Drogues de l’île",
+   "lead": "Roulée ou en gâteau : les couleurs débordent, les sons s’étouffent, on ralentit et on a faim.",
+   "cover": "shots/substances/songe-couleurs.webp",
+   "covers": [
+    "herbe-songe"
    ],
-   "steps": [
-    "Le labo fume vert pendant qu'il travaille.",
-    "Une 2e dose n'ajoute rien pendant la montée."
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Tout le monde, table"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "shot",
+     "img": "shots/substances/songe-couleurs.webp",
+     "alt": "La vue d’un joueur sous herbe-songe, aux couleurs saturées"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:dream_roll",
+     "title": "Roulé"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:dreamherb_cake",
+     "title": "Gâteau"
+    },
+    {
+     "type": "step",
+     "title": "Fume le roulé",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Il s’allume et se fume comme une cigarette.",
+       "link": "#substances/tabac"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Ou mange le gâteau",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "L’effet n’arrive qu’après une minute, et dure deux fois plus longtemps."
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Roulé",
+       "v": "4 bouffées"
+      },
+      {
+       "k": "Roulé entier",
+       "v": "3 min"
+      },
+      {
+       "k": "Gâteau",
+       "v": "6 min"
+      },
+      {
+       "k": "Maximum",
+       "v": "10 min"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Il faut aspirer : une bouffée qui se consume seule ne fait rien. Le lait dissipe l’effet."
+    }
+   ]
+  },
+  {
+   "id": "poussiere-epave",
+   "title": "La poussière d’épave",
+   "group": "Drogues de l’île",
+   "lead": "Une montée rapide, puis une descente plus longue. Elle se prépare dans un labo dont la fumée se voit de loin.",
+   "cover": "shots/substances/labo-de-pres.webp",
+   "covers": [
+    "poussiere-epave"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Tout le monde"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:clandestine_lab",
+     "title": "Labo clandestin"
+    },
+    {
+     "type": "step",
+     "title": "Remplis le labo",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit avec chaque ingrédient en main. Dès que tout y est, le labo travaille seul."
+      },
+      {
+       "type": "recipe",
+       "item": "oneforallsurvival:wreck_dust",
+       "title": "Poussière d’épave (4 doses)"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Attends sous la fumée",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Une fumée verdâtre monte pendant tout le travail. Un voisin peut la voir."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/labo-de-pres.webp",
+       "alt": "Le labo au travail, fumée verte au-dessus"
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/labo-de-loin.webp",
+       "alt": "La fumée verte vue à une trentaine de blocs"
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Récupère",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Quand c’est prêt, clic droit main vide : tu prends les doses. Avant le départ, accroupi, main vide, tu reprends les ingrédients."
+      }
+     ]
+    },
+    {
+     "type": "step",
+     "title": "Prends une dose",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit avec la dose en main. Montée : tu cours et mines plus vite, la faim ne baisse pas. Puis descente : lent, faible, écran assombri."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/poussiere-descente.webp",
+       "alt": "La vue assombrie pendant la descente"
+      }
+     ]
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Préparation",
+       "v": "5 min"
+      },
+      {
+       "k": "Montée",
+       "v": "60 s"
+      },
+      {
+       "k": "Descente",
+       "v": "3 min"
+      },
+      {
+       "k": "Dose en descente",
+       "v": "nouvelle montée, puis 6 min"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Pendant la montée, une nouvelle dose n’ajoute rien. Le lait ne lève ni la montée ni la descente. Aucune dose ne tue."
+    },
+    {
+     "type": "problems",
+     "list": [
+      {
+       "msg": "Labo vide : il attend ses ingrédients.",
+       "text": "Rien n’est dedans."
+      },
+      {
+       "msg": "Cela n’a rien à faire là.",
+       "text": "Mauvais ingrédient, ou quantité déjà complète."
+      }
+     ]
+    }
    ],
    "staff": [
     "Recette fictive : rien de réel."
    ]
   },
   {
-   "status": "prevu",
    "id": "depistage",
-   "num": 137,
-   "name": "Éthylotest et test salivaire",
-   "kind": "objet",
-   "lot": "Lot S4",
-   "what": "La police mesure l'ivresse et dépiste les drogues prises dans l'heure.",
-   "who": {
-    "fabrique": "Policier, à son établi",
-    "utilise": "Policier"
-   },
-   "steps": [
-    "Viser un joueur à moins de 2 blocs.",
-    "Il peut refuser : c'est noté au casier.",
-    "Le résultat devient un procès-verbal."
+   "title": "Dépister",
+   "group": "Police et médecin",
+   "lead": "L’éthylotest mesure l’ivresse, le test salivaire cherche herbe-songe et poussière de la dernière heure.",
+   "cover": "shots/substances/depistage-demande.webp",
+   "covers": [
+    "depistage"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Policier, établi"
+    },
+    {
+     "k": "S’en sert",
+     "v": "Policier"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:breathalyzer",
+     "title": "Éthylotest"
+    },
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:saliva_test",
+     "title": "Test salivaire"
+    },
+    {
+     "type": "text",
+     "text": "Ils se fabriquent à l’établi de policier.",
+     "link": "#policier/etabli-de-policier"
+    },
+    {
+     "type": "step",
+     "title": "Demande",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "À moins de 2 blocs, clic droit sur la personne avec le test en main."
+      }
+     ],
+     "actor": "toi",
+     "actorLabel": "Le policier"
+    },
+    {
+     "type": "step",
+     "title": "La personne répond",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Elle clique Accepter ou Refuser dans son tchat. Refuser, ne pas répondre ou quitter le serveur : noté au casier. Menottée, elle ne peut pas refuser."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/depistage-demande.webp",
+       "alt": "La demande de dépistage dans le tchat, avec Accepter et Refuser"
+      }
+     ],
+     "actor": "autre",
+     "actorLabel": "La personne"
+    },
+    {
+     "type": "step",
+     "title": "Lis le résultat",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Reste à 4 blocs au plus quand la personne répond. Le résultat s’affiche et un procès-verbal arrive dans ton inventaire. La ligne est au casier."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/depistage-proces-verbal.webp",
+       "alt": "Le livre du procès-verbal ouvert"
+      }
+     ],
+     "actor": "toi",
+     "actorLabel": "Le policier"
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Portée",
+       "v": "2 blocs"
+      },
+      {
+       "k": "Temps pour répondre",
+       "v": "30 s"
+      },
+      {
+       "k": "Fenêtre du test salivaire",
+       "v": "1 heure"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Le test ne se trompe jamais. Le mod n’interdit rien : la loi se décide en RP."
+    },
+    {
+     "type": "problems",
+     "list": [
+      {
+       "msg": "Il faut être à moins de 2 blocs.",
+       "text": "Rapproche-toi."
+      },
+      {
+       "msg": "Cette demande n’est plus valable.",
+       "text": "Trop tard, ou déjà répondue."
+      }
+     ]
+    }
    ]
   },
   {
    "id": "charbon-actif",
-   "num": 138,
-   "name": "Charbon actif",
-   "kind": "objet",
-   "status": "prevu",
-   "lot": "Lot S4",
-   "what": "Le soin du médecin qui dégrise et coupe une descente.",
-   "who": {
-    "fabrique": "Médecin",
-    "utilise": "Médecin"
-   },
-   "steps": [
-    "Ivresse remise à zéro.",
-    "Descente de poussière d'épave coupée.",
-    "Inscrit au dossier médical."
+   "title": "Le charbon actif",
+   "group": "Police et médecin",
+   "lead": "Le médecin dégrise : l’ivresse retombe à zéro, la descente et l’herbe-songe s’arrêtent.",
+   "cover": "shots/substances/charbon-apres.webp",
+   "covers": [
+    "charbon-actif"
+   ],
+   "chips": [
+    {
+     "k": "Fabrique",
+     "v": "Médecin, paillasse"
+    },
+    {
+     "k": "S’en sert",
+     "v": "Médecin"
+    }
+   ],
+   "blocks": [
+    {
+     "type": "recipe",
+     "item": "oneforallsurvival:activated_charcoal",
+     "title": "Charbon actif (par 2)"
+    },
+    {
+     "type": "text",
+     "text": "Il se fabrique à la paillasse de médecin.",
+     "link": "#medecin/paillasse"
+    },
+    {
+     "type": "step",
+     "title": "Donne-le",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "Clic droit sur la personne, charbon en main, à 3 blocs au plus."
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/charbon-avant.webp",
+       "alt": "La vue trouble d’un patient ivre"
+      },
+      {
+       "type": "shot",
+       "img": "shots/substances/charbon-apres.webp",
+       "alt": "La vue nette après le charbon, avec le message reçu"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Il coupe la montée comme la descente. Il n’efface pas la trace au test salivaire et ne protège pas à l’avance. Le geste est inscrit au dossier médical."
+    },
+    {
+     "type": "problems",
+     "list": [
+      {
+       "msg": "… n’a rien à soigner.",
+       "text": "La personne n’a rien pris qui se traite : le charbon n’est pas consommé."
+      }
+     ]
+    }
    ]
   }
- ]
+ ],
+ "planned": []
 }

@@ -115,6 +115,10 @@
   "icone": "img/objets/hospitals__tourniquet.png",
   "nom": "Garrot"
  },
+ "minecraft:apple": {
+  "icone": "img/objets/minecraft__apple.png",
+  "nom": "Pomme"
+ },
  "minecraft:barrel": {
   "icone": "img/objets/minecraft__barrel.png",
   "nom": "Tonneau"
@@ -155,6 +159,10 @@
   "icone": "img/objets/minecraft__chain.png",
   "nom": "Chaîne"
  },
+ "minecraft:charcoal": {
+  "icone": "img/objets/minecraft__charcoal.png",
+  "nom": "Charbon de bois"
+ },
  "minecraft:chest": {
   "icone": "img/objets/minecraft__chest.png",
   "nom": "Coffre"
@@ -175,6 +183,10 @@
   "icone": "img/objets/minecraft__dark_oak_log.png",
   "nom": "Bûche de chêne noir"
  },
+ "minecraft:egg": {
+  "icone": "img/objets/minecraft__egg.png",
+  "nom": "Oeuf"
+ },
  "minecraft:flower_pot": {
   "icone": "img/objets/minecraft__flower_pot.png",
   "nom": "Pot de fleurs"
@@ -194,6 +206,10 @@
  "minecraft:glass_pane": {
   "icone": "img/objets/minecraft__glass_pane.png",
   "nom": "Vitre"
+ },
+ "minecraft:gunpowder": {
+  "icone": "img/objets/minecraft__gunpowder.png",
+  "nom": "Poudre à canon"
  },
  "minecraft:hay_block": {
   "icone": "img/objets/minecraft__hay_block.png",
@@ -295,6 +311,14 @@
   "icone": "img/objets/minecraft__sugar.png",
   "nom": "Sucre"
  },
+ "minecraft:sugar_cane": {
+  "icone": "img/objets/minecraft__sugar_cane.png",
+  "nom": "Canne à sucre"
+ },
+ "minecraft:sweet_berries": {
+  "icone": "img/objets/minecraft__sweet_berries.png",
+  "nom": "Baies sucrées"
+ },
  "minecraft:terracotta": {
   "icone": "img/objets/minecraft__terracotta.png",
   "nom": "Terre cuite"
@@ -319,9 +343,17 @@
   "icone": "img/objets/minecraft__yellow_dye.png",
   "nom": "Teinture jaune"
  },
+ "oneforallsurvival:activated_charcoal": {
+  "icone": "img/objets/oneforallsurvival__activated_charcoal.png",
+  "nom": "Charbon actif"
+ },
  "oneforallsurvival:antenna": {
   "icone": "img/objets/oneforallsurvival__antenna.png",
   "nom": "Antenne"
+ },
+ "oneforallsurvival:apple_brandy": {
+  "icone": "img/objets/oneforallsurvival__apple_brandy.png",
+  "nom": "Eau-de-vie de pomme"
  },
  "oneforallsurvival:autoclave": {
   "icone": "img/objets/oneforallsurvival__autoclave.png",
@@ -339,6 +371,10 @@
   "icone": "img/objets/oneforallsurvival__bearing.png",
   "nom": "Roulement de rechange"
  },
+ "oneforallsurvival:beer": {
+  "icone": "img/objets/oneforallsurvival__beer.png",
+  "nom": "Bouteille de bière"
+ },
  "oneforallsurvival:berry_wine": {
   "icone": "img/objets/oneforallsurvival__berry_wine.png",
   "nom": "Vin de baies"
@@ -347,6 +383,10 @@
   "icone": "img/objets/oneforallsurvival__breaker.png",
   "nom": "Disjoncteur d'abonné"
  },
+ "oneforallsurvival:breathalyzer": {
+  "icone": "img/objets/oneforallsurvival__breathalyzer.png",
+  "nom": "Éthylotest"
+ },
  "oneforallsurvival:brined_vegetables": {
   "icone": "img/objets/oneforallsurvival__brined_vegetables.png",
   "nom": "Légumes en saumure"
@@ -354,6 +394,10 @@
  "oneforallsurvival:cagoule": {
   "icone": "img/objets/oneforallsurvival__cagoule.png",
   "nom": "Cagoule"
+ },
+ "oneforallsurvival:cane_must": {
+  "icone": "img/objets/oneforallsurvival__cane_must.png",
+  "nom": "Moût de canne"
  },
  "oneforallsurvival:canteen_pot": {
   "icone": "img/objets/oneforallsurvival__canteen_pot.png",
@@ -379,9 +423,37 @@
   "icone": "img/objets/oneforallsurvival__cheese_press.png",
   "nom": "Presse à fromage"
  },
+ "oneforallsurvival:cider": {
+  "icone": "img/objets/oneforallsurvival__cider.png",
+  "nom": "Bouteille de cidre"
+ },
+ "oneforallsurvival:cigar": {
+  "icone": "img/objets/oneforallsurvival__cigar.png",
+  "nom": "Cigare"
+ },
+ "oneforallsurvival:cigarette": {
+  "icone": "img/objets/oneforallsurvival__cigarette.png",
+  "nom": "Cigarette"
+ },
+ "oneforallsurvival:clandestine_lab": {
+  "icone": "img/objets/oneforallsurvival__clandestine_lab.png",
+  "nom": "Labo clandestin"
+ },
  "oneforallsurvival:cleaning_kit": {
   "icone": "img/objets/oneforallsurvival__cleaning_kit.png",
   "nom": "Kit de nettoyage"
+ },
+ "oneforallsurvival:coffee": {
+  "icone": "img/objets/oneforallsurvival__coffee.png",
+  "nom": "Café"
+ },
+ "oneforallsurvival:coffee_beans": {
+  "icone": "img/objets/oneforallsurvival__coffee_beans.png",
+  "nom": "Grains de café verts"
+ },
+ "oneforallsurvival:coffee_cherries": {
+  "icone": "img/objets/oneforallsurvival__coffee_cherries.png",
+  "nom": "Cerises de café"
  },
  "oneforallsurvival:coil": {
   "icone": "img/objets/oneforallsurvival__coil.png",
@@ -415,6 +487,18 @@
   "icone": "img/objets/oneforallsurvival__double_hookah.png",
   "nom": "Chicha à deux tuyaux"
  },
+ "oneforallsurvival:dream_roll": {
+  "icone": "img/objets/oneforallsurvival__dream_roll.png",
+  "nom": "Roulé d'herbe-songe"
+ },
+ "oneforallsurvival:dreamherb_cake": {
+  "icone": "img/objets/oneforallsurvival__dreamherb_cake.png",
+  "nom": "Gâteau d'herbe-songe"
+ },
+ "oneforallsurvival:dried_dreamherb": {
+  "icone": "img/objets/oneforallsurvival__dried_dreamherb.png",
+  "nom": "Herbe-songe séchée"
+ },
  "oneforallsurvival:dried_fish": {
   "icone": "img/objets/oneforallsurvival__dried_fish.png",
   "nom": "Poisson séché"
@@ -426,6 +510,10 @@
  "oneforallsurvival:dried_meat": {
   "icone": "img/objets/oneforallsurvival__dried_meat.png",
   "nom": "Viande séchée"
+ },
+ "oneforallsurvival:dried_ruin_mushroom": {
+  "icone": "img/objets/oneforallsurvival__dried_ruin_mushroom.png",
+  "nom": "Champignon des ruines séché"
  },
  "oneforallsurvival:dried_tobacco": {
   "icone": "img/objets/oneforallsurvival__dried_tobacco.png",
@@ -587,6 +675,10 @@
   "icone": "img/objets/oneforallsurvival__phone.png",
   "nom": "Téléphone"
  },
+ "oneforallsurvival:pipe": {
+  "icone": "img/objets/oneforallsurvival__pipe.png",
+  "nom": "Pipe"
+ },
  "oneforallsurvival:police_baton": {
   "icone": "img/objets/oneforallsurvival__police_baton.png",
   "nom": "Matraque"
@@ -607,13 +699,25 @@
   "icone": "img/objets/oneforallsurvival__purse.png",
   "nom": "Bourse"
  },
+ "oneforallsurvival:roasted_coffee_beans": {
+  "icone": "img/objets/oneforallsurvival__roasted_coffee_beans.png",
+  "nom": "Grains de café torréfiés"
+ },
  "oneforallsurvival:ruby_coin": {
   "icone": "img/objets/oneforallsurvival__ruby_coin.png",
   "nom": "Pièce de rubis"
  },
+ "oneforallsurvival:rum": {
+  "icone": "img/objets/oneforallsurvival__rum.png",
+  "nom": "Bouteille de rhum"
+ },
  "oneforallsurvival:safe": {
   "icone": "img/objets/oneforallsurvival__safe.png",
   "nom": "Coffre-fort"
+ },
+ "oneforallsurvival:saliva_test": {
+  "icone": "img/objets/oneforallsurvival__saliva_test.png",
+  "nom": "Test salivaire"
  },
  "oneforallsurvival:salt": {
   "icone": "img/objets/oneforallsurvival__salt.png",
@@ -670,6 +774,10 @@
  "oneforallsurvival:sim_card": {
   "icone": "img/objets/oneforallsurvival__sim_card.png",
   "nom": "Carte SIM"
+ },
+ "oneforallsurvival:still": {
+  "icone": "img/objets/oneforallsurvival__still.png",
+  "nom": "Alambic"
  },
  "oneforallsurvival:surge_arrester": {
   "icone": "img/objets/oneforallsurvival__surge_arrester.png",
@@ -734,5 +842,9 @@
  "oneforallsurvival:wood_smoker": {
   "icone": "img/objets/oneforallsurvival__wood_smoker.png",
   "nom": "Fumoir à bois"
+ },
+ "oneforallsurvival:wreck_dust": {
+  "icone": "img/objets/oneforallsurvival__wreck_dust.png",
+  "nom": "Poussière d'épave"
  }
 }

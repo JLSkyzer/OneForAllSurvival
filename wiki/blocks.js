@@ -98,6 +98,11 @@
   // Recette : grille 3 × 3 si `grille` existe (table, recette avec forme) ; sinon (établi, table sans forme),
   // ingrédients en liste avec leurs quantités, puis la sortie.
   function poste(r) {
+    const sansMetier = { tonneau: "Au tonneau de fermentation", alambic: "À l'alambic", labo: "Au labo clandestin" }[r.poste];
+    if (sansMetier) {
+      const t = num(r.secondes, 0);
+      return sansMetier + (t > 0 ? ` · ${nombre(t)} s` : "");
+    }
     if (r.poste === "etabli") {
       const sec = num(r.secondes, 0);
       return "À l'établi d'ingénieur" + (sec > 0 ? ` · ${nombre(sec)} s` : "");
