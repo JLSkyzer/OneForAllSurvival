@@ -23,6 +23,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -43,7 +45,7 @@ import org.slf4j.Logger;
  * l'équipe sans statut au coffre qu'il a retenu ; sans l'un ni l'autre la pose est refusée avec un message qui dit quoi faire.
  * Seule l'équipe la casse. Son état (mises, bornes, compte à rebours) vit dans {@link RouletteTables}.
  */
-public final class RouletteTableBlock extends HorizontalDirectionalBlock {
+public final class RouletteTableBlock extends HorizontalDirectionalBlock implements EntityBlock {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     public static final String MESSAGE = "message.oneforallsurvival.casino.roulette.";
@@ -59,6 +61,11 @@ public final class RouletteTableBlock extends HorizontalDirectionalBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new RouletteTableBlockEntity(pos, state);
     }
 
     @Override

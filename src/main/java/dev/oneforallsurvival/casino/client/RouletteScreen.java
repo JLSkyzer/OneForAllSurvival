@@ -309,6 +309,11 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
         switch (phase) {
             case BETTING -> status = Component.translatable(GUI + "betting", (remaining + 19) / 20);
             case RESULT -> {
+                // Le serveur ne dit le numéro qu'une fois la bille posée.
+                if (state.winning() < 0) {
+                    status = Component.translatable(GUI + "spinning");
+                    break;
+                }
                 status = Component.translatable(GUI + "result", state.winning(),
                         Component.translatable(GUI + "color." + (state.winning() == 0 ? "green"
                                 : RouletteBet.isRed(state.winning()) ? "red" : "black")));

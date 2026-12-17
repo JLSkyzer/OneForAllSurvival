@@ -945,6 +945,20 @@ du casino (ou `/give @s oneforallsurvival:roulette_table`) et la pose ; elle est
 - [ ] **CB-7 Écran des PNJ** (dette de C1) : le texte « Fait » ou « Refusé » ne recouvre plus les boutons (écran un peu plus grand).
 - [ ] **À décider** : la mise est par case et par joueur (pas un total par table) ; les jetons misés restent comptés en circulation jusqu'au paiement.
 
+## Casino (lot C3) : la roue, la bille et les modèles Blender, code du 17/12, pas encore dans un jar
+
+La table de roulette a sa roue (à gauche) et son tapis (à droite). Protocole réseau **41**.
+
+- [ ] **CR-1 La table** : la regarder de face et de chaque côté (poser la table dans les quatre sens). La roue se voit-elle
+  bien, les numéros se lisent-ils de près ? Le tapis dessiné sur la table te convient-il ?
+- [ ] **CR-2 Le lancer** : miser, attendre la fin du compte à rebours, regarder la roue : la bille court à l'envers, ralentit,
+  rebondit et se pose ; le numéro s'affiche au-dessus, puis le paiement arrive. À sentir : 12 s de roulé et 6 s
+  d'affichage, est-ce trop long ? (réglages `spinSeconds` et `resultSeconds`).
+- [ ] **CR-3 À deux** : un second joueur à côté, sans ouvrir le tapis, voit la même bille tomber sur le même numéro ;
+  un joueur qui arrive pendant le roulé le reprend au même moment.
+- [ ] **CR-4 Décisions à confirmer** : le tapis ne montre le numéro qu'une fois la bille posée ; la roue reste arrêtée sur le
+  dernier numéro ; les tables de blackjack, de dés et la machine à sous gardent leurs gabarits (hors de ce lot).
+
 ## Casino (lot C4) : le blackjack, code du 16/12, pas encore dans un jar
 
 Le lot C4 ajoute la table de blackjack : jusqu'à 5 joueurs contre une banque automatique, le serveur tire les cartes et paie. Protocole réseau **37**.

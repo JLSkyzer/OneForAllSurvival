@@ -3208,6 +3208,7 @@
   "gui.oneforallsurvival.casino.roulette.idle": "Posez un jeton pour ouvrir les mises.",
   "gui.oneforallsurvival.casino.roulette.betting": "Mises ouvertes : lancer dans %s s",
   "gui.oneforallsurvival.casino.roulette.result": "Le %1$s sort (%2$s). Paiement en cours.",
+  "gui.oneforallsurvival.casino.roulette.spinning": "La roue tourne, la bille court…",
   "gui.oneforallsurvival.casino.roulette.color.red": "rouge",
   "gui.oneforallsurvival.casino.roulette.color.black": "noir",
   "gui.oneforallsurvival.casino.roulette.color.green": "vert",

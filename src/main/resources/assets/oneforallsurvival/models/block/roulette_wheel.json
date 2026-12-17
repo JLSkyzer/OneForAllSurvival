@@ -1,0 +1,12 @@
+{
+  "loader": "forge:obj",
+  "model": "oneforallsurvival:models/block/roulette/wheel.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "t": "oneforallsurvival:block/roulette",
+    "particle": "oneforallsurvival:block/roulette"
+  }
+}

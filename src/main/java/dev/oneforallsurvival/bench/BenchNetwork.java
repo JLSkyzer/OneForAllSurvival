@@ -88,7 +88,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "40";
+    private static final String PROTOCOL = "41";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -241,6 +241,8 @@ public final class BenchNetwork {
     /** Lot casino C5 : les gestes à la table de dés (client vers serveur) et son état public (serveur vers client). */
     public static final int ID_DICE_ACTION = 140;
     public static final int ID_DICE_STATE = 141;
+    /** Lot casino C3 : de quoi dessiner la roue et la bille d'une table (serveur vers client, joueurs proches). */
+    public static final int ID_ROULETTE_SPIN = 142;
 
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
@@ -319,6 +321,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::encode)
                 .decoder(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket.class, ID_ROULETTE_SPIN,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.casino.slots.SlotActionPacket.class, ID_SLOT_ACTION,
                 NetworkDirection.PLAY_TO_SERVER)
                 .encoder(dev.oneforallsurvival.casino.slots.SlotActionPacket::encode)

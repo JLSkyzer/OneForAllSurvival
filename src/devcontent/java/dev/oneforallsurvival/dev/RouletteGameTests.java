@@ -11,7 +11,9 @@ import dev.oneforallsurvival.casino.roulette.RouletteActionPacket;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
 import dev.oneforallsurvival.casino.roulette.RouletteMenu;
 import dev.oneforallsurvival.casino.roulette.RouletteStatePacket;
+import dev.oneforallsurvival.casino.roulette.RouletteSpinPacket;
 import dev.oneforallsurvival.casino.roulette.RouletteTable;
+import dev.oneforallsurvival.casino.roulette.RouletteWheel;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTablePartBlock;
 import dev.oneforallsurvival.casino.roulette.RouletteTables;
@@ -440,6 +442,81 @@ public final class RouletteGameTests {
         }
     }
 
+    // --- La roue et la bille (lot C3) ----------------------------------------------------------------
+
+    /** Pendant que la roue tourne, le tapis ne dit pas le numéro ; une fois la bille posée, il le dit. */
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
+    public static void leTapisTaitLeNumeroTantQueLaRoueTourne(GameTestHelper helper) {
+        try (CasinoGameTests.Essai e = nouvel(helper)) {
+            JoueurDeTest gerant = e.gerant("sp_gerant");
+            tablePosee(helper, gerant);
+            JoueurDeTest joueur = e.citoyen("sp_joueur");
+            e.donnerJetons(joueur, 3, 0, 0);
+            helper.assertTrue(miser(helper, joueur, plein(9), ChipValue.ONE, 1) == RouletteTables.Outcome.DONE, "mise");
+            MinecraftServer serveur = helper.getLevel().getServer();
+            RouletteTable table = entree(helper).table();
+            long depart = table.deadline();
+            tables(helper).tickAt(serveur, globale(helper), depart, () -> 9);
+            helper.assertTrue(table.spinTicks() == RouletteTables.spinTicks() && table.spinStart() == depart
+                    && table.deadline() == depart + RouletteTables.spinTicks() + RouletteTables.resultTicks(),
+                    "le lancer dure la roue puis l'affichage : " + table.spinTicks() + " / " + (table.deadline() - depart));
+            helper.assertTrue(table.spinning(depart) && !table.spinning(depart + table.spinTicks()), "la roue tourne");
+            // L'heure du monde n'a pas encore atteint la fin de la roue : le tapis dit seulement que ça tourne.
+            long maintenant = RouletteTables.now(serveur);
+            RouletteStatePacket vu = tables(helper).stateFor(joueur.joueur(), globale(helper), 0);
+            if (maintenant < depart + table.spinTicks()) {
+                helper.assertTrue(vu.phase() == RouletteTable.Phase.RESULT.ordinal() && vu.winning() == -1
+                        && !vu.history().contains(9), "le numéro ne se lit pas pendant que la roue tourne : " + vu);
+            } else {
+                helper.fail("l'essai arrive trop tard : " + maintenant);
+            }
+            RouletteSpinPacket lancer = tables(helper).spinPacket(serveur, globale(helper));
+            helper.assertTrue(lancer.winning() == 9 && lancer.spinTicks() == table.spinTicks() && lancer.seed() == table.spinSeed()
+                    && lancer.holdTicks() == RouletteTables.resultTicks(), "le paquet du lancer : " + lancer);
+            // Ce que dessine chaque jeu à la fin tombe sur la case du numéro tiré.
+            RouletteWheel.Pose fin = new RouletteWheel.Spin(lancer.winning(), lancer.seed(), lancer.spinTicks()).at(lancer.spinTicks());
+            helper.assertTrue(RouletteWheel.numberUnder(fin.ball(), fin.wheel()) == 9, "la bille finit sur le 9 : " + fin);
+            // Un joueur qui arrive en cours reçoit l'âge du lancer : il le reprend là où il en est.
+            table.restoreSpin(maintenant - 100L, table.spinSeed(), table.spinTicks());
+            helper.assertTrue(tables(helper).spinPacket(serveur, globale(helper)).age() == 100, "arrivée en cours : âge 100");
+            // Une fois la bille posée (l'heure du monde passée), le tapis lit le numéro.
+            table.restoreSpin(maintenant - table.spinTicks(), table.spinSeed(), table.spinTicks());
+            vu = tables(helper).stateFor(joueur.joueur(), globale(helper), 0);
+            helper.assertTrue(vu.winning() == 9 && vu.history().get(0) == 9, "la bille posée, le numéro se lit : " + vu);
+            tables(helper).tickAt(serveur, globale(helper), table.deadline(), null);
+            retirerTable(helper);
+            helper.succeed();
+        }
+    }
+
+    /** Un joueur proche reçoit la roue sans avoir ouvert le tapis ; un joueur parti loin ne la reçoit pas. */
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
+    public static void lesJoueursProchesRecoiventLaRoueSansOuvrirLeTapis(GameTestHelper helper) {
+        try (CasinoGameTests.Essai e = nouvel(helper)) {
+            JoueurDeTest gerant = e.gerant("sq_gerant");
+            tablePosee(helper, gerant);
+            JoueurDeTest proche = e.citoyen("sq_proche");
+            JoueurDeTest loin = e.citoyen("sq_loin");
+            BlockPos principal = abs(helper, TABLE);
+            proche.joueur().teleportTo(principal.getX() + 0.5D, principal.getY() + 1D, principal.getZ() + 3.5D);
+            loin.joueur().teleportTo(principal.getX() + RouletteTables.NEAR_RANGE + 20D, principal.getY() + 1D, principal.getZ());
+            e.donnerJetons(gerant, 3, 0, 0);
+            helper.assertTrue(miser(helper, gerant, plein(5), ChipValue.ONE, 1) == RouletteTables.Outcome.DONE, "mise");
+            proche.lancersRouletteRecus();
+            loin.lancersRouletteRecus();
+            MinecraftServer serveur = helper.getLevel().getServer();
+            RouletteTable table = entree(helper).table();
+            tables(helper).tickAt(serveur, globale(helper), table.deadline(), () -> 5);
+            var recus = proche.lancersRouletteRecus();
+            helper.assertTrue(recus.size() >= 1 && recus.get(0).winning() == 5 && recus.get(0).pos().equals(principal)
+                    && recus.get(0).age() == 0, "le proche reçoit le lancer au départ : " + recus);
+            helper.assertTrue(loin.lancersRouletteRecus().isEmpty(), "trop loin pour voir la roue");
+            tables(helper).tickAt(serveur, globale(helper), table.deadline(), null);
+            retirerTable(helper);
+            helper.succeed();
+        }
+    }
+
     // --- Droits et paquets menteurs -------------------------------------------------------------------
 
     /** Un clic droit sur la table, ou sur l'un de ses blocs de collision, ouvre le tapis ; les gestes passent par les paquets. */
@@ -622,6 +699,8 @@ public final class RouletteGameTests {
             helper.assertTrue(apres.phase() == RouletteTable.Phase.RESULT && apres.winning() == 20
                     && apres.deadline() == avant.deadline() && apres.min() == avant.min() && apres.max() == avant.max()
                     && apres.history().equals(avant.history()), "phase, numéro, échéance et bornes relus");
+            helper.assertTrue(apres.spinStart() == avant.spinStart() && apres.spinSeed() == avant.spinSeed()
+                    && apres.spinTicks() == avant.spinTicks() && apres.spinTicks() > 0, "le lancer relu : départ, graine, durée");
             helper.assertTrue(apres.round().paid() == 15L * 18L && apres.betsOf(joueur.uuid()).equals(avant.betsOf(joueur.uuid())),
                     "les mises et leur gain sont identiques : " + apres.round());
             tables(helper).tickAt(helper.getLevel().getServer(), globale(helper), avant.deadline(), null);

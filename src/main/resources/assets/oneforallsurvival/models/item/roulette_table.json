@@ -1,15 +1,25 @@
 {
-  "parent": "oneforallsurvival:block/roulette_table",
+  "loader": "forge:obj",
+  "model": "oneforallsurvival:models/block/roulette/item.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "textures": {
+    "t": "oneforallsurvival:block/roulette",
+    "particle": "oneforallsurvival:block/roulette"
+  },
+  "gui_light": "side",
   "display": {
     "gui": {
       "rotation": [
-        30,
-        225,
+        32,
+        215,
         0
       ],
       "translation": [
-        0,
-        0,
+        2.2,
+        -0.8,
         0
       ],
       "scale": [
@@ -19,14 +29,9 @@
       ]
     },
     "ground": {
-      "rotation": [
-        0,
-        0,
-        0
-      ],
       "translation": [
         0,
-        2,
+        3,
         0
       ],
       "scale": [
@@ -42,8 +47,8 @@
         0
       ],
       "translation": [
-        0,
-        0,
+        2.5,
+        -2,
         0
       ],
       "scale": [
@@ -64,9 +69,9 @@
         0
       ],
       "scale": [
-        0.2,
-        0.2,
-        0.2
+        0.15,
+        0.15,
+        0.15
       ]
     },
     "firstperson_righthand": {
@@ -77,13 +82,13 @@
       ],
       "translation": [
         0,
-        2,
+        1,
         0
       ],
       "scale": [
-        0.25,
-        0.25,
-        0.25
+        0.22,
+        0.22,
+        0.22
       ]
     }
   }

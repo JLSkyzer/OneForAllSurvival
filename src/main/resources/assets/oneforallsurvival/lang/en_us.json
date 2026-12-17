@@ -3145,6 +3145,7 @@
   "gui.oneforallsurvival.casino.roulette.idle": "Place a chip to open the bets.",
   "gui.oneforallsurvival.casino.roulette.betting": "Bets open: spin in %s s",
   "gui.oneforallsurvival.casino.roulette.result": "%1$s comes up (%2$s). Paying out.",
+  "gui.oneforallsurvival.casino.roulette.spinning": "The wheel is spinning…",
   "gui.oneforallsurvival.casino.roulette.color.red": "red",
   "gui.oneforallsurvival.casino.roulette.color.black": "black",
   "gui.oneforallsurvival.casino.roulette.color.green": "green",

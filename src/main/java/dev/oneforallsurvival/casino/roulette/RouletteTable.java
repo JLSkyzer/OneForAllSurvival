@@ -15,8 +15,9 @@ import java.util.UUID;
  * en tics, donné par l'appelant. Fil du serveur seulement.
  *
  * <p>Cycle : {@code IDLE} (aucune mise) → {@code BETTING} (au moins une mise : le compte à rebours court, les mises
- * s'ajoutent et se retirent) → {@code RESULT} (mises fermées, numéro tiré, gains à payer) → {@code IDLE}. Le lot suivant
- * (animation de la bille) ne change que la durée de {@code RESULT} : tirage d'abord, paiement à la fin de la phase.
+ * s'ajoutent et se retirent) → {@code RESULT} (mises fermées, numéro tiré, gains à payer) → {@code IDLE}. La phase
+ * {@code RESULT} couvre le lancer de la roue puis l'affichage du numéro (feature 115) : tirage d'abord, paiement à la fin.
+ * La table garde de quoi redessiner le lancer : son départ, sa graine et sa durée.
  */
 public final class RouletteTable {
 
@@ -45,6 +46,9 @@ public final class RouletteTable {
     private Phase phase = Phase.IDLE;
     private long deadline;
     private int winning = -1;
+    private long spinStart;
+    private int spinSeed;
+    private int spinTicks;
     private final Deque<Integer> history = new ArrayDeque<>();
     private final Map<UUID, Map<RouletteBet, Long>> bets = new LinkedHashMap<>();
 
@@ -79,6 +83,26 @@ public final class RouletteTable {
     /** Le dernier numéro tiré, ou -1 si la table n'a encore rien tiré. */
     public int winning() {
         return winning;
+    }
+
+    /** Le tic du départ du dernier lancer. */
+    public long spinStart() {
+        return spinStart;
+    }
+
+    /** La graine du dernier lancer : elle ne change que le dessin, jamais le numéro. */
+    public int spinSeed() {
+        return spinSeed;
+    }
+
+    /** La durée en tics du dernier lancer de la roue (0 : la table n'a jamais lancé). */
+    public int spinTicks() {
+        return spinTicks;
+    }
+
+    /** La roue tourne encore : le numéro ne doit pas se lire. */
+    public boolean spinning(long now) {
+        return phase == Phase.RESULT && now < spinStart + spinTicks;
     }
 
     public List<Integer> history() {
@@ -196,12 +220,27 @@ public final class RouletteTable {
     // ---------------------------------------------------------------------------------------------
 
     /** Le compte à rebours est fini : il faut tirer. */
+    /** Ferme les mises à {@code now} sans attendre le compte à rebours (essais et bancs) : le lancer part à l'heure réelle. */
+    public void hasten(long now) {
+        if (phase == Phase.BETTING && now < deadline) {
+            deadline = now;
+        }
+    }
+
     public boolean drawDue(long now) {
         return phase == Phase.BETTING && now >= deadline;
     }
 
-    /** Ferme les mises, enregistre le numéro tiré par le serveur et ouvre l'affichage du résultat. */
+    /** Ferme les mises, enregistre le numéro tiré par le serveur et ouvre l'affichage du résultat, sans lancer de roue. */
     public Round close(int number, long now, long resultTicks) {
+        return close(number, now, 0, 0, resultTicks);
+    }
+
+    /**
+     * Ferme les mises, enregistre le numéro tiré par le serveur et ouvre le lancer : la roue tourne {@code spin} tics avec
+     * la graine {@code seed}, puis le numéro reste affiché {@code resultTicks} tics avant le paiement.
+     */
+    public Round close(int number, long now, int seed, int spin, long resultTicks) {
         if (phase != Phase.BETTING) {
             throw new IllegalStateException("pas de mise ouverte : " + phase);
         }
@@ -209,12 +248,15 @@ public final class RouletteTable {
             throw new IllegalArgumentException("numéro hors de la roue : " + number);
         }
         winning = number;
+        spinStart = now;
+        spinSeed = seed;
+        spinTicks = Math.max(0, spin);
         history.addFirst(number);
         while (history.size() > HISTORY) {
             history.removeLast();
         }
         phase = Phase.RESULT;
-        deadline = now + Math.max(0L, resultTicks);
+        deadline = now + spinTicks + Math.max(0L, resultTicks);
         return round();
     }
 
@@ -263,6 +305,13 @@ public final class RouletteTable {
     // ---------------------------------------------------------------------------------------------
     // Reprise après un redémarrage
     // ---------------------------------------------------------------------------------------------
+
+    /** Remet le dernier lancer enregistré (départ, graine, durée). */
+    public void restoreSpin(long start, int seed, int ticks) {
+        this.spinStart = start;
+        this.spinSeed = seed;
+        this.spinTicks = Math.max(0, ticks);
+    }
 
     /** Remet un état enregistré (la phase, l'échéance, le dernier numéro, les mises). */
     public void restore(Phase phase, long deadline, int winning, List<Integer> history,

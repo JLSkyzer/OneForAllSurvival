@@ -402,6 +402,8 @@ public final class E2eCasinoServeur {
             return 0;
         }
         RouletteTable table = entree.get().table();
+        // Mises ouvertes : le compte à rebours finit maintenant (un lancer daté du futur ferait bégayer la roue).
+        table.hasten(monde.getGameTime());
         tables.tickAt(ctx.getSource().getServer(), pos, table.deadline(), null);
         ctx.getSource().sendSuccess(() -> Component.literal("ok hate=1 phase=" + table.phase()), false);
         return 1;

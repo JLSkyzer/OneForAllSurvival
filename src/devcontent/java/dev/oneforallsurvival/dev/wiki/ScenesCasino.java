@@ -513,6 +513,14 @@ public final class ScenesCasino implements Chapitre {
         return mc.screen instanceof RouletteScreen e && e.state() != null && e.state().phase() == phase.ordinal();
     }
 
+    /** La roue vue de près et le point regardé (table face au sud, devant la caméra de la salle). */
+    private static final Vec3 ROUE_DE_PRES = new Vec3(-0.2, 2.35, 2.45);
+    private static final Vec3 ROUE = new Vec3(-0.2, 1.05, 1.0);
+
+    private static dev.oneforallsurvival.casino.client.RouletteSpins.View lancerDuWiki() {
+        return dev.oneforallsurvival.casino.client.RouletteSpins.view(WikiStudio.origineEnCours().offset(TABLE));
+    }
+
     private void roulette(Atelier atelier) {
         atelier.scene("roulette")
                 .serveur("salle, coffre, table de roulette, Robin avec 75 unités de jetons", lieu -> {
@@ -530,6 +538,11 @@ public final class ScenesCasino implements Chapitre {
                 .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
                 .pause(600)
                 .prise("roulette-table")
+                .camera(ROUE_DE_PRES, ROUE)
+                .pause(800)
+                .prise("roulette-roue")
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
+                .pause(600)
                 .client("clic droit sur la table", mc -> {
                     FilmTournage.tenirVide(mc);
                     FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
@@ -555,10 +568,26 @@ public final class ScenesCasino implements Chapitre {
                 .serveur("le lancer : le 17 sort", lieu -> {
                     RouletteTables tables = RouletteTables.get(lieu.serveur());
                     RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
+                    table.hasten(lieu.monde().getGameTime());
                     tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), () -> 17);
                 })
-                .attendre("résultat affiché", () -> phaseDuTapis(Minecraft.getInstance(), RouletteTable.Phase.RESULT))
-                .pause(600)
+                .attendre("la roue tourne", () -> lancerDuWiki() != null && lancerDuWiki().age(0.0F) >= 1.0)
+                .fermer()
+                .camera(ROUE_DE_PRES, ROUE)
+                .attendre("la bille court", () -> lancerDuWiki().age(0.0F) >= 90.0)
+                .prise("roulette-roue-tourne")
+                .attendre("la bille descend", () -> lancerDuWiki().age(0.0F) >= 190.0)
+                .prise("roulette-roue-descente")
+                .attendre("la bille posée", () -> lancerDuWiki().age(0.0F) >= lancerDuWiki().packet().spinTicks() + 8)
+                .prise("roulette-roue-posee")
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("résultat affiché", () -> phaseDuTapis(Minecraft.getInstance(), RouletteTable.Phase.RESULT)
+                        && tapis(Minecraft.getInstance()).state().winning() == 17)
+                .pause(400)
                 .prise("roulette-resultat")
                 .serveur("le paiement", lieu -> {
                     RouletteTables tables = RouletteTables.get(lieu.serveur());

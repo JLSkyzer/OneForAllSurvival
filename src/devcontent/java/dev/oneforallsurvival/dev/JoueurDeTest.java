@@ -77,6 +77,7 @@ public final class JoueurDeTest {
     private final List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEcho = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbre = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.store.PhoneStoreStatePacket> etatsStore = new ArrayList<>();
+    private final List<dev.oneforallsurvival.casino.roulette.RouletteSpinPacket> lancersRoulette = new ArrayList<>();
     /** Les réponses de l'appli Mairie (lot Maire M4), décodées depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.townhall.app.PhoneTownStatePacket> etatsMairie = new ArrayList<>();
     private final List<dev.oneforallsurvival.medical.CarePackets.Open> soinsOuverts = new ArrayList<>();
@@ -342,6 +343,8 @@ public final class JoueurDeTest {
                     etatsOmbre.add(dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_STORE_STATE) {
                     etatsStore.add(dev.oneforallsurvival.phone.store.PhoneStoreStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_ROULETTE_SPIN) {
+                    lancersRoulette.add(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_TOWN_APP_STATE) {
                     etatsMairie.add(dev.oneforallsurvival.townhall.app.PhoneTownStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_CARE_OPEN) {
@@ -438,6 +441,14 @@ public final class JoueurDeTest {
         lire();
         List<byte[]> out = new ArrayList<>(octetsOmbre);
         octetsOmbre.clear();
+        return out;
+    }
+
+    /** Ce que la roue des tables proches a envoyé depuis le dernier appel, retiré. */
+    public List<dev.oneforallsurvival.casino.roulette.RouletteSpinPacket> lancersRouletteRecus() {
+        lire();
+        List<dev.oneforallsurvival.casino.roulette.RouletteSpinPacket> out = new ArrayList<>(lancersRoulette);
+        lancersRoulette.clear();
         return out;
     }
 

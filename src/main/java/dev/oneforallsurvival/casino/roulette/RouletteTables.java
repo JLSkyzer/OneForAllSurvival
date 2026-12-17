@@ -31,6 +31,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -56,6 +57,10 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
     public static final String MESSAGE = "message.oneforallsurvival.casino.roulette.";
     /** Jetons au plus par geste (Maj + clic). */
     public static final int MAX_CHIPS_PER_CLICK = 50;
+    /** Les joueurs à cette distance au plus voient la roue tourner (la roue et la bille se dessinent dans le monde). */
+    public static final double NEAR_RANGE = 64.0D;
+    /** Tics entre deux rappels de l'état de la roue aux joueurs proches : un arrivant le reçoit sans attendre. */
+    public static final int NEAR_REFRESH_TICKS = 20;
 
     /** Ce que devient un geste du joueur à la table. */
     public enum Outcome {
@@ -67,6 +72,8 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
         final RouletteTable table;
         /** Pour chaque joueur, ce que le dernier lancer lui a coûté et rapporté (affichage seulement, non gardé). */
         final Map<UUID, long[]> last = new LinkedHashMap<>();
+        /** La roue du lancer en cours s'est arrêtée et les tapis ouverts ont été prévenus. */
+        boolean revealed;
 
         Entry(String casino, RouletteTable table) {
             this.casino = casino;
@@ -123,6 +130,10 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
 
     public static long countdownTicks() {
         return CasinoConfig.rouletteCountdownSeconds() * 20L;
+    }
+
+    public static int spinTicks() {
+        return CasinoConfig.rouletteSpinSeconds() * 20;
     }
 
     public static long resultTicks() {
@@ -268,14 +279,53 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
         }
         if (entry.table.drawDue(now)) {
             int number = draw == null ? RouletteDraw.next() : draw.getAsInt();
-            RouletteTable.Round round = entry.table.close(number, now, resultTicks());
+            RouletteTable.Round round = entry.table.close(number, now, RouletteDraw.nextSeed(), spinTicks(), resultTicks());
+            entry.revealed = false;
             setDirty();
             LOGGER.info("Casino {} : roulette {} tire le {} ({} jetons mises)", entry.casino,
                     pos.pos().toShortString(), number, round.staked());
             broadcast(server, pos);
+            announceSpin(server, pos, entry);
+        }
+        if (!entry.revealed && entry.table.phase() == RouletteTable.Phase.RESULT && !entry.table.spinning(now)) {
+            // La bille est posée : les tapis ouverts peuvent maintenant lire le numéro.
+            entry.revealed = true;
+            broadcast(server, pos);
         }
         if (entry.table.settleDue(now)) {
             settle(server, pos, entry);
+        }
+        if (now % NEAR_REFRESH_TICKS == 0L && tables.containsKey(pos)) {
+            announceSpin(server, pos, entry);
+        }
+    }
+
+    /** Ce que les joueurs proches ont besoin de savoir pour dessiner la roue et la bille. */
+    public RouletteSpinPacket spinPacket(MinecraftServer server, GlobalPos pos) {
+        Entry entry = tables.get(pos);
+        if (entry == null) {
+            return null;
+        }
+        RouletteTable table = entry.table;
+        int hold = (int) resultTicks();
+        int done = table.spinTicks() + hold + 1;
+        long age = table.phase() == RouletteTable.Phase.RESULT ? now(server) - table.spinStart() : done;
+        int winning = table.spinTicks() > 0 ? table.winning() : -1;
+        return new RouletteSpinPacket(pos.pos(), winning, table.spinSeed(), (int) Math.max(0L, Math.min(done, age)),
+                table.spinTicks(), hold);
+    }
+
+    private void announceSpin(MinecraftServer server, GlobalPos pos, Entry entry) {
+        RouletteSpinPacket packet = null;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level().dimension().equals(pos.dimension())
+                    && player.distanceToSqr(Vec3.atCenterOf(pos.pos())) <= NEAR_RANGE * NEAR_RANGE) {
+                if (packet == null) {
+                    packet = spinPacket(server, pos);
+                }
+                RouletteSpinPacket sent = packet;
+                BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sent);
+            }
         }
     }
 
@@ -391,8 +441,14 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                 new RouletteStatePacket.Mine(bet.kind().ordinal(), bet.wireP0(), bet.wireP1(), units)));
         long[] last = entry.last.get(player.getUUID());
         int remaining = table.phase() == RouletteTable.Phase.IDLE ? 0 : (int) Math.max(0L, table.deadline() - now);
+        // Tant que la roue tourne, le tapis ne dit pas le numéro : la bille l'annonce.
+        boolean spinning = table.spinning(now);
+        List<Integer> history = table.history();
+        if (spinning && !history.isEmpty()) {
+            history.remove(0);
+        }
         return new RouletteStatePacket(pos.pos(), CasinoAccounts.get(server).displayName(entry.casino).orElse(entry.casino),
-                table.phase().ordinal(), remaining, table.winning(), table.history(), table.min(), table.max(),
+                table.phase().ordinal(), remaining, spinning ? -1 : table.winning(), history, table.min(), table.max(),
                 CasinoConfig.betFloor(), CasinoConfig.betCeiling(), CasinoRules.mayOpen(player, entry.casino), mine,
                 last == null ? -1L : last[0], last == null ? -1L : last[1], table.playerCount(), table.stakedTotal(), code);
     }
@@ -415,6 +471,9 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
             line.putString("phase", table.phase().name());
             line.putLong("deadline", table.deadline());
             line.putInt("winning", table.winning());
+            line.putLong("spinStart", table.spinStart());
+            line.putInt("spinSeed", table.spinSeed());
+            line.putInt("spinTicks", table.spinTicks());
             line.putIntArray("history", table.history().stream().mapToInt(Integer::intValue).toArray());
             ListTag players = new ListTag();
             for (UUID id : table.players()) {
@@ -486,6 +545,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                 }
             }
             table.restore(phase, line.getLong("deadline"), line.getInt("winning"), history, bets);
+            table.restoreSpin(line.getLong("spinStart"), line.getInt("spinSeed"), line.getInt("spinTicks"));
             out.tables.put(pos, new Entry(line.getString("casino"), table));
         }
         for (Tag raw : tag.getList("pending", Tag.TAG_COMPOUND)) {

@@ -352,6 +352,11 @@ final class E2eCasino {
                         + tapis().state().phase() + ")");
     }
 
+    /** Le lancer de la table de l'étape, tel que le jeu de Dev le connaît. */
+    private static dev.oneforallsurvival.casino.client.RouletteSpins.View lancerRoulette() {
+        return dev.oneforallsurvival.casino.client.RouletteSpins.view(new BlockPos(origine.getX() + 4, Y + 1, origine.getZ() + 5));
+    }
+
     private static BlackjackScreen blackjack() {
         return (BlackjackScreen) mc.screen;
     }
@@ -495,6 +500,22 @@ final class E2eCasino {
                 () -> "état " + lu + ", écran " + tapis().state(),
                 () -> "deux mises posées d'un vrai clic : les jetons quittent l'inventaire tout de suite (35 en main, 30 sur le "
                         + "tapis), le compte à rebours est ouvert (" + tapis().state().remaining() / 20 + " s restantes)");
+        pas(75, "roulette : la roue tourne, le tapis tait le numéro", () -> {}, () -> tapis().state() != null
+                && tapis().state().phase() == dev.oneforallsurvival.casino.roulette.RouletteTable.Phase.RESULT.ordinal()
+                && tapis().state().winning() == -1 && lancerRoulette() != null,
+                () -> "état " + lu + ", écran " + tapis().state(),
+                () -> "le compte à rebours fini, le jeu de Dev a reçu le lancer (" + lancerRoulette().packet()
+                        + ") et le tapis ne dit pas encore le numéro");
+        pas(30, "roulette : la bille se pose sur le 17", () -> {}, () -> lancerRoulette() != null
+                && lancerRoulette().age(0.0F) >= lancerRoulette().packet().spinTicks() + 10
+                && tapis().state() != null && tapis().state().winning() == 17,
+                () -> "écran " + tapis().state(),
+                () -> {
+                    var pose = lancerRoulette().spin().at(lancerRoulette().age(0.0F));
+                    return "au bout de " + lancerRoulette().packet().spinTicks() + " tics la bille est posée, dessinée dans la case "
+                            + dev.oneforallsurvival.casino.roulette.RouletteWheel.numberUnder(pose.ball(), pose.wheel())
+                            + " ; le tapis affiche alors " + tapis().state().winning();
+                });
         pas(75, "roulette : le vrai compte à rebours, le lancer tombe sur le 17", () -> {}, () -> entier("lancers") == 1
                 && entier("jetons") == 945 && tapis().state() != null && tapis().state().lastPaid() == 910,
                 () -> "état " + lu + ", écran " + tapis().state(),

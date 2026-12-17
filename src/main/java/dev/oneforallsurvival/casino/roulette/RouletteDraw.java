@@ -22,6 +22,11 @@ public final class RouletteDraw {
         return draw(source);
     }
 
+    /** La graine du dessin d'un lancer (vitesse de départ, tours, chocs) : elle n'influe pas sur le numéro. */
+    public static int nextSeed() {
+        return SECURE.nextInt();
+    }
+
     /** Un numéro de 0 à 36 tiré avec ce générateur (pour les essais). */
     public static int draw(IntUnaryOperator random) {
         return random.applyAsInt(RouletteBet.NUMBERS);

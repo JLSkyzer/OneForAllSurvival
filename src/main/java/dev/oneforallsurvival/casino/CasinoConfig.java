@@ -11,6 +11,7 @@ public final class CasinoConfig {
     static final int DEFAULT_SHOP_MAX = 500;
     static final int DEFAULT_ROULETTE_COUNTDOWN = 30;
     static final int DEFAULT_ROULETTE_RESULT = 6;
+    static final int DEFAULT_ROULETTE_SPIN = 12;
     static final int DEFAULT_BET_FLOOR = 1;
     static final int DEFAULT_BET_CEILING = 1_000;
     static final int DEFAULT_BET_MIN = 1;
@@ -38,6 +39,7 @@ public final class CasinoConfig {
     private static final ForgeConfigSpec.IntValue REMINDER_MINUTES;
     private static final ForgeConfigSpec.IntValue SHOP_MAX;
     private static final ForgeConfigSpec.IntValue ROULETTE_COUNTDOWN;
+    private static final ForgeConfigSpec.IntValue ROULETTE_SPIN;
     private static final ForgeConfigSpec.IntValue ROULETTE_RESULT;
     private static final ForgeConfigSpec.IntValue BET_FLOOR;
     private static final ForgeConfigSpec.IntValue BET_CEILING;
@@ -75,8 +77,10 @@ public final class CasinoConfig {
         builder.push("roulette");
         ROULETTE_COUNTDOWN = builder.comment("Secondes entre la première mise d'une table de roulette et le lancer.")
                 .defineInRange("countdownSeconds", DEFAULT_ROULETTE_COUNTDOWN, 5, 600);
-        ROULETTE_RESULT = builder.comment("Secondes pendant lesquelles le résultat s'affiche avant le paiement des gains "
-                + "(le lot de l'animation de la bille y met la durée du lancer).")
+        ROULETTE_SPIN = builder.comment("Secondes du lancer de la roue et de la bille (l'animation), après la fermeture des mises.")
+                .defineInRange("spinSeconds", DEFAULT_ROULETTE_SPIN, 4, 30);
+        ROULETTE_RESULT = builder.comment("Secondes pendant lesquelles le résultat s'affiche, une fois la bille posée, "
+                + "avant le paiement des gains.")
                 .defineInRange("resultSeconds", DEFAULT_ROULETTE_RESULT, 0, 120);
         BET_FLOOR = builder.comment("Borne de l'équipe : la mise minimale qu'un gérant règle ne peut pas être plus basse (unités de jeton).")
                 .defineInRange("betFloor", DEFAULT_BET_FLOOR, 1, 100_000);
@@ -175,6 +179,15 @@ public final class CasinoConfig {
             return ROULETTE_COUNTDOWN.get();
         } catch (IllegalStateException e) {
             return DEFAULT_ROULETTE_COUNTDOWN;
+        }
+    }
+
+    /** Secondes du lancer de la roue (l'animation). */
+    public static int rouletteSpinSeconds() {
+        try {
+            return ROULETTE_SPIN.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_ROULETTE_SPIN;
         }
     }
 

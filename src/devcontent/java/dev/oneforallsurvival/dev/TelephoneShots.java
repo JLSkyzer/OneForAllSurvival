@@ -7775,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "40", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "41", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8881,6 +8881,62 @@ public final class TelephoneShots {
         }
     }
 
+    /** Le bloc principal de la table de roulette du banc (posée par « e2ecasino table », face au nord). */
+    private static net.minecraft.core.BlockPos tableRoulette(net.minecraft.core.BlockPos coin) {
+        return new net.minecraft.core.BlockPos(coin.getX() + 4, 150, coin.getZ() + 5);
+    }
+
+    /**
+     * Le joueur devant la roue, de près, sans interface ni main : le même point de vue pour les deux clients. Ils s'y tiennent
+     * au même endroit, invisibles pour ne pas se cacher l'un à l'autre.
+     */
+    private static void vueRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom) {
+        fermerEcran(mc);
+        mc.player.getInventory().selected = 8;
+        mc.options.hideGui = true;
+        // Sans collision entre eux (sinon ils se poussent), et sans se voir en transparence.
+        journal("devant la roue : " + String.join(" | ", E2eReseau.rcon("team add casinoroue"),
+                E2eReseau.rcon("team modify casinoroue collisionRule never"),
+                E2eReseau.rcon("team modify casinoroue seeFriendlyInvisibles false"),
+                E2eReseau.rcon("team join casinoroue " + nom), E2eReseau.rcon("effect give " + nom + " minecraft:invisibility 120 0 true"),
+                E2eReseau.rcon("tp " + nom + " " + (coin.getX() + 5.2) + " 150 " + (coin.getZ() + 4.6) + " 0 27")));
+    }
+
+    /**
+     * Quitte le point de vue de la roue pour une place à part (sinon l'autre joueur, au même endroit, prendrait le clic).
+     */
+    private static void quitterVueRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom, double x) {
+        mc.options.hideGui = false;
+        journal("à part : " + E2eReseau.rcon("tp " + nom + " " + (coin.getX() + x) + " 150 " + (coin.getZ() + 3.5) + " 0 30"));
+    }
+
+    /** Quatre images du même lancer aux mêmes âges chez les deux clients ; à la dernière, la bille est sur le 17. */
+    private static void filmerRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom, String role) {
+        pas("ca3-" + role + "-devant", () -> vueRoue(mc, coin, nom), () -> attendu(0.5), 10, null);
+        int[] ages = {90, 150, 205, 265};
+        String[] noms = {"roule-1", "roule-2", "roule-3", "posee"};
+        for (int i = 0; i < ages.length; i++) {
+            int age = ages[i];
+            String image = "r0" + (i + 2) + "-" + role + "-roue-" + noms[i];
+            pas("ca3-" + role + "-" + noms[i], () -> {}, () -> {
+                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(coin));
+                return vue != null && vue.age(0.0F) >= age;
+            }, 20, image);
+            pas("ca3-" + role + "-" + noms[i] + "-lu", () -> {
+                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(coin));
+                double tics = vue.age(0.0F);
+                var pose = vue.spin().at(tics);
+                int sous = dev.oneforallsurvival.casino.roulette.RouletteWheel.numberUnder(pose.ball(), pose.wheel());
+                journal(String.format(Locale.ROOT, "roue chez %s à %.0f tics : lancer %d (graine %d), bille au-dessus du %d, "
+                        + "rayon %.2f, posée %s", nom, tics, vue.packet().winning(), vue.packet().seed(), sous, pose.radius(),
+                        pose.landed()));
+                if (vue.packet().winning() != 17 || (age > vue.packet().spinTicks() && sous != 17)) {
+                    echec("ca3-roue", "la bille devait finir sur le 17 : " + vue.packet() + ", sous la bille " + sous);
+                }
+            }, () -> true, 5, null);
+        }
+    }
+
     private static boolean ecranDes(Minecraft mc) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.DiceScreen e && e.state() != null;
     }
@@ -9050,6 +9106,16 @@ public final class TelephoneShots {
                 poser("a_mise");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-vu", "b_vu", 120);
+            // La roue (lot C3) : a puis b au même point de vue, devant la roue, à l'arrêt.
+            pas("ca3-a-roue", () -> vueRoue(mc, coin[0], nomA), () -> attendu(3.0), 10, "r01-a-roue-arret");
+            pas("ca3-a-roue-vue", () -> poser("a_roue_vue"), () -> true, 5, null);
+            attendreDrapeau("ca3-attente-b-roue", "b_roue_vue", 120);
+            pas("ca3-a-tapis", () -> {
+                quitterVueRoue(mc, coin[0], nomA, 3.5);
+            }, () -> attendu(1.0), 5, null);
+            pas("ca3-a-tapis-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
+                    () -> attendu(0.5), 5, null);
+            pas("ca3-a-rouvrir", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(1.0), 10, null);
             pas("ca-a-tirage", () -> journal("tirage : " + E2eReseau.rcon("e2ecasino hater "
                     + coin[0].getX() + " 149 " + coin[0].getZ())), () -> attendu(2.0), 10, "c10-a-resultat");
             pas("ca-a-tire-lu", () -> {
@@ -9060,7 +9126,14 @@ public final class TelephoneShots {
                 }
                 poser("a_tire");
             }, () -> true, 5, null);
+            filmerRoue(mc, coin[0], nomA, "a");
             attendreDrapeau("ca-attente-b-pret-gain", "b_pret_gain", 120);
+            pas("ca3-a-tapis-gains", () -> {
+                quitterVueRoue(mc, coin[0], nomA, 3.5);
+            }, () -> attendu(1.0), 5, null);
+            pas("ca3-a-tapis-gains-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
+                    () -> attendu(0.5), 5, null);
+            pas("ca3-a-rouvrir-gains", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(1.0), 10, null);
             pas("ca-a-paye-roulette", () -> journal("paiement : " + E2eReseau.rcon("e2ecasino hater "
                     + coin[0].getX() + " 149 " + coin[0].getZ())), () -> attendu(2.0), 10, "c11-a-gains");
             pas("ca-a-gain-lu", () -> {
@@ -9327,14 +9400,26 @@ public final class TelephoneShots {
                 return etat != null && etat.tableTotal() == 30 && etat.players() == 1 && etat.mine().isEmpty() && attendu(2.0);
             }, 10, "c13-b-voit-la-table");
             pas("ca-b-vu", () -> poser("b_vu"), () -> true, 5, null);
+            attendreDrapeau("ca3-attente-a-roue", "a_roue_vue", 120);
+            pas("ca3-b-roue", () -> vueRoue(mc, coin[0], nomB), () -> attendu(3.0), 10, "r01-b-roue-arret");
+            pas("ca3-b-roue-vue", () -> {
+                TEXTES_RECUS.clear();
+                poser("b_roue_vue");
+            }, () -> true, 5, null);
             attendreDrapeau("ca-attente-tire", "a_tire", 120);
+            filmerRoue(mc, coin[0], nomB, "b");
+            pas("ca3-b-tapis", () -> {
+                quitterVueRoue(mc, coin[0], nomB, 5.5);
+            }, () -> attendu(1.0), 5, null);
+            pas("ca3-b-tapis-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
+                    () -> attendu(0.5), 5, null);
+            pas("ca3-b-rouvrir", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(1.0), 10, null);
             pas("ca-b-resultat", () -> {
                 var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
                 journal("tapis de la gérante après le tirage : " + etat);
                 if (etat.winning() != 17) {
                     echec("ca-b-resultat", "le 17 devait s'afficher aussi chez la gérante : " + etat);
                 }
-                TEXTES_RECUS.clear();
                 poser("b_pret_gain");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-paye-roulette", "a_paye_roulette", 120);

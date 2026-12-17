@@ -29,6 +29,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import dev.oneforallsurvival.casino.roulette.RouletteTableBlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -79,6 +80,10 @@ public final class CasinoRegistry {
     /** L'écran d'échange des PNJ : seulement les cases du joueur, donc un rangement permis. */
     public static final RegistryObject<MenuType<CasinoShopMenu>> SHOP_MENU =
             MENUS.register("casino_shop", () -> IForgeMenuType.create(CasinoShopMenu::fromNetwork));
+
+    public static final RegistryObject<BlockEntityType<RouletteTableBlockEntity>> ROULETTE_TABLE_BE = BLOCK_ENTITIES
+            .register("roulette_table", () -> BlockEntityType.Builder.of(RouletteTableBlockEntity::new,
+                    CasinoRegistry.ROULETTE_TABLE.get()).build(null));
 
     /** La table de roulette : un bloc principal (modèle débordant) et cinq blocs de collision invisibles ; seule l'équipe la casse. */
     public static final RegistryObject<Block> ROULETTE_TABLE = BLOCKS.register("roulette_table",

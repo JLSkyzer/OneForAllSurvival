@@ -82,7 +82,7 @@
     },
     {
      "type": "text",
-     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, roulette (sans animation pour l'instant), blackjack, machine à sous et duel de dés. Les autres jeux arrivent ensuite."
+     "text": "En jeu : coffre, jetons, deux PNJ, statut casino, registre, alerte de trésorerie, roulette (roue et bille animées), blackjack, machine à sous et duel de dés. Les autres jeux arrivent ensuite."
     },
     {
      "type": "step",
@@ -698,10 +698,12 @@
    "id": "table-de-roulette",
    "title": "La table de roulette",
    "group": "Les jeux",
-   "lead": "On pose ses jetons sur le tapis ; au bout de 30 secondes le serveur tire un numéro, puis paie quelques secondes plus tard.",
+   "lead": "On pose ses jetons sur le tapis ; au bout de 30 secondes le serveur tire un numéro, la roue tourne, la bille tombe dessus, puis le casino paie.",
    "cover": "shots/casino/roulette-mises.webp",
    "covers": [
-    "table-roulette"
+    "table-roulette",
+    "animation-roulette",
+    "modeles-blender"
    ],
    "chips": [
     {
@@ -725,11 +727,16 @@
     {
      "type": "shot",
      "img": "shots/casino/roulette-table.webp",
-     "alt": "La table de roulette posée dans la salle du casino : un grand tapis vert bordé de bois, le coffre au fond"
+     "alt": "La table de roulette posée dans la salle du casino : la roue et ses cases à gauche, le tapis de mise à droite, le coffre au fond"
+    },
+    {
+     "type": "shot",
+     "img": "shots/casino/roulette-roue.webp",
+     "alt": "La roue vue de près, à l'arrêt : la cuve de bois, ses huit déflecteurs, les 37 cases numérotées rouges et noires, le 0 vert vers l'avant"
     },
     {
      "type": "text",
-     "text": "La table ne se fabrique pas : l'équipe la donne. Cette version tire et paie, sans roue ni bille : l'animation vient plus tard."
+     "text": "La table ne se fabrique pas : l'équipe la donne. Elle porte sa roue à gauche et son tapis à droite."
     },
     {
      "type": "step",
@@ -802,13 +809,36 @@
      "actorLabel": "Tout le monde",
      "blocks": [
       {
+       "type": "text",
+       "text": "La première mise ouvre un compte à rebours de 30 s ; à la fin les mises se ferment et le serveur tire le numéro. La roue se met à tourner et la bille court dans l'autre sens pendant 12 s, rebondit sur un ou deux déflecteurs puis se pose dans la case tirée."
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-roue-tourne.webp",
+       "alt": "La bille lancée sur la piste pendant que la roue tourne"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-roue-descente.webp",
+       "alt": "La bille qui descend vers les cases"
+      },
+      {
+       "type": "shot",
+       "img": "shots/casino/roulette-roue-posee.webp",
+       "alt": "La bille posée dans la case du 17 et, au-dessus de la roue, « 17 noir »"
+      },
+      {
+       "type": "text",
+       "text": "Tout le monde à moins de 64 blocs voit le même lancer, même sans avoir ouvert le tapis ; en arrivant pendant qu'il tourne, on le reprend au même moment. Le tapis dit « La roue tourne, la bille court… » et ne montre le numéro qu'une fois la bille posée."
+      },
+      {
        "type": "shot",
        "img": "shots/casino/roulette-resultat.webp",
        "alt": "Le résultat : « Le 17 sort (noir). Paiement en cours. » et la case du 17 entourée"
       },
       {
        "type": "text",
-       "text": "La première mise ouvre un compte à rebours de 30 s ; à la fin les mises se ferment, le serveur tire le numéro et l'écran l'affiche 6 s. Puis les gains arrivent en jetons dans ton inventaire (au sol s'il est plein)."
+       "text": "Une fois la bille posée, le numéro reste affiché 6 s au-dessus de la roue et sur le tapis. Puis les gains arrivent en jetons dans ton inventaire (au sol s'il est plein)."
       },
       {
        "type": "shot",
@@ -858,6 +888,10 @@
        "v": "30 s (réglable par l'équipe)"
       },
       {
+       "k": "Roue et bille",
+       "v": "12 s, puis 6 s d'affichage"
+      },
+      {
        "k": "Mises par case",
        "v": "1 à 100 par défaut (réglable)"
       }
@@ -903,7 +937,7 @@
     "À poser avec un emplacement libre de 3 blocs de large sur 2 de profondeur (« Il faut un emplacement libre de 3 blocs de large sur 2 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée.",
     "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir, sinon : « En créatif, accroupissez-vous pour casser cette table. ». La table revient en objet à la casse. Casser n'importe lequel de ses blocs la casse en entier et rend les jetons misés.",
     "Mises minimum et maximum par case et par joueur : le gérant du casino ou l'équipe les règle sous le tapis (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100) dans le même fichier. Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Sur l'écran, les boutons n'apparaissent que pour eux.",
-    "Réglages : `countdownSeconds` (30 s, 5 à 600) et `resultSeconds` (6 s, 0 à 120) dans la section `roulette`.",
+    "Réglages : `countdownSeconds` (30 s, 5 à 600), `spinSeconds` (durée de la roue et de la bille, 12 s, 4 à 30) et `resultSeconds` (temps d'affichage après la bille posée, 6 s, 0 à 120) dans la section `roulette`.",
     "Le tirage se fait au serveur, avec un générateur aléatoire sûr, au moment de la fermeture ; le client ne reçoit le numéro qu'ensuite. Un paquet qui ment (mise inexistante, tapis non ouvert, table lointaine) est refusé.",
     "Chaque lancer s'inscrit au registre (table, numéro, misé, payé) et dans `/casino suivi`. Les jetons misés restent comptés en circulation jusqu'au paiement ; le gain est toujours payé en jetons, même si le coffre est juste. Si la valeur des jetons en circulation dépasse le coffre, l'alerte de trésorerie part après le lancer ; c'est le rachat des jetons chez le PNJ qui est refusé tant que le coffre ne peut pas payer.",
     "Les mises survivent à un redémarrage du serveur. Les gains d'un joueur absent sont gardés et donnés à sa connexion."
@@ -1907,24 +1941,6 @@
   }
  ],
  "planned": [
-  {
-   "id": "animation-roulette",
-   "name": "Bille synchronisée",
-   "lot": "Lot C3",
-   "what": "La bille tombe toujours sur le numéro tiré, et tout le monde voit le même lancer. Le résultat est tiré avant l'animation. Les gains suivent le serveur, pas l'écran. Arriver en cours : on reprend au bon moment. Déroulé : Serveur tire le numéro → Envoie numéro + départ → Chaque jeu calcule → Même lancer pour tous. Durée : ≈ 12 s.",
-   "num": 115
-  },
-  {
-   "id": "modeles-blender",
-   "name": "Modèles Blender",
-   "lot": "Lot C3",
-   "what": "Trois OBJ séparés : la table fixe, la roue et la bille, animées par le code. Roue : origine sur l'axe, case 0 vers l'avant. Bille : origine au centre. 1 unité Blender = 1 bloc.",
-   "num": 116,
-   "staff": [
-    "L'OBJ ne contient pas d'animation.",
-    "Une seule texture pour les trois."
-   ]
-  },
   {
    "id": "triche-jeux",
    "name": "Jeu truqué",
