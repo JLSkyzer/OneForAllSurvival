@@ -8887,43 +8887,40 @@ public final class TelephoneShots {
     }
 
     /**
-     * Le joueur devant la roue, de près, sans interface ni main : le même point de vue pour les deux clients. Ils s'y tiennent
-     * au même endroit, invisibles pour ne pas se cacher l'un à l'autre.
+     * Le joueur au-dessus de la roue, de près, sans interface : le même point de vue pour les deux clients. En spectateur, ils
+     * s'y tiennent au même endroit sans se pousser ni se cacher.
      */
     private static void vueRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom) {
         fermerEcran(mc);
-        mc.player.getInventory().selected = 8;
         mc.options.hideGui = true;
-        // Sans collision entre eux (sinon ils se poussent), et sans se voir en transparence.
-        journal("devant la roue : " + String.join(" | ", E2eReseau.rcon("team add casinoroue"),
-                E2eReseau.rcon("team modify casinoroue collisionRule never"),
-                E2eReseau.rcon("team modify casinoroue seeFriendlyInvisibles false"),
-                E2eReseau.rcon("team join casinoroue " + nom), E2eReseau.rcon("effect give " + nom + " minecraft:invisibility 120 0 true"),
-                E2eReseau.rcon("tp " + nom + " " + (coin.getX() + 5.2) + " 150 " + (coin.getZ() + 4.6) + " 0 27")));
+        journal("au-dessus de la roue : " + String.join(" | ", E2eReseau.rcon("gamemode spectator " + nom),
+                E2eReseau.rcon("tp " + nom + " " + (coin.getX() + 5.2) + " 150.6 " + (coin.getZ() + 5.0) + " 0 50")));
     }
 
     /**
-     * Quitte le point de vue de la roue pour une place à part (sinon l'autre joueur, au même endroit, prendrait le clic).
+     * Quitte le point de vue de la roue : debout devant la table, chacun à sa place (l'autre ne prend pas le clic).
      */
     private static void quitterVueRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom, double x) {
         mc.options.hideGui = false;
-        journal("à part : " + E2eReseau.rcon("tp " + nom + " " + (coin.getX() + x) + " 150 " + (coin.getZ() + 3.5) + " 0 30"));
+        journal("à part : " + String.join(" | ",
+                E2eReseau.rcon("tp " + nom + " " + (coin.getX() + x) + " 150 " + (coin.getZ() + 3.5) + " 0 30"),
+                E2eReseau.rcon("gamemode survival " + nom)));
     }
 
     /** Quatre images du même lancer aux mêmes âges chez les deux clients ; à la dernière, la bille est sur le 17. */
-    private static void filmerRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom, String role) {
-        pas("ca3-" + role + "-devant", () -> vueRoue(mc, coin, nom), () -> attendu(0.5), 10, null);
+    private static void filmerRoue(Minecraft mc, net.minecraft.core.BlockPos[] place, String nom, String role) {
+        pas("ca3-" + role + "-devant", () -> vueRoue(mc, place[0], nom), () -> attendu(0.5), 10, null);
         int[] ages = {90, 150, 205, 265};
         String[] noms = {"roule-1", "roule-2", "roule-3", "posee"};
         for (int i = 0; i < ages.length; i++) {
             int age = ages[i];
             String image = "r0" + (i + 2) + "-" + role + "-roue-" + noms[i];
             pas("ca3-" + role + "-" + noms[i], () -> {}, () -> {
-                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(coin));
+                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(place[0]));
                 return vue != null && vue.age(0.0F) >= age;
             }, 20, image);
             pas("ca3-" + role + "-" + noms[i] + "-lu", () -> {
-                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(coin));
+                var vue = dev.oneforallsurvival.casino.client.RouletteSpins.view(tableRoulette(place[0]));
                 double tics = vue.age(0.0F);
                 var pose = vue.spin().at(tics);
                 int sous = dev.oneforallsurvival.casino.roulette.RouletteWheel.numberUnder(pose.ball(), pose.wheel());
@@ -9126,7 +9123,7 @@ public final class TelephoneShots {
                 }
                 poser("a_tire");
             }, () -> true, 5, null);
-            filmerRoue(mc, coin[0], nomA, "a");
+            filmerRoue(mc, coin, nomA, "a");
             attendreDrapeau("ca-attente-b-pret-gain", "b_pret_gain", 120);
             pas("ca3-a-tapis-gains", () -> {
                 quitterVueRoue(mc, coin[0], nomA, 3.5);
@@ -9407,7 +9404,7 @@ public final class TelephoneShots {
                 poser("b_roue_vue");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-tire", "a_tire", 120);
-            filmerRoue(mc, coin[0], nomB, "b");
+            filmerRoue(mc, coin, nomB, "b");
             pas("ca3-b-tapis", () -> {
                 quitterVueRoue(mc, coin[0], nomB, 5.5);
             }, () -> attendu(1.0), 5, null);

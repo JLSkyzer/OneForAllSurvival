@@ -810,7 +810,7 @@
      "blocks": [
       {
        "type": "text",
-       "text": "La première mise ouvre un compte à rebours de 30 s ; à la fin les mises se ferment et le serveur tire le numéro. La roue se met à tourner et la bille court dans l'autre sens pendant 12 s, rebondit sur un ou deux déflecteurs puis se pose dans la case tirée."
+       "text": "La première mise ouvre 30 s de compte à rebours, puis le serveur tire le numéro. La bille court à l'envers de la roue pendant 12 s, rebondit et se pose dans la case tirée."
       },
       {
        "type": "shot",
@@ -829,7 +829,7 @@
       },
       {
        "type": "text",
-       "text": "Tout le monde à moins de 64 blocs voit le même lancer, même sans avoir ouvert le tapis ; en arrivant pendant qu'il tourne, on le reprend au même moment. Le tapis dit « La roue tourne, la bille court… » et ne montre le numéro qu'une fois la bille posée."
+       "text": "À moins de 64 blocs, tout le monde voit le même lancer, et un arrivant le prend en cours. Le tapis dit « La roue tourne, la bille court… » puis montre le numéro une fois la bille posée."
       },
       {
        "type": "shot",
