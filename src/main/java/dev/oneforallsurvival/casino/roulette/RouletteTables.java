@@ -7,6 +7,7 @@ import dev.oneforallsurvival.casino.CasinoConfig;
 import dev.oneforallsurvival.casino.CasinoLedger;
 import dev.oneforallsurvival.casino.CasinoRegistry;
 import dev.oneforallsurvival.casino.CasinoRules;
+import dev.oneforallsurvival.casino.CountdownDraw;
 import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.ChipMath;
 import dev.oneforallsurvival.casino.ChipValue;
@@ -128,8 +129,10 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
         return server.overworld().getGameTime();
     }
 
+    /** Un délai avant le lancer, tiré entre les deux bornes réglées ; seule la première mise d'une table au repos s'en sert. */
     public static long countdownTicks() {
-        return CasinoConfig.rouletteCountdownSeconds() * 20L;
+        return CountdownDraw.ticks(CasinoConfig.rouletteCountdownMinSeconds(), CasinoConfig.rouletteCountdownMaxSeconds(),
+                java.util.concurrent.ThreadLocalRandom.current());
     }
 
     public static int spinTicks() {
@@ -300,6 +303,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
         }
         if (now % NEAR_REFRESH_TICKS == 0L && tables.containsKey(pos)) {
             announceSpin(server, pos, entry);
+            announceBoard(server, pos);
         }
     }
 
@@ -328,6 +332,37 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                 }
                 RouletteSpinPacket sent = packet;
                 BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), sent);
+            }
+        }
+    }
+
+    /** Les jetons posés et le temps avant le lancer, tels que ce joueur les reçoit ; nul si la table n'existe pas. */
+    @Nullable
+    public RouletteBoardPacket boardPacket(MinecraftServer server, GlobalPos pos, UUID viewer) {
+        Entry entry = tables.get(pos);
+        if (entry == null) {
+            return null;
+        }
+        RouletteTable table = entry.table;
+        List<RouletteBoardPacket.Chip> chips = new ArrayList<>();
+        for (UUID id : table.players()) {
+            int color = table.colorOf(id);
+            table.betsOf(id).forEach((bet, units) -> chips.add(
+                    new RouletteBoardPacket.Chip(color, bet.kind().ordinal(), bet.wireP0(), bet.wireP1(), units)));
+        }
+        int remaining = table.phase() == RouletteTable.Phase.BETTING ? (int) Math.max(0L, table.deadline() - now(server)) : 0;
+        return new RouletteBoardPacket(pos.pos(), remaining, table.colorOf(viewer), chips);
+    }
+
+    /** Envoie les jetons de la table à tous les joueurs proches, arrivés après la mise compris. */
+    private void announceBoard(MinecraftServer server, GlobalPos pos) {
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (player.level().dimension().equals(pos.dimension())
+                    && player.distanceToSqr(Vec3.atCenterOf(pos.pos())) <= NEAR_RANGE * NEAR_RANGE) {
+                RouletteBoardPacket packet = boardPacket(server, pos, player.getUUID());
+                if (packet != null) {
+                    BenchNetwork.CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), packet);
+                }
             }
         }
     }
@@ -417,6 +452,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
 
     /** Envoie l'état de la table à chaque joueur dont l'écran de cette table est ouvert. */
     public void broadcast(MinecraftServer server, GlobalPos pos) {
+        announceBoard(server, pos);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (player.containerMenu instanceof RouletteMenu menu && menu.pos().equals(pos.pos())
                     && player.level().dimension().equals(pos.dimension())) {
@@ -494,6 +530,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                     bets.add(b);
                 });
                 p.put("bets", bets);
+                p.putInt("color", table.colorOf(id));
                 players.add(p);
             }
             line.put("players", players);
@@ -523,6 +560,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                     BlockPos.of(line.getLong("pos")));
             RouletteTable table = new RouletteTable(line.getLong("min"), line.getLong("max"));
             Map<UUID, Map<RouletteBet, Long>> bets = new LinkedHashMap<>();
+            Map<UUID, Integer> colors = new LinkedHashMap<>();
             for (Tag p : line.getList("players", Tag.TAG_COMPOUND)) {
                 CompoundTag player = (CompoundTag) p;
                 if (!player.hasUUID("id")) {
@@ -536,6 +574,9 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                 }
                 own.values().removeIf(units -> units <= 0L);
                 bets.put(player.getUUID("id"), own);
+                if (player.contains("color", Tag.TAG_INT)) {
+                    colors.put(player.getUUID("id"), player.getInt("color"));
+                }
             }
             RouletteTable.Phase phase;
             try {
@@ -550,6 +591,7 @@ public final class RouletteTables extends net.minecraft.world.level.saveddata.Sa
                 }
             }
             table.restore(phase, line.getLong("deadline"), line.getInt("winning"), history, bets);
+            colors.forEach(table::restoreColor);
             table.restoreSpin(line.getLong("spinStart"), line.getInt("spinSeed"), line.getInt("spinTicks"));
             out.tables.put(pos, new Entry(line.getString("casino"), table));
         }

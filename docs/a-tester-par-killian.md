@@ -1080,3 +1080,22 @@ Le mod n'interdit rien : les suites (amende, retrait du statut, fermeture) se jo
 - [ ] **C8-7 La preuve** : « Dresser le procès-verbal », puis clic droit sur une personne pour le joindre à son casier ; range-le dans un sac de preuves.
 - [ ] **C8-8 Scène RP** : un gérant truque, un joueur se plaint, un policier contrôle et dresse le PV. Est-ce que ça se joue bien ?
 - [ ] **À décider** : au blackjack le rapport ne donne pas de taux « normal » (il dépend de la façon de jouer) ; un joueur à visage caché est noté sans nom.
+
+## Casino : les tables à plusieurs, départ automatique et jetons visibles, code du 17/12, pas encore dans un jar
+
+Protocole réseau **43**. Les règles de paiement ne changent pas. Les anciennes options `countdownSeconds` sont ignorées :
+elles sont remplacées par `countdownMinSeconds` (60) et `countdownMaxSeconds` (80), dans les sections `roulette` et `blackjack`.
+
+- [ ] **CT-1 À plusieurs** : à deux sur la roulette, le second mise après le premier : le temps restant ne bouge pas, les deux
+  sont comptés (« 2 joueur(s) à la table »). Si l'un ne peut pas cliquer près du point d'apparition, vérifie la protection du
+  spawn du serveur (`spawn-protection` de `server.properties`) : elle bloque le clic droit des non-opérateurs.
+- [ ] **CT-2 Départ seul** : avec une mise, la roulette part seule en 60 à 80 s ; sans mise, jamais. 60 à 80 s, est-ce trop
+  long ou trop court ? Même rythme au blackjack (la donne). Le duel de dés et la machine à sous n'ont pas de minuterie.
+- [ ] **CT-3 Jetons sur la roulette** : chaque joueur a sa couleur ; ses jetons sont sur ses cases, visibles de tous, y compris
+  de quelqu'un qui arrive après la mise ; ils partent au paiement ou si on reprend sa mise. Les couleurs se distinguent-elles ?
+- [ ] **CT-4 Jetons au blackjack et aux dés** : devant chaque place au blackjack (deux piles quand on double, une par main après
+  un partage) ; au milieu de la table de dés.
+- [ ] **CT-5 Lisibilité** : de ta place, lis-tu les numéros et les libellés des quatre tables et la table des gains de la machine
+  à sous ? « Lancer dans N s » au-dessus de la roue te gêne-t-il ?
+- [ ] **À décider** : au-delà de 4 joueurs sur une même case, les piles se superposent. Le tableau de la roulette a été agrandi en
+  profondeur.

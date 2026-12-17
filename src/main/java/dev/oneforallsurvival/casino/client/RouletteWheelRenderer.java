@@ -1,14 +1,19 @@
 package dev.oneforallsurvival.casino.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
+import dev.oneforallsurvival.casino.roulette.RouletteBoardPacket;
+import dev.oneforallsurvival.casino.roulette.RouletteCloth;
 import dev.oneforallsurvival.casino.roulette.RouletteTableBlockEntity;
 import dev.oneforallsurvival.casino.roulette.RouletteWheel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -30,6 +35,12 @@ public final class RouletteWheelRenderer implements BlockEntityRenderer<Roulette
 
     public static final ResourceLocation WHEEL = new ResourceLocation(OneForAllSurvival.MODID, "block/roulette_wheel");
     public static final ResourceLocation BALL = new ResourceLocation(OneForAllSurvival.MODID, "block/roulette_ball");
+
+    /** Le tapis en 32 texels par pixel de bloc, hors de l'atlas des blocs (tools/casino/roulette_texture.py). */
+    private static final ResourceLocation MAT = new ResourceLocation(OneForAllSurvival.MODID,
+            "textures/gui/roulette_mat.png");
+    /** Juste au-dessus du dessus de la table (14), en pixels de bloc : assez pour ne pas scintiller de loin. */
+    private static final float MAT_Y = 14.03F;
 
     private final Font font;
 
@@ -65,6 +76,8 @@ public final class RouletteWheelRenderer implements BlockEntityRenderer<Roulette
         RouletteWheel.Pose pose = view == null ? null : view.spin().at(age);
         double wheel = pose == null ? RouletteWheel.IDLE_WHEEL : pose.wheel();
 
+        mat(stack, buffers, degrees, light);
+
         stack.pushPose();
         stack.translate(0.5D, 0.0D, 0.5D);
         stack.mulPose(Axis.YP.rotationDegrees(-degrees));
@@ -86,10 +99,70 @@ public final class RouletteWheelRenderer implements BlockEntityRenderer<Roulette
         }
         stack.popPose();
 
+        RouletteBoards.View board = RouletteBoards.view(entity.getBlockPos());
+        if (board != null && !board.packet().chips().isEmpty()) {
+            stakes(stack, buffers, degrees, board, light);
+        }
         if (view != null && age >= view.packet().spinTicks()
                 && age <= view.packet().spinTicks() + view.packet().holdTicks()) {
             label(stack, buffers, degrees, view.packet().winning(), light);
         }
+    }
+
+    /** Le dessus de la table (x de -16 à 32, z de 0 à 32) avec la texture fine, posé sur celui du modèle. */
+    private void mat(PoseStack stack, MultiBufferSource buffers, int degrees, int light) {
+        stack.pushPose();
+        stack.translate(0.5D, 0.0D, 0.5D);
+        stack.mulPose(Axis.YP.rotationDegrees(-degrees));
+        stack.translate(-0.5D, 0.0D, -0.5D);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entitySolid(MAT));
+        var last = stack.last();
+        // Mêmes coins et mêmes UV que le modèle : u croît vers -x, v croît vers -z.
+        float[][] corners = {{32F, 32F, 0F, 0F}, {32F, 0F, 0F, 1F}, {-16F, 0F, 1F, 1F}, {-16F, 32F, 1F, 0F}};
+        for (float[] c : corners) {
+            consumer.vertex(last.pose(), c[0] / 16F, MAT_Y / 16F, c[1] / 16F).color(255, 255, 255, 255).uv(c[2], c[3])
+                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(last.normal(), 0F, 1F, 0F).endVertex();
+        }
+        stack.popPose();
+    }
+
+    /** Les jetons sur le tapis, à leur case, à la couleur de leur joueur, et le temps avant le lancer au-dessus. */
+    private void stakes(PoseStack stack, MultiBufferSource buffers, int degrees, RouletteBoards.View board, int light) {
+        stack.pushPose();
+        stack.translate(0.5D, 0.0D, 0.5D);
+        stack.mulPose(Axis.YP.rotationDegrees(-degrees));
+        stack.translate(-0.5D, 0.0D, -0.5D);
+        VertexConsumer chips = buffers.getBuffer(ChipRenderer.renderType());
+        for (RouletteBoardPacket.Chip chip : board.packet().chips()) {
+            RouletteBet.fromWire(chip.kind(), chip.p0(), chip.p1()).ifPresent(bet -> {
+                double[] at = RouletteCloth.center(bet);
+                double[] off = RouletteCloth.offset(bet, chip.color());
+                // Au-delà de quatre joueurs, les piles se posent les unes sur les autres.
+                float lift = Math.floorDiv(chip.color(), 4) * 1.25F;
+                ChipRenderer.stack(stack, chips, (float) (at[0] + off[0]), 14.05F + lift, (float) (at[1] + off[1]), 0.52F,
+                        chip.units(), chip.color(), light);
+            });
+        }
+        stack.popPose();
+        int remaining = board.remaining();
+        if (remaining > 0) {
+            double[] centre = aboveWheel(degrees);
+            ChipRenderer.label(stack, buffers,
+                    Component.translatable("gui.oneforallsurvival.casino.roulette.world_countdown", (remaining + 19) / 20),
+                    centre[0], 1.75D, centre[1]);
+        }
+    }
+
+    /** L'axe de la roue, en blocs depuis le coin du bloc principal, pour l'orientation de la table. */
+    private static double[] aboveWheel(int degrees) {
+        double dx = RouletteWheel.CENTER_X - 8.0D;
+        double dz = RouletteWheel.CENTER_Z - 8.0D;
+        for (int turn = 0; turn < degrees; turn += 90) {
+            double x = -dz;
+            dz = dx;
+            dx = x;
+        }
+        return new double[] {(8.0D + dx) / 16.0D, (8.0D + dz) / 16.0D};
     }
 
     private void draw(PoseStack stack, MultiBufferSource buffers, ResourceLocation id, int light, int overlay) {
@@ -104,16 +177,10 @@ public final class RouletteWheelRenderer implements BlockEntityRenderer<Roulette
         String color = number == 0 ? "green" : RouletteBet.isRed(number) ? "red" : "black";
         Component text = Component.literal(number + " ")
                 .append(Component.translatable("gui.oneforallsurvival.casino.roulette.color." + color));
-        double dx = RouletteWheel.CENTER_X - 8.0D;
-        double dz = RouletteWheel.CENTER_Z - 8.0D;
-        for (int turn = 0; turn < degrees; turn += 90) {
-            double x = -dz;
-            dz = dx;
-            dx = x;
-        }
+        double[] centre = aboveWheel(degrees);
         int background = number == 0 ? 0xE0106030 : RouletteBet.isRed(number) ? 0xE0A01820 : 0xE0101014;
         stack.pushPose();
-        stack.translate((8.0D + dx) / 16.0D, 1.75D, (8.0D + dz) / 16.0D);
+        stack.translate(centre[0], 1.75D, centre[1]);
         stack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
         stack.scale(-0.025F, -0.025F, 0.025F);
         float x = -font.width(text) / 2.0F;

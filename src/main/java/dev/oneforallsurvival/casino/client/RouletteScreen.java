@@ -5,6 +5,7 @@ import dev.oneforallsurvival.bench.client.BenchTheme;
 import dev.oneforallsurvival.casino.ChipValue;
 import dev.oneforallsurvival.casino.roulette.RouletteActionPacket;
 import dev.oneforallsurvival.casino.roulette.RouletteBet;
+import dev.oneforallsurvival.casino.roulette.RouletteBoardPacket;
 import dev.oneforallsurvival.casino.roulette.RouletteLayout;
 import dev.oneforallsurvival.casino.roulette.RouletteMenu;
 import dev.oneforallsurvival.casino.roulette.RouletteStatePacket;
@@ -242,6 +243,24 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
                     2 * RouletteLayout.CELL_W, RouletteLayout.ROW_H, color,
                     Component.translatable(GUI + "simple." + kind.name().toLowerCase(Locale.ROOT)).getString());
         }
+        RouletteBoards.View board = RouletteBoards.view(menu.pos());
+        int myColor = board == null ? -1 : board.packet().myColor();
+        if (board != null) {
+            // Les mises des autres joueurs : un petit jeton à leur couleur, au coin de la case.
+            for (RouletteBoardPacket.Chip other : board.packet().chips()) {
+                if (other.color() == myColor) {
+                    continue;
+                }
+                RouletteBet.fromWire(other.kind(), other.p0(), other.p1()).ifPresent(bet -> {
+                    int[] c = RouletteLayout.center(bet);
+                    int slot = Math.floorMod(other.color(), 4);
+                    int x = ox + c[0] + (slot % 2 == 0 ? -7 : 7);
+                    int y = oy + c[1] + (slot < 2 ? -6 : 6);
+                    g.fill(x - 3, y - 3, x + 3, y + 3, 0xFF000000);
+                    g.fill(x - 2, y - 2, x + 2, y + 2, 0xFF000000 | ChipRenderer.color(other.color()));
+                });
+            }
+        }
         if (state != null) {
             for (RouletteStatePacket.Mine mine : state.mine()) {
                 RouletteBet.fromWire(mine.kind(), mine.p0(), mine.p1()).ifPresent(bet -> {
@@ -250,6 +269,11 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
                     int dx = bet.kind() == RouletteBet.Kind.DOZEN ? 28
                             : Arrays.asList(RouletteLayout.SIMPLE).contains(bet.kind()) ? 15 : 0;
                     drawStake(g, ox + c[0] + dx, oy + c[1], mine.units());
+                    if (myColor >= 0) {
+                        // Un liseré à ma couleur : la même que celle de mes jetons sur la table.
+                        g.fill(ox + c[0] + dx - 7, oy + c[1] + 5, ox + c[0] + dx + 7, oy + c[1] + 7,
+                                0xFF000000 | ChipRenderer.color(myColor));
+                    }
                 });
             }
             if (state.winning() >= 0 && state.phase() == RouletteTable.Phase.RESULT.ordinal()) {
@@ -327,16 +351,21 @@ public final class RouletteScreen extends AbstractContainerScreen<RouletteMenu> 
         g.drawString(font, status, 8, 18, color, false);
         g.drawString(font, Component.translatable(GUI + "players", state.players(), state.tableTotal()), 8, 28,
                 BenchTheme.TEXT_DIM, false);
-        // Historique, du plus récent au plus ancien.
+        // Historique, du plus récent au plus ancien, sur la ligne du titre : la ligne d'état dessous prend toute la largeur
+        // (« Posez un jeton pour ouvrir les mises. » y passait sous les numéros). Un nom de casino long en montre moins.
         int hx = W - 8;
+        int titleEnd = titleLabelX + font.width(Component.translatable(GUI + "title", casino)) + 6;
         List<Integer> history = state.history();
         for (int i = 0; i < history.size() && i < 10; i++) {
             int n = history.get(i);
             String label = String.valueOf(n);
             int w = font.width(label) + 6;
             hx -= w + 2;
-            g.fill(hx, 17, hx + w, 27, colorOf(n));
-            g.drawString(font, label, hx + 3, 18, BenchTheme.TEXT, false);
+            if (hx < titleEnd) {
+                break;
+            }
+            g.fill(hx, 5, hx + w, 15, colorOf(n));
+            g.drawString(font, label, hx + 3, 6, BenchTheme.TEXT, false);
         }
         int bottom = CLOTH_Y + RouletteLayout.HEIGHT + 30;
         long mineTotal = state.mine().stream().mapToLong(RouletteStatePacket.Mine::units).sum();

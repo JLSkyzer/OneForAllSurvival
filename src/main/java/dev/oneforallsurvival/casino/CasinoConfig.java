@@ -9,14 +9,14 @@ public final class CasinoConfig {
     static final int DEFAULT_LEDGER_LINES = 500;
     static final int DEFAULT_REMINDER_MINUTES = 10;
     static final int DEFAULT_SHOP_MAX = 500;
-    static final int DEFAULT_ROULETTE_COUNTDOWN = 30;
+    static final int DEFAULT_COUNTDOWN_MIN = 60;
+    static final int DEFAULT_COUNTDOWN_MAX = 80;
     static final int DEFAULT_ROULETTE_RESULT = 6;
     static final int DEFAULT_ROULETTE_SPIN = 12;
     static final int DEFAULT_BET_FLOOR = 1;
     static final int DEFAULT_BET_CEILING = 1_000;
     static final int DEFAULT_BET_MIN = 1;
     static final int DEFAULT_BET_MAX = 100;
-    static final int DEFAULT_BLACKJACK_COUNTDOWN = 20;
     static final int DEFAULT_BLACKJACK_TURN = 15;
     static final int DEFAULT_BLACKJACK_RESULT = 5;
     static final double DEFAULT_SLOTS_RETURN = 92.0D;
@@ -38,14 +38,16 @@ public final class CasinoConfig {
     private static final ForgeConfigSpec.IntValue LEDGER_LINES;
     private static final ForgeConfigSpec.IntValue REMINDER_MINUTES;
     private static final ForgeConfigSpec.IntValue SHOP_MAX;
-    private static final ForgeConfigSpec.IntValue ROULETTE_COUNTDOWN;
+    private static final ForgeConfigSpec.IntValue ROULETTE_COUNTDOWN_MIN;
+    private static final ForgeConfigSpec.IntValue ROULETTE_COUNTDOWN_MAX;
     private static final ForgeConfigSpec.IntValue ROULETTE_SPIN;
     private static final ForgeConfigSpec.IntValue ROULETTE_RESULT;
     private static final ForgeConfigSpec.IntValue BET_FLOOR;
     private static final ForgeConfigSpec.IntValue BET_CEILING;
     private static final ForgeConfigSpec.IntValue BET_MIN;
     private static final ForgeConfigSpec.IntValue BET_MAX;
-    private static final ForgeConfigSpec.IntValue BLACKJACK_COUNTDOWN;
+    private static final ForgeConfigSpec.IntValue BLACKJACK_COUNTDOWN_MIN;
+    private static final ForgeConfigSpec.IntValue BLACKJACK_COUNTDOWN_MAX;
     private static final ForgeConfigSpec.IntValue BLACKJACK_TURN;
     private static final ForgeConfigSpec.IntValue BLACKJACK_RESULT;
     private static final ForgeConfigSpec.DoubleValue SLOTS_RETURN;
@@ -75,8 +77,11 @@ public final class CasinoConfig {
                 .defineInRange("shopMaxPerValue", DEFAULT_SHOP_MAX, 1, 2_304);
         builder.pop();
         builder.push("roulette");
-        ROULETTE_COUNTDOWN = builder.comment("Secondes entre la première mise d'une table de roulette et le lancer.")
-                .defineInRange("countdownSeconds", DEFAULT_ROULETTE_COUNTDOWN, 5, 600);
+        ROULETTE_COUNTDOWN_MIN = builder.comment("La roulette part seule quand une mise existe : secondes au moins entre la "
+                + "première mise et le lancer (le délai est tiré au hasard entre les deux bornes).")
+                .defineInRange("countdownMinSeconds", DEFAULT_COUNTDOWN_MIN, 5, 600);
+        ROULETTE_COUNTDOWN_MAX = builder.comment("Secondes au plus entre la première mise et le lancer.")
+                .defineInRange("countdownMaxSeconds", DEFAULT_COUNTDOWN_MAX, 5, 600);
         ROULETTE_SPIN = builder.comment("Secondes du lancer de la roue et de la bille (l'animation), après la fermeture des mises.")
                 .defineInRange("spinSeconds", DEFAULT_ROULETTE_SPIN, 4, 30);
         ROULETTE_RESULT = builder.comment("Secondes pendant lesquelles le résultat s'affiche, une fois la bille posée, "
@@ -92,8 +97,11 @@ public final class CasinoConfig {
                 .defineInRange("defaultMaxBet", DEFAULT_BET_MAX, 1, 1_000_000);
         builder.pop();
         builder.push("blackjack");
-        BLACKJACK_COUNTDOWN = builder.comment("Secondes entre la première mise d'une table de blackjack et la distribution.")
-                .defineInRange("countdownSeconds", DEFAULT_BLACKJACK_COUNTDOWN, 5, 600);
+        BLACKJACK_COUNTDOWN_MIN = builder.comment("La table distribue seule quand une mise existe : secondes au moins entre "
+                + "la première mise et la distribution (le délai est tiré au hasard entre les deux bornes).")
+                .defineInRange("countdownMinSeconds", DEFAULT_COUNTDOWN_MIN, 5, 600);
+        BLACKJACK_COUNTDOWN_MAX = builder.comment("Secondes au plus entre la première mise et la distribution.")
+                .defineInRange("countdownMaxSeconds", DEFAULT_COUNTDOWN_MAX, 5, 600);
         BLACKJACK_TURN = builder.comment("Secondes dont un joueur dispose pour jouer sa main ; passé ce délai, il reste.")
                 .defineInRange("turnSeconds", DEFAULT_BLACKJACK_TURN, 3, 300);
         BLACKJACK_RESULT = builder.comment("Secondes pendant lesquelles le résultat d'une manche s'affiche avant le paiement.")
@@ -173,13 +181,22 @@ public final class CasinoConfig {
         }
     }
 
-    /** Secondes du compte à rebours d'une table de roulette. */
-    public static int rouletteCountdownSeconds() {
+    private static int seconds(ForgeConfigSpec.IntValue value, int fallback) {
         try {
-            return ROULETTE_COUNTDOWN.get();
+            return value.get();
         } catch (IllegalStateException e) {
-            return DEFAULT_ROULETTE_COUNTDOWN;
+            return fallback;
         }
+    }
+
+    /** Borne basse en secondes du délai avant le lancer d'une roulette. */
+    public static int rouletteCountdownMinSeconds() {
+        return seconds(ROULETTE_COUNTDOWN_MIN, DEFAULT_COUNTDOWN_MIN);
+    }
+
+    /** Borne haute, jamais sous la borne basse. */
+    public static int rouletteCountdownMaxSeconds() {
+        return Math.max(rouletteCountdownMinSeconds(), seconds(ROULETTE_COUNTDOWN_MAX, DEFAULT_COUNTDOWN_MAX));
     }
 
     /** Secondes du lancer de la roue (l'animation). */
@@ -240,13 +257,14 @@ public final class CasinoConfig {
         return Math.max(defaultMinBet(), Math.min(value, betCeiling()));
     }
 
-    /** Secondes du compte à rebours des mises d'une table de blackjack. */
-    public static int blackjackCountdownSeconds() {
-        try {
-            return BLACKJACK_COUNTDOWN.get();
-        } catch (IllegalStateException e) {
-            return DEFAULT_BLACKJACK_COUNTDOWN;
-        }
+    /** Borne basse en secondes du délai avant la distribution d'une table de blackjack. */
+    public static int blackjackCountdownMinSeconds() {
+        return seconds(BLACKJACK_COUNTDOWN_MIN, DEFAULT_COUNTDOWN_MIN);
+    }
+
+    /** Borne haute, jamais sous la borne basse. */
+    public static int blackjackCountdownMaxSeconds() {
+        return Math.max(blackjackCountdownMinSeconds(), seconds(BLACKJACK_COUNTDOWN_MAX, DEFAULT_COUNTDOWN_MAX));
     }
 
     /** Secondes de réflexion d'un joueur avant que sa main reste d'elle-même. */

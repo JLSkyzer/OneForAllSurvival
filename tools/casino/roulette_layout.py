@@ -28,5 +28,11 @@ BOWL_R = 11.0
 LAYOUT_X = 4.5    # bord du 0 du côté de la roue
 ZERO_W = 32       # largeur de la case du 0, en texels
 CELL_W = 20       # largeur d'un numéro, en texels
+FAR_Z = 27.0      # bord du fond du tableau
+CELL_D = 3.5      # profondeur d'un numéro
+DOZEN_D = 4.0     # profondeur d'une douzaine
+SIMPLE_D = 5.0    # profondeur d'une mise simple
+# Ces cotes du tableau sont aussi celles de casino/roulette/RouletteCloth.java (là où les jetons se posent) : un test compare.
+SCALE = 2         # la planche est dessinée à SCALE fois ATLAS : 32 texels par pixel de bloc
 TABLE_X = (-16.0, 32.0)
 TABLE_Z = (0.0, 32.0)

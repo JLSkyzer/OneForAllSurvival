@@ -44,7 +44,7 @@ import org.apache.logging.log4j.Logger;
  * lignes : aucune valeur globale (économie, trésor, {@code /eco stats}).
  *
  * <p>Lot C2 (la roulette) : la même étape continue à la table. Dev ouvre le tapis d'un vrai clic droit, choisit un jeton,
- * clique les cases (vrais gestes de l'écran, vrais paquets), attend le vrai compte à rebours de 30 s puis le résultat :
+ * clique les cases (vrais gestes de l'écran, vrais paquets), attend le vrai compte à rebours (60 à 80 s) puis le résultat :
  * le serveur tire le numéro (ici imposé par {@code e2ecasino tirage} pour fixer les montants) et paie ; le registre note le
  * lancer et l'alerte de trésorerie part (les jetons en circulation dépassent le coffre). Une mise hors bornes est refusée et
  * ses jetons restent en main ; un lancer sur le 0 perd la mise. Une mise est laissée sur le tapis pour la relance : le
@@ -501,7 +501,7 @@ final class E2eCasino {
                 () -> "état " + lu + ", écran " + tapis().state(),
                 () -> "deux mises posées d'un vrai clic : les jetons quittent l'inventaire tout de suite (35 en main, 30 sur le "
                         + "tapis), le compte à rebours est ouvert (" + tapis().state().remaining() / 20 + " s restantes)");
-        pas(75, "roulette : la roue tourne, le tapis tait le numéro", () -> {}, () -> tapis().state() != null
+        pas(100, "roulette : la roue tourne, le tapis tait le numéro", () -> {}, () -> tapis().state() != null
                 && tapis().state().phase() == dev.oneforallsurvival.casino.roulette.RouletteTable.Phase.RESULT.ordinal()
                 && tapis().state().winning() == -1 && lancerRoulette() != null,
                 () -> "état " + lu + ", écran " + tapis().state(),

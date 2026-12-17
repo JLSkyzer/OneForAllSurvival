@@ -313,6 +313,43 @@ public final class RouletteGameTests {
         }
     }
 
+    /**
+     * Deux joueurs misent sur le même tour, le second après le premier : le départ ne bouge pas, chacun a sa couleur, les
+     * jetons annoncés au monde sont ceux des deux ; après le paiement la table n'en porte plus. Sans mise, elle ne part pas.
+     */
+    @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
+    public static void deuxJoueursMisentSurLeMemeTourEtLeursJetonsSontAnnonces(GameTestHelper helper) {
+        try (CasinoGameTests.Essai e = nouvel(helper)) {
+            MinecraftServer serveur = helper.getLevel().getServer();
+            JoueurDeTest gerant = e.gerant("rm_gerant");
+            tablePosee(helper, gerant);
+            RouletteTables tables = tables(helper);
+            RouletteTable table = entree(helper).table();
+            tables.tickAt(serveur, globale(helper), RouletteTables.now(serveur) + 100_000L, () -> 4);
+            helper.assertTrue(table.phase() == RouletteTable.Phase.IDLE && table.winning() == -1, "sans mise, rien ne part");
+            JoueurDeTest a = e.citoyen("rm_a");
+            JoueurDeTest b = e.citoyen("rm_b");
+            e.donnerJetons(a, 20, 0, 0);
+            e.donnerJetons(b, 20, 0, 0);
+            helper.assertTrue(miser(helper, a, plein(17), ChipValue.ONE, 3) == RouletteTables.Outcome.DONE, "mise de a");
+            long depart = table.deadline();
+            helper.assertTrue(miser(helper, b, plein(17), ChipValue.ONE, 2) == RouletteTables.Outcome.DONE, "mise de b");
+            helper.assertTrue(table.deadline() == depart, "le second joueur ne repousse pas le départ");
+            var vuParB = tables.boardPacket(serveur, globale(helper), b.uuid());
+            var vuParAutre = tables.boardPacket(serveur, globale(helper), gerant.uuid());
+            helper.assertTrue(vuParB != null && vuParB.chips().size() == 2 && vuParB.myColor() == 1 && vuParB.remaining() > 0,
+                    "les jetons des deux joueurs, et ma couleur : " + vuParB);
+            helper.assertTrue(vuParAutre != null && vuParAutre.chips().equals(vuParB.chips()) && vuParAutre.myColor() == -1,
+                    "un passant voit les mêmes jetons : " + vuParAutre);
+            tirerEtPayer(helper, 17);
+            var apres = tables.boardPacket(serveur, globale(helper), b.uuid());
+            helper.assertTrue(apres != null && apres.chips().isEmpty() && apres.remaining() == 0,
+                    "après le paiement, plus de jetons : " + apres);
+            retirerTable(helper);
+            helper.succeed();
+        }
+    }
+
     /** Cahier : les mises se ferment au lancer ; rien ne se pose ni ne se reprend après. */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void lesMisesSontFermeesAuLancer(GameTestHelper helper) {
@@ -323,8 +360,9 @@ public final class RouletteGameTests {
             e.donnerJetons(joueur, 10, 0, 0);
             helper.assertTrue(miser(helper, joueur, plein(8), ChipValue.ONE, 3) == RouletteTables.Outcome.DONE, "mise");
             RouletteTable table = entree(helper).table();
-            helper.assertTrue(table.phase() == RouletteTable.Phase.BETTING && table.deadline() - RouletteTables.now(
-                    helper.getLevel().getServer()) <= RouletteTables.countdownTicks(), "le compte à rebours est ouvert");
+            long reste = table.deadline() - RouletteTables.now(helper.getLevel().getServer());
+            helper.assertTrue(table.phase() == RouletteTable.Phase.BETTING && reste >= 60 * 20L && reste <= 80 * 20L,
+                    "le départ automatique est dans 60 à 80 s : " + reste + " tics");
             tables(helper).tickAt(helper.getLevel().getServer(), globale(helper), table.deadline(), () -> 1);
             helper.assertTrue(table.phase() == RouletteTable.Phase.RESULT, "les mises sont fermées");
             long avant = e.jetons(joueur);

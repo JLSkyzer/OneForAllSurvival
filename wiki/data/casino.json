@@ -698,7 +698,7 @@
    "id": "table-de-roulette",
    "title": "La table de roulette",
    "group": "Les jeux",
-   "lead": "On pose ses jetons sur le tapis ; au bout de 30 secondes le serveur tire un numéro, la roue tourne, la bille tombe dessus, puis le casino paie.",
+   "lead": "Plusieurs joueurs posent leurs jetons sur le même tapis ; la table part seule 60 à 80 s après la première mise, puis le casino paie.",
    "cover": "shots/casino/roulette-mises.webp",
    "covers": [
     "table-roulette",
@@ -809,8 +809,17 @@
      "actorLabel": "Tout le monde",
      "blocks": [
       {
+       "type": "shot",
+       "img": "shots/casino/roulette-jetons.webp",
+       "alt": "Le tapis vu dans le monde : des jetons sur le 17, sur le noir et sur la deuxième douzaine, à la couleur de leur joueur"
+      },
+      {
        "type": "text",
-       "text": "La première mise ouvre 30 s de compte à rebours, puis le serveur tire le numéro. La bille court à l'envers de la roue pendant 12 s, rebondit et se pose dans la case tirée."
+       "text": "La première mise ouvre un compte à rebours de 60 à 80 s, tiré au hasard, que les suivantes ne prolongent pas ; sans mise, rien ne part. Tes jetons se voient sur la table à ta couleur, et « Lancer dans N s » au-dessus."
+      },
+      {
+       "type": "text",
+       "text": "Puis le serveur tire le numéro : la bille court 12 s à l'envers de la roue, rebondit et se pose dans la case tirée."
       },
       {
        "type": "shot",
@@ -885,7 +894,7 @@
       },
       {
        "k": "Compte à rebours",
-       "v": "30 s (réglable par l'équipe)"
+       "v": "60 à 80 s après la première mise (réglable par l'équipe)"
       },
       {
        "k": "Roue et bille",
@@ -937,7 +946,7 @@
     "À poser avec un emplacement libre de 3 blocs de large sur 2 de profondeur (« Il faut un emplacement libre de 3 blocs de large sur 2 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (accroupi + clic droit sur le coffre) ; sans l'un ni l'autre la pose est refusée.",
     "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. ». En créatif il faut s'accroupir, sinon : « En créatif, accroupissez-vous pour casser cette table. ». La table revient en objet à la casse. Casser n'importe lequel de ses blocs la casse en entier et rend les jetons misés.",
     "Mises minimum et maximum par case et par joueur : le gérant du casino ou l'équipe les règle sous le tapis (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100) dans le même fichier. Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Sur l'écran, les boutons n'apparaissent que pour eux.",
-    "Réglages : `countdownSeconds` (30 s, 5 à 600), `spinSeconds` (durée de la roue et de la bille, 12 s, 4 à 30) et `resultSeconds` (temps d'affichage après la bille posée, 6 s, 0 à 120) dans la section `roulette`.",
+    "Réglages : `countdownMinSeconds` (60 s) et `countdownMaxSeconds` (80 s), de 5 à 600, `spinSeconds` (durée de la roue et de la bille, 12 s, 4 à 30) et `resultSeconds` (temps d'affichage après la bille posée, 6 s, 0 à 120) dans la section `roulette`.",
     "Le tirage se fait au serveur, avec un générateur aléatoire sûr, au moment de la fermeture ; le client ne reçoit le numéro qu'ensuite. Un paquet qui ment (mise inexistante, tapis non ouvert, table lointaine) est refusé.",
     "Chaque lancer s'inscrit au registre (table, numéro, misé, payé) et dans `/casino suivi`. Les jetons misés restent comptés en circulation jusqu'au paiement ; le gain est toujours payé en jetons, même si le coffre est juste. Si la valeur des jetons en circulation dépasse le coffre, l'alerte de trésorerie part après le lancer ; c'est le rachat des jetons chez le PNJ qui est refusé tant que le coffre ne peut pas payer.",
     "Les mises survivent à un redémarrage du serveur. Les gains d'un joueur absent sont gardés et donnés à sa connexion."
@@ -978,7 +987,7 @@
     },
     {
      "type": "text",
-     "text": "La table ne se fabrique pas : l'équipe la donne. Son modèle est provisoire (un tapis vert sur pieds) : les cartes se posent dessus pendant la manche."
+     "text": "La table ne se fabrique pas : l'équipe la donne. Les cartes et les jetons se posent dessus pendant la manche."
     },
     {
      "type": "step",
@@ -1010,7 +1019,7 @@
       {
        "type": "shot",
        "img": "shots/casino/blackjack-mise.webp",
-       "alt": "Deux jetons de 5 posés : « Votre mise : 10 jetons », « Mises ouvertes : distribution dans 19 s » et les boutons Miser et Tout reprendre",
+       "alt": "Deux jetons de 5 posés : « Votre mise : 10 jetons », « Mises ouvertes : distribution dans 66 s » et les boutons Miser et Tout reprendre",
        "marks": [
         {
          "at": "miser",
@@ -1024,7 +1033,7 @@
       },
       {
        "type": "text",
-       "text": "Un seul total de mise par manche, de 1 à 100 jetons par défaut ; dès ta première pose il doit atteindre le minimum. Les jetons misés quittent ton inventaire. Le compte à rebours dure 20 s."
+       "text": "Un seul total par manche, de 1 à 100 jetons par défaut, au moins le minimum. La donne part seule 60 à 80 s après la première mise. Tes jetons se posent devant ta place ; « Distribution dans N s » s'affiche au-dessus."
       },
       {
        "type": "text",
@@ -1144,7 +1153,7 @@
       },
       {
        "k": "Compte à rebours",
-       "v": "20 s (réglable par l'équipe)"
+       "v": "60 à 80 s après la première mise (réglable par l'équipe)"
       },
       {
        "k": "Tour d'un joueur",
@@ -1212,11 +1221,10 @@
     "À poser avec un emplacement libre de 2 blocs de large sur 1 de profondeur (« Il faut un emplacement libre de 2 blocs de large sur 1 de profondeur. »). Un gérant la relie à son casino ; l'équipe sans statut retient d'abord un coffre (« Retenez d'abord un coffre de casino (accroupi + clic droit, ou /casino selection). ») ; un autre joueur lit « Il faut le statut casino pour poser ce bloc. ». Une table sans casino connu dit à l'ouverture « Cette table n'est reliée à aucun casino. ».",
     "Seule l'équipe la casse ; un joueur hors équipe lit « Seule l'équipe casse cette table. » (en créatif, non accroupi, il lit d'abord « En créatif, accroupissez-vous pour casser cette table. »). Casser n'importe lequel de ses blocs la casse en entier. En pleine manche, toutes les mises (doublées et partagées comprises) sont rendues ; pendant le résultat, le gain est payé.",
     "Mises minimum et maximum : le gérant du casino ou l'équipe les règle sur l'écran (boutons - et +, Maj : 10), dans les bornes de l'équipe `betFloor` (1) et `betCeiling` (1000) de `oneforallsurvival-casino.toml`. Défauts `defaultMinBet` (1) et `defaultMaxBet` (100). Refus : « Réservé aux gérants du casino. » ou « Hors des bornes de l'équipe. ». Le maximum borne la mise de départ ; une mise doublée peut le dépasser.",
-    "Réglages de la section `blackjack` : `countdownSeconds` (20 s, 5 à 600), `turnSeconds` (15 s, 3 à 300) et `resultSeconds` (5 s, 0 à 120).",
+    "Réglages de la section `blackjack` : `countdownMinSeconds` (60 s) et `countdownMaxSeconds` (80 s), de 5 à 600, `turnSeconds` (15 s, 3 à 300) et `resultSeconds` (5 s, 0 à 120).",
     "Les cartes sont tirées au serveur, d'un sabot de 6 jeux mélangé par un générateur aléatoire sûr ; le sabot ne part jamais vers un client et la carte cachée de la banque n'est envoyée qu'au retournement. Un paquet qui ment (hors tour, geste inconnu, table lointaine) est refusé.",
     "Chaque manche s'inscrit au registre (table, misé, payé) et dans `/casino suivi`. Les jetons misés restent comptés en circulation jusqu'au paiement ; le gain est toujours payé en jetons, même si le coffre est juste. L'alerte de trésorerie est évaluée après chaque paiement.",
-    "La table survit à un redémarrage du serveur (manche en cours, mises, sabot). Les gains d'un joueur absent sont gardés et donnés à sa connexion ou à sa réapparition. Aucune identité n'est affichée à la table : « Place 1 » à « Place 5 » et « Vous ».",
-    "Le modèle 3D de la table est un substitut ; le vrai modèle Blender viendra plus tard."
+    "La table survit à un redémarrage du serveur (manche en cours, mises, sabot). Les gains d'un joueur absent sont gardés et donnés à sa connexion ou à sa réapparition. Aucune identité n'est affichée à la table : « Place 1 » à « Place 5 » et « Vous »."
    ]
   },
   {
@@ -1561,7 +1569,7 @@
       },
       {
        "type": "text",
-       "text": "Les dés roulent aussi sur la table, visibles par tous ceux qui sont à moins de 32 blocs. Chacun a 60 secondes pour lancer ; l'autre voit tes dés dès que tu as lancé."
+       "text": "Les dés roulent aussi sur la table, visibles par tous ceux qui sont à moins de 32 blocs. Chacun a 60 secondes pour lancer ; l'autre voit tes dés dès que tu as lancé. Les deux mises sont posées au milieu de la table."
       },
       {
        "type": "text",

@@ -47,6 +47,9 @@ public final class DiceWorldRenderer {
     private static final float[] SEAT_U = {6.0F, 20.0F};
     private static final float DIE_GAP = 4.5F;
     private static final float REST_V = 8.0F;
+    /** Le pot, au milieu de la table et un peu vers le fond (cercles peints par tools/casino/tables.py). */
+    private static final float[] POT_U = {14.0F, 18.0F};
+    private static final float POT_V = 12.0F;
     private static final float START_V = 1.5F;
     /** Hauteur maximale du rebond, en pixels de bloc. */
     private static final float BOUNCE = 4.0F;
@@ -89,6 +92,30 @@ public final class DiceWorldRenderer {
             stack.popPose();
         }
         buffers.endBatch(type);
+        // Les mises des deux places, au milieu de la table.
+        VertexConsumer chips = buffers.getBuffer(ChipRenderer.renderType());
+        for (DiceClient.View view : DiceClient.views()) {
+            BlockPos pos = view.packet().pos();
+            if (!mc.level.isLoaded(pos) || pos.distToCenterSqr(cam.x, cam.y, cam.z) > RANGE * RANGE) {
+                continue;
+            }
+            BlockState state = mc.level.getBlockState(pos);
+            if (!state.is(CasinoRegistry.DICE_TABLE.get())) {
+                continue;
+            }
+            int light = LevelRenderer.getLightColor(mc.level, pos.above());
+            stack.pushPose();
+            stack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
+            for (DiceStatePacket.SeatView seat : view.packet().seats()) {
+                if (seat.index() >= 0 && seat.index() < POT_U.length && seat.staked() > 0L) {
+                    float[] xz = point(state.getValue(HorizontalDirectionalBlock.FACING), POT_U[seat.index()], POT_V);
+                    ChipRenderer.stack(stack, chips, xz[0], (float) DiceTableBlock.TOP + 0.12F, xz[1], 1.1F, seat.staked(),
+                            seat.index(), light);
+                }
+            }
+            stack.popPose();
+        }
+        buffers.endBatch(ChipRenderer.renderType());
         for (BlockPos pos : gone) {
             DiceClient.forget(pos);
         }

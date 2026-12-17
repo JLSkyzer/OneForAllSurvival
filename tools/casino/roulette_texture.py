@@ -61,7 +61,7 @@ def metal(size, base, seed):
 
 def disc():
     """Le dessus de la roue : couronne des numéros, cases de la même couleur, cône de bois au centre."""
-    s = 2
+    s = 2 * L.SCALE
     size = L.DISC[2] * s
     img = Image.new("RGB", (size, size), (64, 36, 18))
     d = ImageDraw.Draw(img)
@@ -76,7 +76,7 @@ def disc():
     for i, n in enumerate(L.ORDER):
         # PIL compte les angles depuis l'est, dans le sens des aiguilles d'une montre.
         start = -90.0 + i * step - step / 2.0
-        d.pieslice(box(L.NUMBERS_OUT), start, start + step, fill=color_of(n), outline=GOLD, width=3)
+        d.pieslice(box(L.NUMBERS_OUT), start, start + step, fill=color_of(n), outline=GOLD, width=3 * L.SCALE)
     d.ellipse(box(L.NUMBERS_IN + 0.12), fill=GOLD)
     for i, n in enumerate(L.ORDER):
         start = -90.0 + i * step - step / 2.0
@@ -91,7 +91,7 @@ def disc():
     for k in range(8):
         a = math.radians(k * 45.0)
         d.line([mid + math.sin(a) * 1.4 * scale, mid - math.cos(a) * 1.4 * scale,
-                mid + math.sin(a) * 4.0 * scale, mid - math.cos(a) * 4.0 * scale], fill=GOLD, width=6)
+                mid + math.sin(a) * 4.0 * scale, mid - math.cos(a) * 4.0 * scale], fill=GOLD, width=6 * L.SCALE)
     f = font(int(0.72 * scale))
     mean = (L.NUMBERS_OUT + L.NUMBERS_IN) / 2.0
     for i, n in enumerate(L.ORDER):
@@ -105,12 +105,14 @@ def disc():
         x = mid + math.sin(a) * mean * scale
         y = mid - math.cos(a) * mean * scale
         img.paste(glyph, (int(x - glyph.width / 2.0), int(y - glyph.height / 2.0)), glyph)
-    return img.resize((L.DISC[2], L.DISC[3]), Image.LANCZOS)
+    return img.resize((L.DISC[2] * L.SCALE, L.DISC[3] * L.SCALE), Image.LANCZOS)
 
 
 def mat():
     """Le tapis : le tableau de mise à droite du joueur (côté -x), la roue à sa gauche."""
-    w, h = L.MAT[2], L.MAT[3]
+    k = L.SCALE
+    w, h = L.MAT[2] * k, L.MAT[3] * k
+    t = 16 * k                              # texels par pixel de bloc
     img = Image.new("RGB", (w, h), FELT)
     rnd = random.Random(3)
     px = img.load()
@@ -119,19 +121,19 @@ def mat():
             n = rnd.uniform(-5, 5)
             px[x, y] = tuple(max(0, min(255, int(c + n))) for c in FELT)
     d = ImageDraw.Draw(img)
-    d.rectangle([10, 10, w - 11, h - 11], outline=GOLD, width=3)
-    left = int(round((L.TABLE_X[1] - L.LAYOUT_X) * 16))
-    top, zero, cell, row = 160, L.ZERO_W, L.CELL_W, 42
-    f = font(15)
-    small = font(11)
-    big = font(24)
-    tiny = font(9)
+    d.rectangle([10 * k, 10 * k, w - 10 * k - 1, h - 10 * k - 1], outline=GOLD, width=3 * k)
+    left = (L.TABLE_X[1] - L.LAYOUT_X) * t
+    top = (L.TABLE_Z[1] - L.FAR_Z) * t
+    zero, cell, row = L.ZERO_W * k, L.CELL_W * k, L.CELL_D * t
+    number = font(14 * k)
+    small = font(13 * k)
+    big = font(24 * k)
     # Le 0 loin du rebord de la cuve (sinon il disparaît vu de biais), la dernière colonne avant la bande de cuir.
     assert L.CENTER_X - L.BOWL_R - L.LAYOUT_X >= 3.5, "le tapis touche la cuve"
-    assert L.LAYOUT_X - (zero + 13 * cell) / 16.0 >= L.TABLE_X[0] + 2.0, "le tapis passe sous la bande de cuir"
+    assert L.LAYOUT_X - (L.ZERO_W + 13 * L.CELL_W) / 16.0 >= L.TABLE_X[0] + 2.0, "le tapis passe sous la bande de cuir"
 
-    def case(x0, y0, x1, y1, fill, text, fnt=f):
-        d.rectangle([x0, y0, x1, y1], fill=fill, outline=IVORY, width=2)
+    def case(x0, y0, x1, y1, fill, text, fnt):
+        d.rectangle([x0, y0, x1, y1], fill=fill, outline=IVORY, width=2 * k)
         d.text(((x0 + x1) / 2.0, (y0 + y1) / 2.0), text, font=fnt, fill=IVORY, anchor="mm")
 
     case(left, top, left + zero, top + 3 * row, GREEN, "0", big)
@@ -139,28 +141,30 @@ def mat():
         for r in range(3):
             n = col * 3 + (3 - r)
             x = left + zero + col * cell
-            case(x, top + r * row, x + cell, top + (r + 1) * row, color_of(n), str(n))
+            case(x, top + r * row, x + cell, top + (r + 1) * row, color_of(n), str(n), number)
     end = left + zero + 12 * cell
     for r in range(3):
         case(end, top + r * row, end + cell, top + (r + 1) * row, FELT, "2:1", small)
     y = top + 3 * row
     for i, label in enumerate(("1re 12", "2e 12", "3e 12")):
         x = left + zero + i * 4 * cell
-        case(x, y, x + 4 * cell, y + 34, FELT, label)
-    y += 34
+        case(x, y, x + 4 * cell, y + L.DOZEN_D * t, FELT, label, font(20 * k))
+    y += L.DOZEN_D * t
     for i, (label, fill) in enumerate((("1-18", FELT), ("PAIR", FELT), ("ROUGE", RED), ("NOIR", BLACK),
                                        ("IMPAIR", FELT), ("19-36", FELT))):
         x = left + zero + i * 2 * cell
-        case(x, y, x + 2 * cell, y + 34, fill, label, tiny)
+        case(x, y, x + 2 * cell, y + L.SIMPLE_D * t, fill, label, font(11 * k))
     return img
 
 
 def main(root):
-    atlas = Image.new("RGB", (L.ATLAS, L.ATLAS), (64, 36, 18))
-    atlas.paste(wood((256, 512), (104, 62, 30), 11), (L.MAT[2], L.MAT[1]))
-    atlas.paste(disc(), (L.DISC[0], L.DISC[1]))
-    atlas.paste(mat(), (L.MAT[0], L.MAT[1]))
-    size = (128, 128)
+    k = L.SCALE
+    atlas = Image.new("RGB", (L.ATLAS * k, L.ATLAS * k), (64, 36, 18))
+    atlas.paste(wood((256 * k, 512 * k), (104, 62, 30), 11), (L.MAT[2] * k, L.MAT[1] * k))
+    atlas.paste(disc(), (L.DISC[0] * k, L.DISC[1] * k))
+    tapis = mat()
+    atlas.paste(tapis, (L.MAT[0] * k, L.MAT[1] * k))
+    size = (128 * k, 128 * k)
     swatches = {
         "bois": wood(size, (118, 70, 32), 1),
         "bois_sombre": wood(size, (66, 38, 20), 2, 18),
@@ -174,11 +178,16 @@ def main(root):
         "placage": wood(size, (142, 88, 40), 9, 30),
     }
     for name, (col, row) in L.SWATCH.items():
-        atlas.paste(swatches[name], (512 + col * 128, row * 128))
+        atlas.paste(swatches[name], ((512 + col * 128) * k, row * 128 * k))
     out = os.path.join(root, "textures", "block", "roulette.png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    atlas.save(out, optimize=True)
+    # La planche du bloc reste à 1024 : plus grande, elle faisait doubler l'atlas des blocs (mods du pack compris). Le tapis,
+    # ce que le joueur lit, est redessiné en entier résolution par-dessus, par le renderer, depuis sa propre texture.
+    atlas.resize((L.ATLAS, L.ATLAS), Image.LANCZOS).save(out, optimize=True)
     print("texture ecrite :", out)
+    fin = os.path.join(root, "textures", "gui", "roulette_mat.png")
+    tapis.save(fin, optimize=True)
+    print("tapis ecrit :", fin)
 
 
 if __name__ == "__main__":

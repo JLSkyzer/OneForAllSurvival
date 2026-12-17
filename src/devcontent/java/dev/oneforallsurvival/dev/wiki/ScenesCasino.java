@@ -573,6 +573,11 @@ public final class ScenesCasino implements Chapitre {
                 .repereInterface("noir", mc -> surCase(mc, RouletteBet.simple(RouletteBet.Kind.BLACK).orElseThrow(), 15))
                 .repereInterface("douzaine", mc -> surCase(mc, RouletteBet.dozen(2).orElseThrow(), 28))
                 .prise("roulette-mises")
+                .fermer()
+                .camera(new Vec3(1.19, 1.85, 1.9), TAPIS)
+                .pause(800)
+                .prise("roulette-jetons")
+                .camera(new Vec3(0.5, 1.9, 4.2), new Vec3(0.5, 0.9, 1.0))
                 .serveur("le lancer : le 17 sort", lieu -> {
                     RouletteTables tables = RouletteTables.get(lieu.serveur());
                     RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
@@ -805,7 +810,7 @@ public final class ScenesCasino implements Chapitre {
                 .prise("blackjack-mise")
                 .attendre("la distribution, à Robin de jouer (temps réel)", () -> phaseDuJeu(Minecraft.getInstance(),
                         BlackjackTable.Phase.PLAYING) && Minecraft.getInstance().screen instanceof BlackjackScreen e
-                        && e.hitButton().active, 60_000)
+                        && e.hitButton().active, 100_000)
                 .pause(1500)
                 .repereInterface("tirer", mc -> bordGauche(jeu(mc).hitButton()))
                 .repereInterface("rester", mc -> bordGauche(jeu(mc).standButton()))

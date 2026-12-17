@@ -9,6 +9,7 @@ import dev.oneforallsurvival.casino.CasinoLedger;
 import dev.oneforallsurvival.casino.CasinoPayouts;
 import dev.oneforallsurvival.casino.CasinoRegistry;
 import dev.oneforallsurvival.casino.CasinoRules;
+import dev.oneforallsurvival.casino.CountdownDraw;
 import dev.oneforallsurvival.casino.CasinoTrade;
 import dev.oneforallsurvival.casino.ChipMath;
 import dev.oneforallsurvival.casino.ChipValue;
@@ -132,7 +133,8 @@ public final class BlackjackTables extends net.minecraft.world.level.saveddata.S
 
     /** Les durées de la manche, tirées de la configuration. */
     public static BlackjackTable.Timing timing() {
-        return new BlackjackTable.Timing(CasinoConfig.blackjackCountdownSeconds() * 20L, DEAL_STEP,
+        return new BlackjackTable.Timing(CountdownDraw.ticks(CasinoConfig.blackjackCountdownMinSeconds(),
+                CasinoConfig.blackjackCountdownMaxSeconds(), java.util.concurrent.ThreadLocalRandom.current()), DEAL_STEP,
                 CasinoConfig.blackjackTurnSeconds() * 20L, DEALER_STEP, CasinoConfig.blackjackResultSeconds() * 20L);
     }
 

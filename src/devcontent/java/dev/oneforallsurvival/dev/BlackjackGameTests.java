@@ -470,6 +470,8 @@ public final class BlackjackGameTests {
                     "rien à reprendre sans mise");
             helper.assertTrue(miser(helper, joueur, ChipValue.TWENTY_FIVE, 1) == BlackjackTables.Outcome.DONE
                     && table(helper).phase() == BlackjackTable.Phase.BETTING, "la mise ouvre le compte à rebours");
+            long reste = table(helper).deadline() - helper.getLevel().getServer().overworld().getGameTime();
+            helper.assertTrue(reste >= 60 * 20L && reste <= 80 * 20L, "la donne part seule dans 60 à 80 s : " + reste);
             helper.assertTrue(tables(helper).clear(joueur.joueur(), globale(helper)) == BlackjackTables.Outcome.DONE
                     && e.jetons(joueur) == 25L && table(helper).phase() == BlackjackTable.Phase.IDLE,
                     "le jeton revient et la table se rendort");

@@ -7775,8 +7775,8 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "42", "accepte25", "true", "refuses",
-            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;]");
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "43", "accepte25", "true", "refuses",
+            "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;42:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
@@ -8907,6 +8907,49 @@ public final class TelephoneShots {
                 E2eReseau.rcon("gamemode survival " + nom)));
     }
 
+    /**
+     * Une photo d'une table vue du dessus, sans interface : spectateur en {@code camera} (décalage depuis le coin), regard vers
+     * {@code cible}, puis retour debout en {@code retour} (x, z) en survie.
+     */
+    private static void photoTable(String cle, BlockPos[] coin, String nom, double[] camera, double[] cible, double[] retour,
+            String image) {
+        pas(cle + "-place", () -> {
+            fermerEcran(mc());
+            mc().options.hideGui = true;
+            journal("photo " + cle + " : " + String.join(" | ", E2eReseau.rcon("gamemode spectator " + nom),
+                    E2eReseau.rcon("tp " + nom + " " + (coin[0].getX() + camera[0]) + " " + camera[1] + " "
+                            + (coin[0].getZ() + camera[2]) + " 0 50")));
+        }, () -> attendu(1.5), 8, null);
+        pas(cle + "-visee", () -> viserPoint(mc(), new Vec3(coin[0].getX() + cible[0], cible[1], coin[0].getZ() + cible[2])),
+                () -> attendu(1.0), 6, image);
+        pas(cle + "-retour", () -> {
+            mc().options.hideGui = false;
+            journal("retour : " + String.join(" | ",
+                    E2eReseau.rcon("tp " + nom + " " + (coin[0].getX() + retour[0]) + " 150 " + (coin[0].getZ() + retour[1])
+                            + " 0 30"), E2eReseau.rcon("gamemode survival " + nom)));
+        }, () -> attendu(1.5), 8, null);
+    }
+
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
+    }
+
+    /** Les jetons que le monde de ce client montre sur la table de roulette du banc, ou null s'il n'en sait rien. */
+    private static dev.oneforallsurvival.casino.roulette.RouletteBoardPacket plateau(BlockPos coin) {
+        var vue = dev.oneforallsurvival.casino.client.RouletteBoards.view(tableRoulette(coin));
+        return vue == null ? null : vue.packet();
+    }
+
+    private static int couleurs(dev.oneforallsurvival.casino.roulette.RouletteBoardPacket plateau) {
+        return plateau == null ? 0 : (int) plateau.chips().stream().mapToInt(c -> c.color()).distinct().count();
+    }
+
+    /** Vue du dessus du tableau de mise, et vue de la place d'un joueur. */
+    private static final double[] CAMERA_TAPIS = {3.8, 150.45, 5.25};
+    private static final double[] CIBLE_TAPIS = {3.8, 150.88, 6.1};
+    private static final double[] CAMERA_PLACE = {4.4, 150.0, 3.9};
+    private static final double[] CIBLE_PLACE = {4.3, 150.88, 6.0};
+
     /** Quatre images du même lancer aux mêmes âges chez les deux clients ; à la dernière, la bille est sur le 17. */
     private static void filmerRoue(Minecraft mc, net.minecraft.core.BlockPos[] place, String nom, String role) {
         pas("ca3-" + role + "-devant", () -> vueRoue(mc, place[0], nom), () -> attendu(0.5), 10, null);
@@ -9103,6 +9146,17 @@ public final class TelephoneShots {
                 poser("a_mise");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-vu", "b_vu", 120);
+            pas("ca-a-voit-b", () -> {}, () -> {
+                var p = plateau(coin[0]);
+                var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
+                return p != null && p.chips().size() == 4 && couleurs(p) == 2 && p.myColor() == 0 && p.remaining() > 0
+                        && etat.players() == 2 && etat.tableTotal() == 36 && attendu(1.0);
+            }, 10, "c09-a-voit-la-mise-de-b");
+            pas("ca-a-voit-b-lu", () -> journal("a voit les mises des deux joueurs : " + plateau(coin[0])), () -> true, 5, null);
+            photoTable("ca-a-photo-tapis", coin, nomA, CAMERA_TAPIS, CIBLE_TAPIS, new double[] {4.5, 3.5},
+                    "m02-a-mises-des-deux-joueurs");
+            photoTable("ca-a-photo-place", coin, nomA, CAMERA_PLACE, CIBLE_PLACE, new double[] {4.5, 3.5},
+                    "m03-a-table-vue-de-la-place");
             // La roue (lot C3) : a puis b au même point de vue, devant la roue, à l'arrêt.
             pas("ca3-a-roue", () -> vueRoue(mc, coin[0], nomA), () -> attendu(3.0), 10, "r01-a-roue-arret");
             pas("ca3-a-roue-vue", () -> poser("a_roue_vue"), () -> true, 5, null);
@@ -9137,12 +9191,19 @@ public final class TelephoneShots {
                 Map<String, String> vu = etatCasino(coin[0], nomA);
                 journal("après le paiement : " + vu);
                 if (!"945".equals(vu.get("jetons")) || !String.valueOf(BASE_TOTAUX[0] + 1).equals(vu.get("lancers"))
-                        || !String.valueOf(BASE_TOTAUX[1] + 30).equals(vu.get("mises"))
-                        || !String.valueOf(BASE_TOTAUX[2] + 910).equals(vu.get("payes"))
+                        || !String.valueOf(BASE_TOTAUX[1] + 36).equals(vu.get("mises"))
+                        || !String.valueOf(BASE_TOTAUX[2] + 956).equals(vu.get("payes"))
                         || !String.valueOf(BASE_TOTAUX[3] + 1).equals(vu.get("regLancers")) || !"IDLE".equals(vu.get("tphase"))) {
                     echec("ca-a-gain-lu", "945 jetons (25 sur le 17 paient 900, 5 sur le noir 10), " + (BASE_TOTAUX[0] + 1)
-                            + " lancers, " + (BASE_TOTAUX[1] + 30) + " misés, " + (BASE_TOTAUX[2] + 910) + " payés : " + vu);
+                            + " lancers, " + (BASE_TOTAUX[1] + 36) + " misés, " + (BASE_TOTAUX[2] + 956) + " payés : " + vu);
                 }
+                var p = plateau(coin[0]);
+                journal("après le paiement, jetons sur la table chez a : " + p);
+                if (p == null || !p.chips().isEmpty()) {
+                    echec("ca-a-gain-lu", "après le paiement la table ne doit plus porter de jetons : " + p);
+                }
+                // Les 46 jetons de b (noir et 17) sont retirés : la suite du banc compte les siens à partir de zéro.
+                journal("b rangée : " + E2eReseau.rcon("clear " + nomB));
                 poser("a_paye_roulette");
             }, () -> true, 5, null);
             attendreDrapeau("ca-attente-b-registre", "b_registre", 120);
@@ -9389,14 +9450,54 @@ public final class TelephoneShots {
                 Map<String, String> vu = etatCasino(coin[0], nomB);
                 noterBaseTotaux(vu);
                 journal("registre lu par la gérante avant la roulette : " + vu);
-                poser("b_tapis");
             }, () -> true, 5, null);
+            // b s'en va à 300 blocs avant la mise : elle reviendra après, comme un joueur qui arrive en cours de tour.
+            pas("ca-b-loin", () -> {
+                fermerEcran(mc);
+                journal("au loin : " + String.join(" | ", E2eReseau.rcon("gamemode spectator " + nomB),
+                        E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 300.5) + " 160 " + coin[0].getZ())));
+            }, () -> attendu(4.0), 10, null);
+            pas("ca-b-parti", () -> poser("b_tapis"), () -> true, 5, null);
             attendreDrapeau("ca-attente-mise", "a_mise", 120);
+            pas("ca-b-revient", () -> journal("retour : " + String.join(" | ",
+                    E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 6.5) + " 150 " + (coin[0].getZ() + 3.5) + " 0 30"),
+                    E2eReseau.rcon("gamemode survival " + nomB))), () -> {
+                        var p = plateau(coin[0]);
+                        return attendu(3.0) && p != null && p.chips().size() == 2 && p.myColor() == -1 && p.remaining() > 0;
+                    }, 15, null);
+            pas("ca-b-arrivee-lue", () -> journal("arrivée après la mise, b voit sur la table : " + plateau(coin[0])),
+                    () -> true, 5, null);
+            photoTable("ca-b-photo-arrivee", coin, nomB, CAMERA_TAPIS, CIBLE_TAPIS, new double[] {6.5, 3.5},
+                    "m01-b-arrivee-apres-la-mise-jetons-de-a");
+            pas("ca-b-viser-mise", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-rouvrir-mise", () -> clicDroitDuo(mc), () -> ecranTapis(mc) && attendu(2.0), 10, null);
             pas("ca-b-voit-mise", () -> {}, () -> {
                 var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
                 return etat != null && etat.tableTotal() == 30 && etat.players() == 1 && etat.mine().isEmpty() && attendu(2.0);
             }, 10, "c13-b-voit-la-table");
-            pas("ca-b-vu", () -> poser("b_vu"), () -> true, 5, null);
+            // b mise à son tour, sur le même tour que a : 5 sur le noir (la case de a) et 1 sur le 17 (le numéro de a).
+            pas("ca-b-jetons", () -> E2eReseau.rcon("e2ecasino jetons " + nomB + " 6"), () -> attendu(1.5), 8, null);
+            pas("ca-b-mise", () -> {
+                choisirJetonTapis(mc, 50);
+                clicTapisDuo(mc, dev.oneforallsurvival.casino.roulette.RouletteBet.simple(
+                        dev.oneforallsurvival.casino.roulette.RouletteBet.Kind.BLACK).orElseThrow());
+                choisirJetonTapis(mc, 49);
+                clicTapisDuo(mc, dev.oneforallsurvival.casino.roulette.RouletteBet.straight(17).orElseThrow());
+            }, () -> {
+                var etat = ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state();
+                var p = plateau(coin[0]);
+                return etat != null && etat.tableTotal() == 36 && etat.players() == 2 && etat.mine().size() == 2
+                        && p != null && p.chips().size() == 4 && couleurs(p) == 2 && p.myColor() == 1 && attendu(2.0);
+            }, 10, "c13-b-mise-sur-le-meme-tour");
+            pas("ca-b-vu", () -> {
+                journal("b a misé après a, sur le même tour : "
+                        + ((dev.oneforallsurvival.casino.client.RouletteScreen) mc.screen).state() + " | " + plateau(coin[0]));
+                poser("b_vu");
+            }, () -> true, 5, null);
             attendreDrapeau("ca3-attente-a-roue", "a_roue_vue", 120);
             pas("ca3-b-roue", () -> vueRoue(mc, coin[0], nomB), () -> attendu(3.0), 10, "r01-b-roue-arret");
             pas("ca3-b-roue-vue", () -> {
@@ -9427,10 +9528,10 @@ public final class TelephoneShots {
                 Map<String, String> vu = etatCasino(coin[0], nomB);
                 journal("registre lu par la gérante : " + vu);
                 if (!String.valueOf(BASE_TOTAUX[3] + 1).equals(vu.get("regLancers"))
-                        || !String.valueOf(BASE_TOTAUX[2] + 910).equals(vu.get("payes"))
-                        || !String.valueOf(BASE_TOTAUX[1] + 30).equals(vu.get("mises"))) {
-                    echec("ca-b-registre", (BASE_TOTAUX[3] + 1) + " lignes de lancer au registre, " + (BASE_TOTAUX[1] + 30)
-                            + " misés, " + (BASE_TOTAUX[2] + 910) + " payés attendus : " + vu);
+                        || !String.valueOf(BASE_TOTAUX[2] + 956).equals(vu.get("payes"))
+                        || !String.valueOf(BASE_TOTAUX[1] + 36).equals(vu.get("mises"))) {
+                    echec("ca-b-registre", (BASE_TOTAUX[3] + 1) + " lignes de lancer au registre, " + (BASE_TOTAUX[1] + 36)
+                            + " misés, " + (BASE_TOTAUX[2] + 956) + " payés attendus : " + vu);
                 }
                 poser("b_registre");
             }, () -> true, 5, null);
@@ -9509,6 +9610,14 @@ public final class TelephoneShots {
                 return etat != null && etat.players() == 1 && etat.tableTotal() == 10 && etat.mySeat() == -1
                         && etat.seats().size() == 1 && attendu(2.0);
             }, 10, "c16-b-bj-voit-la-mise");
+            photoTable("ca-b-photo-bj", coin, nomB, new double[] {2.0, 150.6, 3.5}, new double[] {2.0, 150.88, 4.45},
+                    new double[] {2.5, 1.5}, "m04-b-mise-de-a-sur-le-blackjack");
+            pas("ca-b-bj-reviser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 4.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-bj-rouvrir", () -> clicDroitDuo(mc), () -> ecranBlackjack(mc) && attendu(2.0), 10, null);
             pas("ca-b-bj-vu-mise", () -> poser("b_bj_voit_mise"), () -> true, 5, null);
             attendreDrapeau("ca-attente-bj-main", "a_bj_main", 120);
             pas("ca-b-bj-voit-main", () -> {}, () -> {
@@ -9598,8 +9707,16 @@ public final class TelephoneShots {
                 if (!"80".equals(vu.get("jetons")) || !"40".equals(vu.get("dpot")) || !"ROLLING".equals(vu.get("dphase"))) {
                     echec("ca-b-accepte-lu", "80 jetons en main, pot de 40, duel lancé attendus : " + vu);
                 }
-                poser("b_accepte");
             }, () -> true, 5, null);
+            photoTable("ca-b-photo-des", coin, nomB, new double[] {2.0, 150.6, 2.5}, new double[] {2.0, 150.88, 3.55},
+                    new double[] {1.5, 1.5}, "m05-b-les-deux-mises-sur-la-table-de-des");
+            pas("ca-b-des-reviser", () -> {
+                fermerEcran(mc);
+                mc.player.getInventory().selected = 8;
+                viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 3.5));
+            }, () -> attendu(1.0), 5, null);
+            pas("ca-b-des-rouvrir", () -> clicDroitDuo(mc), () -> ecranDes(mc) && attendu(2.0), 10, null);
+            pas("ca-b-accepte-pose", () -> poser("b_accepte"), () -> true, 5, null);
             attendreDrapeau("ca-attente-a-lance", "a_lance", 120);
             pas("ca-b-voit-lancer", () -> {}, () -> desLances(mc, 0, 6, 4) && attendu(1.0), 10, "c19-b-voit-le-lancer-de-a");
             pas("ca-b-lance", () -> ((dev.oneforallsurvival.casino.client.DiceScreen) mc.screen).throwButton().onPress(),

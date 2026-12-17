@@ -52,6 +52,9 @@ public final class RouletteTable {
     private final Deque<Integer> history = new ArrayDeque<>();
     private final Map<UUID, Map<RouletteBet, Long>> bets = new LinkedHashMap<>();
 
+    /** La couleur des jetons de chaque joueur qui mise : la plus petite libre à sa première mise, gardée tant qu'il mise. */
+    private final Map<UUID, Integer> colors = new LinkedHashMap<>();
+
     public RouletteTable(long min, long max) {
         this.min = Math.max(1L, min);
         this.max = Math.max(this.min, max);
@@ -117,6 +120,29 @@ public final class RouletteTable {
         return bets.size();
     }
 
+    /** La couleur des jetons de ce joueur sur la table, ou -1 s'il n'a rien misé. */
+    public int colorOf(UUID player) {
+        Integer color = colors.get(player);
+        return color == null ? -1 : color;
+    }
+
+    /** Remet la couleur enregistrée d'un joueur qui mise (après un redémarrage). */
+    public void restoreColor(UUID player, int color) {
+        if (bets.containsKey(player) && color >= 0) {
+            colors.put(player, color);
+        }
+    }
+
+    private void giveColor(UUID player) {
+        if (!colors.containsKey(player)) {
+            int color = 0;
+            while (colors.containsValue(color)) {
+                color++;
+            }
+            colors.put(player, color);
+        }
+    }
+
     /** Les mises de ce joueur, dans l'ordre de pose. */
     public Map<RouletteBet, Long> betsOf(UUID player) {
         Map<RouletteBet, Long> own = bets.get(player);
@@ -164,6 +190,7 @@ public final class RouletteTable {
             return result;
         }
         bets.computeIfAbsent(player, k -> new LinkedHashMap<>()).merge(bet, units, Long::sum);
+        giveColor(player);
         if (phase == Phase.IDLE) {
             phase = Phase.BETTING;
             deadline = now + Math.max(1L, countdownTicks);
@@ -210,6 +237,7 @@ public final class RouletteTable {
     }
 
     private void afterRemoval() {
+        colors.keySet().retainAll(bets.keySet());
         if (bets.isEmpty() && phase == Phase.BETTING) {
             phase = Phase.IDLE;
         }
@@ -289,6 +317,7 @@ public final class RouletteTable {
         }
         Round round = round();
         bets.clear();
+        colors.clear();
         phase = Phase.IDLE;
         return round;
     }
@@ -298,6 +327,7 @@ public final class RouletteTable {
         Map<UUID, Long> out = new LinkedHashMap<>();
         bets.keySet().forEach(player -> out.put(player, stakedBy(player)));
         bets.clear();
+        colors.clear();
         phase = Phase.IDLE;
         return out;
     }
@@ -322,9 +352,11 @@ public final class RouletteTable {
         this.history.clear();
         this.history.addAll(history);
         this.bets.clear();
+        this.colors.clear();
         saved.forEach((player, own) -> {
             if (!own.isEmpty()) {
                 bets.put(player, new LinkedHashMap<>(own));
+                giveColor(player);
             }
         });
         if (bets.isEmpty() && this.phase != Phase.RESULT) {

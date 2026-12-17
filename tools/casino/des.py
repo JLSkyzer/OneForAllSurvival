@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Génère les textures du duel de dés (lot C5) : la planche des six faces (gui + dé du monde) et le tapis rouge de la table.
+"""Génère la planche des six faces du duel de dés (lot C5), pour l'écran et le dé du monde. La table : tools/casino/tables.py.
 
 Usage : python tools/casino/des.py   (depuis la racine du dépôt). Pas de dépendance autre que Pillow.
 Planche : 6 faces de 16 x 16 pixels côte à côte (96 x 16), la face k à la colonne k - 1.
-Le tapis est le tapis vert de la table de blackjack, teinte tournée vers le rouge (même disposition de pixels : haut, flancs, dessous).
 """
 from pathlib import Path
 from PIL import Image
@@ -58,19 +57,6 @@ def planche() -> Image.Image:
     return im
 
 
-def tapis_rouge() -> Image.Image:
-    source = Image.open(ASSETS / "block/blackjack_table.png").convert("RGBA")
-    px = source.load()
-    for y in range(source.height):
-        for x in range(source.width):
-            r, g, b, a = px[x, y]
-            if g > r and g > b and g > 60:
-                # vert du tapis : on échange vert et rouge, le rouge un peu plus sombre
-                px[x, y] = (min(255, int(g * 1.45)), int(r * 0.45), int(b * 0.55), a)
-    return source
-
-
 if __name__ == "__main__":
     planche().save(ASSETS / "gui/casino_dice.png")
-    tapis_rouge().save(ASSETS / "block/dice_table.png")
     print("ok")

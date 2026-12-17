@@ -30,6 +30,23 @@ class RouletteTableTest {
     }
 
     @Test
+    void chaqueJoueurASaCouleurEtLeSecondNeRepoussePasLeDepart() {
+        RouletteTable table = new RouletteTable(1, 100);
+        table.place(ALICE, straight(17), 10, 1000, COUNTDOWN);
+        table.place(BOB, straight(17), 5, 1400, 999);
+        assertEquals(1000 + COUNTDOWN, table.deadline(), "le départ est fixé par la première mise");
+        assertEquals(0, table.colorOf(ALICE));
+        assertEquals(1, table.colorOf(BOB));
+        table.clearAll(ALICE, 1450);
+        assertEquals(-1, table.colorOf(ALICE));
+        assertEquals(1, table.colorOf(BOB), "la couleur ne change pas tant qu'on mise");
+        table.place(ALICE, straight(3), 1, 1500, COUNTDOWN);
+        assertEquals(0, table.colorOf(ALICE), "la plus petite couleur libre");
+        table.refundAll();
+        assertEquals(-1, table.colorOf(BOB), "plus de mise, plus de couleur");
+    }
+
+    @Test
     void laPremiereMiseOuvreLeCompteAReboursEtLeLancerPaieLeBonMultiple() {
         RouletteTable table = new RouletteTable(1, 100);
         assertEquals(RouletteTable.Phase.IDLE, table.phase());

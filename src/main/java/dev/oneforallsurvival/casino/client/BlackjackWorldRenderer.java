@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.casino.CasinoRegistry;
 import dev.oneforallsurvival.casino.blackjack.BlackjackStatePacket;
+import dev.oneforallsurvival.casino.blackjack.BlackjackTable;
 import dev.oneforallsurvival.casino.blackjack.BlackjackTableBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -45,6 +47,8 @@ public final class BlackjackWorldRenderer {
     private static final float HAND_V0 = 8.0F;
     private static final float HAND_V1 = 3.0F;
     private static final float DEALER_V = 13.0F;
+    /** Le cercle de mise de chaque place, près du joueur (peint sur la table par tools/casino/tables.py). */
+    private static final float BET_V = 2.6F;
     private static final float SHOE_U = 29.0F;
     private static final float SHOE_V = 13.0F;
 
@@ -86,9 +90,82 @@ public final class BlackjackWorldRenderer {
             stack.popPose();
         }
         buffers.endBatch(type);
+        // Les mises, puis le temps avant la distribution : après les cartes, chaque type de rendu finit son lot.
+        VertexConsumer chips = buffers.getBuffer(ChipRenderer.renderType());
+        for (BlackjackClient.View view : BlackjackClient.views()) {
+            BlockState state = shown(mc, view, cam);
+            if (state != null) {
+                BlockPos pos = view.packet().pos();
+                stack.pushPose();
+                stack.translate(pos.getX() - cam.x, pos.getY() - cam.y, pos.getZ() - cam.z);
+                stakes(stack, chips, view.packet(), state.getValue(HorizontalDirectionalBlock.FACING),
+                        LevelRenderer.getLightColor(mc.level, pos.above()));
+                stack.popPose();
+            }
+        }
+        buffers.endBatch(ChipRenderer.renderType());
+        for (BlackjackClient.View view : BlackjackClient.views()) {
+            BlockState state = shown(mc, view, cam);
+            if (state != null && view.packet().phase() == BlackjackTable.Phase.BETTING.ordinal() && view.remaining() > 0) {
+                BlockPos pos = view.packet().pos();
+                float[] mid = point(state.getValue(HorizontalDirectionalBlock.FACING), 16F, 8F);
+                ChipRenderer.label(stack, buffers, Component.translatable(
+                        "gui.oneforallsurvival.casino.blackjack.world_countdown", (view.remaining() + 19) / 20),
+                        pos.getX() - cam.x + mid[0] / 16F, pos.getY() - cam.y + 2.1D, pos.getZ() - cam.z + mid[1] / 16F);
+            }
+        }
+        buffers.endBatch();
         for (BlockPos pos : gone) {
             BlackjackClient.forget(pos);
         }
+    }
+
+    /** L'état du bloc d'une table à dessiner, ou nul (trop loin, pas chargée, plus là). */
+    private static BlockState shown(Minecraft mc, BlackjackClient.View view, Vec3 cam) {
+        BlockPos pos = view.packet().pos();
+        if (!mc.level.isLoaded(pos) || pos.distToCenterSqr(cam.x, cam.y, cam.z) > RANGE * RANGE) {
+            return null;
+        }
+        BlockState state = mc.level.getBlockState(pos);
+        return state.is(CasinoRegistry.BLACKJACK_TABLE.get()) ? state : null;
+    }
+
+    /**
+     * Les jetons devant chaque place, à la couleur de la place : la mise avant la donne, puis une pile par main. Une main
+     * doublée a deux piles côte à côte ; après un partage, chaque main a la sienne, à gauche de ses cartes.
+     */
+    private static void stakes(PoseStack stack, VertexConsumer chips, BlackjackStatePacket p, Direction facing, int light) {
+        for (BlackjackStatePacket.SeatView seat : p.seats()) {
+            float baseU = SEAT_U0 + seat.index() * SEAT_STEP;
+            List<BlackjackStatePacket.HandView> hands = seat.hands();
+            if (hands.size() <= 1) {
+                boolean doubled = !hands.isEmpty() && (hands.get(0).flags() & BlackjackStatePacket.DOUBLED) != 0;
+                long units = hands.isEmpty() ? seat.staked() : hands.get(0).stake();
+                if (doubled) {
+                    chip(stack, chips, facing, baseU - 0.95F, BET_V, units / 2, seat.index(), light);
+                    chip(stack, chips, facing, baseU + 0.95F, BET_V, units / 2, seat.index(), light);
+                } else {
+                    chip(stack, chips, facing, baseU, BET_V, units, seat.index(), light);
+                }
+                continue;
+            }
+            for (int h = 0; h < hands.size(); h++) {
+                float v = h == 1 ? HAND_V1 : HAND_V0;
+                boolean doubled = (hands.get(h).flags() & BlackjackStatePacket.DOUBLED) != 0;
+                long units = hands.get(h).stake();
+                chip(stack, chips, facing, baseU - 2.45F, doubled ? v - 0.85F : v, doubled ? units / 2 : units, seat.index(),
+                        light);
+                if (doubled) {
+                    chip(stack, chips, facing, baseU - 2.45F, v + 0.85F, units / 2, seat.index(), light);
+                }
+            }
+        }
+    }
+
+    private static void chip(PoseStack stack, VertexConsumer chips, Direction facing, float u, float v, long units, int seat,
+            int light) {
+        float[] xz = point(facing, u, v);
+        ChipRenderer.stack(stack, chips, xz[0], (float) BlackjackTableBlock.TOP + 0.12F, xz[1], 0.75F, units, seat, light);
     }
 
     private static void draw(PoseStack stack, VertexConsumer consumer, BlackjackClient.View view, Direction facing, float partial,

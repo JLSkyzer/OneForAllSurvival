@@ -1,6 +1,6 @@
 """Écrit le gabarit de la machine à sous (lot C6 du casino) : la palette de couleurs, le modèle de deux blocs de haut, son objet.
 
-Gabarit provisoire (cubes simples, une palette de 16 couleurs) : le vrai modèle Blender d'un lot ultérieur le remplacera sans
+Gabarit provisoire (cubes simples, une planche de 256 x 256 : matières et table des gains) : le vrai modèle Blender d'un lot ultérieur le remplacera sans
 rien changer au code. La face avant est la face nord ; les fenêtres des rouleaux et l'enseigne du jackpot sont dessinées par
 le rendu (SlotWorldRenderer) à z = 1,8 et sont donc à garder libres : plaque des fenêtres de x = 2 à 14, de y = 17 à 24.
 Usage : python tools/casino/machine.py <dossier assets/oneforallsurvival>
@@ -8,7 +8,7 @@ Usage : python tools/casino/machine.py <dossier assets/oneforallsurvival>
 import json
 import os
 import sys
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFont
 
 PALETTE = [
     (40, 40, 48),     # 0 métal sombre
@@ -22,9 +22,56 @@ PALETTE = [
 ]
 
 
-def face(color, w=1):
+# La planche : 8 matières de 128 x 128 (4 par ligne) en haut, la table des gains (352 x 192) en dessous.
+# Un uv vaut 32 texels.
+PLATE = (0, 256, 352, 192)
+# Symboles : rang dans gui/casino_slots.png (SlotSymbol), 32 x 32 chacun.
+CHERRY, LEMON, BELL, BAR, SEVEN, DIAMOND, ANY = 0, 1, 2, 3, 4, 5, None
+# La table des gains de casino/slots/SlotPaytable.java, en deux colonnes.
+PAYS = [((DIAMOND,) * 3, "JACKPOT"), ((SEVEN,) * 3, "x200"), ((BAR,) * 3, "x80"), ((BELL,) * 3, "x40"),
+        ((LEMON,) * 3, "x20"), ((CHERRY,) * 3, "x10"), ((CHERRY, CHERRY, ANY), "x3"), ((CHERRY, ANY, ANY), "x1")]
+
+
+def face(color):
     col, row = color % 4, color // 4
-    return {"uv": [col * 4 + 1, row * 4 + 1, col * 4 + 3, row * 4 + 3], "texture": "#0"}
+    return {"uv": [col * 4 + 0.25, row * 4 + 0.25, col * 4 + 3.75, row * 4 + 3.75], "texture": "#0"}
+
+
+def font(size):
+    for name in ("arialbd.ttf", "DejaVuSans-Bold.ttf"):
+        try:
+            return ImageFont.truetype(name, size)
+        except OSError:
+            continue
+    raise SystemExit("police grasse introuvable")
+
+
+def swatch(color):
+    """Une matière laquée : reflet en biais, bord éclairé en haut et ombré en bas."""
+    img = Image.new("RGBA", (128, 128), color + (255,))
+    px = img.load()
+    for x in range(128):
+        for y in range(128):
+            shine = max(0.0, 1.0 - abs(x + y - 96) / 40.0) * 26 + (64 - y) * 0.22
+            px[x, y] = tuple(max(0, min(255, int(c + shine))) for c in color) + (255,)
+    return img
+
+
+def plate(symbols):
+    w, h = PLATE[2], PLATE[3]
+    img = Image.new("RGBA", (w, h), (18, 24, 52, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle([0, 0, w - 1, h - 1], outline=PALETTE[2] + (255,), width=5)
+    for i, (line, gain) in enumerate(PAYS):
+        x, y = 8 + (i // 4) * 172, 8 + (i % 4) * 45
+        for k, symbol in enumerate(line):
+            if symbol is None:
+                d.text((x + k * 32 + 16, y + 20), "-", font=font(24), fill=(150, 160, 190, 255), anchor="mm")
+            else:
+                icon = symbols.crop((0, symbol * 32, 32, symbol * 32 + 32))
+                img.paste(icon, (x + k * 32, y + 4), icon)
+        d.text((x + 99, y + 20), gain, font=font(13 if gain == "JACKPOT" else 24), fill=PALETTE[2] + (255,), anchor="lm")
+    return img
 
 
 def cube(x0, y0, z0, x1, y1, z1, color, front=None):
@@ -46,18 +93,21 @@ ELEMENTS = [
     cube(0, 25.5, 1, 16, 26, 14, 2),             # liseré or du bas de l'enseigne
     cube(15, 10, 7, 16.4, 22, 9, 6),             # bras du levier
     cube(14.6, 22, 6.4, 17.2, 24.6, 9.6, 1),     # boule rouge du levier
+    # La plaque des gains, entre le bac et les rouleaux (11 x 6 pixels : 32 texels par pixel).
+    {"from": [2.5, 9.7, 2.8], "to": [13.5, 15.7, 3.0], "faces": {
+        "north": {"uv": [0, 8, 11, 14], "texture": "#0"},
+        **{name: face(2) for name in ("south", "east", "west", "up", "down")}}},
 ]
 
 
 def main(root):
     os.makedirs(os.path.join(root, "textures", "block"), exist_ok=True)
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 255))
+    img = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
     for i, color in enumerate(PALETTE):
-        col, row = i % 4, i // 4
-        for x in range(4):
-            for y in range(4):
-                img.putpixel((col * 4 + x, row * 4 + y), color + (255,))
-    img.save(os.path.join(root, "textures", "block", "slot_machine.png"))
+        img.paste(swatch(color), ((i % 4) * 128, (i // 4) * 128))
+    symbols = Image.open(os.path.join(root, "textures", "gui", "casino_slots.png")).convert("RGBA")
+    img.paste(plate(symbols), (PLATE[0], PLATE[1]))
+    img.resize((256, 256), Image.LANCZOS).save(os.path.join(root, "textures", "block", "slot_machine.png"), optimize=True)  # 16 texels par uv
     block = {
         "textures": {"0": "oneforallsurvival:block/slot_machine", "particle": "oneforallsurvival:block/slot_machine"},
         "elements": ELEMENTS,

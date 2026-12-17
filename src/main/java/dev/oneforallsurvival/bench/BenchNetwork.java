@@ -78,6 +78,7 @@ public final class BenchNetwork {
      * soin) ;
      * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
      * la vue de l'opérateur, abonnement de l'état du téléphone) ;
+     * « 43 » depuis les jetons posés sur les tables (tables de casino, paquet 148 ; 42 est au lot casino C8) ;
      * « 42 » depuis la triche des jeux et le contrôle d'équité (lot casino C8, paquets 142 à 146 ; 41 est au lot C3) ;
      * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
      * l'état du téléphone, vignette au chemin de lecture des photos) ;
@@ -89,7 +90,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "42";
+    private static final String PROTOCOL = "43";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -252,6 +253,9 @@ public final class BenchNetwork {
     public static final int ID_FAIR_REPORT = 146;
     public static final int ID_FAIR_SEAL = 147;
 
+    /** Les jetons posés sur une table de roulette et le temps avant le lancer (143 à 147 sont au lot casino C8). */
+    public static final int ID_ROULETTE_BOARD = 148;
+
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
 
@@ -334,6 +338,11 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::encode)
                 .decoder(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.casino.roulette.RouletteSpinPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.casino.roulette.RouletteBoardPacket.class, ID_ROULETTE_BOARD,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.casino.roulette.RouletteBoardPacket::encode)
+                .decoder(dev.oneforallsurvival.casino.roulette.RouletteBoardPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.casino.roulette.RouletteBoardPacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.casino.slots.SlotActionPacket.class, ID_SLOT_ACTION,
                 NetworkDirection.PLAY_TO_SERVER)
                 .encoder(dev.oneforallsurvival.casino.slots.SlotActionPacket::encode)
