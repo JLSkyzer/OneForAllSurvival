@@ -8898,7 +8898,7 @@ public final class TelephoneShots {
     }
 
     /**
-     * Quitte le point de vue de la roue : debout devant la table, chacun à sa place (l'autre ne prend pas le clic).
+     * Quitte le point de vue de la roue : debout à la place que la scène lui a donnée (a en x+4,5, b en x+6,5), pour ne gêner aucun clic ensuite.
      */
     private static void quitterVueRoue(Minecraft mc, net.minecraft.core.BlockPos coin, String nom, double x) {
         mc.options.hideGui = false;
@@ -9108,7 +9108,7 @@ public final class TelephoneShots {
             pas("ca3-a-roue-vue", () -> poser("a_roue_vue"), () -> true, 5, null);
             attendreDrapeau("ca3-attente-b-roue", "b_roue_vue", 120);
             pas("ca3-a-tapis", () -> {
-                quitterVueRoue(mc, coin[0], nomA, 3.5);
+                quitterVueRoue(mc, coin[0], nomA, 4.5);
             }, () -> attendu(1.0), 5, null);
             pas("ca3-a-tapis-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
                     () -> attendu(0.5), 5, null);
@@ -9126,7 +9126,7 @@ public final class TelephoneShots {
             filmerRoue(mc, coin, nomA, "a");
             attendreDrapeau("ca-attente-b-pret-gain", "b_pret_gain", 120);
             pas("ca3-a-tapis-gains", () -> {
-                quitterVueRoue(mc, coin[0], nomA, 3.5);
+                quitterVueRoue(mc, coin[0], nomA, 4.5);
             }, () -> attendu(1.0), 5, null);
             pas("ca3-a-tapis-gains-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
                     () -> attendu(0.5), 5, null);
@@ -9406,7 +9406,7 @@ public final class TelephoneShots {
             attendreDrapeau("ca-attente-tire", "a_tire", 120);
             filmerRoue(mc, coin, nomB, "b");
             pas("ca3-b-tapis", () -> {
-                quitterVueRoue(mc, coin[0], nomB, 5.5);
+                quitterVueRoue(mc, coin[0], nomB, 6.5);
             }, () -> attendu(1.0), 5, null);
             pas("ca3-b-tapis-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 4.5, 150.85, coin[0].getZ() + 5.5)),
                     () -> attendu(0.5), 5, null);
