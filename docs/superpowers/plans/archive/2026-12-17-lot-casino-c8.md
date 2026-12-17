@@ -1,6 +1,6 @@
 # Lot C8 du casino : triche des jeux (122) et contrôleur d'équité (123)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md`. Traçabilité :
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md`. Traçabilité :
 `docs/verifications/lot-casino-c8-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c8.md`.
 
 ## Principe

@@ -1,6 +1,6 @@
 # Vérification du lot C5 du casino (16/12/2026)
 
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c5.md`. Traçabilité : `docs/verifications/lot-casino-c5-tracabilite.md`.
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c5.md`. Traçabilité : `docs/verifications/lot-casino-c5-tracabilite.md`.
 Fonction 119 : le **duel de dés** (deux joueurs, même mise, deux dés chacun, le plus grand total gagne le pot moins la commission du casino).
 Protocole réseau **39 vers 40** (paquets 140 et 141 ; écrit 37 vers 38 et 138 et 139 avant la fusion avec les lots C4 et C6, renumérotés au rebase). Tout ce qui suit est relevé dans les journaux et les résultats de ce lot, sur le mini PC.
 

@@ -1,7 +1,7 @@
 # Traçabilité du lot C8 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (features 122 et 123, lot C8).
-Plan : `docs/superpowers/plans/2026-12-17-lot-casino-c8.md`. Bilan : `docs/verifications/lot-casino-c8.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (features 122 et 123, lot C8).
+Plan : `docs/superpowers/plans/archive/2026-12-17-lot-casino-c8.md`. Bilan : `docs/verifications/lot-casino-c8.md`.
 
 Preuves : **J** = JUnit (`FairnessSimulationTest`, `FairBookReportTest`), **G** = GameTest (espace `casino`, classe
 `FairnessGameTests`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`. Ce que chaque essai a réellement

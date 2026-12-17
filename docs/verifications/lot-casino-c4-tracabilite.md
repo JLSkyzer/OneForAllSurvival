@@ -1,7 +1,7 @@
 # Traçabilité du lot C4 du casino (le blackjack)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 118, sections 3, 7 lot C4 et 8).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c4.md`. Bilan : `docs/verifications/lot-casino-c4.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 118, sections 3, 7 lot C4 et 8).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c4.md`. Bilan : `docs/verifications/lot-casino-c4.md`.
 
 Preuves : **J** = JUnit (`dev.oneforallsurvival.casino.*`), **G** = GameTest (espace `casino`, classe `BlackjackGameTests`), **E** = étape E2E `E2eCasino` (un vrai client, relance du serveur),
 **B** = banc à deux clients `duo-casino` (`TelephoneShots`). Les noms d'essais sont recopiés des sources. Ce qui ne dépend pas de C4 (de, machine à sous, triche) est aux lots C5, C6 et C8.

@@ -1,6 +1,6 @@
 # Vérification du lot C8 du casino (17/12/2026)
 
-Plan : `docs/superpowers/plans/2026-12-17-lot-casino-c8.md`. Traçabilité : `docs/verifications/lot-casino-c8-tracabilite.md`.
+Plan : `docs/superpowers/plans/archive/2026-12-17-lot-casino-c8.md`. Traçabilité : `docs/verifications/lot-casino-c8-tracabilite.md`.
 Fonctions 122 (triche des jeux) et 123 (contrôleur d'équité). Protocole réseau **41 vers 42** (paquets 143 à 147, après le rebase
 sur le lot C3 qui a pris 41 et le paquet 142).
 

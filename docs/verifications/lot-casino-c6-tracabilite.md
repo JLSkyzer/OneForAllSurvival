@@ -1,7 +1,7 @@
 # Traçabilité du lot C6 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 120, sections 3, 7 lot C6 et 8).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c6.md`. Bilan : `docs/verifications/lot-casino-c6.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 120, sections 3, 7 lot C6 et 8).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c6.md`. Bilan : `docs/verifications/lot-casino-c6.md`.
 
 Preuves : **J** = JUnit (`casino/slots`), **G** = GameTest (espace `casino`, classe `SlotGameTests`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`.
 Les noms d'essais sont recopiés des sources. Le modèle 3D définitif (Blender) n'est pas de ce lot.

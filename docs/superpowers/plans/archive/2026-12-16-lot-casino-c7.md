@@ -1,6 +1,6 @@
 # Plan du lot C7 du casino : l'alerte de trésorerie sur Discord (feature 121, partie « Bonus : envoi sur Discord »)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 121, section 7 lot C7, sections 8 et 10).
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 121, section 7 lot C7, sections 8 et 10).
 Traçabilité : `docs/verifications/lot-casino-c7-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c7.md`.
 **Aucun changement du protocole réseau** : tout se passe côté serveur (le lot ne touche pas à `BenchNetwork.PROTOCOL`).
 Le lot s'abonne à `CasinoAlerts.addListener` (livré par C1). Aucun fichier du blackjack ni des autres jeux n'est touché.

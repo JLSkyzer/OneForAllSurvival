@@ -1,7 +1,7 @@
 # Traçabilité du lot C7 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 121, « Bonus : envoi sur Discord », sections 7 lot C7, 8 et 9).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c7.md`. Bilan : `docs/verifications/lot-casino-c7.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 121, « Bonus : envoi sur Discord », sections 7 lot C7, 8 et 9).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c7.md`. Bilan : `docs/verifications/lot-casino-c7.md`.
 
 Preuves : **J** = JUnit (`casino.discord.*`), **G** = GameTest (espace `casino`, classe `DiscordGameTests`), **S** = étape côté serveur (serveur dédié réel,
 faux serveur HTTP local). Aucun message n'est envoyé au vrai Discord. Un E2E à vrai client n'apporte rien ici : l'envoi est invisible pour le joueur

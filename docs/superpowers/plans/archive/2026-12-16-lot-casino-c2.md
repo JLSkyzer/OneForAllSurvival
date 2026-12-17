@@ -1,6 +1,6 @@
 # Plan du lot C2 du casino : la roulette sans animation (feature 114)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 114, section 7 lot C2, section 8).
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 114, section 7 lot C2, section 8).
 Traçabilité : `docs/verifications/lot-casino-c2-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c2.md`.
 Protocole réseau **35 vers 36** (paquets 132 action, 133 état). Hors lot : la bille, la roue, l'animation et le vrai modèle
 Blender (C3). Le modèle de la table posé ici est un **gabarit** (tapis et bois), que C3 remplace.

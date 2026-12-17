@@ -1,7 +1,7 @@
 # Traçabilité du lot C5 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 119, sections 7 lot C5 et 8).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c5.md`. Bilan : `docs/verifications/lot-casino-c5.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 119, sections 7 lot C5 et 8).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c5.md`. Bilan : `docs/verifications/lot-casino-c5.md`.
 
 Preuves : **J** = JUnit (`DiceRulesTest`, `DiceTableTest`), **G** = GameTest (espace `casino`, classe `DiceGameTests`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`.
 Les noms d'essais sont recopiés des sources.

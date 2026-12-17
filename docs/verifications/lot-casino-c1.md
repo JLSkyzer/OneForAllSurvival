@@ -1,6 +1,6 @@
 # Vérification du lot C1 du casino (16/12/2026)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` §7. Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c1.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` §7. Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c1.md`.
 Traçabilité : `docs/verifications/lot-casino-c1-tracabilite.md`. Protocole réseau **34 vers 35** (paquets 130 et 131).
 
 ## Ce qui est prouvé, avec les chiffres lus

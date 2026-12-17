@@ -1,6 +1,6 @@
 # Vérification du lot C6 du casino : la machine à sous (fonction 120)
 
-Date : 16/12/2026. Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c6.md`. Traçabilité : `docs/verifications/lot-casino-c6-tracabilite.md`.
+Date : 16/12/2026. Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c6.md`. Traçabilité : `docs/verifications/lot-casino-c6-tracabilite.md`.
 Protocole réseau 38 vers 39 (paquets 138 et 139). Aucun jar exporté, aucun film (règle du projet).
 
 ## Ce qui est prouvé

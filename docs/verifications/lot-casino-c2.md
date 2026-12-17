@@ -1,6 +1,6 @@
 # Vérification du lot C2 du casino (16/12/2026)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md`. Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c2.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md`. Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c2.md`.
 Traçabilité : `docs/verifications/lot-casino-c2-tracabilite.md`. Fonction 114 : la roulette **sans animation de bille** (C3). Protocole réseau **35 vers 36** (paquets 132 et 133).
 
 ## Ce qui est prouvé, avec les chiffres lus

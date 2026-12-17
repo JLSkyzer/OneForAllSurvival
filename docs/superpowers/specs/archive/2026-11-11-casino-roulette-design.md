@@ -1,5 +1,10 @@
 # Cahier des charges : le casino
 
+> **Archivé le 17/12/2026** : lots C1 à C8 livrés. Changements demandés par Killian après l'écriture, qui
+> l'emportent sur ce texte : plusieurs joueurs misent ensemble, la roulette et le blackjack partent seuls 60 à
+> 80 s après la première mise (et non 30 s), les mises se voient sur les tables. Essais en jeu restants :
+> [la liste](../../../a-tester-par-killian.md).
+
 Date : 2026-11-11. Statut : en attente de validation par Killian.
 
 Killian a demandé le 2026-11-11 une grande table de roulette de casino, avec une roue et une bille animées
@@ -10,7 +15,7 @@ commande. Le même jour, il a ajouté une table de blackjack, un duel de dés et
 envoi sur Discord (feature 121), puis la triche des jeux et son contrôle par la police (features 122
 et 123). Ses réponses sont regroupées en section 9.
 
-L'argent passe par le [cahier de l'économie](archive/2026-11-08-economie-design.md), qui reçoit ici deux
+L'argent passe par le [cahier de l'économie](2026-11-08-economie-design.md), qui reçoit ici deux
 exceptions : le coffre du casino comme rangement de pièces, et les PNJ du casino.
 
 ## 1. Pourquoi

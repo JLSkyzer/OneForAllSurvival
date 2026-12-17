@@ -1,6 +1,6 @@
 # Casino, lot C3 : bille synchronisée (115) et modèles Blender (116)
 
-**Cahier** : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md`. **Base** : `origin/main` 7f50b331.
+**Cahier** : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md`. **Base** : `origin/main` 7f50b331.
 **Réussite** : la bille tombe sur le numéro tiré, et tous les joueurs voient le même lancer (deux vrais clients).
 
 ## Conception

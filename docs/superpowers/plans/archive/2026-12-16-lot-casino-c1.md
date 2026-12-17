@@ -1,6 +1,6 @@
 # Lot C1 du casino : coffre, jetons, PNJ vendeur et racheteur, statut, registre, alerte de trésorerie
 
-> Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (fonctions 110, 111, 112, 113, statut casino, 117, 121 en jeu).
+> Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (fonctions 110, 111, 112, 113, statut casino, 117, 121 en jeu).
 > Règles de lot : `OFAS-regles-lots.md`. Traçabilité : `docs/verifications/lot-casino-c1-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c1.md`.
 > Hors de ce lot : l'envoi sur Discord (C7), les jeux (C2 à C6), la triche (C8).
 

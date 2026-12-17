@@ -1,6 +1,6 @@
 # Plan du lot C5 du casino : le duel de dés (feature 119)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 119, section 7 lot C5, section 8).
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 119, section 7 lot C5, section 8).
 Traçabilité : `docs/verifications/lot-casino-c5-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c5.md`.
 Protocole réseau **39 vers 40 après la fusion avec C6 (37 vers 38 écrit au départ)** (paquets 140 action, 141 état ; C4 a pris 134 et 135, C6 138 et 139). Le modèle de la
 table est un **gabarit** (tapis rouge et bois, même gabarit que le blackjack) ; les dés sont de vrais cubes dessinés par le code à partir d'une

@@ -52,7 +52,7 @@ l'argent qui circule a toujours une origine connue.**
   d'abus. (À ne pas confondre avec la bourse de la feature 69, le porte-monnaie.)
 - **Les villageois vanilla** gardent leurs émeraudes et n'acceptent pas les pièces. Les seuls PNJ qui
   manient la monnaie sont les deux PNJ du casino, qui vendent et rachètent des jetons contre des pièces
-  du coffre du casino ([cahier du casino](../2026-11-11-casino-roulette-design.md)). Ils sont placés par
+  du coffre du casino ([cahier du casino](2026-11-11-casino-roulette-design.md)). Ils sont placés par
   l'équipe du serveur.
 - **Fixer les prix** : ils relèvent des joueurs, sauf les tarifs publics (amendes) que la ville règle.
   Le prix de l'électricité est fixé par chaque fournisseur, sous un plafond fixé par le maire
@@ -175,7 +175,7 @@ Demandé par Killian le 2026-11-08.
   - le **trésor de la ville** (73) ;
   - la caisse d'un **poste de fournisseur** (83) ou d'une **antenne** d'opérateur (cahier du
     téléphone), qui reçoivent les prélèvements ;
-  - le **coffre d'un casino** ([cahier du casino](../2026-11-11-casino-roulette-design.md), feature 110).
+  - le **coffre d'un casino** ([cahier du casino](2026-11-11-casino-roulette-design.md), feature 110).
 - **Partout ailleurs, elle est refusée** : coffres, tonneaux, boîtes de Shulker, coffre de l'Ender,
   sacs et stockages des autres mods, cadres, porte-armures.
   - Dans un **écran de stockage**, la case refuse la pièce. Tous les écrans du jeu et des mods

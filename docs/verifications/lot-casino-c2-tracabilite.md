@@ -1,7 +1,7 @@
 # Traçabilité du lot C2 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 114, sections 3, 7 lot C2 et 8).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c2.md`. Bilan : `docs/verifications/lot-casino-c2.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 114, sections 3, 7 lot C2 et 8).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c2.md`. Bilan : `docs/verifications/lot-casino-c2.md`.
 
 Preuves : **J** = JUnit, **G** = GameTest (espace `casino`, classe `RouletteGameTests`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`.
 Les noms d'essais sont recopiés des sources. Ce qui ne dépend pas de C2 (animation, bille, modèle Blender) est au lot C3.

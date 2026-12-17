@@ -1,6 +1,6 @@
 # Vérification du lot C4 du casino : le blackjack (fonction 118)
 
-Date : 16/12/2026. Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c4.md`. Traçabilité : `docs/verifications/lot-casino-c4-tracabilite.md`.
+Date : 16/12/2026. Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c4.md`. Traçabilité : `docs/verifications/lot-casino-c4-tracabilite.md`.
 Protocole réseau 36 vers 37 (paquets 134 et 135), poussé avec le premier commit ; C6 et C7 ont pris 38 et 39 ensuite.
 Aucun jar exporté, aucun film (règle du projet). Le modèle 3D de la table est un **placeholder** (voir « Défauts connus »).
 

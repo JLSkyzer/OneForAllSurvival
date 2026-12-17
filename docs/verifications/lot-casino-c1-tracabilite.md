@@ -1,7 +1,7 @@
 # Traçabilité du lot C1 du casino
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (section 7, lot C1, et section 8, vérification).
-Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c1.md`. Bilan : `docs/verifications/lot-casino-c1.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (section 7, lot C1, et section 8, vérification).
+Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c1.md`. Bilan : `docs/verifications/lot-casino-c1.md`.
 
 Preuves : **J** = JUnit, **G** = GameTest (espace `casino`), **E** = étape E2E `E2eCasino`, **B** = banc à deux clients `duo-casino`.
 Les noms d'essais sont recopiés des sources (jamais écrits avant l'essai). Une case « à jouer » signale une preuve prévue et non encore obtenue ; elle est reprise au bilan.

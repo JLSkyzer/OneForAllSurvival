@@ -1,6 +1,6 @@
 # Vérification du lot C7 du casino (16/12/2026)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (fonction 121, bonus : envoi de l'alerte de trésorerie sur Discord). Plan : `docs/superpowers/plans/2026-12-16-lot-casino-c7.md`.
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (fonction 121, bonus : envoi de l'alerte de trésorerie sur Discord). Plan : `docs/superpowers/plans/archive/2026-12-16-lot-casino-c7.md`.
 Traçabilité : `docs/verifications/lot-casino-c7-tracabilite.md`. Aucun changement de protocole réseau (rien de nouveau n'est envoyé aux clients). **Aucun message n'a été envoyé au vrai Discord** : les essais parlent à un faux serveur HTTP sur 127.0.0.1.
 
 ## Ce qui est prouvé, avec les chiffres lus

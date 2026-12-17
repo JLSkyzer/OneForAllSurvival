@@ -1,6 +1,6 @@
 # Lot C6 du casino : la machine à sous (fonction 120)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 120, sections 3, 7 lot C6 et 8). Dépend de C1 (coffre, jetons, registre,
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 120, sections 3, 7 lot C6 et 8). Dépend de C1 (coffre, jetons, registre,
 alerte). Traçabilité : `docs/verifications/lot-casino-c6-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c6.md`.
 Protocole réseau **38 vers 39** (paquets 138 et 139 ; le lot C5, des dés, prend 38 en parallèle).
 

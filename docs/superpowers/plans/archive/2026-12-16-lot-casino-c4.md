@@ -1,6 +1,6 @@
 # Plan du lot C4 du casino : le blackjack (feature 118)
 
-Cahier : `docs/superpowers/specs/2026-11-11-casino-roulette-design.md` (feature 118, section 7 lot C4, section 8).
+Cahier : `docs/superpowers/specs/archive/2026-11-11-casino-roulette-design.md` (feature 118, section 7 lot C4, section 8).
 Traçabilité : `docs/verifications/lot-casino-c4-tracabilite.md`. Bilan : `docs/verifications/lot-casino-c4.md`.
 Protocole réseau **36 vers 37** (paquets 134 action, 135 état). Hors lot : les autres jeux (C5 dés, C6 machine à sous), la triche et
 son contrôle (C8), l'envoi sur Discord (C7), le vrai modèle Blender de la table. Le modèle de la table posé ici est un
