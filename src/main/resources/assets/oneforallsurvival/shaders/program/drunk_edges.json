@@ -4,7 +4,7 @@
     "srcrgb": "one",
     "dstrgb": "zero"
   },
-  "vertex": "blur",
+  "vertex": "sobel",
   "fragment": "oneforallsurvival:drunk_edges",
   "attributes": [
     "Position"

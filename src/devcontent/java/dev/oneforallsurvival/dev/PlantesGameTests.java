@@ -226,4 +226,24 @@ public final class PlantesGameTests {
                 "une feuille fraîche ne se fume pas");
         helper.succeed();
     }
+
+    /** Un bloc ou un objet sans fichier de modèle s'affiche en damier violet et noir : aucun du mod ne doit manquer. */
+    @GameTest(template = "test/plancher", batch = "plantes")
+    public static void aucunBlocNiObjetSansModele(GameTestHelper helper) {
+        List<String> manques = new java.util.ArrayList<>();
+        net.minecraftforge.registries.ForgeRegistries.BLOCKS.getKeys().stream()
+                .filter(id -> id.getNamespace().equals("oneforallsurvival") && !id.getPath().startsWith("test_") && !id.getPath().startsWith("dev_"))
+                .filter(id -> absent("blockstates/" + id.getPath()))
+                .forEach(id -> manques.add("bloc " + id.getPath()));
+        net.minecraftforge.registries.ForgeRegistries.ITEMS.getKeys().stream()
+                .filter(id -> id.getNamespace().equals("oneforallsurvival") && !id.getPath().startsWith("test_") && !id.getPath().startsWith("dev_"))
+                .filter(id -> absent("models/item/" + id.getPath()))
+                .forEach(id -> manques.add("objet " + id.getPath()));
+        helper.assertTrue(manques.isEmpty(), "sans modèle : " + manques);
+        helper.succeed();
+    }
+
+    private static boolean absent(String chemin) {
+        return PlantesGameTests.class.getResource("/assets/oneforallsurvival/" + chemin + ".json") == null;
+    }
 }

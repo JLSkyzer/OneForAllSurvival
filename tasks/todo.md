@@ -195,8 +195,8 @@ Reprise : relancer un agent par copie (brief `task-N-brief.md`), en lui disant d
 Plan : `docs/superpowers/plans/2026-12-17-lot-substances.md` ; traçabilité : `docs/verifications/lot-substances-tracabilite.md`.
 
 - [x] S1a : plantes, graines, poudre d'os, séchage, tabac à chicha (3c23c6f2, GameTests 7/7)
-- [ ] S1b : champignon des ruines, cigarette, cigare, pipe, mégot
-- [ ] S2 : ivresse, boissons au tonneau, alambic, café
-- [ ] S3 : herbe-songe, labo clandestin, poussière d'épave
-- [ ] S4 : dépistage, procès-verbal, charbon actif
+- [x] S1b : champignon des ruines, cigarette, cigare, pipe, mégot (7b94161d, GameTests 12/12)
+- [x] S2 : ivresse, boissons au tonneau, alambic, café (d5e699c2)
+- [x] S3 : herbe-songe, labo clandestin, poussière d'épave (d5e699c2)
+- [x] S4 : dépistage, procès-verbal, charbon actif (58bbdbc7)
 - [ ] Wiki, points à tester, bancs à deux, E2E, une passe complète, ménage

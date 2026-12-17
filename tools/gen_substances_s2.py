@@ -273,8 +273,139 @@ NAMES = {
     f"message.{MOD}.processor.refused": ("Cela n'a rien à faire là.", "That does not belong in there."),
 }
 
+# --- Modèles de l'alambic et du labo -------------------------------------------------------------------
+def plate(name, base, light, dark, seams=(), rivets=False):
+    """Une plaque 16 x 16 : fond, bord sombre, reflet, joints éventuels."""
+    t = Tex(sum(map(ord, name)))
+    for y in range(16):
+        for x in range(16):
+            c = base
+            if x in (0, 15) or y in (0, 15):
+                c = dark
+            elif x in (2, 3):
+                c = light
+            if y in seams:
+                c = dark
+            t.px(x, y, c)
+    if rivets:
+        for x in (1, 5, 10, 14):
+            for y in seams or (1, 14):
+                t.px(x, y, light)
+    t.save("block", name)
+
+
+def bricks(name, lit):
+    t = Tex(sum(map(ord, name)))
+    for y in range(16):
+        for x in range(16):
+            joint = y % 4 == 3 or (x + (4 if (y // 4) % 2 else 0)) % 8 == 7
+            t.px(x, y, "6E6660" if joint else "96503C")
+    # La bouche du foyer, au milieu des deux dernières assises.
+    for y in range(10, 16):
+        for x in range(4, 12):
+            t.px(x, y, "1E1916")
+    for x, y, c in ((5, 15, "4A3020"), (6, 15, "4A3020"), (9, 15, "4A3020"), (10, 15, "4A3020")):
+        t.px(x, y, c)
+    if lit:
+        for x, top in ((5, 13), (6, 11), (7, 12), (8, 11), (9, 12), (10, 13)):
+            for y in range(top, 15):
+                t.px(x, y, "FFE27A" if y >= 14 else "F5A324" if y >= 12 else "D9521C")
+    t.save("block", name)
+
+
+def liquid(name, c1, c2):
+    t = Tex(sum(map(ord, name)))
+    for y in range(16):
+        for x in range(16):
+            t.px(x, y, c2 if (x * 3 + y * 5) % 11 == 0 else c1)
+    t.save("block", name)
+
+
+def box(a, b, faces, skip=()):
+    """Un élément de modèle ; les UV suivent la position (16 x 16 par bloc)."""
+    (x0, y0, z0), (x1, y1, z1) = a, b
+    uv = {"north": [16 - x1, 16 - y1, 16 - x0, 16 - y0], "south": [x0, 16 - y1, x1, 16 - y0],
+          "west": [z0, 16 - y1, z1, 16 - y0], "east": [16 - z1, 16 - y1, 16 - z0, 16 - y0],
+          "up": [x0, z0, x1, z1], "down": [x0, 16 - z1, x1, 16 - z0]}
+    face = {}
+    for side, value in uv.items():
+        if side in skip:
+            continue
+        tex = faces.get(side, faces["all"]) if isinstance(faces, dict) else faces
+        face[side] = {"uv": value, "texture": tex}
+    return {"from": list(a), "to": list(b), "faces": face}
+
+
+def machine_models():
+    plate("still_copper", "C0703F", "E0A06A", "8A4A28", seams=(5, 11), rivets=True)
+    plate("still_copper_top", "B5663A", "D8935E", "7E4224")
+    plate("still_wood", "8A6436", "A57E4A", "5A3F20", seams=(8,))
+    bricks("still_hearth", False)
+    bricks("still_hearth_on", True)
+    plate("lab_wood", "6E5030", "8A6840", "46301C", seams=(4, 9))
+    plate("lab_iron", "5A5E64", "7C828A", "34373C", rivets=True, seams=(1,))
+    plate("lab_glass", "BFE0DA", "EFFFFC", "86AAA6")
+    liquid("lab_brew_off", "55633A", "6B7A48")
+    liquid("lab_brew_on", "6FBF3A", "C8F27A")
+
+    cu, top = "#cuivre", "#dessus"
+    still = [
+        box((1, 0, 1), (11, 5, 15), {"all": "#brique", "up": "#bois", "down": "#brique", "north": "#foyer",
+                                    "south": "#brique", "east": "#brique", "west": "#brique"}),
+        box((2, 5, 3), (10, 11, 13), {"all": cu, "up": top}),
+        box((3, 11, 4), (9, 13, 12), {"all": cu, "up": top}),
+        box((4.5, 13, 6.5), (7.5, 15, 9.5), {"all": cu, "up": top}),
+        box((7.5, 13.5, 7.25), (13.5, 15, 8.75), cu),
+        box((12, 9, 7.25), (13.5, 13.5, 8.75), cu),
+        # Le serpentin, puis le bec au-dessus du récipient.
+        box((11.5, 8, 6), (14.5, 9, 10), cu),
+        box((11.5, 6.5, 6), (14.5, 7.5, 10), cu),
+        box((12.5, 7.5, 6), (13.5, 8, 7), cu),
+        box((12.5, 4.5, 7.5), (13.5, 6.5, 8.5), cu),
+        box((11, 0, 6), (15, 4, 10), {"all": "#bois", "up": "#liquide"}),
+    ]
+    lab = [
+        box((1, 0, 1), (3, 7, 3), "#fer"), box((13, 0, 1), (15, 7, 3), "#fer"),
+        box((1, 0, 13), (3, 7, 15), "#fer"), box((13, 0, 13), (15, 7, 15), "#fer"),
+        box((1, 7, 1), (15, 9, 15), "#bois"),
+        # La marmite : un fond, quatre parois, le bouillon.
+        box((2, 9, 5), (9, 10, 12), "#fer"),
+        box((2, 10, 5), (9, 14, 6), "#fer"), box((2, 10, 11), (9, 14, 12), "#fer"),
+        box((2, 10, 6), (3, 14, 11), "#fer"), box((8, 10, 6), (9, 14, 11), "#fer"),
+        box((3, 10, 6), (8, 13, 11), "#bouillon", skip=("down", "north", "south", "east", "west")),
+        # Deux fioles et le tube qui les relie à la marmite.
+        box((11, 9, 3), (14, 12, 6), "#verre"), box((12, 12, 4), (13, 14, 5), "#verre"),
+        box((11, 9, 10), (13, 11, 12), "#verre"), box((11.5, 11, 10.5), (12.5, 12, 11.5), "#verre"),
+        box((7, 14, 4), (8, 15, 6), "#verre"), box((7, 14.5, 4), (13, 15.5, 5), "#verre"),
+    ]
+
+    def model(name, elements, textures_map):
+        out(f"{ASSETS}/models/block/{name}.json", {"parent": "minecraft:block/block",
+            "textures": {k: rid("block/" + v) for k, v in textures_map.items()}, "elements": elements})
+
+    still_tex = {"particle": "still_copper", "cuivre": "still_copper", "dessus": "still_copper_top",
+                 "bois": "still_wood", "brique": "still_hearth", "foyer": "still_hearth", "liquide": "lab_glass"}
+    lab_tex = {"particle": "lab_wood", "bois": "lab_wood", "fer": "lab_iron", "verre": "lab_glass",
+               "bouillon": "lab_brew_off"}
+    model("still", still, still_tex)
+    model("still_lit", still, dict(still_tex, foyer="still_hearth_on"))
+    model("clandestine_lab", lab, lab_tex)
+    model("clandestine_lab_lit", lab, dict(lab_tex, bouillon="lab_brew_on"))
+    for block in ("still", "clandestine_lab"):
+        variants = {}
+        for facing, turn in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+            for lit in ("false", "true"):
+                variant = {"model": rid(f"block/{block}" + ("_lit" if lit == "true" else ""))}
+                if turn:
+                    variant["y"] = turn
+                variants[f"facing={facing},lit={lit}"] = variant
+        out(f"{ASSETS}/blockstates/{block}.json", {"variants": variants})
+        out(f"{ASSETS}/models/item/{block}.json", {"parent": rid(f"block/{block}")})
+
+
 if __name__ == "__main__":
     textures()
+    machine_models()
     data()
     lang(NAMES)
     print("ok")

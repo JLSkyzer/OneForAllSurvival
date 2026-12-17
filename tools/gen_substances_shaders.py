@@ -25,7 +25,7 @@ chain("dream", [WOBBLE, COLORS])
 chain("dream_drunk", [WOBBLE, COLORS, (EDGES, {"Radius": [7.0]})])
 out(f"{A}/program/drunk_edges.json", {
     "blend": {"func": "add", "srcrgb": "one", "dstrgb": "zero"},
-    "vertex": "blur", "fragment": "oneforallsurvival:drunk_edges", "attributes": ["Position"],
+    "vertex": "sobel", "fragment": "oneforallsurvival:drunk_edges", "attributes": ["Position"],
     "samplers": [{"name": "DiffuseSampler"}],
     "uniforms": [
         {"name": "ProjMat", "type": "matrix4x4", "count": 16,

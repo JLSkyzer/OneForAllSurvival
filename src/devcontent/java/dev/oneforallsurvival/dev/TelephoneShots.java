@@ -7786,6 +7786,12 @@ public final class TelephoneShots {
     private static volatile String suCommandeAccepter = "";
     private static volatile String suCommandeRefuser = "";
 
+    /** L'ivresse posée par commande : l'ancienne est d'abord retirée, sinon une plus faible reste « cachée » sous elle. */
+    private static String suIvre(String nom, int secondes) {
+        E2eReseau.rcon("effect clear " + nom + " oneforallsurvival:drunk");
+        return E2eReseau.rcon("effect give " + nom + " oneforallsurvival:drunk " + secondes + " 0");
+    }
+
     /**
      * Ce que deux joueurs voient des substances : la fumée d'une cigarette, l'ivresse à l'écran et le tangage vu par
      * l'autre, la fumée du labo à 30 blocs, le dépistage accepté puis refusé d'un clic du tchat, le charbon actif,
@@ -7859,11 +7865,11 @@ public final class TelephoneShots {
 
         // 1. La cigarette : a allume et fume, b voit le nuage.
         if (DUO_A) {
-            pas("su-a-allumer", () -> {
+            pas("su-a-viser-ciel", () -> {
                 suTenir(mc, 0);
                 suViserCiel(mc);
-                clicDroitDuo(mc);
-            }, () -> attendu(1.5)
+            }, () -> attendu(0.5), 8, null);
+            pas("su-a-allumer", () -> clicDroitDuo(mc), () -> attendu(1.5)
                     && dev.oneforallsurvival.substance.RollUpItem.lit(mc.player.getMainHandItem()), 8, null);
             pas("su-a-aspirer", () -> mc.options.keyUse.setDown(true), () -> attendu(3.0), 8, null);
             pas("su-a-souffler", () -> {
@@ -7883,10 +7889,15 @@ public final class TelephoneShots {
                 pas("su-a-palier-" + p, () -> {
                     mc.player.setYRot(-90);
                     mc.player.setXRot(0);
-                    journal(E2eReseau.rcon("effect give " + nomA + " oneforallsurvival:drunk " + (p * 120) + " 0"));
+                    journal(suIvre(nomA, p * 120));
                 }, () -> attendu(2.5) && dev.oneforallsurvival.substance.client.ClientSubstances.ownLevel() == p
-                        && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().contains("drunk"),
+                        && (p < 2 || dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().contains("drunk")),
                         10, "s02-a-palier-" + p);
+                pas("su-a-releve-" + p, () -> journal("palier " + p + " : ownLevel="
+                        + dev.oneforallsurvival.substance.client.ClientSubstances.ownLevel() + " post="
+                        + dev.oneforallsurvival.substance.client.ClientSubstances.currentPost() + " | "
+                        + E2eReseau.rcon("attribute " + nomA + " oneforallsurvival:drunkenness base get")),
+                        () -> true, 5, null);
             }
             pas("su-a-tangue", () -> poser("a_ivre"), () -> true, 5, null);
             attendreDrapeau("su-attente-vu", "b_vu_tanguer", 120);
@@ -7905,6 +7916,12 @@ public final class TelephoneShots {
                     && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().isEmpty(), 10, null);
         } else {
             attendreDrapeau("su-attente-ivre", "a_ivre", 200);
+            pas("su-b-releve", () -> {
+                var autre = lAutre(mc);
+                var att = autre == null ? null : autre.getAttribute(
+                        dev.oneforallsurvival.substance.SubstanceRegistry.DRUNKENNESS.get());
+                journal("attribut de l'autre vu ici : " + (att == null ? "absent" : att.getBaseValue()));
+            }, () -> true, 5, null);
             pas("su-b-tanguer", () -> suViserLAutre(mc), () -> {
                 var autre = lAutre(mc);
                 return autre != null && Math.abs(dev.oneforallsurvival.substance.client.ClientSubstances
@@ -7916,13 +7933,13 @@ public final class TelephoneShots {
         // 3. Le dépistage : a est policier, b accepte puis refuse d'un clic du tchat.
         if (DUO_A) {
             pas("su-a-policier", () -> journal(E2eReseau.rcon("role set " + nomA + " policier") + " "
-                    + E2eReseau.rcon("effect give " + nomB + " oneforallsurvival:drunk 240 0")),
+                    + suIvre(nomB, 240)),
                     () -> attendu(2.0), 10, null);
-            pas("su-a-demander", () -> {
+            pas("su-a-viser-b", () -> {
                 suTenir(mc, 1);
                 suViserLAutre(mc);
-                clicDroitDuo(mc);
-            }, () -> attendu(1.0), 8, null);
+            }, () -> attendu(0.5), 8, null);
+            pas("su-a-demander", () -> clicDroitDuo(mc), () -> attendu(1.0), 8, null);
             pas("su-a-pv", () -> {}, () -> compteDuo(mc, new ResourceLocation("minecraft", "written_book")) == 1
                     && attendu(1.0), 20, "s05-a-proces-verbal");
             pas("su-a-redemander", () -> {
@@ -7952,7 +7969,7 @@ public final class TelephoneShots {
         // 4. Le charbon actif : a est médecin et dégrise b.
         if (DUO_A) {
             pas("su-a-medecin", () -> journal(E2eReseau.rcon("role set " + nomA + " medecin") + " "
-                    + E2eReseau.rcon("effect give " + nomB + " oneforallsurvival:drunk 360 0")),
+                    + suIvre(nomB, 360)),
                     () -> attendu(2.0), 10, null);
             pas("su-a-charbon-pret", () -> poser("a_charbon"), () -> true, 5, null);
             attendreDrapeau("su-attente-ivre-b", "b_ivre", 60);

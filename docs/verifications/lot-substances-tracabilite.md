@@ -36,7 +36,7 @@ Une ligne par exigence du cahier `2026-11-11-substances-design.md`. Essais : JU 
 | 135c | Sniffer : montée 60 s, descente 3 min | S3 | JU DustRules ; GT | 135 | SU-12 |
 | 135d | Seconde dose : rien pendant la montée, descente +3 min pendant la descente | S3 | JU DustRules ; GT | 135 | SU-12 |
 | 135e | Aucune dose ne tue ni ne met à terre | S3 | GT | 135 | SU-12 |
-| 136 | Aucune loi codée ; fouille et contravention marchent sur ces objets | S4 | GT (fouille sur une dose) | 136 | SU-13 |
+| 136 | Aucune loi codée ; fouille et contravention marchent sur ces objets | S4 | Aucun essai propre : la fouille et la contravention du lot police portent sur tout objet | 136 | SU-13 |
 | 137a | Éthylotest et test salivaire à l'établi de policier, policier seul, à 2 blocs | S4 | GT ; B2 duo-substances-police | 137 | SU-13 |
 | 137b | Demande, refus possible (journal + casier) ; menotté ne refuse pas | S4 | GT ; B2 | 137 | SU-13 |
 | 137c | Procès-verbal joint au casier ; jamais de faux positif ; 1 heure | S4 | GT | 137 | SU-14 |
