@@ -958,6 +958,8 @@ La table de roulette a sa roue (à gauche) et son tapis (à droite). Protocole r
   un joueur qui arrive pendant le roulé le reprend au même moment.
 - [ ] **CR-4 Décisions à confirmer** : le tapis ne montre le numéro qu'une fois la bille posée ; la roue reste arrêtée sur le
   dernier numéro ; les tables de blackjack, de dés et la machine à sous gardent leurs gabarits (hors de ce lot).
+- [ ] **CR-5 La vidéo et le 0** : regarder `Casino - la roulette.mp4` (dossier des films), puis en jeu : le 0 du tapis se voit-il de partout
+  où l'on joue, et la bille paraît-elle bien tourner à l'envers jusqu'à sa descente ?
 
 ## Casino (lot C4) : le blackjack, code du 16/12, pas encore dans un jar
 

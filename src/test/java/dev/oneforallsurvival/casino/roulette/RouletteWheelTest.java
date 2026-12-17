@@ -78,6 +78,18 @@ class RouletteWheelTest {
     }
 
     @Test
+    void surLaPisteLaBilleResteVisiblementAContresensDeLaRoue() {
+        for (int g = 0; g < 2000; g++) {
+            RouletteWheel.Spin lancer = new RouletteWheel.Spin(g % 37, g * 31 + 5, TICKS);
+            for (int age = 0; age < TICKS * RouletteWheel.DESCEND; age++) {
+                double degres = Math.toDegrees(signe(lancer.at(age + 1).ball() - lancer.at(age).ball()));
+                assertTrue(degres < -3D, "vue de la salle, la bille recule d'au moins 3 degrés par tic : graine " + g
+                        + " âge " + age + ", " + degres);
+            }
+        }
+    }
+
+    @Test
     void laBilleToucheUnOuDeuxDeflecteurs() {
         Set<Integer> nombres = new HashSet<>();
         for (int g = 0; g < 500; g++) {

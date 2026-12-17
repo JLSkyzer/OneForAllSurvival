@@ -100,7 +100,7 @@ public final class RouletteWheel {
             this.duration = Math.max(20, durationTicks);
             SplittableRandom random = new SplittableRandom(seed * 0x9E3779B97F4A7C15L + 0x5DEECE66DL);
             this.wheelRest = random.nextDouble() * TWO_PI;
-            this.wheelSweep = (3 + random.nextInt(2)) * TWO_PI + random.nextDouble() * TWO_PI;
+            this.wheelSweep = (2 + random.nextInt(2)) * TWO_PI + random.nextDouble() * TWO_PI;
             this.ballSweep = (8 + random.nextInt(4)) * TWO_PI + random.nextDouble() * TWO_PI;
             int count = 1 + random.nextInt(2);
             this.touches = new Touch[count];
@@ -141,7 +141,9 @@ public final class RouletteWheel {
         /** La position de la bille par rapport à la roue, hors chocs : elle finit sur la case tirée, vitesse nulle. */
         private double rel(double tick) {
             double left = 1D - clamp(tick / (duration * LAND));
-            return pocketAngle(number) + ballSweep * left * left * left;
+            // Au carré et non au cube : la bille garde assez de vitesse sur la piste pour rester à contresens de la roue dans la
+            // salle, et pas seulement par rapport à elle (au cube, elle semblait arrêtée sur le rebord la moitié du lancer).
+            return pocketAngle(number) + ballSweep * left * left;
         }
 
         /** L'état à cet âge (en tics, avec la fraction). Au-delà de la durée : la roue arrêtée, la bille dans sa case. */

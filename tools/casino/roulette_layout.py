@@ -21,5 +21,12 @@ MAT = (0, 512, 768, 512)         # le tapis (x, y, largeur, hauteur) : toute la 
 # Pastilles de matière (colonne, ligne) de 128 x 128 à partir de (512, 0)
 SWATCH = {"bois": (0, 0), "bois_sombre": (1, 0), "laiton": (2, 0), "chrome": (3, 0), "ivoire": (0, 1),
           "tapis": (1, 1), "cuir": (2, 1), "noir": (3, 1), "noyer": (0, 2), "placage": (1, 2)}
+# Le tableau de mise, en pixels de bloc. La cuve de la roue monte au-dessus du tapis et va jusqu'à x = CENTER_X - BOWL_R :
+# vu de biais, son rebord cache ce qui la touche. Le 0 commence donc à distance d'elle, et la dernière colonne s'arrête
+# avant la bande de cuir (x = -14,2).
+BOWL_R = 11.0
+LAYOUT_X = 4.5    # bord du 0 du côté de la roue
+ZERO_W = 32       # largeur de la case du 0, en texels
+CELL_W = 20       # largeur d'un numéro, en texels
 TABLE_X = (-16.0, 32.0)
 TABLE_Z = (0.0, 32.0)

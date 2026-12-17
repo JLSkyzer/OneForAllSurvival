@@ -120,32 +120,38 @@ def mat():
             px[x, y] = tuple(max(0, min(255, int(c + n))) for c in FELT)
     d = ImageDraw.Draw(img)
     d.rectangle([10, 10, w - 11, h - 11], outline=GOLD, width=3)
-    left, top, cell, row = 384, 160, 25, 42
-    f = font(19)
-    small = font(13)
+    left = int(round((L.TABLE_X[1] - L.LAYOUT_X) * 16))
+    top, zero, cell, row = 160, L.ZERO_W, L.CELL_W, 42
+    f = font(15)
+    small = font(11)
+    big = font(24)
+    tiny = font(9)
+    # Le 0 loin du rebord de la cuve (sinon il disparaît vu de biais), la dernière colonne avant la bande de cuir.
+    assert L.CENTER_X - L.BOWL_R - L.LAYOUT_X >= 3.5, "le tapis touche la cuve"
+    assert L.LAYOUT_X - (zero + 13 * cell) / 16.0 >= L.TABLE_X[0] + 2.0, "le tapis passe sous la bande de cuir"
 
     def case(x0, y0, x1, y1, fill, text, fnt=f):
         d.rectangle([x0, y0, x1, y1], fill=fill, outline=IVORY, width=2)
         d.text(((x0 + x1) / 2.0, (y0 + y1) / 2.0), text, font=fnt, fill=IVORY, anchor="mm")
 
-    case(left, top, left + cell, top + 3 * row, GREEN, "0")
+    case(left, top, left + zero, top + 3 * row, GREEN, "0", big)
     for col in range(12):
         for r in range(3):
             n = col * 3 + (3 - r)
-            x = left + cell + col * cell
+            x = left + zero + col * cell
             case(x, top + r * row, x + cell, top + (r + 1) * row, color_of(n), str(n))
-    end = left + cell + 12 * cell
+    end = left + zero + 12 * cell
     for r in range(3):
         case(end, top + r * row, end + cell, top + (r + 1) * row, FELT, "2:1", small)
     y = top + 3 * row
     for i, label in enumerate(("1re 12", "2e 12", "3e 12")):
-        x = left + cell + i * 4 * cell
+        x = left + zero + i * 4 * cell
         case(x, y, x + 4 * cell, y + 34, FELT, label)
     y += 34
     for i, (label, fill) in enumerate((("1-18", FELT), ("PAIR", FELT), ("ROUGE", RED), ("NOIR", BLACK),
                                        ("IMPAIR", FELT), ("19-36", FELT))):
-        x = left + cell + i * 2 * cell
-        case(x, y, x + 2 * cell, y + 34, fill, label, small)
+        x = left + zero + i * 2 * cell
+        case(x, y, x + 2 * cell, y + 34, fill, label, tiny)
     return img
 
 

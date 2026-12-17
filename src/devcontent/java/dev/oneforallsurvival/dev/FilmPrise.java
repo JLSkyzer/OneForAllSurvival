@@ -38,7 +38,7 @@ import org.apache.logging.log4j.Logger;
  * cadence. {@code plans.csv} note la première image de chaque plan, {@code termine.json} le bilan. {@code legendes} faux :
  * l'image du jeu seule.
  */
-final class FilmPrise {
+public final class FilmPrise {
 
     private static final Logger LOG = LogManager.getLogger("oneforallsurvival-film");
     static final int LARGEUR = 1280;
@@ -57,8 +57,9 @@ final class FilmPrise {
     private String titre = "";
     private boolean coupe = true;
     private volatile double[] gros;
+    private volatile boolean curseurEnGrosPlan;
 
-    FilmPrise(Path dossier, boolean legendes) throws IOException {
+    public FilmPrise(Path dossier, boolean legendes) throws IOException {
         this.dossier = dossier;
         this.legendes = legendes;
         Files.createDirectories(dossier);
@@ -71,20 +72,31 @@ final class FilmPrise {
         }
     }
 
-    int images() {
+    public int images() {
         return numero;
+    }
+
+    /** Images recopiées parce que le client était en retard : la mesure des saccades. */
+    public int copies() {
+        return copies;
     }
 
     void grosPlan(double cx, double cy, double facteur) {
         gros = new double[] {cx, cy, facteur};
     }
 
-    void pleinCadre() {
+    /** Comme {@link #grosPlan}, avec le curseur suivi dans le cadre agrandi (vidéo de la roulette). */
+    public void grosPlanAvecCurseur(double cx, double cy, double facteur) {
+        curseurEnGrosPlan = true;
+        gros = new double[] {cx, cy, facteur};
+    }
+
+    public void pleinCadre() {
         gros = null;
     }
 
     /** Le début d'un pas filmé : noté dans {@code plans.csv}. */
-    void plan(String nom, String titrePlan) {
+    public void plan(String nom, String titrePlan) {
         if (!titrePlan.equals(titre)) {
             titre = titrePlan;
             debutTitreNs = System.nanoTime();
@@ -98,7 +110,7 @@ final class FilmPrise {
     }
 
     /** Rien n'est filmé : la prochaine image ouvre un nouveau plan (fondu d'entrée). */
-    void couper() {
+    public void couper() {
         if (!coupe) {
             coupe = true;
             prochaineNs = 0;
@@ -127,7 +139,7 @@ final class FilmPrise {
         return fois;
     }
 
-    void capturer(Minecraft mc, String titrePlan, String legende, double[] curseur, boolean enBas) {
+    public void capturer(Minecraft mc, String titrePlan, String legende, double[] curseur, boolean enBas) {
         int fois = cadence();
         if (fois == 0) {
             return;
@@ -212,17 +224,25 @@ final class FilmPrise {
             g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            double decaleX = 0;
+            double decaleY = 0;
+            double vuL = l;
+            double vuH = h;
             if (zoom != null) {
                 int sw = (int) Math.round(l / zoom[2]);
                 int sh = (int) Math.round(h / zoom[2]);
                 int sx = (int) Math.max(0, Math.min(l - sw, zoom[0] * l / LARGEUR - sw / 2.0));
                 int sy = (int) Math.max(0, Math.min(h - sh, zoom[1] * h / HAUTEUR - sh / 2.0));
                 g.drawImage(jeu, 0, 0, LARGEUR, HAUTEUR, sx, sy, sx + sw, sy + sh, null);
+                decaleX = sx;
+                decaleY = sy;
+                vuL = sw;
+                vuH = sh;
             } else {
                 g.drawImage(jeu, 0, 0, LARGEUR, HAUTEUR, null);
             }
-            if (curseur != null && zoom == null) {
-                dessinerCurseur(g, curseur[0] * echelle * LARGEUR / l, curseur[1] * echelle * HAUTEUR / h);
+            if (curseur != null && (zoom == null || curseurEnGrosPlan)) {
+                dessinerCurseur(g, (curseur[0] * echelle - decaleX) * LARGEUR / vuL, (curseur[1] * echelle - decaleY) * HAUTEUR / vuH);
             }
             if (legendes && !titrePlan.isEmpty()) {
                 dessinerLegende(g, titrePlan, legende, apparition, enBas);
@@ -303,7 +323,7 @@ final class FilmPrise {
         g.setComposite(AlphaComposite.SrcOver);
     }
 
-    void terminer(String echecFinal) {
+    public void terminer(String echecFinal) {
         ecrivains.shutdown();
         try {
             ecrivains.awaitTermination(3, TimeUnit.MINUTES);

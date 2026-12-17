@@ -85,6 +85,9 @@ public final class ScenesCasino implements Chapitre {
         racheteur(atelier);
         refus(atelier);
         roulette(atelier);
+        if (System.getProperty("oneforallsurvival.wiki.seul", "").contains("film-roulette")) {
+            filmRoulette(atelier);
+        }
         blackjack(atelier);
         machine(atelier);
         des(atelier);
@@ -608,6 +611,124 @@ public final class ScenesCasino implements Chapitre {
                 .pause(500)
                 .prise("roulette-barre")
                 .client("interface masquée", mc -> WikiStudio.ath(mc, false));
+    }
+
+    // --- la video de la roulette (C3) ---------------------------------------------------------------------------------
+
+    /** Camera : le tapis de pres (le 0 au bout, cote roue), puis de biais depuis le cote de la roue. */
+    private static final Vec3 TAPIS = new Vec3(1.19, 0.87, 1.05);
+    private static final Vec3 SALLE_OEIL = new Vec3(0.5, 1.9, 4.2);
+    private static final Vec3 SALLE_CIBLE = new Vec3(0.5, 0.9, 1.0);
+
+    private static void viser(Scene scene, FilmRoulette film, RouletteBet mise, int touche) {
+        scene.client("touche du jeton", mc -> {
+                    mc.screen.keyPressed(touche, 0, 0);
+                    film.curseurVers(surCase(mc, mise, 0), 900);
+                })
+                .pause(1200)
+                .client("pose du jeton", mc -> cliquerCase(mc, mise))
+                .pause(900);
+    }
+
+    /** Filmee seulement sur demande ({@code -PwikiSeul=casino:film-roulette}), images dans run-wiki/film-roulette. */
+    private void filmRoulette(Atelier atelier) {
+        FilmRoulette film = new FilmRoulette();
+        Scene scene = atelier.scene("film-roulette")
+                .serveur("salle, coffre, table de roulette, Robin avec 75 unites de jetons", lieu -> {
+                    salle(lieu);
+                    tresorerie(lieu, FORTUNE, 12, 40, 30);
+                    poserCoffre(lieu, FORTUNE, COFFRE);
+                    lieu.poser(TABLE.getX(), TABLE.getY(), TABLE.getZ(), CasinoRegistry.ROULETTE_TABLE.get().defaultBlockState()
+                            .setValue(HorizontalDirectionalBlock.FACING, Direction.SOUTH));
+                    RouletteTableBlock.build(lieu.monde(), lieu.p(TABLE.getX(), TABLE.getY(), TABLE.getZ()), Direction.SOUTH,
+                            FORTUNE);
+                    equiper(lieu.joueur(), jetons(ChipValue.TWENTY_FIVE, 2), jetons(ChipValue.FIVE, 4),
+                            jetons(ChipValue.ONE, 5));
+                })
+                .pause(1500)
+                .camera(SALLE_OEIL, SALLE_CIBLE)
+                .pause(1500)
+                .client("plan : la table", mc -> {
+                    film.ouvrir(mc);
+                    film.suivre(() -> lancerDuWiki() == null ? -1D : lancerDuWiki().age(mc.getFrameTime()));
+                    film.plan("La table de roulette", "La roue à gauche, le tapis de mise à droite", true);
+                })
+                .pause(4500)
+                .client("coupe", mc -> film.couper())
+                .camera(new Vec3(1.19, 1.85, 1.68), TAPIS)
+                .client("plan : le tapis", mc -> film.plan("Le tapis", "Le 0 au bout, du côté de la roue", true))
+                .pause(4000)
+                .client("coupe", mc -> film.couper())
+                .camera(new Vec3(-0.75, 2.3, 1.95), new Vec3(0.55, 0.9, 1.0))
+                .client("plan : de biais", mc -> film.plan("Vu de biais, côté roue", "Le 0 reste visible", true))
+                .pause(3000)
+                .prise("film-biais")
+                .client("coupe", mc -> film.couper())
+                .camera(SALLE_OEIL, SALLE_CIBLE)
+                .client("plan : ouvrir le tapis", mc -> film.plan("Miser", "Clic droit sur la table", false))
+                .pause(1500)
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("tapis ouvert", () -> Minecraft.getInstance().screen instanceof RouletteScreen e && e.state() != null)
+                .client("gros plan du tapis", mc -> film.grosPlanEcran(true))
+                .client("curseur au centre", mc -> film.curseurVers(new double[] {mc.getWindow().getGuiScaledWidth() / 2.0,
+                        mc.getWindow().getGuiScaledHeight() / 2.0}, 0))
+                .pause(1500)
+                .client("legende", mc -> film.plan("Miser", "25 sur le 0, 5 sur le rouge, 1 sur la première douzaine", false));
+        viser(scene, film, RouletteBet.straight(0).orElseThrow(), 51);
+        viser(scene, film, RouletteBet.simple(RouletteBet.Kind.RED).orElseThrow(), 50);
+        viser(scene, film, RouletteBet.dozen(1).orElseThrow(), 49);
+        scene.attendre("mises recues", () -> Minecraft.getInstance().screen instanceof RouletteScreen e && e.state() != null
+                        && e.state().mine().size() == 3)
+                .client("legende", mc -> film.plan("Les mises sont ouvertes", "Compte à rebours de 30 s (écourté ici)", false))
+                .pause(3000)
+                .client("coupe", mc -> {
+                    film.couper();
+                    film.grosPlanEcran(false);
+                })
+                .fermer()
+                .serveur("le lancer : le 0 sort", lieu -> {
+                    RouletteTables tables = RouletteTables.get(lieu.serveur());
+                    RouletteTable table = tables.at(tableGlobale(lieu)).orElseThrow().table();
+                    table.hasten(lieu.monde().getGameTime());
+                    tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), () -> 0);
+                })
+                .client("plan : le lancer", mc -> film.plan("Le lancer", "La roue tourne, la bille part en sens inverse", true))
+                .attendre("la roue tourne", () -> lancerDuWiki() != null && lancerDuWiki().age(0.0F) >= 40.0)
+                .client("coupe", mc -> film.couper())
+                .camera(new Vec3(-0.2, 2.15, 2.0), new Vec3(-0.2, 1.1, 1.0))
+                .client("plan : de pres", mc -> film.plan("La bille ralentit", "Elle descend, rebondit puis se pose", true))
+                .attendre("la bille posee", () -> lancerDuWiki().age(0.0F) >= lancerDuWiki().packet().spinTicks())
+                .client("legende", mc -> film.plan("0 vert", "La bille est dans la case du 0", true))
+                .attendre("fin de l'affichage", () -> lancerDuWiki().age(0.0F) >= lancerDuWiki().packet().spinTicks() + 90)
+                .client("coupe", mc -> film.couper())
+                .camera(SALLE_OEIL, SALLE_CIBLE)
+                .attendre("affichage fini", () -> lancerDuWiki().age(0.0F) >= lancerDuWiki().packet().spinTicks()
+                        + lancerDuWiki().packet().holdTicks() + 10)
+                .client("clic droit sur la table", mc -> {
+                    FilmTournage.tenirVide(mc);
+                    FilmTournage.clicDroit(mc, WikiStudio.origineEnCours().offset(TABLE), Direction.UP);
+                })
+                .attendre("lancer paye", () -> phaseDuTapis(Minecraft.getInstance(), RouletteTable.Phase.IDLE)
+                        && tapis(Minecraft.getInstance()).state().lastPaid() > 0)
+                .client("plan : le paiement", mc -> {
+                    film.curseurAbsent();
+                    film.grosPlanEcran(true);
+                    film.plan("Le paiement", "25 sur le 0 à 35 contre 1 : 900 jetons dans l'inventaire", false);
+                })
+                .pause(5000)
+                .client("fin du film", mc -> {
+                    long mise = tapis(mc).state().lastStaked();
+                    long recu = tapis(mc).state().lastPaid();
+                    film.fermer();
+                    if (mise != 31 || recu != 900) {
+                        throw new IllegalStateException("31 misés et 900 reçus attendus sur le 0 : " + mise + ", " + recu);
+                    }
+                    constat("film roulette : misé " + mise + ", reçu " + recu);
+                })
+                .fermer();
     }
 
     // --- le blackjack (lot C4) ----------------------------------------------------------------------------------------

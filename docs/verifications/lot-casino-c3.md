@@ -45,3 +45,25 @@ d'arrivée. Chacun revient maintenant à la place que la scène lui avait donné
 Sous-agent en lecture seule, avant tout lancement. Trouvé et corrigé : variable inexistante dans `JoueurDeTest` ;
 interblocage des drapeaux du banc ; lancers datés du futur par `hater` et les scènes du wiki ; saut de la bille sous
 20 tics par seconde ; portée d'envoi (48) plus courte que la portée de rendu (64).
+
+## Suite du 17/12 : le 0 caché, la bille presque immobile, la vidéo
+
+**Le 0 caché.** La case du 0 commençait à 0,2 pixel de bloc du bord de la cuve, haute de 3,7 pixels au-dessus du tapis :
+vu de biais, le rebord la cachait. Le tableau de mise commence maintenant à 3,7 pixels de la cuve (0 élargi, numéros
+resserrés, rien sous la bande de cuir) ; `roulette_texture.py` refuse une disposition qui revient dessus. Seule la texture
+change : les modèles restent dans leur emprise de 3 sur 2 blocs.
+
+**La bille presque immobile.** Trouvé en préparant la vidéo : calculée par rapport à la roue, sa vitesse s'annulait dans la
+salle à partir de la moitié du lancer (elle semblait arrêtée sur le rebord). Elle ralentit maintenant au carré et non au
+cube, et la roue fait 2 à 3 tours au lieu de 3 à 4 : jusqu'à sa descente, la bille recule d'au moins 3 degrés par tic
+(`surLaPisteLaBilleResteVisiblementAContresensDeLaRoue`, 2 000 graines).
+
+**Essais.** JUnit `casino.roulette.*` : 41 sur 41 (05:36). Vrai client, mise sur le 0 par l'écran : 31 misés, 900 reçus
+(scène `casino:film-roulette`, 05:53). `check_wiki.py` et `--versions` : 0 erreur.
+
+**Vidéo.** `Videos\Lost Island - Films\Casino - la roulette.mp4`, 46,8 s, 1280 x 720 à 30 images/s, sans son, tournée en
+solo (un joueur). `./gradlew runWikiStudio -PwikiSeul=casino:film-roulette`, puis ffmpeg. Aucune image recopiée par
+retard. Âge du lancer relevé à chaque image : sur 294 écarts, 274 entre 0,5 et 0,85 tic (0,67 attendu), le plus grand
+1,1 ; une gigue légère, sans saut. Montage en coupes franches : environ 2 s du lancer manquent au passage en gros plan.
+
+**Non prouvé** : la fluidité chez Killian (mesurée sur le mini PC, à cadence du film) ; la vidéo à deux joueurs.
