@@ -3391,5 +3391,16 @@
   "item.oneforallsurvival.dreamherb_leaf": "Fresh Dreamherb",
   "item.oneforallsurvival.dried_tobacco": "Dried Tobacco",
   "item.oneforallsurvival.dried_dreamherb": "Dried Dreamherb",
-  "item.oneforallsurvival.shisha_tobacco": "Shisha Tobacco"
+  "item.oneforallsurvival.shisha_tobacco": "Shisha Tobacco",
+  "block.oneforallsurvival.ruin_mushroom": "Ruin Mushroom",
+  "item.oneforallsurvival.dried_ruin_mushroom": "Dried Ruin Mushroom",
+  "item.oneforallsurvival.cigarette": "Cigarette",
+  "item.oneforallsurvival.cigar": "Cigar",
+  "item.oneforallsurvival.cigarette_butt": "Cigarette Butt",
+  "item.oneforallsurvival.pipe": "Pipe",
+  "tooltip.oneforallsurvival.smoking.puffs": "Puffs left: %s",
+  "tooltip.oneforallsurvival.smoking.lit": "Lit",
+  "tooltip.oneforallsurvival.smoking.pipe_empty": "Empty: hold dried tobacco in the other hand, then right-click",
+  "message.oneforallsurvival.smoking.unlit": "You need flint and steel in the other hand, or a fire nearby.",
+  "message.oneforallsurvival.smoking.pipe_empty": "The pipe is empty: hold dried tobacco in the other hand."
 }

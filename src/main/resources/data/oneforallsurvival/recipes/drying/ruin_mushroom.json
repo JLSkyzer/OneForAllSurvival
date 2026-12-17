@@ -1,0 +1,10 @@
+{
+  "type": "oneforallsurvival:drying",
+  "ingredient": {
+    "item": "oneforallsurvival:ruin_mushroom"
+  },
+  "result": {
+    "item": "oneforallsurvival:dried_ruin_mushroom"
+  },
+  "ticks": 600
+}

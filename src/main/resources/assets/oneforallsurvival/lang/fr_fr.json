@@ -3454,5 +3454,16 @@
   "item.oneforallsurvival.dreamherb_leaf": "Herbe-songe fraîche",
   "item.oneforallsurvival.dried_tobacco": "Tabac séché",
   "item.oneforallsurvival.dried_dreamherb": "Herbe-songe séchée",
-  "item.oneforallsurvival.shisha_tobacco": "Tabac à chicha"
+  "item.oneforallsurvival.shisha_tobacco": "Tabac à chicha",
+  "block.oneforallsurvival.ruin_mushroom": "Champignon des ruines",
+  "item.oneforallsurvival.dried_ruin_mushroom": "Champignon des ruines séché",
+  "item.oneforallsurvival.cigarette": "Cigarette",
+  "item.oneforallsurvival.cigar": "Cigare",
+  "item.oneforallsurvival.cigarette_butt": "Mégot",
+  "item.oneforallsurvival.pipe": "Pipe",
+  "tooltip.oneforallsurvival.smoking.puffs": "Bouffées restantes : %s",
+  "tooltip.oneforallsurvival.smoking.lit": "Allumé",
+  "tooltip.oneforallsurvival.smoking.pipe_empty": "Vide : tabac séché dans l'autre main, puis clic droit",
+  "message.oneforallsurvival.smoking.unlit": "Il faut un briquet dans l'autre main, ou un feu tout près.",
+  "message.oneforallsurvival.smoking.pipe_empty": "La pipe est vide : prends du tabac séché dans l'autre main."
 }

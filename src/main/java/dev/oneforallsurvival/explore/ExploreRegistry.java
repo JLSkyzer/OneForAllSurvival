@@ -58,7 +58,7 @@ public final class ExploreRegistry {
             () -> new MechanismBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE)
                     .strength(-1.0F, 3600000.0F).lightLevel(MechanismBlock::lightLevel).sound(SoundType.STONE)
                     .pushReaction(PushReaction.BLOCK)
-                    .noLootTable()));
+                    .noLootTable().randomTicks()));
     public static final RegistryObject<Item> MECHANISM_ITEM = ITEMS.register("ancient_mechanism",
             () -> new BlockItem(MECHANISM.get(), new Item.Properties()));
     public static final RegistryObject<BlockEntityType<MechanismBlockEntity>> MECHANISM_BE =

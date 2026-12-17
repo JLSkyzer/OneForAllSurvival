@@ -45,6 +45,12 @@ public final class MechanismBlock extends Block implements EntityBlock {
         builder.add(STAGE, ACTIVE);
     }
 
+    /** Les champignons des ruines naissent à l'ombre autour des mécanismes (feature 129). */
+    @Override
+    public void randomTick(BlockState state, ServerLevel level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        dev.oneforallsurvival.substance.RuinMushrooms.nearRuin(level, pos, random);
+    }
+
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new MechanismBlockEntity(pos, state);

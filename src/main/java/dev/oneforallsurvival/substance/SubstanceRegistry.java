@@ -65,6 +65,23 @@ public final class SubstanceRegistry {
 
     public static final RegistryObject<Item> SHISHA_TOBACCO = simple("shisha_tobacco");
 
+    public static final RegistryObject<Item> CIGARETTE_BUTT = simple("cigarette_butt");
+    public static final RegistryObject<Item> CIGARETTE = ITEMS.register("cigarette",
+            () -> new RollUpItem(new Item.Properties().stacksTo(16), 5, 600,
+                    () -> SubstanceRegistry.CIGARETTE_BUTT.get(), player -> {}));
+    public static final RegistryObject<Item> CIGAR = ITEMS.register("cigar",
+            () -> new RollUpItem(new Item.Properties().stacksTo(16), 12, 600, () -> null, player -> {}));
+    public static final RegistryObject<Item> PIPE =
+            ITEMS.register("pipe", () -> new PipeItem(new Item.Properties().stacksTo(1)));
+
+    // --- Champignon des ruines (129) ----------------------------------------------------------------------------
+
+    public static final RegistryObject<Block> RUIN_MUSHROOM = BLOCKS.register("ruin_mushroom",
+            () -> new RuinMushroomBlock(wild().offsetType(BlockBehaviour.OffsetType.XZ).lightLevel(s -> 3)));
+    public static final RegistryObject<Item> RUIN_MUSHROOM_ITEM = ITEMS.register("ruin_mushroom",
+            () -> new BlockItem(RUIN_MUSHROOM.get(), new Item.Properties()));
+    public static final RegistryObject<Item> DRIED_RUIN_MUSHROOM = simple("dried_ruin_mushroom");
+
     private SubstanceRegistry() {}
 
     private static RegistryObject<Item> simple(String name) {
@@ -90,6 +107,8 @@ public final class SubstanceRegistry {
 
     public static List<RegistryObject<Item>> tabItems() {
         return List.of(TOBACCO_SEEDS, WILD_TOBACCO_ITEM, TOBACCO_LEAF, DRIED_TOBACCO, SHISHA_TOBACCO,
-                DREAMHERB_SEEDS, WILD_DREAMHERB_ITEM, DREAMHERB_LEAF, DRIED_DREAMHERB);
+                CIGARETTE, CIGAR, PIPE, CIGARETTE_BUTT,
+                DREAMHERB_SEEDS, WILD_DREAMHERB_ITEM, DREAMHERB_LEAF, DRIED_DREAMHERB,
+                RUIN_MUSHROOM_ITEM, DRIED_RUIN_MUSHROOM);
     }
 }
