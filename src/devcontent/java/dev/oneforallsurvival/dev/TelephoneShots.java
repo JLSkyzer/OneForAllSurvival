@@ -393,6 +393,7 @@ public final class TelephoneShots {
                         case "duo-cave" -> composerDuoCave(mc);
                         case "duo-serre" -> composerDuoSerre(mc);
                         case "duo-casino" -> composerDuoCasino(mc);
+                        case "duo-chicha" -> composerDuoChicha(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -8811,6 +8812,276 @@ public final class TelephoneShots {
                         + (c.getZ() - 1)));
             }
         }, () -> attendu(1.0), 5, null);
+    }
+
+    // --- duo-chicha (features 124 à 128 et 139) ------------------------------------------------------------------------
+
+    private static boolean chichaVraie(Minecraft mc, BlockPos p,
+            net.minecraft.world.level.block.state.properties.BooleanProperty propriete) {
+        var etat = mc.level.getBlockState(p);
+        return etat.hasProperty(propriete) && etat.getValue(propriete);
+    }
+
+    /** Un vrai clic droit sur la face d'une chicha tournée vers la caméra. */
+    private static void clicChicha(Minecraft mc, BlockPos p) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(
+                Vec3.atCenterOf(p).add(0, 0, 0.25), net.minecraft.core.Direction.SOUTH, p, false));
+    }
+
+    private static int tuyauxChicha(Minecraft mc) {
+        return mc.player.getInventory().countItem(dev.oneforallsurvival.smoking.hookah.HookahRegistry.HOSE.get());
+    }
+
+    /** Une photo sans interface, en spectateur, puis retour debout en survie. Positions relatives à {@code o}. */
+    private static void photoChicha(Minecraft mc, String cle, BlockPos[] o, String nom, double[] camera, double[] cible,
+            double[] retour, String image) {
+        pas(cle + "-place", () -> {
+            fermerEcran(mc);
+            mc.options.hideGui = true;
+            journal("photo " + cle + " : " + String.join(" | ", E2eReseau.rcon("gamemode spectator " + nom),
+                    E2eReseau.rcon("tp " + nom + " " + (o[0].getX() + camera[0]) + " " + camera[1] + " "
+                            + (o[0].getZ() + camera[2]) + " 180 25")));
+        }, () -> attendu(1.5), 8, null);
+        pas(cle + "-visee", () -> viserPoint(mc, new Vec3(o[0].getX() + cible[0], cible[1], o[0].getZ() + cible[2])),
+                () -> attendu(2.0), 8, image);
+        pas(cle + "-retour", () -> {
+            mc.options.hideGui = false;
+            journal("retour : " + String.join(" | ",
+                    E2eReseau.rcon("tp " + nom + " " + (o[0].getX() + retour[0]) + " 150 " + (o[0].getZ() + retour[1])
+                            + " 180 20"), E2eReseau.rcon("gamemode survival " + nom)));
+        }, () -> attendu(1.5), 8, null);
+    }
+
+    /** Les trois chichas côte à côte contre le mur, avec la couleur donnée à chacune (vide : d'origine). */
+    private static void rangeeChicha(BlockPos o, String simple, String double_, String grande) {
+        String[] noms = {"hookah", "double_hookah", "grand_hookah"};
+        String[] couleurs = {simple, double_, grande};
+        for (int i = 0; i < 3; i++) {
+            String ou = (o.getX() + 2 * i) + " 150 " + (o.getZ() - 5);
+            E2eReseau.rcon("setblock " + ou + " minecraft:air");
+            E2eReseau.rcon("setblock " + ou + " oneforallsurvival:" + noms[i] + "[facing=south]"
+                    + (couleurs[i].isEmpty() ? "" : "{color:\"" + couleurs[i] + "\"}"));
+        }
+    }
+
+    /**
+     * La chicha à deux vrais clients : a charge la grande par de vrais clics, chacun prend un tuyau, l'un aspire pendant que
+     * l'autre regarde (tuyau relié, braise, nuage), puis l'inverse ; la chicha à un tuyau refuse le second fumeur ; le tuyau
+     * revient quand on s'éloigne. Les photos (trois modèles, couleurs, nuit) sont prises au passage.
+     */
+    private static void composerDuoChicha(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] o = new BlockPos[1];
+        var allume = dev.oneforallsurvival.smoking.hookah.HookahBlock.LIT;
+        var aspire = dev.oneforallsurvival.smoking.hookah.HookahBlock.DRAWING;
+        var hose = dev.oneforallsurvival.smoking.hookah.HookahRegistry.HOSE;
+        ResourceLocation tabac = new ResourceLocation("oneforallsurvival", "shisha_tobacco");
+        pas("ch-pret", () -> {
+            journal("duo-chicha : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("ch-attente-b", "b_pret", 400);
+            pas("ch-scene", () -> {
+                BlockPos p = mc.player.blockPosition();
+                int x = p.getX();
+                int z = p.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 6) + " 149 " + (z - 9) + " " + (x + 11) + " 149 " + (z + 6)
+                                + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 6) + " 150 " + (z - 9) + " " + (x + 11) + " 156 " + (z + 6)
+                                + " minecraft:air"),
+                        E2eReseau.rcon("fill " + (x - 2) + " 150 " + (z - 6) + " " + (x + 6) + " 152 " + (z - 6)
+                                + " minecraft:oak_planks"),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("give " + nomA + " oneforallsurvival:shisha_tobacco 4"),
+                        E2eReseau.rcon("give " + nomA + " minecraft:charcoal 4"),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " 180 20"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 7.5) + " 150 " + (z - 1.5) + " 180 20"));
+                rangeeChicha(new BlockPos(x, 150, z), "", "", "");
+                journal("scène : " + noteServeur);
+                poser("a_scene");
+            }, () -> attendu(4.0), 20, null);
+        } else {
+            attendreDrapeau("ch-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("ch-reperer", () -> {
+            BlockPos ici = mc.player.blockPosition();
+            for (BlockPos p : BlockPos.betweenClosed(ici.offset(-12, -1, -12), ici.offset(12, 3, 12))) {
+                if (BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(p).getBlock()).getPath().equals("hookah")) {
+                    // Origine de la scène : la chicha à un tuyau est en (o, 150, o - 5).
+                    o[0] = new BlockPos(p.getX(), 150, p.getZ() + 5);
+                }
+            }
+            if (o[0] == null) {
+                echec("ch-reperer", "pas de chicha près de " + ici);
+            }
+        }, () -> attendu(3.0), 10, null);
+        double[] face = {2.5, 150.0, -2.2};
+        double[] rangee = {2.5, 150.45, -4.5};
+
+        if (DUO_A) {
+            // 1. Les trois modèles, d'origine puis teintés, sans braise.
+            photoChicha(mc, "ch-a-modeles", o, moi, face, rangee, new double[] {0.5, 0.5}, "h01-a-trois-modeles");
+            pas("ch-a-couleurs", () -> rangeeChicha(o[0], "red", "blue", "yellow"), () -> attendu(1.0), 5, null);
+            photoChicha(mc, "ch-a-teintes", o, moi, face, rangee, new double[] {0.5, 0.5}, "h02-a-couleurs");
+            pas("ch-a-couleurs-2", () -> rangeeChicha(o[0], "light_blue", "purple", "black"), () -> attendu(1.0), 5, null);
+            photoChicha(mc, "ch-a-teintes-2", o, moi, face, rangee, new double[] {0.5, 0.5}, "h03-a-couleurs-suite");
+
+            // 2. La grande chargée par de vrais clics : tabac, tabac, charbon.
+            pas("ch-a-devant", () -> {
+                rangeeChicha(o[0], "", "", "");
+                journal(E2eReseau.rcon("tp " + nomA + " " + (o[0].getX() + 3.6) + " 150 " + (o[0].getZ() - 2.8) + " 215 25"));
+            }, () -> attendu(1.5), 8, null);
+            for (int i = 1; i <= 2; i++) {
+                pas("ch-a-tabac-" + i, () -> {
+                    tenirDuo(mc, tabac);
+                    clicChicha(mc, o[0].offset(4, 0, -5));
+                }, () -> attendu(1.0), 5, null);
+            }
+            pas("ch-a-charbon", () -> {
+                tenirDuo(mc, new ResourceLocation("minecraft", "charcoal"));
+                clicChicha(mc, o[0].offset(4, 0, -5));
+            }, () -> chichaVraie(mc, o[0].offset(4, 0, -5), allume) && attendu(1.0), 8, "h04-a-grande-allumee");
+            pas("ch-a-prend", () -> {
+                verifier("ch-a-charbon", compteDuo(mc, tabac) == 2, "tabac restant " + compteDuo(mc, tabac));
+                mc.player.getInventory().selected = 8;
+                clicChicha(mc, o[0].offset(4, 0, -5));
+            }, () -> mc.player.getMainHandItem().is(hose.get()) && attendu(1.0), 8, "h05-a-tuyau-en-main");
+            pas("ch-a-pris", () -> poser("a_pris"), () -> true, 5, null);
+            attendreDrapeau("ch-a-attente-b", "b_pris", 120);
+
+            // 3. a aspire, b regarde.
+            pas("ch-a-aspire", () -> {
+                regarderLAutre(mc);
+                mc.options.keyUse.setDown(true);
+                clicDroitDuo(mc);
+                poser("a_aspire");
+            }, () -> drapeau("b_vu_aspire") && attendu(4.0), 30, "h06-a-aspire");
+            pas("ch-a-souffle", () -> {
+                mc.options.keyUse.setDown(false);
+                poser("a_souffle");
+            }, () -> attendu(1.0), 8, "h07-a-nuage");
+
+            // 4. b aspire, a regarde.
+            attendreDrapeau("ch-a-attente-aspire", "b_aspire", 120);
+            pas("ch-a-regarde", () -> regarderLAutre(mc), () -> attendu(2.0), 8, "h09-a-voit-b-aspirer");
+            pas("ch-a-regarde-lu", () -> {
+                var b = lAutre(mc);
+                verifier("ch-a-voit", b != null && b.isUsingItem() && b.getMainHandItem().is(hose.get())
+                        && chichaVraie(mc, o[0].offset(4, 0, -5), aspire), "b " + (b == null ? "absent"
+                        : b.getMainHandItem() + " aspire " + b.isUsingItem()));
+                poser("a_vu_aspire");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-a-attente-souffle", "b_souffle", 60);
+            pas("ch-a-nuage-de-b", () -> {}, () -> attendu(0.6), 5, "h10-a-voit-le-nuage-de-b");
+
+            // 5. a s'éloigne : son tuyau revient seul.
+            pas("ch-a-loin", () -> journal(E2eReseau.rcon("tp " + nomA + " " + (o[0].getX() + 1.5) + " 150 "
+                    + (o[0].getZ() + 3.5) + " 190 10")), () -> tuyauxChicha(mc) == 0 && attendu(1.5), 8,
+                    "h11-a-tuyau-revenu");
+            pas("ch-a-loin-lu", () -> {
+                verifier("ch-a-loin", tuyauxChicha(mc) == 0, "tuyaux " + tuyauxChicha(mc));
+                poser("a_loin");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-a-attente-loin", "b_vu_loin", 60);
+
+            // 6. La chicha à un tuyau : a le prend, b est refusé.
+            pas("ch-a-simple", () -> journal(E2eReseau.rcon("tp " + nomA + " " + (o[0].getX() + 0.0) + " 150 "
+                    + (o[0].getZ() - 2.8) + " 165 25")), () -> attendu(1.5), 8, null);
+            pas("ch-a-simple-prend", () -> {
+                mc.player.getInventory().selected = 8;
+                clicChicha(mc, o[0].offset(0, 0, -5));
+            }, () -> mc.player.getMainHandItem().is(hose.get()) && attendu(1.0), 8, null);
+            pas("ch-a-simple-pris", () -> poser("a_simple"), () -> true, 5, null);
+            attendreDrapeau("ch-a-attente-refus", "b_refus", 60);
+            pas("ch-a-rend", () -> {
+                mc.options.keyShift.setDown(true);
+            }, () -> attendu(0.8), 5, null);
+            pas("ch-a-rend-2", () -> clicChicha(mc, o[0].offset(0, 0, -5)), () -> tuyauxChicha(mc) == 0, 8, null);
+            pas("ch-a-rend-lu", () -> {
+                mc.options.keyShift.setDown(false);
+                verifier("ch-a-rend", tuyauxChicha(mc) == 0, "tuyaux " + tuyauxChicha(mc));
+                E2eReseau.rcon("time set midnight");
+                // b ne doit pas boucher la photo de nuit.
+                E2eReseau.rcon("tp " + nomB + " " + (o[0].getX() + 9.5) + " 150 " + (o[0].getZ() + 3.5));
+            }, () -> attendu(2.0), 8, null);
+
+            // 7. La nuit : la grande allumée à côté des deux autres éteintes.
+            photoChicha(mc, "ch-a-nuit", o, moi, face, rangee, new double[] {0.5, 0.5}, "h13-a-nuit-allumee-et-eteintes");
+            pas("ch-a-fin", () -> {
+                E2eReseau.rcon("time set noon");
+                poser("a_fin");
+            }, () -> true, 5, null);
+        } else {
+            attendreDrapeau("ch-b-attente-pris", "a_pris", 240);
+            pas("ch-b-devant", () -> journal(E2eReseau.rcon("tp " + nomB + " " + (o[0].getX() + 5.6) + " 150 "
+                    + (o[0].getZ() - 2.8) + " 140 25")), () -> attendu(1.5), 8, null);
+            pas("ch-b-prend", () -> {
+                mc.player.getInventory().selected = 8;
+                clicChicha(mc, o[0].offset(4, 0, -5));
+            }, () -> mc.player.getMainHandItem().is(hose.get()) && attendu(1.0), 8, "h05-b-deuxieme-tuyau");
+            pas("ch-b-pris", () -> {
+                regarderLAutre(mc);
+                poser("b_pris");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-b-attente-aspire", "a_aspire", 120);
+            pas("ch-b-regarde", () -> regarderLAutre(mc), () -> attendu(2.0), 8, "h06-b-voit-a-aspirer");
+            pas("ch-b-regarde-lu", () -> {
+                var a = lAutre(mc);
+                verifier("ch-b-voit", a != null && a.isUsingItem() && a.getMainHandItem().is(hose.get())
+                        && chichaVraie(mc, o[0].offset(4, 0, -5), aspire), "a " + (a == null ? "absent"
+                        : a.getMainHandItem() + " aspire " + a.isUsingItem()));
+                poser("b_vu_aspire");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-b-attente-souffle", "a_souffle", 60);
+            pas("ch-b-nuage-de-a", () -> {}, () -> attendu(0.6), 5, "h07-b-voit-le-nuage-de-a");
+            pas("ch-b-aspire", () -> {
+                regarderLAutre(mc);
+                mc.options.keyUse.setDown(true);
+                clicDroitDuo(mc);
+                poser("b_aspire");
+            }, () -> drapeau("a_vu_aspire") && attendu(4.0), 30, "h08-b-aspire");
+            pas("ch-b-souffle", () -> {
+                mc.options.keyUse.setDown(false);
+                poser("b_souffle");
+            }, () -> attendu(1.0), 8, null);
+            attendreDrapeau("ch-b-attente-loin", "a_loin", 120);
+            pas("ch-b-voit-loin", () -> {}, () -> !chichaVraie(mc, o[0].offset(4, 0, -5),
+                    dev.oneforallsurvival.smoking.hookah.HookahBlock.taken(0)) && attendu(1.0), 8, "h12-b-prise-liberee");
+            pas("ch-b-loin-lu", () -> {
+                verifier("ch-b-loin", !chichaVraie(mc, o[0].offset(4, 0, -5),
+                        dev.oneforallsurvival.smoking.hookah.HookahBlock.taken(0)), "prise 0 encore prise");
+                poser("b_vu_loin");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-b-attente-simple", "a_simple", 120);
+            pas("ch-b-devant-simple", () -> journal(E2eReseau.rcon("tp " + nomB + " " + (o[0].getX() + 1.6) + " 150 "
+                    + (o[0].getZ() - 2.8) + " 140 25")), () -> attendu(1.5), 8, null);
+            pas("ch-b-refus", () -> {
+                // Le tuyau de la grande encore en main revient d'abord : on libère la main.
+                mc.player.getInventory().selected = 7;
+            }, () -> tuyauxChicha(mc) == 0 && attendu(1.0), 8, null);
+            pas("ch-b-refus-clic", () -> clicChicha(mc, o[0].offset(0, 0, -5)), () -> attendu(1.0), 8, "h14-b-refuse");
+            pas("ch-b-refus-lu", () -> {
+                verifier("ch-b-refus", tuyauxChicha(mc) == 0, "tuyaux " + tuyauxChicha(mc));
+                poser("b_refus");
+            }, () -> true, 5, null);
+            attendreDrapeau("ch-b-attente-fin", "a_fin", 240);
+        }
+        pas("ch-fin", () -> mc.options.hideGui = false, () -> attendu(1.0), 5, null);
     }
 
     // --- duo-casino (lot C1 du casino) -----------------------------------------------------------------------------

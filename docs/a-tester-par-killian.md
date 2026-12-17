@@ -1116,3 +1116,20 @@ règles et paiements inchangés ; une table ou une machine déjà posée garde s
   s'enfoncer.
 - [ ] **CM-6 Fluidité** : avec plusieurs tables et machines à l'écran, sens-tu une baisse d'images par seconde ? (Non mesuré.)
 
+## Chicha (features 124 à 128 et 139), code du 17/12, pas encore dans un jar
+
+Trois chichas (1, 2 et 4 tuyaux), à la table de craft ordinaire. Charge : clic droit avec le tabac à chicha, puis avec du
+charbon de bois. Clic droit main vide : on prend un tuyau ; on maintient le clic droit pour aspirer, on relâche pour souffler.
+
+- [ ] **CH-1 Les trois modèles** : posées côte à côte et contre un mur, te plaisent-elles ? Le modèle à deux tuyaux est mon
+  choix (il n'était pas au cahier).
+- [ ] **CH-2 Les couleurs** : clic droit avec un colorant sur la chicha posée. Les 16 teintes du verre et du tuyau sont-elles
+  jolies, de jour et de nuit ? Faut-il aussi la teindre à l'établi ou la laver ?
+- [ ] **CH-3 Le tuyau** : le ruban part-il bien du bon endroit, en première et en troisième personne, des quatre sens de
+  pose ? Sa forme qui pend te convient-elle ?
+- [ ] **CH-4 La bouffée** : la durée d'aspiration (3 s au plus), le bouillonnement, la braise qui s'éclaire et la taille du
+  nuage sont-ils bons ? Le geste du bras est celui d'une boisson.
+- [ ] **CH-5 Trop fumer** : à 8 bouffées en 2 minutes, nausée de 8 s (30 s au plus). Trop fort, trop faible ?
+- [ ] **CH-6 À plusieurs au micro** : à quatre sur la grande, voyez-vous les quatre fils sans confusion ? (Prouvé à deux
+  vrais clients au plus ; les quatre prises le sont par essai serveur.)
+- [ ] **CH-7 À décider** : 30 / 60 / 100 bouffées par charge et les trois recettes.

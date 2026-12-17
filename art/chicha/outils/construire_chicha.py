@@ -315,12 +315,12 @@ def quatre_sommets(ob):
 # --- Export -----------------------------------------------------------------------------------------
 def mtl(nom):
     lignes = []
-    for matiere, teinte, lumiere in (("corps", None, False), ("verre", 0, False), ("tuyau", 1, False), ("braise", 2, True)):
+    for matiere, teinte, lumiere in (("corps", -1, False), ("verre", 0, False), ("tuyau", 1, False), ("braise", 2, True)):
         lignes += [f"newmtl {matiere}", "Kd 1.0 1.0 1.0", "d 1.0", "map_Kd #t"]
         if lumiere:
             lignes.append("Ka 1.0 1.0 1.0")
-        if teinte is not None:
-            lignes.append(f"forge_TintIndex {teinte}")
+        # Sans indice, forge:obj teinte avec 0 (le verre) : le cuivre dit -1.
+        lignes.append(f"forge_TintIndex {teinte}")
     (SORTIE_MODELE / f"{nom}.mtl").write_text("\n".join(lignes) + "\n", encoding="utf-8")
 
 

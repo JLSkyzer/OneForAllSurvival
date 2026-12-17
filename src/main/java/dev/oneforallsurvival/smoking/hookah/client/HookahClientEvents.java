@@ -33,7 +33,10 @@ public final class HookahClientEvents {
             if (index == HookahColors.COAL_TINT) {
                 return state.getValue(HookahBlock.DRAWING) ? HookahColors.COAL_DRAWING : HookahColors.COAL_IDLE;
             }
-            return index == HookahColors.HOSE_TINT ? HookahColors.hose(color) : HookahColors.glass(color);
+            if (index == HookahColors.HOSE_TINT) {
+                return HookahColors.hose(color);
+            }
+            return index == HookahColors.GLASS_TINT ? HookahColors.glass(color) : -1;
         }, HookahRegistry.SINGLE.get(), HookahRegistry.DOUBLE.get(), HookahRegistry.GRAND.get());
     }
 
