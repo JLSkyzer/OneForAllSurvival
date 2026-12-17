@@ -1,102 +1,114 @@
 {
+ "v": 2,
  "id": "loisirs",
  "title": "Loisirs",
- "intro": "Ce qui sert à se détendre en ville : un bar, une terrasse, un salon.",
- "diagrams": [
-  {
-   "title": "Fumer la chicha",
-   "steps": [
-    "Charger tabac + charbon",
-    "Prendre le tuyau",
-    "Maintenir clic droit",
-    "Relâcher : nuage"
-   ]
-  }
- ],
- "cards": [
+ "tagline": "La chicha : on la charge, on prend un tuyau, on fume à un, à deux ou à quatre.",
+ "icon": "oneforallsurvival:hookah",
+ "cover": "shots/loisirs/cover.webp",
+ "articles": [
   {
    "id": "chicha",
-   "num": 124,
-   "name": "Chicha",
-   "kind": "bloc",
-   "status": "prevu",
-   "lot": "Lot CH1",
-   "what": "Un bloc de 1 × 1 dont on prend le tuyau, relié par un fil comme une canne à pêche.",
-   "who": {
-    "fabrique": "Tout le monde, table de craft",
-    "utilise": "Un joueur à la fois"
-   },
-   "steps": [
-    "Charger : tabac puis charbon de bois.",
-    "Clic droit main vide : prendre le tuyau.",
-    "Maintenir clic droit : aspirer. Relâcher : souffler."
+   "title": "La chicha",
+   "group": "La chicha",
+   "lead": "Un bloc dont on prend le tuyau : un fil le relie, on aspire, on souffle un nuage que tout le monde voit.",
+   "cover": "shots/loisirs/salon-hero.webp",
+   "covers": ["chicha", "grande-chicha"],
+   "chips": [
+    {"k": "Fabrique", "v": "Tout le monde"},
+    {"k": "Pose", "v": "Tout le monde"},
+    {"k": "Fume", "v": "1, 2 ou 4 joueurs"},
+    {"k": "Casse", "v": "À la main, contenu gardé"}
    ],
-   "numbers": [
-    {
-     "k": "Charge",
-     "v": "30 bouffées"
-    },
-    {
-     "k": "Portée du tuyau",
-     "v": "4 blocs"
-    },
-    {
-     "k": "Taille",
-     "v": "1 × 1"
-    }
+   "blocks": [
+    {"type": "hero", "img": "shots/loisirs/salon-hero.webp", "alt": "Les trois chichas sur un plancher : à un tuyau, la grande à quatre tuyaux et celle à deux tuyaux", "points": [
+     {"at": "simple", "title": "Chicha", "text": "1 tuyau, 30 bouffées par charge."},
+     {"at": "grande", "title": "Grande chicha", "text": "4 tuyaux, 100 bouffées. Haute d'un bloc et demi : la case du dessus doit être libre."},
+     {"at": "double", "title": "Deux tuyaux", "text": "2 fumeurs, 60 bouffées."}
+    ]},
+    {"type": "recipe", "item": "oneforallsurvival:hookah", "title": "Chicha"},
+    {"type": "recipe", "item": "oneforallsurvival:double_hookah", "title": "Chicha à deux tuyaux"},
+    {"type": "recipe", "item": "oneforallsurvival:grand_hookah", "title": "Grande chicha"},
+    {"type": "recipe", "item": "oneforallsurvival:shisha_tobacco", "title": "Tabac à chicha"},
+    {"type": "step", "title": "Charger : le tabac d'abord", "actor": "toi", "blocks": [
+     {"type": "shot", "img": "shots/loisirs/charge-tabac.webp", "alt": "La grande chicha après deux clics avec le tabac à chicha : « Tabac en place (2 sur 2) : ajoute du charbon de bois. »"},
+     {"type": "text", "text": "Clic droit avec le tabac à chicha : 1 pour la petite, 2 pour celles à deux et à quatre tuyaux."}
+    ]},
+    {"type": "step", "title": "Allumer au charbon de bois", "actor": "toi", "blocks": [
+     {"type": "shot", "img": "shots/loisirs/charge-allumee.webp", "alt": "La chicha allumée, le charbon rougeoie, message « La chicha est allumée : 100 bouffées. »"},
+     {"type": "text", "text": "Clic droit avec 1 charbon de bois : la braise rougeoie et éclaire. Tabac et charbon sont consommés. Le charbon minéral ne convient pas."}
+    ]},
+    {"type": "step", "title": "Prendre un tuyau", "actor": "toi", "blocks": [
+     {"type": "shot", "img": "shots/loisirs/fumeurs-quatre.webp", "alt": "Quatre joueurs autour de la grande chicha rouge, chacun relié par son tuyau"},
+     {"type": "shot", "img": "shots/loisirs/fumeurs-pris.webp", "alt": "La grande chicha, ses quatre tuyaux pris : « Tous les tuyaux sont pris. »"},
+     {"type": "text", "text": "Clic droit main vide sur la chicha. Le tuyau vient dans ta main, relié au bloc. Il y en a un par joueur : 1, 2 ou 4."}
+    ]},
+    {"type": "step", "title": "Aspirer, puis souffler", "actor": "toi", "blocks": [
+     {"type": "shot", "img": "shots/loisirs/bouffee-aspire.webp", "alt": "Maelle aspire au tuyau, relié à la chicha bleue"},
+     {"type": "shot", "img": "shots/loisirs/bouffee-nuage.webp", "alt": "Maelle relâche : un nuage de fumée blanche devant elle"},
+     {"type": "text", "text": "Maintiens le clic droit (on entend l'eau bouillonner), puis relâche. Plus tu aspires longtemps, plus le nuage est gros, jusqu'à 3 secondes. Il faut aspirer au moins une demi-seconde pour que la bouffée compte."}
+    ]},
+    {"type": "step", "title": "Rendre le tuyau", "actor": "toi", "blocks": [
+     {"type": "text", "text": "Accroupi, main gauche vide, clic droit sur la chicha. Il revient seul à plus de 4 blocs, si tu changes d'objet ou le jettes, si un écran de coffre s'ouvre, si tu dors, meurs ou pars, ou si elle casse."},
+     {"type": "text", "text": "Tant que tu le tiens, un clic droit sur un autre bloc ou sur un être vivant n'ouvre et n'active rien : il aspire."}
+    ]},
+    {"type": "step", "title": "Vider ou casser", "actor": "toi", "blocks": [
+     {"type": "text", "text": "Accroupi, les deux mains vides : la chicha rend tabac et charbon avant la première bouffée. Cassée, elle se ramasse avec son contenu et sa couleur ; l'infobulle dit les bouffées restantes."}
+    ]},
+    {"type": "numbers", "list": [
+     {"k": "Chicha", "v": "30 bouffées"},
+     {"k": "Deux tuyaux", "v": "60 bouffées"},
+     {"k": "Grande", "v": "100 bouffées"},
+     {"k": "Portée du tuyau", "v": "4 blocs"},
+     {"k": "Nuage", "v": "3 s d'aspiration au plus"}
+    ]},
+    {"type": "problems", "title": "Si ça bloque", "list": [
+     {"msg": "Le tuyau est déjà pris.", "text": "La petite n'a qu'un tuyau : attends qu'il soit rendu."},
+     {"msg": "Tous les tuyaux sont pris.", "text": "Sur les chichas à deux ou quatre tuyaux, même chose."},
+     {"msg": "La chicha est éteinte : il faut du tabac à chicha, puis du charbon de bois.", "text": "L'aspiration ne donne alors que le bruit de l'eau, sans fumée."},
+     {"msg": "D'abord le tabac à chicha (0 sur 1).", "text": "Le charbon se met après le tabac."},
+     {"msg": "La charge est entamée (29 bouffées) : finis-la avant de la vider.", "text": "Après la première bouffée, rien n'est rendu."},
+     {"msg": "Le foyer s'est éteint : il faut recharger.", "text": "La dernière bouffée de la charge est partie."}
+    ]}
    ],
    "staff": [
-    "Recette proposée : 3 verres, 2 lingots de cuivre, 1 brique, 1 cuir, 1 ficelle.",
-    "Le tuyau revient seul au bloc : trop loin, objet changé, déconnexion, mort."
+    "Recettes à la table de craft : chicha = 3 verres, 2 lingots de cuivre, 1 brique, 1 cuir, 1 ficelle ; deux tuyaux = chicha, 2 cuivre, 1 cuir, 1 ficelle ; grande = chicha, 3 cuirs, 3 ficelles, 2 cuivre.",
+    "Le tuyau revient seul au bloc : trop loin, objet changé, déconnexion, mort. Il ne se range ni ne se jette.",
+    "Refaire une chicha chargée ou teinte en une plus grande à la table perd son contenu et sa couleur."
    ]
   },
   {
-   "id": "grande-chicha",
-   "num": 139,
-   "name": "Grande chicha",
-   "kind": "bloc",
-   "status": "prevu",
-   "lot": "Lot CH2",
-   "what": "Quatre tuyaux, quatre fumeurs en même temps.",
-   "who": {
-    "fabrique": "Tout le monde, table de craft",
-    "utilise": "Jusqu'à 4 joueurs"
-   },
-   "numbers": [
-    {
-     "k": "Charge",
-     "v": "100 bouffées"
-    },
-    {
-     "k": "Hauteur",
-     "v": "≈ 1,5 bloc"
-    }
+   "id": "couleurs",
+   "title": "Les couleurs",
+   "group": "La chicha",
+   "lead": "Un colorant sur la chicha posée change la teinte du verre et des tuyaux : 16 couleurs.",
+   "cover": "shots/loisirs/couleurs-rangee.webp",
+   "covers": [],
+   "chips": [
+    {"k": "Qui", "v": "Tout le monde"},
+    {"k": "Avec", "v": "Un colorant"}
    ],
-   "staff": [
-    "Recette : petite chicha, 3 cuirs, 3 ficelles, 2 lingots de cuivre."
+   "blocks": [
+    {"type": "shot", "img": "shots/loisirs/couleurs-rangee.webp", "alt": "Cinq chichas teintes en rouge, orange, bleu, violet et noir"},
+    {"type": "text", "text": "Clic droit sur la chicha avec un colorant : il est consommé, le verre et les tuyaux prennent sa teinte. Elle reste quand on casse la chicha. Ni teinture à la table ni lavage : on repasse un colorant."}
    ]
   },
   {
    "id": "trop-fumer",
-   "num": 128,
-   "name": "Trop fumer",
-   "kind": "systeme",
-   "status": "prevu",
-   "lot": "Lot CH1",
-   "what": "Fumer trop d'affilée donne la nausée, sans aucun dégât.",
-   "numbers": [
-    {
-     "k": "Seuil",
-     "v": "8 bouffées en 2 min"
-    },
-    {
-     "k": "Nausée",
-     "v": "8 s, 30 s au plus"
-    }
+   "title": "Trop fumer",
+   "group": "La chicha",
+   "lead": "Huit bouffées en deux minutes donnent la nausée. Aucun dégât.",
+   "cover": "shots/loisirs/bouffee-nuage.webp",
+   "covers": ["trop-fumer"],
+   "chips": [
+    {"k": "Touche", "v": "Le fumeur seulement"}
    ],
-   "steps": [
-    "Chaque bouffée de plus allonge la nausée.",
-    "Le lait l'arrête."
+   "blocks": [
+    {"type": "shot", "img": "shots/loisirs/bouffee-nuage.webp", "alt": "Une joueuse souffle un nuage de fumée"},
+    {"type": "text", "text": "À la 8e bouffée en 2 minutes, la nausée de Minecraft fait onduler ta vue pendant 8 secondes. Chaque bouffée de plus, tant qu'elle dure, ajoute 4 secondes, jusqu'à 30. Elle passe seule, ou avec un seau de lait."},
+    {"type": "numbers", "list": [
+     {"k": "Seuil", "v": "8 bouffées en 2 min"},
+     {"k": "Nausée", "v": "8 s, +4 s, 30 s au plus"}
+    ]}
    ]
   }
  ]

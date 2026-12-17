@@ -12,7 +12,8 @@
   case, jet, coffre ouvert, mort, déconnexion, bloc cassé) sans rien dans l'inventaire ni au sol ; ni coffre ni copie ;
   nausée à 8 bouffées, plafond de 30 s, aucun dégât, lait ; chicha cassée puis reposée avec contenu et couleur ; contenu
   rendu seulement avant la première bouffée ; recettes à la table ordinaire ; la grande refuse une case occupée au-dessus.
-- **Banc à deux vrais clients** `duo-chicha` (Robin et Maelle, serveur dédié) : voir les heures ci-dessous.
+- **Banc à deux vrais clients** `duo-chicha` (Robin et Maelle, serveur dédié) : « TOUT PASSE » des deux côtés à 13:15, puis à
+  13:22 avec les corrections (45 et 25 pas). Les GameTests et le banc datent d'avant le rebase sur le lot substances S1b.
 
 ## Vu sur les images du banc et corrigé
 

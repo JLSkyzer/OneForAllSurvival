@@ -139,6 +139,10 @@
   "icone": "img/objets/minecraft__book.png",
   "nom": "Livre"
  },
+ "minecraft:brick": {
+  "icone": "img/objets/minecraft__brick.png",
+  "nom": "Brique"
+ },
  "minecraft:bucket": {
   "icone": "img/objets/minecraft__bucket.png",
   "nom": "Seau"
@@ -407,6 +411,10 @@
   "icone": "img/objets/oneforallsurvival__doctor_bench.png",
   "nom": "Paillasse de médecin"
  },
+ "oneforallsurvival:double_hookah": {
+  "icone": "img/objets/oneforallsurvival__double_hookah.png",
+  "nom": "Chicha à deux tuyaux"
+ },
  "oneforallsurvival:dried_fish": {
   "icone": "img/objets/oneforallsurvival__dried_fish.png",
   "nom": "Poisson séché"
@@ -418,6 +426,10 @@
  "oneforallsurvival:dried_meat": {
   "icone": "img/objets/oneforallsurvival__dried_meat.png",
   "nom": "Viande séchée"
+ },
+ "oneforallsurvival:dried_tobacco": {
+  "icone": "img/objets/oneforallsurvival__dried_tobacco.png",
+  "nom": "Tabac séché"
  },
  "oneforallsurvival:dryer": {
   "icone": "img/objets/oneforallsurvival__dryer.png",
@@ -487,6 +499,10 @@
   "icone": "img/objets/oneforallsurvival__granary.png",
   "nom": "Grenier communal"
  },
+ "oneforallsurvival:grand_hookah": {
+  "icone": "img/objets/oneforallsurvival__grand_hookah.png",
+  "nom": "Grande chicha"
+ },
  "oneforallsurvival:greenhouse_controller": {
   "icone": "img/objets/oneforallsurvival__greenhouse_controller.png",
   "nom": "Contrôleur de serre"
@@ -502,6 +518,10 @@
  "oneforallsurvival:headlamp": {
   "icone": "img/objets/oneforallsurvival__headlamp.png",
   "nom": "Lampe frontale"
+ },
+ "oneforallsurvival:hookah": {
+  "icone": "img/objets/oneforallsurvival__hookah.png",
+  "nom": "Chicha"
  },
  "oneforallsurvival:hot_plate": {
   "icone": "img/objets/oneforallsurvival__hot_plate.png",
@@ -626,6 +646,10 @@
  "oneforallsurvival:seal": {
   "icone": "img/objets/oneforallsurvival__seal.png",
   "nom": "Scellé"
+ },
+ "oneforallsurvival:shisha_tobacco": {
+  "icone": "img/objets/oneforallsurvival__shisha_tobacco.png",
+  "nom": "Tabac à chicha"
  },
  "oneforallsurvival:shower_head": {
   "icone": "img/objets/oneforallsurvival__shower_head.png",

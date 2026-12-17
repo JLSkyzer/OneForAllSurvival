@@ -895,6 +895,15 @@
     {"sortie": "shots/policier/enregistreur-masque.webp", "reperes": false, "source": "build/passe/frames-cambriolage/b/cb10-b-inconnu-masque.png", "recadrage": [385, 150, 510, 425]},
     {"sortie": "shots/policier/sang-prelevement.webp", "reperes": false, "source": "build/passe/frames-enquete/a/en02-a-prelevement-de-la-tache.png", "recadrage": [0, 150, 1280, 520], "largeur": 900},
     {"sortie": "shots/policier/constat-dossier.webp", "reperes": false, "source": "build/passe/frames-enquete/b/en04-b-constat-au-dossier.png", "recadrage": [270, 110, 740, 500]},
-    {"sortie": "shots/policier/constat-copie.webp", "reperes": false, "source": "build/passe/frames-enquete/a/en05-a-constat-lu.png", "recadrage": [270, 110, 740, 488]}
-  ]
+    {"sortie": "shots/policier/constat-copie.webp", "reperes": false, "source": "build/passe/frames-enquete/a/en05-a-constat-lu.png", "recadrage": [270, 110, 740, 488]},
+  {"sortie": "shots/loisirs/salon-hero.webp", "source": "run-wiki/captures/loisirs/salon-hero.png", "recadrage": [220, 150, 840, 450]},
+  {"sortie": "shots/loisirs/cover.webp", "source": "run-wiki/captures/loisirs/salon-hero.png", "recadrage": [220, 150, 840, 450], "reperes": false},
+  {"sortie": "shots/loisirs/couleurs-rangee.webp", "source": "run-wiki/captures/loisirs/couleurs-rangee.png", "recadrage": [200, 220, 880, 300], "reperes": false},
+  {"sortie": "shots/loisirs/charge-tabac.webp", "source": "run-wiki/captures/loisirs/charge-tabac.png", "recadrage": [240, 160, 800, 560], "reperes": false},
+  {"sortie": "shots/loisirs/charge-allumee.webp", "source": "run-wiki/captures/loisirs/charge-allumee.png", "recadrage": [240, 160, 800, 560], "reperes": false},
+  {"sortie": "shots/loisirs/fumeurs-quatre.webp", "source": "run-wiki/captures/loisirs/fumeurs-quatre.png", "recadrage": [60, 90, 1160, 600], "reperes": false},
+  {"sortie": "shots/loisirs/fumeurs-pris.webp", "source": "run-wiki/captures/loisirs/fumeurs-pris.png", "recadrage": [240, 180, 800, 540], "reperes": false},
+  {"sortie": "shots/loisirs/bouffee-aspire.webp", "source": "run-wiki/captures/loisirs/bouffee-aspire.png", "recadrage": [240, 0, 880, 660], "reperes": false},
+  {"sortie": "shots/loisirs/bouffee-nuage.webp", "source": "run-wiki/captures/loisirs/bouffee-nuage.png", "recadrage": [240, 0, 880, 660], "reperes": false}
+ ]
 }

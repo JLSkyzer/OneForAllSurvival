@@ -1607,6 +1607,47 @@
   ]
  },
  {
+  "recette": "oneforallsurvival:double_hookah",
+  "sortie": "oneforallsurvival:double_hookah",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:leather",
+    "minecraft:copper_ingot",
+    "minecraft:string"
+   ],
+   [
+    null,
+    "oneforallsurvival:hookah",
+    null
+   ],
+   [
+    null,
+    null,
+    null
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:leather",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:copper_ingot",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   },
+   {
+    "item": "oneforallsurvival:hookah",
+    "nombre": 1
+   }
+  ]
+ },
+ {
   "recette": "oneforallsurvival:engineer_bench",
   "sortie": "oneforallsurvival:engineer_bench",
   "nombre": 1,
@@ -1688,6 +1729,92 @@
     "item": "minecraft:dark_oak_log",
     "nombre": 2,
     "etiquette": "minecraft:logs"
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:grand_hookah",
+  "sortie": "oneforallsurvival:grand_hookah",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:leather",
+    "minecraft:leather",
+    "minecraft:leather"
+   ],
+   [
+    "minecraft:copper_ingot",
+    "oneforallsurvival:hookah",
+    "minecraft:copper_ingot"
+   ],
+   [
+    "minecraft:string",
+    "minecraft:string",
+    "minecraft:string"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:leather",
+    "nombre": 3
+   },
+   {
+    "item": "minecraft:copper_ingot",
+    "nombre": 2
+   },
+   {
+    "item": "oneforallsurvival:hookah",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 3
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:hookah",
+  "sortie": "oneforallsurvival:hookah",
+  "nombre": 1,
+  "poste": "table",
+  "grille": [
+   [
+    "minecraft:copper_ingot",
+    "minecraft:brick",
+    "minecraft:copper_ingot"
+   ],
+   [
+    "minecraft:leather",
+    null,
+    "minecraft:string"
+   ],
+   [
+    "minecraft:glass",
+    "minecraft:glass",
+    "minecraft:glass"
+   ]
+  ],
+  "ingredients": [
+   {
+    "item": "minecraft:copper_ingot",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:brick",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:leather",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:string",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:glass",
+    "nombre": 3
    }
   ]
  },
@@ -1944,6 +2071,22 @@
    },
    {
     "item": "minecraft:iron_block",
+    "nombre": 1
+   }
+  ]
+ },
+ {
+  "recette": "oneforallsurvival:shisha_tobacco",
+  "sortie": "oneforallsurvival:shisha_tobacco",
+  "nombre": 1,
+  "poste": "table",
+  "ingredients": [
+   {
+    "item": "oneforallsurvival:dried_tobacco",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:sugar",
     "nombre": 1
    }
   ]

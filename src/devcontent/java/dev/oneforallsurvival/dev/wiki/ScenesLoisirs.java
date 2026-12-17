@@ -32,6 +32,8 @@ import net.minecraftforge.registries.ForgeRegistries;
 public final class ScenesLoisirs implements Chapitre {
 
     private static final BlockPos CENTRE = new BlockPos(0, 0, -1);
+    /** La chicha de la scène « charge », en coordonnées du monde. */
+    private volatile BlockPos chargee;
 
     @Override
     public String id() {
@@ -47,7 +49,7 @@ public final class ScenesLoisirs implements Chapitre {
                     chicha(lieu, CENTRE, HookahRegistry.GRAND.get(), null, false);
                     chicha(lieu, new BlockPos(2, 0, -1), HookahRegistry.DOUBLE.get(), null, false);
                 })
-                .camera(new Vec3(0.5, 1.9, 2.6), new Vec3(0.5, 0.5, -0.5))
+                .camera(new Vec3(0.5, 1.7, 1.9), new Vec3(0.5, 0.55, -0.5))
                 .repereBloc("simple", new BlockPos(-2, 0, -1), 0.5, 0.95, 0.5)
                 .repereBloc("grande", CENTRE, 0.5, 1.45, 0.5)
                 .repereBloc("double", new BlockPos(2, 0, -1), 0.5, 0.95, 0.5)
@@ -58,17 +60,18 @@ public final class ScenesLoisirs implements Chapitre {
                     salon(lieu);
                     DyeColor[] teintes = {DyeColor.RED, DyeColor.ORANGE, DyeColor.BLUE, DyeColor.PURPLE, DyeColor.BLACK};
                     for (int i = 0; i < teintes.length; i++) {
-                        chicha(lieu, new BlockPos(2 * i - 4, 0, -1), i % 2 == 0 ? HookahRegistry.SINGLE.get()
+                        chicha(lieu, new BlockPos(i - 2, 0, -1), i % 2 == 0 ? HookahRegistry.SINGLE.get()
                                 : HookahRegistry.DOUBLE.get(), teintes[i], false);
                     }
                 })
-                .camera(new Vec3(0.5, 2.1, 3.6), new Vec3(0.5, 0.4, -0.5))
+                .camera(new Vec3(0.5, 1.8, 1.9), new Vec3(0.5, 0.35, -0.5))
                 .prise("couleurs-rangee");
 
         atelier.scene("charge")
                 .serveur("charge", lieu -> {
                     salon(lieu);
                     chicha(lieu, CENTRE, HookahRegistry.GRAND.get(), null, false);
+                    chargee = lieu.p(CENTRE.getX(), CENTRE.getY(), CENTRE.getZ());
                     ServerPlayer robin = Scene.joueur(lieu.serveur());
                     robin.getInventory().setItem(0, tabac(2));
                     robin.getInventory().setItem(1, new ItemStack(Items.CHARCOAL));
@@ -78,14 +81,14 @@ public final class ScenesLoisirs implements Chapitre {
                 .client("barre et messages", ScenesLoisirs::barreEtMessage)
                 .client("tabac en main", mc -> mc.player.getInventory().selected = 0)
                 .pause(400)
-                .clicDroit(CENTRE, Direction.SOUTH)
+                .client("tabac sur la chicha", this::utiliser)
                 .pause(300)
-                .clicDroit(CENTRE, Direction.SOUTH)
+                .client("second tabac", this::utiliser)
                 .pause(700)
                 .prise("charge-tabac")
                 .client("charbon en main", mc -> mc.player.getInventory().selected = 1)
                 .pause(400)
-                .clicDroit(CENTRE, Direction.SOUTH)
+                .client("charbon sur la chicha", this::utiliser)
                 .pause(900)
                 .prise("charge-allumee");
 
@@ -93,12 +96,12 @@ public final class ScenesLoisirs implements Chapitre {
                 .serveur("salon et fumeurs", lieu -> {
                     salon(lieu);
                     chicha(lieu, CENTRE, HookahRegistry.GRAND.get(), DyeColor.RED, true);
-                    prendre(lieu, "Maelle", new Vec3(-1.6, 0, -0.5), -90F);
-                    prendre(lieu, "Sacha", new Vec3(2.6, 0, -0.5), 90F);
-                    prendre(lieu, "Noa", new Vec3(-0.9, 0, 1.2), -145F);
-                    prendre(lieu, "Lena", new Vec3(1.9, 0, 1.2), 145F);
+                    prendre(lieu, "Maelle", new Vec3(-1.3, 0, -1.4), -70F);
+                    prendre(lieu, "Sacha", new Vec3(2.3, 0, -1.4), 70F);
+                    prendre(lieu, "Noa", new Vec3(-1.7, 0, 0.8), -125F);
+                    prendre(lieu, "Lena", new Vec3(2.7, 0, 0.8), 125F);
                 })
-                .camera(new Vec3(0.5, 3.0, 3.8), new Vec3(0.5, 0.7, -0.4))
+                .camera(new Vec3(0.5, 4.0, 2.9), new Vec3(0.5, 0.6, -0.5))
                 .pause(800)
                 .prise("fumeurs-quatre")
                 .serveur("refus", lieu -> {
@@ -117,7 +120,7 @@ public final class ScenesLoisirs implements Chapitre {
                     chicha(lieu, new BlockPos(-1, 0, -1), HookahRegistry.SINGLE.get(), DyeColor.BLUE, true);
                     prendre(lieu, "Maelle", new Vec3(1.3, 0, -0.4), 30F, new BlockPos(-1, 0, -1));
                 })
-                .camera(new Vec3(1.4, 1.7, 2.3), new Vec3(0.4, 0.9, -0.4))
+                .camera(new Vec3(1.1, 2.0, 2.4), new Vec3(0.2, 1.1, -0.5))
                 .serveur("elle aspire", lieu -> {
                     ServerPlayer m = ScenesEconomie.figurant("Maelle").joueur();
                     m.gameMode.useItem(m, m.serverLevel(), m.getMainHandItem(), InteractionHand.MAIN_HAND);
@@ -134,6 +137,13 @@ public final class ScenesLoisirs implements Chapitre {
                 .pause(250)
                 .prise("bouffee-nuage")
                 .serveur("rangement", lieu -> ScenesEconomie.quitterFigurants());
+    }
+
+    /** Le vrai clic droit du jeu, avec ce que Robin tient ({@link Scene#clicDroit} vide la main). */
+    private void utiliser(Minecraft mc) {
+        BlockPos p = chargee;
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(p).add(0, 0, 0.25), Direction.SOUTH, p, false));
     }
 
     /** L'île, puis un salon de bois : plancher, mur du fond et tapis. */
