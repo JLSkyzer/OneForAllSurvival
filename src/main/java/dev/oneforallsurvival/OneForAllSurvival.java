@@ -85,6 +85,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.farm.greenhouse.GreenhouseRegistry.register(modEventBus);
         // Lot C de l'agriculteur : tonneau de fermentation, presse à fromage, meule.
         dev.oneforallsurvival.farm.cellar.CellarRegistry.register(modEventBus);
+        // Tout ce qui se fume : la particule commune, puis la chicha (features 124 à 128 et 139).
+        dev.oneforallsurvival.smoking.SmokingRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
