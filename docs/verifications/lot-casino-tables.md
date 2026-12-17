@@ -23,7 +23,7 @@ résolution, mises visibles sur la table, pour tous les jeux du casino.
 | JUnit `dev.oneforallsurvival.casino.*` | 244 essais, 0 échec | vers 07:25 | final |
 | GameTests casino | 110 sur 110 | 07:27 | final |
 | Bout en bout casino, avec le pack | 67 réussites puis 7 à la relance, 0 échec | 06:37 et 06:39 | avant le tapis hors atlas |
-| Banc `duo-casino`, deux vrais clients | TOUT PASSE (124 et 117 pas) | 06:55 | avant le tapis hors atlas |
+| Banc `duo-casino`, deux vrais clients | TOUT PASSE (124 et 117 pas) | 06:55, rejoué 07:36 | final |
 | Atelier wiki du casino | 57 images, sans erreur | 07:18 | final |
 
 Le banc prouve : le second joueur arrive après la première mise et voit les jetons déjà posés ; les deux misent sur le
