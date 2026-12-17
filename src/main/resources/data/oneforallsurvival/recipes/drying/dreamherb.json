@@ -1,0 +1,10 @@
+{
+  "type": "oneforallsurvival:drying",
+  "ingredient": {
+    "item": "oneforallsurvival:dreamherb_leaf"
+  },
+  "result": {
+    "item": "oneforallsurvival:dried_dreamherb"
+  },
+  "ticks": 600
+}

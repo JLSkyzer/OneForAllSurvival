@@ -3380,5 +3380,16 @@
   "command.oneforallsurvival.casino.rig.line": "%s: %s at %s (%s), %s %s %s",
   "command.oneforallsurvival.casino.rig.cancelled": "%s game(s) of casino %s set back to fair.",
   "command.oneforallsurvival.casino.rig.history_none": "No setting change at casino %s.",
-  "command.oneforallsurvival.casino.rig.history_line": "[%s] %s %s: %s %s %s by %s"
+  "command.oneforallsurvival.casino.rig.history_line": "[%s] %s %s: %s %s %s by %s",
+  "block.oneforallsurvival.tobacco_crop": "Tobacco",
+  "block.oneforallsurvival.dreamherb_crop": "Dreamherb",
+  "block.oneforallsurvival.wild_tobacco": "Wild Tobacco",
+  "block.oneforallsurvival.wild_dreamherb": "Wild Dreamherb",
+  "item.oneforallsurvival.tobacco_seeds": "Tobacco Seeds",
+  "item.oneforallsurvival.dreamherb_seeds": "Dreamherb Seeds",
+  "item.oneforallsurvival.tobacco_leaf": "Fresh Tobacco Leaf",
+  "item.oneforallsurvival.dreamherb_leaf": "Fresh Dreamherb",
+  "item.oneforallsurvival.dried_tobacco": "Dried Tobacco",
+  "item.oneforallsurvival.dried_dreamherb": "Dried Dreamherb",
+  "item.oneforallsurvival.shisha_tobacco": "Shisha Tobacco"
 }

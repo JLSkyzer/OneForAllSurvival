@@ -3443,5 +3443,16 @@
   "command.oneforallsurvival.casino.rig.line": "%s : %s en %s (%s), %s %s %s",
   "command.oneforallsurvival.casino.rig.cancelled": "%s jeu(x) du casino %s remis à la normale.",
   "command.oneforallsurvival.casino.rig.history_none": "Aucun changement de réglage au casino %s.",
-  "command.oneforallsurvival.casino.rig.history_line": "[%s] %s %s : %s %s %s par %s"
+  "command.oneforallsurvival.casino.rig.history_line": "[%s] %s %s : %s %s %s par %s",
+  "block.oneforallsurvival.tobacco_crop": "Tabac",
+  "block.oneforallsurvival.dreamherb_crop": "Herbe-songe",
+  "block.oneforallsurvival.wild_tobacco": "Tabac sauvage",
+  "block.oneforallsurvival.wild_dreamherb": "Herbe-songe sauvage",
+  "item.oneforallsurvival.tobacco_seeds": "Graines de tabac",
+  "item.oneforallsurvival.dreamherb_seeds": "Graines d'herbe-songe",
+  "item.oneforallsurvival.tobacco_leaf": "Feuille de tabac fraîche",
+  "item.oneforallsurvival.dreamherb_leaf": "Herbe-songe fraîche",
+  "item.oneforallsurvival.dried_tobacco": "Tabac séché",
+  "item.oneforallsurvival.dried_dreamherb": "Herbe-songe séchée",
+  "item.oneforallsurvival.shisha_tobacco": "Tabac à chicha"
 }

@@ -21,7 +21,7 @@ import net.minecraft.world.level.Level;
  * jamais, quand du sel l'accompagne. La durée est en ticks de travail (le rendement de la machine les allonge) ;
  * le courant est un réglage de la machine ({@link FoodConfig#dryerEnergy()}), pas de la recette.
  *
- * <p>JSON : {@code ingredient}, {@code result}, {@code salted_result} et {@code ticks} ({@value #DEFAULT_TICKS} par
+ * <p>JSON : {@code ingredient}, {@code result}, {@code salted_result} (absent : ne se sale pas) et {@code ticks} ({@value #DEFAULT_TICKS} par
  * défaut). Un résultat est un objet neuf, sans aucune donnée : il ne garde pas la date de l'aliment séché.
  */
 public final class DryingRecipe implements Recipe<Container> {
@@ -53,9 +53,14 @@ public final class DryingRecipe implements Recipe<Container> {
         return ingredient;
     }
 
+    /** Faux pour ce qui ne se sale pas (les feuilles) : le sel reste dans sa case. */
+    public boolean saltable() {
+        return !saltedResult.isEmpty();
+    }
+
     /** La ration obtenue, salée ou non. Une copie neuve à chaque appel. */
     public ItemStack resultFor(boolean salted) {
-        return (salted ? saltedResult : result).copy();
+        return (salted && saltable() ? saltedResult : result).copy();
     }
 
     public int ticks() {
@@ -109,7 +114,9 @@ public final class DryingRecipe implements Recipe<Container> {
         public DryingRecipe fromJson(ResourceLocation id, JsonObject json) {
             Ingredient ingredient = Ingredient.fromJson(GsonHelper.getNonNull(json, "ingredient"));
             ItemStack result = ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "result"));
-            ItemStack salted = ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "salted_result"));
+            ItemStack salted = json.has("salted_result")
+                    ? ShapedRecipe.itemStackFromJson(GsonHelper.getAsJsonObject(json, "salted_result"))
+                    : ItemStack.EMPTY;
             int ticks = GsonHelper.getAsInt(json, "ticks", DEFAULT_TICKS);
             if (ticks < 1) {
                 throw new JsonSyntaxException("ticks doit être au moins 1 : " + ticks);

@@ -236,7 +236,7 @@ public final class DryerBlockEntity extends ElectricMachineBlockEntity implement
     private void finish(DryingRecipe recipe) {
         CookingCredit.beginCook(this);
         try {
-            boolean salted = salted();
+            boolean salted = salted() && recipe.saltable();
             ItemStack result = recipe.resultFor(salted);
             items.extractItem(SLOT_INPUT, 1, false);
             if (salted) {

@@ -426,11 +426,13 @@ public final class BenchJeiPlugin implements IModPlugin {
         @Override
         public void setRecipe(IRecipeLayoutBuilder builder, DryingRecipe recipe, IFocusGroup focuses) {
             builder.addSlot(RecipeIngredientRole.INPUT, 1, 1).addItemStacks(GalvanicRecipe.realStacks(recipe.ingredient()));
-            // Étiquette vide : Forge met une barrière, qu'on ne montre pas.
-            builder.addSlot(RecipeIngredientRole.INPUT, 1, 19)
-                    .addItemStacks(GalvanicRecipe.realStacks(Ingredient.of(FoodTags.SALT)));
             builder.addSlot(RecipeIngredientRole.OUTPUT, D_WIDTH - 19, 1).addItemStack(recipe.resultFor(false));
-            builder.addSlot(RecipeIngredientRole.OUTPUT, D_WIDTH - 19, 19).addItemStack(recipe.resultFor(true));
+            if (recipe.saltable()) {
+                // Étiquette vide : Forge met une barrière, qu'on ne montre pas.
+                builder.addSlot(RecipeIngredientRole.INPUT, 1, 19)
+                        .addItemStacks(GalvanicRecipe.realStacks(Ingredient.of(FoodTags.SALT)));
+                builder.addSlot(RecipeIngredientRole.OUTPUT, D_WIDTH - 19, 19).addItemStack(recipe.resultFor(true));
+            }
         }
 
         @Override
@@ -439,7 +441,9 @@ public final class BenchJeiPlugin implements IModPlugin {
             var font = Minecraft.getInstance().font;
             int right = D_WIDTH - 19 - 4;
             rightAligned(graphics, font, Component.translatable("gui.oneforallsurvival.dryer.jei.plain").getString(), right, 5);
-            rightAligned(graphics, font, Component.translatable("gui.oneforallsurvival.dryer.jei.salted").getString(), right, 23);
+            if (recipe.saltable()) {
+                rightAligned(graphics, font, Component.translatable("gui.oneforallsurvival.dryer.jei.salted").getString(), right, 23);
+            }
             graphics.drawString(font, BenchTheme.ellipsize(font, Component.translatable(
                     "gui.oneforallsurvival.dryer.jei.time", BenchFormat.duration(Math.max(1, recipe.ticks() / 20)))
                     .getString(), D_WIDTH - 2), 1, D_HEIGHT - 19, 0xFF555555, false);

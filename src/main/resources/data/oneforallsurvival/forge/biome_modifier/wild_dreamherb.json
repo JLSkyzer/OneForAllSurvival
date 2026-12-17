@@ -1,0 +1,6 @@
+{
+  "type": "forge:add_features",
+  "biomes": "#minecraft:is_river",
+  "features": "oneforallsurvival:patch_wild_dreamherb",
+  "step": "vegetal_decoration"
+}

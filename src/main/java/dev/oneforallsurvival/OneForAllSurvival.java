@@ -87,6 +87,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.farm.cellar.CellarRegistry.register(modEventBus);
         // Tout ce qui se fume : la particule commune, puis la chicha (features 124 à 128 et 139).
         dev.oneforallsurvival.smoking.SmokingRegistry.register(modEventBus);
+        // Lots S1 à S4 : tabac, alcool et drogues.
+        dev.oneforallsurvival.substance.SubstanceRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
@@ -123,6 +125,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.FarmConfig.SPEC, "oneforallsurvival-farm.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.greenhouse.GreenhouseConfig.SPEC, "oneforallsurvival-greenhouse.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.cellar.CellarConfig.SPEC, "oneforallsurvival-cellar.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.substance.SubstanceConfig.SPEC, "oneforallsurvival-substances.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

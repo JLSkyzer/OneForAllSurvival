@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "oneforallsurvival:dried_tobacco"
+    },
+    {
+      "item": "oneforallsurvival:dried_tobacco"
+    },
+    {
+      "item": "minecraft:sugar"
+    }
+  ],
+  "result": {
+    "item": "oneforallsurvival:shisha_tobacco"
+  }
+}

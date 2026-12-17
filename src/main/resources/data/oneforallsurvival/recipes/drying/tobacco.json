@@ -1,0 +1,10 @@
+{
+  "type": "oneforallsurvival:drying",
+  "ingredient": {
+    "item": "oneforallsurvival:tobacco_leaf"
+  },
+  "result": {
+    "item": "oneforallsurvival:dried_tobacco"
+  },
+  "ticks": 600
+}
