@@ -12,6 +12,8 @@
     "oneforallsurvival:wanted_poster",
     "oneforallsurvival:whistle",
     "oneforallsurvival:swab",
-    "oneforallsurvival:fairness_tester"
+    "oneforallsurvival:fairness_tester",
+    "oneforallsurvival:breathalyzer",
+    "oneforallsurvival:saliva_test"
   ]
 }

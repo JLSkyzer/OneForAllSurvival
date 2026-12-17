@@ -191,6 +191,15 @@ public final class SubstanceRegistry {
             () -> new RangedAttribute("attribute.name.oneforallsurvival.drunkenness", 0.0, 0.0,
                     IntoxicationRules.MAX_LEVEL).setSyncable(true));
 
+    // --- Police et médecin (137, 138) ---------------------------------------------------------------------------
+
+    public static final RegistryObject<Item> BREATHALYZER = ITEMS.register("breathalyzer",
+            () -> new DrugTestItem(new Item.Properties().stacksTo(1), DrugTestKind.BREATH));
+    public static final RegistryObject<Item> SALIVA_TEST = ITEMS.register("saliva_test",
+            () -> new DrugTestItem(new Item.Properties().stacksTo(1), DrugTestKind.SALIVA));
+    public static final RegistryObject<Item> ACTIVATED_CHARCOAL =
+            ITEMS.register("activated_charcoal", () -> new CharcoalItem(new Item.Properties().stacksTo(16)));
+
     private SubstanceRegistry() {}
 
     private static RegistryObject<Item> drink(String name, int steps) {
@@ -230,6 +239,7 @@ public final class SubstanceRegistry {
                 event.add(EntityType.PLAYER, DRUNKENNESS.get()));
         MinecraftForge.EVENT_BUS.register(new BoneMealPlants());
         MinecraftForge.EVENT_BUS.register(new SubstanceEvents());
+        MinecraftForge.EVENT_BUS.register(new DrugTests());
     }
 
     public static List<RegistryObject<Item>> tabItems() {
@@ -238,6 +248,6 @@ public final class SubstanceRegistry {
                 DREAMHERB_SEEDS, WILD_DREAMHERB_ITEM, DREAMHERB_LEAF, DRIED_DREAMHERB,
                 RUIN_MUSHROOM_ITEM, DRIED_RUIN_MUSHROOM, DREAM_ROLL, DREAMHERB_CAKE, WRECK_DUST, LAB_ITEM,
                 WILD_COFFEE_ITEM, COFFEE_CHERRIES, COFFEE_BEANS, ROASTED_COFFEE_BEANS, COFFEE, BEER, CIDER, CANE_MUST,
-                RUM, APPLE_BRANDY, STILL_ITEM);
+                RUM, APPLE_BRANDY, STILL_ITEM, BREATHALYZER, SALIVA_TEST, ACTIVATED_CHARCOAL);
     }
 }

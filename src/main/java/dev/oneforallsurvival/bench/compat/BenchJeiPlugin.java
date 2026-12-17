@@ -14,6 +14,9 @@ import dev.oneforallsurvival.food.FoodRegistry;
 import dev.oneforallsurvival.food.FoodTags;
 import dev.oneforallsurvival.repair.GalvanicRecipe;
 import dev.oneforallsurvival.repair.RepairRegistry;
+import dev.oneforallsurvival.substance.ProcessingRecipe;
+import dev.oneforallsurvival.substance.ProcessingStation;
+import dev.oneforallsurvival.substance.SubstanceRegistry;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
@@ -79,6 +82,12 @@ public final class BenchJeiPlugin implements IModPlugin {
     public static final RecipeType<FermentingRecipe> FERMENTING_TYPE =
             RecipeType.create(OneForAllSurvival.MODID, "fermenting", FermentingRecipe.class);
 
+    public static final RecipeType<ProcessingRecipe> STILL_TYPE =
+            RecipeType.create(OneForAllSurvival.MODID, "still", ProcessingRecipe.class);
+
+    public static final RecipeType<ProcessingRecipe> LAB_TYPE =
+            RecipeType.create(OneForAllSurvival.MODID, "clandestine_lab", ProcessingRecipe.class);
+
     private static final Logger LOGGER = LoggerFactory.getLogger("oneforallsurvival-jei");
     private static final ResourceLocation UID = new ResourceLocation(OneForAllSurvival.MODID, "jei");
     /** Propriété de développement : journalise ce que JEI montre pour un objet géré. */
@@ -109,7 +118,9 @@ public final class BenchJeiPlugin implements IModPlugin {
         }
         registration.addRecipeCategories(new GalvanicCategory(registration.getJeiHelpers().getGuiHelper()),
                 new DryingCategory(registration.getJeiHelpers().getGuiHelper()),
-                new FermentingCategory(registration.getJeiHelpers().getGuiHelper()));
+                new FermentingCategory(registration.getJeiHelpers().getGuiHelper()),
+                new ProcessingCategory(registration.getJeiHelpers().getGuiHelper(), ProcessingStation.STILL),
+                new ProcessingCategory(registration.getJeiHelpers().getGuiHelper(), ProcessingStation.LAB));
     }
 
     @Override
@@ -128,6 +139,12 @@ public final class BenchJeiPlugin implements IModPlugin {
                     level.getRecipeManager().getAllRecipesFor(FoodRegistry.DRYING_TYPE.get()));
             registration.addRecipes(FERMENTING_TYPE,
                     level.getRecipeManager().getAllRecipesFor(CellarRegistry.FERMENTING_TYPE.get()));
+            List<ProcessingRecipe> processing =
+                    level.getRecipeManager().getAllRecipesFor(SubstanceRegistry.PROCESSING_TYPE.get());
+            registration.addRecipes(STILL_TYPE,
+                    processing.stream().filter(r -> r.station() == ProcessingStation.STILL).toList());
+            registration.addRecipes(LAB_TYPE,
+                    processing.stream().filter(r -> r.station() == ProcessingStation.LAB).toList());
         }
     }
 
@@ -140,6 +157,8 @@ public final class BenchJeiPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(FoodRegistry.DRYER_ITEM.get()), DRYING_TYPE);
         registration.addRecipeCatalyst(new ItemStack(CellarRegistry.FERMENTING_BARREL_ITEM.get()), FERMENTING_TYPE);
         registration.addRecipeCatalyst(new ItemStack(CellarRegistry.CHEESE_PRESS_ITEM.get()), FERMENTING_TYPE);
+        registration.addRecipeCatalyst(new ItemStack(SubstanceRegistry.STILL_ITEM.get()), STILL_TYPE);
+        registration.addRecipeCatalyst(new ItemStack(SubstanceRegistry.LAB_ITEM.get()), LAB_TYPE);
         // La marmite de cantine cuit les recettes du Cooking Pot : elle s'ajoute à sa catégorie, sans en créer une.
         registration.addRecipeCatalyst(new ItemStack(FoodRegistry.CANTEEN_POT_ITEM.get()), FDRecipeTypes.COOKING);
     }
@@ -523,6 +542,75 @@ public final class BenchJeiPlugin implements IModPlugin {
                         recipe.forgottenResult().getHoverName()).getString(), F_WIDTH - 2), 1, F_HEIGHT - 9, 0xFF555555,
                         false);
             }
+        }
+    }
+
+    /** L'alambic et le labo : les ingrédients à gauche, le produit à droite, la durée et la chaleur dessous. */
+    private static final class ProcessingCategory implements IRecipeCategory<ProcessingRecipe> {
+        private static final int P_WIDTH = 170;
+        private static final int P_HEIGHT = 44;
+        private final ProcessingStation station;
+        private final ItemStack block;
+        private final IDrawable icon;
+
+        ProcessingCategory(IGuiHelper gui, ProcessingStation station) {
+            this.station = station;
+            this.block = new ItemStack(station == ProcessingStation.STILL
+                    ? SubstanceRegistry.STILL_ITEM.get() : SubstanceRegistry.LAB_ITEM.get());
+            this.icon = gui.createDrawableItemStack(block);
+        }
+
+        @Override
+        public RecipeType<ProcessingRecipe> getRecipeType() {
+            return station == ProcessingStation.STILL ? STILL_TYPE : LAB_TYPE;
+        }
+
+        @Override
+        public Component getTitle() {
+            return block.getHoverName();
+        }
+
+        @Override
+        public int getWidth() {
+            return P_WIDTH;
+        }
+
+        @Override
+        public int getHeight() {
+            return P_HEIGHT;
+        }
+
+        @Override
+        public IDrawable getIcon() {
+            return icon;
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, ProcessingRecipe recipe, IFocusGroup focuses) {
+            int x = 1;
+            for (ProcessingRecipe.Entry entry : recipe.entries()) {
+                List<ItemStack> shown = new ArrayList<>();
+                for (ItemStack stack : GalvanicRecipe.realStacks(entry.ingredient())) {
+                    ItemStack copy = stack.copy();
+                    copy.setCount(entry.count());
+                    shown.add(copy);
+                }
+                builder.addSlot(RecipeIngredientRole.INPUT, x, 1).addItemStacks(shown);
+                x += SLOT;
+            }
+            builder.addSlot(RecipeIngredientRole.OUTPUT, P_WIDTH - 19, 1).addItemStack(recipe.result());
+        }
+
+        @Override
+        public void draw(ProcessingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX,
+                double mouseY) {
+            var font = Minecraft.getInstance().font;
+            graphics.drawString(font, BenchTheme.ellipsize(font, Component.translatable(
+                    "gui.oneforallsurvival.cellar.jei.time", BenchFormat.duration(Math.max(1, recipe.ticks() / 20)))
+                    .getString(), P_WIDTH - 2), 1, P_HEIGHT - 19, 0xFF555555, false);
+            graphics.drawString(font, BenchTheme.ellipsize(font, Component.translatable(station == ProcessingStation.STILL
+                    ? "gui.oneforallsurvival.substance.jei.still" : "gui.oneforallsurvival.substance.jei.lab")
+                    .getString(), P_WIDTH - 2), 1, P_HEIGHT - 9, 0xFF555555, false);
         }
     }
 }

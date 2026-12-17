@@ -82,7 +82,13 @@ public enum PoliceAction {
     /** Un procès-verbal d'équité dressé. */
     FAIRNESS_REPORT,
     /** Un procès-verbal d'équité joint au casier d'une personne. */
-    FAIRNESS_NOTE;
+    FAIRNESS_NOTE,
+    /** Un dépistage demandé (feature 137). */
+    DRUG_TEST_ASKED,
+    /** Un dépistage fait. */
+    DRUG_TEST,
+    /** Un dépistage refusé, ou resté sans réponse. */
+    DRUG_TEST_REFUSED;
 
     /** L'action de ce nom, ou {@code null} si le nom n'existe plus. */
     public static PoliceAction byName(String name) {

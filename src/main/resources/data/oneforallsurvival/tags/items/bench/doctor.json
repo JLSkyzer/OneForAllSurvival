@@ -3,6 +3,7 @@
   "values": [
     "oneforallsurvival:medical_cast",
     "oneforallsurvival:empty_pill_flask",
-    {"id": "#oneforallsurvival:test_bench_doctor", "required": false}
+    {"id": "#oneforallsurvival:test_bench_doctor", "required": false},
+    "oneforallsurvival:activated_charcoal"
   ]
 }

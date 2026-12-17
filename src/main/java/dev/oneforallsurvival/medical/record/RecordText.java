@@ -116,6 +116,12 @@ public final class RecordText {
                 List.of(nature, item, where, Long.toString(factsEpochMillis), Integer.toString(hits)));
     }
 
+    /** Du charbon actif donné par un médecin (cahier des substances, feature 138). */
+    public static RecordLine detox(ServerPlayer patient, ServerPlayer doctor) {
+        return line(Stamp.now(patient.server), RecordKind.DETOX, doctor.getUUID(), doctor.getGameProfile().getName(),
+                "detox", List.of());
+    }
+
     public static RecordLine note(Stamp at, UUID author, String authorName, String text) {
         return line(at, RecordKind.NOTE, author, authorName, "note", List.of(text));
     }
@@ -139,6 +145,7 @@ public final class RecordText {
                             Component.translatable(PART_KEY + arg(line, 1)))
                     : Component.translatable(line.textKey(), item(arg(line, 0)));
             case NOTE -> Component.translatable(line.textKey(), Component.literal(arg(line, 0)));
+            case DETOX -> Component.translatable(line.textKey());
             case DOWNED, REVIVED -> Component.translatable(line.textKey());
             case FRACTURE, INFECTION, OPERATION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
@@ -157,7 +164,7 @@ public final class RecordText {
             return java.util.Optional.of(Component.literal(line.authorName()));
         }
         boolean someone = switch (line.kind()) {
-            case CARE, FIRST_AID, NOTE, XRAY, OPERATION, ASSAULT -> true;
+            case CARE, FIRST_AID, NOTE, XRAY, OPERATION, ASSAULT, DETOX -> true;
             case REVIVED -> line.textKey().equals(KEY + "revived.doctor")
                     || line.textKey().equals(KEY + "revived.defibrillator");
             case DOWNED, INFECTION, STAY -> false;

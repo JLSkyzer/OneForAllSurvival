@@ -87,6 +87,23 @@ public final class WikiExports implements Chapitre {
                 .client("icônes et noms", WikiExports::ecrire);
     }
 
+    /** Les ingrédients comptés d'une recette de cave, d'alambic ou de labo (premier objet de chaque ingrédient). */
+    private static JsonArray comptes(List<java.util.Map.Entry<Ingredient, Integer>> entrees, Set<ResourceLocation> tous) {
+        JsonArray a = new JsonArray();
+        for (var e : entrees) {
+            ItemStack premier = premier(e.getKey());
+            if (premier.isEmpty()) {
+                continue;
+            }
+            JsonObject g = new JsonObject();
+            g.addProperty("item", cle(premier.getItem()).toString());
+            g.addProperty("nombre", e.getValue());
+            tous.add(cle(premier.getItem()));
+            a.add(g);
+        }
+        return a;
+    }
+
     // --- recettes (fil du serveur) ---------------------------------------------------------------------------------
 
     private static boolean essai(ResourceLocation id) {
@@ -162,6 +179,34 @@ public final class WikiExports implements Chapitre {
                 liste.add(o);
                 etabli++;
             }
+        }
+        // Les boissons du tonneau ouvertes à tous, l'alambic (« alambic ») et le labo (« labo ») : cahier des substances.
+        for (var r : srv.getRecipeManager().getAllRecipesFor(
+                dev.oneforallsurvival.farm.cellar.CellarRegistry.FERMENTING_TYPE.get())) {
+            if (!r.openToAll() || essai(r.getId())) {
+                continue;
+            }
+            JsonObject o = entete(r.getId(), r.result(), "tonneau");
+            o.add("ingredients", comptes(r.entries().stream()
+                    .map(e -> java.util.Map.entry(e.ingredient(), e.count())).toList(), tous));
+            o.addProperty("secondes", Math.max(1, r.ticks() / 20));
+            tous.add(cle(r.result().getItem()));
+            liste.add(o);
+            etabli++;
+        }
+        for (var r : srv.getRecipeManager().getAllRecipesFor(
+                dev.oneforallsurvival.substance.SubstanceRegistry.PROCESSING_TYPE.get())) {
+            if (essai(r.getId())) {
+                continue;
+            }
+            JsonObject o = entete(r.getId(), r.result(),
+                    r.station() == dev.oneforallsurvival.substance.ProcessingStation.STILL ? "alambic" : "labo");
+            o.add("ingredients", comptes(r.entries().stream()
+                    .map(e -> java.util.Map.entry(e.ingredient(), e.count())).toList(), tous));
+            o.addProperty("secondes", Math.max(1, r.ticks() / 20));
+            tous.add(cle(r.result().getItem()));
+            liste.add(o);
+            etabli++;
         }
         liste.sort(Comparator.comparing((JsonObject o) -> o.get("poste").getAsString())
                 .thenComparing(o -> o.get("sortie").getAsString()).thenComparing(o -> o.get("recette").getAsString()));

@@ -82,6 +82,8 @@ public final class EtabliPolicierGameTests {
         List<String> tous = new java.util.ArrayList<>(OBJETS);
         tous.add("whistle"); // lot P5 : le sifflet se fabrique à l'établi du policier
         tous.add("fairness_tester"); // lot C8 du casino : le contrôleur d'équité se fabrique à l'établi du policier
+        tous.add("breathalyzer"); // cahier des substances : éthylotest et test salivaire à l'établi du policier
+        tous.add("saliva_test");
         List<String> attendus = tous.stream().map(n -> mod(n).toString()).sorted().toList();
         helper.assertTrue(police().id().equals("police"), "métier police absent");
         helper.assertTrue(resultats(police()).equals(attendus), "catalogue de la police : " + resultats(police()));

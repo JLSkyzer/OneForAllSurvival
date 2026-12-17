@@ -394,6 +394,7 @@ public final class TelephoneShots {
                         case "duo-serre" -> composerDuoSerre(mc);
                         case "duo-casino" -> composerDuoCasino(mc);
                         case "duo-chicha" -> composerDuoChicha(mc);
+                        case "duo-substances" -> composerDuoSubstances(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
                         case "store-repli" -> composerStoreRepli(mc);
@@ -7779,6 +7780,257 @@ public final class TelephoneShots {
     private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "44", "accepte25", "true", "refuses",
             "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;42:true;43:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
+
+    // --- duo-substances (cahier tabac, alcool et drogues) ----------------------------------------------------------
+
+    private static volatile String suCommandeAccepter = "";
+    private static volatile String suCommandeRefuser = "";
+
+    /**
+     * Ce que deux joueurs voient des substances : la fumée d'une cigarette, l'ivresse à l'écran et le tangage vu par
+     * l'autre, la fumée du labo à 30 blocs, le dépistage accepté puis refusé d'un clic du tchat, le charbon actif,
+     * l'herbe-songe et la poussière d'épave. a est à l'origine, b en face.
+     */
+    private static void composerDuoSubstances(Minecraft mc) {
+        if (SERVEUR == null || AUTRE.isEmpty()) {
+            echec(MODE, "le mode " + MODE + " se joue sur un serveur dédié, avec -PtelephoneShotsAutre");
+            return;
+        }
+        String moi = nomJoueur(mc);
+        String nomA = DUO_A ? moi : AUTRE;
+        String nomB = DUO_A ? AUTRE : moi;
+        BlockPos[] origine = new BlockPos[1];
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.client.event.ClientChatReceivedEvent e) -> {
+                    for (Component part : e.getMessage().toFlatList()) {
+                        var click = part.getStyle().getClickEvent();
+                        if (click != null && click.getValue().startsWith("/depistage accepter ")) {
+                            suCommandeAccepter = click.getValue().substring(1);
+                        } else if (click != null && click.getValue().startsWith("/depistage refuser ")) {
+                            suCommandeRefuser = click.getValue().substring(1);
+                        }
+                    }
+                });
+        pas("su-pret", () -> {
+            journal("duo-substances : rôle " + ROLE + ", moi " + moi + ", l'autre " + AUTRE);
+            poser(ROLE + "_pret");
+        }, () -> true, 5, null);
+        if (DUO_A) {
+            attendreDrapeau("su-attente-b", "b_pret", 400);
+            pas("su-scene", () -> {
+                BlockPos o = mc.player.blockPosition();
+                int x = o.getX();
+                int z = o.getZ();
+                noteServeur = String.join(" | ",
+                        E2eReseau.rcon("deop " + nomA), E2eReseau.rcon("deop " + nomB),
+                        E2eReseau.rcon("difficulty peaceful"), E2eReseau.rcon("gamerule doMobSpawning false"),
+                        E2eReseau.rcon("time set noon"), E2eReseau.rcon("gamerule doDaylightCycle false"),
+                        E2eReseau.rcon("weather clear"),
+                        E2eReseau.rcon("setworldspawn " + (x + 500) + " 150 " + z),
+                        E2eReseau.rcon("fill " + (x - 8) + " 149 " + (z - 6) + " " + (x + 34) + " 149 " + (z + 6)
+                                + " minecraft:smooth_stone"),
+                        E2eReseau.rcon("fill " + (x - 8) + " 150 " + (z - 6) + " " + (x + 34) + " 158 " + (z + 6)
+                                + " minecraft:air"),
+                        E2eReseau.rcon("gamemode survival " + nomA), E2eReseau.rcon("gamemode survival " + nomB),
+                        E2eReseau.rcon("role set " + nomA + " citoyen"), E2eReseau.rcon("role set " + nomB + " citoyen"),
+                        E2eReseau.rcon("clear " + nomA), E2eReseau.rcon("clear " + nomB),
+                        E2eReseau.rcon("effect clear " + nomA), E2eReseau.rcon("effect clear " + nomB),
+                        E2eReseau.rcon("tp " + nomA + " " + (x + 0.5) + " 150 " + (z + 0.5) + " -90 0"),
+                        E2eReseau.rcon("tp " + nomB + " " + (x + 2.5) + " 150 " + (z + 0.5) + " 90 0"),
+                        E2eReseau.rcon("item replace entity " + nomA + " hotbar.0 with oneforallsurvival:cigarette"),
+                        E2eReseau.rcon("item replace entity " + nomA
+                                + " weapon.offhand with minecraft:flint_and_steel"),
+                        E2eReseau.rcon("item replace entity " + nomA + " hotbar.1 with oneforallsurvival:breathalyzer"),
+                        E2eReseau.rcon("item replace entity " + nomA + " hotbar.2 with oneforallsurvival:rum"),
+                        E2eReseau.rcon("item replace entity " + nomA + " hotbar.3 with oneforallsurvival:wreck_dust"),
+                        E2eReseau.rcon("item replace entity " + nomA
+                                + " hotbar.4 with oneforallsurvival:activated_charcoal 4"));
+                journal("scène : " + noteServeur);
+            }, () -> attendu(4.0), 20, null);
+            pas("su-scene-posee", () -> poser("a_scene"), () -> true, 5, null);
+        } else {
+            attendreDrapeau("su-attente-scene", "a_scene", 400);
+        }
+        releveDuo("duo-protocole", "e2etel protocole", PROTOCOLE_DU_BANC);
+        pas("su-origine", () -> {
+            BlockPos p = mc.player.blockPosition();
+            origine[0] = DUO_A ? p : p.offset(-2, 0, 0);
+        }, () -> attendu(2.0), 8, null);
+
+        // 1. La cigarette : a allume et fume, b voit le nuage.
+        if (DUO_A) {
+            pas("su-a-allumer", () -> {
+                suTenir(mc, 0);
+                suViserCiel(mc);
+                clicDroitDuo(mc);
+            }, () -> attendu(1.5)
+                    && dev.oneforallsurvival.substance.RollUpItem.lit(mc.player.getMainHandItem()), 8, null);
+            pas("su-a-aspirer", () -> mc.options.keyUse.setDown(true), () -> attendu(3.0), 8, null);
+            pas("su-a-souffler", () -> {
+                mc.options.keyUse.setDown(false);
+                poser("a_souffle");
+            }, () -> attendu(0.4), 8, null);
+        } else {
+            pas("su-b-regarder", () -> suViserLAutre(mc), () -> lAutre(mc) != null, 20, null);
+            attendreDrapeau("su-attente-souffle", "a_souffle", 120);
+            pas("su-b-nuage", () -> suViserLAutre(mc), () -> attendu(0.3), 5, "s01-b-voit-le-nuage");
+        }
+
+        // 2. L'ivresse : chaque palier à l'écran de a ; b voit a tanguer.
+        if (DUO_A) {
+            for (int palier = 2; palier <= 4; palier++) {
+                int p = palier;
+                pas("su-a-palier-" + p, () -> {
+                    mc.player.setYRot(-90);
+                    mc.player.setXRot(0);
+                    journal(E2eReseau.rcon("effect give " + nomA + " oneforallsurvival:drunk " + (p * 120) + " 0"));
+                }, () -> attendu(2.5) && dev.oneforallsurvival.substance.client.ClientSubstances.ownLevel() == p
+                        && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().contains("drunk"),
+                        10, "s02-a-palier-" + p);
+            }
+            pas("su-a-tangue", () -> poser("a_ivre"), () -> true, 5, null);
+            attendreDrapeau("su-attente-vu", "b_vu_tanguer", 120);
+            pas("su-a-malaise", () -> {
+                suTenir(mc, 2);
+                suViserCiel(mc);
+                mc.options.keyUse.setDown(true);
+            }, () -> {
+                if (mc.player.hasEffect(dev.oneforallsurvival.substance.SubstanceRegistry.BLACKOUT.get())) {
+                    mc.options.keyUse.setDown(false);
+                    return true;
+                }
+                return false;
+            }, 10, "s03-a-malaise");
+            pas("su-a-degrise", () -> journal(E2eReseau.rcon("effect clear " + nomA)), () -> attendu(2.0)
+                    && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().isEmpty(), 10, null);
+        } else {
+            attendreDrapeau("su-attente-ivre", "a_ivre", 200);
+            pas("su-b-tanguer", () -> suViserLAutre(mc), () -> {
+                var autre = lAutre(mc);
+                return autre != null && Math.abs(dev.oneforallsurvival.substance.client.ClientSubstances
+                        .swayDegrees(autre, 1.0F)) > 4.0F;
+            }, 12, "s04-b-voit-a-tanguer");
+            pas("su-b-vu", () -> poser("b_vu_tanguer"), () -> true, 5, null);
+        }
+
+        // 3. Le dépistage : a est policier, b accepte puis refuse d'un clic du tchat.
+        if (DUO_A) {
+            pas("su-a-policier", () -> journal(E2eReseau.rcon("role set " + nomA + " policier") + " "
+                    + E2eReseau.rcon("effect give " + nomB + " oneforallsurvival:drunk 240 0")),
+                    () -> attendu(2.0), 10, null);
+            pas("su-a-demander", () -> {
+                suTenir(mc, 1);
+                suViserLAutre(mc);
+                clicDroitDuo(mc);
+            }, () -> attendu(1.0), 8, null);
+            pas("su-a-pv", () -> {}, () -> compteDuo(mc, new ResourceLocation("minecraft", "written_book")) == 1
+                    && attendu(1.0), 20, "s05-a-proces-verbal");
+            pas("su-a-redemander", () -> {
+                suTenir(mc, 1);
+                suViserLAutre(mc);
+                clicDroitDuo(mc);
+                poser("a_redemande");
+            }, () -> attendu(1.0), 8, null);
+            attendreDrapeau("su-attente-refus", "b_refuse", 120);
+            pas("su-a-sans-pv", () -> {}, () -> attendu(2.0)
+                    && compteDuo(mc, new ResourceLocation("minecraft", "written_book")) == 1, 8, "s07-a-refus");
+        } else {
+            pas("su-b-demande", () -> {}, () -> !suCommandeAccepter.isEmpty(), 200, "s06-b-demande");
+            pas("su-b-accepter", () -> {
+                mc.player.connection.sendCommand(suCommandeAccepter);
+                suCommandeRefuser = "";
+                suCommandeAccepter = "";
+            }, () -> attendu(1.0), 8, null);
+            attendreDrapeau("su-attente-redemande", "a_redemande", 120);
+            pas("su-b-refuser", () -> {}, () -> !suCommandeRefuser.isEmpty(), 20, null);
+            pas("su-b-clic-refus", () -> {
+                mc.player.connection.sendCommand(suCommandeRefuser);
+                poser("b_refuse");
+            }, () -> attendu(1.0), 8, null);
+        }
+
+        // 4. Le charbon actif : a est médecin et dégrise b.
+        if (DUO_A) {
+            pas("su-a-medecin", () -> journal(E2eReseau.rcon("role set " + nomA + " medecin") + " "
+                    + E2eReseau.rcon("effect give " + nomB + " oneforallsurvival:drunk 360 0")),
+                    () -> attendu(2.0), 10, null);
+            pas("su-a-charbon-pret", () -> poser("a_charbon"), () -> true, 5, null);
+            attendreDrapeau("su-attente-ivre-b", "b_ivre", 60);
+            pas("su-a-donner", () -> {
+                suTenir(mc, 4);
+                suViserLAutre(mc);
+                clicDroitDuo(mc);
+            }, () -> compteDuo(mc, new ResourceLocation("oneforallsurvival", "activated_charcoal")) == 3, 8, null);
+        } else {
+            attendreDrapeau("su-attente-charbon", "a_charbon", 120);
+            pas("su-b-ivre", () -> {}, () -> dev.oneforallsurvival.substance.client.ClientSubstances.ownLevel() == 3, 15,
+                    null);
+            pas("su-b-ivre-pose", () -> poser("b_ivre"), () -> true, 5, null);
+            pas("su-b-degrise", () -> {}, () -> dev.oneforallsurvival.substance.client.ClientSubstances.ownLevel() == 0
+                    && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().isEmpty()
+                    && attendu(1.0), 30, "s08-b-degrise");
+        }
+
+        // 5. Le labo fume, vu à 30 blocs.
+        if (DUO_A) {
+            pas("su-a-labo", () -> {
+                BlockPos labo = origine[0].offset(30, 0, 0);
+                String at = labo.getX() + " " + labo.getY() + " " + labo.getZ();
+                journal(E2eReseau.rcon("setblock " + at + " oneforallsurvival:clandestine_lab") + " "
+                        + E2eReseau.rcon("data merge block " + at + " {contents:["
+                                + "{id:\"oneforallsurvival:dried_ruin_mushroom\",Count:3b},"
+                                + "{id:\"minecraft:gunpowder\",Count:1b},{id:\"minecraft:sugar\",Count:1b}]}"));
+                poser("a_labo");
+            }, () -> attendu(2.0), 10, null);
+        } else {
+            attendreDrapeau("su-attente-labo", "a_labo", 200);
+            pas("su-b-fumee", () -> viserPoint(mc, net.minecraft.world.phys.Vec3.atCenterOf(
+                    origine[0].offset(30, 3, 0))), () -> attendu(12.0), 16, "s09-b-fumee-du-labo-a-30-blocs");
+            pas("su-b-fumee-vue", () -> poser("b_fumee"), () -> true, 5, null);
+        }
+
+        // 6. L'herbe-songe, la descente et la montée.
+        if (DUO_A) {
+            attendreDrapeau("su-attente-fumee", "b_fumee", 120);
+            pas("su-a-songe", () -> {
+                mc.player.setYRot(-90);
+                mc.player.setXRot(0);
+                journal(E2eReseau.rcon("effect give " + nomA + " oneforallsurvival:dream 120 0"));
+            }, () -> attendu(3.0)
+                    && dev.oneforallsurvival.substance.client.ClientSubstances.currentPost().contains("dream"), 10,
+                    "s10-a-sous-herbe-songe");
+            pas("su-a-descente", () -> journal(E2eReseau.rcon("effect clear " + nomA) + " "
+                    + E2eReseau.rcon("effect give " + nomA + " oneforallsurvival:wreck_crash 6 0")),
+                    () -> attendu(2.0), 8, "s11-a-descente");
+            pas("su-a-sniffer", () -> {
+                suTenir(mc, 3);
+                suViserCiel(mc);
+                clicDroitDuo(mc);
+            }, () -> mc.player.hasEffect(dev.oneforallsurvival.substance.SubstanceRegistry.DUST_RUSH.get())
+                    && attendu(1.0), 12, "s12-a-montee");
+            pas("su-a-fini", () -> poser("a_fin"), () -> true, 5, null);
+            attendreDrapeau("su-attente-fin-autre", "b_fin", 120);
+        } else {
+            pas("su-b-fin", () -> poser("b_fin"), () -> true, 5, null);
+            attendreDrapeau("su-attente-fin-autre", "a_fin", 200);
+        }
+        pas("su-fin", () -> journal("duo-substances : fini"), () -> attendu(1.0), 5, null);
+    }
+
+    private static void suTenir(Minecraft mc, int slot) {
+        mc.player.getInventory().selected = slot;
+    }
+
+    private static void suViserCiel(Minecraft mc) {
+        mc.player.setXRot(-70);
+    }
+
+    private static void suViserLAutre(Minecraft mc) {
+        var autre = lAutre(mc);
+        if (autre != null) {
+            viserPoint(mc, autre.position().add(0, 1.2, 0));
+        }
+    }
 
     // --- duo-agri (lot A de l'agriculteur) -------------------------------------------------------------------------
 
