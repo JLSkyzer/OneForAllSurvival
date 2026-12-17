@@ -13,7 +13,7 @@ est notée dans un livre d'équité avec son écart à la loi d'un jeu honnête 
 1. Paquet `casino/fairness` : réglage (`RigSetting`), trace et livre (`FairBook`, `FairnessData`), calcul
    (`FairMath`, `GameScores`), biais (`Rigging`), rapport (`FairReport`).
 2. Accroches aux quatre jeux : roulette, machine à sous, duel de dés, blackjack (`BlackjackTable.drawCard`).
-3. Droits, onglet « Coulisses » et paquets (protocole 42, identifiants 142 à 146).
+3. Droits, onglet « Coulisses » et paquets (protocole 42, identifiants 143 à 147).
 4. Contrôleur d'équité (recette à l'établi de policier), contrôle de 4 s, journal, procès-verbal, casier.
 5. Commandes de l'équipe `/casino triche voir|annuler|historique`.
 6. Essais : JUnit (simulation de milliers de parties), GameTests `casino`, étape E2E casino, banc `duo-casino`.

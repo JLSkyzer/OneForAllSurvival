@@ -2077,16 +2077,11 @@
       {
        "type": "shot",
        "img": "shots/casino/controle-rapport.webp",
-       "alt": "Le rapport d'équité : le réglage en place, qui l'a posé, l'historique, puis les chiffres"
-      },
-      {
-       "type": "shot",
-       "img": "shots/casino/controle-rapport-bas.webp",
-       "alt": "La suite du rapport : le taux de retour, le verdict et les joueurs qui gagnent trop"
+       "alt": "Le rapport d'équité : le réglage et son historique, le taux de retour, le verdict et les joueurs qui gagnent trop"
       },
       {
        "type": "text",
-       "text": "1. Le réglage et ses changements sur 30 jours. 2. Le retour réel des 500 dernières parties et le verdict. 3. Les joueurs qui gagnent trop. La molette fait défiler."
+       "text": "1. Le réglage et ses changements sur 30 jours. 2. Le retour réel des 500 dernières parties et le verdict. 3. Les joueurs qui gagnent trop. La molette fait défiler si la liste est longue."
       },
       {
        "type": "text",

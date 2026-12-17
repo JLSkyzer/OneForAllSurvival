@@ -3421,7 +3421,7 @@
   "gui.oneforallsurvival.casino.fair.report.gone": "(jeu retiré) %s",
   "gui.oneforallsurvival.casino.fair.report.staff": "équipe",
   "gui.oneforallsurvival.casino.fair.report.removed": "retrait du jeu",
-  "gui.oneforallsurvival.casino.fair.report.figures": "2. Les chiffres (%s dernières parties)",
+  "gui.oneforallsurvival.casino.fair.report.figures": "2. Les chiffres (parties retenues : %s)",
   "gui.oneforallsurvival.casino.fair.report.return": "Taux de retour : %s (normal : %s)",
   "gui.oneforallsurvival.casino.fair.report.return_cards": "Taux de retour : %s (le normal dépend du jeu des joueurs ; le verdict juge les cartes)",
   "gui.oneforallsurvival.casino.fair.report.stakes": "Misé %s, payé %s (jetons)",

@@ -993,6 +993,9 @@ public final class ScenesCasino implements Chapitre {
                         tables.tickAt(lieu.serveur(), tableGlobale(lieu), table.deadline(), null);
                     }
                     m.joueur().getInventory().clearContent();
+                    // La figurante s'éloigne : de près, son nom couvrirait la prise.
+                    var loin = lieu.p(TABLE.getX(), TABLE.getY() + 40, TABLE.getZ());
+                    m.joueur().teleportTo(loin.getX(), loin.getY(), loin.getZ());
                     equiper(lieu.joueur(), new ItemStack(CasinoRegistry.FAIRNESS_TESTER.get()));
                     lieu.joueur().getInventory().selected = 8;
                 })
@@ -1007,14 +1010,17 @@ public final class ScenesCasino implements Chapitre {
                         && e.state() != null && bouton("gui.oneforallsurvival.casino.fair.tab") != null
                         && bouton("gui.oneforallsurvival.casino.fair.tab").visible)
                 .pause(600)
-                .repereInterface("onglet", mc -> centre(bouton("gui.oneforallsurvival.casino.fair.tab")))
+                .repereInterface("onglet", mc -> coin(bouton("gui.oneforallsurvival.casino.fair.tab")))
                 .prise("triche-onglet")
                 .client("onglet Coulisses", mc -> bouton("gui.oneforallsurvival.casino.fair.tab").onPress())
                 .attendre("réglage à l'écran", () -> Minecraft.getInstance().screen instanceof RiggingScreen)
                 .pause(600)
                 .prise("triche-reglage")
                 .fermer()
-                .client("contrôleur en main", mc -> mc.player.getInventory().selected = 0)
+                .client("contrôleur en main, barre et message visibles", mc -> {
+                    mc.player.getInventory().selected = 0;
+                    barreEtMessage(mc);
+                })
                 .pause(600)
                 .client("clic droit sur la table avec le contrôleur", mc -> FilmTournage.clicDroit(mc,
                         WikiStudio.origineEnCours().offset(TABLE), Direction.UP))
@@ -1023,13 +1029,6 @@ public final class ScenesCasino implements Chapitre {
                 .attendre("rapport", () -> Minecraft.getInstance().screen instanceof FairReportScreen)
                 .pause(600)
                 .prise("controle-rapport")
-                .client("la molette, vers le bas", mc -> {
-                    for (int i = 0; i < 12; i++) {
-                        mc.screen.mouseScrolled(mc.screen.width / 2.0, mc.screen.height / 2.0, -1);
-                    }
-                })
-                .pause(600)
-                .prise("controle-rapport-bas")
                 .client("dresser le procès-verbal", mc -> appuyer(mc, "gui.oneforallsurvival.casino.fair.report.seal"))
                 .pause(1200)
                 .client("procès-verbal en main", mc -> {
@@ -1056,8 +1055,9 @@ public final class ScenesCasino implements Chapitre {
                 .filter(b -> libelle.equals(b.getMessage().getString())).findFirst().orElse(null);
     }
 
-    private static double[] centre(Button b) {
-        return new double[] {b.getX() + b.getWidth() / 2.0, b.getY() + b.getHeight() / 2.0};
+    /** Le bord bas droit du bouton : le repère n'en couvre pas le libellé. */
+    private static double[] coin(Button b) {
+        return new double[] {b.getX() + b.getWidth(), b.getY() + b.getHeight()};
     }
 
     // --- la machine à sous (lot C6) -------------------------------------------------------------------------------------

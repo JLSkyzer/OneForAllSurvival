@@ -447,6 +447,10 @@
   "icone": "img/objets/oneforallsurvival__evidence_bag.png",
   "nom": "Sac de preuves"
  },
+ "oneforallsurvival:fairness_tester": {
+  "icone": "img/objets/oneforallsurvival__fairness_tester.png",
+  "nom": "Contrôleur d'équité"
+ },
  "oneforallsurvival:farmer_bench": {
   "icone": "img/objets/oneforallsurvival__farmer_bench.png",
   "nom": "Établi d'agriculteur"

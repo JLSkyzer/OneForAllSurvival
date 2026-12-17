@@ -25,4 +25,4 @@ donné est au bilan.
 | 14 | 123 : chaque contrôle au journal de police ; gérants prévenus sans le rapport | 4 | G `lePolicierControleEtDresseLeProcesVerbal` ; B (la gérante reçoit l'avis) | `controleur-equite` | C8-7 |
 | 15 | 123 : le contrôle ne change rien au jeu | 4 | G `lePolicierControleEtDresseLeProcesVerbal` | `controleur-equite` | C8-5 |
 | 16 | Tableau des lots : « un gérant truque un jeu, et un policier le prouve » | 6 | B `duo-casino` | les deux | C8-8 |
-| 17 | Protocole 40 vers 42 (paquets 142 à 146) | 3 | G `TelephoneReseauGameTests`, `PoliceReseauGameTests`, `AbonnementVuesGameTests` (constantes) ; E, B (version lue) | | sans objet |
+| 17 | Protocole 41 vers 42 (paquets 143 à 147) | 3 | G `TelephoneReseauGameTests`, `PoliceReseauGameTests`, `AbonnementVuesGameTests` (constantes) ; E, B (version lue) | | sans objet |

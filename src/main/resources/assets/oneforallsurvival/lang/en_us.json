@@ -3358,7 +3358,7 @@
   "gui.oneforallsurvival.casino.fair.report.gone": "(removed game) %s",
   "gui.oneforallsurvival.casino.fair.report.staff": "staff",
   "gui.oneforallsurvival.casino.fair.report.removed": "game removed",
-  "gui.oneforallsurvival.casino.fair.report.figures": "2. The figures (last %s games)",
+  "gui.oneforallsurvival.casino.fair.report.figures": "2. The figures (games kept: %s)",
   "gui.oneforallsurvival.casino.fair.report.return": "Return to player: %s (normal: %s)",
   "gui.oneforallsurvival.casino.fair.report.return_cards": "Return to player: %s (normal depends on the players; the verdict judges the cards)",
   "gui.oneforallsurvival.casino.fair.report.stakes": "Staked %s, paid %s (chips)",

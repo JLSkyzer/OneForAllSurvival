@@ -1385,6 +1385,36 @@
   "secondes": 12
  },
  {
+  "recette": "oneforallsurvival:fairness_tester",
+  "sortie": "oneforallsurvival:fairness_tester",
+  "nombre": 1,
+  "poste": "police",
+  "ingredients": [
+   {
+    "item": "minecraft:iron_ingot",
+    "nombre": 4,
+    "etiquette": "forge:ingots/iron"
+   },
+   {
+    "item": "minecraft:glass_pane",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:paper",
+    "nombre": 2
+   },
+   {
+    "item": "minecraft:redstone",
+    "nombre": 1
+   },
+   {
+    "item": "minecraft:compass",
+    "nombre": 1
+   }
+  ],
+  "secondes": 13
+ },
+ {
   "recette": "oneforallsurvival:fine_book",
   "sortie": "oneforallsurvival:fine_book",
   "nombre": 1,
