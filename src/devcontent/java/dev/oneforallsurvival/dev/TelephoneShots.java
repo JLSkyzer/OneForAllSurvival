@@ -8868,6 +8868,19 @@ public final class TelephoneShots {
     private static final long[] BASE_DES = new long[5];
     private static final String[] CLES_DES = {"jetons", "lancers", "mises", "payes", "regLancers"};
 
+    /**
+     * Le blackjack de {@code duo-casino} : l'état d'avant, lu par chaque client (lancers, mises, payés, lignes de lancer au
+     * registre). La roulette et la machine à sous ont déjà joué dans la même salle : les totaux du casino se comptent depuis cet état.
+     */
+    private static final long[] BASE_BJ = new long[4];
+    private static final String[] CLES_BJ = {"lancers", "mises", "payes", "regLancers"};
+
+    private static void noterBaseBlackjack(Map<String, String> vu) {
+        for (int i = 0; i < BASE_BJ.length; i++) {
+            BASE_BJ[i] = Long.parseLong(vu.getOrDefault(CLES_BJ[i], "0"));
+        }
+    }
+
     private static boolean ecranDes(Minecraft mc) {
         return mc.screen instanceof dev.oneforallsurvival.casino.client.DiceScreen e && e.state() != null;
     }
@@ -9122,6 +9135,12 @@ public final class TelephoneShots {
                         E2eReseau.rcon("tp " + nomB + " " + (coin[0].getX() + 2.5) + " 150 " + (coin[0].getZ() + 1.5) + " 0 5")));
                 poser("a_bj_table");
             }, () -> attendu(2.0), 10, null);
+            // Les totaux du blackjack se comptent depuis l'état d'avant (la roulette et la machine à sous ont déjà joué).
+            pas("ca-a-bj-base", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomA);
+                noterBaseBlackjack(vu);
+                journal("avant le blackjack : " + vu);
+            }, () -> true, 5, null);
             pas("ca-a-bj-viser", () -> viserPoint(mc, new Vec3(coin[0].getX() + 1.5, 150.85, coin[0].getZ() + 4.5)),
                     () -> attendu(1.0), 5, null);
             pas("ca-a-bj-ouvrir", () -> clicDroitDuo(mc), () -> ecranBlackjack(mc) && attendu(2.0), 10, "c15-a-bj-table");
@@ -9170,10 +9189,13 @@ public final class TelephoneShots {
                 Map<String, String> vu = etatCasino(coin[0], nomA);
                 journal("blackjack, après le paiement : " + vu);
                 var etat = blackjackDuo(mc).state();
-                if (!"85".equals(vu.get("jetons")) || !"2".equals(vu.get("lancers")) || !"2".equals(vu.get("regLancers"))
-                        || !"40".equals(vu.get("mises")) || !"930".equals(vu.get("payes")) || !"IDLE".equals(vu.get("bphase"))
+                if (!"85".equals(vu.get("jetons")) || !String.valueOf(BASE_BJ[0] + 1).equals(vu.get("lancers"))
+                        || !String.valueOf(BASE_BJ[3] + 1).equals(vu.get("regLancers"))
+                        || !String.valueOf(BASE_BJ[1] + 10).equals(vu.get("mises"))
+                        || !String.valueOf(BASE_BJ[2] + 20).equals(vu.get("payes")) || !"IDLE".equals(vu.get("bphase"))
                         || etat.lastStaked() != 10 || etat.lastPaid() != 20) {
-                    echec("ca-a-bj-gain-lu", "85 jetons (10 misés, 21 contre 17 : 20 payés), 2 manches au casino, 930 payés : " + vu
+                    echec("ca-a-bj-gain-lu", "85 jetons (10 misés, 21 contre 17 : 20 payés), " + (BASE_BJ[0] + 1) + " manches au casino, "
+                            + (BASE_BJ[1] + 10) + " misés, " + (BASE_BJ[2] + 20) + " payés : " + vu
                             + " / " + etat);
                 }
                 poser("a_bj_paye");
@@ -9192,8 +9214,10 @@ public final class TelephoneShots {
             pas("ca-a-bj2-lu", () -> {
                 Map<String, String> vu = etatCasino(coin[0], nomA);
                 journal("blackjack, deuxième main : " + vu);
-                if (!"92".equals(vu.get("jetons")) || !"3".equals(vu.get("lancers")) || !"942".equals(vu.get("payes"))) {
-                    echec("ca-a-bj2-lu", "92 jetons (5 misés, 12 payés), 3 manches, 942 payés attendus : " + vu);
+                if (!"92".equals(vu.get("jetons")) || !String.valueOf(BASE_BJ[0] + 2).equals(vu.get("lancers"))
+                        || !String.valueOf(BASE_BJ[2] + 32).equals(vu.get("payes"))) {
+                    echec("ca-a-bj2-lu", "92 jetons (5 misés, 12 payés), " + (BASE_BJ[0] + 2) + " manches, " + (BASE_BJ[2] + 32)
+                            + " payés attendus : " + vu);
                 }
                 poser("a_bj2_fin");
             }, () -> true, 5, null);
@@ -9364,6 +9388,11 @@ public final class TelephoneShots {
             }, () -> true, 5, null);
             // Le blackjack : b, gérante, voit la table de a, puis le registre et l'alerte.
             attendreDrapeau("ca-attente-bj-table", "a_bj_table", 120);
+            pas("ca-b-bj-base", () -> {
+                Map<String, String> vu = etatCasino(coin[0], nomB);
+                noterBaseBlackjack(vu);
+                journal("registre lu par la gérante avant le blackjack : " + vu);
+            }, () -> true, 5, null);
             pas("ca-b-bj-viser", () -> {
                 fermerEcran(mc);
                 mc.player.getInventory().selected = 8;
@@ -9415,8 +9444,11 @@ public final class TelephoneShots {
                 journal("message de fin d'alerte reçu par la gérante : " + TEXTES_RECUS);
                 Map<String, String> vu = etatCasino(coin[0], nomB);
                 journal("registre lu par la gérante : " + vu);
-                if (!"2".equals(vu.get("regLancers")) || !"930".equals(vu.get("payes")) || !"40".equals(vu.get("mises"))) {
-                    echec("ca-b-bj-registre-lu", "2 manches au registre, 40 misés, 930 payés attendus : " + vu);
+                if (!String.valueOf(BASE_BJ[3] + 1).equals(vu.get("regLancers"))
+                        || !String.valueOf(BASE_BJ[2] + 20).equals(vu.get("payes"))
+                        || !String.valueOf(BASE_BJ[1] + 10).equals(vu.get("mises"))) {
+                    echec("ca-b-bj-registre-lu", (BASE_BJ[3] + 1) + " lignes de lancer au registre, " + (BASE_BJ[1] + 10) + " misés, "
+                            + (BASE_BJ[2] + 20) + " payés attendus : " + vu);
                 }
                 TEXTES_RECUS.clear();
                 poser("b_bj_registre");
@@ -9428,8 +9460,8 @@ public final class TelephoneShots {
                 journal("alerte du blackjack reçue par la gérante : " + TEXTES_RECUS);
                 Map<String, String> vu = etatCasino(coin[0], nomB);
                 journal("registre lu par la gérante après la deuxième main : " + vu);
-                if (!"3".equals(vu.get("regLancers"))) {
-                    echec("ca-b-bj-alerte-lue", "3 manches au registre attendues : " + vu);
+                if (!String.valueOf(BASE_BJ[3] + 2).equals(vu.get("regLancers"))) {
+                    echec("ca-b-bj-alerte-lue", (BASE_BJ[3] + 2) + " lignes au registre attendues (deux manches de plus) : " + vu);
                 }
                 poser("b_bj_alerte");
             }, () -> true, 5, null);
