@@ -16,6 +16,17 @@ sur le lot C3 qui a pris 41 et le paquet 142).
   - force « léger » : rarement anormal (moins de 2 %). C'est voulu (« difficile à repérer »), mais la liste des joueurs
     qui gagnent trop désigne déjà un complice qui ne mise que des pleins dans environ deux fenêtres sur trois ;
   - complice qui ne mise que sur le rouge, roulette en fort : 100 % anormal.
+- **Bout en bout casino seul** (`E2E_CASINO_SEULE`, serveur dédié avec le pack, vrai client, monde neuf puis relance, après le
+  rebase sur C3 ; fini à 06:01) : **67 réussites, 0 échec**, puis **7 réussites, 0 échec** à la relance. L'étape du lot règle la
+  roulette en faveur du casino, contrôle en policier, dresse le procès-verbal et relit le réglage après la relance.
+- **Banc à deux vrais clients `duo-casino`** (sur le code final rebasé, 06:02 à 06:08) : **« TOUT PASSE » des deux côtés**, 116 pas et
+  38 images (policier), 95 pas et 28 images (gérante). La gérante règle la roulette en faveur du casino ; le policier fabrique le
+  contrôleur à son établi, contrôle la table, lit le rapport, dresse le procès-verbal et le joint d'un clic à la gérante (une
+  seule ligne au casier) ; la gérante reçoit l'avis de contrôle. Images regardées : onglet, réglage, rapport, avis, procès-verbal
+  joint.
+- **Wiki** : `check_wiki.py` et `check_wiki.py --versions` : 0 erreur, 0 avertissement ; `shoot_wiki.py` : 311 pages, 0 défaut.
+- **Relecture indépendante** (sous-agent en lecture seule, sur le diff), avant les essais en jeu : défauts listés plus bas,
+  corrigés ou gardés en limites.
 
 ## Défauts trouvés par les essais et corrigés
 
