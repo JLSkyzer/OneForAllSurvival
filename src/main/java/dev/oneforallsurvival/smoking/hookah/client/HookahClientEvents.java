@@ -1,0 +1,49 @@
+package dev.oneforallsurvival.smoking.hookah.client;
+
+import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.smoking.hookah.HookahBlock;
+import dev.oneforallsurvival.smoking.hookah.HookahBlockEntity;
+import dev.oneforallsurvival.smoking.hookah.HookahColors;
+import dev.oneforallsurvival.smoking.hookah.HookahHoseItem;
+import dev.oneforallsurvival.smoking.hookah.HookahItem;
+import dev.oneforallsurvival.smoking.hookah.HookahRegistry;
+import net.minecraft.world.item.DyeColor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterColorHandlersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+/** La chicha côté client : le fil, et les teintes du verre, du cuir et de la braise. */
+@Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class HookahClientEvents {
+
+    private HookahClientEvents() {}
+
+    @SubscribeEvent
+    public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(HookahRegistry.BLOCK_ENTITY.get(), HookahRenderer::new);
+    }
+
+    @SubscribeEvent
+    public static void onBlockColors(RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, index) -> {
+            DyeColor color = level != null && pos != null && level.getBlockEntity(pos) instanceof HookahBlockEntity hookah
+                    ? hookah.color() : null;
+            if (index == HookahColors.COAL_TINT) {
+                return state.getValue(HookahBlock.DRAWING) ? HookahColors.COAL_DRAWING : HookahColors.COAL_IDLE;
+            }
+            return index == HookahColors.HOSE_TINT ? HookahColors.hose(color) : HookahColors.glass(color);
+        }, HookahRegistry.SINGLE.get(), HookahRegistry.DOUBLE.get(), HookahRegistry.GRAND.get());
+    }
+
+    @SubscribeEvent
+    public static void onItemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, index) -> 0xFF000000 | (index == HookahColors.HOSE_TINT
+                        ? HookahColors.hose(HookahItem.color(stack)) : HookahColors.glass(HookahItem.color(stack))),
+                HookahRegistry.SINGLE_ITEM.get(), HookahRegistry.DOUBLE_ITEM.get(), HookahRegistry.GRAND_ITEM.get());
+        event.register((stack, index) -> index == HookahColors.HOSE_TINT
+                        ? 0xFF000000 | HookahColors.hose(HookahHoseItem.color(stack)) : -1,
+                HookahRegistry.HOSE.get());
+    }
+}

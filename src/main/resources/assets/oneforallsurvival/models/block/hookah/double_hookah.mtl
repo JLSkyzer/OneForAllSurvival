@@ -1,0 +1,20 @@
+newmtl corps
+Kd 1.0 1.0 1.0
+d 1.0
+map_Kd #t
+newmtl verre
+Kd 1.0 1.0 1.0
+d 1.0
+map_Kd #t
+forge_TintIndex 0
+newmtl tuyau
+Kd 1.0 1.0 1.0
+d 1.0
+map_Kd #t
+forge_TintIndex 1
+newmtl braise
+Kd 1.0 1.0 1.0
+d 1.0
+map_Kd #t
+Ka 1.0 1.0 1.0
+forge_TintIndex 2

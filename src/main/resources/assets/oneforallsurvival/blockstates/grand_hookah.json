@@ -1,0 +1,234 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_body"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_coals"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "taken_0": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_0"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "taken_1": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_1"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "taken_2": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_2"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "taken_3": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_3"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_body",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_coals",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "taken_0": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_0",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "taken_1": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_1",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "taken_2": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_2",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "taken_3": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_3",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_body",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_coals",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "taken_0": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_0",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "taken_1": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_1",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "taken_2": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_2",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "taken_3": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_3",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_body",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "lit": "true"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_coals",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "taken_0": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_0",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "taken_1": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_1",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "taken_2": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_2",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "taken_3": "false"
+      },
+      "apply": {
+        "model": "oneforallsurvival:block/hookah/grand_hookah_hose_3",
+        "y": 270
+      }
+    }
+  ]
+}

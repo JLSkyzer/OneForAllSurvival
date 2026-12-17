@@ -2,6 +2,9 @@
   "replace": false,
   "values": [
     {"id": "#oneforallsurvival:test_table_decor", "required": false},
+    "oneforallsurvival:hookah",
+    "oneforallsurvival:double_hookah",
+    "oneforallsurvival:grand_hookah",
     {"id": "hospitals:babybluextiles", "required": false},
     {"id": "hospitals:block_of_stainless_steel", "required": false},
     {"id": "hospitals:blue_desk_tray", "required": false},

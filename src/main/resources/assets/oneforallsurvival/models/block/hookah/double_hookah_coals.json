@@ -1,0 +1,33 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "forge:obj",
+  "model": "oneforallsurvival:models/block/hookah/double_hookah.obj",
+  "flip_v": true,
+  "automatic_culling": false,
+  "shade_quads": true,
+  "ambientocclusion": false,
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "t": "oneforallsurvival:block/hookah",
+    "particle": "oneforallsurvival:block/hookah"
+  },
+  "visibility": {
+    "vase": false,
+    "socle": false,
+    "collier": false,
+    "tige": false,
+    "bague_basse": false,
+    "bague_haute": false,
+    "plateau": false,
+    "foyer": false,
+    "alu": false,
+    "charbon": false,
+    "charbon_2": false,
+    "prise_0": false,
+    "tuyau_0": false,
+    "embout_0": false,
+    "prise_1": false,
+    "tuyau_1": false,
+    "embout_1": false
+  }
+}
