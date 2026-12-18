@@ -60,7 +60,8 @@ public final class HookahRenderer implements BlockEntityRenderer<HookahBlockEnti
     /** La main qui tient le tuyau (calcul de la ligne de canne à pêche), ou la bouche pendant l'aspiration. */
     private static Vec3 hand(Player player, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
-        boolean own = player == mc.player && mc.options.getCameraType().isFirstPerson();
+        // Vu depuis une autre caméra, son propre tuyau se dessine comme celui des autres.
+        boolean own = player == mc.player && mc.getCameraEntity() == player && mc.options.getCameraType().isFirstPerson();
         double x = Mth.lerp(partialTick, player.xo, player.getX());
         double y = Mth.lerp(partialTick, player.yo, player.getY());
         double z = Mth.lerp(partialTick, player.zo, player.getZ());
