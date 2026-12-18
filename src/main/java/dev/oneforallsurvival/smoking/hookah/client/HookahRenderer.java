@@ -16,15 +16,17 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
  * Le fil qui relie chaque tuyau pris à sa chicha, dessiné chez chaque joueur comme la ligne d'une canne à pêche : de la
- * prise à la main du fumeur, ou à sa bouche pendant qu'il aspire. Il pend un peu et prend la couleur du cuir.
+ * prise à la main du fumeur, ou au bec qu'il porte à la bouche pendant qu'il aspire. Il pend un peu et prend la couleur du cuir.
  */
 public final class HookahRenderer implements BlockEntityRenderer<HookahBlockEntity> {
 
@@ -57,7 +59,7 @@ public final class HookahRenderer implements BlockEntityRenderer<HookahBlockEnti
         }
     }
 
-    /** La main qui tient le tuyau (calcul de la ligne de canne à pêche), ou la bouche pendant l'aspiration. */
+    /** La main qui tient le tuyau (calcul de la ligne de canne à pêche), ou le bec à la bouche pendant l'aspiration. */
     private static Vec3 hand(Player player, float partialTick) {
         Minecraft mc = Minecraft.getInstance();
         // Vu depuis une autre caméra, son propre tuyau se dessine comme celui des autres.
@@ -66,11 +68,14 @@ public final class HookahRenderer implements BlockEntityRenderer<HookahBlockEnti
         double y = Mth.lerp(partialTick, player.yo, player.getY());
         double z = Mth.lerp(partialTick, player.zo, player.getZ());
         boolean drawing = player.isUsingItem() && player.getUseItem().is(HookahRegistry.HOSE.get());
-        if (drawing) {
+        if (drawing && own) {
             Vec3 look = player.getViewVector(partialTick);
-            return new Vec3(x, y + player.getEyeHeight(), z).add(look.scale(own ? 0.45D : 0.3D)).add(0.0D, -0.16D, 0.0D);
+            return new Vec3(x, y + player.getEyeHeight(), z).add(look.scale(0.45D)).add(0.0D, -0.16D, 0.0D);
         }
         int side = player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
+        if (drawing) {
+            return mouthpiece(player, partialTick, new Vec3(x, y, z), side);
+        }
         if (own) {
             double fov = 960.0D / mc.options.fov().get();
             Vec3 offset = mc.gameRenderer.getMainCamera().getNearPlane().getPointOnPlane(side * 0.525F, -0.45F).scale(fov);
@@ -83,6 +88,26 @@ public final class HookahRenderer implements BlockEntityRenderer<HookahBlockEnti
         double crouch = player.isCrouching() ? -0.19D : 0.0D;
         return new Vec3(x - cos * out - sin * 0.42D, y + player.getEyeHeight() - 0.86D + crouch,
                 z - sin * out + cos * 0.42D);
+    }
+
+    /** Le bas du bec porté à la bouche par le bras levé ({@link HookahMouth}), dans le monde. */
+    private static Vec3 mouthpiece(Player player, float partialTick, Vec3 feet, int side) {
+        if (player.getUsedItemHand() == InteractionHand.OFF_HAND) {
+            side = -side;
+        }
+        float body = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot);
+        float head = Mth.rotLerp(partialTick, player.yHeadRotO, player.yHeadRot);
+        Vector3f end = HookahMouth.hoseEnd(player.getViewXRot(partialTick) * Mth.DEG_TO_RAD,
+                Mth.wrapDegrees(head - body) * Mth.DEG_TO_RAD, side);
+        double sin = Mth.sin(body * Mth.DEG_TO_RAD);
+        double cos = Mth.cos(body * Mth.DEG_TO_RAD);
+        // Le modèle du joueur est dessiné à 0,9375 : son cou est à 1,407 bloc des pieds.
+        double pixel = 0.9375D / 16.0D;
+        double right = -end.x() * pixel;
+        double forward = -end.z() * pixel;
+        double crouch = player.isCrouching() ? -0.19D : 0.0D;
+        return new Vec3(feet.x - cos * right - sin * forward, feet.y + 1.407D - end.y() * pixel + crouch,
+                feet.z - sin * right + cos * forward);
     }
 
     /** Deux passes croisées, comme une laisse, pour que le fil se voie sous tous les angles. */

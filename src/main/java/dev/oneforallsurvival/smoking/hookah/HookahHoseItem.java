@@ -1,7 +1,9 @@
 package dev.oneforallsurvival.smoking.hookah;
 
 import dev.oneforallsurvival.smoking.SmokingItem;
+import dev.oneforallsurvival.smoking.hookah.client.HookahArmPose;
 import java.util.UUID;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * Le tuyau d'une chicha, dans la main de celui qui fume. Il n'existe que le temps de la prise ({@link HookahHoses}) : ni
@@ -27,6 +30,11 @@ public final class HookahHoseItem extends SmokingItem {
 
     public HookahHoseItem(Properties properties) {
         super(properties);
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new HookahArmPose());
     }
 
     static ItemStack create(UUID token, @Nullable DyeColor color) {

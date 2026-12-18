@@ -7,18 +7,30 @@ import dev.oneforallsurvival.smoking.hookah.HookahColors;
 import dev.oneforallsurvival.smoking.hookah.HookahHoseItem;
 import dev.oneforallsurvival.smoking.hookah.HookahItem;
 import dev.oneforallsurvival.smoking.hookah.HookahRegistry;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.DyeColor;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraftforge.client.event.RegisterColorHandlersEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /** La chicha côté client : le fil, et les teintes du verre, du cuir et de la braise. */
 @Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, bus = Mod.EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class HookahClientEvents {
 
     private HookahClientEvents() {}
+
+    /** Le modèle du bec change de tenue pendant l'aspiration. */
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ItemProperties.register(HookahRegistry.HOSE.get(),
+                new ResourceLocation(OneForAllSurvival.MODID, "drawing"),
+                (stack, level, entity, seed) ->
+                        entity != null && entity.isUsingItem() && entity.getUseItem() == stack ? 1.0F : 0.0F));
+    }
 
     @SubscribeEvent
     public static void onRegisterRenderers(EntityRenderersEvent.RegisterRenderers event) {

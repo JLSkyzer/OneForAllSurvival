@@ -351,6 +351,9 @@
       }
     }
   ],
+  "overrides": [
+    {"predicate": {"oneforallsurvival:drawing": 1}, "model": "oneforallsurvival:item/hookah_hose_drawing"}
+  ],
   "display": {
     "firstperson_righthand": {
       "rotation": [
