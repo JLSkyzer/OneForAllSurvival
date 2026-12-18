@@ -259,6 +259,23 @@ public final class TelephoneShots {
 
     private TelephoneShots() {}
 
+    // Ce que le film des loisirs ({@link FilmLoisirs}) lit du lancement.
+    static String serveur() {
+        return SERVEUR;
+    }
+
+    static String autre() {
+        return AUTRE;
+    }
+
+    static boolean roleA() {
+        return DUO_A;
+    }
+
+    static String dossier() {
+        return DOSSIER;
+    }
+
     @SubscribeEvent
     public static void onRenderTick(TickEvent.RenderTickEvent event) {
         if (!ACTIF || event.phase != TickEvent.Phase.END || phase == Phase.FIN) {
@@ -394,6 +411,7 @@ public final class TelephoneShots {
                         case "duo-serre" -> composerDuoSerre(mc);
                         case "duo-casino" -> composerDuoCasino(mc);
                         case "duo-chicha" -> composerDuoChicha(mc);
+                        case "duo-film-loisirs" -> FilmLoisirs.composer(mc);
                         case "duo-substances" -> composerDuoSubstances(mc);
                         case "duo-aterre-cas" -> composerDuoATerreCas(mc);
                         case "duo-aterre-reel" -> composerDuoATerreReel(mc);
@@ -4176,7 +4194,7 @@ public final class TelephoneShots {
         return out;
     }
 
-    private static String nomJoueur(Minecraft mc) {
+    static String nomJoueur(Minecraft mc) {
         return mc.player.getGameProfile().getName();
     }
 
@@ -6042,7 +6060,7 @@ public final class TelephoneShots {
         return drapeauxLus.contains(cle);
     }
 
-    private static void poser(String cle) {
+    static void poser(String cle) {
         E2eReseau.rcon("e2etel duo poser " + cle);
         drapeauxLusNs = 0;
     }
@@ -6052,7 +6070,7 @@ public final class TelephoneShots {
     }
 
     /** Attend le drapeau de l'autre ; un échec publié par l'autre arrête l'attente (et la compte en échec ici). */
-    private static void attendreDrapeau(String nom, String cle, double delai) {
+    static void attendreDrapeau(String nom, String cle, double delai) {
         pas(nom, () -> {}, () -> {
             if (drapeau(cle)) {
                 return true;
@@ -6066,7 +6084,7 @@ public final class TelephoneShots {
     }
 
     @Nullable
-    private static net.minecraft.world.entity.player.Player lAutre(Minecraft mc) {
+    static net.minecraft.world.entity.player.Player lAutre(Minecraft mc) {
         if (mc.level == null) {
             return null;
         }
@@ -7404,7 +7422,7 @@ public final class TelephoneShots {
         return m.find() && (Integer.parseInt(m.group(1)) & dev.oneforallsurvival.medical.FractureRules.CAST) != 0;
     }
 
-    private static void verifier(String pas, boolean vrai, String vu) {
+    static void verifier(String pas, boolean vrai, String vu) {
         journal(pas + " : " + vu);
         if (!vrai) {
             echec(pas, vu);
@@ -12691,7 +12709,7 @@ public final class TelephoneShots {
     }
 
     /** Tourne le regard vers un point du monde. */
-    private static void viserPoint(Minecraft mc, net.minecraft.world.phys.Vec3 cible) {
+    static void viserPoint(Minecraft mc, net.minecraft.world.phys.Vec3 cible) {
         net.minecraft.world.phys.Vec3 d = cible.subtract(mc.player.getEyePosition());
         double h = Math.sqrt(d.x * d.x + d.z * d.z);
         float lacet = (float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90.0);
@@ -17685,7 +17703,7 @@ public final class TelephoneShots {
 
     // --- Pas -------------------------------------------------------------------------------------------------------
 
-    private static void pas(String nom, Runnable action, BooleanSupplier fini, double delai, String image) {
+    static void pas(String nom, Runnable action, BooleanSupplier fini, double delai, String image) {
         PAS.add(new Pas(nom, () -> true, action, fini, delai, image));
     }
 
@@ -18196,7 +18214,7 @@ public final class TelephoneShots {
         pas("cc-fin", () -> poser(r + "_fin"), () -> attendu(1.0), 5, null);
     }
 
-    private static boolean attendu(double secondes) {
+    static boolean attendu(double secondes) {
         return secondes(debutPasNs) >= secondes;
     }
 
@@ -18287,7 +18305,7 @@ public final class TelephoneShots {
                 false);
     }
 
-    private static void echec(String nom, String detail) {
+    static void echec(String nom, String detail) {
         ECHECS.add(nom + " : " + detail);
         LOG.error("[telephone] FAIL {} : {}", nom, detail);
         if (DUO && !echecPublie && phase != Phase.FIN && (nom.startsWith("exception-") || nom.equals("garde")
@@ -18336,7 +18354,7 @@ public final class TelephoneShots {
         mc.stop();
     }
 
-    private static void journal(String texte) {
+    static void journal(String texte) {
         LOG.info("[telephone] [+{}] {}", String.format(Locale.ROOT, "%.3f s", secondes(DEBUT_NS)), texte);
     }
 
