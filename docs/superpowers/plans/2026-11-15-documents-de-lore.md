@@ -8,7 +8,7 @@
 
 **Tech Stack :** Forge 1.20.1-47.4.28, Java 17, ForgeGradle 6, MCEF 2.1.6-1.20.1 de CinemaMod (`maven.modrinth:mcef:x91l6OKB`, mod_id `mcef`, déjà dans le pack et déjà déclaré par le lot T1), JCEF `CefMessageRouter` (le routeur `oneforallQuery` du socle), JUnit 5, GameTests, Python/PIL pour les textures.
 
-**Spec :** `docs/superpowers/specs/2026-11-15-documents-de-lore-design.md` (toutes les sections ; § 11 liste les décisions de Killian et les choix de l'auteur).
+**Spec :** `docs/superpowers/specs/archive/2026-11-15-documents-de-lore-design.md` (toutes les sections ; § 11 liste les décisions de Killian et les choix de l'auteur).
 
 ## Écarts assumés par rapport à la spec
 
