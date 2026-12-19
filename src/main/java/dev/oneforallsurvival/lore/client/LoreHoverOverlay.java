@@ -1,9 +1,7 @@
 package dev.oneforallsurvival.lore.client;
 
 import dev.oneforallsurvival.OneForAllSurvival;
-import dev.oneforallsurvival.lore.LoreCatalog;
-import dev.oneforallsurvival.lore.LoreDocument;
-import dev.oneforallsurvival.lore.LoreDocumentBlockEntity;
+import dev.oneforallsurvival.lore.LoreDocumentBlock;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -34,11 +32,10 @@ public final class LoreHoverOverlay {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.options.hideGui || minecraft.level == null || minecraft.screen != null
                 || !(minecraft.hitResult instanceof BlockHitResult cible) || cible.getType() != HitResult.Type.BLOCK
-                || !(minecraft.level.getBlockEntity(cible.getBlockPos()) instanceof LoreDocumentBlockEntity be)) {
+                || !(minecraft.level.getBlockState(cible.getBlockPos()).getBlock() instanceof LoreDocumentBlock bloc)) {
             return;
         }
-        Component titre = LoreCatalog.get().find(be.documentId()).map(LoreDocument::title).map(Component::literal)
-                .map(c -> (Component) c).orElseGet(() -> Component.translatable("message.oneforallsurvival.lore.unknown_document"));
+        Component titre = Component.literal(bloc.document().title());
         Font police = minecraft.font;
         graphics.drawCenteredString(police, titre, width / 2, height - 82, 0xFFFFFF);
     }

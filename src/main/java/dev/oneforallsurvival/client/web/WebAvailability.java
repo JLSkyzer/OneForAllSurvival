@@ -11,10 +11,30 @@ public final class WebAvailability {
 
     private static final String FORCE_FALLBACK = "oneforallsurvival.web.forceFallback";
 
+    private static final long RETRY_MS = 5000L;
+    private static long lastAttempt = -RETRY_MS;
+
     private WebAvailability() {}
 
     public static boolean ready() {
         return failure() == null;
+    }
+
+    /**
+     * Comme {@link #failure()}, après avoir tenté de démarrer MCEF s'il est chargé mais pas encore initialisé (au plus une
+     * tentative toutes les {@value #RETRY_MS} ms). Appelé à l'ouverture d'un document, jamais à chaque image.
+     */
+    public static synchronized WebFailure ensureReady() {
+        WebFailure f = failure();
+        if (f == WebFailure.NOT_INITIALIZED) {
+            long now = System.currentTimeMillis();
+            if (now - lastAttempt >= RETRY_MS) {
+                lastAttempt = now;
+                McefProbe.tryInitialize();
+                f = failure();
+            }
+        }
+        return f;
     }
 
     /** {@code ABSENT}, {@code NOT_INITIALIZED}, ou {@code null} si le navigateur est prêt. */

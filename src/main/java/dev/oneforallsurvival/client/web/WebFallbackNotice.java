@@ -20,6 +20,11 @@ public final class WebFallbackNotice {
         warnOnce(failure, WebFallbackNotice::toChat);
     }
 
+    /** Un avis propre à l'appelant (même règle « une seule fois par session » que {@link #warnOnce(WebFailure)}). */
+    public static void warnOnce(WebFailure failure, Component message) {
+        warnOnce(failure, f -> Minecraft.getInstance().gui.getChat().addMessage(message));
+    }
+
     /** Le même avis, envoyé par {@code send} : la décision « une seule fois » est celle de {@link #claim()}. */
     static void warnOnce(WebFailure failure, Consumer<WebFailure> send) {
         LOG.warn("[web] repli : {}", failure);

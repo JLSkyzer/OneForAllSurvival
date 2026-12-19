@@ -234,8 +234,8 @@ public final class AbonnementVuesGameTests {
                     && !(Boolean) client.invoke(instance, "27") && !(Boolean) serveur.invoke(instance, "27")
                     && !(Boolean) client.invoke(instance, "28") && !(Boolean) serveur.invoke(instance, "28"),
                     "les protocoles « 16 » à « 28 » doivent être refusés");
-            helper.assertTrue((Boolean) client.invoke(instance, "44") && (Boolean) serveur.invoke(instance, "44"),
-                    "le protocole « 44 » est accepté");
+            helper.assertTrue((Boolean) client.invoke(instance, "45") && (Boolean) serveur.invoke(instance, "45"),
+                    "le protocole « 45 » est accepté");
         } catch (ReflectiveOperationException ex) {
             helper.fail("canal du mod illisible : " + ex);
         }

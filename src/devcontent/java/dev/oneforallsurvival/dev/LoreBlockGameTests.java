@@ -1,24 +1,25 @@
 package dev.oneforallsurvival.dev;
 
-import com.mojang.authlib.GameProfile;
 import dev.oneforallsurvival.lore.LoreCatalog;
+import dev.oneforallsurvival.lore.LoreDocument;
 import dev.oneforallsurvival.lore.LoreDocumentBlock;
-import dev.oneforallsurvival.lore.LoreDocumentBlockEntity;
 import dev.oneforallsurvival.lore.LoreDocumentItem;
+import dev.oneforallsurvival.lore.LoreNetwork;
 import dev.oneforallsurvival.lore.LoreRegistry;
-import dev.oneforallsurvival.lore.LoreShape;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
-import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,15 +29,16 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Le document de lore posé (tâche 2 du plan des documents de lore) : incassable en survie, insensible au piston et à
- * l'explosion, forme par défaut tirée du catalogue, forme changée par le staff seul (créatif, accroupi), identifiant
- * gardé au rechargement, identifiant inconnu sans plantage. Un seul lot (7 tests).
+ * Les documents de lore posés et en main (un bloc et un objet par document) : incassables en survie, insensibles au
+ * piston et à l'explosion, clic droit sur le bloc, dans le vide et sur un bloc quelconque avec l'objet = paquet d'ouverture
+ * du bon document, pose accroupi seulement, identifiant inconnu sans plantage. Un seul lot (8 tests).
  */
 @GameTestHolder("oneforallsurvival")
 @PrefixGameTestTemplate(false)
 public final class LoreBlockGameTests {
 
     private static final String LOT = "lore";
+    private static final String LOT_REGISTRE = "lore_registre";
     private static final BlockPos DOC = new BlockPos(2, 1, 2);
     private static final BlockPos JOUEUR = new BlockPos(2, 1, 4);
 
@@ -60,43 +62,22 @@ public final class LoreBlockGameTests {
         return j;
     }
 
-    /** Le joueur de l'équipe : op de niveau 4 (retiré par {@link #retirerStaff}). */
-    private static void faireStaff(JoueurDeTest j) {
-        GameProfile profil = j.joueur().getGameProfile();
-        j.joueur().getServer().getPlayerList().getOps().add(new ServerOpListEntry(profil, 4, false));
-    }
-
-    private static void retirerStaff(JoueurDeTest j) {
-        if (j != null) {
-            j.joueur().getServer().getPlayerList().getOps().remove(j.joueur().getGameProfile());
-        }
-    }
-
     private static BlockHitResult visee(GameTestHelper helper, BlockPos pos, Direction face) {
         return new BlockHitResult(helper.absoluteVec(Vec3.atCenterOf(pos)), face, helper.absolutePos(pos), false);
     }
 
-    /** Pose le bloc par le jeu : l'objet du document dans la main, clic sur le dessus du plancher. */
-    private static void poserParObjet(GameTestHelper helper, JoueurDeTest j, String id) {
-        // Le sol du gabarit n'est pas à la hauteur qu'on croit : on pose une pierre dessous pour cliquer sur du solide.
-        helper.setBlock(DOC.below(), Blocks.STONE);
-        helper.setBlock(DOC, Blocks.AIR);
-        ItemStack pile = LoreDocumentItem.stackFor(LoreCatalog.get().find(id).orElseThrow());
-        j.joueur().setItemInHand(InteractionHand.MAIN_HAND, pile);
-        j.joueur().gameMode.useItemOn(j.joueur(), helper.getLevel(), pile, InteractionHand.MAIN_HAND,
-                visee(helper, DOC.below(), Direction.UP));
+    private static Block bloc(String id) {
+        return LoreRegistry.entry(id).block().get();
     }
 
-    private static LoreDocumentBlockEntity entite(GameTestHelper helper, BlockPos pos) {
-        helper.assertTrue(helper.getBlockEntity(pos) instanceof LoreDocumentBlockEntity,
-                "un LoreDocumentBlockEntity était attendu en " + pos + ", vu " + helper.getBlockEntity(pos));
-        return (LoreDocumentBlockEntity) helper.getBlockEntity(pos);
+    private static Item objet(String id) {
+        return LoreRegistry.entry(id).item().get();
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
     public static void incassableEnSurvie(GameTestHelper helper) {
         vider(helper, DOC);
-        helper.setBlock(DOC, LoreRegistry.DOCUMENT.get());
+        helper.setBlock(DOC, bloc("MAT-001"));
         JoueurDeTest j = null;
         try {
             j = joueur(helper, "Lecteur_lore_survie", GameType.SURVIVAL);
@@ -108,7 +89,7 @@ public final class LoreBlockGameTests {
                     "progression de casse attendue nulle, vue " + etat.getDestroyProgress(j.joueur(), helper.getLevel(), abs));
             j.joueur().gameMode.handleBlockBreakAction(abs, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
                     Direction.UP, 320, 0);
-            helper.assertTrue(helper.getBlockState(DOC).is(LoreRegistry.DOCUMENT.get()),
+            helper.assertTrue(helper.getBlockState(DOC).is(bloc("MAT-001")),
                     "le document devait rester en survie, vu " + helper.getBlockState(DOC));
             vider(helper, DOC);
             helper.succeed();
@@ -124,7 +105,7 @@ public final class LoreBlockGameTests {
         BlockPos temoin = new BlockPos(2, 1, 4);
         vider(helper, DOC, piston, temoinPiston, temoin, new BlockPos(3, 1, 4), new BlockPos(1, 2, 2),
                 new BlockPos(1, 2, 4));
-        helper.setBlock(DOC, LoreRegistry.DOCUMENT.get());
+        helper.setBlock(DOC, bloc("AUD-001"));
         helper.setBlock(temoin, Blocks.DIRT);
         helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
         helper.setBlock(temoinPiston, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
@@ -135,10 +116,8 @@ public final class LoreBlockGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 4)).is(Blocks.DIRT),
                         "le piston témoin devait pousser la terre"))
                 .thenExecute(() -> {
-                    helper.assertTrue(helper.getBlockState(DOC).is(LoreRegistry.DOCUMENT.get()),
+                    helper.assertTrue(helper.getBlockState(DOC).is(bloc("AUD-001")),
                             "le document ne devait pas bouger, vu " + helper.getBlockState(DOC));
-                    helper.assertTrue(helper.getBlockEntity(DOC) instanceof LoreDocumentBlockEntity,
-                            "son bloc d'entité devait rester");
                     helper.assertTrue(!helper.getBlockState(piston).getValue(PistonBaseBlock.EXTENDED),
                             "le piston bloqué ne devait pas s'étendre");
                     vider(helper, DOC, piston, temoinPiston, temoin, new BlockPos(3, 1, 4), new BlockPos(1, 2, 2),
@@ -153,35 +132,32 @@ public final class LoreBlockGameTests {
         BlockPos doc = new BlockPos(3, 1, 3);
         BlockPos temoin = new BlockPos(1, 1, 3);
         vider(helper, centre, doc, temoin);
-        helper.setBlock(doc, LoreRegistry.DOCUMENT.get());
+        helper.setBlock(doc, bloc("COM-001"));
         helper.setBlock(temoin, Blocks.DIRT); // symétrique : prouve que les rayons touchent aussi le côté du document
         Vec3 c = helper.absoluteVec(Vec3.atCenterOf(centre));
         helper.getLevel().explode(null, c.x, c.y, c.z, 4.0F, Level.ExplosionInteraction.BLOCK);
         helper.assertTrue(helper.getBlockState(temoin).isAir(),
                 "le témoin (terre) devait sauter : l'explosion a eu lieu, vu " + helper.getBlockState(temoin));
-        helper.assertTrue(helper.getBlockState(doc).is(LoreRegistry.DOCUMENT.get()),
+        helper.assertTrue(helper.getBlockState(doc).is(bloc("COM-001")),
                 "le document devait résister, vu " + helper.getBlockState(doc));
-        helper.assertTrue(helper.getBlockEntity(doc) instanceof LoreDocumentBlockEntity, "son bloc d'entité devait tenir");
         vider(helper, doc);
         helper.succeed();
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void formeParDefaut(GameTestHelper helper) {
+    public static void clicDroitSurLeBlocOuvreLeDocument(GameTestHelper helper) {
+        vider(helper, DOC);
+        helper.setBlock(DOC, bloc("MAT-007"));
         JoueurDeTest j = null;
         try {
-            j = joueur(helper, "Poseur_lore_defaut", GameType.SURVIVAL);
-            poserParObjet(helper, j, "MAT-003");
-            BlockState etat = helper.getBlockState(DOC);
-            helper.assertTrue(etat.is(LoreRegistry.DOCUMENT.get()), "le document devait être posé, vu " + etat);
-            helper.assertTrue(etat.getValue(LoreDocumentBlock.SHAPE) == LoreShape.NOTEBOOK,
-                    "forme attendue NOTEBOOK, vue " + etat.getValue(LoreDocumentBlock.SHAPE));
-            helper.assertTrue("MAT-003".equals(entite(helper, DOC).documentId()),
-                    "identifiant attendu MAT-003, vu " + entite(helper, DOC).documentId());
-            // Une enregistrement prend la cassette ; la pose se fait face au joueur (orientation horizontale).
-            poserParObjet(helper, j, "AUD-001");
-            helper.assertTrue(helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE) == LoreShape.CASSETTE,
-                    "forme attendue CASSETTE, vue " + helper.getBlockState(DOC));
+            j = joueur(helper, "Lecteur_lore_bloc", GameType.SURVIVAL);
+            j.ouverturesLoreRecues();
+            j.joueur().gameMode.useItemOn(j.joueur(), helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                    visee(helper, DOC, Direction.UP));
+            var recus = j.ouverturesLoreRecues();
+            helper.assertTrue(recus.size() == 1 && "MAT-007".equals(recus.get(0).documentId()),
+                    "un paquet d'ouverture de MAT-007 était attendu, vu " + recus);
+            helper.assertTrue(helper.getBlockState(DOC).is(bloc("MAT-007")), "le bloc doit rester");
             vider(helper, DOC);
             helper.succeed();
         } finally {
@@ -190,87 +166,118 @@ public final class LoreBlockGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void staffFaitDefilerLaForme(GameTestHelper helper) {
-        vider(helper, DOC);
-        helper.setBlock(DOC, LoreRegistry.DOCUMENT.get().defaultBlockState().setValue(LoreDocumentBlock.SHAPE, LoreShape.NOTEBOOK));
-        entite(helper, DOC).setDocumentId("MAT-003");
-        JoueurDeTest staff = null;
-        JoueurDeTest simple = null;
-        JoueurDeTest creatifSansDroits = null;
+    public static void clicDroitAvecLObjetLitSansPoser(GameTestHelper helper) {
+        helper.setBlock(DOC.below(), Blocks.STONE);
+        helper.setBlock(DOC, Blocks.AIR);
+        JoueurDeTest j = null;
         try {
-            staff = joueur(helper, "Staff_lore_forme", GameType.CREATIVE);
-            faireStaff(staff);
-            staff.joueur().setShiftKeyDown(true);
-            staff.joueur().gameMode.useItemOn(staff.joueur(), helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    visee(helper, DOC, Direction.UP));
-            LoreShape apres = helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE);
-            helper.assertTrue(apres == LoreShape.NOTEBOOK.next(), "le staff devait passer à " + LoreShape.NOTEBOOK.next() + ", vu " + apres);
-            helper.assertTrue("MAT-003".equals(entite(helper, DOC).documentId()), "l'identifiant ne doit pas bouger");
-
-            simple = joueur(helper, "Simple_lore_forme", GameType.SURVIVAL);
-            simple.joueur().setShiftKeyDown(true);
-            simple.joueur().gameMode.useItemOn(simple.joueur(), helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    visee(helper, DOC, Direction.UP));
-            helper.assertTrue(helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE) == apres,
-                    "un joueur sans droits ne change pas la forme, vu " + helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE));
-
-            // Créatif sans les droits du staff (pas op) : rien non plus.
-            creatifSansDroits = joueur(helper, "Creatif_lore_forme", GameType.CREATIVE);
-            creatifSansDroits.joueur().setShiftKeyDown(true);
-            creatifSansDroits.joueur().gameMode.useItemOn(creatifSansDroits.joueur(), helper.getLevel(), ItemStack.EMPTY,
-                    InteractionHand.MAIN_HAND, visee(helper, DOC, Direction.UP));
-            helper.assertTrue(helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE) == apres,
-                    "un créatif sans droits ne change pas la forme, vu " + helper.getBlockState(DOC).getValue(LoreDocumentBlock.SHAPE));
-            vider(helper, DOC);
+            j = joueur(helper, "Lecteur_lore_objet", GameType.SURVIVAL);
+            ItemStack pile = new ItemStack(objet("AUD-003"));
+            j.joueur().setItemInHand(InteractionHand.MAIN_HAND, pile);
+            j.ouverturesLoreRecues();
+            // dans le vide
+            j.joueur().gameMode.useItem(j.joueur(), helper.getLevel(), pile, InteractionHand.MAIN_HAND);
+            var recus = j.ouverturesLoreRecues();
+            helper.assertTrue(recus.size() == 1 && "AUD-003".equals(recus.get(0).documentId()),
+                    "lecture dans le vide : AUD-003 attendu, vu " + recus);
+            // sur un bloc quelconque, debout : lit, ne pose rien
+            j.joueur().gameMode.useItemOn(j.joueur(), helper.getLevel(), pile, InteractionHand.MAIN_HAND,
+                    visee(helper, DOC.below(), Direction.UP));
+            recus = j.ouverturesLoreRecues();
+            helper.assertTrue(recus.size() == 1 && "AUD-003".equals(recus.get(0).documentId()),
+                    "lecture sur un bloc : AUD-003 attendu, vu " + recus);
+            helper.assertTrue(helper.getBlockState(DOC).isAir(), "debout, rien ne se pose, vu " + helper.getBlockState(DOC));
+            helper.assertTrue(j.joueur().getItemInHand(InteractionHand.MAIN_HAND).getCount() == 1, "l'objet n'est pas consommé");
+            helper.setBlock(DOC.below(), Blocks.AIR);
             helper.succeed();
         } finally {
-            retirerStaff(staff);
-            quitter(staff);
-            quitter(simple);
-            quitter(creatifSansDroits);
+            quitter(j);
         }
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void idConserveAuRechargement(GameTestHelper helper) {
-        vider(helper, DOC);
-        helper.setBlock(DOC, LoreRegistry.DOCUMENT.get());
-        LoreDocumentBlockEntity be = entite(helper, DOC);
-        be.setDocumentId("MAT-007");
-        CompoundTag sauve = be.saveWithoutMetadata();
-        helper.assertTrue("MAT-007".equals(sauve.getString("document")), "clé NBT \"document\" attendue, vu " + sauve);
-        helper.assertTrue("MAT-007".equals(be.getUpdateTag().getString("document")),
-                "l'identifiant doit partir au client, vu " + be.getUpdateTag());
-        helper.assertTrue(be.getUpdatePacket() != null, "un paquet de mise à jour était attendu");
-        LoreDocumentBlockEntity neuve = new LoreDocumentBlockEntity(helper.absolutePos(DOC), helper.getBlockState(DOC));
-        helper.assertTrue(neuve.documentId().isEmpty(), "une entité neuve n'a pas d'identifiant");
-        neuve.load(sauve);
-        helper.assertTrue("MAT-007".equals(neuve.documentId()), "identifiant attendu MAT-007, vu " + neuve.documentId());
-        vider(helper, DOC);
+    public static void accroupiPoseLeBlocDuMemeDocument(GameTestHelper helper) {
+        helper.setBlock(DOC.below(), Blocks.STONE);
+        helper.setBlock(DOC, Blocks.AIR);
+        JoueurDeTest j = null;
+        try {
+            j = joueur(helper, "Poseur_lore", GameType.SURVIVAL);
+            ItemStack pile = new ItemStack(objet("MAT-003"));
+            j.joueur().setItemInHand(InteractionHand.MAIN_HAND, pile);
+            j.joueur().setShiftKeyDown(true);
+            j.ouverturesLoreRecues();
+            j.joueur().gameMode.useItemOn(j.joueur(), helper.getLevel(), pile, InteractionHand.MAIN_HAND,
+                    visee(helper, DOC.below(), Direction.UP));
+            BlockState etat = helper.getBlockState(DOC);
+            helper.assertTrue(etat.is(bloc("MAT-003")), "MAT-003 devait être posé, vu " + etat);
+            helper.assertTrue(etat.hasProperty(LoreDocumentBlock.FACING), "bloc orienté");
+            helper.assertTrue(j.ouverturesLoreRecues().isEmpty(), "poser n'ouvre rien");
+            helper.assertTrue(j.joueur().getItemInHand(InteractionHand.MAIN_HAND).isEmpty(), "l'objet posé est consommé");
+            // forme plate : hauteur de 1 à 4 px, la même pour l'ombre et la collision
+            var forme = etat.getShape(helper.getLevel(), helper.absolutePos(DOC));
+            helper.assertTrue(forme.max(Direction.Axis.Y) >= 1.0 / 16 && forme.max(Direction.Axis.Y) <= 4.0 / 16 + 1e-6,
+                    "hauteur 1 à 4 px, vue " + forme.max(Direction.Axis.Y) * 16);
+            helper.assertTrue(forme.equals(etat.getCollisionShape(helper.getLevel(), helper.absolutePos(DOC))),
+                    "ombre et collision identiques");
+            vider(helper, DOC);
+            helper.setBlock(DOC.below(), Blocks.AIR);
+            helper.succeed();
+        } finally {
+            quitter(j);
+        }
+    }
+
+    @GameTest(template = "test/plancher", batch = LOT_REGISTRE)
+    public static void unBlocEtUnObjetParDocument(GameTestHelper helper) {
+        Set<Block> blocs = new HashSet<>();
+        Set<Item> objets = new HashSet<>();
+        for (LoreDocument d : LoreCatalog.get().all()) {
+            LoreRegistry.Entry e = LoreRegistry.entry(d.id());
+            helper.assertTrue(e != null, "document non enregistré : " + d.id());
+            helper.assertTrue(blocs.add(e.block().get()) && objets.add(e.item().get()), "doublon pour " + d.id());
+            helper.assertTrue(e.item().get() instanceof LoreDocumentItem li && li.document().equals(d)
+                    && ((LoreDocumentItem) e.item().get()).getBlock() == e.block().get(), "objet et bloc de " + d.id());
+            helper.assertTrue(e.block().getId().getPath().equals(d.registryName()), "nom " + e.block().getId());
+        }
+        helper.assertTrue(blocs.size() == 22 && LoreRegistry.entries().size() == 22, "22 documents attendus, vu " + blocs.size());
+        helper.succeed();
+    }
+
+    /** L'onglet montre les 22 documents, dans l'ordre du manifeste, à un joueur sans aucun droit (plus de condition d'op). */
+    @GameTest(template = "test/plancher", batch = LOT_REGISTRE)
+    public static void ongletMontreToutSansDroits(GameTestHelper helper) {
+        net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS,
+                false, helper.getLevel().registryAccess());
+        var tab = LoreRegistry.TAB.get();
+        List<ItemStack> piles = List.copyOf(tab.getDisplayItems());
+        List<LoreDocument> attendus = LoreCatalog.get().all();
+        helper.assertTrue(piles.size() == attendus.size() && piles.size() == 22,
+                "22 documents attendus sans droits, vu " + piles.size());
+        for (int i = 0; i < attendus.size(); i++) {
+            helper.assertTrue(piles.get(i).getItem() == objet(attendus.get(i).id()),
+                    "ordre du manifeste : rang " + i + " attendu " + attendus.get(i).id() + ", vu " + piles.get(i));
+        }
+        helper.assertTrue(!tab.getIconItem().isEmpty(), "l'onglet a une icône");
         helper.succeed();
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
     public static void idInconnuNePlantePas(GameTestHelper helper) {
-        vider(helper, DOC);
-        helper.setBlock(DOC, LoreRegistry.DOCUMENT.get());
-        LoreDocumentBlockEntity be = entite(helper, DOC);
-        CompoundTag tag = new CompoundTag();
-        tag.putString("document", "XX-000");
-        be.load(tag);
-        helper.assertTrue("XX-000".equals(be.documentId()), "l'entité devait se charger avec XX-000");
         JoueurDeTest j = null;
         try {
             j = joueur(helper, "Lecteur_lore_inconnu", GameType.SURVIVAL);
             j.clesRecues();
-            j.joueur().gameMode.useItemOn(j.joueur(), helper.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                    visee(helper, DOC, Direction.UP));
+            j.ouverturesLoreRecues();
+            LoreNetwork.openDocument(j.joueur(), "XX-000");
             List<String> cles = j.clesRecues();
             helper.assertTrue(cles.contains("message.oneforallsurvival.lore.unknown_document"),
-                    "message \u00ab document introuvable \u00bb attendu, vu " + cles);
+                    "message « document introuvable » attendu, vu " + cles);
+            helper.assertTrue(j.ouverturesLoreRecues().isEmpty(), "aucun paquet pour un identifiant inconnu");
             helper.assertTrue(LoreCatalog.get().find("XX-000").isEmpty(), "XX-000 ne doit pas être au catalogue");
-            helper.assertTrue(helper.getBlockState(DOC).is(LoreRegistry.DOCUMENT.get()), "le bloc doit rester");
-            vider(helper, DOC);
+            // et un identifiant connu envoie bien son paquet
+            LoreNetwork.openDocument(j.joueur(), "COM-004");
+            var recus = j.ouverturesLoreRecues();
+            helper.assertTrue(recus.size() == 1 && "COM-004".equals(recus.get(0).documentId()), "COM-004 attendu, vu " + recus);
             helper.succeed();
         } finally {
             quitter(j);

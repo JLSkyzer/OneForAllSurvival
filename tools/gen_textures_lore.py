@@ -1,142 +1,203 @@
 #!/usr/bin/env python3
-"""Textures des documents de lore poses : feuille, dossier, carnet, cassette, cle USB (vues de dessus, 16 x 16, a
-l'emplacement exact de l'objet dans le bloc : les modeles laissent Minecraft calculer les UV, donc le haut du
-modele montre la zone de la texture qui correspond a ses coordonnees) et l'icone de l'objet.
+"""Bibliotheque de textures des documents de lore (poses et en main) : police pixel, atlas par document, boites a
+faces peintes. Le script qui s'en sert est `tools/gen_models_lore.py` (lancer l'un ou l'autre : les deux font tout).
+
+Chaque document a SA texture (`textures/block/lore_<id>.png`), partagee par son bloc et son objet. Les faces de tous
+les elements du modele y sont rangees par un empaqueteur simple ; les UV du modele sont ecrites d'apres ce rangement.
+Densite : D texels par pixel de bloc (3 : une ligne `MAT-007` de police 3 x 5 tient dans 9 pixels de bloc).
+
+Repere de conception (celui du lecteur qui se tient devant le document, face au bloc pose) :
+  u vers la droite, v vers le fond (s'eloigne du lecteur), y vers le haut ; origine au centre du bloc (8, 8).
+  monde : x = 8 - u, z = 8 + v  (le lecteur est au nord, il regarde vers le sud).
+Les images des faces sont peintes comme le lecteur les voit : dessus = haut de l'image vers le fond, colonnes vers
+la droite du lecteur ; face avant, arriere, droite, gauche = vues de face depuis l'exterieur, haut vers le haut.
 
     python tools/gen_textures_lore.py
 """
 import random
+import zlib
 from pathlib import Path
 
 from PIL import Image
 
-ASSETS = Path(__file__).resolve().parent.parent / "src/main/resources/assets/oneforallsurvival/textures"
+D = 3  # texels par pixel de bloc
+PAD = 2  # marge entre deux faces dans l'atlas
+
+# --- Police pixel 3 x 5 -------------------------------------------------------------------------------------------
+_GLYPHES = {
+    "A": ".#.|#.#|###|#.#|#.#", "B": "##.|#.#|##.|#.#|##.", "C": ".##|#..|#..|#..|.##", "D": "##.|#.#|#.#|#.#|##.",
+    "E": "###|#..|##.|#..|###", "F": "###|#..|##.|#..|#..", "G": ".##|#..|#.#|#.#|.##", "H": "#.#|#.#|###|#.#|#.#",
+    "I": "###|.#.|.#.|.#.|###", "J": "..#|..#|..#|#.#|.#.", "K": "#.#|#.#|##.|#.#|#.#", "L": "#..|#..|#..|#..|###",
+    "M": "#.#|###|###|#.#|#.#", "N": "###|#.#|#.#|#.#|#.#", "O": ".#.|#.#|#.#|#.#|.#.", "P": "##.|#.#|##.|#..|#..",
+    "Q": ".#.|#.#|#.#|###|.##", "R": "##.|#.#|##.|#.#|#.#", "S": ".##|#..|.#.|..#|##.", "T": "###|.#.|.#.|.#.|.#.",
+    "U": "#.#|#.#|#.#|#.#|###", "V": "#.#|#.#|#.#|#.#|.#.", "W": "#.#|#.#|###|###|#.#", "X": "#.#|#.#|.#.|#.#|#.#",
+    "Y": "#.#|#.#|.#.|.#.|.#.", "Z": "###|..#|.#.|#..|###",
+    "0": "###|#.#|#.#|#.#|###", "1": ".#.|##.|.#.|.#.|###", "2": "##.|..#|.#.|#..|###", "3": "##.|..#|.#.|..#|##.",
+    "4": "#.#|#.#|###|..#|..#", "5": "###|#..|##.|..#|##.", "6": ".##|#..|###|#.#|###", "7": "###|..#|.#.|.#.|.#.",
+    "8": "###|#.#|###|#.#|###", "9": "###|#.#|###|..#|##.", "-": "...|...|###|...|...", " ": "...|...|...|...|...",
+}
+FONT = {c: g.split("|") for c, g in _GLYPHES.items()}
 
 
-def nouvelle(fond):
-    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+def text_width(texte):
+    return max(0, len(texte) * 4 - 1)
+
+
+def draw_text(img, texte, x, y, couleur):
+    """Ecrit `texte` (police 3 x 5, un texel par point) avec son coin haut gauche en (x, y)."""
+    px = img.load()
+    for ch in texte.upper():
+        glyphe = FONT.get(ch, FONT[" "])
+        for r, ligne in enumerate(glyphe):
+            for c, v in enumerate(ligne):
+                if v == "#" and 0 <= x + c < img.width and 0 <= y + r < img.height:
+                    px[x + c, y + r] = couleur
+        x += 4
+
+
+def id_en_deux_lignes(doc_id):
+    """`MAT-007` -> (`MAT`, `007`) ; un identifiant sans tiret reste sur une ligne."""
+    if "-" in doc_id:
+        a, b = doc_id.split("-", 1)
+        return a, b
+    return doc_id, ""
+
+
+# --- Couleurs -----------------------------------------------------------------------------------------------------
+def mix(c, f):
+    return tuple(max(0, min(255, int(round(v * f)))) for v in c[:3]) + ((255,) if len(c) < 4 else (c[3],))
+
+
+def semence(texte):
+    return zlib.crc32(texte.encode("utf-8"))
+
+
+# --- Boites et atlas ----------------------------------------------------------------------------------------------
+FACES = ("top", "front", "back", "left", "right")
+# face de conception -> face du modele Minecraft
+FACE_MC = {"top": "up", "front": "north", "back": "south", "left": "east", "right": "west"}
+
+
+class Box:
+    """Un element du modele, en repere de conception. `deco(face, img, box)` peint en plus du fond bruite."""
+
+    def __init__(self, nom, u0, u1, v0, v1, y0, y1, base, jitter=5, edge=None, deco=None, faces=FACES, rot45=False):
+        self.nom, self.u0, self.u1, self.v0, self.v1, self.y0, self.y1 = nom, u0, u1, v0, v1, y0, y1
+        self.base, self.jitter, self.edge, self.deco, self.faces, self.rot45 = base, jitter, edge, deco, faces, rot45
+
+    def taille_face(self, face):
+        if face == "top":
+            w, h = self.u1 - self.u0, self.v1 - self.v0
+        elif face in ("front", "back"):
+            w, h = self.u1 - self.u0, self.y1 - self.y0
+        else:
+            w, h = self.v1 - self.v0, self.y1 - self.y0
+        return max(1, round(w * D)), max(1, round(h * D))
+
+    def peindre(self, face, rnd):
+        w, h = self.taille_face(face)
+        img = Image.new("RGBA", (w, h))
+        p = img.load()
+        for y in range(h):
+            for x in range(w):
+                j = rnd.randint(-self.jitter, self.jitter)
+                p[x, y] = tuple(max(0, min(255, v + j)) for v in self.base[:3]) + (255,)
+        if self.edge is not None:
+            e = self.edge + (255,) if len(self.edge) == 3 else self.edge
+            if face == "top":
+                for x in range(w):
+                    p[x, 0] = e
+                    p[x, h - 1] = e
+                for y in range(h):
+                    p[0, y] = e
+                    p[w - 1, y] = e
+            else:
+                for x in range(w):
+                    p[x, h - 1] = e
+        if self.deco is not None:
+            self.deco(face, img, self)
+        return img
+
+    # Conversions repere de conception -> pixels d'une image de face.
+    def haut_x(self, u):
+        return int(round((u - self.u0) * D))
+
+    def haut_y(self, v):
+        return int(round((self.v1 - v) * D))
+
+
+def rect_dessus(b, img, u0, u1, v0, v1, couleur):
+    """Rectangle plein sur la face du dessus de la boite `b`, borne en coordonnees de conception."""
+    x0, x1 = b.haut_x(u0), b.haut_x(u1)
+    y0, y1 = b.haut_y(v1), b.haut_y(v0)
     p = img.load()
-    for y in range(16):
-        for x in range(16):
-            p[x, y] = fond(x, y)
-    return img, p
+    c = couleur if len(couleur) == 4 else couleur + (255,)
+    for y in range(max(0, y0), min(img.height, max(y1, y0 + 1))):
+        for x in range(max(0, x0), min(img.width, max(x1, x0 + 1))):
+            p[x, y] = c
 
 
-def rect(p, x0, y0, x1, y1, couleur):
-    """Rectangle plein, bornes comprises."""
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            p[x, y] = couleur
+def texte_dessus(b, img, texte, uc, vc, couleur, centre=True):
+    """Ecrit `texte` sur le dessus, centre sur (uc, vc) (coordonnees de conception), droit pour le lecteur."""
+    w = text_width(texte)
+    x = b.haut_x(uc) - (w // 2 if centre else 0)
+    y = b.haut_y(vc) - 2
+    draw_text(img, texte, x, y, couleur if len(couleur) == 4 else couleur + (255,))
 
 
-def cadre(p, x0, y0, x1, y1, couleur):
-    for x in range(x0, x1 + 1):
-        p[x, y0] = couleur
-        p[x, y1] = couleur
-    for y in range(y0, y1 + 1):
-        p[x0, y] = couleur
-        p[x1, y] = couleur
+class Atlas:
+    """Range des rectangles (w, h) en etageres dans une image carree 64, 128 ou 256."""
+
+    def __init__(self, tailles):
+        self.tailles = tailles
+        for s in (64, 128, 256):
+            place = self._essayer(s)
+            if place is not None:
+                self.s, self.places = s, place
+                return
+        raise ValueError("atlas de plus de 256 texels : trop de faces")
+
+    def _essayer(self, s):
+        ordre = sorted(range(len(self.tailles)), key=lambda i: (-self.tailles[i][1], -self.tailles[i][0]))
+        x = y = ligne = 0
+        places = [None] * len(self.tailles)
+        for i in ordre:
+            w, h = self.tailles[i]
+            if x + w + PAD > s:
+                x, y, ligne = 0, y + ligne + PAD, 0
+            if y + h + PAD > s or w + PAD > s:
+                return None
+            places[i] = (x, y)
+            x += w + PAD
+            ligne = max(ligne, h)
+        return places
 
 
-def feuille():
-    """Une feuille A4 de 10 x 12 (x 3 a 12, z 2 a 13), lignes de texte et un coin plie."""
-    rnd = random.Random(11)
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(16):
-            p[x, y] = rnd.choice([(232, 226, 208), (238, 232, 214), (226, 219, 200)]) + (255,)
-    cadre(p, 3, 2, 12, 13, (176, 168, 148, 255))
-    for y in (4, 6, 8, 10):
-        for x in range(4, 12 if y != 10 else 9):
-            if rnd.random() < 0.85:
-                p[x, y] = (70, 64, 60, 255)
-    rect(p, 4, 3, 7, 3, (150, 40, 36, 255))  # en-tete tamponne
-    p[12, 13] = (200, 194, 176, 255)
-    p[11, 13] = (200, 194, 176, 255)
-    p[12, 12] = (200, 194, 176, 255)
-    return img
-
-
-def dossier():
-    """Un dossier cartonne beige de 10 x 14 (x 3 a 12, z 1 a 14), onglet en haut et sangle."""
-    rnd = random.Random(12)
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(16):
-            p[x, y] = rnd.choice([(206, 170, 108), (212, 176, 112), (200, 164, 102)]) + (255,)
-    cadre(p, 3, 1, 12, 14, (120, 90, 52, 255))
-    rect(p, 3, 1, 7, 2, (186, 150, 90, 255))  # onglet
-    cadre(p, 3, 1, 7, 2, (120, 90, 52, 255))
-    rect(p, 5, 7, 10, 8, (150, 42, 38, 255))  # etiquette rouge (classification)
-    rect(p, 6, 7, 9, 7, (236, 226, 206, 255))
-    return img
-
-
-def carnet():
-    """Un carnet a couverture sombre de 10 x 12 (x 3 a 12, z 2 a 13), dos a gauche, elastique et etiquette."""
-    rnd = random.Random(13)
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    for y in range(16):
-        for x in range(16):
-            p[x, y] = rnd.choice([(58, 52, 44), (64, 58, 48), (52, 46, 40)]) + (255,)
-    rect(p, 3, 2, 4, 13, (36, 30, 26, 255))  # dos
-    cadre(p, 3, 2, 12, 13, (30, 26, 22, 255))
-    rect(p, 10, 2, 10, 13, (24, 24, 28, 255))  # elastique
-    rect(p, 6, 4, 9, 6, (214, 204, 180, 255))  # etiquette
-    rect(p, 6, 5, 9, 5, (110, 96, 80, 255))
-    return img
-
-
-def cassette():
-    """Une cassette de 10 x 6 (x 3 a 12, z 5 a 10) : etiquette, deux bobines, fenetre."""
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    rect(p, 3, 5, 12, 10, (28, 28, 32, 255))
-    cadre(p, 3, 5, 12, 10, (12, 12, 14, 255))
-    rect(p, 4, 6, 11, 7, (222, 214, 190, 255))  # etiquette
-    rect(p, 5, 6, 8, 6, (150, 40, 36, 255))
-    for bx in (5, 10):  # bobines
-        rect(p, bx, 8, bx + 1, 9, (190, 190, 196, 255))
-        p[bx, 8] = (60, 60, 66, 255)
-    rect(p, 7, 9, 8, 9, (70, 70, 78, 255))
-    return img
-
-
-def usb():
-    """Une cle USB : corps de 4 x 7 (x 6 a 9, z 6 a 12) et fiche metallique (x 7 a 8, z 3 a 5)."""
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    rect(p, 6, 6, 9, 12, (34, 70, 130, 255))
-    cadre(p, 6, 6, 9, 12, (20, 40, 80, 255))
-    rect(p, 7, 8, 8, 9, (200, 200, 210, 255))  # logo
-    rect(p, 7, 3, 8, 5, (190, 192, 198, 255))
-    p[7, 4] = (60, 60, 66, 255)
-    p[8, 4] = (60, 60, 66, 255)
-    return img
-
-
-def icone():
-    """L'icone de l'objet : un dossier beige a etiquette rouge, une feuille qui depasse."""
-    img, p = nouvelle(lambda x, y: (0, 0, 0, 0))
-    rect(p, 3, 2, 11, 5, (232, 226, 208, 255))  # feuille qui depasse
-    for x in range(4, 10, 2):
-        p[x, 3] = (70, 64, 60, 255)
-    rect(p, 2, 5, 13, 13, (206, 170, 108, 255))
-    cadre(p, 2, 5, 13, 13, (120, 90, 52, 255))
-    rect(p, 2, 4, 6, 5, (186, 150, 90, 255))
-    rect(p, 5, 8, 10, 10, (150, 42, 38, 255))
-    rect(p, 6, 8, 9, 8, (236, 226, 206, 255))
-    return img
+def construire(doc_id, boites):
+    """Peint les faces de `boites` dans un atlas ; rend (image, {(indice boite, face): (x, y, w, h)})."""
+    rnd = random.Random(semence(doc_id))
+    faces = []
+    for i, b in enumerate(boites):
+        for f in b.faces:
+            faces.append((i, f, b.peindre(f, rnd)))
+    atlas = Atlas([im.size for _, _, im in faces])
+    sortie = Image.new("RGBA", (atlas.s, atlas.s), (0, 0, 0, 0))
+    rects = {}
+    for (i, f, im), (x, y) in zip(faces, atlas.places):
+        sortie.paste(im, (x, y))
+        rects[(i, f)] = (x, y, im.width, im.height)
+    return sortie, rects
 
 
 def main():
-    blocs = {"lore_sheet": feuille, "lore_folder": dossier, "lore_notebook": carnet, "lore_cassette": cassette,
-             "lore_usb": usb}
-    (ASSETS / "block").mkdir(parents=True, exist_ok=True)
-    (ASSETS / "item").mkdir(parents=True, exist_ok=True)
-    for nom, f in blocs.items():
-        f().save(ASSETS / "block" / f"{nom}.png")
-    icone().save(ASSETS / "item" / "lore_document.png")
-    print(len(blocs) + 1, "textures")
+    """Les textures ne se rangent qu'avec le modele qui en fixe les faces : tout est dans gen_models_lore.py."""
+    import gen_models_lore
+
+    gen_models_lore.main()
 
 
 if __name__ == "__main__":
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     main()

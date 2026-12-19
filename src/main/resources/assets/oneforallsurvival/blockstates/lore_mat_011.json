@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "oneforallsurvival:block/lore_mat_011"
+    },
+    "facing=east": {
+      "model": "oneforallsurvival:block/lore_mat_011",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "oneforallsurvival:block/lore_mat_011",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "oneforallsurvival:block/lore_mat_011",
+      "y": 270
+    }
+  }
+}

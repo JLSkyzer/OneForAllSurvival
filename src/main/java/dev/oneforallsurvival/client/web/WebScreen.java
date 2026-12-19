@@ -51,6 +51,14 @@ public abstract class WebScreen extends Screen {
      */
     protected abstract void onFallback(WebFailure failure);
 
+    /**
+     * Vrai si la page envoie le signal {@code ready} du pont ({@code bridge.js}) : sans lui, repli {@code NO_READY} après
+     * {@value #READY_TICKS} ticks. Une page qui ne parle pas au jeu (les documents de lore, jamais modifiés) rend faux.
+     */
+    protected boolean sendsReady() {
+        return true;
+    }
+
     /** Dessiné sous la page (bordure, fond). */
     protected void drawFrame(GuiGraphics g, Rect frame) {}
 
@@ -142,7 +150,7 @@ public abstract class WebScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
-        if (view != null && !ready && !gate.fellBack() && ++ticks >= READY_TICKS) {
+        if (view != null && sendsReady() && !ready && !gate.fellBack() && ++ticks >= READY_TICKS) {
             fallback(WebFailure.NO_READY);
         }
     }

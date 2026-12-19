@@ -323,6 +323,17 @@ minecraft {
             if (project.hasProperty('webShots')) {
                 property 'oneforallsurvival.webShots', project.webShots ?: 'frames-web'
             }
+            // `-PloreShots=<dossier>` : essai reel des documents de lore (onglet, 22 modeles, clics droits), puis fermeture ;
+            // `-PloreShotsFilm` : parcours court filme a 10 images par seconde. Voir LoreShots (devcontent).
+            if (project.hasProperty('loreShots')) {
+                property 'oneforallsurvival.loreShots', project.loreShots ?: 'frames-lore'
+            }
+            if (project.hasProperty('loreShotsReglage')) {
+                property 'oneforallsurvival.loreShots.reglage', 'true'
+            }
+            if (project.hasProperty('loreShotsFilm')) {
+                property 'oneforallsurvival.loreShots.film', 'true'
+            }
             // `-PtelephoneShots=<dossier>` : essai reel du telephone (parcours par vrais clics), puis fermeture. Voir
             // TelephoneShots (devcontent).
             if (project.hasProperty('telephoneShots')) {
@@ -388,7 +399,7 @@ minecraft {
             }
             // Un lancement d'automate (captures, film de la scène) ouvre aussi la fenêtre de chargement sur le second
             // écran (WindowPlacement du jar de service) ; un runClient ordinaire n'est pas touché.
-            if (['titleShots', 'debugShots', 'tabShots', 'soinShots', 'sceneFrames', 'webShots', 'telephoneShots', 'sondeT4', 'sondeT5'].any { project.hasProperty(it) }) {
+            if (['titleShots', 'debugShots', 'tabShots', 'soinShots', 'sceneFrames', 'webShots', 'loreShots', 'telephoneShots', 'sondeT4', 'sondeT5'].any { project.hasProperty(it) }) {
                 property 'oneforallsurvival.fenetre.secondEcran', 'true'
             }
             // `-PoverlayFail=first` : la première image de l'overlay du mod échoue, celui de Forge prend la main.

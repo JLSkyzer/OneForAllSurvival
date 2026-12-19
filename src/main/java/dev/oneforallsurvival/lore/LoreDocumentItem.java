@@ -1,62 +1,64 @@
 package dev.oneforallsurvival.lore;
 
-import java.util.Optional;
+import java.util.List;
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * L'objet unique des documents de lore : l'identifiant est dans le NBT {@code "document"}. Posé, il crée le bloc avec
- * la forme par défaut du document. Son nom est le titre du document (qui commence par l'identifiant).
+ * L'objet du document {@link #document()} : clic droit (dans le vide, ou sur un bloc que le clic n'utilise pas) = lire la
+ * page, sans la poser ; accroupi + clic droit sur une surface = poser le bloc du même document. Un document trouvé dans
+ * un coffre se lit donc en main. Le nom de l'objet est celui du bloc (« MAT-001 — titre », fichiers de langue).
  */
 public final class LoreDocumentItem extends BlockItem {
 
-    public LoreDocumentItem(net.minecraft.world.level.block.Block block, Properties properties) {
+    private final LoreDocument document;
+
+    public LoreDocumentItem(LoreDocumentBlock block, Properties properties) {
         super(block, properties);
+        this.document = block.document();
     }
 
-    /** La pile du document {@code document}. */
-    public static ItemStack stackFor(LoreDocument document) {
-        ItemStack pile = new ItemStack(LoreRegistry.DOCUMENT_ITEM.get());
-        pile.getOrCreateTag().putString(LoreDocumentBlockEntity.TAG_DOCUMENT, document.id());
-        return pile;
-    }
-
-    /** L'identifiant porté par la pile, vide s'il n'y en a pas. */
-    public static String documentId(ItemStack pile) {
-        return pile.hasTag() ? pile.getTag().getString(LoreDocumentBlockEntity.TAG_DOCUMENT) : "";
+    public LoreDocument document() {
+        return document;
     }
 
     @Override
-    public Component getName(ItemStack pile) {
-        Optional<LoreDocument> document = LoreCatalog.get().find(documentId(pile));
-        return document.isPresent() ? Component.literal(document.get().title()) : super.getName(pile);
-    }
-
-    @Nullable
-    @Override
-    protected BlockState getPlacementState(BlockPlaceContext context) {
-        BlockState etat = super.getPlacementState(context);
-        if (etat == null) {
-            return null;
+    public InteractionResult useOn(UseOnContext context) {
+        Player joueur = context.getPlayer();
+        if (joueur != null && joueur.isSecondaryUseActive()) {
+            return super.useOn(context);
         }
-        Optional<LoreDocument> document = LoreCatalog.get().find(documentId(context.getItemInHand()));
-        return document.isPresent() ? etat.setValue(LoreDocumentBlock.SHAPE, document.get().shape()) : etat;
+        return lire(context.getLevel(), joueur);
     }
 
     @Override
-    protected boolean updateCustomBlockEntityTag(BlockPos pos, Level level, @Nullable Player player, ItemStack pile,
-            BlockState state) {
-        boolean fait = super.updateCustomBlockEntityTag(pos, level, player, pile, state);
-        if (level.getBlockEntity(pos) instanceof LoreDocumentBlockEntity be) {
-            be.setDocumentId(documentId(pile));
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack pile = player.getItemInHand(hand);
+        InteractionResult resultat = lire(level, player);
+        return new InteractionResultHolder<>(resultat, pile);
+    }
+
+    private InteractionResult lire(Level level, @Nullable Player joueur) {
+        if (!level.isClientSide && joueur instanceof ServerPlayer serveur) {
+            LoreNetwork.openDocument(serveur, document.id());
         }
-        return fait;
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack pile, @Nullable Level level, List<Component> lignes, TooltipFlag drapeau) {
+        lignes.add(Component.translatable("tooltip.oneforallsurvival.lore.read").withStyle(ChatFormatting.GRAY));
+        lignes.add(Component.translatable("tooltip.oneforallsurvival.lore.place").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

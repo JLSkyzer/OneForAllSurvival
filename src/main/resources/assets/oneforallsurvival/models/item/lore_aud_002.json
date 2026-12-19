@@ -1,0 +1,327 @@
+{
+  "ambientocclusion": false,
+  "textures": {
+    "t": "oneforallsurvival:block/lore_aud_002",
+    "particle": "oneforallsurvival:block/lore_aud_002"
+  },
+  "elements": [
+    {
+      "name": "coque",
+      "from": [
+        2.25,
+        6.8,
+        4.25
+      ],
+      "to": [
+        13.75,
+        9.2,
+        11.75
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            8.5,
+            5.5,
+            0.0,
+            0.0
+          ],
+          "texture": "#t"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            6.0,
+            8.5,
+            7.75
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            0.0,
+            8.25,
+            8.5,
+            10.0
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            9.0,
+            8.25,
+            14.5,
+            10.0
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            0.0,
+            10.5,
+            5.5,
+            12.25
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "tete",
+      "from": [
+        6.2,
+        7.2,
+        3.65
+      ],
+      "to": [
+        9.8,
+        8.7,
+        4.25
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            11.25,
+            13.25,
+            8.5,
+            12.75
+          ],
+          "texture": "#t"
+        },
+        "north": {
+          "uv": [
+            0.0,
+            12.75,
+            2.75,
+            13.75
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            3.25,
+            12.75,
+            6.0,
+            13.75
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6.5,
+            12.75,
+            7.0,
+            13.75
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            7.5,
+            12.75,
+            8.0,
+            13.75
+          ],
+          "texture": "#t"
+        }
+      }
+    },
+    {
+      "name": "autocollant",
+      "from": [
+        2.17,
+        7.1,
+        6.0
+      ],
+      "to": [
+        2.25,
+        8.9,
+        10.0
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            9.25,
+            3.0,
+            9.0,
+            0.0
+          ],
+          "texture": "#t"
+        },
+        "north": {
+          "uv": [
+            13.0,
+            10.5,
+            13.25,
+            11.75
+          ],
+          "texture": "#t"
+        },
+        "south": {
+          "uv": [
+            13.75,
+            10.5,
+            14.0,
+            11.75
+          ],
+          "texture": "#t"
+        },
+        "east": {
+          "uv": [
+            6.0,
+            10.5,
+            9.0,
+            11.75
+          ],
+          "texture": "#t"
+        },
+        "west": {
+          "uv": [
+            9.5,
+            10.5,
+            12.5,
+            11.75
+          ],
+          "texture": "#t"
+        }
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        70,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1.25,
+        1.25,
+        1.25
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        2,
+        0
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        -90,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        1
+      ],
+      "scale": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        60,
+        180,
+        0
+      ],
+      "translation": [
+        -1,
+        3,
+        -1
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        60,
+        180,
+        0
+      ],
+      "translation": [
+        1,
+        3,
+        -1
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "head": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        13,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}

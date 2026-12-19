@@ -46,7 +46,9 @@ import org.slf4j.Logger;
 public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
-    /** « 39 » : la machine à sous (lot casino C6 : paquets 138 et 139 ; le « 38 » est pris par le lot des dés, C5) ;
+    /** « 45 » : l'ouverture des documents de lore (paquet 149 ; une seule montée pour tout le plan des documents de lore,
+     * qui réserve 149 à 153) ;
+     * « 39 » : la machine à sous (lot casino C6 : paquets 138 et 139 ; le « 38 » est pris par le lot des dés, C5) ;
      * « 44 » depuis les boissons (cahier des substances : une recette de cave dit si tout le monde peut la lancer) ;
      * « 37 » : le blackjack (lot casino C4, paquets 134 et 135) ;
      *
@@ -91,7 +93,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "44";
+    private static final String PROTOCOL = "45";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -257,6 +259,13 @@ public final class BenchNetwork {
     /** Les jetons posés sur une table de roulette et le temps avant le lancer (143 à 147 sont au lot casino C8). */
     public static final int ID_ROULETTE_BOARD = 148;
 
+    /** Documents de lore : ouvrir un document chez le joueur (serveur vers client). 150 à 153 sont réservés aux tâches 4 à 6. */
+    public static final int ID_LORE_OPEN = 149;
+    public static final int ID_POSTIT_EDIT = 150;
+    public static final int ID_COMPUTER_VIEW = 151;
+    public static final int ID_COMPUTER_ACTION = 152;
+    public static final int ID_COMPUTER_FILE = 153;
+
     /** Début de la clé d'un refus ; la clé entière vient de {@link OrderResult#refusalKey}. */
     public static final String REFUSED_KEY = OrderResult.REFUSED_KEY;
 
@@ -268,6 +277,11 @@ public final class BenchNetwork {
     private BenchNetwork() {}
 
     public static void register() {
+        CHANNEL.messageBuilder(dev.oneforallsurvival.lore.LoreNetwork.OpenPacket.class, ID_LORE_OPEN,
+                NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.lore.LoreNetwork.OpenPacket::encode)
+                .decoder(dev.oneforallsurvival.lore.LoreNetwork.OpenPacket::decode)
+                .consumerMainThread((paquet, contexte) -> paquet.handle(contexte)).add();
         CHANNEL.messageBuilder(OrderPacket.class, ID_ORDER, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(OrderPacket::encode).decoder(OrderPacket::decode)
                 .consumerMainThread(BenchNetwork::onOrder).add();

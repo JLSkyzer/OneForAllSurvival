@@ -3,7 +3,7 @@ package dev.oneforallsurvival.lore;
 import java.util.Locale;
 import net.minecraft.util.StringRepresentable;
 
-/** La forme d'un document posé : le staff la change en créatif (accroupi + clic droit, {@link #next()}). */
+/** La famille de forme d'un document dans le catalogue : carnet, chemise ou classeur, cassette... */
 public enum LoreShape implements StringRepresentable {
     SHEET,
     FOLDER,
@@ -14,11 +14,5 @@ public enum LoreShape implements StringRepresentable {
     @Override
     public String getSerializedName() {
         return name().toLowerCase(Locale.ROOT);
-    }
-
-    /** La forme suivante, en rond. */
-    public LoreShape next() {
-        LoreShape[] toutes = values();
-        return toutes[(ordinal() + 1) % toutes.length];
     }
 }

@@ -98,16 +98,4 @@ class LoreCatalogTest {
     void idInconnu() {
         assertTrue(catalogue().find("XX-000").isEmpty());
     }
-
-    @Test
-    void lesFormesDefilentEnRond() {
-        LoreShape forme = LoreShape.SHEET;
-        Set<LoreShape> vues = new HashSet<>();
-        for (int i = 0; i < LoreShape.values().length; i++) {
-            vues.add(forme);
-            forme = forme.next();
-        }
-        assertEquals(LoreShape.values().length, vues.size());
-        assertEquals(LoreShape.SHEET, forme);
-    }
 }

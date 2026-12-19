@@ -1,0 +1,222 @@
+{
+  "MAT-001": {
+    "family": "carnet",
+    "height": 4,
+    "box": [
+      3.5,
+      1.0,
+      12.5,
+      15.5
+    ]
+  },
+  "MAT-002": {
+    "family": "chemise",
+    "height": 3,
+    "box": [
+      3.0,
+      1.5,
+      13.0,
+      15.5
+    ]
+  },
+  "MAT-003": {
+    "family": "carnet",
+    "height": 4,
+    "box": [
+      3.5,
+      1.0,
+      12.5,
+      15.0
+    ]
+  },
+  "MAT-004": {
+    "family": "chemise",
+    "height": 2,
+    "box": [
+      2.5,
+      1.5,
+      13.5,
+      15.5
+    ]
+  },
+  "MAT-005": {
+    "family": "carnet",
+    "height": 3,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "MAT-006": {
+    "family": "classeur",
+    "height": 4,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "MAT-007": {
+    "family": "carnet",
+    "height": 4,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      16.0
+    ]
+  },
+  "MAT-008": {
+    "family": "chemise",
+    "height": 2,
+    "box": [
+      2.5,
+      2.0,
+      13.5,
+      15.5
+    ]
+  },
+  "MAT-009": {
+    "family": "classeur",
+    "height": 4,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "MAT-010": {
+    "family": "carnet",
+    "height": 3,
+    "box": [
+      3.0,
+      0.5,
+      13.0,
+      15.5
+    ]
+  },
+  "MAT-011": {
+    "family": "chemise",
+    "height": 3,
+    "box": [
+      3.0,
+      1.0,
+      13.0,
+      16.0
+    ]
+  },
+  "MAT-012": {
+    "family": "carnet",
+    "height": 4,
+    "box": [
+      3.5,
+      1.5,
+      12.5,
+      14.5
+    ]
+  },
+  "MAT-013": {
+    "family": "chemise",
+    "height": 3,
+    "box": [
+      2.5,
+      1.5,
+      13.5,
+      16.0
+    ]
+  },
+  "MAT-014": {
+    "family": "carnet",
+    "height": 4,
+    "box": [
+      3.0,
+      1.0,
+      13.0,
+      15.5
+    ]
+  },
+  "AUD-001": {
+    "family": "cassette",
+    "height": 3,
+    "box": [
+      2.0,
+      3.5,
+      14.0,
+      12.0
+    ]
+  },
+  "AUD-002": {
+    "family": "cassette",
+    "height": 3,
+    "box": [
+      2.0,
+      3.5,
+      14.0,
+      12.0
+    ]
+  },
+  "AUD-003": {
+    "family": "cassette",
+    "height": 3,
+    "box": [
+      2.5,
+      3.5,
+      13.5,
+      12.0
+    ]
+  },
+  "AUD-004": {
+    "family": "cassette",
+    "height": 2,
+    "box": [
+      2.0,
+      3.5,
+      13.5,
+      11.5
+    ]
+  },
+  "COM-001": {
+    "family": "dossier_cachete",
+    "height": 3,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "COM-002": {
+    "family": "dossier_cachete",
+    "height": 3,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "COM-003": {
+    "family": "dossier_cachete",
+    "height": 3,
+    "box": [
+      2.5,
+      1.0,
+      13.5,
+      15.0
+    ]
+  },
+  "COM-004": {
+    "family": "dossier_cachete",
+    "height": 3,
+    "box": [
+      2.5,
+      1.5,
+      13.5,
+      14.5
+    ]
+  }
+}

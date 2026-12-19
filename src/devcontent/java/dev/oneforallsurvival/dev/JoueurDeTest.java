@@ -355,6 +355,8 @@ public final class JoueurDeTest {
                     reperes.add(dev.oneforallsurvival.medical.DownedMarkersPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_ALERT_MARKERS) {
                     alertes.add(dev.oneforallsurvival.police.alert.AlertMarkersPacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_LORE_OPEN) {
+                    ouverturesLore.add(dev.oneforallsurvival.lore.LoreNetwork.OpenPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_RECORDER_OPEN) {
                     lectures.add(dev.oneforallsurvival.police.recorder.RecorderOpenPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_RESTRAINT_STATE) {
@@ -551,6 +553,15 @@ public final class JoueurDeTest {
     }
 
     private final List<dev.oneforallsurvival.police.recorder.RecorderOpenPacket> lectures = new ArrayList<>();
+    private final List<dev.oneforallsurvival.lore.LoreNetwork.OpenPacket> ouverturesLore = new ArrayList<>();
+
+    /** Les ouvertures de document de lore reçues depuis le dernier appel (décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.lore.LoreNetwork.OpenPacket> ouverturesLoreRecues() {
+        lire();
+        List<dev.oneforallsurvival.lore.LoreNetwork.OpenPacket> out = new ArrayList<>(ouverturesLore);
+        ouverturesLore.clear();
+        return out;
+    }
 
     /** Les listes de repères d'alerte reçues depuis le dernier appel (lot P5, décodées comme le client les lit), retirées. */
     public List<dev.oneforallsurvival.police.alert.AlertMarkersPacket> alertesRecues() {
