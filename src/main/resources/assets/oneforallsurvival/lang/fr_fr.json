@@ -3536,5 +3536,8 @@
   "message.oneforallsurvival.drugtest.tested": "%s a fait le dépistage.",
   "message.oneforallsurvival.charcoal.useless": "%s n'a rien à soigner.",
   "message.oneforallsurvival.charcoal.given": "Charbon actif donné à %s.",
-  "message.oneforallsurvival.charcoal.received": "%s t'a donné du charbon actif."
+  "message.oneforallsurvival.charcoal.received": "%s t'a donné du charbon actif.",
+  "itemGroup.oneforallsurvival.lore": "Lore",
+  "block.oneforallsurvival.lore_document": "Document de lore",
+  "message.oneforallsurvival.lore.unknown_document": "Document introuvable."
 }

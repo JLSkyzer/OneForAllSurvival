@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,shape=sheet": {
+      "model": "oneforallsurvival:block/lore_document_sheet"
+    },
+    "facing=east,shape=sheet": {
+      "model": "oneforallsurvival:block/lore_document_sheet",
+      "y": 90
+    },
+    "facing=south,shape=sheet": {
+      "model": "oneforallsurvival:block/lore_document_sheet",
+      "y": 180
+    },
+    "facing=west,shape=sheet": {
+      "model": "oneforallsurvival:block/lore_document_sheet",
+      "y": 270
+    },
+    "facing=north,shape=folder": {
+      "model": "oneforallsurvival:block/lore_document_folder"
+    },
+    "facing=east,shape=folder": {
+      "model": "oneforallsurvival:block/lore_document_folder",
+      "y": 90
+    },
+    "facing=south,shape=folder": {
+      "model": "oneforallsurvival:block/lore_document_folder",
+      "y": 180
+    },
+    "facing=west,shape=folder": {
+      "model": "oneforallsurvival:block/lore_document_folder",
+      "y": 270
+    },
+    "facing=north,shape=notebook": {
+      "model": "oneforallsurvival:block/lore_document_notebook"
+    },
+    "facing=east,shape=notebook": {
+      "model": "oneforallsurvival:block/lore_document_notebook",
+      "y": 90
+    },
+    "facing=south,shape=notebook": {
+      "model": "oneforallsurvival:block/lore_document_notebook",
+      "y": 180
+    },
+    "facing=west,shape=notebook": {
+      "model": "oneforallsurvival:block/lore_document_notebook",
+      "y": 270
+    },
+    "facing=north,shape=cassette": {
+      "model": "oneforallsurvival:block/lore_document_cassette"
+    },
+    "facing=east,shape=cassette": {
+      "model": "oneforallsurvival:block/lore_document_cassette",
+      "y": 90
+    },
+    "facing=south,shape=cassette": {
+      "model": "oneforallsurvival:block/lore_document_cassette",
+      "y": 180
+    },
+    "facing=west,shape=cassette": {
+      "model": "oneforallsurvival:block/lore_document_cassette",
+      "y": 270
+    },
+    "facing=north,shape=usb": {
+      "model": "oneforallsurvival:block/lore_document_usb"
+    },
+    "facing=east,shape=usb": {
+      "model": "oneforallsurvival:block/lore_document_usb",
+      "y": 90
+    },
+    "facing=south,shape=usb": {
+      "model": "oneforallsurvival:block/lore_document_usb",
+      "y": 180
+    },
+    "facing=west,shape=usb": {
+      "model": "oneforallsurvival:block/lore_document_usb",
+      "y": 270
+    }
+  }
+}

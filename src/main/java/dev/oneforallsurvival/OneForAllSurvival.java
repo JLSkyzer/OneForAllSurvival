@@ -90,6 +90,8 @@ public final class OneForAllSurvival {
         // Lots S1 à S4 : tabac, alcool et drogues.
         dev.oneforallsurvival.substance.SubstanceRegistry.register(modEventBus);
         dev.oneforallsurvival.smoking.hookah.HookahRegistry.register(modEventBus);
+        // Documents de lore : document posé, onglet du staff (le post-it et l'ordinateur suivent).
+        dev.oneforallsurvival.lore.LoreRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());

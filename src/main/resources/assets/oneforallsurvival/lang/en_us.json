@@ -3473,5 +3473,8 @@
   "message.oneforallsurvival.drugtest.tested": "%s ran the test.",
   "message.oneforallsurvival.charcoal.useless": "%s has nothing to treat.",
   "message.oneforallsurvival.charcoal.given": "Activated charcoal given to %s.",
-  "message.oneforallsurvival.charcoal.received": "%s gave you activated charcoal."
+  "message.oneforallsurvival.charcoal.received": "%s gave you activated charcoal.",
+  "itemGroup.oneforallsurvival.lore": "Lore",
+  "block.oneforallsurvival.lore_document": "Lore Document",
+  "message.oneforallsurvival.lore.unknown_document": "Document not found."
 }

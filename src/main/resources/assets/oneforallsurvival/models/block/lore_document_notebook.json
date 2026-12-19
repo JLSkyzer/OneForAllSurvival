@@ -1,0 +1,64 @@
+{
+  "textures": {
+    "t": "oneforallsurvival:block/lore_notebook",
+    "particle": "oneforallsurvival:block/lore_notebook"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        2
+      ],
+      "to": [
+        13,
+        2,
+        14
+      ],
+      "faces": {
+        "down": {
+          "texture": "#t"
+        },
+        "up": {
+          "texture": "#t"
+        },
+        "north": {
+          "texture": "#t",
+          "uv": [
+            3,
+            2,
+            13,
+            4
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            3,
+            2,
+            13,
+            4
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            2,
+            3,
+            14,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            2,
+            3,
+            14,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "textures": {
+    "t": "oneforallsurvival:block/lore_folder",
+    "particle": "oneforallsurvival:block/lore_folder"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        1
+      ],
+      "to": [
+        13,
+        2,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#t"
+        },
+        "up": {
+          "texture": "#t"
+        },
+        "north": {
+          "texture": "#t",
+          "uv": [
+            3,
+            1,
+            13,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#t",
+          "uv": [
+            3,
+            1,
+            13,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#t",
+          "uv": [
+            1,
+            3,
+            15,
+            5
+          ]
+        },
+        "east": {
+          "texture": "#t",
+          "uv": [
+            1,
+            3,
+            15,
+            5
+          ]
+        }
+      }
+    }
+  ]
+}
