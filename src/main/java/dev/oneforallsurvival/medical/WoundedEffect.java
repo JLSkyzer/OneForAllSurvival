@@ -5,14 +5,12 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * « Blessé » (cahier, 38 A) : le joueur qu'un dégât du monde a laissé au plancher. Marche plus lente (réglage
- * {@code woundedSpeed}), minage plus lent ({@link WoundEvents#onBreakSpeed}), pas de sprint
- * ({@code client/WoundedClient}), souffle court (particules, {@link WoundEvents}). Posé sans durée et retiré par le
+ * « Blessé » (cahier, 38 A) : le joueur qu'un dégât du monde a laissé au plancher. Un simple avertissement : icône,
+ * message et souffle court (particules, {@link WoundEvents}). Seul le sprint est plus lent ({@link WoundedSprint},
+ * réglage {@code woundedSprint}) ; marche, minage et combat ne sont pas gênés. Posé sans durée et retiré par le
  * serveur seulement ({@link WoundEvents#update}) : ni le lait ni le temps ne l'enlèvent. Il ne soigne ni ne blesse :
  * aucun tic d'effet.
  */
@@ -22,19 +20,11 @@ public final class WoundedEffect extends MobEffect {
 
     public WoundedEffect() {
         super(MobEffectCategory.HARMFUL, 0x8E2A22);
-        // Le montant est lu dans la config à chaque application : elle n'est pas chargée à l'inscription de l'effet.
-        addAttributeModifier(Attributes.MOVEMENT_SPEED, SPEED_MODIFIER_ID, 0.0,
-                AttributeModifier.Operation.MULTIPLY_TOTAL);
     }
 
-    /** L'identifiant du modificateur de vitesse, pour les essais. */
+    /** L'identifiant du modificateur de vitesse de sprint, posé par {@link WoundedSprint} seulement en sprint. */
     public static UUID speedModifierId() {
         return UUID.fromString(SPEED_MODIFIER_ID);
-    }
-
-    @Override
-    public double getAttributeModifierValue(int amplifier, AttributeModifier modifier) {
-        return MedicalConfig.woundedSpeed();
     }
 
     /** Le lait ne guérit pas une blessure : seul le serveur retire l'effet, quand le joueur remonte. */

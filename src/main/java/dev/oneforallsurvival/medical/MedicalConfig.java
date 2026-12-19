@@ -12,8 +12,7 @@ public final class MedicalConfig {
     static final double DEFAULT_FIRST_AID_CAP = 0.75;
     static final double DEFAULT_FLOOR_HEARTS = 2.0;
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
-    static final double DEFAULT_WOUNDED_SPEED = -0.20;
-    static final double DEFAULT_WOUNDED_MINING = -0.30;
+    static final double DEFAULT_WOUNDED_SPRINT = -0.30;
     static final int DEFAULT_DOWNED_SECONDS = 300;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
@@ -28,16 +27,13 @@ public final class MedicalConfig {
     static final int DEFAULT_RECORD_COPY_LINES = 30;
     static final int DEFAULT_DOCTOR_REVIVE_SECONDS = 10;
     static final int DEFAULT_CONVALESCENCE_SECONDS = 300;
-    static final double DEFAULT_CONVALESCENT_SPEED = -0.10;
-    static final double DEFAULT_CONVALESCENT_MINING = -0.15;
 
     public static final ForgeConfigSpec SPEC;
 
     private static final ForgeConfigSpec.DoubleValue FIRST_AID_CAP;
     private static final ForgeConfigSpec.DoubleValue FLOOR_HEARTS;
     private static final ForgeConfigSpec.DoubleValue CRITICAL_LIMB_FLOOR;
-    private static final ForgeConfigSpec.DoubleValue WOUNDED_SPEED;
-    private static final ForgeConfigSpec.DoubleValue WOUNDED_MINING;
+    private static final ForgeConfigSpec.DoubleValue WOUNDED_SPRINT;
     private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
@@ -52,8 +48,6 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue RECORD_COPY_LINES;
     private static final ForgeConfigSpec.IntValue DOCTOR_REVIVE_SECONDS;
     private static final ForgeConfigSpec.IntValue CONVALESCENCE_SECONDS;
-    private static final ForgeConfigSpec.DoubleValue CONVALESCENT_SPEED;
-    private static final ForgeConfigSpec.DoubleValue CONVALESCENT_MINING;
     private static final ForgeConfigSpec.ConfigValue<String> CANONICAL_BLOOD_TYPE;
     private static final ForgeConfigSpec.DoubleValue BLEED_LIGHT_POINTS;
     private static final ForgeConfigSpec.DoubleValue BLEED_SEVERE_POINTS;
@@ -105,12 +99,10 @@ public final class MedicalConfig {
                 .comment("Points que la tête et le torse (les parties qui tuent sous First Aid) gardent toujours face à",
                         "un dégât du monde (1,0 : un demi-cœur).")
                 .defineInRange("criticalLimbFloor", DEFAULT_CRITICAL_LIMB_FLOOR, 0.5, 4.0);
-        WOUNDED_SPEED = builder
-                .comment("Vitesse de marche d'un blessé, en fraction ajoutée (-0,20 : 20 % plus lent).")
-                .defineInRange("woundedSpeed", DEFAULT_WOUNDED_SPEED, -0.9, 0.0);
-        WOUNDED_MINING = builder
-                .comment("Vitesse de minage d'un blessé, en fraction ajoutée (-0,30 : 30 % plus lent).")
-                .defineInRange("woundedMining", DEFAULT_WOUNDED_MINING, -0.9, 0.0);
+        WOUNDED_SPRINT = builder
+                .comment("Vitesse de sprint d'un blessé ou d'un convalescent, en fraction ajoutée (-0,30 : 30 % plus lent).",
+                        "La marche, le minage et le combat ne sont pas touchés : l'effet Blessé prévient, il ne gêne pas.")
+                .defineInRange("woundedSprint", DEFAULT_WOUNDED_SPRINT, -0.9, 0.0);
         DOWNED_SECONDS = builder
                 .comment("Temps qu'un joueur mis à terre par un autre joueur attend un médecin, en secondes de jeu connecté",
                         "(300 : cinq minutes). Passé ce délai, il se relève seul, au plancher des blessés.")
@@ -162,12 +154,6 @@ public final class MedicalConfig {
                         "commande de l'équipe), en secondes de jeu connecté. Elle ne se cumule pas : un nouveau",
                         "relevage la remet à cette durée au plus, jamais à la somme.")
                 .defineInRange("convalescenceSeconds", DEFAULT_CONVALESCENCE_SECONDS, 1, 3600);
-        CONVALESCENT_SPEED = builder
-                .comment("Vitesse de marche d'un convalescent, en fraction ajoutée (-0,10 : 10 % plus lent).")
-                .defineInRange("convalescentSpeed", DEFAULT_CONVALESCENT_SPEED, -0.9, 0.0);
-        CONVALESCENT_MINING = builder
-                .comment("Vitesse de minage d'un convalescent, en fraction ajoutée (-0,15 : 15 % plus lent).")
-                .defineInRange("convalescentMining", DEFAULT_CONVALESCENT_MINING, -0.9, 0.0);
         CANONICAL_BLOOD_TYPE = builder
                 .comment("Groupe sanguin donné à tout le monde par le mod (Hospitals). Il n'est montré nulle part :",
                         "le changer ne change rien en jeu.")
@@ -296,14 +282,9 @@ public final class MedicalConfig {
         return read(CRITICAL_LIMB_FLOOR, DEFAULT_CRITICAL_LIMB_FLOOR);
     }
 
-    /** Vitesse de marche ajoutée d'un blessé (négative). */
-    public static float woundedSpeed() {
-        return read(WOUNDED_SPEED, DEFAULT_WOUNDED_SPEED);
-    }
-
-    /** Vitesse de minage ajoutée d'un blessé (négative). */
-    public static float woundedMining() {
-        return read(WOUNDED_MINING, DEFAULT_WOUNDED_MINING);
+    /** Vitesse de sprint ajoutée d'un blessé ou d'un convalescent (négative). */
+    public static float woundedSprint() {
+        return read(WOUNDED_SPRINT, DEFAULT_WOUNDED_SPRINT);
     }
 
     /** Temps à terre, en secondes de jeu connecté. */
@@ -433,15 +414,6 @@ public final class MedicalConfig {
         }
     }
 
-    /** Vitesse de marche ajoutée d'un convalescent (négative). */
-    public static float convalescentSpeed() {
-        return read(CONVALESCENT_SPEED, DEFAULT_CONVALESCENT_SPEED);
-    }
-
-    /** Vitesse de minage ajoutée d'un convalescent (négative). */
-    public static float convalescentMining() {
-        return read(CONVALESCENT_MINING, DEFAULT_CONVALESCENT_MINING);
-    }
 
     /** Points retirés à une partie par un seul coup pour la faire saigner (saignement léger). */
     public static float bleedLightPoints() {

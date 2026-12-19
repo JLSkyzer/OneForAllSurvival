@@ -126,14 +126,4 @@ public final class WoundEvents {
             update(player);
         }
     }
-
-    /** Minage plus lent (des deux côtés : le client calcule aussi l'avancée du minage). */
-    public static void onBreakSpeed(PlayerEvent.BreakSpeed event) {
-        if (event.getEntity().hasEffect(MedicalRegistry.WOUNDED.get())) {
-            event.setNewSpeed(event.getNewSpeed() * (1f + MedicalConfig.woundedMining()));
-        }
-        if (event.getEntity().hasEffect(MedicalRegistry.CONVALESCENT.get())) {
-            event.setNewSpeed(event.getNewSpeed() * (1f + MedicalConfig.convalescentMining()));
-        }
-    }
 }

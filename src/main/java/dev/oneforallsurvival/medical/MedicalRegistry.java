@@ -122,7 +122,7 @@ public final class MedicalRegistry {
         forge.addListener(PillService::onApplicable);
         forge.addListener(WoundEvents::onServerTick);
         forge.addListener(WoundEvents::onLoggedIn);
-        forge.addListener(WoundEvents::onBreakSpeed);
+        forge.addListener(WoundedSprint::onPlayerTick);
         forge.addListener(WoundsService::onServerTick);
         forge.addListener(WoundsService::onLoggedIn);
         forge.addListener(WoundsService::onChangedDimension);
