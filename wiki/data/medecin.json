@@ -2,7 +2,7 @@
   "v": 2,
   "id": "medecin",
   "title": "Médecin",
-  "tagline": "Tu peux te soigner seul : temps, sommeil, premiers secours. Le médecin soigne plus vite. Le monde laisse blessé ; un autre joueur te met à terre.",
+  "tagline": "Tu peux te soigner seul : temps, sommeil, premiers secours. Le médecin soigne plus vite. Un mob ou un autre joueur te met à terre ; le reste du monde te laisse blessé.",
   "icon": "oneforallsurvival:makeshift_bandage",
   "cover": "shots/medecin/cover.webp",
   "articles": [
@@ -1484,7 +1484,7 @@
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
-      "lead": "Le monde te laisse blessé à 2 cœurs, sprint 30 % plus lent, et ça se soigne seul. Seule la lave tue, si tu y restes.",
+      "lead": "Chute, feu, noyade, faim te laissent blessé à 2 cœurs, sprint 30 % plus lent, et ça se soigne seul. Seule la lave tue, si tu y restes.",
       "cover": "shots/medecin/blesse-cover.webp",
       "covers": [],
       "chips": [
@@ -1523,11 +1523,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Chute, monstres, feu, noyade, faim : un dégât qui viderait ta barre s'arrête à 2 cœurs, tu restes blessé. Seule exception : la lave tue si tu y restes 5 secondes d'affilée. Sors vite !"
+              "text": "Chute, feu, noyade, faim, asphyxie, mur, clôture électrique : un dégât qui viderait ta barre s'arrête à 2 cœurs, tu restes blessé. Exception : la lave tue après 5 secondes d'affilée. Sors vite !"
             },
             {
               "type": "text",
-              "text": "Tuent encore : le vide et la commande /kill. Un autre joueur ne te tue plus : il te met à terre.",
+              "text": "Tuent encore : le vide et la commande /kill. Un autre joueur ou un mob (Overworld, Nether) ne te tue plus : il te met à terre.",
               "link": "#medecin/a-terre"
             }
           ]
@@ -1623,15 +1623,15 @@
         "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `lavaDeathSeconds` (5 : secondes d'affilée dans la lave avant qu'elle tue ; 0 : elle ne tue jamais), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés) ; régénération : section `natural`, `regenSeconds` (90), `regenPoints` (0,5), `regenRestFactor` (3), `regenCombatPauseSeconds` (20), `regenMinFood` (6).",
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
         "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
-        "Un autre joueur n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
-        "Un déployeur de Create, une clôture, un piège, un loup apprivoisé, du feu posés par un joueur comptent comme le monde (blessé, pas à terre)."
+        "Un autre joueur ou un mob (Overworld, Nether) n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
+        "Un déployeur de Create, une clôture, un piège, du feu posés par un joueur comptent comme le monde (blessé, pas à terre)."
       ]
     },
     {
       "id": "a-terre",
-      "title": "À terre : mis KO par un autre joueur",
+      "title": "À terre : mis KO par un mob ou un joueur",
       "group": "À terre",
-      "lead": "Un autre joueur vide ta tête ou ton torse : tu tombes à terre au lieu de mourir. Tu rampes, tu attends un médecin, ou tes 5 minutes.",
+      "lead": "Un mob ou un joueur vide ta tête ou ton torse : tu tombes à terre au lieu de mourir. Les monstres te fuient ; attends un médecin ou 90 s.",
       "cover": "shots/medecin/a-terre-cover.webp",
       "covers": [
         "a-terre"
@@ -1639,11 +1639,11 @@
       "chips": [
         {
           "k": "Déclencheur",
-          "v": "Un autre joueur"
+          "v": "Un mob ou un joueur"
         },
         {
           "k": "Attente",
-          "v": "5 min"
+          "v": "90 s"
         },
         {
           "k": "Marche",
@@ -1692,11 +1692,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Un coup, une flèche ou une TNT allumée par un autre joueur, qui viderait ta tête ou ton torse. Tu n'en meurs pas : tu tombes à terre, vie au plancher."
+              "text": "Un coup, une flèche ou une TNT allumée par un autre joueur, qui viderait ta tête ou ton torse : tu tombes à terre, vie au plancher, où que tu sois."
             },
             {
               "type": "text",
-              "text": "Le monde (chute, monstre, feu, noyade, clôture, loup, déployeur, et la lave pour un court contact) te laisse seulement blessé. Ta propre flèche ou ta propre TNT aussi.",
+              "text": "Le monde sans mob (chute, feu, noyade, faim, asphyxie, mur, clôture électrique, déployeur, lave en court contact) te laisse blessé. Ta propre flèche ou TNT aussi.",
               "link": "#medecin/blesse"
             },
             {
@@ -1722,7 +1722,7 @@
             },
             {
               "type": "text",
-              "text": "Les monstres ne te prennent plus pour cible et oublient celle qu'ils avaient."
+              "text": "Les monstres hostiles perdent ton aggro, même celui qui t'a mis à terre, et fuient : un monstre à moins de 8 blocs environ s'éloigne de toi."
             }
           ],
           "actor": "toi",
@@ -1739,7 +1739,7 @@
             },
             {
               "type": "text",
-              "text": "Sans médecin, tu te relèves seul au bout de 5 minutes de jeu connecté, au plancher des blessés. Dans tous les cas, la convalescence suit.",
+              "text": "Sans médecin, tu te relèves seul au bout de 90 secondes de jeu connecté, au plancher des blessés. Dans tous les cas, la convalescence suit.",
               "link": "#medecin/convalescence"
             },
             {
@@ -1782,7 +1782,7 @@
           "list": [
             {
               "k": "Attente",
-              "v": "5 min de jeu connecté"
+              "v": "90 s de jeu connecté"
             },
             {
               "k": "Marche",
@@ -1812,7 +1812,7 @@
             },
             {
               "msg": "Personne ne vient.",
-              "text": "Aucun médecin connecté ou personne ne t'a vu : attends, tu te relèves seul au bout des 5 minutes.",
+              "text": "Aucun médecin connecté ou personne ne t'a vu : attends, tu te relèves seul au bout des 90 secondes.",
               "link": "#medecin/alerte-reperes"
             },
             {
@@ -1824,8 +1824,8 @@
         }
       ],
       "staff": [
-        "Délai réglable : `downedSeconds` (300) ; vitesse `downedSpeed` (−0,50). Se déconnecter ne remet pas le compteur à zéro : le temps ne se décompte que connecté.",
-        "Vide et /kill (tag `oneforallsurvival:always_lethal`) tuent toujours, un coup de `Float.MAX_VALUE` d'un joueur aussi (limite de First Aid). Les mobs ignorent un joueur à terre.",
+        "Délai : `downedTimeSeconds` (90 ; remplace `downedSeconds` (300), supprimé) ; vitesse `downedSpeed` (−0,50) ; `mobKnockout` (vrai : un mob met à terre dans l'Overworld et le Nether seulement) ; `downedMobsFlee` (vrai : les hostiles fuient à moins de 8 blocs environ). Se déconnecter ne remet pas le compteur à zéro : le temps ne se décompte que connecté.",
+        "Vide et /kill (tag `oneforallsurvival:always_lethal`) tuent toujours, un coup de `Float.MAX_VALUE` d'un joueur aussi (limite de First Aid). Les hostiles perdent l'aggro d'un joueur à terre. Mis à terre par un mob, le dossier note « mis à terre par <nom du mob> ».",
         "Vérifié : le plancher se pose dans le dégât déjà réparti par First Aid, sans annuler son événement. L'état à terre est dans les données persistantes du joueur ; l'effet n'en est que la vue (le lait, `/effect clear` ne le retirent pas).",
         "Traces : registre caché de 500 lignes (`assaultTraceMax`), une ligne par agresseur et par mise à terre. Lecture : `/medical traces [joueur]` (niveau 2). Relever par commande : `/medical revive <joueur>` (niveau 2).",
         "Plus de protection contre les mobs après un relevage (retirée le 03/12). Un relevage manqué ou un achèvement ne rallonge pas le temps."
@@ -1947,7 +1947,7 @@
       "id": "relever",
       "title": "Relever un joueur à terre",
       "group": "À terre",
-      "lead": "Le médecin accroupi, les mains vides, relève un joueur à terre en dix secondes. Le défibrillateur le fait en une seconde. Sinon : 5 minutes.",
+      "lead": "Le médecin accroupi, les mains vides, relève un joueur à terre en dix secondes. Le défibrillateur le fait en une seconde. Sinon : 90 secondes.",
       "cover": "shots/medecin/relever-cover.webp",
       "covers": [],
       "chips": [
@@ -2044,7 +2044,7 @@
             },
             {
               "type": "text",
-              "text": "Seul : après 5 minutes de jeu connecté. L'équipe peut aussi le relever par commande."
+              "text": "Seul : après 90 secondes de jeu connecté. L'équipe peut aussi le relever par commande."
             }
           ]
         },
@@ -2094,7 +2094,7 @@
         }
       ],
       "staff": [
-        "Durée réglable : `doctorReviveSeconds` (10). Mêmes interruptions qu'un soin. Le garde-fou de 5 minutes relève au plus tard `downedSeconds`.",
+        "Durée réglable : `doctorReviveSeconds` (10). Mêmes interruptions qu'un soin. Le délai de 90 secondes relève au plus tard (`downedTimeSeconds`).",
         "La vie au relevage : plancher des blessés (somme des huit parties à 6,8), jamais de baisse ; tête et torse à 1 point au moins.",
         "`/medical revive <joueur>` (niveau 2) relève comme le garde-fou et donne la convalescence."
       ]
@@ -2284,7 +2284,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Après tout relevage : par un médecin à mains nues, par le défibrillateur, seul au bout de 5 minutes, ou par la commande de l'équipe."
+              "text": "Après tout relevage : par un médecin à mains nues, par le défibrillateur, seul au bout de 90 secondes, ou par la commande de l'équipe."
             },
             {
               "type": "text",
