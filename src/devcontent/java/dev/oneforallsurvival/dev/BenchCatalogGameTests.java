@@ -330,7 +330,8 @@ public final class BenchCatalogGameTests {
 
     /**
      * Aucune autre recette de table (vanilla, mods du pack) ne prend les ingrédients du bandage de fortune : laine de
-     * chaque couleur, ficelle et papier, en ligne, en colonne ou épars, ne répondent qu'à la recette du bandage. Tourne
+     * chaque couleur et papier (plus de ficelle depuis le 19/12), en ligne, en colonne ou épars, ne répondent qu'à la
+     * recette du bandage. Tourne
      * aussi sans le pack (alors contre vanilla seul) ; c'est avec le pack qu'il prouve l'absence de rival (tâche 5).
      */
     @GameTest(template = "test/plancher", batch = "etabli_pack")
@@ -338,16 +339,15 @@ public final class BenchCatalogGameTests {
         var level = helper.getLevel();
         RecipeManager manager = level.getServer().getRecipeManager();
         net.minecraft.world.item.Item papier = Items.PAPER;
-        net.minecraft.world.item.Item ficelle = Items.STRING;
         int grilles = 0;
         for (net.minecraft.world.item.DyeColor couleur : net.minecraft.world.item.DyeColor.values()) {
             net.minecraft.world.item.Item laine = BuiltInRegistries.ITEM.get(
                     new ResourceLocation("minecraft", couleur.getName() + "_wool"));
             List<net.minecraft.world.inventory.CraftingContainer> tables = List.of(
-                    BandageGameTests.grille(laine, ficelle, papier),
-                    BandageGameTests.grille(papier, null, null, laine, null, null, ficelle),
-                    BandageGameTests.grille(null, null, ficelle, null, papier, null, laine),
-                    BandageGameTests.grille(null, null, null, ficelle, laine, papier));
+                    BandageGameTests.grille(laine, papier),
+                    BandageGameTests.grille(papier, null, null, laine),
+                    BandageGameTests.grille(null, null, papier, null, null, laine),
+                    BandageGameTests.grille(null, null, null, papier, laine));
             for (var table : tables) {
                 List<String> ids = manager.getRecipesFor(RecipeType.CRAFTING, table, level).stream()
                         .map(r -> r.getId().toString()).toList();

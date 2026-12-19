@@ -125,7 +125,7 @@ public final class FractureGameTests {
             helper.assertTrue(!cassees.isEmpty() && cassees.stream().allMatch(w -> w.part() != EnumPlayerPart.HEAD
                     && w.part() != EnumPlayerPart.BODY && w.part() != EnumPlayerPart.LEFT_ARM
                     && w.part() != EnumPlayerPart.RIGHT_ARM), "jambes ou pieds seulement : " + cassees);
-            helper.assertTrue(gene(p, cassees.get(0).part(), "speed") < -0.25, "la marche est gênée");
+            helper.assertTrue(gene(p, cassees.get(0).part(), "speed") == 0, "la marche n'est plus gênée (19/12)");
             helper.assertTrue(p.hasEffect(MedicalRegistry.FRACTURE.get()), "l'icône Fracture");
             helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.fracture.begin"), "le blessé le sait");
             helper.assertTrue(dossier(p).size() == cassees.size(), "au dossier : " + dossier(p));
@@ -166,9 +166,9 @@ public final class FractureGameTests {
             SaignementGameTests.couper(helper, p, EnumPlayerPart.LEFT_ARM, 4f);
             helper.assertTrue(fracture(p, EnumPlayerPart.LEFT_ARM) != null && fractures(p).size() == 1,
                     "le bras casse : " + fractures(p));
-            helper.assertTrue(Math.abs(minage(p) - avant * 0.5f) < EPS, "minage divisé par deux : " + avant + " → "
-                    + minage(p));
-            helper.assertTrue(Math.abs(gene(p, EnumPlayerPart.LEFT_ARM, "attack") + 0.2) < EPS, "attaque -20 %");
+            helper.assertTrue(Math.abs(minage(p) - avant) < EPS, "minage inchangé : " + avant + " → " + minage(p));
+            helper.assertTrue(gene(p, EnumPlayerPart.LEFT_ARM, "attack") == 0, "attaque inchangée");
+            helper.assertTrue(p.hasEffect(MedicalRegistry.FRACTURE.get()), "l'icône Fracture reste");
         } finally {
             FractureService.useRolls(null);
             s.ranger();
@@ -195,9 +195,9 @@ public final class FractureGameTests {
         helper.succeed();
     }
 
-    /** Cahier §8 : la fracture garde son malus jusqu'à la consolidation, partie soignée, lait ou pas. */
+    /** La fracture reste (icône, dossier) jusqu'à la consolidation, partie soignée, lait ou pas ; elle ne gêne plus rien. */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void unePartieSoigneeGardeSonMalus(GameTestHelper helper) {
+    public static void unePartieSoigneeGardeSaFracture(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = joueur(s, "fr_soin", 3.5);
@@ -205,13 +205,14 @@ public final class FractureGameTests {
             SaignementGameTests.couper(helper, p, EnumPlayerPart.LEFT_LEG, 4f);
             BlesseGameTests.soigner(p);
             rafraichir(p);
-            helper.assertTrue(Math.abs(gene(p, EnumPlayerPart.LEFT_LEG, "speed") + 0.3) < EPS, "toujours gêné");
+            helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0 && fracture(p, EnumPlayerPart.LEFT_LEG) != null,
+                    "toujours cassée, jamais gênée");
             p.curePotionEffects(new ItemStack(Items.MILK_BUCKET));
             p.removeAllEffects();
             rafraichir(p);
             helper.assertTrue(fracture(p, EnumPlayerPart.LEFT_LEG) != null
                     && p.hasEffect(MedicalRegistry.FRACTURE.get())
-                    && Math.abs(gene(p, EnumPlayerPart.LEFT_LEG, "speed") + 0.3) < EPS, "le lait n'enlève rien");
+                    && gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "le lait n'enlève rien");
             WoundsService.cure(p, w -> true);
             helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0
                     && !p.hasEffect(MedicalRegistry.FRACTURE.get())
@@ -261,9 +262,8 @@ public final class FractureGameTests {
             Wound w = fracture(p, EnumPlayerPart.LEFT_ARM);
             helper.assertTrue(w != null && w.a() == FractureRules.HIDDEN, "cachée : " + w);
             helper.assertTrue(!p.hasEffect(MedicalRegistry.FRACTURE.get()), "aucune icône Fracture");
-            helper.assertTrue(p.hasEffect(MedicalRegistry.LIMB_STRAIN.get())
-                    && !p.getEffect(MedicalRegistry.LIMB_STRAIN.get()).showIcon()
-                    && Math.abs(minage(p) - avant * 0.5f) < EPS, "mais le bras est gêné");
+            helper.assertTrue(!p.hasEffect(MedicalRegistry.LIMB_STRAIN.get())
+                    && Math.abs(minage(p) - avant) < EPS, "et le bras n'est gêné en rien");
             var cles = j.clesRecues();
             helper.assertTrue(cles.contains("message.oneforallsurvival.fracture.pain")
                     && !cles.contains("message.oneforallsurvival.fracture.begin"), "une douleur, sans nom : " + cles);
@@ -277,7 +277,7 @@ public final class FractureGameTests {
         helper.succeed();
     }
 
-    /** Tous les membres cassés : le blessé marche, mine et frappe encore (planchers des données). */
+    /** Tous les membres cassés : le blessé marche, mine et frappe comme avant (plus aucune gêne par défaut). */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void leMalusEstJouable(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
@@ -294,10 +294,11 @@ public final class FractureGameTests {
                 }
             }
             double part = vitesse.getValue() / marche;
-            helper.assertTrue(Math.abs(part - 0.4) < 0.01, "marche à 40 % : " + part);
+            helper.assertTrue(Math.abs(part - 1.0) < 1e-6, "marche inchangée : " + part);
             double coups = p.getAttribute(Attributes.ATTACK_SPEED).getValue() / frappe;
-            helper.assertTrue(coups >= 0.59, "attaque au moins à 60 % : " + coups);
-            helper.assertTrue(Math.abs(minage(p) / creuse - 0.25f) < 0.01, "minage au quart : " + minage(p) / creuse);
+            helper.assertTrue(Math.abs(coups - 1.0) < 1e-6, "attaque inchangée : " + coups);
+            helper.assertTrue(Math.abs(minage(p) / creuse - 1f) < 1e-4, "minage inchangé : " + minage(p) / creuse);
+            helper.assertTrue(p.hasEffect(MedicalRegistry.FRACTURE.get()), "mais l'icône Fracture est là");
         } finally {
             FractureService.useRolls(null);
             s.ranger();
@@ -320,8 +321,8 @@ public final class FractureGameTests {
             try {
                 ServerPlayer revenu = retour.joueur();
                 helper.assertTrue(avant.equals(fracture(revenu, EnumPlayerPart.RIGHT_FOOT)), "relue");
-                helper.assertTrue(Math.abs(gene(revenu, EnumPlayerPart.RIGHT_FOOT, "speed") + 0.3) < EPS
-                        && revenu.hasEffect(MedicalRegistry.FRACTURE.get()), "gêne et icône reposées");
+                helper.assertTrue(gene(revenu, EnumPlayerPart.RIGHT_FOOT, "speed") == 0
+                        && revenu.hasEffect(MedicalRegistry.FRACTURE.get()), "icône reposée, aucune gêne");
             } finally {
                 BodyWounds.clear(retour.joueur());
                 retour.quitter();

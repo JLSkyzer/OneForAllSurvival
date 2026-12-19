@@ -1983,11 +1983,16 @@ public final class PackGameTests {
     private static final Set<String> RETIRES = Set.of("hospitals:phone", "hospitals:tablet", "hospitals:computer",
             "hospitals:computer_chip", "hospitals:doctor_spawn_egg", "hospitals:nurse_spawn_egg",
             "hospitals:blood_type_tester");
-    /** Relevé de la tâche 4, par recette et par mod, avec le pack. */
+    /**
+     * Relevé de la tâche 4, par recette et par mod, avec le pack. Depuis le 19/12/2026 les premiers secours (bandage et
+     * pansement de First Aid, tissu, sparadrap, bandages et attelle de Medical Remedies, garrot de Hospitals) restent à
+     * la table de craft, sans ficelle : ils sont classés « décor » (restés à la table), non plus à la paillasse.
+     */
     private static final Map<String, Integer> ATTENDUS = Map.of(
-            "hospitals paillasse", 102, "hospitals décor", 127, "hospitals retirée", 7,
+            "hospitals paillasse", 101, "hospitals décor", 128, "hospitals retirée", 7,
             "hospitals autre minecraft:smelting", 1,
-            "marbledsfirstaid paillasse", 16, "marbledsfirstaid retirée", 1, "firstaid paillasse", 3);
+            "marbledsfirstaid paillasse", 12, "marbledsfirstaid décor", 4, "marbledsfirstaid retirée", 1,
+            "firstaid paillasse", 1, "firstaid décor", 2);
 
     private static boolean packDuMedecin() {
         return MODS_DU_MEDECIN.stream().allMatch(ModList.get()::isLoaded);
@@ -2154,7 +2159,8 @@ public final class PackGameTests {
 
     @GameTest(template = "test/plancher", batch = "pack_medecin")
     public static void laPaillasseListeLesPremiersSecours(GameTestHelper helper) {
-        // Le bandage de fortune reste à la portée d'un citoyen, avec ou sans le pack.
+        // Le bandage de fortune reste à la portée d'un citoyen, avec ou sans le pack. Depuis le 19/12/2026 les autres
+        // premiers secours aussi (table de craft, sans ficelle) ; la paillasse garde le reste (morphine...).
         Item fortune = objet("oneforallsurvival", "makeshift_bandage");
         helper.assertTrue(!recettesDonnant(helper, fortune).isEmpty(), "le bandage de fortune a quitté la table");
         if (!packDuMedecin()) {
@@ -2162,12 +2168,15 @@ public final class PackGameTests {
             return;
         }
         var paillasse = BenchCatalog.current().recipes(BenchKind.DOCTOR);
-        for (String nom : List.of("firstaid:bandage", "marbledsfirstaid:bandages", "marbledsfirstaid:splint",
-                "hospitals:tourniquet")) {
+        for (String nom : List.of("firstaid:bandage", "firstaid:plaster", "marbledsfirstaid:bandages",
+                "marbledsfirstaid:splint", "hospitals:tourniquet")) {
             Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(nom));
-            helper.assertTrue(paillasse.stream().anyMatch(r -> r.result().is(item)), nom + " absent de la paillasse");
-            helper.assertTrue(recettesDonnant(helper, item).isEmpty(), nom + " se fabrique encore hors paillasse");
+            helper.assertTrue(paillasse.stream().noneMatch(r -> r.result().is(item)), nom + " est passé à la paillasse");
+            helper.assertTrue(!recettesDonnant(helper, item).isEmpty(), nom + " a quitté la table de craft");
         }
+        Item morphine = ForgeRegistries.ITEMS.getValue(new ResourceLocation("firstaid:morphine"));
+        helper.assertTrue(paillasse.stream().anyMatch(r -> r.result().is(morphine)), "la morphine reste à la paillasse");
+        helper.assertTrue(recettesDonnant(helper, morphine).isEmpty(), "la morphine se fabrique encore hors paillasse");
         helper.succeed();
     }
 

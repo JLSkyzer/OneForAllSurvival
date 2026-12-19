@@ -206,20 +206,20 @@ public final class SoinsGameTests {
      * (3,5) ne baisse pas et le soin, qui n'apporterait rien, est refusé sans rien consommer. Sur soi, même règle.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
-    public static void leSoinNeDepassePasLePlafond(GameTestHelper helper) {
+    public static void leSoinNeDepassePasLeMaximum(GameTestHelper helper) {
         Scene s = new Scene(helper);
         JoueurDeTest soignant = s.joueur("so_s", RoleBook.DEFAULT_ROLE_ID, new Vec3(2.5, 1, 3.5));
         JoueurDeTest patient = s.joueur("so_p", RoleBook.DEFAULT_ROLE_ID, new Vec3(4.5, 1, 3.5));
         helper.startSequence()
                 .thenExecute(() -> {
                     FirstAidBody.set(patient.joueur(), EnumPlayerPart.LEFT_ARM, 2.5f);
-                    FirstAidBody.set(patient.joueur(), EnumPlayerPart.RIGHT_LEG, 3.5f);
+                    FirstAidBody.set(patient.joueur(), EnumPlayerPart.RIGHT_LEG, 4f);
                     ouvrir(helper, soignant, patient, 3);
                     soignant.clesRecues();
                     helper.assertTrue(!choisir(soignant, patient, EnumPlayerPart.RIGHT_LEG),
-                            "jambe à 3,5 au-dessus du plafond : refusé");
+                            "jambe pleine (plus de plafond avant le maximum) : refusé");
                     helper.assertTrue(cles(soignant, "no_need") == 1, "dit une fois");
-                    helper.assertTrue(Math.abs(vie(patient, EnumPlayerPart.RIGHT_LEG) - 3.5f) < EPS, "aucune baisse");
+                    helper.assertTrue(Math.abs(vie(patient, EnumPlayerPart.RIGHT_LEG) - 4f) < EPS, "aucune baisse");
                     ouvrir(helper, soignant, patient, 3);
                     helper.assertTrue(choisir(soignant, patient, EnumPlayerPart.LEFT_ARM), "bras à 2,5 : le soin part");
                 })
@@ -227,8 +227,10 @@ public final class SoinsGameTests {
                         "soin fini"))
                 .thenExecute(() -> {
                     try {
-                        helper.assertTrue(Math.abs(vie(patient, EnumPlayerPart.LEFT_ARM) - 3f) < EPS,
-                                "bras gauche arrêté au plafond de 3 : " + vie(patient, EnumPlayerPart.LEFT_ARM));
+                        helper.assertTrue(vie(patient, EnumPlayerPart.LEFT_ARM) > 3f + EPS
+                                && vie(patient, EnumPlayerPart.LEFT_ARM) <= 4f + EPS,
+                                "bras gauche monté au-delà de l'ancien plafond de 3, jamais au-dessus du maximum : "
+                                        + vie(patient, EnumPlayerPart.LEFT_ARM));
                         helper.assertTrue(soignant.joueur().getMainHandItem().getCount() == 2,
                                 "un seul exemplaire consommé : " + soignant.joueur().getMainHandItem());
                     } finally {
@@ -454,8 +456,8 @@ public final class SoinsGameTests {
     }
 
     /**
-     * Deux soignants sur le même bras : les deux soins finissent, chacun consomme sa pile, et le bras ne dépasse pas le
-     * plafond (0 → 2 → 3, pas 4). Un second choix pendant un soin en cours est refusé (un soin par soignant).
+     * Deux soignants sur le même bras : les deux soins finissent, chacun consomme sa pile, et le bras monte jusqu'au
+     * maximum, sans plafond (0 → 2 → 4). Un second choix pendant un soin en cours est refusé (un soin par soignant).
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void deuxSoignantsSurUnPatient(GameTestHelper helper) {
@@ -478,8 +480,8 @@ public final class SoinsGameTests {
                         && TreatmentService.running(b.uuid()).isEmpty(), "deux soins finis"))
                 .thenExecute(() -> {
                     try {
-                        helper.assertTrue(Math.abs(vie(patient, EnumPlayerPart.LEFT_ARM) - 3f) < EPS,
-                                "bras au plafond, pas au-delà : " + vie(patient, EnumPlayerPart.LEFT_ARM));
+                        helper.assertTrue(Math.abs(vie(patient, EnumPlayerPart.LEFT_ARM) - 4f) < EPS,
+                                "bras plein (4 sur 4), pas au-delà : " + vie(patient, EnumPlayerPart.LEFT_ARM));
                         helper.assertTrue(a.joueur().getMainHandItem().getCount() == 2
                                 && b.joueur().getMainHandItem().getCount() == 2, "chacun sa pile, un exemplaire");
                     } finally {

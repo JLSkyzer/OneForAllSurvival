@@ -223,21 +223,21 @@ public final class SaignementGestesGameTests {
             helper.assertTrue(enMain(j) == 1, "un garrot consommé : " + enMain(j));
             helper.assertTrue(p.hasEffect(MedicalRegistry.TOURNIQUET.get())
                     && !p.hasEffect(MedicalRegistry.BLEEDING.get()), "icône Garrot seule : " + p.getActiveEffects());
-            helper.assertTrue(vitesse.getModifier(WoundViews.modifierId(EnumPlayerPart.LEFT_LEG, "speed")) != null
-                    && Math.abs(vitesse.getValue() - avant * 0.7) < 1e-4, "marche 30 % plus lente : " + avant + " → "
-                    + vitesse.getValue());
+            helper.assertTrue(vitesse.getModifier(WoundViews.modifierId(EnumPlayerPart.LEFT_LEG, "speed")) == null
+                    && Math.abs(vitesse.getValue() - avant) < 1e-6, "marche inchangée sous garrot (19/12) : " + avant
+                    + " → " + vitesse.getValue());
             float jambe = vie(j, EnumPlayerPart.LEFT_LEG);
             SaignementGameTests.tics(p, 2000);
             helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_LEG) - jambe) < EPS, "plus de perte");
             p.removeAllEffects();
             helper.assertTrue(p.hasEffect(MedicalRegistry.TOURNIQUET.get()), "ni lait ni commande ne l'ôtent");
 
-            // Le bras : minage plus lent.
+            // Le bras : minage inchangé.
             float minage = p.getDigSpeed(Blocks.STONE.defaultBlockState(), null);
             SaignementGameTests.saigne(p, EnumPlayerPart.RIGHT_ARM, WoundKind.BLEED_SEVERE);
             soigner(helper, j, j, EnumPlayerPart.RIGHT_ARM, TOURNIQUET);
             float gene = p.getDigSpeed(Blocks.STONE.defaultBlockState(), null);
-            helper.assertTrue(Math.abs(gene - minage * 0.5f) < EPS, "minage divisé par deux : " + minage + " → " + gene);
+            helper.assertTrue(Math.abs(gene - minage) < EPS, "minage inchangé : " + minage + " → " + gene);
             WoundsService.cure(p, w -> true);
             helper.assertTrue(!p.hasEffect(MedicalRegistry.TOURNIQUET.get())
                     && Math.abs(vitesse.getValue() - avant) < 1e-6, "la commande de l'équipe rend tout");
@@ -378,7 +378,7 @@ public final class SaignementGestesGameTests {
 
     /**
      * Le pansement posé par l'écran de First Aid, dernier exemplaire compris (la pile en main est alors vide) : il arrête
-     * un saignement léger ; sur un grave il est retiré et rendu ; le plafond des premiers secours tient.
+     * un saignement léger ; sur un grave il est retiré et rendu ; le pansement monte la partie jusqu'au maximum (plus de plafond).
      */
     @GameTest(template = "test/plancher", batch = SUITE)
     public static void lePansementDeLEcranDeFirstAidTraiteAussi(GameTestHelper helper) {
@@ -400,7 +400,7 @@ public final class SaignementGestesGameTests {
                 model.tick(p.level(), p);
                 TreatmentService.enforceFirstAidCap(p);
             }
-            helper.assertTrue(vie(j, EnumPlayerPart.LEFT_ARM) <= 3f + EPS, "plafond tenu : "
+            helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_ARM) - 4f) < EPS, "bras plein, sans plafond : "
                     + vie(j, EnumPlayerPart.LEFT_ARM));
             p.getInventory().clearContent();
             model.RIGHT_ARM.activeHealer = poser(p);

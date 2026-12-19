@@ -188,8 +188,8 @@ public final class EcranSoinGameTests {
     }
 
     /**
-     * Les parties grisées de l'ouverture sont exactement celles que le serveur refuse ({@code no_need}) : plafond de 75 %
-     * atteint (bras gauche à 3 sur 4, torse à 4,5 sur 6), partie pleine (jambe droite) ; les autres partent.
+     * Les parties grisées de l'ouverture sont exactement celles que le serveur refuse ({@code no_need}) : seule la partie
+     * pleine (jambe droite) l'est, plus de plafond ; bras à 3 sur 4 et torse à 4,5 sur 6 partent.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void lesPartiesGriseesSontCellesQueLeServeurRefuse(GameTestHelper helper) {
@@ -203,7 +203,7 @@ public final class EcranSoinGameTests {
             FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 3f);
             FirstAidBody.set(p, EnumPlayerPart.BODY, 4.5f);
             FirstAidBody.set(p, EnumPlayerPart.RIGHT_LEG, 4f);
-            int attendu = masque(EnumPlayerPart.LEFT_ARM, EnumPlayerPart.BODY, EnumPlayerPart.RIGHT_LEG);
+            int attendu = masque(EnumPlayerPart.RIGHT_LEG);
             CarePackets.Open o = ouvrirSurSoi(helper, j, TEST_FIRST_AID, 2);
             helper.assertTrue(o.choosePart(), "un soin chiffré fait choisir une partie");
             helper.assertTrue(o.blocked() == attendu, "grisées : " + Integer.toBinaryString(o.blocked()) + ", attendu "
@@ -228,20 +228,20 @@ public final class EcranSoinGameTests {
         }
     }
 
-    /** Un choix que le serveur refuse (partie grisée, aucune ouverture) répond « refusé » : l'écran se ferme. */
+    /** Un choix que le serveur refuse (partie pleine, aucune ouverture) répond « refusé » : l'écran se ferme. */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void unChoixRefuseFermeLEcran(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = s.joueur("ec_ref", RoleBook.DEFAULT_ROLE_ID, new Vec3(3.5, 1, 3.5));
-            FirstAidBody.set(j.joueur(), EnumPlayerPart.LEFT_ARM, 3f);
+            FirstAidBody.set(j.joueur(), EnumPlayerPart.LEFT_ARM, 4f);
             ouvrirSurSoi(helper, j, TEST_FIRST_AID, 2);
             j.soinsAvancesRecus();
             j.envoyer(new CarePackets.Choose(j.uuid(), EnumPlayerPart.LEFT_ARM, InteractionHand.MAIN_HAND,
                     TEST_FIRST_AID));
             List<CarePackets.Progress> av = j.soinsAvancesRecus();
             helper.assertTrue(av.size() == 1 && av.get(0).status() == CarePackets.Status.REFUSED
-                    && av.get(0).part() == EnumPlayerPart.LEFT_ARM, "partie grisée : refusé : " + av);
+                    && av.get(0).part() == EnumPlayerPart.LEFT_ARM, "partie pleine : refusé : " + av);
             j.envoyer(new CarePackets.Choose(j.uuid(), EnumPlayerPart.HEAD, InteractionHand.MAIN_HAND,
                     TEST_FIRST_AID));
             av = j.soinsAvancesRecus();

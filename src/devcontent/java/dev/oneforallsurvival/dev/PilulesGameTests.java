@@ -103,9 +103,12 @@ public final class PilulesGameTests {
         return p.getEffect(MedicalRegistry.PAINKILLER.get()).getDuration();
     }
 
-    /** Les malus de First Aid et de la fracture se lèvent, puis reviennent quand l'antalgique est passé. */
+    /**
+     * L'antalgique lève ce que First Aid pose encore (lenteur d'une chute) et laisse la fracture en place ; celle-ci ne
+     * gêne plus (19/12), avant, pendant et après l'antalgique.
+     */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
-    public static void unAntalgiqueSuspendLesMalus(GameTestHelper helper) {
+    public static void unAntalgiqueSuspendLesMalusEtLaFractureNeGenePlus(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         ServerPlayer p = joueur(s, "pi_mal", RoleBook.DEFAULT_ROLE_ID, 3.5).joueur();
         // First Aid ne pose ses malus qu'à la suite de vrais dégâts : une chute.
@@ -115,8 +118,7 @@ public final class PilulesGameTests {
         for (int i = 0; i < 20; i++) {
             p.doTick();
         }
-        helper.assertTrue(p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && gene(p, EnumPlayerPart.LEFT_LEG, "speed") < 0,
-                "avant : lenteur de First Aid et gêne");
+        helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "avant : aucune gêne de fracture");
         avaler(helper, p, ANTALGIQUE);
         p.removeEffect(MobEffects.POISON);
         p.removeEffect(MobEffects.HUNGER);
@@ -137,8 +139,8 @@ public final class PilulesGameTests {
                 for (int i = 0; i < 100; i++) {
                     p.doTick();
                 }
-                helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") < 0, "la gêne revient");
-                helper.assertTrue(p.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "la lenteur de First Aid revient");
+                helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "toujours aucune gêne de fracture");
+                helper.assertTrue(p.hasEffect(MedicalRegistry.FRACTURE.get()), "l'icône reste");
             } finally {
                 s.ranger();
             }

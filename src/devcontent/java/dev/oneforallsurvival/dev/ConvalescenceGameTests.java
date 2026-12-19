@@ -153,9 +153,9 @@ public final class ConvalescenceGameTests {
         helper.succeed();
     }
 
-    /** Marche à 90 %, minage à 85 % ; avec « Blessé » les deux se multiplient (0,8 × 0,9 = 0,72 ; 0,7 × 0,85). */
+    /** La convalescence prévient et ne gêne plus (19/12) : marche et minage inchangés, seule, ou avec « Blessé ». */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void elleRalentitMarcheEtMinage(GameTestHelper helper) {
+    public static void elleNeRalentitNiMarcheNiMinage(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             ServerPlayer p = BlesseGameTests.joueur(s, "cv_r", 2.5, 2.5).joueur();
@@ -163,18 +163,18 @@ public final class ConvalescenceGameTests {
             double marcheAvant = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
             float pierre = sain.getDestroySpeed(Blocks.STONE.defaultBlockState());
             p.addEffect(new MobEffectInstance(MedicalRegistry.CONVALESCENT.get(), PLEINE));
-            helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - marcheAvant * 0.9) < 1e-6,
-                    "marche à 90 % : " + marcheAvant + " → " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            helper.assertTrue(p.hasEffect(MedicalRegistry.CONVALESCENT.get()), "l'effet est posé");
+            helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - marcheAvant) < 1e-6,
+                    "marche inchangée : " + marcheAvant + " → " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
             float lent = p.getDestroySpeed(Blocks.STONE.defaultBlockState());
-            helper.assertTrue(Math.abs(lent / pierre - 0.85f) < 1e-4, "minage à 85 % : " + pierre + " → " + lent);
+            helper.assertTrue(Math.abs(lent / pierre - 1f) < 1e-4, "minage inchangé : " + pierre + " → " + lent);
             BlesseGameTests.frapper(p, BlesseGameTests.type(p, DamageTypes.FALL), 1000f);
             BlesseGameTests.auPlancher(helper, p, "chute", 6.8f);
             BlesseGameTests.sansFractures(p);
-            helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - marcheAvant * 0.72) < 1e-6,
-                    "blessé et convalescent : 72 % : " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
+            helper.assertTrue(Math.abs(p.getAttributeValue(Attributes.MOVEMENT_SPEED) - marcheAvant) < 1e-6,
+                    "blessé et convalescent : marche inchangée : " + p.getAttributeValue(Attributes.MOVEMENT_SPEED));
             float les2 = p.getDestroySpeed(Blocks.STONE.defaultBlockState());
-            helper.assertTrue(Math.abs(les2 / pierre - 0.7f * 0.85f) < 1e-4, "minage 0,7 × 0,85 : " + pierre + " → "
-                    + les2);
+            helper.assertTrue(Math.abs(les2 / pierre - 1f) < 1e-4, "minage inchangé : " + pierre + " → " + les2);
         } finally {
             s.ranger();
         }

@@ -18,6 +18,17 @@ class CareRulesTest {
     private static final float EPS = 1e-5f;
 
     @Test
+    void parDefautLesPremiersSecoursNeSontPlusPlafonnes() {
+        assertEquals(1.0, MedicalConfig.DEFAULT_FIRST_AID_CAP, "plafond par défaut : 100 % de la partie");
+        assertEquals(1.0f, MedicalConfig.firstAidCap(), "même sans fichier de réglages chargé");
+        float plafond = MedicalConfig.firstAidCap();
+        assertEquals(4f, CareRules.healed(1f, 4, 8f, plafond, CareLevel.FIRST_AID), EPS, "un bandage remplit la partie");
+        assertEquals(3.5f, CareRules.healed(1.5f, 4, 2f, plafond, CareLevel.FIRST_AID), EPS, "soin entier, sans plafond");
+        assertTrue(CareRules.brings(3.5f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "à 87 % : encore utile");
+        assertFalse(CareRules.brings(4f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "pleine : rien à rendre");
+    }
+
+    @Test
     void unPremierSecoursSArreteAuPlafond() {
         // Partie de 4 points, plafond 50 % = 2 points.
         assertEquals(2f, CareRules.healed(1.96f, 4, 2f, 0.5f, CareLevel.FIRST_AID), EPS, "partie à 49 % : jusqu'au plafond");

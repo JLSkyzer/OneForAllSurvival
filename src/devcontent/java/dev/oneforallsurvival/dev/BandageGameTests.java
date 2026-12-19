@@ -108,8 +108,9 @@ public final class BandageGameTests {
 
     /**
      * Sur la table, pas à l'établi : la recette reste au {@code RecipeManager}, absente du catalogue de l'établi ; laine
-     * de toute couleur + ficelle + papier, en vrac, donnent 2 bandages ; sans papier, rien. L'objet est un premier
-     * secours (2 points, 60 tics, plafond 0,5, chemin du mod), en piles de 16, avec son infobulle.
+     * de toute couleur + papier, en vrac, donnent 3 bandages (plus de ficelle, décision de Killian du 19/12) ; sans
+     * papier, rien, et une ficelle n'y sert plus. L'objet est un premier secours (2 points, 60 tics, sans plafond propre
+     * : celui du réglage, 100 %, chemin du mod), en piles de 16, avec son infobulle.
      */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void leBandageSeFabriqueSurLaTable(GameTestHelper helper) {
@@ -120,23 +121,26 @@ public final class BandageGameTests {
         helper.assertTrue(manager.byKey(BANDAGE).isPresent(), "la recette doit rester sur la table");
         helper.assertTrue(BenchCatalog.current().byId(BANDAGE).isEmpty(), "la recette ne doit pas être à l'établi");
         helper.assertTrue(BenchCatalog.isTableOnly(BANDAGE), "objet hors du tag table_only");
-        for (CraftingContainer table : List.of(grille(Items.WHITE_WOOL, Items.STRING, Items.PAPER),
-                grille(null, null, null, null, Items.PAPER, null, Items.RED_WOOL, null, Items.STRING))) {
+        for (CraftingContainer table : List.of(grille(Items.WHITE_WOOL, Items.PAPER),
+                grille(null, null, null, null, Items.PAPER, null, Items.RED_WOOL, null, null))) {
             List<CraftingRecipe> trouvees = manager.getRecipesFor(RecipeType.CRAFTING, table, level);
             helper.assertTrue(trouvees.size() == 1, "une seule recette : " + trouvees.stream()
                     .map(r -> r.getId().toString()).toList());
             ItemStack fait = trouvees.get(0).assemble(table, level.registryAccess());
-            helper.assertTrue(fait.is(bandage) && fait.getCount() == 2, "résultat : " + fait);
+            helper.assertTrue(fait.is(bandage) && fait.getCount() == 3, "résultat : " + fait);
         }
         helper.assertTrue(manager.getRecipesFor(RecipeType.CRAFTING, grille(Items.WHITE_WOOL, Items.STRING), level)
                 .stream().noneMatch(r -> r.getResultItem(level.registryAccess()).is(bandage)), "sans papier : rien");
+        helper.assertTrue(manager.getRecipesFor(RecipeType.CRAFTING, grille(Items.WHITE_WOOL, Items.STRING, Items.PAPER),
+                level).stream().noneMatch(r -> r.getResultItem(level.registryAccess()).is(bandage)),
+                "la ficelle n'est plus dans la recette");
         ItemStack pile = new ItemStack(bandage, 1);
         helper.assertTrue(bandage.getMaxStackSize(pile) == 16, "piles de 16 : " + bandage.getMaxStackSize(pile));
         Optional<CareItem> soin = CareItems.get(pile);
         helper.assertTrue(soin.isPresent(), "données de soin absentes");
         CareItem c = soin.get();
         helper.assertTrue(c.level() == CareLevel.FIRST_AID && Math.abs(c.heal() - 2f) < EPS && c.useTicks() == 60
-                && Math.abs(c.capFraction() - 0.5f) < EPS && c.ownFlow(), "valeurs : " + c);
+                && Math.abs(c.capFraction() - 1f) < EPS && c.ownFlow(), "valeurs : " + c);
         List<Component> infobulle = new java.util.ArrayList<>();
         bandage.appendHoverText(pile, level, infobulle, TooltipFlag.NORMAL);
         helper.assertTrue(infobulle.size() == 2, "infobulle de deux lignes : " + infobulle);
@@ -144,7 +148,7 @@ public final class BandageGameTests {
     }
 
     /**
-     * Un citoyen se bande lui-même par le vrai paquet du client : le torse (6 points, plafond 3) passe de 0,5 à 2,5,
+     * Un citoyen se bande lui-même par le vrai paquet du client : le torse (6 points) passe de 0,5 à 2,5,
      * soit un cœur ; les autres parties ne bougent pas ; un bandage consommé, à la fin seulement.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
@@ -181,40 +185,40 @@ public final class BandageGameTests {
     }
 
     /**
-     * Le plafond de la moitié (bras de 4 : 2 points) : à 49 % (1,96) le bandage monte à 2, pas à 3,96 ; à 50 % (2) et à
-     * 100 % (4) il est refusé sans rien consommer ; une partie au-dessus de la moitié ne baisse pas.
+     * Plus de plafond (décision de Killian du 19/12) : une partie à 75 % ou à 50 % est soignée, un bandage de 2 points
+     * remplit une jambe à 3 sans dépasser son maximum (4) ; une partie pleine est refusée sans rien consommer.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
-    public static void leBandageSArreteALaMoitie(GameTestHelper helper) {
+    public static void leBandageNeSArretePlusALaMoitie(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest j = s.joueur("bd_m", RoleBook.DEFAULT_ROLE_ID, new Vec3(3.5, 1, 3.5));
         helper.startSequence()
                 .thenExecute(() -> {
                     ServerPlayer p = j.joueur();
-                    FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 1.96f);
-                    FirstAidBody.set(p, EnumPlayerPart.RIGHT_ARM, 2f);
+                    FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 2f);
                     FirstAidBody.set(p, EnumPlayerPart.LEFT_LEG, 3f);
                     FirstAidBody.set(p, EnumPlayerPart.RIGHT_LEG, 4f);
                     ouvrir(helper, j, j, 3);
-                    helper.assertTrue(!choisir(j, j, EnumPlayerPart.RIGHT_ARM), "bras à 50 % : refusé");
+                    helper.assertTrue(!choisir(j, j, EnumPlayerPart.RIGHT_LEG), "jambe pleine : refusé");
+                    helper.assertTrue(p.getMainHandItem().getCount() == 3, "rien de consommé par le refus");
                     ouvrir(helper, j, j, 3);
-                    helper.assertTrue(!choisir(j, j, EnumPlayerPart.LEFT_LEG), "jambe à 75 % : refusé");
-                    ouvrir(helper, j, j, 3);
-                    helper.assertTrue(!choisir(j, j, EnumPlayerPart.RIGHT_LEG), "jambe à 100 % : refusé");
-                    helper.assertTrue(p.getMainHandItem().getCount() == 3, "rien de consommé par les refus");
-                    ouvrir(helper, j, j, 3);
-                    helper.assertTrue(choisir(j, j, EnumPlayerPart.LEFT_ARM), "bras à 49 % : le soin part");
+                    helper.assertTrue(choisir(j, j, EnumPlayerPart.LEFT_LEG), "jambe à 75 % : le soin part");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isEmpty(), "soin fini"))
                 .thenExecute(() -> {
+                    helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_LEG) - 4f) < EPS,
+                            "jambe remplie jusqu'au maximum : " + vie(j, EnumPlayerPart.LEFT_LEG));
+                    ouvrir(helper, j, j, 2);
+                    helper.assertTrue(choisir(j, j, EnumPlayerPart.LEFT_ARM), "bras à 50 % : le soin part aussi");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isEmpty(), "second soin fini"))
+                .thenExecute(() -> {
                     try {
-                        helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_ARM) - 2f) < EPS,
-                                "bras gauche arrêté à la moitié : " + vie(j, EnumPlayerPart.LEFT_ARM));
-                        helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.RIGHT_ARM) - 2f) < EPS
-                                && Math.abs(vie(j, EnumPlayerPart.LEFT_LEG) - 3f) < EPS
-                                && Math.abs(vie(j, EnumPlayerPart.RIGHT_LEG) - 4f) < EPS, "aucune baisse");
-                        helper.assertTrue(j.joueur().getMainHandItem().getCount() == 2,
-                                "un seul bandage consommé : " + j.joueur().getMainHandItem());
+                        helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_ARM) - 4f) < EPS,
+                                "bras de 2 à 4 : " + vie(j, EnumPlayerPart.LEFT_ARM));
+                        helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.RIGHT_LEG) - 4f) < EPS, "aucune baisse");
+                        helper.assertTrue(j.joueur().getMainHandItem().getCount() == 1,
+                                "deux bandages consommés : " + j.joueur().getMainHandItem());
                     } finally {
                         s.ranger();
                     }

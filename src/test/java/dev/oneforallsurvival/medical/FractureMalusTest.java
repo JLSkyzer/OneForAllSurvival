@@ -20,20 +20,26 @@ class FractureMalusTest {
     }
 
     @Test
-    void lesDonneesLivreesGenentChaqueMembreSansJamaisArreter() throws Exception {
+    void lesDonneesLivreesNeGenentAucunMembre() throws Exception {
         Map<EnumPlayerPart, FractureMalus.Malus> table = FractureMalus.parse(fichier(Files.readString(
                 Path.of("src/main/resources/data/oneforallsurvival/fracture_malus/default.json"),
                 StandardCharsets.UTF_8)));
-        assertEquals(6, table.size());
-        assertEquals(new FractureMalus.Malus(0f, -0.5f, -0.2f), table.get(EnumPlayerPart.LEFT_ARM));
+        assertEquals(0, table.size(), "depuis le 19/12 : une fracture ne gêne ni la marche, ni le minage, ni l'attaque");
+    }
+
+    @Test
+    void unPaquetDeDonneesPeutRendreLaGeneParMembre() {
+        Map<EnumPlayerPart, FractureMalus.Malus> table = FractureMalus.parse(fichier(
+                "{\"parts\":{\"right_foot\":{\"movement_speed\":-0.3}}}"));
+        assertEquals(1, table.size());
         assertEquals(new FractureMalus.Malus(-0.3f, 0f, 0f), table.get(EnumPlayerPart.RIGHT_FOOT));
     }
 
     @Test
     void laBorneDeLaGeneCumuleeSeLit() throws Exception {
-        assertEquals(new FractureMalus.Malus(-0.6f, -0.75f, -0.4f), FractureMalus.parseFloor(fichier(Files.readString(
+        assertEquals(new FractureMalus.Malus(-0.95f, -0.95f, -0.95f), FractureMalus.parseFloor(fichier(Files.readString(
                 Path.of("src/main/resources/data/oneforallsurvival/fracture_malus/default.json"),
-                StandardCharsets.UTF_8))));
+                StandardCharsets.UTF_8))), "les données livrées ne bornent rien : il n'y a plus de gêne");
         assertEquals(new FractureMalus.Malus(-0.95f, -0.95f, -0.95f), FractureMalus.parseFloor(
                 fichier("{\"parts\":{}}")), "absente : rien ne borne");
         assertThrows(IllegalArgumentException.class, () -> FractureMalus.parseFloor(

@@ -460,9 +460,12 @@ public final class BlesseGameTests {
 
     // --- Les effets du blessé --------------------------------------------------------------------------------------
 
-    /** Au plancher : marche à 80 % (attribut), minage à 70 % (événement de vitesse de minage) ; un joueur sain, non. */
+    /**
+     * Au plancher : l'effet Blessé est posé (icône, avertissement) mais ne gêne plus (décision du 19/12) : marche et
+     * minage comme un joueur sain, aucun modificateur de vitesse sur l'attribut.
+     */
     @GameTest(template = "test/plancher", batch = EFFETS)
-    public static void lesEffetsSontPosesAuPlancher(GameTestHelper helper) {
+    public static void leBlesseEstAvertiSansEtreGene(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             ServerPlayer p = joueur(s, "bl_eff", 2.5, 3.5).joueur();
@@ -472,14 +475,14 @@ public final class BlesseGameTests {
             auPlancher(helper, p, "chute", PLANCHER);
             sansFractures(p);
             double marche = p.getAttributeValue(Attributes.MOVEMENT_SPEED);
-            helper.assertTrue(Math.abs(marche - marcheAvant * 0.8) < 1e-6, "marche à 80 % : " + marcheAvant + " → "
-                    + marche);
+            helper.assertTrue(blesse(p), "l'effet Blessé est posé");
+            helper.assertTrue(Math.abs(marche - marcheAvant) < 1e-6, "marche inchangée : " + marcheAvant + " → " + marche);
             var mod = p.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(WoundedEffect.speedModifierId());
-            helper.assertTrue(mod != null, "modificateur de vitesse du blessé absent");
+            helper.assertTrue(mod == null, "aucun modificateur de vitesse du blessé");
             var pierre = Blocks.STONE.defaultBlockState();
             float lent = p.getDestroySpeed(pierre);
             float normal = sain.getDestroySpeed(pierre);
-            helper.assertTrue(normal > 0 && Math.abs(lent / normal - 0.7f) < 1e-4, "minage à 70 % : " + normal + " → "
+            helper.assertTrue(normal > 0 && Math.abs(lent / normal - 1f) < 1e-4, "minage inchangé : " + normal + " → "
                     + lent);
             helper.assertTrue(!blesse(sain), "le joueur sain n'est pas blessé");
         } finally {
@@ -525,7 +528,7 @@ public final class BlesseGameTests {
 
     /**
      * Reporté de la tâche 5 : au plancher (6,8 points, blessé), le vrai bandage de fortune sur le bras gauche (0,7 →
-     * 2) le fait remonter ; l'effet part au recalcul suivant.
+     * 2,7, plus de plafond) le fait remonter ; l'effet part au recalcul suivant.
      */
     @GameTest(template = "test/plancher", batch = EFFETS, timeoutTicks = 300)
     public static void leBandageFaitSortirDuPlancher(GameTestHelper helper) {
@@ -547,8 +550,8 @@ public final class BlesseGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isPresent(), "le soin part"))
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isEmpty(), "soin fini"))
-                .thenExecute(() -> helper.assertTrue(Math.abs(vie(p, EnumPlayerPart.LEFT_ARM) - 2f) < EPS,
-                        "bras gauche 0,7 → 2 : " + corps(p)))
+                .thenExecute(() -> helper.assertTrue(Math.abs(vie(p, EnumPlayerPart.LEFT_ARM) - 2.7f) < EPS,
+                        "bras gauche 0,7 → 2,7 : " + corps(p)))
                 .thenWaitUntil(() -> helper.assertTrue(!blesse(p), "effet retiré après le bandage : " + corps(p)))
                 .thenExecute(s::ranger)
                 .thenSucceed();

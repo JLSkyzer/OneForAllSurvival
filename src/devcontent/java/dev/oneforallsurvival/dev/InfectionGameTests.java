@@ -165,6 +165,8 @@ public final class InfectionGameTests {
             JoueurDeTest j = joueur(s, "in_fievre", RoleBook.DEFAULT_ROLE_ID, 3.5);
             ServerPlayer p = j.joueur();
             int local = MedicalConfig.infectionLocalMinutes() * 1200;
+            // Plaie encore ouverte : sinon la locale s'efface seule avant la fièvre (guérison naturelle du 19/12).
+            SaignementGameTests.saigne(p, EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_LIGHT);
             poserStade(p, EnumPlayerPart.LEFT_LEG, InfectionRules.Stage.LOCAL, local - 2);
             tics(p, 1);
             helper.assertTrue(!p.hasEffect(MobEffects.WEAKNESS) && !p.hasEffect(MobEffects.HUNGER),

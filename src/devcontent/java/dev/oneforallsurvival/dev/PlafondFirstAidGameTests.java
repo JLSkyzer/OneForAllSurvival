@@ -44,11 +44,11 @@ public final class PlafondFirstAidGameTests {
 
     /**
      * Pansement de First Aid (4 soins de 1 point) posé sur un bras à 1 : le modèle tiqué de quoi finir le pansement,
-     * le bras s'arrête à 3 (75 % de 4) et le pansement est retiré. Un bras déjà à 3,5 ne baisse pas, et son pansement
-     * est retiré aussi.
+     * le bras monte jusqu'à 4 (100 %, plus de plafond depuis le 19/12) et le pansement s'achève. Un bras déjà à 3,5
+     * monte aussi jusqu'à 4 sans jamais baisser.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
-    public static void unPansementDeFirstAidSurSoiSArreteAuPlafond(GameTestHelper helper) {
+    public static void unPansementDeFirstAidSurSoiMontePartieJusquAuMaximum(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = s.joueur("pf_j", RoleBook.DEFAULT_ROLE_ID, new Vec3(3.5, 1, 3.5));
@@ -66,13 +66,13 @@ public final class PlafondFirstAidGameTests {
                 model.tick(p.level(), p);
                 TreatmentService.enforceFirstAidCap(p);
                 float bras = FirstAidBody.part(p, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
-                helper.assertTrue(bras <= 3f + EPS, "bras gauche au-delà du plafond au tic " + i + " : " + bras);
+                helper.assertTrue(bras <= 4f + EPS, "bras gauche au-delà du maximum au tic " + i + " : " + bras);
             }
             List<PartState> parts = FirstAidBody.parts(p);
             float gauche = FirstAidBody.part(p, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
             float droit = FirstAidBody.part(p, EnumPlayerPart.RIGHT_ARM).orElseThrow().current();
-            helper.assertTrue(Math.abs(gauche - 3f) < EPS, "bras gauche arrêté à 3 : " + parts);
-            helper.assertTrue(Math.abs(droit - 3.5f) < EPS, "bras droit à 3,5 : aucune baisse : " + parts);
+            helper.assertTrue(Math.abs(gauche - 4f) < EPS, "bras gauche plein (4) : " + parts);
+            helper.assertTrue(Math.abs(droit - 4f) < EPS, "bras droit de 3,5 à 4 : aucune baisse : " + parts);
             helper.assertTrue(model.LEFT_ARM.activeHealer == null && model.RIGHT_ARM.activeHealer == null,
                     "pansements retirés");
             helper.succeed();

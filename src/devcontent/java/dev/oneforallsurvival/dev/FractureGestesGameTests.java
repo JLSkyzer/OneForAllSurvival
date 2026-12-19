@@ -73,7 +73,7 @@ public final class FractureGestesGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void lAttelleAttenueLeMalus(GameTestHelper helper) {
+    public static void lAttelleImmobiliseLaFracture(GameTestHelper helper) {
         if (absent("marbledsfirstaid")) {
             helper.succeed();
             return;
@@ -89,7 +89,7 @@ public final class FractureGestesGameTests {
             SaignementGestesGameTests.finir(helper, j);
             Wound w = fracture(p, EnumPlayerPart.LEFT_LEG);
             helper.assertTrue(w != null && w.a() == FractureRules.SPLINTED, "attelée, toujours cassée : " + w);
-            helper.assertTrue(Math.abs(gene(p, EnumPlayerPart.LEFT_LEG, "speed") + 0.15) < EPS, "gêne de moitié : "
+            helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "aucune gêne, attelle ou non : "
                     + gene(p, EnumPlayerPart.LEFT_LEG, "speed"));
             helper.assertTrue(usure(j) == 1, "un usage : " + usure(j));
             helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.fracture.splinted"), "dit");
@@ -200,7 +200,7 @@ public final class FractureGestesGameTests {
             Wound w = fracture(p, EnumPlayerPart.LEFT_LEG);
             helper.assertTrue(w.a() == (FractureRules.CAST | FractureRules.SPLINTED) && w.sinceGameTime() >= avant,
                     "plâtrée : " + w);
-            helper.assertTrue(Math.abs(gene(p, EnumPlayerPart.LEFT_LEG, "speed") + 0.15) < EPS, "immobilisée");
+            helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "aucune gêne");
             helper.assertTrue(enMain(med) == 1, "un plâtre consommé : " + enMain(med));
             // Le blessé lit combien de temps le plâtre demande : seul le médecin voit le compte ensuite.
             var dit = patient.composantsRecus().stream().map(Component::getContents)
