@@ -200,3 +200,11 @@ Plan : `docs/superpowers/plans/2026-12-17-lot-substances.md` ; traçabilité : `
 - [x] S3 : herbe-songe, labo clandestin, poussière d'épave (d5e699c2)
 - [x] S4 : dépistage, procès-verbal, charbon actif (58bbdbc7)
 - [x] Wiki, points à tester, bancs à deux (substances, cave), passe complète (GameTests 2380/2380, JUnit), ménage
+
+## Documents de lore
+
+[Plan](../docs/superpowers/plans/2026-11-15-documents-de-lore.md) ; [vérification](../docs/verifications/lore.md).
+
+- [x] **Tâche 1 : catalogue des 22 documents.**
+- [x] **Tâches 2 et 3 (révisées le 2026-12-19) : un bloc et un objet par document, onglet « Lore » à tout joueur en créatif, clic droit qui ouvre la page** (MCEF ou, en dernier recours, navigateur du système). Prouvé en JUnit, GameTests et par un vrai client avec puis sans MCEF (voir la vérification). Reste : jar de production jamais lancé avec un joueur neuf sans Chromium ; wiki (page staff) pas encore mise à jour.
+- [ ] **Tâches 4 à 9 :** post-it, postes Nova Corps, bureau, repli, preuve finale (identifiants réseau 150 à 153 réservés).

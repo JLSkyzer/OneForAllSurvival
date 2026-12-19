@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Les 22 documents HTML de lore de Killian se posent sur la map par le staff, sous forme de documents posés, de post-it et d'ordinateurs Nova Corps à mots de passe, et s'affichent en vrai HTML dans le jeu par MCEF.
+**Goal:** Les 22 documents HTML de lore de Killian existent chacun comme bloc posé et comme objet (modèle 3D propre, onglet créatif « Lore » pour tout joueur en créatif), sous forme de documents posés, de post-it et d'ordinateurs Nova Corps à mots de passe, et s'affichent en vrai HTML dans le jeu par MCEF.
 
 **Architecture :** un nouveau paquet `dev.oneforallsurvival.lore` (serveur et commun : catalogue, blocs, entités, règles, paquets) et `lore/client` (écrans). Le socle navigateur vit dans `client/web` : le lot T1 du téléphone l'a livré (voir [sa vérification](../../verifications/lot-t1.md)), le lore le réutilise sans le reconstruire. Les pages sont des ressources du mod servies par le schéma `mod://` de MCEF. Le serveur fait foi pour tout état : texte des post-it, arborescence des postes, mots de passe, verrous. Le bureau de l'ordinateur est une page HTML/JS du mod qui parle au serveur par un pont JavaScript → Java → paquet.
 
@@ -41,7 +41,7 @@ Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino),
 1. **Deux joueurs devant le même poste** quand l'un trouve le mot de passe : l'autre voit le cadenas disparaître sans rouvrir. Test : `ComputerGameTests.leDeverrouillageArriveAuxAutresSpectateurs` (tâche 6).
 2. **Poste vidé par le staff pendant qu'un joueur le lit** (dossier supprimé, document retiré) : le joueur reçoit la nouvelle vue, et une demande sur un nœud disparu est refusée sans erreur. Test : `ComputerGameTests.unNoeudDisparuEstRefuse` (tâche 6).
 3. **Client trafiqué** qui demande un fichier verrouillé, un poste trop loin ou une édition sans droits : refus côté serveur. Tests : `ComputerGameTests.fichierVerrouilleRefuse`, `editionRefuseeSansDroits`, `actionRefuseeTropLoin` (tâche 6).
-4. **Identifiant de document inconnu** dans une entité (document retiré du manifeste dans une version suivante) : le bloc reste lisible et indique « document introuvable », rien ne plante. Test : `LoreCatalogTest.idInconnu` (tâche 1) et `LoreBlockGameTests.idInconnuNePlantePas` (tâche 2).
+4. **Identifiant de document inconnu** (document retiré du manifeste dans une version suivante : un monde garde un bloc ou un objet dont l'identifiant a disparu, ou un paquet porte un identifiant inconnu) : le joueur lit « document introuvable », rien ne plante. Test : `LoreCatalogTest.idInconnu` (tâche 1) et `LoreBlockGameTests.idInconnuNePlantePas` (tâche 2 : message « document introuvable », aucun paquet).
 5. **Texte du staff hostile** (`<script>`, `</iframe>`, guillemets) dans un post-it, un nom de poste ou de dossier : affiché tel quel, jamais interprété. Tests : `LoreHtmlTest.echappeLeTexte` (tâche 4) et l'assertion d'échappement de `ComputerViewTest` (tâche 5).
 
 ---
@@ -79,36 +79,31 @@ Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino),
 - [ ] **Step 6 : vérifier** — même commande ; attendu : 10 tests verts.
 - [ ] **Step 7 : commit** — `feat(lore): catalogue des 22 documents`.
 
-### Task 2 : le document posé
+### Task 2 : un bloc et un objet par document
+
+> **Révisée le 2026-12-19** (plaintes de Killian : « je clique sur un bloc posé, rien ne se passe ; je les veux dans un onglet créatif, chacun son modèle 3D, et pas que des blocs mais aussi des objets »). L'ancienne conception (un seul bloc `lore_document`, cinq formes génériques, un objet unique portant l'identifiant dans son NBT, entité de bloc, forme changée par le staff en accroupi + clic droit) est **abandonnée** : chaque document a désormais son modèle, la forme n'est plus un réglage, et le geste « accroupi + clic droit du staff » n'a plus de sens. Rien de l'ancien bloc n'est conservé (le mod n'est pas distribué avec).
 
 **Files :**
-- Create : `lore/LoreRegistry.java` (blocs, entités, objets, onglet créatif « Lore »), `lore/LoreDocumentBlock.java`, `lore/LoreDocumentBlockEntity.java`, `lore/LoreDocumentItem.java`, `lore/LoreRules.java`
-- Modify : `OneForAllSurvival.java` (enregistrer `LoreRegistry`)
-- Create : modèles et états de bloc (`lore_document`, une variante par `LoreShape` et par orientation), textures via `tools/gen_textures_lore.py`, entrées `fr_fr.json` / `en_us.json`
-- Test : `src/devcontent/java/dev/oneforallsurvival/dev/LoreBlockGameTests.java`
+- Create : `lore/LoreRegistry.java` (un bloc et un objet par document du catalogue, en boucle ; onglet créatif « Lore »), `lore/LoreDocumentBlock.java`, `lore/LoreDocumentItem.java`, `lore/LoreModels.java` (famille, hauteur et emprise de chaque document, lues dans `assets/oneforallsurvival/lore/models.json`), `lore/LoreRules.java`
+- Supprimés : `LoreDocumentBlockEntity`, `LoreShape.next()`, bloc `lore_document` et ses cinq modèles
+- Create : `tools/gen_models_lore.py` (+ `tools/gen_textures_lore.py`, bibliothèque de textures) : par document `lore_<id en minuscules>` (`lore_mat_001`) un blockstate, un modèle de bloc, un modèle d'objet (transformations d'affichage), une texture propre portant l'identifiant en police pixel, `lore/models.json`, et les lignes de langue `block.oneforallsurvival.lore_*` ; relançable (un document ajouté au manifeste crée son bloc, son objet et son modèle)
+- Test : `src/devcontent/java/dev/oneforallsurvival/dev/LoreBlockGameTests.java`, `src/test/java/dev/oneforallsurvival/lore/LoreModelsTest.java`
 
 **Interfaces :**
-- Consumes : `LoreCatalog`, `LoreShape` (tâche 1).
+- Consumes : `LoreCatalog`, `LoreDocument` (tâche 1 ; `registryName()` = `lore_mat_001`).
 - Produces :
-  - `LoreRegistry.DOCUMENT` (bloc `lore_document`, propriétés `FACING` horizontal, `SHAPE` : `EnumProperty<LoreShape>`), `LoreRegistry.DOCUMENT_BE`, `LoreRegistry.DOCUMENT_ITEM`, `LoreRegistry.TAB`.
-  - `LoreDocumentBlockEntity` : `String documentId()`, `void setDocumentId(String)` ; NBT clé `"document"` ; synchronisé au client (`getUpdatePacket`/`getUpdateTag`).
-  - `LoreDocumentItem` : objet unique ; l'identifiant est dans le NBT `"document"` ; `static ItemStack stackFor(LoreDocument)` ; nom affiché = `"<id> — <titre>"` ; posé, il crée le bloc avec la forme par défaut du document.
-  - `LoreRules.canStaffEdit(Player)` = `hasPermissions(2) && isCreative()`.
-  - `lore/client/LoreHoverOverlay` : quand le réticule vise un document posé, affiche son titre au-dessus de la barre d'action (titre lu dans `LoreCatalog` depuis l'identifiant synchronisé).
-  - Propriétés communes des blocs de lore (réutilisées tâches 4 et 5) : `strength(-1.0F, 3600000.0F)`, `pushReaction(PushReaction.BLOCK)`, sans butin, `noOcclusion`, forme de collision plate (2 px de haut ; 1 px pour le post-it).
+  - `LoreRegistry.entry(id)` / `entries()` : `Entry(document, block, item)` dans l'ordre du manifeste ; `LoreRegistry.TAB` (onglet « Lore », icône = premier document) montre les documents **à tout joueur en créatif**, sans condition de droits.
+  - `LoreDocumentBlock(properties, document)` : `FACING` horizontal (orienté vers le joueur), plat (1 à 4 px selon le modèle, ombre et collision identiques, tournées avec `LoreModels.Info.box`), clic droit = `LoreNetwork.openDocument`. Mêmes protections que le mécanisme ancien (`LoreBlocks.staffProperties` : dureté -1, résistance maximale, pas de piston, aucun butin, ne casse qu'en créatif).
+  - `LoreDocumentItem` : clic droit dans le vide ou sur un bloc que le clic n'utilise pas = **lire** la page, sans poser ; **accroupi + clic droit** sur une surface = poser le bloc du même document. Un document trouvé dans un coffre se lit donc en main ; il se range, s'échange et se donne par `/give @s oneforallsurvival:lore_mat_001`.
+  - Familles de modèles : `carnet` (carnets personnels `diary`), `chemise` (rapports), `classeur` (compte rendu conjoint, note conjointe), `cassette` (AUD), `dossier_cachete` (COM, ruban et sceau) ; chaque identifiant varie (taille, épaisseur, couleurs de la palette de sa collection, élastique, signet, onglet, feuillets qui dépassent, sceau...) et porte son identifiant lisible `MAT-007`.
+  - `lore/client/LoreHoverOverlay` : quand le réticule vise un document posé, affiche son titre.
+  - `LoreRules.canStaffEdit(Player)` = `hasPermissions(2) && isCreative()` (gardé pour le post-it et l'ordinateur, tâches 4 à 6). Le post-it garde sa propre forme plate d'1 px.
 
-- [ ] **Step 1 : écrire les GameTests qui échouent** (`LoreBlockGameTests`, un lot) :
-  - `incassableEnSurvie` : un `JoueurDeTest` en survie ne casse pas le bloc (`destroySpeed` < 0 et `getDestroyProgress` = 0) ;
-  - `lePistonNePoussePas` : un piston activé à côté laisse le bloc en place ;
-  - `explosionSansEffet` : une explosion de puissance 4 au contact laisse le bloc ;
-  - `formeParDefaut` : poser l'objet de `MAT-003` donne `SHAPE = NOTEBOOK` et `documentId() == "MAT-003"` ;
-  - `staffFaitDefilerLaForme` : staff en créatif, accroupi, clic droit → `SHAPE` passe à la forme suivante ; un joueur sans droits ne la change pas ;
-  - `idConserveAuRechargement` : l'identifiant survit à une sauvegarde/lecture NBT de l'entité ;
-  - `idInconnuNePlantePas` : une entité avec `"XX-000"` se charge, et le clic droit n'envoie rien au client (pas d'exception).
-- [ ] **Step 2 : vérifier qu'ils échouent** — `./gradlew --offline runGameTestServer` (procédure du verrou) ; attendu : échec de compilation.
-- [ ] **Step 3 : implémenter** bloc, entité, objet, onglet (les 22 piles dans l'ordre du catalogue, plus le post-it et l'ordinateur des tâches suivantes quand ils existent), textures et modèles des cinq formes. Le clic droit d'un joueur appelle `LoreNetwork.openDocument(ServerPlayer, String id)` — **déclaré ici vide**, rempli à la tâche 3.
-- [ ] **Step 4 : vérifier** — attendu : « All N required tests passed », les 7 nouveaux compris.
-- [ ] **Step 5 : commit** — `feat(lore): document pose et onglet du staff`.
+- [x] **Step 1 : GameTests** (`LoreBlockGameTests`, lots `lore` (7) et `lore_registre` (2)) : `incassableEnSurvie`, `lePistonNePoussePas`, `explosionSansEffet`, `clicDroitSurLeBlocOuvreLeDocument`, `clicDroitAvecLObjetLitSansPoser`, `accroupiPoseLeBlocDuMemeDocument`, `idInconnuNePlantePas`, `unBlocEtUnObjetParDocument`, `ongletMontreToutSansDroits` ; JUnit `LoreModelsTest` (fichiers, textures et langues de chaque document, emprise tournée comme le blockstate) et `LoreCatalogTest`.
+- [x] **Step 2 : générer** — `python tools/gen_models_lore.py` ; attendu : « 22 documents ».
+- [x] **Step 3 : implémenter** registre, bloc, objet, onglet.
+- [x] **Step 4 : vérifier** — « All N required tests passed » sans et avec `-PwithPack` ; client réel : captures des 22 modèles (voir `docs/verifications/lore.md`).
+- [x] **Step 5 : commit** — `feat(lore): un bloc et un objet par document, chacun son modèle`.
 
 ### Task 3 : ouverture d'un document sur le socle du lot T1
 
@@ -116,7 +111,8 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
 
 **Files :**
 - Modify : `bench/BenchNetwork.java` (identifiants, montée du protocole)
-- Create : `client/web/SystemBrowserFallback.java`, `lore/LoreNetwork.java` (paquets du lore, enregistrés sur `BenchNetwork.CHANNEL`), `lore/client/LoreClient.java`, `lore/client/LoreWebScreen.java`
+- Create : `client/web/SystemBrowserFallback.java`, `lore/LoreNetwork.java` (paquets du lore, enregistrés sur `BenchNetwork.CHANNEL`), `lore/client/LoreClient.java`, `lore/client/LoreWebScreen.java`, `lore/client/LoreClientSetup.java` (vide le dossier de lecture au lancement)
+- Modify : `client/web/WebScreen.java` (`sendsReady()` : les pages de Killian n'envoient pas le signal `ready`), `WebAvailability.ensureReady()` + `McefProbe.tryInitialize()` (démarre MCEF à l'ouverture s'il ne l'est pas encore), `WebFallbackNotice.warnOnce(failure, message)`, devcontent `LoreShots` (essai réel, `-PloreShots`)
 - Test : `src/test/java/dev/oneforallsurvival/client/web/SystemBrowserFallbackTest.java`
 - Ni `build.gradle` ni `mods.toml` : MCEF y est déjà (`compileOnly` ; `runtimeOnly` avec `-PwithMcef`).
 
@@ -128,15 +124,15 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
   - `WebAvailability.ready()` et `failure()` ; `WebFallbackNotice.warnOnce(WebFailure)` (un seul avis par session de jeu).
   - `LoreCatalog`, `LoreDocument.url()` (tâche 1) ; `LoreNetwork.openDocument` (déclaré tâche 2).
 - Produces :
-  - `LoreWebScreen extends WebScreen` : cadre = toute la fenêtre, page = `LoreDocument.url()`, pont sans autre message utile que la fermeture ; `onFallback` ouvre le document dans le navigateur du système (ci-dessous). Les pages n'ont pas de `prefers-color-scheme` (vérifié) ; seuls les éléments natifs (barres de défilement) suivent le thème : à vérifier sur la capture et à forcer en clair si besoin, sans toucher aux fichiers de Killian.
+  - `LoreWebScreen extends WebScreen` : cadre = toute la fenêtre, page = `LoreDocument.url()`, pas d'attente du signal `ready` (`sendsReady()` faux), pont sans autre message utile que la fermeture ; `onFallback` ouvre le document dans le navigateur du système (ci-dessous). Les pages n'ont pas de `prefers-color-scheme` (vérifié) ; seuls les éléments natifs (barres de défilement) suivent le thème : à vérifier sur la capture et à forcer en clair si besoin, sans toucher aux fichiers de Killian.
   - `SystemBrowserFallback.open(String id, String html)` : écrit `<gameDir>/lostisland-lecture/<id>.html` (le dossier est vidé au lancement du client) et l'ouvre par `Util.getPlatform().openFile` ; `static Path pathFor(Path gameDir, String id)` (testable : refuse un identifiant contenant `/`, `\` ou `..`).
-  - Paquet `ID_LORE_OPEN` (serveur vers client) : `String documentId`. `LoreNetwork.openDocument` l'envoie ; le client appelle `LoreClient.open(documentId)` qui ouvre `LoreWebScreen` si `WebAvailability.ready()`, sinon lit la ressource, appelle `SystemBrowserFallback.open` et `WebFallbackNotice.warnOnce(WebAvailability.failure())`.
+  - Paquet `ID_LORE_OPEN` (serveur vers client) : `String documentId`. `LoreNetwork.openDocument` l'envoie ; le client appelle `LoreClient.open(documentId)` qui ouvre `LoreWebScreen` si `WebAvailability.ensureReady()` rend vide (MCEF prêt, ou démarré à l'instant), sinon lit la ressource, appelle `SystemBrowserFallback.open` et `WebFallbackNotice.warnOnce(WebAvailability.failure())`.
 
 - [ ] **Step 1 : écrire le test qui échoue** — `SystemBrowserFallbackTest` : `pathFor(dir, "MAT-004")` est dans `dir/lostisland-lecture` ; `pathFor(dir, "../x")` et `pathFor(dir, "a/b")` lèvent `IllegalArgumentException`.
 - [ ] **Step 2 : vérifier qu'il échoue** — `./gradlew --offline test --tests '*SystemBrowserFallbackTest*'`.
 - [ ] **Step 3 : implémenter** `SystemBrowserFallback`, `LoreWebScreen`, le paquet et `LoreClient`. Monter le protocole de `BenchNetwork` d'un cran (une seule fois pour tout ce plan) et réserver les cinq identifiants à la suite du dernier existant.
 - [ ] **Step 4 : vérifier les tests** — `./gradlew --offline test runGameTestServer` ; attendu : tout vert, le serveur d'essai démarre **sans** MCEF dans son chemin de classes (preuve que rien de MCEF n'est chargé côté serveur) ; `McefIsolationTest` reste vert.
-- [ ] **Step 5 : vérifier en jeu** (procédure du verrou, second écran) : client de dev avec `-PwithPack -PwithMcef` (Chromium copié du launcher, jamais téléchargé), poser `MAT-004`, clic droit → la page s'affiche ; défilement à la molette ; Échap ferme. Capturer et comparer à Chrome. Relancer sans `-PwithMcef` → la page s'ouvre dans le navigateur du système et l'avis apparaît une fois. Jamais la touche F10 (exemple de MCEF qui ouvre une page externe).
+- [ ] **Step 5 : vérifier en jeu** (procédure du verrou, second écran) : client de dev avec `-PwithPack -PwithMcef` (Chromium copié du launcher, jamais téléchargé), poser `MAT-004` (ou tout document de l'onglet « Lore »), clic droit → la page s'affiche ; défilement à la molette ; Échap ferme. Capturer et comparer à Chrome. Relancer sans `-PwithMcef` → la page s'ouvre dans le navigateur du système et l'avis apparaît une fois. Jamais la touche F10 (exemple de MCEF qui ouvre une page externe).
 - [ ] **Step 6 : commit** — `feat(lore): ouverture des documents sur le socle navigateur`.
 
 ### Task 4 : le post-it
