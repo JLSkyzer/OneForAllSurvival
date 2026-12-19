@@ -2104,17 +2104,13 @@
  {
   "recette": "oneforallsurvival:makeshift_bandage",
   "sortie": "oneforallsurvival:makeshift_bandage",
-  "nombre": 2,
+  "nombre": 3,
   "poste": "table",
   "ingredients": [
    {
     "item": "minecraft:white_wool",
     "nombre": 1,
     "etiquette": "minecraft:wool"
-   },
-   {
-    "item": "minecraft:string",
-    "nombre": 1
    },
    {
     "item": "minecraft:paper",
