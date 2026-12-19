@@ -21,7 +21,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Le garde-fou de l'état à terre (lot M2, tâche 1) : sans médecin, le joueur se relève seul au bout de {@code
- * downedSeconds} (réglé à 3 s pour ce lot), au plancher des blessés. Le temps ne se décompte que connecté ; la mort par
+ * downedTimeSeconds} (réglé à 3 s pour ce lot), au plancher des blessés. Le temps ne se décompte que connecté ; la mort par
  * le vide efface l'état (il serait recopié sur le joueur qui réapparaît) ; ni les pilules ni le lait n'enlèvent l'effet.
  */
 @GameTestHolder("oneforallsurvival")
@@ -40,15 +40,15 @@ public final class GardeFouGameTests {
 
     @BeforeBatch(batch = LOT)
     public static void avant(ServerLevel level) {
-        secondesAvant = BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").get();
-        BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").set(3);
+        secondesAvant = BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").get();
+        BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").set(3);
     }
 
     @AfterBatch(batch = LOT)
     public static void apres(ServerLevel level) {
         SoinsGameTests.apres(level);
         if (secondesAvant != null) {
-            BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").set((Integer) secondesAvant);
+            BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").set((Integer) secondesAvant);
         }
         secondesAvant = null;
     }
@@ -67,7 +67,7 @@ public final class GardeFouGameTests {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         JoueurDeTest j = BlesseGameTests.joueur(s, "gf_garde", 2.5, 3.5);
         ServerPlayer p = mettreATerre(helper, s, j, "gf_garde");
-        helper.assertTrue(MedicalConfig.downedSeconds() == 3, "réglage du lot : 3 secondes");
+        helper.assertTrue(MedicalConfig.downedTimeSeconds() == 3, "réglage du lot : 3 secondes");
         helper.assertTrue(DownedState.get(p).orElseThrow().ticksLeft() == DELAI, "temps entier au départ : "
                 + DownedState.get(p));
         helper.startSequence()

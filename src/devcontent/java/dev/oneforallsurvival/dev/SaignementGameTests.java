@@ -159,7 +159,9 @@ public final class SaignementGameTests {
             zombie.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(12.0);
             float[] avant = vies(p);
             p.invulnerableTime = 0;
-            helper.assertTrue(zombie.doHurtTarget(p), "le zombie frappe");
+            // Un mob met à terre quand le coup vide la tête ou le torse (partie tirée au hasard) et un joueur à terre ne
+            // saigne pas : le réglage mobKnockout est coupé le temps du coup (ce test mesure le saignement).
+            helper.assertTrue(MobATerreGameTests.sansKoDeMob(() -> zombie.doHurtTarget(p)), "le zombie frappe");
             verifier(helper, p, avant, "zombie");
 
             remettre(p);

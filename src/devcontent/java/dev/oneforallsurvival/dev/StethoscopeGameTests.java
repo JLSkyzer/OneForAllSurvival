@@ -159,8 +159,8 @@ public final class StethoscopeGameTests {
             List<DiagnosisPacket> recus = medecin.diagnosticsRecus();
             helper.assertTrue(recus.size() == 1, "une fiche : " + recus.size());
             Diagnosis d = recus.get(0).diagnosis();
-            helper.assertTrue(d.downedSeconds().isPresent() && d.downedSeconds().getAsInt() > 290
-                    && d.downedSeconds().getAsInt() <= 300, "temps à terre ~300 s : " + d.downedSeconds());
+            helper.assertTrue(d.downedSeconds().isPresent() && d.downedSeconds().getAsInt() > 80
+                    && d.downedSeconds().getAsInt() <= 90, "temps à terre ~90 s : " + d.downedSeconds());
             helper.assertTrue(d.convalescenceSeconds().isPresent() && d.convalescenceSeconds().getAsInt() > 55
                     && d.convalescenceSeconds().getAsInt() <= 60, "convalescence ~60 s : " + d.convalescenceSeconds());
             EffectLine vitesse = d.effects().stream().filter(e -> e.key().equals(MobEffects.MOVEMENT_SPEED.getDescriptionId()))

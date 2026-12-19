@@ -40,15 +40,15 @@ public final class ConvalescenceGameTests {
 
     @BeforeBatch(batch = LOT)
     public static void avant(ServerLevel level) {
-        secondesAvant = BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").get();
-        BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").set(3);
+        secondesAvant = BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").get();
+        BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").set(3);
     }
 
     @AfterBatch(batch = LOT)
     public static void apres(ServerLevel level) {
         SoinsGameTests.apres(level);
         if (secondesAvant != null) {
-            BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedSeconds").set((Integer) secondesAvant);
+            BlesseGameTests.<Integer>reglage(MedicalConfig.SPEC, "medical.downedTimeSeconds").set((Integer) secondesAvant);
         }
         secondesAvant = null;
     }

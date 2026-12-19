@@ -32,7 +32,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 /**
  * À terre au lieu de mort (lot M2, tâche 1 ; cahier, 38 B). Un coup qui viderait la tête ou le torse d'un joueur d'essai
  * sous les coups d'un autre joueur (épée, flèche tirée, TNT allumée) le met à terre : vivant, pose couchée, effet « À
- * terre », tête et torse à un point. Le monde (zombie), soi-même, un déployeur laissent blessé, pas à terre ; le vide et
+ * terre », tête et torse à un point. Un mob (zombie…) met à terre aussi dans l'Overworld (voir {@code MobATerreGameTests}) ;
+ * le monde sans auteur mob, soi-même, un déployeur laissent blessé, pas à terre ; le vide et
  * {@code /kill} tuent encore, à terre ou non ; un joueur à terre ne perd plus rien. Le serveur d'essai refuse le
  * combat entre joueurs : {@code pvp} est levé le temps du coup (constat du lot M1).
  */
@@ -172,9 +173,12 @@ public final class ATerreGameTests {
         helper.succeed();
     }
 
-    /** Un zombie (le monde) laisse blessé : à terre, jamais. */
+    /**
+     * Un zombie (un mob) met à terre dans l'Overworld de l'essai (depuis le 19/12/2026) : à terre et vivant, parties au
+     * plancher ; les neuf coups suivants du même tic sont annulés (un joueur à terre ne perd plus rien).
+     */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void unZombieNeMetPasATerre(GameTestHelper helper) {
+    public static void unZombieMetATerre(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             ServerPlayer p = BlesseGameTests.joueur(s, "at_zomb", 3.5, 3.5).joueur();
@@ -182,12 +186,17 @@ public final class ATerreGameTests {
             helper.assertTrue(zombie != null, "zombie non créé");
             zombie.moveTo(helper.absoluteVec(new Vec3(4.5, 1, 3.5)));
             zombie.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(1000.0);
+            int touches = 0;
             for (int i = 0; i < 10; i++) {
                 p.invulnerableTime = 0;
-                zombie.doHurtTarget(p);
+                if (zombie.doHurtTarget(p)) {
+                    touches++;
+                }
             }
-            BlesseGameTests.auPlancher(helper, p, "zombie", 6.8f);
-            pasATerre(helper, p, "zombie");
+            helper.assertTrue(touches == 1, "un seul coup porte, les neuf autres tombent sur un joueur à terre : " + touches);
+            estATerre(helper, p, "zombie");
+            float somme = BlesseGameTests.somme(p);
+            helper.assertTrue(somme >= 6.8f - EPS && somme <= 6.8f + 2f + EPS, "parties au plancher : " + BlesseGameTests.corps(p));
         } finally {
             s.ranger();
         }

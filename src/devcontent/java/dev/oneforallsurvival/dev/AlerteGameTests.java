@@ -170,8 +170,8 @@ public final class AlerteGameTests {
                                 "le repère nomme le blessé : " + m.name());
                         helper.assertTrue(Math.abs(m.x() - v.getX()) < 1e-6 && Math.abs(m.z() - v.getZ()) < 1e-6
                                 && Math.abs(m.y() - v.getY()) < 1e-6, "le repère est sur le blessé");
-                        helper.assertTrue(m.secondsLeft() > 290 && m.secondsLeft() <= 300,
-                                "temps restant : " + m.secondsLeft());
+                        helper.assertTrue(m.secondsLeft() > 80 && m.secondsLeft() <= 90,
+                                "temps restant (90 s) : " + m.secondsLeft());
                     }
                 })
                 .thenExecute(s::ranger)

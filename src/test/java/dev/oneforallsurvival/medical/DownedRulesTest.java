@@ -152,6 +152,91 @@ class DownedRulesTest {
         assertThrows(IllegalArgumentException.class, () -> DownedRules.remainingAfter(1, -1));
     }
 
+    // --- Le plancher d'un coup de mob : au plancher = à terre -------------------------------------------------------
+
+    private static final float PLANCHER = 6.8f;
+
+    @Test
+    void unCoupDeMobQuiVideLaTeteLaRelevePourUnPointEtMetATerre() {
+        float[] apres = plein();
+        apres[HEAD] = 0f;
+        DownedRules.FloorOutcome r = DownedRules.mobFloor(plein(), apres, MAX, HEAD, BODY, PLANCHER, LIMB);
+        assertTrue(r.reached());
+        assertEquals(1f, r.parts()[HEAD], EPS);
+    }
+
+    @Test
+    void unCoupDeMobQuiFaitPasserSousLePlancherLaisseLaSommeAuPlancherEtMetATerre() {
+        float[] apres = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+        DownedRules.FloorOutcome r = DownedRules.mobFloor(plein(), apres, MAX, HEAD, BODY, PLANCHER, LIMB);
+        assertTrue(r.reached());
+        assertEquals(PLANCHER, somme(r.parts()), 1e-3f);
+        assertTrue(r.parts()[HEAD] >= LIMB - EPS && r.parts()[BODY] >= LIMB - EPS);
+    }
+
+    @Test
+    void unCoupDeMobSurUnBlesseDejaAuPlancherLeMetATerre() {
+        float[] avant = {1, 1, 1, 1, 1.8f, 1, 0, 0};
+        assertEquals(PLANCHER, somme(avant), EPS);
+        float[] apres = avant.clone();
+        apres[1] = 0f;
+        DownedRules.FloorOutcome r = DownedRules.mobFloor(avant, apres, MAX, HEAD, BODY, PLANCHER, LIMB);
+        assertTrue(r.reached());
+        assertArrayEquals(avant, r.parts(), EPS, "un joueur au plancher ne perd plus rien");
+    }
+
+    @Test
+    void unCoupDeMobQuiNAtteintPasLePlancherPasseEntierSansMettreATerre() {
+        float[] apres = plein();
+        apres[2] = 1f;
+        apres[1] = 0f;
+        DownedRules.FloorOutcome r = DownedRules.mobFloor(plein(), apres, MAX, HEAD, BODY, PLANCHER, LIMB);
+        assertFalse(r.reached());
+        assertArrayEquals(apres, r.parts(), EPS);
+    }
+
+    @Test
+    void unDegatNulSurUnBlesseAuPlancherNeMetPasATerre() {
+        float[] avant = {1, 1, 1, 1, 1.8f, 1, 0, 0};
+        DownedRules.FloorOutcome r = DownedRules.mobFloor(avant, avant.clone(), MAX, HEAD, BODY, PLANCHER, LIMB);
+        assertFalse(r.reached());
+        assertArrayEquals(avant, r.parts(), EPS);
+    }
+
+    // --- La fuite des monstres devant un joueur à terre ------------------------------------------------------------
+
+    @Test
+    void unMonstreProcheDUnJoueurATerreFuit() {
+        assertTrue(DownedRules.shouldFlee(true, true, 4.0 * 4.0, DownedRules.FLEE_RADIUS));
+        assertTrue(DownedRules.shouldFlee(true, true, 64.0, 8.0), "juste à huit blocs : encore");
+    }
+
+    @Test
+    void unMonstreLoinNeFuitPas() {
+        assertFalse(DownedRules.shouldFlee(true, true, 8.1 * 8.1, 8.0));
+    }
+
+    @Test
+    void personneNeFuitUnJoueurDeboutNiQuandLeReglageEstCoupe() {
+        assertFalse(DownedRules.shouldFlee(true, false, 1.0, 8.0));
+        assertFalse(DownedRules.shouldFlee(false, true, 1.0, 8.0));
+    }
+
+    @Test
+    void unRayonOuUneDistanceInvalidesSontRefuses() {
+        assertThrows(IllegalArgumentException.class, () -> DownedRules.shouldFlee(true, true, 1.0, 0.0));
+        assertThrows(IllegalArgumentException.class, () -> DownedRules.shouldFlee(true, true, -1.0, 8.0));
+        assertThrows(IllegalArgumentException.class, () -> DownedRules.shouldFlee(true, true, Double.NaN, 8.0));
+    }
+
+    @Test
+    void leDelaiParDefautDuTempsATerreEstDeQuatreVingtDixSecondes() {
+        assertEquals(90, MedicalConfig.DEFAULT_DOWNED_TIME_SECONDS);
+        assertEquals(90, MedicalConfig.downedTimeSeconds(), "même sans fichier de réglages chargé");
+        assertTrue(MedicalConfig.mobKnockout(), "le KO par les mobs est actif par défaut");
+        assertTrue(MedicalConfig.downedMobsFlee(), "la fuite des monstres est active par défaut");
+    }
+
     @Test
     void lesNombresInvalidesSontRefuses() {
         float[] nan = plein();

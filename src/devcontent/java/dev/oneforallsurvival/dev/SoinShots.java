@@ -2372,7 +2372,7 @@ public final class SoinShots {
                 && d.diagnosis().convalescenceSeconds().isEmpty() && d.diagnosis().effects().size() == 2);
         ausculter(t, "b-aterre", "fiche d'un joueur à terre", true, p ->
                 dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic()),
-                d -> d.diagnosis().downedSeconds().isPresent() && d.diagnosis().downedSeconds().getAsInt() > 250);
+                d -> d.diagnosis().downedSeconds().isPresent() && d.diagnosis().downedSeconds().getAsInt() > 80);
         ausculter(t, "c-convalescent", "fiche d'un convalescent blessé chargé d'effets (le reste est compté)", true, p -> {
             dev.oneforallsurvival.medical.DownedService.knockDown(p, null, p.damageSources().generic());
             dev.oneforallsurvival.medical.DownedService.revive(p, dev.oneforallsurvival.medical.DownedService.Revival.STAFF);

@@ -251,7 +251,7 @@ public final class BlesseGameTests {
         helper.succeed();
     }
 
-    /** Dix coups d'un zombie à 1 000 d'attaque, dans le même tic : vivant, au plancher. */
+    /** Dix coups d'un zombie à 1 000 d'attaque, dans le même tic : vivant, à terre (un mob met à terre depuis le 19/12/2026). */
     @GameTest(template = "test/plancher", batch = MONDE)
     public static void unZombieNeTuePas(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
@@ -268,8 +268,10 @@ public final class BlesseGameTests {
                     touches++;
                 }
             }
-            helper.assertTrue(touches == 10, "dix coups portés : " + touches);
-            auPlancher(helper, p, "zombie", PLANCHER);
+            helper.assertTrue(touches == 1, "un coup porte, les neuf autres tombent sur un joueur à terre : " + touches);
+            ATerreGameTests.estATerre(helper, p, "zombie");
+            helper.assertTrue(somme(p) >= PLANCHER - EPS && somme(p) <= PLANCHER + 2 * TETE_TORSE + EPS,
+                    "parties au plancher : " + corps(p));
         } finally {
             s.ranger();
         }
