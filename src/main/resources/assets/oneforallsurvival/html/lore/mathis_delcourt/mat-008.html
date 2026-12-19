@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAT-008 — Rapport de terrain n°12 — arbitrage des ressources</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;padding:34px 18px;background:var(--bg);color:var(--ink);font-family:var(--font);background-image:var(--texture);line-height:1.62}
+.sheet{max-width:var(--width);margin:0 auto;background:var(--paper);color:var(--ink);min-height:85vh;box-shadow:0 18px 55px rgba(0,0,0,.25);position:relative;overflow:hidden}
+.sheet:before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:var(--accent)}
+header{padding:30px 42px 24px;border-bottom:1px solid color-mix(in srgb,var(--accent) 50%,transparent);position:relative}
+.kicker{display:flex;justify-content:space-between;gap:20px;align-items:center;text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--accent);font-weight:700}
+.stamp{border:1px solid var(--accent);padding:4px 9px;letter-spacing:.12em}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.12;margin:24px 0 8px;letter-spacing:-.025em}
+.subtitle{opacity:.72;font-size:13px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:25px}
+.meta>div{border-top:2px solid var(--accent);padding:8px 4px 0;font-size:12px}
+.meta span{display:block;opacity:.62;text-transform:uppercase;font-size:9px;letter-spacing:.1em}
+.meta strong{display:block;margin-top:4px;font-weight:600}
+main{padding:28px 42px 48px}
+.notice{font-size:11px;letter-spacing:.035em;padding:12px 15px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:24px}
+.content p{margin:0 0 15px}
+.content h2{font-size:18px;margin:28px 0 12px;padding-bottom:7px;border-bottom:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.content h3{font-size:14px;margin:22px 0 8px}
+.content blockquote{margin:22px 0;padding:14px 18px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);font-style:italic}
+.content table{border-collapse:collapse;width:100%;margin:18px 0;font-size:13px}
+.content th,.content td{border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);padding:9px 11px;text-align:left;vertical-align:top}
+.content th{background:color-mix(in srgb,var(--accent) 13%,transparent);text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+.content ul,.content ol{padding-left:23px}
+footer{padding:14px 42px;border-top:1px solid color-mix(in srgb,var(--accent) 50%,transparent);font-size:10px;letter-spacing:.12em;opacity:.68;text-transform:uppercase}
+.sheet.charter header{border-top:12px solid var(--accent)}
+.sheet.charter .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.ledger{background-image:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--accent) 14%,transparent) 28px)}
+.sheet.ledger main{padding-top:36px}
+.sheet.ledger .content p{padding-left:14px;border-left:1px dotted var(--accent);font-family:var(--font)}
+.sheet.incident header{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 20%,transparent),transparent 65%)}
+.sheet.incident .notice{font-weight:700;text-transform:uppercase}
+.sheet.directive header{border-bottom:5px double var(--accent)}
+.sheet.directive h1{text-transform:uppercase;letter-spacing:.04em}
+.sheet.inventory .content table{font-variant-numeric:tabular-nums}
+.sheet.register .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.schematic .content{border:1px dashed var(--accent);padding:20px}
+.sheet.checklist .content li{padding:7px 0;border-bottom:1px dotted var(--accent)}
+.sheet.memo{max-width:760px}
+.sheet.memo header{padding-bottom:12px}
+.sheet.clinical header{background:linear-gradient(90deg,rgba(100,160,160,.1),transparent)}
+.sheet.clinical .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.transfer{max-width:760px;border:1px solid var(--accent)}
+.sheet.transfer header{border-bottom:4px double var(--accent)}
+.sheet.sealed{border:3px solid var(--accent)}
+.sheet.sealed:after{content:"DOSSIER SCELLÉ";position:absolute;right:-36px;top:55px;transform:rotate(35deg);border:2px solid var(--accent);padding:8px 48px;font-weight:800;letter-spacing:.2em;opacity:.22}
+.sheet.labchart .content p{padding:8px 12px;background:color-mix(in srgb,var(--accent) 7%,transparent);margin-bottom:7px}
+.sheet.dashboard{background:#081512;color:#b9eee1}
+.sheet.dashboard header{background:linear-gradient(90deg,#0d2922,#081512)}
+.sheet.dashboard .meta>div{background:#10251f;padding:10px}
+.sheet.dashboard main{background-image:linear-gradient(rgba(105,216,192,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(105,216,192,.05) 1px,transparent 1px);background-size:24px 24px}
+.sheet.nautical .content{border:1px solid var(--accent);padding:20px;background:repeating-linear-gradient(0deg,transparent 0 24px,rgba(105,216,192,.05) 25px)}
+.sheet.letter{max-width:760px}
+.sheet.letter .content{font-family:Georgia,serif;font-size:16px;line-height:1.85}
+.sheet.console{border:1px solid #3c8d7b}
+.sheet.console header{background:#0a211b}
+.sheet.map .content{background:radial-gradient(circle at 50% 50%,rgba(105,216,192,.1),transparent 70%);border:1px dashed var(--accent);padding:20px}
+.sheet.protocol .content h2{font-family:monospace;text-transform:uppercase;letter-spacing:.15em}
+.sheet.redacted .content strong{background:var(--ink);color:var(--ink);padding:0 4px}
+.sheet.briefing header{border-left:14px solid var(--accent)}
+.sheet.briefing .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.telemetry .meta{font-family:monospace}
+.sheet.telemetry .content p{font-family:monospace;border-bottom:1px dotted var(--accent);padding:6px 0}
+.sheet.matrix .content table{font-family:Arial,sans-serif}
+.sheet.fieldreport header{background:linear-gradient(130deg,rgba(209,164,92,.13),transparent)}
+.sheet.timeline .content{border-left:2px solid var(--accent);margin-left:12px;padding-left:22px}
+.sheet.timeline .content p{position:relative}
+.sheet.timeline .content p:before{content:"";position:absolute;left:-29px;top:7px;width:10px;height:10px;background:var(--accent);border-radius:50%}
+.sheet.dossier{border-top:8px solid var(--accent)}
+.sheet.diary{max-width:740px;background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(110,90,60,.12) 32px)}
+.sheet.diary header{border-bottom:0}
+.sheet.diary .meta{display:none}
+.sheet.diary .content p{line-height:2}
+.sheet.report .content{column-count:1}
+.sheet.agreement{border:1px solid var(--accent);max-width:900px}
+.sheet.agreement header{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sheet.transcript .content p{font-family:monospace;padding:7px 10px;border-left:2px solid var(--accent);background:rgba(255,255,255,.025)}
+.sheet.transcript .content strong{color:var(--accent)}
+.sheet.waveform .content{font-family:monospace;letter-spacing:.02em}
+.sheet.waveform .content p:nth-child(odd){background:rgba(255,255,255,.035)}
+.sheet.waveform .notice{border-style:dashed}
+@media(max-width:700px){body{padding:0}.sheet{min-height:100vh}header,main{padding:22px 22px}.meta{grid-template-columns:repeat(2,minmax(0,1fr))}footer{padding:14px 22px}}
+@media print{body{padding:0;background:white}.sheet{box-shadow:none;max-width:none;min-height:0;break-after:page}.sheet:before{print-color-adjust:exact;-webkit-print-color-adjust:exact}header,main,footer{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head>
+<body style="--bg:#d6d0c4;--paper:#f3eddf;--ink:#322f2a;--accent:#a18b72;--font:&#x27;Palatino Linotype&#x27;,Georgia,serif;--texture:repeating-linear-gradient(0deg,rgba(80,60,35,.035) 0 1px,transparent 1px 28px);--width:820px">
+<article class="sheet report">
+<header>
+<div class="kicker"><span>ARCHIVES PERSONNELLES / M. DELCOURT</span><span class="stamp">ARRIVAL / RESTREINT</span></div>
+<h1>Rapport de terrain n°12 — arbitrage des ressources</h1><div class="subtitle">Rapport d&#x27;observation</div>
+<div class="meta">
+<div><span>Référence</span><strong>MAT-008</strong></div>
+<div><span>Classification</span><strong>ARRIVAL / RESTREINT</strong></div>
+<div><span>Auteur / source</span><strong>Mathis Delcourt</strong></div>
+<div><span>Date</span><strong>Plusieurs semaines après le crash</strong></div>
+<div><span>Nature</span><strong>Rapport signé</strong></div>
+<div><span>Collection</span><strong>05_MATHIS_DELCOURT</strong></div>
+</div></header>
+<main><div class="notice">COPIE D&#x27;ARCHIVE — Les faits consignés doivent être distingués des hypothèses et des annotations non authentifiées.</div><section class="content"><h2>Situation observée</h2><p>Une tension est apparue autour de la distribution d'un stock limité. La première proposition consistait à répartir les ressources à parts égales. Cette solution aurait été simple à expliquer, mais n'aurait pas tenu compte des besoins opérationnels immédiats.</p><p>J'ai proposé une répartition temporaire selon trois critères : urgence, contribution indispensable à court terme et possibilité de réapprovisionnement. La décision a été contestée, puis acceptée après présentation des conséquences possibles.</p><h2>Évaluation</h2><p>La transparence sur les critères a limité les accusations de favoritisme. Une règle claire a été plus efficace qu'un appel général au calme.</p><p><em>Annotation ajoutée :</em> Je n'ai pas demandé à Barry ce qu'il en pensait. Je savais déjà quelle question il m'aurait posée.</p></section></main>
+<footer>MAT-008 · LOST ISLAND · 05 MATHIS DELCOURT · COPIE D'ARCHIVE</footer>
+</article></body></html>

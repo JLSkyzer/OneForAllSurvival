@@ -6,3 +6,6 @@ src/generated/**/*.json text eol=lf
 
 gradlew text eol=lf
 *.bat text eol=crlf
+
+# Les pages de lore de Killian sont copiees octet pour octet : aucune conversion de fin de ligne.
+src/main/resources/assets/oneforallsurvival/html/lore/** -text

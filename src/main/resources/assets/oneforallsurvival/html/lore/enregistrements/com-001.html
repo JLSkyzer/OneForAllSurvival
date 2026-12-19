@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>COM-001 — Communication privée — Barry Blackodick / Mathis Delcourt</title>
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;padding:34px 18px;background:var(--bg);color:var(--ink);font-family:var(--font);background-image:var(--texture);line-height:1.62}
+.sheet{max-width:var(--width);margin:0 auto;background:var(--paper);color:var(--ink);min-height:85vh;box-shadow:0 18px 55px rgba(0,0,0,.25);position:relative;overflow:hidden}
+.sheet:before{content:"";position:absolute;inset:0 auto 0 0;width:7px;background:var(--accent)}
+header{padding:30px 42px 24px;border-bottom:1px solid color-mix(in srgb,var(--accent) 50%,transparent);position:relative}
+.kicker{display:flex;justify-content:space-between;gap:20px;align-items:center;text-transform:uppercase;letter-spacing:.14em;font-size:10px;color:var(--accent);font-weight:700}
+.stamp{border:1px solid var(--accent);padding:4px 9px;letter-spacing:.12em}
+h1{font-size:clamp(25px,4vw,38px);line-height:1.12;margin:24px 0 8px;letter-spacing:-.025em}
+.subtitle{opacity:.72;font-size:13px}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:25px}
+.meta>div{border-top:2px solid var(--accent);padding:8px 4px 0;font-size:12px}
+.meta span{display:block;opacity:.62;text-transform:uppercase;font-size:9px;letter-spacing:.1em}
+.meta strong{display:block;margin-top:4px;font-weight:600}
+main{padding:28px 42px 48px}
+.notice{font-size:11px;letter-spacing:.035em;padding:12px 15px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent);margin-bottom:24px}
+.content p{margin:0 0 15px}
+.content h2{font-size:18px;margin:28px 0 12px;padding-bottom:7px;border-bottom:1px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.content h3{font-size:14px;margin:22px 0 8px}
+.content blockquote{margin:22px 0;padding:14px 18px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent);font-style:italic}
+.content table{border-collapse:collapse;width:100%;margin:18px 0;font-size:13px}
+.content th,.content td{border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);padding:9px 11px;text-align:left;vertical-align:top}
+.content th{background:color-mix(in srgb,var(--accent) 13%,transparent);text-transform:uppercase;font-size:10px;letter-spacing:.08em}
+.content ul,.content ol{padding-left:23px}
+footer{padding:14px 42px;border-top:1px solid color-mix(in srgb,var(--accent) 50%,transparent);font-size:10px;letter-spacing:.12em;opacity:.68;text-transform:uppercase}
+.sheet.charter header{border-top:12px solid var(--accent)}
+.sheet.charter .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.ledger{background-image:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--accent) 14%,transparent) 28px)}
+.sheet.ledger main{padding-top:36px}
+.sheet.ledger .content p{padding-left:14px;border-left:1px dotted var(--accent);font-family:var(--font)}
+.sheet.incident header{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 20%,transparent),transparent 65%)}
+.sheet.incident .notice{font-weight:700;text-transform:uppercase}
+.sheet.directive header{border-bottom:5px double var(--accent)}
+.sheet.directive h1{text-transform:uppercase;letter-spacing:.04em}
+.sheet.inventory .content table{font-variant-numeric:tabular-nums}
+.sheet.register .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.schematic .content{border:1px dashed var(--accent);padding:20px}
+.sheet.checklist .content li{padding:7px 0;border-bottom:1px dotted var(--accent)}
+.sheet.memo{max-width:760px}
+.sheet.memo header{padding-bottom:12px}
+.sheet.clinical header{background:linear-gradient(90deg,rgba(100,160,160,.1),transparent)}
+.sheet.clinical .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.transfer{max-width:760px;border:1px solid var(--accent)}
+.sheet.transfer header{border-bottom:4px double var(--accent)}
+.sheet.sealed{border:3px solid var(--accent)}
+.sheet.sealed:after{content:"DOSSIER SCELLÉ";position:absolute;right:-36px;top:55px;transform:rotate(35deg);border:2px solid var(--accent);padding:8px 48px;font-weight:800;letter-spacing:.2em;opacity:.22}
+.sheet.labchart .content p{padding:8px 12px;background:color-mix(in srgb,var(--accent) 7%,transparent);margin-bottom:7px}
+.sheet.dashboard{background:#081512;color:#b9eee1}
+.sheet.dashboard header{background:linear-gradient(90deg,#0d2922,#081512)}
+.sheet.dashboard .meta>div{background:#10251f;padding:10px}
+.sheet.dashboard main{background-image:linear-gradient(rgba(105,216,192,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(105,216,192,.05) 1px,transparent 1px);background-size:24px 24px}
+.sheet.nautical .content{border:1px solid var(--accent);padding:20px;background:repeating-linear-gradient(0deg,transparent 0 24px,rgba(105,216,192,.05) 25px)}
+.sheet.letter{max-width:760px}
+.sheet.letter .content{font-family:Georgia,serif;font-size:16px;line-height:1.85}
+.sheet.console{border:1px solid #3c8d7b}
+.sheet.console header{background:#0a211b}
+.sheet.map .content{background:radial-gradient(circle at 50% 50%,rgba(105,216,192,.1),transparent 70%);border:1px dashed var(--accent);padding:20px}
+.sheet.protocol .content h2{font-family:monospace;text-transform:uppercase;letter-spacing:.15em}
+.sheet.redacted .content strong{background:var(--ink);color:var(--ink);padding:0 4px}
+.sheet.briefing header{border-left:14px solid var(--accent)}
+.sheet.briefing .meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sheet.telemetry .meta{font-family:monospace}
+.sheet.telemetry .content p{font-family:monospace;border-bottom:1px dotted var(--accent);padding:6px 0}
+.sheet.matrix .content table{font-family:Arial,sans-serif}
+.sheet.fieldreport header{background:linear-gradient(130deg,rgba(209,164,92,.13),transparent)}
+.sheet.timeline .content{border-left:2px solid var(--accent);margin-left:12px;padding-left:22px}
+.sheet.timeline .content p{position:relative}
+.sheet.timeline .content p:before{content:"";position:absolute;left:-29px;top:7px;width:10px;height:10px;background:var(--accent);border-radius:50%}
+.sheet.dossier{border-top:8px solid var(--accent)}
+.sheet.diary{max-width:740px;background-image:repeating-linear-gradient(0deg,transparent 0 31px,rgba(110,90,60,.12) 32px)}
+.sheet.diary header{border-bottom:0}
+.sheet.diary .meta{display:none}
+.sheet.diary .content p{line-height:2}
+.sheet.report .content{column-count:1}
+.sheet.agreement{border:1px solid var(--accent);max-width:900px}
+.sheet.agreement header{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.sheet.transcript .content p{font-family:monospace;padding:7px 10px;border-left:2px solid var(--accent);background:rgba(255,255,255,.025)}
+.sheet.transcript .content strong{color:var(--accent)}
+.sheet.waveform .content{font-family:monospace;letter-spacing:.02em}
+.sheet.waveform .content p:nth-child(odd){background:rgba(255,255,255,.035)}
+.sheet.waveform .notice{border-style:dashed}
+@media(max-width:700px){body{padding:0}.sheet{min-height:100vh}header,main{padding:22px 22px}.meta{grid-template-columns:repeat(2,minmax(0,1fr))}footer{padding:14px 22px}}
+@media print{body{padding:0;background:white}.sheet{box-shadow:none;max-width:none;min-height:0;break-after:page}.sheet:before{print-color-adjust:exact;-webkit-print-color-adjust:exact}header,main,footer{break-inside:avoid}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head>
+<body style="--bg:#e8e6df;--paper:#f8f7f1;--ink:#202a32;--accent:#8b9aa8;--font:Arial, Helvetica, sans-serif;--texture:linear-gradient(90deg,rgba(40,55,65,.035) 1px,transparent 1px),linear-gradient(rgba(40,55,65,.025) 1px,transparent 1px);--width:900px">
+<article class="sheet transcript">
+<header>
+<div class="kicker"><span>NOVA CORPS / ARCHIVES HISTORIQUES</span><span class="stamp">NOIR</span></div>
+<h1>Communication privée — Barry Blackodick / Mathis Delcourt</h1><div class="subtitle">Document confidentiel intégré à la bibliothèque</div>
+<div class="meta">
+<div><span>Référence</span><strong>COM-001</strong></div>
+<div><span>Classification</span><strong>NOIR</strong></div>
+<div><span>Auteur / source</span><strong>Station K-09 — source présumée</strong></div>
+<div><span>Date</span><strong>Horodatage corrompu</strong></div>
+<div><span>Nature</span><strong>Transcription audio</strong></div>
+<div><span>Collection</span><strong>06_ENREGISTREMENTS</strong></div>
+</div></header>
+<main><div class="notice">COPIE INTÉGRÉE — Document antérieurement produit séparément. Authenticité et interprétation à apprécier selon le contexte RP.</div><section class="content">
+<div class="sheet">
+<header>
+<div class="topline">
+<span>Archives confidentielles · Lost Island</span>
+<span class="classification">Niveau de classification : NOIR</span>
+</div>
+<h1>TRANSCRIPTION AUDIO</h1>
+<div class="subtitle">Communication privée — canal chiffré</div>
+<div class="meta">
+<div><span>Source présumée</span><strong>Station scientifique K-09</strong></div>
+<div><span>Interlocuteurs</span><strong>Barry Blackodick / Mathis Delcourt</strong></div>
+<div><span>Support</span><strong>Terminal de communication sécurisé</strong></div>
+<div><span>État du fichier</span><strong>Restauration partielle · Audio dégradé</strong></div>
+<div><span>Destination</span><strong>Non identifiée</strong></div>
+<div><span>Horodatage</span><strong>Corrompu / non récupérable</strong></div>
+</div>
+</header>
+<main>
+<div class="warning">
+      AVERTISSEMENT — Ce document provient d'un enregistrement récupéré sur un terminal sécurisé.
+      L'authenticité de la source n'a pas pu être confirmée. Plusieurs segments audio sont manquants
+      ou altérés. Toute diffusion non autorisée est strictement interdite.
+    </div>
+<h2>Début de l'enregistrement</h2>
+<div class="system">[00:00:03] — CONNEXION CHIFFRÉE ÉTABLIE</div>
+<div class="system">[00:00:07] — IDENTIFIANT DISTANT : B.BLACKODICK / AUTHENTIFICATION ACCEPTÉE</div>
+<div class="entry barry">
+<div class="time">00:00:12</div>
+<div><span class="speaker">Barry Blackodick</span><p>Vous m'entendez correctement ?</p></div>
+</div>
+<div class="entry">
+<div class="time">00:00:16</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Oui. La liaison est stable, pour le moment. Je ne pensais pas que vous reprendriez contact aussi rapidement.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:00:25</div>
+<div><span class="speaker">Barry Blackodick</span><p>Les circonstances ont changé. J'ai besoin d'un état de la situation. Pas de votre interprétation. Des faits.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:00:34</div>
+<div><span class="speaker">Mathis Delcourt</span><p>L'appareil s'est écrasé. Les survivants sont dispersés, mais la plupart semblent avoir réussi à rejoindre la zone principale. Certains sont blessés. Les ressources sont limitées et l'organisation reste... fragile.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:00:48</div>
+<div><span class="speaker">Barry Blackodick</span><p>Et le groupe ?</p></div>
+</div>
+<div class="entry">
+<div class="time">00:00:52</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Ils cherchent des repères. Ils veulent comprendre où ils sont, trouver de quoi manger, construire un abri. Pour l'instant, ils se concentrent sur leur survie.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:01:04</div>
+<div><span class="speaker">Barry Blackodick</span><p>Bien. C'est précisément ce que nous voulons observer.</p></div>
+</div>
+<h2>Évaluation du groupe</h2>
+<div class="entry">
+<div class="time">00:01:17</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Vous parlez d'eux comme s'ils étaient déjà classés dans un dossier. Ce sont des personnes, Barry. Ils n'ont rien demandé.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:01:29</div>
+<div><span class="speaker">Barry Blackodick</span><p>Je vous rappelle que vous connaissiez les conditions de cette mission avant d'accepter.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:01:37</div>
+<div><span class="speaker">Mathis Delcourt</span><p>J'ai accepté d'observer. Pas de les regarder mourir si les choses tournent mal.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:01:47</div>
+<div><span class="speaker">Barry Blackodick</span><p>Votre rôle n'a pas changé, Delcourt. Vous devez rester à proximité, gagner leur confiance et transmettre vos observations. Leur capacité à s'organiser, à coopérer, à prendre des décisions sous pression... Tout cela doit être documenté.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:02:05</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Et si l'un d'eux découvre quelque chose ? Les installations, les archives, les anciens bâtiments... Ils finiront par explorer l'île.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:02:17</div>
+<div><span class="speaker">Barry Blackodick</span><p>Alors vous les accompagnerez. Vous êtes mécanicien, pilote, débrouillard. Vous avez toutes les raisons d'être utile à leur groupe. Ne devenez pas une source de suspicion.</p></div>
+</div>
+<h2>Les installations de l'île</h2>
+<div class="entry">
+<div class="time">00:02:31</div>
+<div><span class="speaker">Mathis Delcourt</span><p>J'ai aperçu des structures qui ne correspondent pas à une installation abandonnée ordinaire. Certaines installations semblent encore alimentées. Il y a des systèmes qui fonctionnent toujours.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:02:44</div>
+<div><span class="speaker">Barry Blackodick</span><p>Vous avez trouvé des traces de NOVA CORPS ?</p></div>
+</div>
+<div class="entry">
+<div class="time">00:02:48</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Pas directement. Mais le nom revient dans certains marquages et documents. Vous saviez que leurs installations étaient ici ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:03:00</div>
+<div><span class="speaker">Barry Blackodick</span><p>Je sais ce qui figure dans les archives qui nous sont accessibles. NOVA CORPS a quitté l'île depuis longtemps. Ce qui reste sur place n'est, en principe, que de l'équipement, des systèmes automatisés et des données résiduelles.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:03:17</div>
+<div><span class="speaker">Mathis Delcourt</span><p>En principe ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:03:21</div>
+<div><span class="speaker">Barry Blackodick</span><p>Ne jouez pas sur les mots. Vous n'avez pas besoin de connaître l'ensemble du dispositif.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:03:31</div>
+<div><span class="speaker">Mathis Delcourt</span><p>J'ai également entendu parler d'un sujet nommé NC-17. Et d'un programme appelé AQUA. Ça vous dit quelque chose ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:03:43</div>
+<div><span class="speaker">Barry Blackodick</span><p>Vous avez consulté des archives auxquelles vous n'auriez pas dû avoir accès.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:03:50</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Je suis tombé dessus. Et si ces informations sont encore là, les autres finiront par les trouver aussi.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:04:01</div>
+<div><span class="speaker">Barry Blackodick</span><p>Alors faites en sorte qu'ils ne comprennent pas ce qu'ils lisent. Pas encore.</p></div>
+</div>
+<h2>La question du crash</h2>
+<div class="entry">
+<div class="time">00:04:14</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Barry... La balise de détresse. Son signal a été réactivé avant notre arrivée. Vous le saviez ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:04:24</div>
+<div><span class="speaker">Barry Blackodick</span><p>J'ai connaissance d'une anomalie électrique ayant provoqué la remise en service d'un ancien système. Rien ne permet d'affirmer qu'une personne soit intervenue.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:04:38</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Vous évitez ma question. Est-ce que notre présence ici était prévue ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:04:47</div>
+<div><span class="speaker">Barry Blackodick</span><p>Vous êtes le pilote qui a survécu. Rien de plus.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:04:54</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Ce n'est pas une réponse.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:05:00</div>
+<div><span class="speaker">Barry Blackodick</span><p>C'est la seule que vous aurez. Concentrez-vous sur votre mission. Ne cherchez pas à relier des éléments qui ne vous concernent pas.</p></div>
+</div>
+<h2>Fin de communication</h2>
+<div class="entry">
+<div class="time">00:05:16</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Et si je décide d'arrêter ?</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:05:22</div>
+<div><span class="speaker">Barry Blackodick</span><p>Vous n'êtes pas en position de prendre cette décision seul.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:05:29</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Vous m'aviez dit que je serais informé de tout ce qui pouvait mettre le groupe en danger.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:05:39</div>
+<div><span class="speaker">Barry Blackodick</span><p>Je vous ai dit ce que vous aviez besoin d'entendre pour accepter. Ne confondez pas confiance et accès aux informations.</p></div>
+</div>
+<div class="entry barry">
+<div class="time">00:05:51</div>
+<div><span class="speaker">Barry Blackodick</span><p>Restez avec eux, Delcourt. Observez. Rapportez. Et surtout, ne leur parlez jamais de cette conversation.</p></div>
+</div>
+<div class="entry">
+<div class="time">00:06:03</div>
+<div><span class="speaker">Mathis Delcourt</span><p>Compris.</p></div>
+</div>
+<div class="system">[00:06:08] — SIGNAL DISTANT INSTABLE</div>
+<div class="system">[00:06:11] — INTERRUPTION DE LA LIAISON</div>
+<div class="fragment">
+<span class="label">Fragment audio récupéré après interruption · Source inconnue</span>
+<p>[Voix masculine non identifiée] : « ...Delcourt ne doit pas être informé de la seconde phase. Il commence à poser des questions. »</p>
+</div>
+<div class="system">[00:06:14] — FIN DU FICHIER AUDIO</div>
+<div class="end">
+      FIN DE TRANSCRIPTION<br/>
+      DOCUMENT PARTIEL · AUTHENTICITÉ NON CERTIFIÉE<br/>
+<span class="redacted">DIFFUSION NON AUTORISÉE</span>
+</div>
+</main>
+<footer>Station K-09 · Archive récupérée · Toute copie est susceptible d'être surveillée</footer>
+</div>
+</section></main>
+<footer>COM-001 · LOST ISLAND · 06 ENREGISTREMENTS · COPIE D'ARCHIVE</footer>
+</article></body></html>

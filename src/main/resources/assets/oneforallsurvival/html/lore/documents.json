@@ -1,0 +1,178 @@
+[
+  {
+    "id": "MAT-001",
+    "title": "MAT-001 — Carnet personnel — avant le départ",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-001.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-002",
+    "title": "MAT-002 — Rapport d'observation n°01 — stabilisation du camp",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-002.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-003",
+    "title": "MAT-003 — Note privée — le premier désaccord",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-003.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-004",
+    "title": "MAT-004 — Rapport d'observation n°07 — évolution des comportements",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-004.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-005",
+    "title": "MAT-005 — Carnet personnel — une logique nécessaire",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-005.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-006",
+    "title": "MAT-006 — Compte rendu conjoint — continuité du programme",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-006.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-007",
+    "title": "MAT-007 — Carnet personnel — les choses qu'on ne rapporte plus",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-007.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-008",
+    "title": "MAT-008 — Rapport de terrain n°12 — arbitrage des ressources",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-008.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-009",
+    "title": "MAT-009 — Note conjointe — désaccord sur la seconde phase",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-009.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-010",
+    "title": "MAT-010 — Carnet personnel — 2 h 14",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-010.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-011",
+    "title": "MAT-011 — Rapport d'observation n°19 — profils à fort impact",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-011.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-012",
+    "title": "MAT-012 — Carnet personnel — la liste",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-012.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-013",
+    "title": "MAT-013 — Rapport de terrain n°23 — essai de pression contrôlée",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-013.html",
+    "shape": "FOLDER",
+    "kind": "HTML"
+  },
+  {
+    "id": "MAT-014",
+    "title": "MAT-014 — Carnet personnel — seconde phase",
+    "category": "mathis_delcourt",
+    "path": "lore/mathis_delcourt/mat-014.html",
+    "shape": "NOTEBOOK",
+    "kind": "HTML"
+  },
+  {
+    "id": "AUD-001",
+    "title": "AUD-001 — Enregistrement automatique — annonce de fermeture",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/aud-001.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "AUD-002",
+    "title": "AUD-002 — Fragment vocal — échange non attribué",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/aud-002.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "AUD-003",
+    "title": "AUD-003 — Annonce automatique — ouverture conditionnelle du secteur OMEGA",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/aud-003.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "AUD-004",
+    "title": "AUD-004 — Capture radio — fréquence historique de détresse",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/aud-004.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "COM-001",
+    "title": "COM-001 — Communication privée — Barry Blackodick / Mathis Delcourt",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/com-001.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "COM-002",
+    "title": "COM-002 — Communication privée — « Vous observez. Moi, je vis ici. »",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/com-002.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "COM-003",
+    "title": "COM-003 — Communication privée — « Vous êtes devenu une variable »",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/com-003.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  },
+  {
+    "id": "COM-004",
+    "title": "COM-004 — Communication privée — inversion",
+    "category": "enregistrements",
+    "path": "lore/enregistrements/com-004.html",
+    "shape": "CASSETTE",
+    "kind": "AUDIO"
+  }
+]

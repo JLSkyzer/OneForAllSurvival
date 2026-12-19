@@ -145,14 +145,42 @@ class WebResourcesTest {
         }
     }
 
+    /**
+     * Les pages de lore de Killian (html/lore/) sont copiees octet pour octet et n'ont pas de CSP : le plan du lore
+     * (« A trancher avant la tache 1 ») choisit de limiter l'exigence de CSP aux pages du mod (socle, telephone,
+     * bureau), que nous ecrivons. Ce que la CSP garantit pour elles est garde pour le lore par
+     * {@link #lesPagesDeLoreSontAutonomes} : ni script, ni cadre, ni ressource externe.
+     */
+    private static boolean estPageDeLore(Path f) {
+        return dossier().relativize(f).toString().replace('\\', '/').startsWith("lore/");
+    }
+
     @Test
-    void chaquePageHtmlPorteLaCsp() throws IOException {
+    void chaquePageHtmlDuModPorteLaCsp() throws IOException {
         for (Path f : fichiersTexte()) {
-            if (extension(f).equals("html")) {
+            if (extension(f).equals("html") && !estPageDeLore(f)) {
                 String texte = horsCommentaires(Files.readString(f, StandardCharsets.UTF_8));
                 assertTrue(texte.contains(CSP), "CSP absente, altérée ou en commentaire : " + f);
             }
         }
+    }
+
+    /** Sans CSP, les pages de lore ne doivent de toute facon rien pouvoir charger ni executer. */
+    @Test
+    void lesPagesDeLoreSontAutonomes() throws IOException {
+        int pages = 0;
+        for (Path f : fichiersTexte()) {
+            if (!extension(f).equals("html") || !estPageDeLore(f)) {
+                continue;
+            }
+            pages++;
+            String texte = horsCommentaires(Files.readString(f, StandardCharsets.UTF_8)).toLowerCase(Locale.ROOT);
+            for (String interdit : new String[] {"<script", "<iframe", "<object", "<embed", "<link", "<img", "<audio",
+                    "<video", "<source", "<form", "@import", "url(", " src=", "javascript:", "//"}) {
+                assertFalse(texte.contains(interdit), interdit + " dans " + f);
+            }
+        }
+        assertTrue(pages > 0, "aucune page de lore trouvee");
     }
 
     @Test
