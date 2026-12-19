@@ -1,0 +1,6 @@
+{
+  "type": "firstaid:constant",
+  "debuffSlot": "arms",
+  "potionName": "mining_fatigue",
+  "amplifierBoundaries": []
+}

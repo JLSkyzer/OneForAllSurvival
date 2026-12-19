@@ -1,0 +1,6 @@
+{
+  "type": "firstaid:constant",
+  "debuffSlot": "body",
+  "potionName": "weakness",
+  "amplifierBoundaries": []
+}

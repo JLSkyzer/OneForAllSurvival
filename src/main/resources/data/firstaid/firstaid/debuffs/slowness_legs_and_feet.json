@@ -1,0 +1,6 @@
+{
+  "type": "firstaid:constant",
+  "debuffSlot": "legs_and_feet",
+  "potionName": "slowness",
+  "amplifierBoundaries": []
+}
