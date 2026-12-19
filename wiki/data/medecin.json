@@ -1484,7 +1484,7 @@
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
-      "lead": "Le monde ne tue plus : chute, monstres, feu, noyade, faim te laissent blessé à 2 cœurs. Un avertissement : sprint 30 % plus lent, et ça se soigne seul.",
+      "lead": "Le monde te laisse blessé à 2 cœurs, sprint 30 % plus lent, et ça se soigne seul. Seule la lave tue, si tu y restes.",
       "cover": "shots/medecin/blesse-cover.webp",
       "covers": [],
       "chips": [
@@ -1523,7 +1523,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Chute, monstres, explosion, feu et lave, noyade, asphyxie, faim : un dégât qui viderait ta barre s'arrête au plancher de 2 cœurs. Tu restes en vie, blessé. Lave ou eau : ça fait mal, ça ne tue pas."
+              "text": "Chute, monstres, feu, noyade, faim : un dégât qui viderait ta barre s'arrête à 2 cœurs, tu restes blessé. Seule exception : la lave tue si tu y restes 5 secondes d'affilée. Sors vite !"
             },
             {
               "type": "text",
@@ -1620,7 +1620,7 @@
         }
       ],
       "staff": [
-        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés) ; régénération : section `natural`, `regenSeconds` (90), `regenPoints` (0,5), `regenRestFactor` (3), `regenCombatPauseSeconds` (20), `regenMinFood` (6).",
+        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `lavaDeathSeconds` (5 : secondes d'affilée dans la lave avant qu'elle tue ; 0 : elle ne tue jamais), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés) ; régénération : section `natural`, `regenSeconds` (90), `regenPoints` (0,5), `regenRestFactor` (3), `regenCombatPauseSeconds` (20), `regenMinFood` (6).",
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
         "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
         "Un autre joueur n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
@@ -1696,7 +1696,7 @@
             },
             {
               "type": "text",
-              "text": "Le monde (chute, monstre, feu, lave, noyade, clôture, loup, déployeur) te laisse seulement blessé. Ta propre flèche ou ta propre TNT aussi.",
+              "text": "Le monde (chute, monstre, feu, noyade, clôture, loup, déployeur, et la lave pour un court contact) te laisse seulement blessé. Ta propre flèche ou ta propre TNT aussi.",
               "link": "#medecin/blesse"
             },
             {
