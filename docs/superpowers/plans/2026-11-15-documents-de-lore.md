@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Les 25 documents HTML de lore de Killian se posent sur la map par le staff, sous forme de documents posés, de post-it et d'ordinateurs Nova Corps à mots de passe, et s'affichent en vrai HTML dans le jeu par MCEF.
+**Goal:** Les 22 documents HTML de lore de Killian se posent sur la map par le staff, sous forme de documents posés, de post-it et d'ordinateurs Nova Corps à mots de passe, et s'affichent en vrai HTML dans le jeu par MCEF.
 
 **Architecture :** un nouveau paquet `dev.oneforallsurvival.lore` (serveur et commun : catalogue, blocs, entités, règles, paquets) et `lore/client` (écrans). Le socle navigateur vit dans `client/web` : le lot T1 du téléphone l'a livré (voir [sa vérification](../../verifications/lot-t1.md)), le lore le réutilise sans le reconstruire. Les pages sont des ressources du mod servies par le schéma `mod://` de MCEF. Le serveur fait foi pour tout état : texte des post-it, arborescence des postes, mots de passe, verrous. Le bureau de l'ordinateur est une page HTML/JS du mod qui parle au serveur par un pont JavaScript → Java → paquet.
 
@@ -14,16 +14,16 @@
 
 Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino), puis revérifiés sur MCEF 2.1.6 par le lot T1 le 2026-11-19 (lecture du jar, essais réels) :
 - **Chemin des pages :** `src/main/resources/assets/oneforallsurvival/html/lore/<catégorie>/<id>.html` et non `assets/oneforallsurvival/lore/…` : le schéma `mod://oneforallsurvival/<chemin>` de MCEF sert `/assets/<modid>/html/<chemin>`. Le lot T1 l'a vu servir sur la 2.1.6 (`mod://oneforallsurvival/web/selftest.html`, code 200) : **schéma `mod://` retenu, sans bascule vers `https://oneforallsurvival.local/`**.
-- **Noms de fichiers en minuscules :** MCEF passe le chemin en minuscules (`arr-004.html`) ; `WebPages.url` du socle refuse toute majuscule et `WebResourcesTest` tout chemin non minuscule de `html/`. L'identifiant affiché reste `ARR-004`. Catégories : `arrival`, `mathis`, `enregistrements`.
+- **Noms de fichiers en minuscules :** MCEF passe le chemin en minuscules (`mat-004.html`) ; `WebPages.url` du socle refuse toute majuscule et `WebResourcesTest` tout chemin non minuscule de `html/`. L'identifiant affiché reste `MAT-004`. Catégories : `mathis_delcourt`, `enregistrements`. Le fichier source de `COM-002` s'appelle `-COM-002.html` (tiret en tête) : l'identifiant vient de la page, le fichier copié s'appelle `com-002.html`.
 - **MCEF 2.1.6, pas la 2.2.0 :** décision de Killian du 2026-11-19 (WebDisplays, déjà dans le pack, s'appuie sur la 2.1.6). `mods.toml` déclare `[2.1.6,2.2)` : la 2.2 et plus (le fork de Keksuccino, devenu Rinku en 3.x, mod_id `rinku`, autre API) serait refusée. Passer à Rinku est un chantier à part, qui toucherait aussi le téléphone.
 - **Socle navigateur déjà livré (lot T1) :** dépendance Gradle et `mods.toml`, `WebAvailability`, `WebScreen`, `WebBridge`, `WebPages`, pont JavaScript (`web/bridge.js`), repli, isolation de MCEF dans `client/web/mcef/`, garde `WebResourcesTest` des pages de `html/`. Ce plan s'en sert ; la tâche 3 n'ajoute que ce qui est propre au lore.
-- **À trancher avant la tâche 1 :** `WebResourcesTest` exige que **chaque** page `.html` de `html/` porte la CSP du socle (`default-src mod: 'unsafe-inline'; img-src mod: data:; connect-src 'none'`) et qu'aucun fichier texte n'y contienne `http://` ni `https://` ; les pages de Killian n'ont pas de CSP (relevé : 0 sur les trois dossiers retenus) et ne doivent pas être modifiées. Il faut décider comment les deux règles s'accordent (garde limitée au dossier du socle et des pages du mod, ou CSP posée à l'affichage) avant de copier les 25 pages dans `html/lore/`.
+- **À trancher avant la tâche 1 :** `WebResourcesTest` exige que **chaque** page `.html` de `html/` porte la CSP du socle (`default-src mod: 'unsafe-inline'; img-src mod: data:; connect-src 'none'`) et qu'aucun fichier texte n'y contienne `http://` ni `https://` ; les pages de Killian n'ont pas de CSP (relevé le 2026-12-19 : 0 sur les 22 pages) et ne doivent pas être modifiées. Il faut décider comment les deux règles s'accordent (garde limitée au dossier du socle et des pages du mod, ou CSP posée à l'affichage) avant de copier les 22 pages dans `html/lore/`.
 
 ## Global Constraints
 
 - Contraintes communes du dépôt (voir « Global Constraints » de `docs/superpowers/plans/2026-11-14-lot-e3-tresor-salaires.md`) : ASCII dans `gradle.properties` ; aucune classe cliente atteignable du serveur (écrans, MCEF et rendu dans `lore/client` ou `client/web`, appelés par `DistExecutor`) ; textes dans `fr_fr.json` avec repli `en_us.json`, accents corrects, jamais « SolarTown » ; `DeferredRegister` ; textures produites par script Python/PIL (`tools/gen_textures_lore.py`) ; lots de 8 GameTests au plus ; `JoueurDeTest` pour tout joueur d'essai ; « le staff » = `hasPermissions(2)` ; un client n'est jamais cru sur parole ; « vérifier puis engager ».
 - **Le HTML de Killian n'est jamais modifié.** Copie octet pour octet ; seul le nom de fichier passe en minuscules.
-- **Documents en jeu : 25** (dossier trié par Killian le 2026-11-15) = 11 de `04_PROGRAMME_ARRIVAL` (`ARR-001` à `ARR-010`, `ARV-001`) + 9 de `05_MATHIS_DELCOURT` (`MAT-001` à `MAT-009`) + 5 de `06_ENREGISTREMENTS` (`AUD-001` à `AUD-004`, `COM-001`). Exclus : `INDEX.html` (cite encore des documents retirés) et le PDF.
+- **Documents en jeu : 22** (dossier relu le 2026-12-19) = 14 de `05_MATHIS_DELCOURT` (`MAT-001` à `MAT-014`) + 8 de `06_ENREGISTREMENTS` (`AUD-001` à `AUD-004`, `COM-001` à `COM-004`). Exclus : `lore.zip` (ancien état à 43 pages, avec `04_PROGRAMME_ARRIVAL` et `07_PROJET_EXODUS`) et les deux PDF. Le dossier source peut encore bouger : le script d'import lit ce qu'il y trouve et le nombre attendu est une constante à mettre à jour avec lui.
 - **MCEF facultatif côté client (déjà fait par le lot T1) :** `mods.toml` déclare `modId="mcef"`, `mandatory=false`, `side="CLIENT"`, `versionRange="[2.1.6,2.2)"`. Aucune classe de `com.cinemamod` ni de `org.cef` hors de `client/web/mcef/` (garde `McefIsolationTest`) ; `WebAvailability` ne touche MCEF qu'après `ModList.get().isLoaded("mcef")`. Le serveur ne l'exige pas (il démarre sans, prouvé au lot T1). `-PwithMcef` ne va qu'avec un client.
 - **Repli :** MCEF absent, non initialisé ou en échec → document ouvert dans le navigateur du système ; joueur prévenu une fois par session par `WebFallbackNotice.warnOnce` du socle (clés `message.oneforallsurvival.web.fallback.*`).
 - **Pas d'accès réseau** depuis les pages : seuls `mod://oneforallsurvival/…` et `about:blank` sont chargés ; toute autre adresse principale est ramenée à la page de départ après coup par le socle (`WebPages.isAllowed`). Le socle ne filtre aucune sous-ressource (aucun `CefRequestHandler`) : seule la CSP de chaque page bloque le réseau, et les pages de Killian n'en ont pas (voir « À trancher avant la tâche 1 »).
@@ -50,7 +50,7 @@ Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino),
 
 **Files :**
 - Create : `tools/import_lore.py`
-- Create : `src/main/resources/assets/oneforallsurvival/html/lore/**` (25 pages copiées) et `src/main/resources/assets/oneforallsurvival/html/lore/documents.json`
+- Create : `src/main/resources/assets/oneforallsurvival/html/lore/**` (22 pages copiées) et `src/main/resources/assets/oneforallsurvival/html/lore/documents.json`
 - Create : `src/main/java/dev/oneforallsurvival/lore/LoreDocument.java`, `LoreShape.java`, `LoreFileKind.java`, `LoreCatalog.java`
 - Test : `src/test/java/dev/oneforallsurvival/lore/LoreCatalogTest.java`
 
@@ -58,24 +58,26 @@ Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino),
 - Produces :
   - `enum LoreShape implements StringRepresentable { SHEET, FOLDER, NOTEBOOK, CASSETTE, USB; LoreShape next(); }`
   - `enum LoreFileKind { HTML, AUDIO }`
-  - `record LoreDocument(String id, String title, String category, String path, LoreShape shape, LoreFileKind kind)` ; `path` relatif à `html/` (`lore/arrival/arr-004.html`) ; `String url()` → `"mod://oneforallsurvival/" + path`.
+  - `record LoreDocument(String id, String title, String category, String path, LoreShape shape, LoreFileKind kind)` ; `path` relatif à `html/` (`lore/mathis_delcourt/mat-004.html`) ; `String url()` → `"mod://oneforallsurvival/" + path`.
   - `final class LoreCatalog` : `static LoreCatalog load(InputStream json)`, `static LoreCatalog get()` (chargé une fois depuis le classpath), `Optional<LoreDocument> find(String id)`, `List<LoreDocument> all()` (ordre du manifeste).
 
-- [ ] **Step 1 : écrire `tools/import_lore.py`** — lit `D:\LostIsland\lore`, copie octet pour octet chaque page retenue vers `html/lore/<catégorie>/<nom en minuscules>.html`, écrit `documents.json` (tableau d'objets `id`, `title`, `category`, `path`, `shape`, `kind`). `title` = contenu de `<title>` déséchappé (`html.unescape`). Seuls les sous-dossiers `04_PROGRAMME_ARRIVAL` → `arrival`, `05_MATHIS_DELCOURT` → `mathis`, `06_ENREGISTREMENTS` → `enregistrements` sont lus ; tout autre fichier HTML est ignoré. Forme et type par défaut : `arrival` → `FOLDER`/`HTML` ; `mathis` → `NOTEBOOK`/`HTML` ; `enregistrements` (AUD, COM) → `CASSETTE`/`AUDIO`. Le script affiche le nombre de documents copiés et échoue s'il diffère de 25.
-- [ ] **Step 2 : lancer le script** — `python tools/import_lore.py` ; attendu : « 25 documents ».
+- [ ] **Step 1 : écrire `tools/import_lore.py`** — lit `D:\LostIsland\lore`, copie octet pour octet chaque page retenue vers `html/lore/<catégorie>/<nom en minuscules>.html`, écrit `documents.json` (tableau d'objets `id`, `title`, `category`, `path`, `shape`, `kind`). `title` = contenu de `<title>` déséchappé (`html.unescape`). Seuls les sous-dossiers `05_MATHIS_DELCOURT` → `mathis_delcourt` et `06_ENREGISTREMENTS` → `enregistrements` sont lus ; tout autre fichier HTML est ignoré. **Identifiant** = la référence au début de `<title>` (`COM-002` pour `-COM-002.html`), nom de fichier copié = identifiant en minuscules + `.html`. Forme et type par défaut : `mathis_delcourt` page de classe `diary` → `NOTEBOOK`/`HTML`, autres classes (`fieldreport`, `report`, `agreement`) → `FOLDER`/`HTML` ; `enregistrements` (AUD, COM) → `CASSETTE`/`AUDIO`. Le script affiche le nombre de documents copiés et échoue s'il diffère de la constante `ATTENDU = 22`.
+- [ ] **Step 2 : lancer le script** — `python tools/import_lore.py` ; attendu : « 22 documents ».
 - [ ] **Step 3 : écrire les tests qui échouent** dans `LoreCatalogTest` :
-  - `vingtCinqDocuments` : `all().size() == 25` ;
+  - `vingtDeuxDocuments` : `all().size() == 22` ;
   - `identifiantsUniques` ;
   - `chaqueFichierExiste` : la ressource `/assets/oneforallsurvival/html/` + `path` est lisible et commence par `<!doctype html` (sans tenir compte de la casse) ;
   - `cheminsEnMinuscules` : `path.equals(path.toLowerCase(Locale.ROOT))` ;
-  - `documentsRetiresAbsents` : aucun identifiant ne commence par `NC-` ni `OMEGA-` ;
+  - `documentsRetiresAbsents` : aucun identifiant ne commence par `ARR-`, `ARV-`, `EXO-`, `NC-` ni `OMEGA-` ;
   - `indexAbsent` : aucun `path` ne finit par `index.html` ;
-  - `titreDechappe` : `find("ARR-006").get().title()` contient `"cohorte d'arrivée"` ;
+  - `titreDechappe` : `find("MAT-002").get().title()` contient `"Rapport d'observation n°01"` ;
+  - `com002Present` : `find("COM-002")` existe et son `path` est `lore/enregistrements/com-002.html` ;
+  - `formesParDefaut` : `MAT-001` → `NOTEBOOK`, `MAT-004` → `FOLDER`, `AUD-001` et `COM-003` → `CASSETTE` (`AUDIO`) ;
   - `idInconnu` : `find("XX-000")` est vide.
 - [ ] **Step 4 : vérifier qu'ils échouent** — `./gradlew --offline test --tests '*LoreCatalogTest*'` ; attendu : échec de compilation (classes absentes).
 - [ ] **Step 5 : implémenter** les quatre types (lecture JSON avec Gson, déjà présent dans Minecraft).
-- [ ] **Step 6 : vérifier** — même commande ; attendu : 8 tests verts.
-- [ ] **Step 7 : commit** — `feat(lore): catalogue des 25 documents`.
+- [ ] **Step 6 : vérifier** — même commande ; attendu : 10 tests verts.
+- [ ] **Step 7 : commit** — `feat(lore): catalogue des 22 documents`.
 
 ### Task 2 : le document posé
 
@@ -104,7 +106,7 @@ Trouvés en vérifiant l'API de MCEF le 2026-11-15 (code du fork de Keksuccino),
   - `idConserveAuRechargement` : l'identifiant survit à une sauvegarde/lecture NBT de l'entité ;
   - `idInconnuNePlantePas` : une entité avec `"XX-000"` se charge, et le clic droit n'envoie rien au client (pas d'exception).
 - [ ] **Step 2 : vérifier qu'ils échouent** — `./gradlew --offline runGameTestServer` (procédure du verrou) ; attendu : échec de compilation.
-- [ ] **Step 3 : implémenter** bloc, entité, objet, onglet (les 25 piles dans l'ordre du catalogue, plus le post-it et l'ordinateur des tâches suivantes quand ils existent), textures et modèles des cinq formes. Le clic droit d'un joueur appelle `LoreNetwork.openDocument(ServerPlayer, String id)` — **déclaré ici vide**, rempli à la tâche 3.
+- [ ] **Step 3 : implémenter** bloc, entité, objet, onglet (les 22 piles dans l'ordre du catalogue, plus le post-it et l'ordinateur des tâches suivantes quand ils existent), textures et modèles des cinq formes. Le clic droit d'un joueur appelle `LoreNetwork.openDocument(ServerPlayer, String id)` — **déclaré ici vide**, rempli à la tâche 3.
 - [ ] **Step 4 : vérifier** — attendu : « All N required tests passed », les 7 nouveaux compris.
 - [ ] **Step 5 : commit** — `feat(lore): document pose et onglet du staff`.
 
@@ -122,7 +124,7 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
 - Consumes (socle du lot T1, paquet `client/web`) :
   - `abstract class WebScreen extends Screen` : constructeur `WebScreen(Component title, String page, WebBridge bridge)` ; la sous-classe donne `frame(int guiWidth, int guiHeight)` (cadre de la page, en coordonnées d'interface) et `onFallback(WebFailure)` (appelé une fois au plus, jamais après la fermeture, différé d'un tic s'il est décidé pendant `init`) ; `drawFrame`, `scale()` (1 = un pixel CSS par pixel réel), `run(String script)` ; souris relayée dans le cadre, clavier toujours, Échap ferme ; sans signal `{"a":"ready"}` de la page dans les 100 ticks, repli `NO_READY`.
   - `interface WebBridge { void onMessage(JsonObject message); default void onFailure(WebFailure failure) }` : un message est déjà passé par `WebMessage.parse` (objet JSON strict, 4 096 caractères au plus, champ `a` chaîne de 1 à 32) ; la page l'envoie par `window.oneforall.send(message)` (`web/bridge.js`) ; le jeu appelle la page par `WebScript.call("fonction", args)` puis `run(...)`.
-  - `WebPages.url("lore/arrival/arr-004.html")` (minuscules, relatif, sans `..`) donne `mod://oneforallsurvival/lore/arrival/arr-004.html` ; `WebPages.isAllowed`.
+  - `WebPages.url("lore/mathis_delcourt/mat-004.html")` (minuscules, relatif, sans `..`) donne `mod://oneforallsurvival/lore/mathis_delcourt/mat-004.html` ; `WebPages.isAllowed`.
   - `WebAvailability.ready()` et `failure()` ; `WebFallbackNotice.warnOnce(WebFailure)` (un seul avis par session de jeu).
   - `LoreCatalog`, `LoreDocument.url()` (tâche 1) ; `LoreNetwork.openDocument` (déclaré tâche 2).
 - Produces :
@@ -130,11 +132,11 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
   - `SystemBrowserFallback.open(String id, String html)` : écrit `<gameDir>/lostisland-lecture/<id>.html` (le dossier est vidé au lancement du client) et l'ouvre par `Util.getPlatform().openFile` ; `static Path pathFor(Path gameDir, String id)` (testable : refuse un identifiant contenant `/`, `\` ou `..`).
   - Paquet `ID_LORE_OPEN` (serveur vers client) : `String documentId`. `LoreNetwork.openDocument` l'envoie ; le client appelle `LoreClient.open(documentId)` qui ouvre `LoreWebScreen` si `WebAvailability.ready()`, sinon lit la ressource, appelle `SystemBrowserFallback.open` et `WebFallbackNotice.warnOnce(WebAvailability.failure())`.
 
-- [ ] **Step 1 : écrire le test qui échoue** — `SystemBrowserFallbackTest` : `pathFor(dir, "ARR-004")` est dans `dir/lostisland-lecture` ; `pathFor(dir, "../x")` et `pathFor(dir, "a/b")` lèvent `IllegalArgumentException`.
+- [ ] **Step 1 : écrire le test qui échoue** — `SystemBrowserFallbackTest` : `pathFor(dir, "MAT-004")` est dans `dir/lostisland-lecture` ; `pathFor(dir, "../x")` et `pathFor(dir, "a/b")` lèvent `IllegalArgumentException`.
 - [ ] **Step 2 : vérifier qu'il échoue** — `./gradlew --offline test --tests '*SystemBrowserFallbackTest*'`.
 - [ ] **Step 3 : implémenter** `SystemBrowserFallback`, `LoreWebScreen`, le paquet et `LoreClient`. Monter le protocole de `BenchNetwork` d'un cran (une seule fois pour tout ce plan) et réserver les cinq identifiants à la suite du dernier existant.
 - [ ] **Step 4 : vérifier les tests** — `./gradlew --offline test runGameTestServer` ; attendu : tout vert, le serveur d'essai démarre **sans** MCEF dans son chemin de classes (preuve que rien de MCEF n'est chargé côté serveur) ; `McefIsolationTest` reste vert.
-- [ ] **Step 5 : vérifier en jeu** (procédure du verrou, second écran) : client de dev avec `-PwithPack -PwithMcef` (Chromium copié du launcher, jamais téléchargé), poser `ARR-004`, clic droit → la page s'affiche ; défilement à la molette ; Échap ferme. Capturer et comparer à Chrome. Relancer sans `-PwithMcef` → la page s'ouvre dans le navigateur du système et l'avis apparaît une fois. Jamais la touche F10 (exemple de MCEF qui ouvre une page externe).
+- [ ] **Step 5 : vérifier en jeu** (procédure du verrou, second écran) : client de dev avec `-PwithPack -PwithMcef` (Chromium copié du launcher, jamais téléchargé), poser `MAT-004`, clic droit → la page s'affiche ; défilement à la molette ; Échap ferme. Capturer et comparer à Chrome. Relancer sans `-PwithMcef` → la page s'ouvre dans le navigateur du système et l'avis apparaît une fois. Jamais la touche F10 (exemple de MCEF qui ouvre une page externe).
 - [ ] **Step 6 : commit** — `feat(lore): ouverture des documents sur le socle navigateur`.
 
 ### Task 4 : le post-it
@@ -233,7 +235,7 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
   - page → Java : `{"a":"ready"}`, `{"a":"open","node":N}`, `{"a":"password","node":N,"value":"…"}`, `{"a":"edit","op":"…",…}` (champs de `ComputerEdit`), `{"a":"close"}` ;
   - Java → page : appel de `window.novaOS.render(view)`, `window.novaOS.openFile(nodeId, url, title, fileKind)`, `window.novaOS.passwordRefused(nodeId)` par `executeJavaScript`, avec arguments sérialisés en JSON (jamais concaténés comme du code).
 
-- [ ] **Step 1 : écrire la page** — bureau en plein écran : fond, nom du poste, icônes des dossiers de la racine, explorateur, barre des tâches « Nova Corps » avec la date `17/11/1998` et l'heure figée du poste ; esthétique crédible pour 1998. Fenêtres déplaçables, fermables, agrandissables ; une fenêtre de document s'ouvre à au moins 760 px utiles et charge `document.url()` dans une `iframe` ; un fichier `AUDIO` s'ouvre dans un lecteur factice (boutons inertes, barre de temps) autour de l'`iframe` de transcription. Cadenas sur les nœuds `locked` ; double-clic → champ de mot de passe ; « Mot de passe incorrect » en cas de refus. Lecture seule pour un joueur. Mode édition visible seulement si la vue est `staff` : liste des 25 documents à glisser dans un dossier, créer, renommer, supprimer, déplacer, poser ou retirer un mot de passe, reverrouiller, régler nom, fond et heure. Tout texte inséré par `textContent`.
+- [ ] **Step 1 : écrire la page** — bureau en plein écran : fond, nom du poste, icônes des dossiers de la racine, explorateur, barre des tâches « Nova Corps » avec la date `17/11/1998` et l'heure figée du poste ; esthétique crédible pour 1998. Fenêtres déplaçables, fermables, agrandissables ; une fenêtre de document s'ouvre à au moins 760 px utiles et charge `document.url()` dans une `iframe` ; un fichier `AUDIO` s'ouvre dans un lecteur factice (boutons inertes, barre de temps) autour de l'`iframe` de transcription. Cadenas sur les nœuds `locked` ; double-clic → champ de mot de passe ; « Mot de passe incorrect » en cas de refus. Lecture seule pour un joueur. Mode édition visible seulement si la vue est `staff` : liste des 22 documents à glisser dans un dossier, créer, renommer, supprimer, déplacer, poser ou retirer un mot de passe, reverrouiller, régler nom, fond et heure. Tout texte inséré par `textContent`.
 - [ ] **Step 2 : implémenter `ComputerScreenController`** — à `ready`, pousse la dernière vue reçue ; relaie les actions en `ID_COMPUTER_ACTION` ; à la fermeture envoie `close`.
 - [ ] **Step 3 : vérifier en jeu** (procédure du verrou, second écran, deux clients pour le cas 1 de la Review Focus) : poser un poste, le remplir en staff, verrouiller un dossier, cacher le mot de passe sur un post-it ; en joueur, ouvrir, échouer, réussir ; vérifier que le second client voit le cadenas disparaître ; capturer.
 - [ ] **Step 4 : commit** — `feat(lore): bureau Nova Corps`.
@@ -258,7 +260,7 @@ Le socle navigateur (dépendance MCEF 2.1.6, `mods.toml`, `WebScreen`, `WebBridg
 - Create : `docs/verifications/lore.md`
 - Modify : `wiki/` (page staff : poser un document, un post-it, remplir un poste), `tasks/todo.md`
 
-- [ ] **Step 1 : comparaison visuelle** — capturer en jeu et dans Chrome une page de chacun des 13 gabarits : `briefing` (`ARR-001`), `telemetry` (`ARR-002`), `matrix` (`ARR-003`), `fieldreport` (`ARR-004`), `directive` (`ARR-005`), `timeline` (`ARR-007`), `dossier` (`ARR-008`), `redacted` (`ARR-010`), `diary` (`MAT-001`), `report` (`MAT-004`), `agreement` (`MAT-006`), `transcript` (`AUD-001`), `waveform` (`AUD-002`) ; les mettre côte à côte dans `docs/verifications/lore.md`. Toute différence visible de mise en page est un défaut à corriger.
+- [ ] **Step 1 : comparaison visuelle** — capturer en jeu et dans Chrome une page de chacun des 6 gabarits : `diary` (`MAT-001`), `fieldreport` (`MAT-002`), `report` (`MAT-004`), `agreement` (`MAT-006`), `transcript` (`AUD-001`), `waveform` (`AUD-002`), plus une page à feuille emboîtée et passages caviardés (`COM-001`) ; les mettre côte à côte dans `docs/verifications/lore.md`. Toute différence visible de mise en page est un défaut à corriger.
 - [ ] **Step 2 : suite complète** — `./gradlew --offline test runGameTestServer`, puis `-PwithPack` ; consigner les compteurs lus dans les journaux.
 - [ ] **Step 3 : Mac à puce Apple** — si un Mac est disponible, lancer le client et noter le résultat ; sinon, l'écrire comme non vérifié dans `docs/verifications/lore.md`.
 - [ ] **Step 4 : pack** — MCEF 2.1.6 est déjà dans le pack (lot T1) : rien à ajouter ; contrôler seulement que la version du pack reste dans `[2.1.6,2.2)`.
