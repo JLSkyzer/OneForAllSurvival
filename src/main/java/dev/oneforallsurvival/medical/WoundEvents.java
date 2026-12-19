@@ -24,7 +24,8 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
  * E1). Le serveur recalcule l'état « blessé » toutes les 20 tics et à la connexion, pose ou retire l'effet
  * {@link WoundedEffect} et fait voir le souffle court. Le vide et {@code /kill} (tag {@link #ALWAYS_LETHAL}) tuent encore ;
  * un vrai joueur met à terre ({@link DownedService}, lot M2), l'origine d'un dégât étant tranchée par {@link
- * DamageOrigin}. Un blessé coincé (lave, eau, mur) ne meurt jamais (Q4).
+ * DamageOrigin}. Un blessé coincé (eau, mur, feu) ne meurt jamais (Q4) ; seule exception, la lave après un long séjour
+ * ({@link #lavaKills}, réglage {@code lavaDeathSeconds}).
  */
 public final class WoundEvents {
 
@@ -38,6 +39,8 @@ public final class WoundEvents {
     private static final int BODY = FirstAidBody.index(EnumPlayerPart.BODY);
 
     private static int ticks;
+    /** Les tics passés d'affilée dans la lave, par joueur (sortir les ramène à zéro, un à la fois). */
+    private static final java.util.Map<ServerPlayer, Integer> LAVA_TICKS = new java.util.WeakHashMap<>();
 
     private WoundEvents() {}
 
@@ -47,11 +50,28 @@ public final class WoundEvents {
         return WoundFloor.heartsToPoints(MedicalConfig.floorHearts(), sumMax, vanillaMax > 0f ? vanillaMax : 20f);
     }
 
+    /** Les tics d'affilée de ce joueur dans la lave. */
+    static int lavaTicks(ServerPlayer player) {
+        return LAVA_TICKS.getOrDefault(player, 0);
+    }
+
+    /** Pour les essais : pose les tics d'affilée dans la lave. */
+    public static void setLavaTicks(ServerPlayer player, int tics) {
+        LAVA_TICKS.put(player, tics);
+    }
+
+    /** Ce dégât est de la lave et le joueur y reste depuis trop longtemps : le plancher ne le retient plus. */
+    static boolean lavaKills(ServerPlayer player, net.minecraft.world.damagesource.DamageSource source) {
+        return source.is(net.minecraft.world.damagesource.DamageTypes.LAVA)
+                && LavaRules.lethal(lavaTicks(player), MedicalConfig.lavaDeathSeconds());
+    }
+
     /** Priorité la plus basse : le dégât est vu après les autres mods. */
     public static void onFirstAidDamage(FirstAidLivingDamageEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)
                 || DamageOrigin.classify(event.getSource(), player) != DamageOrigin.WORLD
-                || DownedService.isDowned(player)) {
+                || DownedService.isDowned(player)
+                || lavaKills(player, event.getSource())) {
             return;
         }
         float limbFloor = MedicalConfig.criticalLimbFloor();
@@ -108,6 +128,13 @@ public final class WoundEvents {
             return;
         }
         ticks++;
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            int dans = LAVA_TICKS.getOrDefault(player, 0);
+            int suite = LavaRules.next(dans, player.isInLava() && player.isAlive());
+            if (suite != dans) {
+                LAVA_TICKS.put(player, suite);
+            }
+        }
         if (ticks % RECHECK_TICKS != 0) {
             return;
         }

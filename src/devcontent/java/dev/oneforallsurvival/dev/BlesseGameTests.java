@@ -45,7 +45,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * Blessé au lieu de mort (lot M1, tâche 6 ; cahier, 38 A). Un dégât du monde qui viderait un joueur d'essai (chute de
  * 60 blocs, zombie, lave, noyade, asphyxie, faim, déployeur, clôture létale) le laisse vivant au plancher (2 cœurs =
  * 6,8 points de partie ; tête et torse à 1 point au moins), avec l'effet « Blessé ». Le vide et {@code /kill} tuent encore ;
- * un vrai joueur met à terre (voir {@code ATerreGameTests}). Un blessé coincé dans la lave, l'eau ou un mur ne meurt jamais (Q4). Effets :
+ * un vrai joueur met à terre (voir {@code ATerreGameTests}). Un blessé coincé dans l'eau ou un mur ne meurt jamais (Q4) ; dans la lave, il meurt après {@code lavaDeathSeconds} d'affilée. Effets :
  * marche et minage ralentis, retirés au recalcul qui suit un soin, gardés après une déconnexion. Les joueurs d'essai ne
  * sont pas tiqués par le serveur (fait F11) : un essai qui attend un dégât de l'environnement appelle {@code doTick()}.
  */
@@ -392,9 +392,10 @@ public final class BlesseGameTests {
     }
 
     /**
-     * Q4 : rien de plus qu'un plancher. Trois blessés coincés 10 s, chacun dans sa case fermée : dans la lave, sous
-     * l'eau (sans air), la tête dans la pierre. Ils prennent des dégâts tout du long (le dernier dégât est bien celui
-     * de leur piège) et aucun ne meurt.
+     * Q4 : rien de plus qu'un plancher, sauf la lave. Trois blessés coincés 10 s, chacun dans sa case fermée : dans la
+     * lave, sous l'eau (sans air), la tête dans la pierre. Ils prennent des dégâts tout du long (le dernier dégât est
+     * bien celui de leur piège). Celui de l'eau et celui du mur ne meurent pas ; celui de la lave meurt, car il y reste
+     * plus que {@code lavaDeathSeconds} (5 s par défaut) d'affilée.
      */
     @GameTest(template = "test/plancher", batch = EXCEPTIONS, timeoutTicks = 400)
     public static void unBlesseCoinceNeMeurtPas(GameTestHelper helper) {
@@ -443,13 +444,16 @@ public final class BlesseGameTests {
         });
         helper.runAfterDelay(200, () -> {
             try {
-                helper.assertTrue(morts.isEmpty(), "morts : " + morts);
+                helper.assertTrue(morts.size() == 1 && morts.get(0).startsWith("lava"),
+                        "seule la lave tue, après son délai : " + morts);
                 for (Map.Entry<String, ServerPlayer> e : pieges.entrySet()) {
                     ServerPlayer p = e.getValue();
                     String vu = vus.get(e.getKey());
                     helper.assertTrue(vu != null && attendus.get(e.getKey()).contains(vu),
                             e.getKey() + " : dernier dégât " + vu + " " + corps(p));
-                    auPlancher(helper, p, e.getKey(), PLANCHER);
+                    if (!e.getKey().equals("lava")) {
+                        auPlancher(helper, p, e.getKey(), PLANCHER);
+                    }
                 }
             } finally {
                 s.ranger();

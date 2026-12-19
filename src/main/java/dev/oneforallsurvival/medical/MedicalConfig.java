@@ -14,6 +14,7 @@ public final class MedicalConfig {
     static final double DEFAULT_FLOOR_HEARTS = 2.0;
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
     static final double DEFAULT_WOUNDED_SPRINT = -0.30;
+    static final int DEFAULT_LAVA_DEATH_SECONDS = 5;
     static final int DEFAULT_DOWNED_SECONDS = 300;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
@@ -50,6 +51,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue FLOOR_HEARTS;
     private static final ForgeConfigSpec.DoubleValue CRITICAL_LIMB_FLOOR;
     private static final ForgeConfigSpec.DoubleValue WOUNDED_SPRINT;
+    private static final ForgeConfigSpec.IntValue LAVA_DEATH_SECONDS;
     private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
@@ -122,6 +124,11 @@ public final class MedicalConfig {
                 .comment("Vitesse de sprint d'un blessé ou d'un convalescent, en fraction ajoutée (-0,30 : 30 % plus lent).",
                         "La marche, le minage et le combat ne sont pas touchés : l'effet Blessé prévient, il ne gêne pas.")
                 .defineInRange("woundedSprint", DEFAULT_WOUNDED_SPRINT, -0.9, 0.0);
+        LAVA_DEATH_SECONDS = builder
+                .comment("Temps passé d'affilée dans la lave, en secondes, au-delà duquel la lave tue malgré le plancher des",
+                        "blessés (5 : cinq secondes). C'est la seule exception du monde qui ne laisse pas blessé ; le feu qui",
+                        "continue de brûler après la sortie de la lave ne tue toujours pas. 0 : la lave ne tue jamais.")
+                .defineInRange("lavaDeathSeconds", DEFAULT_LAVA_DEATH_SECONDS, 0, 120);
         DOWNED_SECONDS = builder
                 .comment("Temps qu'un joueur mis à terre par un autre joueur attend un médecin, en secondes de jeu connecté",
                         "(300 : cinq minutes). Passé ce délai, il se relève seul, au plancher des blessés.")
@@ -425,6 +432,11 @@ public final class MedicalConfig {
     /** Vitesse de sprint ajoutée d'un blessé ou d'un convalescent (négative). */
     public static float woundedSprint() {
         return read(WOUNDED_SPRINT, DEFAULT_WOUNDED_SPRINT);
+    }
+
+    /** Secondes d'affilée dans la lave au bout desquelles elle tue (0 : jamais). */
+    public static int lavaDeathSeconds() {
+        return read(LAVA_DEATH_SECONDS, DEFAULT_LAVA_DEATH_SECONDS);
     }
 
     /** Temps à terre, en secondes de jeu connecté. */
