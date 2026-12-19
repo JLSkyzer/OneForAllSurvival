@@ -990,7 +990,7 @@
             },
             {
               "type": "text",
-              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête, mais le membre reste gêné tant qu'un médecin ne l'a pas soigné."
+              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête, mais le membre reste garrotté tant qu'un médecin ne l'a pas soigné."
             }
           ],
           "actor": "toi",
@@ -1046,7 +1046,7 @@
       "id": "fractures",
       "title": "Fractures : attelle et plâtre",
       "group": "Les blessures",
-      "lead": "Une chute ou un coup violent peut casser un membre : tu boites ou tu travailles moins vite jusqu'à la consolidation.",
+      "lead": "Une chute ou un coup violent peut casser un membre : icône et message te le disent jusqu'à la consolidation, sans gêne par défaut.",
       "cover": "shots/medecin/fractures-cover.webp",
       "covers": [
         "fractures"
@@ -1078,7 +1078,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Jambe ou pied : tu marches moins vite. Bras : tu mines et frappes moins vite. Un message dit quoi faire. Une fracture cachée ne donne qu'une douleur sourde, sans icône."
+              "text": "Une icône et un message disent quoi faire ; par défaut, la fracture ne ralentit ni la marche, ni le minage, ni les coups. Une fracture cachée ne donne qu'une douleur sourde, sans icône."
             }
           ],
           "actor": "toi",
@@ -1090,7 +1090,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Une attelle, posée par n'importe qui sur l'écran « Soins », réduit la gêne de moitié. Elle ne répare pas l'os."
+              "text": "Une attelle, posée par n'importe qui sur l'écran « Soins », réduit de moitié la gêne (aucune par défaut). Elle ne répare pas l'os."
             }
           ],
           "actor": "toi",
@@ -1118,16 +1118,8 @@
           "title": "À retenir",
           "list": [
             {
-              "k": "Jambe ou pied",
-              "v": "marche : −30 % par membre"
-            },
-            {
-              "k": "Bras",
-              "v": "minage : −50 %, attaque : −20 %"
-            },
-            {
-              "k": "Au plus",
-              "v": "marche −60 %, minage −75 %"
+              "k": "Gêne",
+              "v": "aucune par défaut (un datapack peut en rétablir une)"
             },
             {
               "k": "Plâtre",
@@ -1169,7 +1161,7 @@
         }
       ],
       "staff": [
-        "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; gênes par partie dans `fracture_malus/*.json`.",
+        "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; gênes par partie dans `fracture_malus/*.json` (`default.json` vide : aucune gêne par défaut, un datapack peut la rétablir).",
         "Fracture ouverte : opération ; cachée : radiographie, puis plâtre."
       ]
     },
@@ -1331,7 +1323,7 @@
           "list": [
             {
               "k": "Antalgique",
-              "v": "90 s sans les malus de First Aid ni la gêne des fractures"
+              "v": "90 s sans les malus de First Aid ni la gêne éventuelle des fractures"
             },
             {
               "k": "Opioïde",
@@ -1375,7 +1367,7 @@
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
-      "lead": "Le monde ne tue plus : chute, monstres, feu, noyade, faim te laissent blessé à 2 cœurs. Plus lent, sans sprint, jusqu'à un soin.",
+      "lead": "Le monde ne tue plus : chute, monstres, feu, noyade, faim te laissent blessé à 2 cœurs. Un simple avertissement : sprint 30 % plus lent jusqu'à un soin.",
       "cover": "shots/medecin/blesse-cover.webp",
       "covers": [],
       "chips": [
@@ -1384,16 +1376,8 @@
           "v": "2 cœurs"
         },
         {
-          "k": "Marche",
-          "v": "−20 %"
-        },
-        {
-          "k": "Minage",
-          "v": "−30 %"
-        },
-        {
           "k": "Sprint",
-          "v": "Impossible"
+          "v": "−30 %"
         }
       ],
       "blocks": [
@@ -1438,15 +1422,15 @@
             {
               "type": "shot",
               "img": "shots/medecin/blesse-effets.webp",
-              "alt": "L'inventaire de Robin : l'effet « Blessé » dans la liste des effets, à côté des malus de First Aid"
+              "alt": "L'inventaire de Robin : l'effet « Blessé » dans la liste des effets, à côté des effets de First Aid"
             },
             {
               "type": "text",
-              "text": "Marche 20 % plus lente, minage 30 % plus lent, sprint impossible (même double appui), petit nuage de souffle court toutes les 2 s. Le lait ne l'enlève pas."
+              "text": "Un simple avertissement : la marche et le minage ne changent pas ; le sprint reste permis, mais 30 % plus lent. Petit nuage de souffle court toutes les 2 s. Le lait ne l'enlève pas."
             },
             {
               "type": "text",
-              "text": "First Aid ajoute ses propres malus selon la partie touchée : lenteur, faiblesse, fatigue du minage, et un écran qui s'assombrit quand la tête est atteinte."
+              "text": "First Aid garde ses malus de cécité (écran qui s'assombrit) et de nausée quand la tête ou le torse sont atteints. Il ne ralentit plus et ne fatigue plus le minage."
             }
           ]
         },
@@ -1478,11 +1462,7 @@
               "v": "1 point au moins"
             },
             {
-              "k": "Marche",
-              "v": "−20 %"
-            },
-            {
-              "k": "Minage",
+              "k": "Sprint",
               "v": "−30 %"
             },
             {
@@ -1511,7 +1491,7 @@
         }
       ],
       "staff": [
-        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `woundedSpeed` (−0,20), `woundedMining` (−0,30).",
+        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés).",
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
         "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
         "Un autre joueur n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
@@ -1708,7 +1688,7 @@
             },
             {
               "msg": "Vous vous relevez, affaibli.",
-              "text": "Tu es relevé (médecin, défibrillateur ou délai) : tu es convalescent, plus lent, sans sprint.",
+              "text": "Tu es relevé (médecin, défibrillateur ou délai) : tu es convalescent : simple avertissement, sprint 30 % plus lent.",
               "link": "#medecin/convalescence"
             }
           ]
@@ -1911,7 +1891,7 @@
               "type": "shot",
               "img": "shots/medecin/releve-fait.webp",
               "alt": "Maelle debout devant Robin ; la barre d'action dit « Maelle est relevé. »",
-              "note": "Au plancher des blessés, plus lente : la convalescence commence."
+              "note": "Au plancher des blessés : la convalescence commence."
             },
             {
               "type": "text",
@@ -2146,7 +2126,7 @@
       "id": "convalescence",
       "title": "La convalescence après un relevage",
       "group": "À terre",
-      "lead": "Après tout relevage : cinq minutes un peu plus lent, un peu moins efficace au minage, sans sprint. Elle ne s'additionne jamais.",
+      "lead": "Après tout relevage : cinq minutes d'avertissement, sprint 30 % plus lent. Elle ne s'additionne jamais.",
       "cover": "shots/medecin/convalescence-cover.webp",
       "covers": [
         "convalescence"
@@ -2157,16 +2137,8 @@
           "v": "5 min"
         },
         {
-          "k": "Marche",
-          "v": "−10 %"
-        },
-        {
-          "k": "Minage",
-          "v": "−15 %"
-        },
-        {
           "k": "Sprint",
-          "v": "Impossible"
+          "v": "−30 %"
         }
       ],
       "blocks": [
@@ -2197,7 +2169,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Marche 10 % plus lente, minage 15 % plus lent, sprint impossible. Elle se cumule avec « Blessé » : 0,8 × 0,9, soit 28 % de marche en moins.",
+              "text": "Un simple avertissement : marche et minage inchangés ; le sprint reste permis, 30 % plus lent. Avec « Blessé », le sprint n'est ralenti qu'une fois : toujours −30 %, sans cumul.",
               "link": "#medecin/blesse"
             },
             {
@@ -2216,22 +2188,18 @@
               "v": "5 min"
             },
             {
-              "k": "Marche",
-              "v": "−10 %"
-            },
-            {
-              "k": "Minage",
-              "v": "−15 %"
+              "k": "Sprint",
+              "v": "−30 %"
             },
             {
               "k": "Avec « Blessé »",
-              "v": "marche × 0,72"
+              "v": "−30 % une seule fois"
             }
           ]
         }
       ],
       "staff": [
-        "Réglages : `convalescenceSeconds` (300), `convalescentSpeed` (−0,10), `convalescentMining` (−0,15). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`."
+        "Réglages : `convalescenceSeconds` (300), `woundedSprint` (−0,30, partagé avec « Blessé » ; `convalescentSpeed` et `convalescentMining` supprimés). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`."
       ]
     },
     {

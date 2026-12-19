@@ -348,7 +348,7 @@
         },
         {
           "type": "text",
-          "text": "Frappée jusqu’au plancher, la cible reste **Blessée** (marche lente, pas de course) jusqu’à ce que sa tête et son torse soient soignés.",
+          "text": "Frappée jusqu’au plancher, la cible reste **Blessée** (simple avertissement, sprint 30 % plus lent) jusqu’à ce que sa tête et son torse soient soignés.",
           "link": "#medecin/blesse"
         },
         {
