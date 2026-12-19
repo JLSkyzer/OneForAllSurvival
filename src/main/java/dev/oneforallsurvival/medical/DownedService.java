@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.player.Player;
@@ -38,10 +39,13 @@ import net.minecraftforge.eventbus.api.Event;
 /**
  * À terre au lieu de mort (cahier, 38 B ; lot M2, tâche 1). Un coup d'un vrai joueur ({@link DamageOrigin#PLAYER}) qui
  * viderait la tête ou le torse ne tue pas : la partie critique reste à {@code criticalLimbFloor} et le joueur tombe à
- * terre ({@link #knockDown}). L'état fait foi dans ses données persistantes ({@link DownedState}) ; l'effet {@code
- * downed} en est la vue, réposé au besoin. Il rampe (pose forcée), n'a plus ni geste ni coup, ne perd plus rien (tout
- * dégât hors du tag {@code always_lethal} est annulé) et les mobs l'oublient. Le temps (réglage {@code downedSeconds})
- * ne se décompte que connecté ; à zéro, le garde-fou le relève ({@link #revive}) au plancher des blessés. Le vide et
+ * terre ({@link #knockDown}). Depuis le 19/12/2026, un coup de mob ({@link DamageOrigin#MOB}, Overworld et Nether) qui
+ * viderait le joueur jusqu'au plancher des blessés le met à terre aussi ({@link #knockDownByMob}). L'état fait foi
+ * dans ses données persistantes ({@link DownedState}) ; l'effet {@code downed} en est la vue, réposé au besoin. Il rampe
+ * (pose forcée), n'a plus ni geste ni coup, ne perd plus rien (tout dégât hors du tag {@code always_lethal} est annulé)
+ * et les mobs l'oublient (cible et colère, relevé toutes les demi-secondes ; les monstres proches s'éloignent, voir
+ * {@link FleeDownedPlayerGoal}). Le temps (réglage {@code downedTimeSeconds}, 90 s) ne se décompte que connecté ; à zéro,
+ * le garde-fou le relève ({@link #revive}) au plancher des blessés. Le vide et
  * {@code /kill} tuent toujours, à terre ou non (et l'état s'efface avec la mort). Limite connue : un coup de {@code
  * Float.MAX_VALUE} d'un joueur tue malgré tout (First Aid tue sans publier de dégât réparti, fait F1).
  */
@@ -55,6 +59,8 @@ public final class DownedService {
     private static final int BODY = FirstAidBody.index(EnumPlayerPart.BODY);
     /** Rayon où les mobs oublient la cible qu'ils avaient prise sur le joueur qui tombe. */
     private static final double FORGET_RADIUS = 48.0;
+    /** Tant qu'il est à terre, les mobs qui le visent encore l'oublient toutes les ce nombre de tics. */
+    private static final long SWEEP_TICKS = 10;
     /** Un refus de geste, redit au plus toutes les ce nombre de tics. */
     private static final long MESSAGE_GAP_TICKS = 20;
     /** Le temps affiché par l'effet est reposé s'il s'écarte du temps réel de plus de ce nombre de tics. */
@@ -102,6 +108,10 @@ public final class DownedService {
             }
             return;
         }
+        if (origin == DamageOrigin.MOB && source.getEntity() instanceof Mob mob) {
+            onMobHit(player, mob, event);
+            return;
+        }
         if (origin != DamageOrigin.PLAYER) {
             return;
         }
@@ -116,18 +126,56 @@ public final class DownedService {
         }
     }
 
+    /**
+     * Un coup de mob (Overworld et Nether, réglage {@code mobKnockout}) : les parties restent celles d'un dégât du monde
+     * (plancher des blessés), mais si le plancher a dû retenir le coup, le joueur tombe à terre au lieu d'être seulement
+     * blessé.
+     */
+    private static void onMobHit(ServerPlayer player, Mob mob, FirstAidLivingDamageEvent event) {
+        float limbFloor = MedicalConfig.criticalLimbFloor();
+        boolean[] reached = new boolean[1];
+        FirstAidBody.adjustDamage(event, (before, after, max) -> {
+            int sumMax = 0;
+            for (int m : max) {
+                sumMax += m;
+            }
+            DownedRules.FloorOutcome outcome = DownedRules.mobFloor(before, after, max, HEAD, BODY,
+                    WoundEvents.floorPoints(player, sumMax), limbFloor);
+            reached[0] = outcome.reached();
+            return outcome.parts();
+        });
+        if (reached[0]) {
+            knockDownByMob(player, mob, event.getSource());
+        } else {
+            WoundEvents.update(player);
+        }
+    }
+
     /** Met ce joueur à terre : état, effet, pose, gestes en cours arrêtés, mobs qui oublient. */
     public static void knockDown(ServerPlayer victim, @Nullable ServerPlayer by, DamageSource source) {
+        knockDown(victim, by, null, source);
+    }
+
+    /** Met ce joueur à terre par un mob : le message et le dossier disent « mis à terre par <mob> ». */
+    public static void knockDownByMob(ServerPlayer victim, Mob mob, DamageSource source) {
+        knockDown(victim, null, mob, source);
+    }
+
+    private static void knockDown(ServerPlayer victim, @Nullable ServerPlayer by, @Nullable Mob mob,
+            DamageSource source) {
         if (isDowned(victim)) {
             return;
         }
         long since = victim.level().getGameTime();
-        DownedState.put(victim, new DownedState(MedicalConfig.downedSeconds() * 20, since));
+        DownedState.put(victim, new DownedState(MedicalConfig.downedTimeSeconds() * 20, since));
         if (by != null) {
             AssaultTraces.get(victim.server).record(trace(AssaultTraces.Kind.DOWNED, victim, by, source, since));
         }
-        // Au dossier : « mis à terre », sans auteur ; le nom de l'agresseur ne vit qu'au registre caché.
-        MedicalRecords.write(victim, RecordText.downed(RecordText.Stamp.now(victim.server)));
+        // Au dossier : « mis à terre », sans auteur joueur ; le nom de l'agresseur ne vit qu'au registre caché. Un mob,
+        // lui, n'a rien à cacher : « mis à terre par <mob> ».
+        RecordText.Stamp stamp = RecordText.Stamp.now(victim.server);
+        MedicalRecords.write(victim, mob == null ? RecordText.downed(stamp)
+                : RecordText.downedByMob(stamp, BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType()).toString()));
         victim.stopUsingItem();
         victim.stopRiding();
         victim.setSprinting(false);
@@ -145,7 +193,8 @@ public final class DownedService {
         forgetTargets(victim);
         MedicalEffects.remove(victim, MedicalRegistry.WOUNDED.get());
         refreshView(victim, true);
-        victim.sendSystemMessage(Component.translatable(KEY + "down"));
+        victim.sendSystemMessage(mob == null ? Component.translatable(KEY + "down")
+                : Component.translatable(KEY + "down_by_mob", mob.getDisplayName()));
         MedicalSounds.downed(victim);
         DoctorAlerts.onKnockedDown(victim);
     }
@@ -160,10 +209,19 @@ public final class DownedService {
                 episode);
     }
 
-    private static void forgetTargets(ServerPlayer victim) {
+    /**
+     * Tout mob qui visait ce joueur l'oublie : cible directe, cerveau (piglin), colère d'un mob neutre (loup, golem,
+     * zombie cochon). Joué à la chute puis toutes les {@link #SWEEP_TICKS} tics tant qu'il est à terre : la cible
+     * reprise par un chemin que l'événement ne voit pas (mémoire du cerveau) ne dure pas.
+     */
+    static void forgetTargets(ServerPlayer victim) {
         List<Mob> mobs = victim.serverLevel().getEntitiesOfClass(Mob.class,
-                victim.getBoundingBox().inflate(FORGET_RADIUS), m -> m.getTarget() == victim || angryAt(m, victim));
+                victim.getBoundingBox().inflate(FORGET_RADIUS), m -> m.getTarget() == victim || angryAt(m, victim)
+                        || neutralAngryAt(m, victim) || brainTargets(m, victim));
         for (Mob mob : mobs) {
+            if (mob instanceof NeutralMob neutral && victim.getUUID().equals(neutral.getPersistentAngerTarget())) {
+                neutral.stopBeingAngry();
+            }
             if (mob.getTarget() == victim) {
                 mob.setTarget(null);
             }
@@ -173,6 +231,16 @@ public final class DownedService {
                 brain.eraseMemory(MemoryModuleType.ANGRY_AT);
             }
         }
+    }
+
+    private static boolean neutralAngryAt(Mob mob, ServerPlayer victim) {
+        return mob instanceof NeutralMob neutral && victim.getUUID().equals(neutral.getPersistentAngerTarget());
+    }
+
+    private static boolean brainTargets(Mob mob, ServerPlayer victim) {
+        var brain = mob.getBrain();
+        return brain.hasMemoryValue(MemoryModuleType.ATTACK_TARGET)
+                && brain.getMemory(MemoryModuleType.ATTACK_TARGET).map(t -> t == victim).orElse(false);
     }
 
     private static boolean angryAt(Mob mob, ServerPlayer victim) {
@@ -266,6 +334,9 @@ public final class DownedService {
             }
             DownedState.put(player, new DownedState(left, state.get().sinceGameTime()));
             refreshView(player, false);
+            if (player.level().getGameTime() % SWEEP_TICKS == 0) {
+                forgetTargets(player);
+            }
         }
     }
 

@@ -15,7 +15,8 @@ public final class MedicalConfig {
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
     static final double DEFAULT_WOUNDED_SPRINT = -0.30;
     static final int DEFAULT_LAVA_DEATH_SECONDS = 5;
-    static final int DEFAULT_DOWNED_SECONDS = 300;
+    /** Depuis le 19/12/2026 : 90 s à terre (c'était 300 s, clé {@code downedSeconds}, supprimée et ignorée). */
+    static final int DEFAULT_DOWNED_TIME_SECONDS = 90;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
     static final int DEFAULT_DEFIB_CAPACITY = 3000;
@@ -52,7 +53,9 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue CRITICAL_LIMB_FLOOR;
     private static final ForgeConfigSpec.DoubleValue WOUNDED_SPRINT;
     private static final ForgeConfigSpec.IntValue LAVA_DEATH_SECONDS;
-    private static final ForgeConfigSpec.IntValue DOWNED_SECONDS;
+    private static final ForgeConfigSpec.IntValue DOWNED_TIME_SECONDS;
+    private static final ForgeConfigSpec.BooleanValue MOB_KNOCKOUT;
+    private static final ForgeConfigSpec.BooleanValue DOWNED_MOBS_FLEE;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
     private static final ForgeConfigSpec.IntValue DEFIB_CAPACITY;
@@ -112,9 +115,10 @@ public final class MedicalConfig {
                         "écrit ne ressuscite donc pas l'ancien plafond.")
                 .defineInRange("firstAidCeiling", DEFAULT_FIRST_AID_CAP, 0.05, 1.0);
         FLOOR_HEARTS = builder
-                .comment("Plancher des blessés, en cœurs de la barre de vie : un dégât du monde (mob, chute, feu, lave,",
-                        "noyade, asphyxie, faim…) ne descend jamais plus bas ; le joueur reste en vie, blessé. Le vide,",
-                        "/kill (tag de types de dégâts oneforallsurvival:always_lethal) et un autre joueur tuent encore.")
+                .comment("Plancher des blessés, en cœurs de la barre de vie : un dégât du monde (chute, feu, lave,",
+                        "noyade, asphyxie, faim…) ne descend jamais plus bas ; le joueur reste en vie, blessé. Un autre joueur",
+                        "et, dans l'Overworld et le Nether, un mob (réglage mobKnockout) mettent à terre à ce niveau ; le vide",
+                        "et /kill (tag de types de dégâts oneforallsurvival:always_lethal) tuent encore.")
                 .defineInRange("floorHearts", DEFAULT_FLOOR_HEARTS, 0.5, 10.0);
         CRITICAL_LIMB_FLOOR = builder
                 .comment("Points que la tête et le torse (les parties qui tuent sous First Aid) gardent toujours face à",
@@ -129,10 +133,23 @@ public final class MedicalConfig {
                         "blessés (5 : cinq secondes). C'est la seule exception du monde qui ne laisse pas blessé ; le feu qui",
                         "continue de brûler après la sortie de la lave ne tue toujours pas. 0 : la lave ne tue jamais.")
                 .defineInRange("lavaDeathSeconds", DEFAULT_LAVA_DEATH_SECONDS, 0, 120);
-        DOWNED_SECONDS = builder
-                .comment("Temps qu'un joueur mis à terre par un autre joueur attend un médecin, en secondes de jeu connecté",
-                        "(300 : cinq minutes). Passé ce délai, il se relève seul, au plancher des blessés.")
-                .defineInRange("downedSeconds", DEFAULT_DOWNED_SECONDS, 1, 3600);
+        DOWNED_TIME_SECONDS = builder
+                .comment("Temps qu'un joueur mis à terre (par un joueur ou par un mob) attend un médecin, en secondes de jeu",
+                        "connecté (90 : une minute et demie). Passé ce délai, il se relève seul, au plancher des blessés.",
+                        "Clé créée le 19/12/2026 (ancienne clé : downedSeconds, valeur 300 supprimée et ignorée) : un",
+                        "fichier déjà écrit ne ressuscite donc pas les cinq minutes.")
+                .defineInRange("downedTimeSeconds", DEFAULT_DOWNED_TIME_SECONDS, 1, 3600);
+        MOB_KNOCKOUT = builder
+                .comment("Vrai : un mob (zombie, squelette et sa flèche, creeper, araignée, piglin, blaze, ghast, loup,",
+                        "golem…) dont le coup viderait le joueur jusqu'au plancher des blessés le met à terre, dans",
+                        "l'Overworld et le Nether seulement. Dans les autres dimensions un mob laisse seulement blessé,",
+                        "comme tout dégât du monde sans auteur mob (chute, feu, noyade, faim, lave…). Faux : un mob laisse",
+                        "toujours blessé. Un autre joueur met toujours à terre, partout.")
+                .define("mobKnockout", true);
+        DOWNED_MOBS_FLEE = builder
+                .comment("Vrai : un monstre à moins de 8 blocs d'un joueur à terre s'éloigne de lui. Quel que soit ce",
+                        "réglage, tout mob qui visait un joueur à terre perd sa cible et ne la reprend pas.")
+                .define("downedMobsFlee", true);
         DOWNED_SPEED = builder
                 .comment("Vitesse de déplacement d'un joueur à terre, en fraction ajoutée (-0,50 : deux fois plus lent,",
                         "en plus du ramper).")
@@ -440,11 +457,25 @@ public final class MedicalConfig {
     }
 
     /** Temps à terre, en secondes de jeu connecté. */
-    public static int downedSeconds() {
+    public static int downedTimeSeconds() {
+        return read(DOWNED_TIME_SECONDS, DEFAULT_DOWNED_TIME_SECONDS);
+    }
+
+    /** Un mob met-il à terre (Overworld et Nether) ? */
+    public static boolean mobKnockout() {
         try {
-            return DOWNED_SECONDS.get();
+            return MOB_KNOCKOUT.get();
         } catch (IllegalStateException e) {
-            return DEFAULT_DOWNED_SECONDS;
+            return true;
+        }
+    }
+
+    /** Les monstres fuient-ils un joueur à terre ? */
+    public static boolean downedMobsFlee() {
+        try {
+            return DOWNED_MOBS_FLEE.get();
+        } catch (IllegalStateException e) {
+            return true;
         }
     }
 

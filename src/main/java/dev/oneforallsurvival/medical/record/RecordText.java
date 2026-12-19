@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -65,6 +66,11 @@ public final class RecordText {
     /** Une mise à terre : sans auteur ni argument, jamais le nom d'un agresseur (feature 57 de la police). */
     public static RecordLine downed(Stamp at) {
         return line(at, RecordKind.DOWNED, RecordLine.NOBODY, "", "downed", List.of());
+    }
+
+    /** Une mise à terre par un mob : l'identifiant de son type en argument (un mob n'est pas un joueur). */
+    public static RecordLine downedByMob(Stamp at, String entityTypeId) {
+        return line(at, RecordKind.DOWNED, RecordLine.NOBODY, "", "downed_by_mob", List.of(entityTypeId));
     }
 
     /** Un relevage ; seuls le médecin et le défibrillateur ont un auteur. */
@@ -146,7 +152,9 @@ public final class RecordText {
                     : Component.translatable(line.textKey(), item(arg(line, 0)));
             case NOTE -> Component.translatable(line.textKey(), Component.literal(arg(line, 0)));
             case DETOX -> Component.translatable(line.textKey());
-            case DOWNED, REVIVED -> Component.translatable(line.textKey());
+            case DOWNED -> line.args().isEmpty() ? Component.translatable(line.textKey())
+                    : Component.translatable(line.textKey(), entity(arg(line, 0)));
+            case REVIVED -> Component.translatable(line.textKey());
             case FRACTURE, INFECTION, OPERATION -> Component.translatable(line.textKey(),
                     Component.translatable(PART_KEY + arg(line, 0)));
             case STAY -> Component.translatable(line.textKey(), arg(line, 0));
@@ -199,6 +207,14 @@ public final class RecordText {
 
     private static String arg(RecordLine line, int i) {
         return i < line.args().size() ? line.args().get(i) : "";
+    }
+
+    /** Le nom du type de mob ; un type disparu du pack garde son identifiant. */
+    private static Component entity(String id) {
+        ResourceLocation key = ResourceLocation.tryParse(id);
+        return key != null && BuiltInRegistries.ENTITY_TYPE.containsKey(key)
+                ? Component.translatable(BuiltInRegistries.ENTITY_TYPE.get(key).getDescriptionId())
+                : Component.literal(id);
     }
 
     /** Le nom de l'objet (jamais celui d'une pile renommée) ; un objet disparu du pack garde son identifiant. */

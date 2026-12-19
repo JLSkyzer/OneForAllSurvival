@@ -23,7 +23,8 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
  * plancher ({@link WoundFloor}), posé dans le dégât que First Aid vient de répartir, avant qu'il ne juge la mort (fait
  * E1). Le serveur recalcule l'état « blessé » toutes les 20 tics et à la connexion, pose ou retire l'effet
  * {@link WoundedEffect} et fait voir le souffle court. Le vide et {@code /kill} (tag {@link #ALWAYS_LETHAL}) tuent encore ;
- * un vrai joueur met à terre ({@link DownedService}, lot M2), l'origine d'un dégât étant tranchée par {@link
+ * un vrai joueur met à terre ({@link DownedService}, lot M2), et depuis le 19/12/2026 un mob aussi (Overworld et Nether :
+ * il traite lui-même son coup, ce plancher ne voit que le monde), l'origine d'un dégât étant tranchée par {@link
  * DamageOrigin}. Un blessé coincé (eau, mur, feu) ne meurt jamais (Q4) ; seule exception, la lave après un long séjour
  * ({@link #lavaKills}, réglage {@code lavaDeathSeconds}).
  */

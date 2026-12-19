@@ -7,7 +7,43 @@ package dev.oneforallsurvival.medical;
  */
 public final class DownedRules {
 
+    /** Rayon, en blocs, où un monstre s'éloigne d'un joueur à terre. */
+    public static final double FLEE_RADIUS = 8.0;
+
     private DownedRules() {}
+
+    /** Les parties après un coup de mob et si ce coup les a ramenées au plancher (le joueur tombe alors à terre). */
+    public record FloorOutcome(float[] parts, boolean reached) {
+    }
+
+    /**
+     * Un coup de mob : les parties sont celles d'un dégât du monde ({@link WoundFloor#clamp}, plancher des blessés),
+     * mais si ce plancher a dû retenir quoi que ce soit (la somme sous le plancher, la tête ou le torse relevé, un
+     * blessé au plancher qui reçoit un coup), le joueur est à terre au lieu de seulement blessé.
+     */
+    public static FloorOutcome mobFloor(float[] before, float[] after, int[] max, int head, int body,
+            float totalFloorPoints, float limbFloor) {
+        float[] out = WoundFloor.clamp(before, after, max, head, body, totalFloorPoints, limbFloor);
+        boolean reached = false;
+        for (int i = 0; i < out.length; i++) {
+            if (Math.abs(out[i] - after[i]) > 1e-4f) {
+                reached = true;
+                break;
+            }
+        }
+        return new FloorOutcome(out, reached);
+    }
+
+    /**
+     * Un monstre s'éloigne-t-il de ce joueur ? Oui si le réglage est actif, le joueur à terre, et la distance (au
+     * carré, en blocs²) au plus égale au rayon.
+     */
+    public static boolean shouldFlee(boolean enabled, boolean playerDowned, double distanceSqr, double radius) {
+        if (!(radius > 0.0) || !(distanceSqr >= 0.0)) {
+            throw new IllegalArgumentException("rayon ou distance invalide : " + radius + ", " + distanceSqr);
+        }
+        return enabled && playerDowned && distanceSqr <= radius * radius;
+    }
 
     /** Le dégât laisse-t-il la tête ou le torse à zéro ou dessous (le coup tuerait sous First Aid) ? */
     public static boolean wouldKill(float[] after, int head, int body) {

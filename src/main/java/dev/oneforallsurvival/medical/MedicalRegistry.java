@@ -148,6 +148,8 @@ public final class MedicalRegistry {
         forge.addListener(DownedService::onUseItemStart);
         forge.addListener(DownedService::onBreakSpeed);
         forge.addListener(DownedService::onLoggedOut);
+        // Un monstre qui arrive dans le monde apprend à fuir un joueur à terre.
+        forge.addListener(FleeDownedPlayerGoal::onEntityJoin);
         forge.addListener(DoctorAlerts::onServerTick);
         forge.addListener(DoctorAlerts::onLoggedIn);
         forge.addListener(DoctorAlerts::onLoggedOut);
