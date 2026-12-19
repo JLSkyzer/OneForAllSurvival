@@ -135,6 +135,11 @@ public final class InfectionService {
                 continue;
             }
             InfectionRules.State before = InfectionRules.State.decode(w.a(), w.b());
+            if (NaturalHealingRules.infectionFades(before.stage(), before.ticks(), openWound(player, w.part()),
+                    MedicalConfig.infectionTimes())) {
+                cureNaturally(player, w.part());
+                continue;
+            }
             InfectionRules.State after = InfectionRules.tick(before, config);
             BodyWounds.replace(player, new Wound(w.part(), w.kind(), w.sinceGameTime(), after.a(), after.b()));
             if (after.stage() != before.stage()) {
@@ -211,6 +216,39 @@ public final class InfectionService {
         record(patient, "healed", part);
         WoundsService.refresh(patient);
         return true;
+    }
+
+    /** Le corps a vaincu l'infection (temps ou sommeil) : le joueur est prévenu et le dossier la dit guérie. */
+    private static void cureNaturally(ServerPlayer patient, EnumPlayerPart part) {
+        BodyWounds.remove(patient, x -> x.part() == part && x.kind() == WoundKind.INFECTION);
+        tell(patient, "natural", part);
+        record(patient, "healed", part);
+        WoundsService.refresh(patient);
+    }
+
+    /**
+     * Une nuit dormie (réglage {@code infectionSleepCures}) : l'infection locale est chassée, la fièvre et l'infection
+     * grave retombent d'un stade (les doses d'antibiotique prises restent comptées).
+     */
+    public static void sleep(ServerPlayer player) {
+        for (Wound w : BodyWounds.get(player)) {
+            if (w.kind() != WoundKind.INFECTION) {
+                continue;
+            }
+            InfectionRules.State state = InfectionRules.State.decode(w.a(), w.b());
+            switch (NaturalHealingRules.sleepOnInfection(state.stage(), MedicalConfig.infectionSleepCures())) {
+                case CURE -> cureNaturally(player, w.part());
+                case EASE -> {
+                    InfectionRules.Stage stage = NaturalHealingRules.eased(state.stage());
+                    InfectionRules.State eased = new InfectionRules.State(stage, 0, state.doses(), state.gap());
+                    BodyWounds.replace(player, new Wound(w.part(), w.kind(), w.sinceGameTime(), eased.a(), eased.b()));
+                    tell(player, "eased", w.part());
+                    record(player, stage.name().toLowerCase(Locale.ROOT), w.part());
+                    WoundsService.refresh(player);
+                }
+                case NONE -> { }
+            }
+        }
     }
 
     private static void record(ServerPlayer patient, String step, EnumPlayerPart part) {

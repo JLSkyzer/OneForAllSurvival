@@ -24,6 +24,13 @@
     "oneforallsurvival:dream_roll",
     "oneforallsurvival:dreamherb_cake",
     "oneforallsurvival:coffee",
-    "oneforallsurvival:coffee_beans"
+    "oneforallsurvival:coffee_beans",
+    {"id": "firstaid:bandage", "required": false},
+    {"id": "firstaid:plaster", "required": false},
+    {"id": "marbledsfirstaid:cloth", "required": false},
+    {"id": "marbledsfirstaid:bandaid", "required": false},
+    {"id": "marbledsfirstaid:bandages", "required": false},
+    {"id": "marbledsfirstaid:splint", "required": false},
+    {"id": "hospitals:tourniquet", "required": false}
   ]
 }

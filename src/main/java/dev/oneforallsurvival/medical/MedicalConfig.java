@@ -9,7 +9,8 @@ import net.minecraftforge.common.ForgeConfigSpec;
  */
 public final class MedicalConfig {
 
-    static final double DEFAULT_FIRST_AID_CAP = 0.75;
+    /** Depuis le 19/12/2026 : les premiers secours soignent jusqu'à 100 % d'une partie (c'était 75 %, 50 % pour le bandage de fortune). */
+    static final double DEFAULT_FIRST_AID_CAP = 1.0;
     static final double DEFAULT_FLOOR_HEARTS = 2.0;
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
     static final double DEFAULT_WOUNDED_SPRINT = -0.30;
@@ -31,6 +32,21 @@ public final class MedicalConfig {
     public static final ForgeConfigSpec SPEC;
 
     private static final ForgeConfigSpec.DoubleValue FIRST_AID_CAP;
+    private static final ForgeConfigSpec.IntValue REGEN_SECONDS;
+    private static final ForgeConfigSpec.DoubleValue REGEN_POINTS;
+    private static final ForgeConfigSpec.IntValue REGEN_REST_FACTOR;
+    private static final ForgeConfigSpec.IntValue REGEN_PAUSE_SECONDS;
+    private static final ForgeConfigSpec.IntValue REGEN_MIN_FOOD;
+    private static final ForgeConfigSpec.IntValue BLEED_LIGHT_NATURAL_SECONDS;
+    private static final ForgeConfigSpec.IntValue BLEED_INTERNAL_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue TOURNIQUET_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.BooleanValue INFECTION_SLEEP_CURES;
+    private static final ForgeConfigSpec.IntValue INFECTION_LOCAL_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue INFECTION_FEVER_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue INFECTION_SEVERE_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue FRACTURE_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue FRACTURE_OPEN_NATURAL_MINUTES;
+    private static final ForgeConfigSpec.IntValue FRACTURE_SLEEP_BONUS_MINUTES;
     private static final ForgeConfigSpec.DoubleValue FLOOR_HEARTS;
     private static final ForgeConfigSpec.DoubleValue CRITICAL_LIMB_FLOOR;
     private static final ForgeConfigSpec.DoubleValue WOUNDED_SPRINT;
@@ -86,10 +102,13 @@ public final class MedicalConfig {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         builder.comment("Médecin : soins et premiers secours.").push("medical");
         FIRST_AID_CAP = builder
-                .comment("Plafond des premiers secours, en fraction de la vie maximale d'une partie du corps (0,75 :",
-                        "un pansement ne remonte jamais une partie au-delà des trois quarts). S'applique aux objets",
-                        "de premiers secours dont les données (medical_items) ne donnent pas leur propre plafond.")
-                .defineInRange("firstAidCap", DEFAULT_FIRST_AID_CAP, 0.05, 1.0);
+                .comment("Plafond des premiers secours, en fraction de la vie maximale d'une partie du corps (1,0 :",
+                        "un bandage ou un pansement soigne jusqu'à 100 %, comme un soin de médecin ; 0,75 rendrait",
+                        "l'ancien plafond des trois quarts). S'applique aux objets de premiers secours dont les données",
+                        "(medical_items) ne donnent pas leur propre plafond.",
+                        "Clé renommée le 19/12/2026 (ancienne clé : firstAidCap, valeur 0,75 ignorée) : un fichier déjà",
+                        "écrit ne ressuscite donc pas l'ancien plafond.")
+                .defineInRange("firstAidCeiling", DEFAULT_FIRST_AID_CAP, 0.05, 1.0);
         FLOOR_HEARTS = builder
                 .comment("Plancher des blessés, en cœurs de la barre de vie : un dégât du monde (mob, chute, feu, lave,",
                         "noyade, asphyxie, faim…) ne descend jamais plus bas ; le joueur reste en vie, blessé. Le vide,",
@@ -258,6 +277,66 @@ public final class MedicalConfig {
                         "(régénération, force, bonus de vie…). Faux : elles ne font que ce que ce mod définit.")
                 .define("keepOriginalPillEffects", false);
         builder.pop();
+        builder.comment("Médecin : guérison naturelle. Aucune blessure n'exige un médecin : le temps, le sommeil et la",
+                "régénération lente les soignent seuls ; un objet simple (bandage, garrot) va plus vite ; le médecin et",
+                "l'hôpital restent un confort, plus rapide et plus sûr. Un délai de 0 coupe la règle correspondante.")
+                .push("natural");
+        REGEN_SECONDS = builder
+                .comment("Régénération lente de la vie des parties du corps (First Aid coupe la régénération de",
+                        "Minecraft) : secondes de jeu connecté entre deux pas, éveillé (90 : une partie de 4 points",
+                        "se remplit en 12 minutes). 0 = pas de régénération. Une partie qui saigne ou qui est",
+                        "infectée ne régénère pas. Le lit d'hôpital reste plus rapide (moniteur, perfusion).")
+                .defineInRange("regenSeconds", 90, 0, 600);
+        REGEN_POINTS = builder
+                .comment("Points de partie rendus à chaque pas de régénération (une partie ordinaire a 4 points).")
+                .defineInRange("regenPoints", 0.5, 0.1, 4.0);
+        REGEN_REST_FACTOR = builder
+                .comment("Allongé ou endormi (lit, lit d'hôpital), la régénération va ce nombre de fois plus vite.")
+                .defineInRange("regenRestFactor", 3, 1, 20);
+        REGEN_PAUSE_SECONDS = builder
+                .comment("Secondes sans dégât (hors saignement et infection) avant que la régénération reprenne.")
+                .defineInRange("regenCombatPauseSeconds", 20, 0, 600);
+        REGEN_MIN_FOOD = builder
+                .comment("Niveau de faim minimal (0 à 20, 6 = on peut sprinter) pour régénérer.")
+                .defineInRange("regenMinFood", 6, 0, 20);
+        BLEED_LIGHT_NATURAL_SECONDS = builder
+                .comment("Secondes de jeu connecté après lesquelles un saignement léger s'arrête seul (150 = 2 min 30).",
+                        "Un saignement grave de membre demande un garrot, un saignement interne un premier secours.")
+                .defineInRange("bleedLightNaturalSeconds", 150, 0, 3600);
+        BLEED_INTERNAL_NATURAL_MINUTES = builder
+                .comment("Minutes connecté après lesquelles une hémorragie interne déjà ralentie par un premier secours",
+                        "s'arrête seule.")
+                .defineInRange("bleedInternalNaturalMinutes", 10, 0, 1440);
+        TOURNIQUET_NATURAL_MINUTES = builder
+                .comment("Minutes (temps du monde) après lesquelles un saignement grave sous garrot a cessé : la plaie",
+                        "est refermée et le garrot ne sert plus.")
+                .defineInRange("tourniquetNaturalMinutes", 15, 0, 1440);
+        INFECTION_SLEEP_CURES = builder
+                .comment("Vrai : une nuit dormie chasse l'infection locale, et fait retomber d'un stade la fièvre et",
+                        "l'infection grave (deux ou trois nuits pour tout guérir).")
+                .define("infectionSleepCures", true);
+        INFECTION_LOCAL_NATURAL_MINUTES = builder
+                .comment("Minutes connecté après lesquelles une infection locale s'efface seule si la plaie n'est plus",
+                        "ouverte (saignement arrêté, fracture fermée). Garder sous infectionLocalMinutes (20).")
+                .defineInRange("infectionLocalNaturalMinutes", 10, 0, 1440);
+        INFECTION_FEVER_NATURAL_MINUTES = builder
+                .comment("Idem pour la fièvre (plaie fermée). Garder sous infectionFeverMinutes (20).")
+                .defineInRange("infectionFeverNaturalMinutes", 15, 0, 1440);
+        INFECTION_SEVERE_NATURAL_MINUTES = builder
+                .comment("Minutes connecté après lesquelles une infection grave passe d'elle-même, plaie ouverte ou non",
+                        "(très lent : l'opération du médecin la guérit tout de suite). 0 = jamais sans soin.")
+                .defineInRange("infectionSevereNaturalMinutes", 30, 0, 1440);
+        FRACTURE_NATURAL_MINUTES = builder
+                .comment("Temps du monde, en minutes, pour qu'une fracture fermée se consolide seule (120 = deux heures,",
+                        "le double du plâtre). Une fracture cachée guérit seule aussi, sans message d'os.")
+                .defineInRange("fractureNaturalMinutes", 120, 0, 2880);
+        FRACTURE_OPEN_NATURAL_MINUTES = builder
+                .comment("Idem pour une fracture ouverte (très lent ; l'opération du médecin la referme tout de suite).")
+                .defineInRange("fractureOpenNaturalMinutes", 240, 0, 2880);
+        FRACTURE_SLEEP_BONUS_MINUTES = builder
+                .comment("Minutes retirées à la consolidation d'une fracture (plâtrée ou non) par nuit dormie.")
+                .defineInRange("fractureSleepBonusMinutes", 30, 0, 1440);
+        builder.pop();
         SPEC = builder.build();
     }
 
@@ -270,6 +349,67 @@ public final class MedicalConfig {
         } catch (IllegalStateException e) {
             return (float) DEFAULT_FIRST_AID_CAP;
         }
+    }
+
+    /** Secondes entre deux pas de régénération lente, éveillé (0 : coupée). */
+    public static int regenSeconds() {
+        return read(REGEN_SECONDS, 90);
+    }
+
+    /** Points de partie rendus à chaque pas de régénération. */
+    public static float regenPoints() {
+        return read(REGEN_POINTS, 0.5);
+    }
+
+    /** Facteur de vitesse de la régénération allongé ou endormi. */
+    public static int regenRestFactor() {
+        return read(REGEN_REST_FACTOR, 3);
+    }
+
+    /** Secondes sans dégât avant que la régénération reprenne. */
+    public static int regenCombatPauseSeconds() {
+        return read(REGEN_PAUSE_SECONDS, 20);
+    }
+
+    /** Faim minimale pour régénérer. */
+    public static int regenMinFood() {
+        return read(REGEN_MIN_FOOD, 6);
+    }
+
+    /** Délais d'arrêt naturel des saignements. */
+    public static NaturalHealingRules.BleedTimes bleedTimes() {
+        return new NaturalHealingRules.BleedTimes(read(BLEED_LIGHT_NATURAL_SECONDS, 150),
+                read(BLEED_INTERNAL_NATURAL_MINUTES, 10), read(TOURNIQUET_NATURAL_MINUTES, 15));
+    }
+
+    /** Une nuit dormie soigne-t-elle l'infection ? */
+    public static boolean infectionSleepCures() {
+        try {
+            return INFECTION_SLEEP_CURES.get();
+        } catch (IllegalStateException e) {
+            return true;
+        }
+    }
+
+    /** Délais de guérison naturelle d'une infection. */
+    public static NaturalHealingRules.InfectionTimes infectionTimes() {
+        return new NaturalHealingRules.InfectionTimes(read(INFECTION_LOCAL_NATURAL_MINUTES, 10),
+                read(INFECTION_FEVER_NATURAL_MINUTES, 15), read(INFECTION_SEVERE_NATURAL_MINUTES, 30));
+    }
+
+    /** Minutes du monde pour qu'une fracture fermée se consolide seule (0 : jamais). */
+    public static int fractureNaturalMinutes() {
+        return read(FRACTURE_NATURAL_MINUTES, 120);
+    }
+
+    /** Minutes du monde pour qu'une fracture ouverte guérisse seule (0 : jamais). */
+    public static int fractureOpenNaturalMinutes() {
+        return read(FRACTURE_OPEN_NATURAL_MINUTES, 240);
+    }
+
+    /** Minutes que retire une nuit dormie à la consolidation d'une fracture. */
+    public static int fractureSleepBonusMinutes() {
+        return read(FRACTURE_SLEEP_BONUS_MINUTES, 30);
     }
 
     /** Plancher des blessés, en cœurs de la barre de vie. */

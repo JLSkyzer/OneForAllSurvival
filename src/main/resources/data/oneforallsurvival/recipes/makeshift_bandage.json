@@ -2,12 +2,15 @@
   "type": "minecraft:crafting_shapeless",
   "category": "misc",
   "ingredients": [
-    {"tag": "minecraft:wool"},
-    {"item": "minecraft:string"},
-    {"item": "minecraft:paper"}
+    {
+      "tag": "minecraft:wool"
+    },
+    {
+      "item": "minecraft:paper"
+    }
   ],
   "result": {
     "item": "oneforallsurvival:makeshift_bandage",
-    "count": 2
+    "count": 3
   }
 }

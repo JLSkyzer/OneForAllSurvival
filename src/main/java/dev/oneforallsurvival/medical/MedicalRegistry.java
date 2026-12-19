@@ -124,6 +124,10 @@ public final class MedicalRegistry {
         forge.addListener(WoundEvents::onLoggedIn);
         forge.addListener(WoundedSprint::onPlayerTick);
         forge.addListener(WoundsService::onServerTick);
+        // La guérison passive : régénération lente et effets d'une nuit dormie.
+        forge.addListener(NaturalHealing::onServerTick);
+        forge.addListener(EventPriority.LOWEST, NaturalHealing::onFirstAidDamage);
+        forge.addListener(NaturalHealing::onSleepFinished);
         forge.addListener(WoundsService::onLoggedIn);
         forge.addListener(WoundsService::onChangedDimension);
         forge.addListener(WoundsService::onClone);

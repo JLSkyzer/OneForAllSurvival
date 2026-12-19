@@ -19,7 +19,7 @@ public final class CareRules {
     /**
      * La vie d'une partie après un soin.
      *
-     * <p>Premiers secours : jamais au-delà de {@code max × capFraction}, et jamais de baisse si la partie est déjà
+     * <p>Premiers secours (plafond par défaut 100 % depuis le 19/12/2026, réglage {@code firstAidCeiling}) : jamais au-delà de {@code max × capFraction}, et jamais de baisse si la partie est déjà
      * au-dessus de ce plafond. Soin médical : jusqu'au maximum de la partie, le plafond ne compte pas.
      *
      * @param current     vie actuelle de la partie (points de partie)

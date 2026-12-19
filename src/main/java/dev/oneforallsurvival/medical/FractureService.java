@@ -217,13 +217,35 @@ public final class FractureService {
         if (bone != Bone.CAST) {
             return bone;
         }
-        BodyWounds.replace(patient, new Wound(part, WoundKind.FRACTURE, now(patient),
+        // Le plâtre garde l'avance de la consolidation naturelle : il ne fait que l'accélérer, jamais la ralentir.
+        long start = ConsolidationRules.castStart(wound.get().sinceGameTime(), now(patient),
+                MedicalConfig.fractureNaturalMinutes(), MedicalConfig.consolidationMinutes());
+        BodyWounds.replace(patient, new Wound(part, WoundKind.FRACTURE, start,
                 flags | FractureRules.SPLINTED | FractureRules.CAST, 0));
         patient.sendSystemMessage(Component.translatable("message.oneforallsurvival.fracture.cast",
                 BleedingService.at(part), MedicalConfig.consolidationMinutes()));
         record(patient, healer, "cast", part);
         WoundsService.refresh(patient);
         return Bone.CAST;
+    }
+
+    /** Une nuit dormie (réglage {@code fractureSleepBonusMinutes}) : chaque fracture, plâtrée ou non, avance dans sa guérison. */
+    public static void sleep(ServerPlayer player) {
+        int bonus = MedicalConfig.fractureSleepBonusMinutes();
+        if (bonus <= 0) {
+            return;
+        }
+        boolean moved = false;
+        for (Wound w : BodyWounds.get(player)) {
+            if (w.kind() == WoundKind.FRACTURE) {
+                BodyWounds.replace(player, new Wound(w.part(), w.kind(),
+                        ConsolidationRules.afterSleep(w.sinceGameTime(), bonus), w.a(), w.b()));
+                moved = true;
+            }
+        }
+        if (moved) {
+            ConsolidationService.tick(player);
+        }
     }
 
     /** Une dose de corticoïde (lot M4, tâche 7) : chaque plâtre se rapproche de la fin ; rend le nombre de plâtres. */

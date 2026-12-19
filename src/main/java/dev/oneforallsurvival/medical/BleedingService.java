@@ -150,6 +150,13 @@ public final class BleedingService {
         return result;
     }
 
+    /** Le saignement s'arrête de lui-même (délai de réglage) : le joueur est prévenu. */
+    private static void stopNaturally(ServerPlayer player, Wound wound) {
+        BodyWounds.remove(player, w -> w.part() == wound.part() && w.kind().family() == WoundKind.Family.BLEEDING);
+        player.sendSystemMessage(Component.translatable("message.oneforallsurvival.bleeding.natural", at(wound.part())));
+        WoundsService.refresh(player);
+    }
+
     private static void flag(ServerPlayer patient, EnumPlayerPart part, int flag) {
         Wound w = find(patient, part).orElseThrow();
         BodyWounds.replace(patient, new Wound(part, w.kind(), w.sinceGameTime(), w.a(), w.b() | flag));
@@ -165,8 +172,18 @@ public final class BleedingService {
         if (!player.isAlive() || player.isSpectator() || DownedService.isDowned(player)) {
             return;
         }
+        long now = FractureService.now(player);
         for (Wound wound : BodyWounds.get(player)) {
-            if (wound.kind().family() != WoundKind.Family.BLEEDING || (wound.b() & BleedingRules.TOURNIQUET) != 0) {
+            if (wound.kind().family() != WoundKind.Family.BLEEDING) {
+                continue;
+            }
+            boolean tourniquet = (wound.b() & BleedingRules.TOURNIQUET) != 0;
+            if (NaturalHealingRules.bleedStops(wound.kind(), (wound.b() & BleedingRules.SLOWED) != 0, tourniquet,
+                    wound.a(), now - wound.sinceGameTime(), MedicalConfig.bleedTimes())) {
+                stopNaturally(player, wound);
+                continue;
+            }
+            if (tourniquet) {
                 continue;
             }
             Wound next = new Wound(wound.part(), wound.kind(), wound.sinceGameTime(), wound.a() + 1, wound.b());
