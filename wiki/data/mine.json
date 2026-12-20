@@ -1,0 +1,132 @@
+{
+ "id": "mine",
+ "v": 2,
+ "title": "La mine",
+ "tagline": "Un portail vers un monde de minage sans danger, remis à neuf chaque jour.",
+ "icon": "oneforallsurvival:headlamp",
+ "articles": [
+  {
+   "id": "la-mine",
+   "title": "La mine",
+   "group": "La mine",
+   "lead": "Un portail mène à un monde de 1000 × 1000 blocs, terres et cavernes, où rien ne peut te blesser. Il repart de zéro chaque jour.",
+   "chips": [
+    {
+     "k": "Poser le portail",
+     "v": "Équipe (créatif)"
+    },
+    {
+     "k": "Y aller",
+     "v": "Tous, par défaut"
+    },
+    {
+     "k": "Reset",
+     "v": "Tous les jours à 4 h"
+    }
+   ],
+   "covers": [],
+   "blocks": [
+    {
+     "type": "text",
+     "text": "Pose un Portail de la mine, puis marche dedans ou fais un clic droit dessus : tu arrives sur une plate-forme de la mine, avec un portail de retour."
+    },
+    {
+     "type": "text",
+     "text": "Le portail de retour te ramène à côté du portail d'entrée que tu avais pris."
+    },
+    {
+     "type": "text",
+     "text": "La mine a le relief et les cavernes de l'Overworld, sans mer, sans rivière ni plage : que de la terre. Tous les minerais s'y génèrent, ceux des mods du pack aussi."
+    },
+    {
+     "type": "text",
+     "text": "Rien ne te blesse dans la mine : ni chute, ni lave, ni feu, ni faim. Tu ne meurs pas et tu ne tombes pas à terre. Les blessures déjà reçues ne guérissent pas pour autant."
+    },
+    {
+     "type": "text",
+     "text": "Aucun monstre n'y apparaît ni n'y entre, ceux des mods compris. Les animaux passifs y vivent, et aucun animal ne te prend pour cible."
+    },
+    {
+     "type": "text",
+     "text": "La zone fait 1000 × 1000 blocs autour de la plate-forme (de -500 à +500). Plus loin, un mur invisible te repousse avec le message « Un mur invisible borne la mine. »."
+    },
+    {
+     "type": "text",
+     "text": "Tout ce que tu poses ou laisses dans la mine disparaît au reset : remonte avant. Ce que tu portes sur toi reste à toi."
+    },
+    {
+     "type": "step",
+     "title": "Le reset quotidien",
+     "actor": "toi",
+     "blocks": [
+      {
+       "type": "text",
+       "text": "À 4 h (heure du serveur) la mine est détruite et remplacée par une neuve, au terrain différent, sans redémarrer le serveur."
+      },
+      {
+       "type": "text",
+       "text": "Si tu es dedans, tu reçois des messages à 10 minutes, 1 minute et 10 secondes. Au reset, tu es ramené à ton portail d'entrée."
+      },
+      {
+       "type": "text",
+       "text": "Si tu étais déconnecté dans la mine pendant le reset, tu es ramené à ton portail d'entrée à ta connexion."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "text": "Coincé ? Tape `/mine leave` : tu reviens à ton portail d'entrée, ou au point d'apparition du monde."
+    },
+    {
+     "type": "numbers",
+     "list": [
+      {
+       "k": "Zone jouable",
+       "v": "1000 × 1000 blocs (réglable)"
+      },
+      {
+       "k": "Reset",
+       "v": "Tous les jours à 4 h (réglable)"
+      },
+      {
+       "k": "Avertissements",
+       "v": "10 min, 1 min, 10 s"
+      },
+      {
+       "k": "Dégâts aux joueurs",
+       "v": "Tous annulés"
+      }
+     ]
+    },
+    {
+     "type": "problems",
+     "title": "Si ça bloque",
+     "list": [
+      {
+       "msg": "Tu n'as pas le droit d'utiliser ce portail.",
+       "text": "Le staff a réservé le portail à un rôle (`accessRole`). Demande-lui."
+      },
+      {
+       "msg": "Tu n'es pas dans la mine.",
+       "text": "`/mine leave` ne sert que dans la mine."
+      },
+      {
+       "msg": "Un mur invisible borne la mine.",
+       "text": "Tu as atteint le bord des 1000 × 1000 blocs : fais demi-tour."
+      }
+     ]
+    }
+   ],
+   "staff": [
+    "Le portail (`oneforallsurvival:mine_portal`, onglet créatif du mod) n'a pas de recette et est incassable en survie : donne-le avec `/give` ou depuis l'onglet, pose-le où tu veux (au spawn par exemple).",
+    "Réglages dans `oneforallsurvival-mine.toml` : `size` (1000), `resetHour` (4), `resetIntervalHours` (24), `accessRole` (vide = tous ; sinon identifiant d'un rôle, l'équipe passe toujours).",
+    "`resetIntervalHours` : un diviseur de 24 (6, 8, 12) ou un multiple de 24 garde des heures fixes. Un changement de `size` ne joue qu'à la mine suivante.",
+    "`/mine reset` (niveau 2) fait le même reset que l'horloge ; `/mine status` donne génération, graine, joueurs dedans et prochain reset ; `/mine enter` entre sans portail ; `/mine leave` est ouvert à tous.",
+    "Si le serveur était éteint à l'heure du reset, la mine périmée est régénérée au démarrage, avant toute entrée.",
+    "Chaque mine est une dimension `oneforallsurvival:mine_N` créée à chaud (`world/dimensions/oneforallsurvival/mine_N`) ; l'ancienne est fermée et son dossier supprimé. Un dossier non supprimé est retenté au reset ou démarrage suivant.",
+    "Aucun dégât joueur dans la mine, y compris le vide et `/kill` : c'est voulu. Le mur et le terrain ne touchent pas à la bordure du monde, partagée entre dimensions.",
+    "La mine est bâtie sur le bruit de l'Overworld avec le niveau de la mer sous le fond du monde, et ses biomes d'eau (océans, rivières, plages) remplacés par des plaines, taïga ou plaines enneigées. Les biomes restent ceux de l'Overworld : les minerais ajoutés par les mods à l'Overworld s'y ajoutent aussi."
+   ]
+  }
+ ]
+}

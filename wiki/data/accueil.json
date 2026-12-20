@@ -1,5 +1,5 @@
 {
-  "chapters": ["electricite", "economie", "telephone", "interface", "maire", "medecin", "policier", "agriculteur", "casino", "loisirs", "substances"],
+  "chapters": ["electricite", "economie", "telephone", "interface", "maire", "medecin", "policier", "agriculteur", "casino", "loisirs", "substances", "mine"],
   "hidden": [],
   "chapterCovers": {},
   "actions": [
