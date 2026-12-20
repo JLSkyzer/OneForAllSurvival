@@ -50,7 +50,7 @@ public final class BenchOrders {
      */
     public static OrderResult order(ServerPlayer player, BenchKind kind, ResourceLocation recipeId, int count,
             BlockPos bench) {
-        if (!RoleGate.canDoWork(player, kind.roleId())) {
+        if (!kind.canUse(player)) {
             return OrderResult.WRONG_ROLE;
         }
         if (player.distanceToSqr(Vec3.atCenterOf(bench)) > MAX_DISTANCE_SQR) {
@@ -139,7 +139,7 @@ public final class BenchOrders {
         }
         Optional<PlayerWorkshop> held = WorkshopSavedData.get(player.server).holding(player.getUUID(), entryId);
         if (held.isEmpty() || kind != null && held.get().kind() != kind
-                || !RoleGate.canDoWork(player, held.get().kind().roleId())) {
+                || !held.get().kind().canUse(player)) {
             return false;
         }
         PlayerWorkshop workshop = held.get();

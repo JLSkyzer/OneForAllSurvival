@@ -125,9 +125,9 @@ public final class JobBenchBlock extends ElectricMachineBlock {
         if (level.isClientSide) {
             return InteractionResult.SUCCESS;
         }
-        // Réservé au métier : le refus est annoncé par RoleGate.
+        // Réservé au métier (sauf l'agriculteur, ouvert à tous) : le refus est annoncé par RoleGate.
         if (player instanceof ServerPlayer serverPlayer
-                && RoleGate.require(serverPlayer, kind.roleId(), kind.roleOnlyKey())) {
+                && (kind.canUse(serverPlayer) || RoleGate.require(serverPlayer, kind.roleId(), kind.roleOnlyKey()))) {
             open(serverPlayer, pos);
         }
         return InteractionResult.CONSUME;

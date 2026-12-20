@@ -66,7 +66,7 @@ public final class BenchMenu extends AbstractContainerMenu {
         if (!player.level().getBlockState(pos).is(BenchRegistry.block(kind))) {
             return false;
         }
-        return !(player instanceof ServerPlayer serverPlayer) || RoleGate.canDoWork(serverPlayer, kind.roleId());
+        return !(player instanceof ServerPlayer serverPlayer) || kind.canUse(serverPlayer);
     }
 
     /** Côté serveur, renvoie la file au joueur une fois par seconde tant que le menu est ouvert. */

@@ -34,6 +34,7 @@ public final class BenchConfig {
     private static final ForgeConfigSpec.DoubleValue MANUAL_SPEED;
     private static final ForgeConfigSpec.DoubleValue POWERED_SPEED;
     private static final ForgeConfigSpec.IntValue MAX_QUEUE;
+    private static final ForgeConfigSpec.BooleanValue FARMER_BENCH_OPEN_TO_ALL;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -74,6 +75,10 @@ public final class BenchConfig {
         MAX_QUEUE = builder
                 .comment("Nombre maximal de fabrications dans la file d'un joueur.")
                 .defineInRange("maxQueue", 64, 1, 10000);
+        FARMER_BENCH_OPEN_TO_ALL = builder
+                .comment("Vrai : l'établi d'agriculteur est utilisable par tout le monde (pas seulement les agriculteurs et",
+                        "l'équipe). Faux : réservé au métier. Les autres établis restent réservés à leur métier.")
+                .define("farmerBenchOpenToAll", true);
         SPEC = builder.build();
     }
 
@@ -123,6 +128,15 @@ public final class BenchConfig {
             return POWERED_SPEED.get();
         } catch (IllegalStateException e) {
             return 4.0;
+        }
+    }
+
+    /** L'établi d'agriculteur est-il ouvert à tous ? Vrai tant que le fichier n'est pas chargé. */
+    public static boolean farmerBenchOpenToAll() {
+        try {
+            return FARMER_BENCH_OPEN_TO_ALL.get();
+        } catch (IllegalStateException e) {
+            return true;
         }
     }
 

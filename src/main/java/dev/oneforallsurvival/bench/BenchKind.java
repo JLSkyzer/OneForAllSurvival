@@ -5,8 +5,10 @@ import dev.oneforallsurvival.role.RoleGate;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
+import net.minecraftforge.common.util.FakePlayer;
 
 /**
  * Les métiers qui ont un établi. L'ordre de l'énumération départage deux métiers qui revendiquent le même objet ;
@@ -45,6 +47,17 @@ public enum BenchKind {
     /** Le rôle qui peut utiliser cet établi. */
     public String roleId() {
         return roleId;
+    }
+
+    /**
+     * Le joueur peut-il se servir de cet établi ? Le métier ou l'équipe ; l'établi d'agriculteur est ouvert à tous
+     * (réglage {@code farmerBenchOpenToAll}). Jamais un faux joueur.
+     */
+    public boolean canUse(ServerPlayer player) {
+        if (this == FARMER && BenchConfig.farmerBenchOpenToAll() && !(player instanceof FakePlayer)) {
+            return true;
+        }
+        return RoleGate.canDoWork(player, roleId);
     }
 
     /** Le message dit à qui n'a pas le rôle et touche l'établi. */

@@ -139,7 +139,7 @@
   "block.oneforallsurvival.police_bench": "Établi de policier",
   "block.oneforallsurvival.police_bench.tooltip": "Fabrique le matériel de police. Policier seulement.",
   "block.oneforallsurvival.farmer_bench": "Établi d'agriculteur",
-  "block.oneforallsurvival.farmer_bench.tooltip": "Fabrique le matériel de ferme et de cuisine. Agriculteur seulement.",
+  "block.oneforallsurvival.farmer_bench.tooltip": "Fabrique le matériel de ferme et de cuisine. Ouvert à tous.",
   "itemGroup.oneforallsurvival": "One For All Survival",
   "message.oneforallsurvival.bench.refused.wrong_role.engineer": "Seul un Ingénieur peut utiliser l'établi.",
   "message.oneforallsurvival.bench.refused.wrong_role.doctor": "Seul un Médecin peut utiliser la paillasse.",

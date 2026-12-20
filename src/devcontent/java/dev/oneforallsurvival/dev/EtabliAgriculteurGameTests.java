@@ -167,20 +167,18 @@ public final class EtabliAgriculteurGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void seulUnAgriculteurLOuvre(GameTestHelper helper) {
+    public static void toutLeMondeOuvreLEtabliAgriculteur(GameTestHelper helper) {
         etabli(helper);
+        // L'établi d'agriculteur est ouvert à tous (réglage farmerBenchOpenToAll, vrai par défaut).
         for (String role : List.of(RoleBook.DEFAULT_ROLE_ID, RoleBook.ENGINEER_ROLE_ID)) {
-            JoueurDeTest refuse = joueur(helper, "EtabliAgriRefus", role);
+            JoueurDeTest tout = joueur(helper, "EtabliAgriTous", role);
             try {
-                refuse.composantsRecus();
-                cliquer(helper, refuse.joueur());
-                helper.assertTrue(!(refuse.joueur().containerMenu instanceof BenchMenu), role + " ne devait pas ouvrir");
-                String cles = refuse.composantsRecus().toString();
-                helper.assertTrue(cles.contains("message.oneforallsurvival.farmer_only"), role + " : refus attendu " + cles);
-                OrderResult r = BenchOrders.order(refuse.joueur(), agri(), fd("iron_knife"), 1, helper.absolutePos(POS));
-                helper.assertTrue(r == OrderResult.WRONG_ROLE, role + " : commande forgée " + r);
+                cliquer(helper, tout.joueur());
+                helper.assertTrue(ouvert(tout.joueur()), role + " ouvre l'établi d'agriculteur : " + tout.joueur().containerMenu);
+                OrderResult r = BenchOrders.order(tout.joueur(), agri(), fd("iron_knife"), 1, helper.absolutePos(POS));
+                helper.assertTrue(r != OrderResult.WRONG_ROLE, role + " : commande refusée pour le rôle " + r);
             } finally {
-                ranger(helper, refuse);
+                ranger(helper, tout);
             }
         }
         JoueurDeTest fermier = joueur(helper, "EtabliAgriFermier", RoleBook.FARMER_ROLE_ID);

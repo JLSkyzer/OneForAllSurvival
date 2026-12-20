@@ -139,7 +139,7 @@
   "block.oneforallsurvival.police_bench": "Police Workbench",
   "block.oneforallsurvival.police_bench.tooltip": "Makes police equipment. Police Officers only.",
   "block.oneforallsurvival.farmer_bench": "Farmer Workbench",
-  "block.oneforallsurvival.farmer_bench.tooltip": "Makes farming and kitchen equipment. Farmers only.",
+  "block.oneforallsurvival.farmer_bench.tooltip": "Makes farming and kitchen equipment. Open to everyone.",
   "itemGroup.oneforallsurvival": "One For All Survival",
   "message.oneforallsurvival.bench.refused.wrong_role.engineer": "Only an Engineer can use the workbench.",
   "message.oneforallsurvival.bench.refused.wrong_role.doctor": "Only a Doctor can use the medical bench.",
