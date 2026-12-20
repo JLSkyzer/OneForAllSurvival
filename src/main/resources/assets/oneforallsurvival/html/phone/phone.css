@@ -3260,3 +3260,29 @@ body {
 .mp-words { min-width: 0; }
 .mp-operator { font-size: 15.5px; font-weight: 600; overflow-wrap: anywhere; }
 .mp-where { font-size: 13px; color: #8a8a8e; }
+
+/* ------------------------------------------------------------ Vidéos et caméra d'appel */
+
+.ph-vtag { right: 6px; left: auto; }
+.call-world {
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  top: 604px;
+  height: 36px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-size: 14px;
+}
+.call-world b { font-weight: 500; }
+.call-world-dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.45); }
+.call-world.on { background: #fff; color: #1c1c1e; }
+.call-world.on .call-world-dot { background: #34c759; }
+.call-world.off { opacity: 0.4; }
+.call-world:active { filter: brightness(0.85); }
+#phone.call-live.call-world-on .call-world { display: flex; }

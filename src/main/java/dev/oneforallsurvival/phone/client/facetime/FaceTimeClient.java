@@ -11,6 +11,9 @@ import net.minecraft.Util;
 public final class FaceTimeClient {
 
     private static final FaceTimeView VIEW = new FaceTimeView();
+    private static final CallFrameView FRAME_VIEW = new CallFrameView();
+    /** L'image du monde de l'autre bout, en texture (une seule, remplacée à chaque image). */
+    @javax.annotation.Nullable private static dev.oneforallsurvival.phone.photo.client.PhotoTexture frame;
 
     private FaceTimeClient() {}
 
@@ -23,6 +26,30 @@ public final class FaceTimeClient {
         VIEW.accept(packet, Util.getMillis());
     }
 
+    /** Une image de ce que la caméra de l'autre bout voit ({@link PhoneCallFrameDownPacket}). */
+    public static void acceptFrame(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket packet) {
+        if (!FRAME_VIEW.accept(VIEW.callId(), packet.callId(), Util.getMillis())) {
+            return;
+        }
+        dev.oneforallsurvival.phone.photo.client.PhotoTexture.of(packet.jpeg()).ifPresent(texture -> {
+            closeFrame();
+            frame = texture;
+        });
+    }
+
+    /** L'image du monde de l'autre bout, si une image récente de cet appel est là ; sinon nulle (l'avatar est montré). */
+    @javax.annotation.Nullable
+    public static dev.oneforallsurvival.phone.photo.client.PhotoTexture worldFrame() {
+        return frame != null && FRAME_VIEW.fresh(VIEW.callId(), Util.getMillis()) ? frame : null;
+    }
+
+    private static void closeFrame() {
+        if (frame != null) {
+            frame.close();
+            frame = null;
+        }
+    }
+
     /**
      * Un état d'appel : on suit l'appel décroché dont l'autre bout montre sa caméra, et rien d'autre. Sinon on ne garde
      * rien : un profil reviendra à la prochaine caméra allumée.
@@ -33,11 +60,15 @@ public final class FaceTimeClient {
             VIEW.follow(call.callId());
         } else {
             VIEW.clear();
+            FRAME_VIEW.clear();
+            closeFrame();
         }
     }
 
     public static void reset() {
         VIEW.clear();
+        FRAME_VIEW.clear();
+        closeFrame();
         FaceTimeRenderer.forget();
     }
 }

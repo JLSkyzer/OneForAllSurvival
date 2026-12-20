@@ -47,9 +47,15 @@ public final class PhotoIndex extends SavedData {
         }
     }
 
-    /** Une photo rangée. */
+    /** Une photo rangée ({@code video} : une vidéo, suite de JPEG de {@link VideoContainer}). */
     public record Entry(UUID id, UUID author, String authorName, UUID phoneId, long atMillis, int bytes,
-            boolean selfie, @Nullable Removal removed) {
+            boolean selfie, @Nullable Removal removed, boolean video) {
+
+        /** Une photo (pas une vidéo). */
+        public Entry(UUID id, UUID author, String authorName, UUID phoneId, long atMillis, int bytes, boolean selfie,
+                @Nullable Removal removed) {
+            this(id, author, authorName, phoneId, atMillis, bytes, selfie, removed, false);
+        }
 
         public boolean live() {
             return removed == null;
@@ -121,6 +127,44 @@ public final class PhotoIndex extends SavedData {
         return Room.YES;
     }
 
+    /** Vidéos gardées de cet auteur : les retirées ne comptent pas. */
+    public int videoCountBy(UUID author) {
+        int n = 0;
+        for (Entry e : entries.values()) {
+            if (e.live() && e.video() && e.author().equals(author)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Vidéos gardées sur le serveur : les retirées ne comptent pas. */
+    public int liveVideoCount() {
+        int n = 0;
+        for (Entry e : entries.values()) {
+            if (e.live() && e.video()) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /**
+     * Y a-t-il de la place pour une vidéo de plus de cet auteur ? Une vidéo compte d'abord comme une photo
+     * ({@link #room(UUID, int, int)}), puis aux plafonds propres aux vidéos.
+     */
+    public Room videoRoom(UUID author, int photosPerPlayer, int photosServerMax, int videosPerPlayer,
+            int videosServerMax) {
+        Room room = room(author, photosPerPlayer, photosServerMax);
+        if (room != Room.YES) {
+            return room;
+        }
+        if (videoCountBy(author) >= videosPerPlayer) {
+            return Room.PLAYER_FULL;
+        }
+        return liveVideoCount() >= videosServerMax ? Room.SERVER_FULL : Room.YES;
+    }
+
     public Optional<Entry> get(UUID id) {
         return Optional.ofNullable(entries.get(id));
     }
@@ -174,7 +218,7 @@ public final class PhotoIndex extends SavedData {
             return false;
         }
         entries.put(id, new Entry(e.id(), e.author(), e.authorName(), e.phoneId(), e.atMillis(), e.bytes(),
-                e.selfie(), removal));
+                e.selfie(), removal, e.video()));
         trimRemoved();
         setDirty();
         return true;
@@ -248,6 +292,9 @@ public final class PhotoIndex extends SavedData {
             row.putLong("at", e.atMillis());
             row.putInt("bytes", e.bytes());
             row.putBoolean("selfie", e.selfie());
+            if (e.video()) {
+                row.putBoolean("video", true);
+            }
             if (e.removed() != null) {
                 row.putUUID("staff", e.removed().staff());
                 row.putLong("removedAt", e.removed().atMillis());
@@ -291,7 +338,8 @@ public final class PhotoIndex extends SavedData {
             }
             UUID id = row.getUUID("id");
             index.entries.put(id, new Entry(id, row.getUUID("author"), name, row.getUUID("phone"),
-                    row.getLong("at"), Math.max(0, row.getInt("bytes")), row.getBoolean("selfie"), removal));
+                    row.getLong("at"), Math.max(0, row.getInt("bytes")), row.getBoolean("selfie"), removal,
+                    row.getBoolean("video")));
         }
         index.trimRemoved();
         for (Tag t : tag.getList("notices", Tag.TAG_COMPOUND)) {

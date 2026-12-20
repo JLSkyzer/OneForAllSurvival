@@ -2100,6 +2100,8 @@
       detail: text(v.detail, 96),
       cameraMine: v.cameraMine === true,
       cameraTheirs: v.cameraTheirs === true,
+      world: v.world === true,
+      worldAllowed: v.worldAllowed === true,
       texts: cleanTexts(v.texts)
     };
   }
@@ -2107,7 +2109,8 @@
   /** Les textes traduits par le jeu (lot T4, tache 9) : le libelle de la camera et la ligne de camera coupee. */
   function cleanTexts(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
-    return { camera: text(raw.camera, 40), cameraOff: text(raw.cameraOff, 96), facetime: text(raw.facetime, 40) };
+    return { camera: text(raw.camera, 40), cameraOff: text(raw.cameraOff, 96), facetime: text(raw.facetime, 40),
+      world: text(raw.world, 60) };
   }
 
   /** Les urgences (feature 95) : leur titre côté appelant, et côté secours (le détail dit l'appelant et sa position). */
@@ -2235,12 +2238,19 @@
       phoneEl.classList.toggle('call-face-on', face);
       $('call-camera').classList.toggle('on', !!v && v.cameraMine);
       $('call-camera').classList.toggle('off', locked);
+      // « Caméra : voir le monde » : réglage de ce client, proposé quand ma caméra est allumée et que le serveur le permet.
+      var worldChoice = !!v && v.phase === 'ACTIVE' && !e && v.cameraMine && v.worldAllowed;
+      phoneEl.classList.toggle('call-world-on', worldChoice);
+      $('call-world').classList.toggle('on', !!v && v.world);
+      $('call-world').classList.toggle('off', locked);
       if (v) {
+        $('call-world-label').textContent = v.texts.world;
         $('call-camera-label').textContent = v.texts.camera;
         $('facetime-off').textContent = v.cameraTheirs ? '' : v.texts.cameraOff;
       }
     } else {
       phoneEl.classList.remove('call-face-on');
+      phoneEl.classList.remove('call-world-on');
     }
     paintIsland();
     paintChrome();
@@ -2411,6 +2421,20 @@
     call.toggleTimer = setTimeout(function () { paintCall(); }, PENDING_MS);
   }
 
+  /**
+   * « Caméra : voir le monde » : un réglage de ce client (Java le garde dans un fichier de config, jamais au serveur). La
+   * page montre le choix tout de suite ; l'état suivant que Java renvoie fait foi.
+   */
+  function toggleWorld() {
+    var v = call.view;
+    if (!v || v.phase !== 'ACTIVE' || !v.cameraMine || !v.worldAllowed || !state.view || state.view.lock !== 'UNLOCKED') {
+      return;
+    }
+    var on = !v.world;
+    $('call-world').classList.toggle('on', on);
+    send({ a: 'callWorld', on: on });
+  }
+
   /** « FaceTime » depuis un contact : un appel comme un autre, la camera de l'appelant s'allume au decroche. */
   function faceTime(number) {
     number = digitsOnly(number);
@@ -2440,6 +2464,8 @@
       send({ a: 'callHangup' });
     } else if (t.closest('#call-camera')) {
       toggleCamera();
+    } else if (t.closest('#call-world')) {
+      toggleWorld();
     } else if (t.closest('#call-mute')) {
       toggleCall('mute');
     } else if (t.closest('#call-speaker')) {
@@ -2462,6 +2488,9 @@
       add('call-mute');
       add('call-speaker');
       add('call-camera');
+      if (phoneEl.classList.contains('call-world-on')) {
+        add('call-world');
+      }
     }
     if (phoneEl.classList.contains('call-face-on')) {
       add('facetime-view');
@@ -6682,8 +6711,13 @@
     removed: {}, // id -> true
     saving: 0, // l'instant du dernier « Enregistrer » (l'issue arrive par la galerie ou par un refus)
     viewer: null, // l'id ouvert dans la visionneuse
-    wantKey: ''
+    wantKey: '',
+    videos: {}, // id -> {fps, n} : les photos qui sont des vidéos (l'image montrée est leur affiche)
+    vframes: {}, // id -> [data:...] : les images d'une vidéo, reçues à la demande (« Lire la vidéo »)
+    vplay: null, // {id, i, timer} : la lecture en cours
+    vwant: '' // la vidéo dont on attend les images pour la lire
   };
+  var PH_VIDEO_FRAMES = 1800;
 
   function cleanPhotos(list) {
     var out = [];
@@ -6721,8 +6755,14 @@
       if (msgs.thread) {
         paintThread(false); // « Enregistrer » devient « Enregistrée »
       }
+    } else if (raw.kind === 'VIDEO' && id) {
+      onVideoFrames(id, raw);
     } else if (raw.kind === 'IMAGE' && id) {
       if (typeof raw.src === 'string' && raw.src.length <= PH_SRC_MAX && PH_SRC_RE.test(raw.src)) {
+        if (raw.video && typeof raw.video === 'object' && finite(raw.video.fps) && finite(raw.video.n)) {
+          phs.videos[id] = { fps: Math.max(1, Math.min(30, Math.round(raw.video.fps))),
+            n: Math.max(1, Math.min(PH_VIDEO_FRAMES, Math.round(raw.video.n))) };
+        }
         if (phs.images[id] === raw.src) {
           return; // déjà là : rien à repeindre, aucune mise en page à redemander
         }
@@ -6744,6 +6784,8 @@
     } else if (raw.kind === 'REMOVED' && id) {
       phs.removed[id] = true;
       delete phs.images[id];
+      delete phs.videos[id];
+      delete phs.vframes[id];
       phs.order = phs.order.filter(function (k) { return k !== id; });
       if (phs.viewer === id) {
         paintViewer(); // « Photo retirée par l'équipe » ; la galerie à jour suit
@@ -6801,6 +6843,102 @@
       img.style.visibility = 'hidden';
     }
     cell.classList.toggle('ph-miss', phs.missing[p.id] === true && !src);
+    var vtag = cell.querySelector('.ph-vtag');
+    if (phs.videos[p.id] && !vtag) {
+      cell.appendChild(el('span', 'ph-tag ph-vtag', 'Vidéo'));
+    } else if (!phs.videos[p.id] && vtag) {
+      cell.removeChild(vtag);
+    }
+  }
+
+  /**
+   * Des images d'une vidéo (Java les envoie par lots à la demande) : {kind: 'VIDEO', id, from, frames: [data:...]}. Une
+   * image qui n'est pas un JPEG en data: est jetée ; la lecture part quand toutes sont là.
+   */
+  function onVideoFrames(id, raw) {
+    var info = phs.videos[id];
+    var list = Array.isArray(raw.frames) ? raw.frames : [];
+    if (!info || !finite(raw.from) || raw.from < 0 || raw.from > PH_VIDEO_FRAMES || list.length > 64) {
+      return;
+    }
+    var have = phs.vframes[id] || [];
+    if (raw.from !== have.length) {
+      return; // un lot hors de l'ordre : la lecture se redemande
+    }
+    for (var i = 0; i < list.length && have.length < info.n; i++) {
+      if (typeof list[i] === 'string' && list[i].length <= PH_SRC_MAX && PH_SRC_RE.test(list[i])) {
+        have.push(list[i]);
+      }
+    }
+    phs.vframes[id] = have;
+    if (phs.vwant === id && have.length >= info.n) {
+      phs.vwant = '';
+      startVideo(id);
+    } else if (phs.viewer === id) {
+      paintViewer();
+    }
+  }
+
+  function startVideo(id) {
+    var info = phs.videos[id];
+    var frames = phs.vframes[id];
+    if (!info || !frames || frames.length < 2 || phs.viewer !== id) {
+      return;
+    }
+    stopVideo();
+    var play = { id: id, i: 0, timer: null };
+    phs.vplay = play;
+    var step = function () {
+      if (phs.vplay !== play) {
+        return;
+      }
+      if (play.i >= frames.length) {
+        stopVideo();
+        return;
+      }
+      $('pv-img').setAttribute('src', frames[play.i]);
+      play.i++;
+      play.timer = setTimeout(step, Math.round(1000 / info.fps));
+    };
+    step();
+    paintViewer();
+  }
+
+  /** Arrête la lecture ; l'affiche (première image) revient. */
+  function stopVideo() {
+    var play = phs.vplay;
+    if (!play) {
+      return;
+    }
+    clearTimeout(play.timer);
+    phs.vplay = null;
+    if (phs.viewer === play.id && phs.images[play.id]) {
+      $('pv-img').setAttribute('src', phs.images[play.id]);
+    }
+    if (phs.viewer) {
+      paintViewer();
+    }
+  }
+
+  /** « Lire la vidéo » : les images sont demandées une fois, puis la lecture part ; un second geste l'arrête. */
+  function playVideo() {
+    var id = phs.viewer;
+    var info = id ? phs.videos[id] : null;
+    if (!info || phs.removed[id]) {
+      return;
+    }
+    if (phs.vplay) {
+      stopVideo();
+      return;
+    }
+    var have = phs.vframes[id];
+    if (have && have.length >= info.n) {
+      startVideo(id);
+    } else {
+      phs.vwant = id;
+      send({ a: 'videoPlay', id: id });
+      paintViewer();
+    }
   }
 
   function paintCell(id) {
@@ -6902,6 +7040,8 @@
     if (!phs.viewer) {
       return;
     }
+    stopVideo();
+    phs.vwant = '';
     phs.viewer = null;
     phs.wantKey = '';
     phoneEl.classList.remove('pv-open');
@@ -6927,14 +7067,19 @@
     $('pv-delete').classList.toggle('gone', removed);
     $('pv-share').classList.toggle('gone', removed);
     $('pv-echo').classList.toggle('gone', removed);
-    setText('pv-title', p ? (p.selfie ? 'Selfie · ' : '') + threadWhen(p.at) : '');
+    setText('pv-title', p ? (p.selfie ? 'Selfie · ' : phs.videos[id] ? 'Vidéo · ' : '') + threadWhen(p.at) : '');
+    var playable = !removed && !!phs.videos[id] && !!phs.images[id];
+    $('pv-play').classList.toggle('gone', !playable);
+    setText('pv-play', phs.vplay ? 'Arrêter' : phs.vwant === id ? 'Chargement…' : 'Lire la vidéo');
     if (removed) {
       img.classList.add('gone');
       img.removeAttribute('src');
       setText('pv-note', "Photo retirée par l'équipe");
     } else if (phs.images[id]) {
       img.classList.remove('gone');
-      img.setAttribute('src', phs.images[id]);
+      if (!phs.vplay) {
+        img.setAttribute('src', phs.images[id]);
+      }
       setText('pv-note', '');
     } else if (phs.missing[id]) {
       img.classList.add('gone');
@@ -6992,6 +7137,9 @@
       if (!$('pv-delete').classList.contains('gone')) {
         add('pv-delete');
       }
+      if (!$('pv-play').classList.contains('gone')) {
+        add('pv-play');
+      }
       if (!$('pv-share').classList.contains('gone')) {
         add('pv-share');
       }
@@ -7020,6 +7168,8 @@
     if (phs.viewer) {
       if (t.closest('#pv-back')) {
         closeViewer();
+      } else if (t.closest('#pv-play')) {
+        playVideo();
       } else if (t.closest('#pv-delete')) {
         deletePhoto();
       } else if (t.closest('#pv-share')) {

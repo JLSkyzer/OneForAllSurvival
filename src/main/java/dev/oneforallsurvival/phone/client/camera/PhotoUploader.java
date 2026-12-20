@@ -16,6 +16,12 @@ public final class PhotoUploader {
 
     /** Les paquets d'un envoi complet ; vide si l'image est vide ou trop grosse pour le protocole. */
     public static List<PhoneMediaUploadPacket> packets(int session, int upload, byte[] jpeg, boolean selfie) {
+        return packets(session, upload, jpeg, selfie, false);
+    }
+
+    /** Comme ci-dessus ; {@code video} : le contenu est une vidéo ({@code VideoContainer}), jugée aux plafonds des vidéos. */
+    public static List<PhoneMediaUploadPacket> packets(int session, int upload, byte[] jpeg, boolean selfie,
+            boolean video) {
         if (jpeg == null || jpeg.length == 0 || jpeg.length > PhoneMediaUploadPacket.MAX_BYTES) {
             return List.of();
         }
@@ -24,7 +30,7 @@ public final class PhotoUploader {
             return List.of();
         }
         List<PhoneMediaUploadPacket> out = new ArrayList<>(total + 2);
-        out.add(PhoneMediaUploadPacket.begin(session, upload, jpeg.length, selfie));
+        out.add(PhoneMediaUploadPacket.begin(session, upload, jpeg.length, selfie, video));
         for (int i = 0; i < total; i++) {
             int from = i * PhotoRules.CHUNK_BYTES;
             int to = Math.min(jpeg.length, from + PhotoRules.CHUNK_BYTES);

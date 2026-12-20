@@ -28,9 +28,10 @@ import net.minecraftforge.network.NetworkEvent;
  * @param total {@link Part#BEGIN} : le nombre de morceaux annoncé
  * @param bytes {@link Part#BEGIN} : la taille annoncée de l'image
  * @param thumb {@link Part#FETCH} (lot T5) : la vignette d'une photo publiée sur Écho, pas l'image entière
+ * @param video {@link Part#BEGIN} : l'envoi est une vidéo ({@link VideoContainer}), jugée aux plafonds des vidéos
  */
 public record PhoneMediaUploadPacket(int session, Part part, int upload, int index, int total, int bytes,
-        boolean selfie, byte[] data, boolean thumb) {
+        boolean selfie, byte[] data, boolean thumb, boolean video) {
 
     /** Borne du nombre de morceaux d'un paquet : au-dessus de ce que permet la taille maximale réglable (280). */
     public static final int MAX_TOTAL = 300;
@@ -53,6 +54,7 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
         total = Math.max(0, Math.min(total, MAX_TOTAL));
         bytes = Math.max(0, Math.min(bytes, MAX_BYTES));
         thumb = part == Part.FETCH && thumb;
+        video = part == Part.BEGIN && video;
         if (data == null) {
             data = new byte[0];
         }
@@ -67,12 +69,23 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
     /** Un geste sans vignette (tout ce qui précède le lot T5). */
     public PhoneMediaUploadPacket(int session, Part part, int upload, int index, int total, int bytes, boolean selfie,
             byte[] data) {
-        this(session, part, upload, index, total, bytes, selfie, data, false);
+        this(session, part, upload, index, total, bytes, selfie, data, false, false);
+    }
+
+    /** Un geste qui n'est pas une vidéo (tout ce qui précède les vidéos). */
+    public PhoneMediaUploadPacket(int session, Part part, int upload, int index, int total, int bytes, boolean selfie,
+            byte[] data, boolean thumb) {
+        this(session, part, upload, index, total, bytes, selfie, data, thumb, false);
     }
 
     public static PhoneMediaUploadPacket begin(int session, int upload, int bytes, boolean selfie) {
+        return begin(session, upload, bytes, selfie, false);
+    }
+
+    /** Le début d'un envoi ; {@code video} : une vidéo ({@link VideoContainer}), jugée aux plafonds des vidéos. */
+    public static PhoneMediaUploadPacket begin(int session, int upload, int bytes, boolean selfie, boolean video) {
         return new PhoneMediaUploadPacket(session, Part.BEGIN, upload, 0, PhotoUploads.totalFor(bytes), bytes,
-                selfie, NONE);
+                selfie, NONE, false, video);
     }
 
     public static PhoneMediaUploadPacket chunk(int session, int upload, int index, int total, byte[] data) {
@@ -98,7 +111,7 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
     /** La vignette d'une photo publiée sur Écho (lot T5). */
     public static PhoneMediaUploadPacket fetchThumb(int session, UUID photo) {
         PhoneMediaUploadPacket whole = fetch(session, photo);
-        return new PhoneMediaUploadPacket(whole.session(), Part.FETCH, 0, 0, 0, 0, false, whole.data(), true);
+        return new PhoneMediaUploadPacket(whole.session(), Part.FETCH, 0, 0, 0, 0, false, whole.data(), true, false);
     }
 
     public static PhoneMediaUploadPacket delete(int session, UUID photo) {
@@ -129,7 +142,7 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
     public String toString() {
         return "PhoneMediaUploadPacket[session=" + session + ", part=" + part + ", upload=" + upload + ", index="
                 + index + ", total=" + total + ", bytes=" + bytes + ", selfie=" + selfie + ", data=***("
-                + data.length + "), vignette=" + thumb + "]";
+                + data.length + "), vignette=" + thumb + ", video=" + video + "]";
     }
 
     public void encode(FriendlyByteBuf buf) {
@@ -142,6 +155,7 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
         buf.writeBoolean(selfie);
         buf.writeByteArray(data);
         buf.writeBoolean(thumb);
+        buf.writeBoolean(video);
     }
 
     public static PhoneMediaUploadPacket decode(FriendlyByteBuf buf) {
@@ -161,8 +175,9 @@ public record PhoneMediaUploadPacket(int session, Part part, int upload, int ind
         boolean selfie = buf.readBoolean();
         // readByteArray refuse un tableau plus long que la borne avant de le lire.
         byte[] data = buf.readByteArray(PhotoRules.CHUNK_BYTES);
+        boolean thumb = buf.readBoolean();
         return new PhoneMediaUploadPacket(session, Part.values()[ordinal], upload, index, total, bytes, selfie, data,
-                buf.readBoolean());
+                thumb, buf.readBoolean());
     }
 
     /** Sur le fil du serveur (consommateur du fil principal). */

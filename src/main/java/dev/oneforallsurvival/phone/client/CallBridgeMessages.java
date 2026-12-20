@@ -110,6 +110,19 @@ public final class CallBridgeMessages {
         };
     }
 
+    /**
+     * {@code {"a":"callWorld","on":true|false}} : le réglage « Caméra : voir le monde » de ce client (jamais envoyé au
+     * serveur). Exactement ces champs, un booléen JSON ; sinon vide.
+     */
+    public static Optional<Boolean> worldChoice(@Nullable JsonObject message) {
+        if (message == null || !exactly(message, ON) || !"callWorld".equals(string(message.get("a")))) {
+            return Optional.empty();
+        }
+        JsonElement on = message.get("on");
+        return on != null && on.isJsonPrimitive() && on.getAsJsonPrimitive().isBoolean()
+                ? Optional.of(on.getAsBoolean()) : Optional.empty();
+    }
+
     /** Un geste sur l'appel en cours : sans champ, et seulement si le dernier état est un appel de l'une des phases. */
     private static Optional<PhoneCallActionPacket> onCall(JsonObject message, int session,
             @Nullable PhoneCallStatePacket last, Action action, Phase phase, @Nullable Phase other) {

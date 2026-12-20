@@ -28,6 +28,7 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -44,6 +45,9 @@ import net.minecraftforge.fml.common.Mod;
  *       n'est changée (l'évènement {@code InteractionKeyMappingTriggered} de Forge est annulé le temps du viseur) ;
  *   <li>Échap (le menu pause qui s'ouvrirait) : retour au téléphone ; tout autre écran qui s'ouvre (inventaire, chat)
  *       ferme le viseur ;
+ *   <li>molette : le zoom ({@link CameraZoom}, la barre d'objets ne change plus), remis à x1 en sortant ;
+ *   <li>touche {@code V} ({@link CameraKeys}) : mode vidéo ; le clic gauche lance puis arrête la prise ({@link VideoRecording} :
+ *       images JPEG réduites à cadence fixe, durée et taille plafonnées) ; sortir du viseur pendant une prise la jette ;
  *   <li>selfie : la caméra passe à la troisième personne de face tant que le mode selfie est choisi (l'aperçu est ce qui
  *       part) et revient à la caméra d'avant en sortant.
  * </ul>
@@ -60,6 +64,12 @@ public final class CameraClient {
     private static final int PACKETS_PER_TICK = 2;
 
     private static final CameraMode MODE = new CameraMode();
+    private static final CameraZoom ZOOM = new CameraZoom();
+    private static final FrameGrab.Slot VIDEO_SLOT = FrameGrab.slot();
+    @Nullable private static VideoRecording recording;
+    private static boolean videoMode;
+    /** L'envoi dont on attend l'issue est une vidéo (autre ligne d'état). */
+    private static boolean awaitingVideo;
     private static final AtomicInteger UPLOADS = new AtomicInteger();
     private static final Deque<PhoneMediaUploadPacket> OUTGOING = new ArrayDeque<>();
     @Nullable private static CameraType previousType;
@@ -114,6 +124,9 @@ public final class CameraClient {
             return;
         }
         previousType = mc.options.getCameraType();
+        ZOOM.reset();
+        videoMode = false;
+        recording = null;
         PhoneClient.sendCamera(session, true);
         applyCamera(mc);
         note = "";
@@ -132,6 +145,10 @@ public final class CameraClient {
         int session = MODE.session();
         MODE.exit();
         PhotoCapture.cancel();
+        VIDEO_SLOT.cancel();
+        recording = null;
+        videoMode = false;
+        ZOOM.reset();
         if (previousType != null) {
             mc.options.setCameraType(previousType);
             previousType = null;
@@ -164,6 +181,10 @@ public final class CameraClient {
 
     /** Un appui sur le déclencheur (clic gauche du viseur). */
     public static void shutter() {
+        if (videoMode) {
+            toggleRecording();
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         CameraMode.Shot shot = MODE.trigger(System.currentTimeMillis());
         if (shot != CameraMode.Shot.TAKEN) {
@@ -198,6 +219,109 @@ public final class CameraClient {
         OUTGOING.addAll(packets);
     }
 
+    // --- La vidéo ---------------------------------------------------------------------------------------------------
+
+    /** Le mode vidéo est-il choisi ? (essais) */
+    public static boolean videoMode() {
+        return videoMode;
+    }
+
+    /** Une prise est-elle en cours ? (essais) */
+    public static boolean recording() {
+        return recording != null && recording.recording();
+    }
+
+    /** Le zoom en pour cent (essais). */
+    public static int zoomPercent() {
+        return ZOOM.percent();
+    }
+
+    /** Bascule photo et vidéo ; sans effet pendant une prise ou quand un envoi part. */
+    public static void toggleVideoMode() {
+        if (!MODE.active() || recording() || MODE.busy()) {
+            return;
+        }
+        videoMode = !videoMode;
+        say("", false, 0L);
+    }
+
+    private static void toggleRecording() {
+        if (recording()) {
+            stopRecording(VideoRecording.End.STOPPED);
+            return;
+        }
+        if (MODE.busy() || !OUTGOING.isEmpty() || awaiting != 0) {
+            return; // une photo ou une vidéo part encore
+        }
+        recording = new VideoRecording(PhoneConfig.videoFps(), PhoneConfig.videoMaxSeconds(),
+                PhoneConfig.videoMaxBytes());
+        recording.start(System.currentTimeMillis());
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.2f));
+        say("", false, 0L);
+    }
+
+    /** La prise finit (arrêt, temps, place) : la vidéo est montée et part, comme une photo. */
+    private static void stopRecording(VideoRecording.End why) {
+        VideoRecording rec = recording;
+        if (rec == null) {
+            return;
+        }
+        rec.stop();
+        VIDEO_SLOT.cancel();
+        recording = null;
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 0.8f));
+        int session = MODE.session();
+        boolean selfie = MODE.selfie();
+        java.util.Optional<byte[]> video = rec.build();
+        List<PhoneMediaUploadPacket> packets = video.map(v -> {
+            int upload = UPLOADS.incrementAndGet();
+            awaiting = upload;
+            awaitingVideo = true;
+            return PhotoUploader.packets(session, upload, v, selfie, true);
+        }).orElse(List.of());
+        if (packets.isEmpty()) {
+            awaiting = 0;
+            awaitingVideo = false;
+            say(Component.translatable(KEY + "video_failed").getString(), true, NOTE_MILLIS);
+            return;
+        }
+        shots++;
+        say(Component.translatable(KEY + (why == VideoRecording.End.STOPPED ? "sending_video" : "sending_video_" + why.name().toLowerCase(java.util.Locale.ROOT))).getString(),
+                false, 60_000L);
+        OUTGOING.clear();
+        OUTGOING.addAll(packets);
+    }
+
+    /** À chaque tic pendant une prise : fin si le temps ou la place est épuisé, sinon une image quand elle est due. */
+    private static void recordTick(Minecraft mc) {
+        VideoRecording rec = recording;
+        if (rec == null || !rec.recording()) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        VideoRecording.End end = rec.check(now);
+        if (end != VideoRecording.End.NONE) {
+            stopRecording(end);
+            return;
+        }
+        if (rec.frameDue(now) && !VIDEO_SLOT.waiting()) {
+            rec.captureStarted(now);
+            PhotoFrame.Size size = PhotoFrame.fit(mc.getWindow().getWidth(), mc.getWindow().getHeight(),
+                    PhoneConfig.videoMaxWidth(), PhoneConfig.videoMaxHeight());
+            VIDEO_SLOT.request(rec.frameBudget(), size.width(), size.height(), frame -> {
+                VideoRecording current = recording;
+                if (current != rec) {
+                    return;
+                }
+                if (frame.isPresent()) {
+                    current.add(frame.get().jpeg(), frame.get().width(), frame.get().height());
+                } else {
+                    current.captureFailed();
+                }
+            });
+        }
+    }
+
     private static void say(String text, boolean alert, long millis) {
         note = text;
         noteAlert = alert;
@@ -213,6 +337,10 @@ public final class CameraClient {
         }
         Minecraft mc = Minecraft.getInstance();
         PhotoCapture.tick();
+        FrameGrab.tick();
+        while (CameraKeys.VIDEO_MODE.consumeClick()) {
+            toggleVideoMode();
+        }
         if (MODE.active()) {
             if (mc.player == null || mc.level == null) {
                 exit(false);
@@ -227,6 +355,8 @@ public final class CameraClient {
                 return;
             }
             applyCamera(mc); // une autre liaison (F5) ne change pas ce que le viseur montre
+            ZOOM.clamp(PhoneConfig.cameraZoomMaxPercent());
+            recordTick(mc);
             outcome();
         }
         sendNext(mc);
@@ -249,9 +379,12 @@ public final class CameraClient {
         if (awaiting != 0 && last != null && last.upload() == awaiting) {
             int upload = awaiting;
             awaiting = 0;
+            boolean wasVideo = awaitingVideo;
+            awaitingVideo = false;
             PhotoStore.Outcome o = last.outcome();
             switch (o) {
-                case STORED -> say(Component.translatable(KEY + "saved").getString(), false, NOTE_MILLIS);
+                case STORED -> say(Component.translatable(KEY + (wasVideo ? "video_saved" : "saved")).getString(), false,
+                        NOTE_MILLIS);
                 case PLAYER_FULL, SERVER_FULL -> say(Component.translatable(KEY + "full").getString(), true, NOTE_MILLIS);
                 case TOO_FAST -> say(Component.translatable(KEY + "slow").getString(), true, NOTE_MILLIS);
                 default -> say(Component.translatable(KEY + "refused").getString(), true, NOTE_MILLIS);
@@ -279,6 +412,27 @@ public final class CameraClient {
             if (MODE.toggleSelfie()) {
                 applyCamera(Minecraft.getInstance());
             }
+        }
+    }
+
+    /**
+     * La molette du viseur : zoom, et la barre d'objets ne change plus (l'évènement est annulé avant que le jeu ne
+     * change de case).
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        if (!MODE.active()) {
+            return;
+        }
+        event.setCanceled(true);
+        ZOOM.scroll(event.getScrollDelta(), PhoneConfig.cameraZoomMaxPercent());
+    }
+
+    /** Le champ de vision du viseur est celui du jeu réduit par le zoom : photos et vidéos le prennent avec l'image. */
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        if (MODE.active() && ZOOM.zoomed()) {
+            event.setFOV(CameraZoom.zoomedFov(event.getFOV(), ZOOM.zoom()));
         }
     }
 
@@ -311,7 +465,13 @@ public final class CameraClient {
             return;
         }
         float flash = Math.max(0f, 1f - (Util.getMillis() - flashAt) / (float) FLASH_MILLIS);
-        CameraOverlay.render(event.getGuiGraphics(), MODE.selfie(), MODE.busy(), flash, note, noteAlert);
+        VideoRecording rec = recording;
+        long now = System.currentTimeMillis();
+        CameraOverlay.Hud hud = new CameraOverlay.Hud(videoMode, rec != null && rec.recording(),
+                rec == null ? 0L : rec.elapsedMillis(now) / 1000L, rec == null ? 0L : rec.remainingMillis(now) / 1000L,
+                ZOOM.percent());
+        CameraOverlay.render(event.getGuiGraphics(), MODE.selfie(), MODE.busy() || !OUTGOING.isEmpty(), flash, note,
+                noteAlert, hud);
     }
 
     /**
@@ -337,6 +497,11 @@ public final class CameraClient {
     @SubscribeEvent
     public static void onLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         PhotoCapture.cancel();
+        VIDEO_SLOT.cancel();
+        recording = null;
+        videoMode = false;
+        awaitingVideo = false;
+        ZOOM.reset();
         OUTGOING.clear();
         awaiting = 0;
         if (MODE.active()) {

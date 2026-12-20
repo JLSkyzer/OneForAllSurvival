@@ -102,6 +102,30 @@ public final class PhotoTexture implements AutoCloseable {
         }
     }
 
+    /**
+     * Remplit ce rectangle avec la photo sans la déformer : l'image est agrandie jusqu'à couvrir le rectangle, le surplus
+     * (les bords du côté le plus long) est coupé.
+     */
+    public void drawCover(GuiGraphics g, int x, int y, int w, int h) {
+        if (closed || w <= 0 || h <= 0) {
+            return;
+        }
+        float[] uv = coverRegion(width, height, w, h);
+        g.blit(id, x, y, w, h, uv[0], uv[1], Math.round(uv[2]), Math.round(uv[3]), width, height);
+    }
+
+    /** La part de l'image (x, y, largeur, hauteur en pixels de l'image) qui couvre un rectangle de {@code w} x {@code h}. */
+    static float[] coverRegion(int imageWidth, int imageHeight, int w, int h) {
+        double imageRatio = imageWidth / (double) imageHeight;
+        double boxRatio = w / (double) h;
+        if (imageRatio > boxRatio) {
+            float cropped = (float) (imageHeight * boxRatio);
+            return new float[] {(imageWidth - cropped) / 2f, 0f, cropped, imageHeight};
+        }
+        float cropped = (float) (imageWidth / boxRatio);
+        return new float[] {0f, (imageHeight - cropped) / 2f, imageWidth, cropped};
+    }
+
     @Override
     public void close() {
         if (!closed) {

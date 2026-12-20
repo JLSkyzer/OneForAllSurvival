@@ -95,6 +95,8 @@ public final class JoueurDeTest {
     private final List<byte[]> octetsOmbre = new ArrayList<>();
     /** Les profils et poses FaceTime reçus (lot T4, tâche 8), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.call.PhoneFaceTimePacket> facetimes = new ArrayList<>();
+    /** Les images du monde de l'autre bout d'un appel (caméra d'appel) reçues, décodées depuis les octets envoyés. */
+    private final List<dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket> imagesAppel = new ArrayList<>();
     /** Les noms des sons joués au joueur (« minecraft:block.note_block.bell »…), dans l'ordre. */
     private final List<String> sonsNommes = new ArrayList<>();
     /** Ceux que l'entrée en jeu elle-même a envoyés, avant qu'on ne les oublie. */
@@ -383,6 +385,8 @@ public final class JoueurDeTest {
                     reprises.add(dev.oneforallsurvival.medical.CarePackets.Takeover.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_FACETIME) {
                     facetimes.add(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_CALL_FRAME_DOWN) {
+                    imagesAppel.add(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MEDIA_STATE) {
                     etatsMedia.add(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_SHARE) {
@@ -617,6 +621,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.medical.CarePackets.Progress> out = new ArrayList<>(soinsAvances);
         soinsAvances.clear();
+        return out;
+    }
+
+    /** Les images d'appel reçues depuis le dernier appel (décodées comme le client les lit), retirées. */
+    public List<dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket> imagesAppelRecues() {
+        lire();
+        List<dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket> out = new ArrayList<>(imagesAppel);
+        imagesAppel.clear();
         return out;
     }
 

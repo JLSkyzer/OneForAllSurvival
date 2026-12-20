@@ -40,7 +40,14 @@ public final class CallActions {
 
     private CallActions() {}
 
+    /** Le numéro de session des gestes de la surcouche d'appel (écran fermé) : aucune session ne porte jamais ce numéro. */
+    public static final int NO_SCREEN = 0;
+
     public static void act(ServerPlayer player, PhoneCallActionPacket packet) {
+        if (packet.session() == NO_SCREEN) {
+            actWithoutScreen(player, packet);
+            return;
+        }
         Optional<PhoneService.Held> found = PhoneService.held(player, packet.session());
         if (found.isEmpty()) {
             return;
@@ -100,6 +107,38 @@ public final class CallActions {
             case SHARE_SCAN -> ShareService.scan(player, held);
             case SHARE_SEND -> ShareService.send(player, held, packet.first());
         }
+    }
+
+    /**
+     * Les gestes de la surcouche d'appel, écran fermé (aucune session) : {@link Action#HANGUP} (jamais freiné) et
+     * {@link Action#MUTE} (freiné comme les gestes de l'écran), rien d'autre. Rien n'est cru : un vrai joueur, son propre
+     * appel (le numéro écrit dans {@code first} pour raccrocher) et le téléphone qui le porte toujours dans son inventaire.
+     * Écran verrouillé ou non : comme l'écran, raccrocher n'exige pas le code.
+     */
+    static void actWithoutScreen(ServerPlayer player, PhoneCallActionPacket packet) {
+        if (player instanceof net.minecraftforge.common.util.FakePlayer) {
+            return;
+        }
+        Action action = packet.action();
+        if (action != Action.HANGUP && action != Action.MUTE) {
+            return;
+        }
+        Optional<Call> call = CallService.callOf(player);
+        if (call.isEmpty() || call.get().partyOf(player.getUUID())
+                .flatMap(party -> PhoneCarriers.holding(player, party.phoneId())).isEmpty()) {
+            return;
+        }
+        if (action == Action.HANGUP) {
+            if (CALL_ID.matcher(packet.first()).matches() && Long.parseLong(packet.first()) == call.get().id()) {
+                CallService.hangUp(player, call.get().id());
+            }
+            return;
+        }
+        onOff(packet.first()).ifPresent(on -> {
+            if (!PhoneService.throttle(player)) {
+                CallService.setMuted(player, on);
+            }
+        });
     }
 
     /** L'appel de ce joueur, s'il est porté par le téléphone de la session. */

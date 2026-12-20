@@ -71,6 +71,19 @@ public final class PhotoStore {
         }
     }
 
+    /**
+     * Les plafonds des vidéos, relus à chaque envoi : taille, dimensions des images, durée, et les places propres aux
+     * vidéos (elles comptent aussi comme des photos dans {@link Limits}).
+     */
+    public record VideoLimits(int maxBytes, int maxWidth, int maxHeight, int maxSeconds, int perPlayer,
+            int serverMax) {
+        static VideoLimits fromConfig() {
+            return new VideoLimits(PhoneConfig.videoMaxBytes(), PhoneConfig.videoMaxWidth(),
+                    PhoneConfig.videoMaxHeight(), PhoneConfig.videoMaxSeconds(), PhoneConfig.videosPerPlayer(),
+                    PhoneConfig.videosServerMax());
+        }
+    }
+
     /** Écritures en cours au plus (mémoire bornée : une photo de {@link Limits#maxBytes} chacune). */
     static final int MAX_PENDING_WRITES = 64;
     /** Lectures en attente au plus. */
@@ -92,6 +105,7 @@ public final class PhotoStore {
         private final Executor io;
         private final LongSupplier clock;
         private final Supplier<Limits> limits;
+        private final Supplier<VideoLimits> videoLimits;
         private final Supplier<Collection<Supplier<Set<UUID>>>> sources;
         private final PhotoRules.Throttle throttle = new PhotoRules.Throttle();
         private final Queue<Runnable> completions = new ConcurrentLinkedQueue<>();
@@ -101,13 +115,32 @@ public final class PhotoStore {
 
         public Engine(PhotoIndex index, PhotoLog log, PhotoFiles files, Executor io, LongSupplier clock,
                 Supplier<Limits> limits, Supplier<Collection<Supplier<Set<UUID>>>> sources) {
+            this(index, log, files, io, clock, limits, PhotoStore::videoLimits, sources);
+        }
+
+        public Engine(PhotoIndex index, PhotoLog log, PhotoFiles files, Executor io, LongSupplier clock,
+                Supplier<Limits> limits, Supplier<VideoLimits> videoLimits,
+                Supplier<Collection<Supplier<Set<UUID>>>> sources) {
             this.index = index;
             this.log = log;
             this.files = files;
             this.io = io;
             this.clock = clock;
             this.limits = limits;
+            this.videoLimits = videoLimits;
             this.sources = sources;
+        }
+
+        /** Les plafonds des vidéos du moment. */
+        public VideoLimits videoLimits() {
+            return videoLimits.get();
+        }
+
+        /** Reste-t-il de la place pour une vidéo de plus de cet auteur ? Même règle que {@link #storeVideo}, sans rien réserver. */
+        public PhotoIndex.Room videoRoom(UUID author) {
+            Limits l = limits.get();
+            VideoLimits v = videoLimits.get();
+            return index.videoRoom(author, l.perPlayer(), l.serverMax(), v.perPlayer(), v.serverMax());
         }
 
         public PhotoIndex index() {
@@ -145,14 +178,36 @@ public final class PhotoStore {
          */
         public Stored store(UUID author, String authorName, UUID phoneId, byte[] jpeg, boolean selfie,
                 @Nullable Consumer<Stored> done) {
+            return accept(author, authorName, phoneId, jpeg, selfie, false, done);
+        }
+
+        /**
+         * Accepte une vidéo ({@link VideoContainer}) : mêmes contrôles et même ordre que {@link #store}, aux plafonds des
+         * vidéos (taille, dimensions, durée, places propres aux vidéos en plus de celles des photos). Elle compte dans le
+         * frein d'envoi des photos.
+         */
+        public Stored storeVideo(UUID author, String authorName, UUID phoneId, byte[] video, boolean selfie,
+                @Nullable Consumer<Stored> done) {
+            return accept(author, authorName, phoneId, video, selfie, true, done);
+        }
+
+        private Stored accept(UUID author, String authorName, UUID phoneId, byte[] jpeg, boolean selfie, boolean video,
+                @Nullable Consumer<Stored> done) {
             if (closed) {
                 return new Stored(Outcome.IO_ERROR, null);
             }
             Limits l = limits.get();
-            if (PhotoRules.check(jpeg, l.maxBytes(), l.maxWidth(), l.maxHeight()) != PhotoRules.Check.OK) {
+            if (video) {
+                VideoLimits v = videoLimits.get();
+                if (VideoContainer.check(jpeg, v.maxBytes(), v.maxWidth(), v.maxHeight(), v.maxSeconds())
+                        != VideoContainer.Check.OK) {
+                    return new Stored(Outcome.INVALID, null);
+                }
+            } else if (PhotoRules.check(jpeg, l.maxBytes(), l.maxWidth(), l.maxHeight()) != PhotoRules.Check.OK) {
                 return new Stored(Outcome.INVALID, null);
             }
-            switch (index.room(author, l.perPlayer(), l.serverMax())) {
+            PhotoIndex.Room room = video ? videoRoom(author) : index.room(author, l.perPlayer(), l.serverMax());
+            switch (room) {
                 case PLAYER_FULL -> {
                     return new Stored(Outcome.PLAYER_FULL, null);
                 }
@@ -167,7 +222,7 @@ public final class PhotoStore {
             }
             UUID id = UUID.randomUUID();
             PhotoIndex.Entry entry = new PhotoIndex.Entry(id, author, clip(authorName), phoneId, now, jpeg.length,
-                    selfie, null);
+                    selfie, null, video);
             index.add(entry);
             pendingWrites.add(id);
             byte[] copy = jpeg.clone();
@@ -219,7 +274,7 @@ public final class PhotoStore {
                 return;
             }
             pendingReads++;
-            int max = limits.get().maxBytes();
+            int max = Math.max(limits.get().maxBytes(), videoLimits.get().maxBytes());
             try {
                 io.execute(() -> {
                     Optional<byte[]> bytes = files.read(id, max);
@@ -421,6 +476,8 @@ public final class PhotoStore {
     @Nullable
     private static Limits limitsOverride;
     @Nullable
+    private static VideoLimits videoLimitsOverride;
+    @Nullable
     private static LocalDate lastSweepDay;
     /** Essais seulement : le balayage ne voit aucune source de références. */
     private static volatile boolean sourcesMuted;
@@ -452,6 +509,7 @@ public final class PhotoStore {
         MinecraftServer self = server;
         engine = new Engine(PhotoIndex.get(server), PhotoLog.get(server), new PhotoFiles(dir), executor,
                 EconomyClock::now, () -> limitsOverride != null ? limitsOverride : Limits.fromConfig(),
+                PhotoStore::videoLimits,
                 () -> sourcesMuted ? List.<Supplier<Set<UUID>>>of()
                         : SOURCES.stream().<Supplier<Set<UUID>>>map(f -> () -> f.apply(self)).toList());
         owner = server;
@@ -507,6 +565,17 @@ public final class PhotoStore {
         return override != null ? override : Limits.fromConfig();
     }
 
+    /** Les plafonds des vidéos du moment : ceux du jeu, ou ceux qu'un essai a posés. */
+    public static VideoLimits videoLimits() {
+        VideoLimits override = videoLimitsOverride;
+        return override != null ? override : VideoLimits.fromConfig();
+    }
+
+    /** Essais seulement : d'autres plafonds pour les vidéos ({@code null} rend ceux du jeu). */
+    public static synchronized void overrideVideoLimitsForTests(@Nullable VideoLimits limits) {
+        videoLimitsOverride = limits;
+    }
+
     /** {@link Engine#store} pour un joueur ; l'auteur est connu par son identifiant et son nom, rien d'autre. */
     public static Stored store(ServerPlayer author, UUID phoneId, byte[] jpeg, boolean selfie) {
         return store(author, phoneId, jpeg, selfie, null);
@@ -516,6 +585,13 @@ public final class PhotoStore {
             @Nullable Consumer<Stored> done) {
         return engine(author.server).store(author.getUUID(), author.getGameProfile().getName(), phoneId, jpeg, selfie,
                 done);
+    }
+
+    /** {@link Engine#storeVideo} pour un joueur. */
+    public static Stored storeVideo(ServerPlayer author, UUID phoneId, byte[] video, boolean selfie,
+            @Nullable Consumer<Stored> done) {
+        return engine(author.server).storeVideo(author.getUUID(), author.getGameProfile().getName(), phoneId, video,
+                selfie, done);
     }
 
     /** {@link Engine#read} : les octets au tic suivant, vides si la photo est retirée ou absente. */

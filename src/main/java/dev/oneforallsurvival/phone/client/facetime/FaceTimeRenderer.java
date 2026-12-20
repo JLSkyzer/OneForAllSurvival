@@ -91,6 +91,15 @@ public final class FaceTimeRenderer {
         if (mc.level == null || r.width() < 8 || r.height() < 8) {
             return;
         }
+        // L'autre bout montre le monde autour de lui (« Caméra : voir le monde ») : son image remplace l'avatar.
+        dev.oneforallsurvival.phone.photo.client.PhotoTexture world = FaceTimeClient.worldFrame();
+        if (world != null) {
+            g.enableScissor(r.x(), r.y(), r.x() + r.width(), r.y() + r.height());
+            g.fill(r.x(), r.y(), r.x() + r.width(), r.y() + r.height(), BACKGROUND_BOTTOM);
+            world.drawCover(g, r.x(), r.y(), r.width(), r.height());
+            g.disableScissor();
+            return;
+        }
         FaceTimeView.Sample s = view.sample(Util.getMillis());
         Actor a = actorFor(mc, view);
         g.enableScissor(r.x(), r.y(), r.x() + r.width(), r.y() + r.height());

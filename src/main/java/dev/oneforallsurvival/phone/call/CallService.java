@@ -606,6 +606,7 @@ public final class CallService {
                 setLine(id, null);
             }
             DIALS.clear();
+            CallFrames.clear();
         } finally {
             // Un serveur intégré relancé dans la même JVM recompose normalement.
             stopping = false;
@@ -634,6 +635,7 @@ public final class CallService {
         if (event.phase == TickEvent.Phase.END && event.getServer().getTickCount() % CHECK_PERIOD == 0) {
             checkAll(event.getServer());
             DIALS.purge(now(event.getServer()));
+            CallFrames.purge();
         }
     }
 

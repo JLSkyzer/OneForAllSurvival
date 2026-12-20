@@ -20,6 +20,14 @@ final class CameraOverlay {
     /** Le cadre : toute la fenêtre. */
     private record Rect(int x, int y, int width, int height) {}
 
+    /**
+     * Ce que le viseur montre en plus de la photo : le mode vidéo, la prise en cours (secondes écoulées, secondes
+     * restantes) et le zoom en pour cent.
+     */
+    record Hud(boolean video, boolean recording, long elapsedSeconds, long remainingSeconds, int zoomPercent) {
+        static final Hud NONE = new Hud(false, false, 0L, 0L, 100);
+    }
+
     private CameraOverlay() {}
 
     /**
@@ -28,6 +36,11 @@ final class CameraOverlay {
      * @param noteAlert la ligne d'état est un refus (rouge)
      */
     static void render(GuiGraphics g, boolean selfie, boolean busy, float flash, String note, boolean noteAlert) {
+        render(g, selfie, busy, flash, note, noteAlert, Hud.NONE);
+    }
+
+    static void render(GuiGraphics g, boolean selfie, boolean busy, float flash, String note, boolean noteAlert,
+            Hud hud) {
         Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
         int w = g.guiWidth();
@@ -53,20 +66,35 @@ final class CameraOverlay {
         g.fill(cx, cy - arm, cx + 1, cy + arm + 1, SOFT);
 
         // Le mode, en haut à gauche du cadre, avec le point rouge de l'enregistrement.
-        Component mode = Component.translatable(KEY + "mode." + (selfie ? "selfie" : "photo"));
+        Component mode = Component.translatable(KEY + "mode." + (hud.video() ? "video" : selfie ? "selfie" : "photo"));
         int ty = y0 + 3;
-        g.fill(x0 + 3, ty + 1, x0 + 8, ty + 6, RED);
+        boolean blink = hud.recording() && (net.minecraft.Util.getMillis() / 500L) % 2L == 0L;
+        if (!hud.recording() || blink) {
+            g.fill(x0 + 3, ty + 1, x0 + 8, ty + 6, RED);
+        }
         g.drawString(font, mode, x0 + 13, ty, WHITE, true);
+        if (hud.recording()) {
+            String clock = "REC " + clock(hud.elapsedSeconds()) + " / " + clock(hud.elapsedSeconds() + hud.remainingSeconds());
+            g.drawString(font, clock, x0 + 13, ty + font.lineHeight + 2, RED, true);
+        }
+        if (hud.zoomPercent() > 100) {
+            String zoom = String.format(java.util.Locale.ROOT, "x%.1f", hud.zoomPercent() / 100.0);
+            g.drawString(font, zoom, x1 - 3 - font.width(zoom), ty, WHITE, true);
+        }
 
         // Le déclencheur, en bas au centre : un anneau et un disque (grisé pendant que la photo part).
         int r = Math.max(7, c.height() / 22);
         int sy = y1 - r - 2 - (font.lineHeight + 4);
         disc(g, cx, sy, r, WHITE);
         disc(g, cx, sy, r - 2, 0xFF1B1B1F);
-        disc(g, cx, sy, r - 4, busy ? 0xFF8A8A92 : WHITE);
+        if (hud.recording()) {
+            g.fill(cx - r / 2, sy - r / 2, cx + r / 2 + 1, sy + r / 2 + 1, RED);
+        } else {
+            disc(g, cx, sy, r - 4, busy ? 0xFF8A8A92 : hud.video() ? RED : WHITE);
+        }
 
         // L'aide, puis la ligne d'état au-dessus du déclencheur.
-        Component hint = Component.translatable(KEY + "hint");
+        Component hint = Component.translatable(KEY + (hud.video() ? "hint_video" : "hint"));
         g.drawCenteredString(font, hint, cx, y1 - font.lineHeight, SOFT);
         if (!note.isEmpty()) {
             g.drawCenteredString(font, note, cx, sy - r - font.lineHeight - 4, noteAlert ? RED : WHITE);
@@ -75,6 +103,10 @@ final class CameraOverlay {
             int alpha = Math.min(255, Math.round(flash * 235f));
             g.fill(0, 0, w, h, (alpha << 24) | 0xFFFFFF);
         }
+    }
+
+    private static String clock(long seconds) {
+        return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / 60L, seconds % 60L);
     }
 
     private static void corner(GuiGraphics g, int x, int y, int len, int dx, int dy) {

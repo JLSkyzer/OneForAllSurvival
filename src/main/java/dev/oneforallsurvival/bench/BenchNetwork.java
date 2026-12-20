@@ -46,7 +46,8 @@ import org.slf4j.Logger;
 public final class BenchNetwork {
 
     public static final ResourceLocation CHANNEL_ID = new ResourceLocation(OneForAllSurvival.MODID, "bench");
-    /** « 45 » : l'ouverture des documents de lore (paquet 149 ; une seule montée pour tout le plan des documents de lore,
+    /** « 46 » : la caméra d'appel et les vidéos du téléphone (paquets 120 et 121, drapeau vidéo du paquet d'envoi des photos) ;
+     * « 45 » : l'ouverture des documents de lore (paquet 149 ; une seule montée pour tout le plan des documents de lore,
      * qui réserve 149 à 153) ;
      * « 39 » : la machine à sous (lot casino C6 : paquets 138 et 139 ; le « 38 » est pris par le lot des dés, C5) ;
      * « 44 » depuis les boissons (cahier des substances : une recette de cave dit si tout le monde peut la lancer) ;
@@ -93,7 +94,7 @@ public final class BenchNetwork {
      * « 10 » : écran du téléphone, lot T1 ; « 9 » : panneau du poste de fournisseur, lot E6 ; « 8 » : écran des quêtes, lot E5) : un
      * client ou un serveur d'une autre version est refusé à la connexion.
      */
-    private static final String PROTOCOL = "45";
+    private static final String PROTOCOL = "46";
 
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(CHANNEL_ID, () -> PROTOCOL,
             PROTOCOL::equals, PROTOCOL::equals);
@@ -159,6 +160,12 @@ public final class BenchNetwork {
     public static final int ID_PHONE_MEDIA_STATE = 37;
     /** FaceTime (lot T4, tâche 8) : profil puis pose de tête de l'autre bout, serveur vers client. */
     public static final int ID_PHONE_FACETIME = 38;
+    /**
+     * Caméra d'appel (« Caméra : voir le monde ») : une image de ce que la caméra d'un joueur voit, client vers serveur,
+     * puis relayée à l'autre bout de l'appel, serveur vers client.
+     */
+    public static final int ID_PHONE_CALL_FRAME_UP = 120;
+    public static final int ID_PHONE_CALL_FRAME_DOWN = 121;
     /** Écho, Ombre, App Store et applis (lot T5, tâche 8) : geste puis état, par application. */
     public static final int ID_PHONE_ECHO_ACTION = 39;
     public static final int ID_PHONE_ECHO_STATE = 40;
@@ -504,6 +511,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.call.PhoneCallFrameUpPacket.class,
+                        ID_PHONE_CALL_FRAME_UP, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.call.PhoneCallFrameUpPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.call.PhoneCallFrameUpPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneCallFrameUpPacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket.class,
+                        ID_PHONE_CALL_FRAME_DOWN, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket::encode)
+                .decoder(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket.class,
                         ID_PHONE_ECHO_ACTION, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(dev.oneforallsurvival.phone.echo.PhoneEchoActionPacket::encode)

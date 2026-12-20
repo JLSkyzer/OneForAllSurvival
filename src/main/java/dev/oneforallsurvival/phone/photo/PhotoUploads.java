@@ -41,16 +41,18 @@ public final class PhotoUploads {
         private final int bytes;
         private final int total;
         private final boolean selfie;
+        private final boolean video;
         private final byte[] buffer;
         private int next;
         private int received;
         private long lastTick;
 
-        private Pending(int upload, int bytes, int total, boolean selfie, long tick) {
+        private Pending(int upload, int bytes, int total, boolean selfie, boolean video, long tick) {
             this.upload = upload;
             this.bytes = bytes;
             this.total = total;
             this.selfie = selfie;
+            this.video = video;
             this.buffer = new byte[bytes];
             this.lastTick = tick;
         }
@@ -71,6 +73,11 @@ public final class PhotoUploads {
             return selfie;
         }
 
+        /** L'envoi est une vidéo : jugée aux plafonds des vidéos. */
+        public boolean video() {
+            return video;
+        }
+
         public int received() {
             return received;
         }
@@ -87,6 +94,7 @@ public final class PhotoUploads {
     }
 
     private final IntSupplier maxBytes;
+    private final IntSupplier videoMaxBytes;
     private final long timeoutTicks;
     private final Map<UUID, Pending> pending = new HashMap<>();
 
@@ -95,7 +103,17 @@ public final class PhotoUploads {
     }
 
     public PhotoUploads(IntSupplier maxBytes, long timeoutTicks) {
+        this(maxBytes, maxBytes, timeoutTicks);
+    }
+
+    /** Avec le plafond propre aux vidéos ({@code videoMaxBytes}), plus haut que celui des photos. */
+    public PhotoUploads(IntSupplier maxBytes, IntSupplier videoMaxBytes) {
+        this(maxBytes, videoMaxBytes, TIMEOUT_TICKS);
+    }
+
+    public PhotoUploads(IntSupplier maxBytes, IntSupplier videoMaxBytes, long timeoutTicks) {
         this.maxBytes = maxBytes;
+        this.videoMaxBytes = videoMaxBytes;
         this.timeoutTicks = timeoutTicks;
     }
 
@@ -109,10 +127,17 @@ public final class PhotoUploads {
      * {@code maxBytes}, ou si {@code total} n'est pas le nombre de morceaux de cette taille.
      */
     public Optional<Pending> begin(UUID player, int upload, int bytes, int total, boolean selfie, long tick) {
-        if (pending.containsKey(player) || bytes <= 0 || bytes > maxBytes.getAsInt() || total != totalFor(bytes)) {
+        return begin(player, upload, bytes, total, selfie, false, tick);
+    }
+
+    /** Comme {@link #begin(UUID, int, int, int, boolean, long)} ; une vidéo se juge au plafond des vidéos. */
+    public Optional<Pending> begin(UUID player, int upload, int bytes, int total, boolean selfie, boolean video,
+            long tick) {
+        int limit = video ? videoMaxBytes.getAsInt() : maxBytes.getAsInt();
+        if (pending.containsKey(player) || bytes <= 0 || bytes > limit || total != totalFor(bytes)) {
             return Optional.empty();
         }
-        Pending p = new Pending(upload, bytes, total, selfie, tick);
+        Pending p = new Pending(upload, bytes, total, selfie, video, tick);
         pending.put(player, p);
         return Optional.of(p);
     }

@@ -48,7 +48,8 @@ public final class PhotoActions {
 
     /** Morceaux (30 000 octets) servis au plus par joueur et par tic : 120 Ko par tic, 2,4 Mo/s au plus. */
     public static final int CHUNKS_PER_TICK = 4;
-    private static final PhotoUploads UPLOADS = new PhotoUploads(() -> PhotoStore.limits().maxBytes());
+    private static final PhotoUploads UPLOADS = new PhotoUploads(() -> PhotoStore.limits().maxBytes(),
+            () -> PhotoStore.videoLimits().maxBytes());
     private static final PhotoServing SERVING = new PhotoServing();
     private static boolean installed;
 
@@ -141,8 +142,9 @@ public final class PhotoActions {
 
     private static void begin(ServerPlayer player, PhoneService.Held held, PhoneMediaUploadPacket packet, long tick) {
         Limits limits = PhotoStore.limits();
-        PhotoIndex.Room room = PhotoStore.engine(player.server).index().room(player.getUUID(), limits.perPlayer(),
-                limits.serverMax());
+        PhotoIndex.Room room = packet.video() ? PhotoStore.engine(player.server).videoRoom(player.getUUID())
+                : PhotoStore.engine(player.server).index().room(player.getUUID(), limits.perPlayer(),
+                        limits.serverMax());
         if (room != PhotoIndex.Room.YES) {
             reply(player, packet.upload(), room == PhotoIndex.Room.PLAYER_FULL ? Outcome.PLAYER_FULL
                     : Outcome.SERVER_FULL, null);
@@ -153,8 +155,8 @@ public final class PhotoActions {
             reply(player, packet.upload(), Outcome.PLAYER_FULL, null);
             return;
         }
-        if (UPLOADS.begin(player.getUUID(), packet.upload(), packet.bytes(), packet.total(), packet.selfie(), tick)
-                .isEmpty()) {
+        if (UPLOADS.begin(player.getUUID(), packet.upload(), packet.bytes(), packet.total(), packet.selfie(),
+                packet.video(), tick).isEmpty()) {
             reply(player, packet.upload(), Outcome.INVALID, null);
         }
     }
@@ -162,6 +164,7 @@ public final class PhotoActions {
     private static void end(ServerPlayer player, PhoneService.Held held, PhoneMediaUploadPacket packet) {
         UUID who = player.getUUID();
         boolean selfie = UPLOADS.pending(who).map(PhotoUploads.Pending::selfie).orElse(false);
+        boolean video = UPLOADS.pending(who).map(PhotoUploads.Pending::video).orElse(false);
         Optional<byte[]> image = UPLOADS.end(who, packet.upload());
         if (image.isEmpty()) {
             reply(player, packet.upload(), Outcome.INVALID, null);
@@ -174,8 +177,11 @@ public final class PhotoActions {
             reply(player, upload, Outcome.PLAYER_FULL, null);
             return;
         }
-        PhotoStore.Stored stored = PhotoStore.store(player, phoneId, image.get(), selfie,
-                done -> finish(server, who, phoneId, upload, done));
+        PhotoStore.Stored stored = video
+                ? PhotoStore.storeVideo(player, phoneId, image.get(), selfie,
+                        done -> finish(server, who, phoneId, upload, done))
+                : PhotoStore.store(player, phoneId, image.get(), selfie,
+                        done -> finish(server, who, phoneId, upload, done));
         if (stored.outcome() != Outcome.STORED) {
             reply(player, upload, stored.outcome(), null);
             return;

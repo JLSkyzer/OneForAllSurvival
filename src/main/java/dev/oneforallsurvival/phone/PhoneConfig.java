@@ -222,6 +222,11 @@ public final class PhoneConfig {
                 .comment("Durée au plus du viseur de l'appareil photo (secondes) : au-delà, le serveur ferme la session"
                         + " du téléphone. L'écran est fermé pendant le viseur, la batterie se dépense comme écran allumé.")
                 .defineInRange("cameraMaxSeconds", DEFAULT_CAMERA_MAX_SECONDS, 10, 3_600);
+        builder.push("camera");
+        for (Camera setting : Camera.values()) {
+            setting.define(builder);
+        }
+        builder.pop();
         builder.push("social");
         for (Social setting : Social.values()) {
             setting.define(builder);
@@ -595,6 +600,123 @@ public final class PhoneConfig {
         } catch (IllegalStateException e) {
             return DEFAULT_GALLERY_MAX;
         }
+    }
+
+    /**
+     * Les réglages de l'appareil photo, de ses vidéos et de la caméra d'appel (section {@code camera}). Les entiers
+     * ont un plancher et un plafond ; {@code *Allowed} vaut 0 ou 1.
+     */
+    private enum Camera {
+        ZOOM_MAX_PERCENT("zoomMaxPercent", 600, 150, 2000,
+                "Appareil photo : zoom au plus de la molette, en pour cent (600 = x6). Le zoom revient à x1 en sortant du viseur."),
+        VIDEO_MAX_SECONDS("videoMaxSeconds", 15, 3, 60,
+                "Vidéo : durée au plus d'une prise (secondes) ; la prise s'arrête d'elle-même à cette durée."),
+        VIDEO_FPS("videoFps", 6, 1, 15,
+                "Vidéo : images par seconde enregistrées (chaque image est un JPEG ; pas de son)."),
+        VIDEO_MAX_WIDTH("videoMaxWidth", 480, 64, 1280, "Vidéo : largeur (pixels) au plus de chaque image."),
+        VIDEO_MAX_HEIGHT("videoMaxHeight", 270, 64, 720, "Vidéo : hauteur (pixels) au plus de chaque image."),
+        VIDEO_MAX_BYTES("videoMaxBytes", 3_145_728, 65_536, 8_388_608,
+                "Vidéo : taille au plus d'une vidéo (octets) ; le client baisse la qualité de chaque image pour tenir dessous,"
+                        + " le serveur refuse au-delà. Pire cas sur le disque : videosServerMax x videoMaxBytes."),
+        VIDEOS_PER_PLAYER("videosPerPlayer", 10, 1, 500,
+                "Vidéo : vidéos qu'un joueur peut garder sur le serveur (elles comptent aussi dans photosPerPlayer)."),
+        VIDEOS_SERVER_MAX("videosServerMax", 300, 1, 10_000,
+                "Vidéo : vidéos que le serveur garde en tout (elles comptent aussi dans photosServerMax)."),
+        CALL_WORLD_ALLOWED("callWorldAllowed", 1, 0, 1,
+                "Caméra d'appel : 1 laisse un joueur qui le choisit montrer le monde autour de lui à son interlocuteur"
+                        + " pendant un appel vidéo ; 0 l'interdit (l'interlocuteur voit alors seulement l'avatar)."),
+        CALL_WORLD_FPS("callWorldFps", 4, 1, 10, "Caméra d'appel : images envoyées par seconde."),
+        CALL_WORLD_WIDTH("callWorldWidth", 192, 64, 640, "Caméra d'appel : largeur (pixels) au plus de chaque image."),
+        CALL_WORLD_HEIGHT("callWorldHeight", 108, 36, 360, "Caméra d'appel : hauteur (pixels) au plus de chaque image."),
+        CALL_WORLD_FRAME_MAX_BYTES("callWorldFrameMaxBytes", 12_288, 1_024, 24_576,
+                "Caméra d'appel : octets au plus d'une image ; le client baisse la qualité pour tenir dessous."),
+        CALL_WORLD_BYTES_PER_SECOND("callWorldBytesPerSecond", 49_152, 4_096, 524_288,
+                "Caméra d'appel : octets par seconde au plus qu'un joueur peut envoyer ; le serveur jette le surplus.");
+
+        private final String key;
+        private final int fallback;
+        private final int min;
+        private final int max;
+        private final String comment;
+        private ForgeConfigSpec.IntValue value;
+
+        Camera(String key, int fallback, int min, int max, String comment) {
+            this.key = key;
+            this.fallback = fallback;
+            this.min = min;
+            this.max = max;
+            this.comment = comment;
+        }
+
+        private void define(ForgeConfigSpec.Builder builder) {
+            value = builder.comment(comment).defineInRange(key, fallback, min, max);
+        }
+
+        private int get() {
+            try {
+                return value.get();
+            } catch (IllegalStateException e) {
+                return fallback;
+            }
+        }
+    }
+
+    /** Zoom au plus de la molette du viseur, en pour cent (600 = x6). */
+    public static int cameraZoomMaxPercent() {
+        return Camera.ZOOM_MAX_PERCENT.get();
+    }
+
+    public static int videoMaxSeconds() {
+        return Camera.VIDEO_MAX_SECONDS.get();
+    }
+
+    public static int videoFps() {
+        return Camera.VIDEO_FPS.get();
+    }
+
+    public static int videoMaxWidth() {
+        return Camera.VIDEO_MAX_WIDTH.get();
+    }
+
+    public static int videoMaxHeight() {
+        return Camera.VIDEO_MAX_HEIGHT.get();
+    }
+
+    public static int videoMaxBytes() {
+        return Camera.VIDEO_MAX_BYTES.get();
+    }
+
+    public static int videosPerPlayer() {
+        return Camera.VIDEOS_PER_PLAYER.get();
+    }
+
+    public static int videosServerMax() {
+        return Camera.VIDEOS_SERVER_MAX.get();
+    }
+
+    /** Le serveur laisse-t-il un joueur montrer le monde à son interlocuteur pendant un appel vidéo ? */
+    public static boolean callWorldAllowed() {
+        return Camera.CALL_WORLD_ALLOWED.get() != 0;
+    }
+
+    public static int callWorldFps() {
+        return Camera.CALL_WORLD_FPS.get();
+    }
+
+    public static int callWorldWidth() {
+        return Camera.CALL_WORLD_WIDTH.get();
+    }
+
+    public static int callWorldHeight() {
+        return Camera.CALL_WORLD_HEIGHT.get();
+    }
+
+    public static int callWorldFrameMaxBytes() {
+        return Camera.CALL_WORLD_FRAME_MAX_BYTES.get();
+    }
+
+    public static int callWorldBytesPerSecond() {
+        return Camera.CALL_WORLD_BYTES_PER_SECOND.get();
     }
 
     /**

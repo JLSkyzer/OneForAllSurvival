@@ -328,6 +328,11 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         texts.addProperty("camera", Component.translatable(PhoneFallbackCall.KEY + "camera").getString());
         texts.addProperty("facetime", Component.translatable(PhoneFallbackCall.KEY + "facetime").getString());
         texts.addProperty("cameraOff", Component.translatable(PhoneFallbackCall.KEY + "camera_off", who).getString());
+        boolean world = PhoneClientPrefs.instance().callWorld();
+        texts.addProperty("world", Component.translatable("screen.oneforallsurvival.phone.call.world."
+                + (world ? "on" : "off")).getString());
+        v.addProperty("world", world);
+        v.addProperty("worldAllowed", dev.oneforallsurvival.phone.PhoneConfig.callWorldAllowed());
         v.add("texts", texts);
         return v;
     }
@@ -440,6 +445,11 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         byte[] forPage = pageImages.get(photo);
         if (forPage == null) {
             byte[] image = PhotoClient.image(photo);
+            if (image != null && dev.oneforallsurvival.phone.photo.VideoContainer.isVideo(image)) {
+                // Une vidéo : la page reçoit son affiche, la première image ; les autres viennent à « Lire la vidéo ».
+                java.util.List<byte[]> frames = dev.oneforallsurvival.phone.photo.VideoContainer.frames(image);
+                image = frames.isEmpty() ? null : frames.get(0);
+            }
             forPage = image == null ? null : PageImage.forPage(image).orElse(null);
             if (forPage != null) {
                 pageImages.put(photo, forPage);
@@ -455,8 +465,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 push(MediaBridgeMessages.missing(photo));
                 return;
             }
-            MediaBridgeMessages.image(photo, forPage).ifPresentOrElse(this::push,
-                    () -> push(MediaBridgeMessages.missing(photo)));
+            MediaBridgeMessages.image(photo, forPage,
+                    dev.oneforallsurvival.phone.photo.VideoContainer.header(PhotoClient.image(photo)).orElse(null))
+                    .ifPresentOrElse(this::push, () -> push(MediaBridgeMessages.missing(photo)));
         }
     }
 
@@ -517,8 +528,23 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 PhoneClient.sendMedia(PhoneMediaUploadPacket.save(state.session(), s.photo()));
             } else if (g instanceof MediaBridgeMessages.Gesture.Camera) {
                 openCamera();
+            } else if (g instanceof MediaBridgeMessages.Gesture.Play p) {
+                playVideo(p.photo());
             }
         });
+    }
+
+    /** « Lire la vidéo » : les images de la vidéo reçue partent à la page par lots ; rien si elle n'est pas là. */
+    private void playVideo(UUID photo) {
+        byte[] bytes = PhotoClient.image(photo);
+        if (bytes == null || !isReady()) {
+            return;
+        }
+        java.util.List<byte[]> frames = dev.oneforallsurvival.phone.photo.VideoContainer.frames(bytes);
+        for (int from = 0; from < frames.size(); from += MediaBridgeMessages.VIDEO_BATCH) {
+            int to = Math.min(frames.size(), from + MediaBridgeMessages.VIDEO_BATCH);
+            MediaBridgeMessages.videoFrames(photo, from, frames.subList(from, to)).ifPresent(this::push);
+        }
     }
 
     /** « Appareil photo » : l'écran se ferme sans fermer la session, le viseur du jeu s'ouvre. */
@@ -788,6 +814,14 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 } else if (MessageBridgeMessages.isMessage(a)) {
                     // Lot T3, tâche 10 : la messagerie ; le serveur rejoue tout, au numéro de session de cet écran.
                     MessageBridgeMessages.toAction(message, state.session()).ifPresent(PhoneClient::sendMessage);
+                } else if ("callWorld".equals(a)) {
+                    // Réglage de ce client seulement : rien ne part au serveur.
+                    CallBridgeMessages.worldChoice(message).ifPresent(on -> {
+                        PhoneClientPrefs.instance().setCallWorld(on);
+                        if (call != null && isReady()) {
+                            pushCall(call);
+                        }
+                    });
                 } else if (CallBridgeMessages.isCall(a)) {
                     // Le numéro de l'appel visé vient du dernier état reçu ici, jamais de la page.
                     CallBridgeMessages.toAction(message, state.session(), call).ifPresent(this::sendToServer);
