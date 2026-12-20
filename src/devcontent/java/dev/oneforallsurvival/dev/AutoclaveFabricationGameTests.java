@@ -43,7 +43,7 @@ public final class AutoclaveFabricationGameTests {
         }
         helper.assertTrue(recette != null, "l'autoclave est absent du catalogue de l'établi");
         helper.assertTrue(recette.result().is(autoclave) && recette.result().getCount() == 1, "la recette donne " + recette.result());
-        helper.assertTrue(recette.ingredients().size() == 6, "6 ingrédients attendus, vu " + recette.ingredients().size());
+        helper.assertTrue(recette.ingredients().size() == 3, "3 ingrédients attendus (marmite, plaque, bobine), vu " + recette.ingredients().size());
         for (Ingredient ingredient : recette.ingredients()) {
             helper.assertTrue(!GalvanicRecipe.realStacks(ingredient).isEmpty(), "ingrédient sans objet : " + ingredient.toJson());
         }
