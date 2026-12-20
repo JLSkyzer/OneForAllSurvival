@@ -734,6 +734,7 @@
         "La règle reducedDebugInfo reste respectée : le serveur ne renvoie rien qui situe le joueur, opérateurs compris.",
         "Le texte vient de Minecraft et Forge ; seul le dessin change. Les lignes vanilla (Cible, vue détaillée) restent en anglais.",
         "Livré au chantier 3 (tasks/todo.md) : données Lost Island par paquet filtré côté serveur ; usure, panne et index réservés à l'ingénieur et à l'équipe. Si le jeu ne permet pas F3 + Tab, une touche « Vue détaillée du F3 » (F9) prend le relais.",
+        "Mobs interdits (réglage staff) : le fantôme (phantom) et le Vampire Biter d'Enemy Expansion (chauve-souris géante) n'entrent plus dans le monde, ni par apparition ni par œuf ni par /summon, et disparaissent au chargement de leur chunk. Liste forbiddenEntities de oneforallsurvival-mobs.toml (namespace:id, vide = rien d'interdit) ; un fichier déjà créé garde sa liste, à éditer à la main.",
         "Images : F3Shots (run-titre, -PdebugShots), 1280 × 720, échelle 3."
       ]
     }

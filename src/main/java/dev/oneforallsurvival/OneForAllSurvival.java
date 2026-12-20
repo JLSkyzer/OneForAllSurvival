@@ -129,6 +129,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.greenhouse.GreenhouseConfig.SPEC, "oneforallsurvival-greenhouse.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.cellar.CellarConfig.SPEC, "oneforallsurvival-cellar.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.substance.SubstanceConfig.SPEC, "oneforallsurvival-substances.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.mobs.MobsConfig.SPEC, "oneforallsurvival-mobs.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);
@@ -314,6 +315,9 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,
                 dev.oneforallsurvival.economy.quest.QuestProgress::onBabySpawn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.economy.quest.QuestProgress::onServerStopped);
+        // Mobs interdits (phantom, Vampire Biter...) : entrée dans le monde annulée, chunks déjà sauvegardés compris.
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.HIGHEST,
+                dev.oneforallsurvival.mobs.MobsEvents::onEntityJoin);
         // Origine des mobs : la dernière à parler, et même sur un événement annulé (le générateur fait quand même
         // apparaître son mob, avec son NBT, qu'il faut effacer).
         MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, true,
