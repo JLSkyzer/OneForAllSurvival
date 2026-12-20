@@ -23,7 +23,7 @@ import org.joml.Vector3f;
 
 /**
  * L'hémorragie (lot M4, features 36 et 35) : un coup assez fort d'une cause listée fait saigner la partie touchée, qui
- * perd ensuite de la vie à intervalle régulier par sa propre source de dégâts (répartition First Aid à une partie). Le
+ * perd ensuite de la vie à intervalle régulier, en silence (écrite sur la partie, sans coup : voir {@link #seep}). Le
  * saignement ne progresse que joueur connecté, ni à terre ni mort, et s'arrête au plancher des blessés : il ne tue
  * jamais et ne met jamais à terre. Les gouttes de sang sont posées par le serveur, visibles de tous.
  */
@@ -190,7 +190,7 @@ public final class BleedingService {
             int interval = BleedingRules.intervalTicks(next.kind(), (next.b() & BleedingRules.SLOWED) != 0,
                     intervals());
             if (next.a() % interval == 0) {
-                drain(player, next.part(), damageType(next.part()), MedicalConfig.bleedLossPoints());
+                seep(player, next.part(), MedicalConfig.bleedLossPoints());
                 if (next.a() % (3 * interval) == 0) {
                     MedicalSounds.bloodDrop(player);
                 }
@@ -203,14 +203,52 @@ public final class BleedingService {
     }
 
     /**
-     * Une perte de vie sur cette partie par sa source de dégâts, si elle en a encore à perdre au-dessus du plancher
-     * (saignement, et infection grave au torse).
+     * Une perte de vie passive sur cette partie (saignement, infection grave au torse), si elle en a encore à perdre
+     * au-dessus du plancher. La perte est écrite directement sur la partie : elle ne passe jamais par {@code hurt}, donc
+     * ni bruit de dégât, ni événement de dégât, ni secousse de caméra, ni invincibilité (Killian, 20/12/2026). La goutte
+     * de sang ({@link MedicalSounds#bloodDrop}) reste le seul retour. First Aid recalcule la vie vanilla à son prochain
+     * tic de modèle ; le plancher est celui du calcul ({@link BleedingRules#loss}), donc la perte ne tue ni ne met à terre.
+     *
+     * @return les points réellement retirés (0 si rien)
+     */
+    public static float seep(ServerPlayer player, EnumPlayerPart part, float points) {
+        List<PartState> parts = FirstAidBody.parts(player);
+        if (parts.isEmpty()) {
+            return 0f;
+        }
+        float amount = lossFor(player, parts, part, points);
+        if (amount <= 0f) {
+            return 0f;
+        }
+        int index = FirstAidBody.index(part);
+        FirstAidBody.set(player, part, parts.get(index).current() - amount);
+        WoundEvents.update(player);
+        return amount;
+    }
+
+    /**
+     * Une perte de vie sur cette partie par sa source de dégâts, avec son retour de coup (bruit et animation de
+     * dégât) : le prix d'un mauvais instrument en salle d'opération. Les pertes passives passent par {@link #seep}.
      */
     public static void drain(ServerPlayer player, EnumPlayerPart part, ResourceKey<DamageType> type, float points) {
         List<PartState> parts = FirstAidBody.parts(player);
         if (parts.isEmpty()) {
             return;
         }
+        float amount = lossFor(player, parts, part, points);
+        if (amount <= 0f) {
+            return;
+        }
+        DamageSource source = new DamageSource(player.level().registryAccess()
+                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+        // Le coup ne protège pas du suivant : le délai d'invincibilité est rendu tel qu'il était.
+        int invulnerable = player.invulnerableTime;
+        player.hurt(source, amount);
+        player.invulnerableTime = invulnerable;
+    }
+
+    /** Ce que cette partie peut perdre, plancher des blessés tenu. */
+    private static float lossFor(ServerPlayer player, List<PartState> parts, EnumPlayerPart part, float points) {
         float[] current = new float[parts.size()];
         int[] max = new int[parts.size()];
         int sumMax = 0;
@@ -219,17 +257,8 @@ public final class BleedingService {
             max[i] = parts.get(i).max();
             sumMax += max[i];
         }
-        float amount = BleedingRules.loss(current, max, FirstAidBody.index(part),
+        return BleedingRules.loss(current, max, FirstAidBody.index(part),
                 WoundEvents.floorPoints(player, sumMax), MedicalConfig.criticalLimbFloor(), points);
-        if (amount <= 0f) {
-            return;
-        }
-        DamageSource source = new DamageSource(player.level().registryAccess()
-                .registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
-        // Une goutte de sang ne protège pas du coup suivant : le délai d'invincibilité est rendu tel qu'il était.
-        int invulnerable = player.invulnerableTime;
-        player.hurt(source, amount);
-        player.invulnerableTime = invulnerable;
     }
 
     /** Quelques gouttes à la hauteur de la partie, du bon côté du corps. */

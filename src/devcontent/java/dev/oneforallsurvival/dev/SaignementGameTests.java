@@ -10,6 +10,7 @@ import dev.oneforallsurvival.medical.TreatmentService;
 import dev.oneforallsurvival.medical.Wound;
 import dev.oneforallsurvival.medical.WoundKind;
 import dev.oneforallsurvival.role.RoleBook;
+import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.List;
 import java.util.Locale;
@@ -29,6 +30,10 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
@@ -284,6 +289,63 @@ public final class SaignementGameTests {
             helper.assertTrue(j.sonsNommesRecus().contains("minecraft:block.pointed_dripstone.drip_water"),
                     "une goutte entendue à la troisième perte");
         } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Killian, 20/12/2026 : une goutte de sang retire de la vie à la partie sans coup. Ni événement de dégât (vanilla ni
+     * First Aid), ni {@code hurtTime}, ni invincibilité touchée, ni bruit de dégât ; la goutte entendue reste. Même
+     * chose pour l'infection grave au torse ({@code seep}) et pour un soin qui remonte une partie.
+     */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void uneGoutteDeSangPerdDeLaVieSansDegatNiBruit(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        int[] evenements = new int[1];
+        java.util.function.Consumer<LivingHurtEvent> hurt = e -> evenements[0] += e.getEntity() instanceof ServerPlayer ? 1 : 0;
+        java.util.function.Consumer<LivingAttackEvent> attaque = e -> evenements[0] += e.getEntity() instanceof ServerPlayer ? 1 : 0;
+        java.util.function.Consumer<LivingDamageEvent> degat = e -> evenements[0] += e.getEntity() instanceof ServerPlayer ? 1 : 0;
+        java.util.function.Consumer<FirstAidLivingDamageEvent> degatFirstAid = e -> evenements[0]++;
+        MinecraftForge.EVENT_BUS.addListener(hurt);
+        MinecraftForge.EVENT_BUS.addListener(attaque);
+        MinecraftForge.EVENT_BUS.addListener(degat);
+        MinecraftForge.EVENT_BUS.addListener(degatFirstAid);
+        try {
+            JoueurDeTest j = BlesseGameTests.joueur(s, "sg_silence", 3.5, 3.5);
+            ServerPlayer p = j.joueur();
+            saigne(p, EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_LIGHT);
+            p.invulnerableTime = 7;
+            p.hurtTime = 0;
+            float[] attendu = vies(p);
+            j.sonsNommesRecus();
+            evenements[0] = 0;
+            tics(p, 160);
+            attendu[FirstAidBody.index(EnumPlayerPart.LEFT_ARM)] -= 0.5f;
+            helper.assertTrue(memes(vies(p), attendu), "la goutte retire 0,5 au bras gauche " + BlesseGameTests.corps(p));
+            helper.assertTrue(evenements[0] == 0, "aucun événement de dégât : " + evenements[0]);
+            helper.assertTrue(p.hurtTime == 0, "pas d'animation de dégât : hurtTime " + p.hurtTime);
+            helper.assertTrue(p.invulnerableTime == 7, "l'invincibilité n'est pas touchée : " + p.invulnerableTime);
+            helper.assertTrue(j.sonsNommesRecus().stream().noneMatch(n -> n.contains("hurt")), "aucun bruit de dégât");
+
+            // L'infection grave au torse perd de la vie de la même façon.
+            float avantTorse = BlesseGameTests.vie(p, EnumPlayerPart.BODY);
+            float retire = BleedingService.seep(p, EnumPlayerPart.BODY, 0.5f);
+            helper.assertTrue(retire > 0f && Math.abs(BlesseGameTests.vie(p, EnumPlayerPart.BODY) - (avantTorse - retire)) < EPS,
+                    "le torse perd " + retire + " : " + BlesseGameTests.corps(p));
+
+            // Un soin qui remonte une partie : rien non plus.
+            FirstAidBody.set(p, EnumPlayerPart.RIGHT_ARM, 1f);
+            FirstAidBody.healTo(p, EnumPlayerPart.RIGHT_ARM, 2f);
+            helper.assertTrue(BlesseGameTests.vie(p, EnumPlayerPart.RIGHT_ARM) >= 2f - EPS, "le bras droit est remonté");
+            helper.assertTrue(evenements[0] == 0 && p.hurtTime == 0 && p.invulnerableTime == 7,
+                    "ni événement, ni animation, ni invincibilité après perte et soin : " + evenements[0] + " / "
+                            + p.hurtTime + " / " + p.invulnerableTime);
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(hurt);
+            MinecraftForge.EVENT_BUS.unregister(attaque);
+            MinecraftForge.EVENT_BUS.unregister(degat);
+            MinecraftForge.EVENT_BUS.unregister(degatFirstAid);
             s.ranger();
         }
         helper.succeed();

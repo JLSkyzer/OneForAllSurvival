@@ -148,7 +148,7 @@ public final class InfectionService {
             }
             fever |= after.stage() != InfectionRules.Stage.LOCAL;
             if (after.stage() == InfectionRules.Stage.SEVERE && after.ticks() > 0 && after.ticks() % severe == 0) {
-                BleedingService.drain(player, EnumPlayerPart.BODY, DAMAGE, MedicalConfig.infectionLossPoints());
+                BleedingService.seep(player, EnumPlayerPart.BODY, MedicalConfig.infectionLossPoints());
             }
         }
         if (fever) {
