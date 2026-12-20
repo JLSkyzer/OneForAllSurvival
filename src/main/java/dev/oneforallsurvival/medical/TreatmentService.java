@@ -48,7 +48,10 @@ import net.minecraftforge.registries.ForgeRegistries;
  * choisie sans le relever, et un premier secours de même.
  *
  * <p>Les pansements de First Aid posés sur soi par l'écran de First Aid gardent leur chemin ; le plafond des premiers
- * secours y est tenu à chaque tic ({@link #enforceFirstAidCap}).
+ * secours y est tenu à chaque tic ({@link #enforceFirstAidCap}). Le plafond ne vaut que pour les citoyens : un médecin
+ * (rôle médecin ou équipe) soigne jusqu'au maximum de la partie avec n'importe quel objet de soin, ferme aussi le
+ * saignement grave avec un objet qui n'arrête que le léger, et son plâtre retire la fracture aussitôt
+ * ({@link FractureService#treat}).
  */
 public final class TreatmentService {
 
@@ -133,7 +136,7 @@ public final class TreatmentService {
      */
     public static boolean open(ServerPlayer healer, ServerPlayer patient, InteractionHand hand) {
         ItemStack stack = healer.getItemInHand(hand);
-        Optional<CareItem> item = CareItems.get(stack);
+        Optional<CareItem> item = CareItems.get(stack).map(c -> c.forHands(doctorHands(healer)));
         if (item.isEmpty() || !CareGate.mayUse(healer, item.get()) || !FirstAidBody.hasBody(patient)) {
             return false;
         }
@@ -258,7 +261,7 @@ public final class TreatmentService {
         Opening opening = OPENINGS.get(healer.getUUID());
         long now = healer.serverLevel().getGameTime();
         ItemStack stack = healer.getItemInHand(hand);
-        Optional<CareItem> item = CareItems.get(stack);
+        Optional<CareItem> item = CareItems.get(stack).map(c -> c.forHands(doctorHands(healer)));
         if (opening == null || !opening.patient().equals(patientId) || opening.hand() != hand
                 || now - opening.tick() > OPEN_TICKS || now < opening.tick()
                 || opening.stack() != stack || item.isEmpty() || !item.get().item().equals(itemId)) {
@@ -494,7 +497,7 @@ public final class TreatmentService {
             }
             return;
         }
-        CareItem care = CareItems.get(t.stack).orElseThrow();
+        CareItem care = CareItems.get(t.stack).orElseThrow().forHands(doctorHands(healer));
         PartState state = FirstAidBody.part(patient, t.part).orElseThrow();
         // La blessure a pu changer pendant le geste : un objet qui la traite ne part pas pour rien.
         String useless = care.treats().isEmpty() && !BleedingService.severeOpen(patient, t.part)
@@ -648,7 +651,7 @@ public final class TreatmentService {
      */
     public static void enforceFirstAidCap(ServerPlayer player) {
         for (FirstAidBody.ActiveHealer h : FirstAidBody.healers(player)) {
-            Optional<CareItem> item = CareItems.get(h.stack());
+            Optional<CareItem> item = CareItems.get(h.stack()).map(c -> c.forHands(doctorHands(player)));
             if (item.isEmpty() || item.get().level() != CareLevel.FIRST_AID) {
                 continue;
             }
@@ -678,6 +681,7 @@ public final class TreatmentService {
             CareItem item) {
         boolean fresh = !HEALER_START.containsKey(healer.handle());
         boolean doctor = RoleGate.canDoDoctorWork(player);
+        item = item.forHands(doctor);
         BleedingRules.TreatResult treated = BleedingService.would(player, part, item, doctor);
         if (BleedingService.severeOpen(player, part) && treated != BleedingRules.TreatResult.STOPPED) {
             return refuseDressing(player, part, healer, fresh, "severe_bleeding");
@@ -726,6 +730,14 @@ public final class TreatmentService {
     }
 
     // --- Aides -----------------------------------------------------------------------------------------------------
+
+    /**
+     * Ce soignant agit-il en médecin ? Rôle de médecin ou équipe, jamais un faux joueur : ses gestes ne sont pas
+     * plafonnés par les premiers secours (le plafond tient pour les citoyens, {@link CareRules#capFor}).
+     */
+    static boolean doctorHands(ServerPlayer healer) {
+        return !(healer instanceof FakePlayer) && RoleGate.canDoDoctorWork(healer);
+    }
 
     /** Pourquoi ce patient n'est pas à portée de soin, ou nul. Sur soi : toujours à portée. */
     @Nullable

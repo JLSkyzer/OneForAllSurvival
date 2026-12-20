@@ -1,8 +1,5 @@
 package dev.oneforallsurvival.dev;
 
-import dev.oneforallsurvival.medical.MedicalConfig;
-import net.minecraft.network.chat.contents.TranslatableContents;
-import net.minecraft.network.chat.Component;
 import static dev.oneforallsurvival.dev.FractureGameTests.dossier;
 import static dev.oneforallsurvival.dev.FractureGameTests.fracture;
 import static dev.oneforallsurvival.dev.FractureGameTests.gene;
@@ -15,6 +12,7 @@ import static dev.oneforallsurvival.dev.SaignementGestesGameTests.soigner;
 
 import dev.oneforallsurvival.bench.BenchCatalog;
 import dev.oneforallsurvival.bench.BenchKind;
+import dev.oneforallsurvival.medical.BodyWounds;
 import dev.oneforallsurvival.medical.FirstAidBody;
 import dev.oneforallsurvival.medical.FractureRules;
 import dev.oneforallsurvival.medical.TreatmentService;
@@ -187,7 +185,7 @@ public final class FractureGestesGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = SUITE)
-    public static void lePlatreLanceLaConsolidation(GameTestHelper helper) {
+    public static void lePlatreDuMedecinRetireLaFractureAussitot(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest med = medecin(s, 2.5);
@@ -195,26 +193,21 @@ public final class FractureGestesGameTests {
             ServerPlayer p = patient.joueur();
             poser(p, EnumPlayerPart.LEFT_LEG, 0);
             patient.clesRecues();
-            long avant = helper.getLevel().getServer().overworld().getGameTime();
             soigner(helper, med, patient, EnumPlayerPart.LEFT_LEG, CAST);
-            Wound w = fracture(p, EnumPlayerPart.LEFT_LEG);
-            helper.assertTrue(w.a() == (FractureRules.CAST | FractureRules.SPLINTED) && w.sinceGameTime() >= avant,
-                    "plâtrée : " + w);
+            // Réglage doctorCastAtOnce (vrai par défaut) : le plâtre du médecin consolide la fracture tout de suite.
+            helper.assertTrue(fracture(p, EnumPlayerPart.LEFT_LEG) == null, "fracture retirée : " + BodyWounds.get(p));
             helper.assertTrue(gene(p, EnumPlayerPart.LEFT_LEG, "speed") == 0, "aucune gêne");
             helper.assertTrue(enMain(med) == 1, "un plâtre consommé : " + enMain(med));
-            // Le blessé lit combien de temps le plâtre demande : seul le médecin voit le compte ensuite.
-            var dit = patient.composantsRecus().stream().map(Component::getContents)
-                    .filter(c -> c instanceof TranslatableContents t
-                            && t.getKey().equals("message.oneforallsurvival.fracture.cast"))
-                    .map(c -> (TranslatableContents) c).findFirst();
-            helper.assertTrue(dit.isPresent() && dit.get().getArgs().length == 2
-                    && dit.get().getArgs()[1].equals(MedicalConfig.consolidationMinutes()), "dit avec la durée : " + dit);
+            helper.assertTrue(patient.clesRecues().contains("message.oneforallsurvival.fracture.healed"),
+                    "le blessé est prévenu que la fracture est consolidée");
             helper.assertTrue(dossier(p).stream().anyMatch(l -> l.textKey().endsWith("fracture.cast")
-                    && l.author().equals(med.uuid())), "au dossier, signé : " + dossier(p));
+                    && l.author().equals(med.uuid())), "plâtre au dossier, signé : " + dossier(p));
+            helper.assertTrue(dossier(p).stream().anyMatch(l -> l.textKey().endsWith("fracture.healed")),
+                    "consolidation au dossier (non signée, comme toute consolidation) : " + dossier(p));
             ouvrir(helper, med, patient, CAST, 2);
             med.clesRecues();
-            helper.assertTrue(!choisir(med, patient, EnumPlayerPart.LEFT_LEG, CAST), "déjà plâtrée");
-            helper.assertTrue(med.clesRecues().contains("message.oneforallsurvival.care.fracture_cast_already")
+            helper.assertTrue(!choisir(med, patient, EnumPlayerPart.LEFT_LEG, CAST), "plus de fracture à plâtrer");
+            helper.assertTrue(med.clesRecues().contains("message.oneforallsurvival.care.fracture_none")
                     && enMain(med) == 2, "rien consommé");
         } finally {
             s.ranger();

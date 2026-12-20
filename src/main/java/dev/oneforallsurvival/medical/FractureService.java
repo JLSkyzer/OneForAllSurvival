@@ -3,6 +3,7 @@ package dev.oneforallsurvival.medical;
 import dev.oneforallsurvival.OneForAllSurvival;
 import dev.oneforallsurvival.medical.record.MedicalRecords;
 import dev.oneforallsurvival.medical.record.RecordText;
+import dev.oneforallsurvival.role.RoleGate;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import ichttt.mods.firstaid.api.event.FirstAidLivingDamageEvent;
 import java.util.Locale;
@@ -141,7 +142,12 @@ public final class FractureService {
     public static Bone treat(ServerPlayer patient, EnumPlayerPart part, CareItem care, ServerPlayer healer) {
         Bone bone = would(patient, part, care);
         if (bone == Bone.CAST) {
-            cast(patient, part, healer);
+            if (FractureRules.castHealsAtOnce(MedicalConfig.doctorCastAtOnce(), healer != null
+                    && RoleGate.canDoDoctorWork(healer))) {
+                healAtOnce(patient, part, healer);
+            } else {
+                cast(patient, part, healer);
+            }
         } else if (care.treats().contains(CareTreat.FRACTURE_SPLINT)) {
             splint(patient, part);
         }
@@ -204,6 +210,18 @@ public final class FractureService {
         }
         WoundsService.refresh(patient);
         return true;
+    }
+
+    /**
+     * Le plâtre d'un médecin : la fracture est plâtrée puis retirée aussitôt (« plâtrée » signé du médecin au dossier, « consolidée » sans signature comme toute consolidation,
+     * message de consolidation au blessé). Le geste a déjà vérifié que la fracture est fermée et connue.
+     */
+    private static void healAtOnce(ServerPlayer patient, EnumPlayerPart part, ServerPlayer healer) {
+        record(patient, healer, "cast", part);
+        WoundsService.cure(patient, o -> o.part() == part && o.kind() == WoundKind.FRACTURE);
+        tell(patient, "healed", part);
+        record(patient, null, "healed", part);
+        MedicalSounds.careDone(patient);
     }
 
     /** Plâtre une fracture fermée et connue : la consolidation part de maintenant, le membre est immobilisé. */

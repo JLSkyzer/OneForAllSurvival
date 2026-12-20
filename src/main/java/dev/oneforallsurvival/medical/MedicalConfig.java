@@ -9,7 +9,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
  */
 public final class MedicalConfig {
 
-    /** Depuis le 19/12/2026 : les premiers secours soignent jusqu'à 50 % d'une partie (le médecin et le lit d'hôpital, jusqu'à 100 %). */
+    /** Depuis le 19/12/2026 : les premiers secours de tout le monde soignent jusqu'à 50 % d'une partie ; le médecin (ses gestes, quel que soit l'objet) et le lit d'hôpital vont jusqu'à 100 %. */
     static final double DEFAULT_FIRST_AID_CAP = 0.5;
     static final double DEFAULT_FLOOR_HEARTS = 2.0;
     static final double DEFAULT_CRITICAL_LIMB_FLOOR = 1.0;
@@ -86,6 +86,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.DoubleValue FRACTURE_HIDDEN_CHANCE;
     private static final ForgeConfigSpec.DoubleValue SPLINT_REDUCTION;
     private static final ForgeConfigSpec.IntValue CONSOLIDATION_MINUTES;
+    private static final ForgeConfigSpec.BooleanValue DOCTOR_CAST_AT_ONCE;
     private static final ForgeConfigSpec.IntValue CORTICOID_BONUS_MINUTES;
     private static final ForgeConfigSpec.IntValue CORTICOID_MAX_DOSES;
     private static final ForgeConfigSpec.IntValue INFECTION_CHECK_SECONDS;
@@ -259,6 +260,10 @@ public final class MedicalConfig {
         CONSOLIDATION_MINUTES = builder
                 .comment("Temps du monde entre le plâtre et la guérison, en minutes.")
                 .defineInRange("consolidationMinutes", 60, 1, 1440);
+        DOCTOR_CAST_AT_ONCE = builder
+                .comment("Vrai : le plâtre posé par un médecin (ou l'équipe) retire la fracture aussitôt, sans attendre",
+                        "consolidationMinutes. Faux : le plâtre consolide pendant consolidationMinutes (ancien comportement).")
+                .define("doctorCastAtOnce", true);
         CORTICOID_BONUS_MINUTES = builder
                 .comment("Minutes ôtées au temps de consolidation restant par dose de corticoïde.")
                 .defineInRange("corticoidBonusMinutes", 6, 0, 1440);
@@ -679,6 +684,15 @@ public final class MedicalConfig {
     /** Temps du monde entre le plâtre et la guérison, en minutes. */
     public static int consolidationMinutes() {
         return read(CONSOLIDATION_MINUTES, 60);
+    }
+
+    /** Le plâtre d'un médecin retire-t-il la fracture aussitôt ? */
+    public static boolean doctorCastAtOnce() {
+        try {
+            return DOCTOR_CAST_AT_ONCE.get();
+        } catch (IllegalStateException e) {
+            return true;
+        }
     }
 
     /** Minutes ôtées au temps de consolidation restant par dose de corticoïde. */

@@ -35,6 +35,14 @@ public final class FractureRules {
 
     private FractureRules() {}
 
+    /**
+     * Le plâtre retire-t-il la fracture aussitôt ? Oui quand le réglage le veut ({@code doctorCastAtOnce}) et que le
+     * geste vient d'un médecin ; sinon il lance la consolidation de {@code consolidationMinutes}.
+     */
+    public static boolean castHealsAtOnce(boolean configured, boolean byDoctor) {
+        return configured && byDoctor;
+    }
+
     public static boolean isLimb(EnumPlayerPart part) {
         return part != EnumPlayerPart.HEAD && part != EnumPlayerPart.BODY;
     }

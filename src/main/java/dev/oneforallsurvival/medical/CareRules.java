@@ -50,6 +50,21 @@ public final class CareRules {
     }
 
     /**
+     * Le plafond qui vaut pour ce geste : celui de l'objet pour un citoyen, aucun (1) pour un médecin (rôle médecin ou
+     * équipe), dont les gestes soignent jusqu'au maximum de la partie, avec n'importe quel objet de soin. Seuls les
+     * premiers secours de tout le monde, et la régénération lente, restent plafonnés.
+     *
+     * @param itemCap     plafond de l'objet, fraction du maximum dans ]0, 1]
+     * @param doctorHands le soignant fait le geste en médecin
+     */
+    public static float capFor(float itemCap, boolean doctorHands) {
+        if (!(itemCap > 0f && itemCap <= 1f)) {
+            throw new IllegalArgumentException("plafond invalide : " + itemCap);
+        }
+        return doctorHands ? 1f : itemCap;
+    }
+
+    /**
      * Le soin apporte-t-il quelque chose à cette partie ? Vrai si elle monte ({@link #healed}) ou si l'objet donne ou
      * retire un effet. Même règle pour le refus du serveur et pour la partie grisée de l'écran de soin.
      *

@@ -64,6 +64,20 @@ public final class BleedingRules {
     }
 
     /**
+     * Ce que l'objet traite, entre les mains d'un médecin : un objet qui arrête un saignement léger arrête aussi un
+     * saignement grave (le médecin sait faire le point de compression qu'un citoyen ne sait pas faire). Pour un
+     * citoyen, la liste de l'objet, telle quelle.
+     */
+    public static Set<CareTreat> treatsFor(Set<CareTreat> treats, boolean doctorHands) {
+        if (!doctorHands || !treats.contains(CareTreat.BLEED_LIGHT) || treats.contains(CareTreat.BLEED_SEVERE)) {
+            return treats;
+        }
+        Set<CareTreat> more = java.util.EnumSet.copyOf(treats);
+        more.add(CareTreat.BLEED_SEVERE);
+        return Set.copyOf(more);
+    }
+
+    /**
      * Le saignement que laisse un coup qui retire {@code removed} points à cette partie. Rien si la cause n'est pas
      * dans la liste (arme, projectile, mob, explosion) ou si le coup est trop faible. La tête ne saigne que légèrement,
      * le torse peut saigner à l'intérieur, un membre peut saigner gravement.

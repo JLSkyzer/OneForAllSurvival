@@ -32,6 +32,17 @@ public record CareItem(ResourceLocation item, CareLevel level, float heal, int u
         treats = java.util.Set.copyOf(treats);
     }
 
+    /**
+     * Le même objet entre les mains d'un médecin : aucun plafond de premiers secours ({@link CareRules#capFor}), et un
+     * objet qui arrête le saignement léger arrête aussi le grave ({@link BleedingRules#treatsFor}).
+     */
+    public CareItem forHands(boolean doctorHands) {
+        float cap = CareRules.capFor(capFraction, doctorHands);
+        java.util.Set<CareTreat> treated = BleedingRules.treatsFor(treats, doctorHands);
+        return cap == capFraction && treated == treats ? this : new CareItem(item, level, heal, useTicks, cap, effects,
+                clears, ownFlow, returns, treated);
+    }
+
     /** Un effet donné : identifiant, durée en tics, niveau (0 = I). */
     /** L'objet donne ou retire-t-il au moins un effet ? */
     public boolean hasEffects() {
