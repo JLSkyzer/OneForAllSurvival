@@ -1,0 +1,7 @@
+{
+  "result": "hospitals:analytical_balance",
+  "ingredients": [
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:iron_ingot"}
+  ]
+}

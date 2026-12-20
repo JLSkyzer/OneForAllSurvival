@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:capsule_filling_machine",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:iron_ingot"}
+  ]
+}

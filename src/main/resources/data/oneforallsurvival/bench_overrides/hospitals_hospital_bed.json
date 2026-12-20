@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:hospital_bed",
+  "ingredients": [
+    {"item": "minecraft:white_wool"},
+    {"item": "minecraft:light_blue_wool"},
+    {"item": "minecraft:light_blue_wool"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

@@ -39,7 +39,7 @@ public final class CoffretFabricationGameTests {
         }
         helper.assertTrue(recette != null, "le coffret est absent du catalogue de l'établi");
         helper.assertTrue(recette.result().is(coffret) && recette.result().getCount() == 1, "la recette donne " + recette.result());
-        helper.assertTrue(recette.ingredients().size() == 6, "6 ingrédients attendus, vu " + recette.ingredients().size());
+        helper.assertTrue(recette.ingredients().size() == 3, "3 ingrédients attendus (plaque, bobine, colorant), vu " + recette.ingredients().size());
         for (Ingredient ingredient : recette.ingredients()) {
             helper.assertTrue(!GalvanicRecipe.realStacks(ingredient).isEmpty(), "ingrédient sans objet : " + ingredient.toJson());
         }

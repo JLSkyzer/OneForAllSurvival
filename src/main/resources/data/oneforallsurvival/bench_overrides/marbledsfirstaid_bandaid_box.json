@@ -1,0 +1,10 @@
+{
+  "result": "marbledsfirstaid:bandaid_box",
+  "ingredients": [
+    {"item": "marbledsfirstaid:bandaid"},
+    {"item": "marbledsfirstaid:bandaid"},
+    {"item": "marbledsfirstaid:bandaid"},
+    {"item": "marbledsfirstaid:bandaid"},
+    {"item": "marbledsfirstaid:bandaid"}
+  ]
+}

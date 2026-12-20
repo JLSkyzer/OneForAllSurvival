@@ -1,0 +1,7 @@
+{
+  "result": "firstaid:morphine",
+  "ingredients": [
+    {"item": "minecraft:glass_bottle"},
+    {"item": "minecraft:fermented_spider_eye"}
+  ]
+}

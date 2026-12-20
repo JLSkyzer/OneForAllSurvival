@@ -1,0 +1,9 @@
+{
+  "result": "hospitals:operating_table",
+  "ingredients": [
+    {"item": "minecraft:black_wool"},
+    {"item": "minecraft:black_wool"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

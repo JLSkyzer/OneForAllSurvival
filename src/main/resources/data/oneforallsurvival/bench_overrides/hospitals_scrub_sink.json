@@ -1,0 +1,9 @@
+{
+  "result": "hospitals:scrub_sink",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

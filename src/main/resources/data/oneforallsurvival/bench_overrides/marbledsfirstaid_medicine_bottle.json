@@ -1,0 +1,9 @@
+{
+  "result": "marbledsfirstaid:medicine_bottle",
+  "ingredients": [
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:iron_nugget"}
+  ]
+}

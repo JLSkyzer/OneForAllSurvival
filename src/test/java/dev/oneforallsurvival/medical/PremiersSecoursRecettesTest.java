@@ -93,7 +93,7 @@ class PremiersSecoursRecettesTest {
     @Test
     void lePlatreCouteMoinsQueLAncien() throws Exception {
         JsonObject r = lire("oneforallsurvival/recipes/medical_cast.json");
-        assertEquals(4, ingredients(r).size(), "2 poudres d'os + 1 argile + 1 bandage de fortune");
+        assertEquals(2, ingredients(r).size(), "1 poudre d'os + 1 bandage de fortune (21/12/2026 : moitié moins)");
         assertEquals("oneforallsurvival:medical_cast", r.getAsJsonObject("result").get("item").getAsString());
     }
 

@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "pattern": [" B ", "G G", " G "],
+  "pattern": ["G G", " B "],
   "key": {
     "B": {"tag": "minecraft:wooden_buttons"},
     "G": {"item": "minecraft:glass"}

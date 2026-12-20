@@ -1,0 +1,7 @@
+{
+  "result": "hospitals:largemedkit",
+  "ingredients": [
+    {"item": "hospitals:small_medkit"},
+    {"item": "hospitals:small_medkit"}
+  ]
+}

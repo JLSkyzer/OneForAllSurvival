@@ -2,8 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "P",
-    "R",
-    "I"
+    "R"
   ],
   "key": {
     "P": {
@@ -11,9 +10,6 @@
     },
     "R": {
       "item": "minecraft:redstone"
-    },
-    "I": {
-      "item": "minecraft:iron_nugget"
     }
   },
   "result": {

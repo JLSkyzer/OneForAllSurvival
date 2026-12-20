@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:surgicalscissors",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

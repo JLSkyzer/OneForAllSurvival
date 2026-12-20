@@ -1,0 +1,7 @@
+{
+  "result": "hospitals:scalpel",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:iron_ingot"}
+  ]
+}

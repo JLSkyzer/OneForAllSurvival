@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:xray_light_box_blank",
+  "ingredients": [
+    {"item": "minecraft:glowstone_dust"},
+    {"item": "minecraft:glowstone_dust"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

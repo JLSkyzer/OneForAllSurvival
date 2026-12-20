@@ -1,0 +1,8 @@
+{
+  "result": "marbledsfirstaid:panacea_pills",
+  "ingredients": [
+    {"item": "minecraft:milk_bucket"},
+    {"item": "minecraft:redstone"},
+    {"item": "marbledsfirstaid:pill_bottle"}
+  ]
+}

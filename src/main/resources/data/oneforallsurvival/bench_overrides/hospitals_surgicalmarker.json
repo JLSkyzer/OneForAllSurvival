@@ -1,0 +1,7 @@
+{
+  "result": "hospitals:surgicalmarker",
+  "ingredients": [
+    {"item": "minecraft:iron_nugget"},
+    {"item": "minecraft:ink_sac"}
+  ]
+}

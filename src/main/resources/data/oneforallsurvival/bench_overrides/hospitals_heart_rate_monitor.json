@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:heart_rate_monitor",
+  "ingredients": [
+    {"item": "minecraft:redstone"},
+    {"item": "minecraft:redstone"},
+    {"item": "minecraft:redstone"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

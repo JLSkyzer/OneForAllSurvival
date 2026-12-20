@@ -1,0 +1,8 @@
+{
+  "result": "marbledsfirstaid:first_aid_kit",
+  "ingredients": [
+    {"item": "marbledsfirstaid:bandaid"},
+    {"item": "marbledsfirstaid:morphine"},
+    {"item": "minecraft:leather"}
+  ]
+}

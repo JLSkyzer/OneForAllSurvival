@@ -15,16 +15,7 @@
       "tag": "forge:plates/copper"
     },
     {
-      "tag": "forge:plates/copper"
-    },
-    {
       "tag": "oneforallsurvival:wire"
-    },
-    {
-      "item": "minecraft:redstone"
-    },
-    {
-      "tag": "minecraft:wool"
     }
   ],
   "result": {

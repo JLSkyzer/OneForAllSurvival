@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:small_medkit",
+  "ingredients": [
+    {"item": "minecraft:red_stained_glass"},
+    {"item": "minecraft:red_stained_glass"},
+    {"item": "minecraft:red_stained_glass"},
+    {"item": "minecraft:paper"},
+    {"item": "hospitals:surgical_instruments"}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "result": "hospitals:x_ray_machine",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:redstone"}
+  ]
+}

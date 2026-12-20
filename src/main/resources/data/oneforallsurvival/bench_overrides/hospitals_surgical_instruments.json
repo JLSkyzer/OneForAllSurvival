@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:surgical_instruments",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:iron_ingot"},
+    {"item": "minecraft:iron_ingot"}
+  ]
+}

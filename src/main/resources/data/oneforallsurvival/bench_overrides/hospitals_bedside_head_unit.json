@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:bedside_head_unit",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:redstone"},
+    {"item": "minecraft:redstone"},
+    {"item": "minecraft:glass_pane"}
+  ]
+}

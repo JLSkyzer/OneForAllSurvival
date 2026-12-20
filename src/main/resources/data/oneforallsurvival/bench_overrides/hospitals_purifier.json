@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:purifier",
+  "ingredients": [
+    {"item": "minecraft:redstone"},
+    {"item": "hospitals:empty_syringe"},
+    {"item": "hospitals:empty_syringe"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}

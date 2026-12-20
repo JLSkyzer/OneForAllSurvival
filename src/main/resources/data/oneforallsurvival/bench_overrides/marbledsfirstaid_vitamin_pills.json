@@ -1,0 +1,7 @@
+{
+  "result": "marbledsfirstaid:vitamin_pills",
+  "ingredients": [
+    {"item": "minecraft:iron_nugget"},
+    {"item": "marbledsfirstaid:pill_bottle"}
+  ]
+}

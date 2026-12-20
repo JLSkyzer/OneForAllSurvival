@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:stethoscope",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:iron_ingot"},
+    {"tag": "minecraft:wool"}
+  ]
+}

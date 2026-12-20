@@ -58,8 +58,7 @@ public final class PaillasseVisuelGameTests {
         }
         demandes.sort(null);
         helper.assertTrue(demandes.equals(List.of("minecraft:glass", "minecraft:glass", "minecraft:iron_bars",
-                "minecraft:iron_bars", "minecraft:paper", "minecraft:quartz", "minecraft:quartz", "minecraft:quartz",
-                "minecraft:water_bucket")), "ingrédients : " + demandes);
+                "minecraft:iron_bars", "minecraft:water_bucket")), "ingrédients : " + demandes);
         helper.succeed();
     }
 

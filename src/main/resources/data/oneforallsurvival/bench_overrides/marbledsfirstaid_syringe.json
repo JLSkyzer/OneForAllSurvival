@@ -1,0 +1,9 @@
+{
+  "result": "marbledsfirstaid:syringe",
+  "ingredients": [
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:iron_nugget"},
+    {"item": "minecraft:iron_nugget"}
+  ]
+}

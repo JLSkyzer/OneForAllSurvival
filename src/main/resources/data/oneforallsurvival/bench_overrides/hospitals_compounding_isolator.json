@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:compounding_isolator",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:glass"},
+    {"item": "minecraft:glass"}
+  ]
+}

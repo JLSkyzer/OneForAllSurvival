@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:clipboard",
+  "ingredients": [
+    {"item": "minecraft:iron_nugget"},
+    {"item": "minecraft:paper"},
+    {"tag": "minecraft:wooden_slabs"}
+  ]
+}

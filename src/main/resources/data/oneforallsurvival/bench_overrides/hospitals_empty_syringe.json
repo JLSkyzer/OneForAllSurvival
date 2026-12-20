@@ -1,0 +1,7 @@
+{
+  "result": "hospitals:empty_syringe",
+  "ingredients": [
+    {"item": "minecraft:glass_pane"},
+    {"item": "minecraft:iron_nugget"}
+  ]
+}

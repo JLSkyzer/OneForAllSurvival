@@ -1,0 +1,11 @@
+{
+  "result": "hospitals:centrifuge",
+  "ingredients": [
+    {"item": "hospitals:empty_syringe"},
+    {"item": "hospitals:empty_syringe"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:glass_pane"},
+    {"item": "minecraft:redstone"}
+  ]
+}

@@ -9,9 +9,7 @@
   "category": "misc",
   "ingredients": [
     { "item": "minecraft:glass_bottle" },
-    { "item": "minecraft:sugar" },
-    { "item": "minecraft:string" },
-    { "item": "minecraft:iron_nugget" }
+    { "item": "minecraft:sugar" }
   ],
   "result": {
     "item": "hospitals:iv_kit",

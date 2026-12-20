@@ -2263,8 +2263,8 @@ public final class PackGameTests {
         helper.assertTrue(recettesDonnant(helper, kit).isEmpty(), "le kit se fabrique aussi hors paillasse");
         List<String> ingredients = recette.ingredients().stream()
                 .flatMap(i -> GalvanicRecipe.realStacks(i).stream()).map(s -> cle(s.getItem())).sorted().toList();
-        helper.assertTrue(ingredients.equals(List.of("minecraft:glass_bottle", "minecraft:iron_nugget",
-                "minecraft:string", "minecraft:sugar")), "ingrédients du kit : " + ingredients);
+        helper.assertTrue(ingredients.equals(List.of("minecraft:glass_bottle", "minecraft:sugar")),
+                "ingrédients du kit : " + ingredients);
         helper.succeed();
     }
 

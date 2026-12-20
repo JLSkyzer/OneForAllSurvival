@@ -1,0 +1,8 @@
+{
+  "result": "hospitals:surgical_lamp",
+  "ingredients": [
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "minecraft:lantern"}
+  ]
+}

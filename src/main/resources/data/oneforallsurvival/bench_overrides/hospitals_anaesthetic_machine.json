@@ -1,0 +1,10 @@
+{
+  "result": "hospitals:anaesthetic_machine",
+  "ingredients": [
+    {"item": "minecraft:glass_pane"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"},
+    {"item": "hospitals:stainless_steel"}
+  ]
+}
