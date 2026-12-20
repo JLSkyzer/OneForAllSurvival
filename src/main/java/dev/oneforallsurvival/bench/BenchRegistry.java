@@ -139,6 +139,7 @@ public final class BenchRegistry {
                         dev.oneforallsurvival.farm.cellar.CellarRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         dev.oneforallsurvival.substance.SubstanceRegistry.tabItems().forEach(item -> output.accept(item.get()));
                         dev.oneforallsurvival.smoking.hookah.HookahRegistry.tabItems().forEach(item -> output.accept(item.get()));
+                        dev.oneforallsurvival.mine.MineRegistry.tabItems().forEach(item -> output.accept(item.get()));
                     })
                     .build());
 

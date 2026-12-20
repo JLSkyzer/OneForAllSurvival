@@ -92,6 +92,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.smoking.hookah.HookahRegistry.register(modEventBus);
         // Documents de lore : document posé, onglet du staff (le post-it et l'ordinateur suivent).
         dev.oneforallsurvival.lore.LoreRegistry.register(modEventBus);
+        // La mine : portail, dimension à reset quotidien.
+        dev.oneforallsurvival.mine.MineRegistry.register(modEventBus);
         BenchNetwork.register();
         MinecraftForge.EVENT_BUS.register(new RoleEvents());
         MinecraftForge.EVENT_BUS.register(new RoleCommands());
@@ -130,6 +132,7 @@ public final class OneForAllSurvival {
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.farm.cellar.CellarConfig.SPEC, "oneforallsurvival-cellar.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.substance.SubstanceConfig.SPEC, "oneforallsurvival-substances.toml");
         context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.mobs.MobsConfig.SPEC, "oneforallsurvival-mobs.toml");
+        context.registerConfig(ModConfig.Type.SERVER, dev.oneforallsurvival.mine.MineConfig.SPEC, "oneforallsurvival-mine.toml");
         modEventBus.addListener(ExploreConfig::onConfigLoad);
         modEventBus.addListener(EconomyConfig::onConfigEvent);
         MinecraftForge.EVENT_BUS.addListener(StartingMoney::onLoggedIn);

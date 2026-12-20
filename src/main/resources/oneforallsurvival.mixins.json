@@ -19,10 +19,12 @@
     "LockedDoorMixin",
     "LockedFireMixin",
     "LockedOpeningMixin",
+    "MinecraftServerAccessor",
     "PlayerInfoUpdatePacketAccessor",
     "RecipeBookMenuMixin",
     "RepairItemRecipeMixin",
     "ServerGamePacketListenerImplMixin",
+    "ServerLevelSeedMixin",
     "SlotItemHandlerMixin",
     "SlotMixin",
     "VanillaInventoryCodeHooksMixin"
