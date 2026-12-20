@@ -16,7 +16,9 @@ import net.minecraftforge.network.NetworkEvent;
  *
  * @param number le numéro du correspondant, en chiffres sans espaces ; vide pour {@link Action#LIST}
  * @param text {@link Action#SEND} : le texte du message ; {@link Action#SEND_PHOTO} : la légende (vide permise) ;
- *     {@link Action#RESEND} : l'identifiant (UUID écrit) du message non distribué ; sinon vide
+ *     {@link Action#RESEND} : l'identifiant (UUID écrit) du message non distribué ; {@link Action#SEND_CONTACT} : le
+ *     numéro du contact, un saut de ligne, son nom ; {@link Action#SEND_LOCATION} : vide (le serveur lit la position de
+ *     l'expéditeur, jamais une position venue du client) ; sinon vide
  * @param photo {@link Action#SEND_PHOTO} seulement (lot T4, tâche 7) : l'identifiant de la photo de la galerie à envoyer ;
  *     nul pour tout autre geste (un identifiant porté par un autre geste est jeté à la construction)
  */
@@ -31,7 +33,7 @@ public record PhoneMessageActionPacket(int session, Action action, String number
      * Les gestes : écrire, renvoyer un message non distribué, ouvrir une conversation (la marque lue), la supprimer,
      * signaler qu'on écrit, demander la liste, envoyer une photo de la galerie (lot T4, tâche 7).
      */
-    public enum Action { SEND, RESEND, OPEN, DELETE, TYPING, LIST, SEND_PHOTO }
+    public enum Action { SEND, RESEND, OPEN, DELETE, TYPING, LIST, SEND_PHOTO, SEND_LOCATION, SEND_CONTACT }
 
     /** Un geste sans photo (tout ce qui précède le lot T4). */
     public PhoneMessageActionPacket(int session, Action action, String number, String text) {

@@ -2921,7 +2921,7 @@ public final class TelephoneShots {
         ouvertureParLeVisage(mc, "faceid-non-reconnu", "{msg:" + texteDe("lock-msg") + "}", r -> {
             String msg = r.get("msg").getAsString();
             journal("tête couverte : « " + msg + " »");
-            if (!"Visage non reconnu".equals(msg)) {
+            if (!"Visage non reconnu : retire ton casque ou ta cagoule".equals(msg)) {
                 echec("faceid-non-reconnu", "message « " + msg + " »");
             }
         }, 1.0, "f05-visage-non-reconnu");
@@ -7795,7 +7795,7 @@ public final class TelephoneShots {
         attendreDrapeau("da-attente-fin-autre", autreRole() + "_fin", 120);
     }
     /** Ce que les bancs à deux clients attendent du canal : à changer ici à chaque montée de {@code BenchNetwork.PROTOCOL}. */
-    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "44", "accepte25", "true", "refuses",
+    private static final Map<String, String> PROTOCOLE_DU_BANC = Map.of("version", "46", "accepte25", "true", "refuses",
             "[10:true;11:true;12:true;13:true;14:true;15:true;16:true;17:true;18:true;19:true;20:true;21:true;22:true;23:true;24:true;25:true;26:true;27:true;28:true;29:true;30:true;31:true;32:true;33:true;34:true;35:true;36:true;37:true;38:true;39:true;40:true;41:true;42:true;43:true;]");
     private static final String AGRESSEUR_DUO = "Figurant";
 

@@ -15,6 +15,8 @@ import javax.annotation.Nullable;
  * {@link PhoneMessageActionPacket}, au numéro de session que Java tient. Contrat : {@code {"a":"msgList"}} ;
  * {@code {"a":"msgOpen"|"msgDelete"|"msgTyping","number":"…"}} ; {@code {"a":"msgSend","number":"…","text":"…"}} ;
  * {@code {"a":"msgResend","number":"…","id":"<uuid>"}} ; lot T4, tâche 7 :
+ * {@code {"a":"msgSendLocation","number":"…"}} (la position est lue par le serveur) ;
+ * {@code {"a":"msgSendContact","number":"…","contact":"<chiffres>","name":"<1 à 32 car.>"}} ;
  * {@code {"a":"msgSendPhoto","number":"…","id":"<uuid de la photo>"}} (avec, au choix, {@code "text":"…"}, une légende de
  * 0 à {@value PhoneMessageActionPacket#MAX_TEXT} unités). Un numéro : de 1 à
  * {@value PhoneMessageActionPacket#MAX_NUMBER} chiffres ASCII, sans espace (la page les retire) ; un texte : une chaîne
@@ -26,11 +28,12 @@ import javax.annotation.Nullable;
 public final class MessageBridgeMessages {
 
     private static final Set<String> GESTURES = Set.of("msgList", "msgOpen", "msgSend", "msgResend", "msgDelete",
-            "msgTyping", "msgSendPhoto");
+            "msgTyping", "msgSendPhoto", "msgSendLocation", "msgSendContact");
     private static final Set<String> ONLY_A = Set.of("a");
     private static final Set<String> NUMBER = Set.of("a", "number");
     private static final Set<String> SEND = Set.of("a", "number", "text");
     private static final Set<String> RESEND = Set.of("a", "number", "id");
+    private static final Set<String> CONTACT = Set.of("a", "number", "contact", "name");
     private static final Set<String> SEND_PHOTO = Set.of("a", "number", "id");
     private static final Set<String> SEND_PHOTO_TEXT = Set.of("a", "number", "id", "text");
     private static final Pattern DIGITS = Pattern.compile("[0-9]{1," + PhoneMessageActionPacket.MAX_NUMBER + "}");
@@ -65,6 +68,16 @@ public final class MessageBridgeMessages {
                 yield exactly(message, SEND) && number != null && text != null && !text.isEmpty()
                         && text.length() <= PhoneMessageActionPacket.MAX_TEXT
                         ? Optional.of(new PhoneMessageActionPacket(session, Action.SEND, number, text))
+                        : Optional.empty();
+            }
+            case "msgSendLocation" -> numbered(message, session, Action.SEND_LOCATION, number);
+            case "msgSendContact" -> {
+                String contact = number(message.get("contact"));
+                String name = string(message.get("name"));
+                yield exactly(message, CONTACT) && number != null && contact != null && name != null
+                        && !name.isBlank() && name.length() <= dev.oneforallsurvival.phone.call.ContactRules.MAX_NAME && name.indexOf('\n') < 0
+                        ? Optional.of(new PhoneMessageActionPacket(session, Action.SEND_CONTACT, number,
+                                contact + "\n" + name))
                         : Optional.empty();
             }
             case "msgResend" -> {

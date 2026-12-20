@@ -33,7 +33,7 @@ public final class MessageActions {
         PhoneService.Held held = found.get();
         Action action = packet.action();
         boolean writes = action == Action.SEND || action == Action.RESEND || action == Action.DELETE
-                || action == Action.SEND_PHOTO;
+                || action == Action.SEND_PHOTO || action == Action.SEND_LOCATION || action == Action.SEND_CONTACT;
         if (writes && PhoneService.throttle(player)) {
             return;
         }
@@ -52,6 +52,21 @@ public final class MessageActions {
                 if (packet.photo() != null) {
                     afterSend(player, line, packet.number(), MessageService.sendPhoto(player, held.phone(), airplane,
                             packet.number(), packet.photo(), packet.text()));
+                }
+            }
+            case SEND_LOCATION -> {
+                // La position est celle de l'expéditeur, lue ici : le client n'envoie aucune coordonnée.
+                var pos = player.blockPosition();
+                Extra where = Extra.location(player.level().dimension().location().toString(), pos.getX(),
+                        pos.getZ());
+                afterSend(player, line, packet.number(),
+                        MessageService.sendExtra(player, held.phone(), airplane, packet.number(), where));
+            }
+            case SEND_CONTACT -> {
+                Optional<Extra> contact = contact(packet.text());
+                if (contact.isPresent()) {
+                    afterSend(player, line, packet.number(),
+                            MessageService.sendExtra(player, held.phone(), airplane, packet.number(), contact.get()));
                 }
             }
             case RESEND -> {
@@ -81,8 +96,8 @@ public final class MessageActions {
         }
     }
 
-    /** L'issue d'un envoi, puis, quand le message est rangé (distribué ou non), le fil et la liste à jour. */
-    private static void afterSend(ServerPlayer player, Optional<SimCard> line, String rawNumber,
+    /** (Public pour les vocaux, qui répondent après l'écriture du fichier.) L'issue d'un envoi, puis, quand le message est rangé (distribué ou non), le fil et la liste à jour. */
+    public static void afterSend(ServerPlayer player, Optional<SimCard> line, String rawNumber,
             MessageService.Send send) {
         Optional<String> number = SimNumbers.parse(rawNumber);
         MessageUpdates.send(player, PhoneMessageStatePacket.outcome(number.orElse(""), send));
@@ -92,6 +107,21 @@ public final class MessageActions {
             MessageUpdates.send(player, MessageUpdates.thread(player.server, line.get(), number.get()));
             MessageUpdates.send(player, MessageUpdates.list(player.server, line.get()));
         }
+    }
+
+    /** Le contact d'un geste « numéro, saut de ligne, nom » ; vide si le numéro n'en est pas un ou si le nom est vide. */
+    static Optional<Extra> contact(String text) {
+        int cut = text.indexOf('\n');
+        if (cut < 0) {
+            return Optional.empty();
+        }
+        Optional<String> number = SimNumbers.parse(text.substring(0, cut));
+        Optional<String> name = MessageRules.clean(text.substring(cut + 1), dev.oneforallsurvival.phone.call.ContactRules.MAX_NAME)
+                .filter(n -> !n.isEmpty());
+        if (number.isEmpty() || name.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(Extra.contact(name.get(), number.get()));
     }
 
     /** L'identifiant d'un message tel que le geste l'écrit ; vide si ce n'est pas un UUID. */

@@ -82,6 +82,7 @@ public final class BenchNetwork {
      * soin) ;
      * « 17 » depuis l'abonnement du téléphone (lot T6, tâche 4, une seule montée pour le lot : régime, impayés et taxe de
      * la vue de l'opérateur, abonnement de l'état du téléphone) ;
+     * « 46 » depuis les messages vocaux et le bouton « + » de Messages (paquets 160 et 161, extras des lignes d'un fil) ;
      * « 43 » depuis les jetons posés sur les tables (tables de casino, paquet 148 ; 42 est au lot casino C8) ;
      * « 42 » depuis la triche des jeux et le contrôle d'équité (lot casino C8, paquets 142 à 146 ; 41 est au lot C3) ;
      * « 16 » depuis l'écosystème social (lot T5, tâche 8, une seule montée pour tout le lot : paquets 39 à 44, accueil de
@@ -218,6 +219,9 @@ public final class BenchNetwork {
     public static final int ID_TOWN_APP_STATE = 73;
     /** Pharmacie (lot M6) : compositions et pilules, serveur vers client. */
     public static final int ID_PHARMACY_DATA = 74;
+    /** Messages vocaux (téléphone) : envoi par morceaux et écoute (client vers serveur), morceaux reçus (serveur vers client). */
+    public static final int ID_PHONE_VOICE_UPLOAD = 160;
+    public static final int ID_PHONE_VOICE_STATE = 161;
 
     /** Les serrures d'un morceau (lot P3). */
     public static final int ID_LOCK_SYNC = 75;
@@ -506,6 +510,16 @@ public final class BenchNetwork {
                 .encoder(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::encode)
                 .decoder(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::decode)
                 .consumerMainThread(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNotePacket.class,
+                        ID_PHONE_VOICE_UPLOAD, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNotePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNotePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.vocal.PhoneVoiceNotePacket::handle).add();
+        CHANNEL.messageBuilder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket.class,
+                        ID_PHONE_VOICE_STATE, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket::encode)
+                .decoder(dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket::decode)
+                .consumerMainThread(dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket::handle).add();
         CHANNEL.messageBuilder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket.class,
                         ID_PHONE_FACETIME, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(dev.oneforallsurvival.phone.call.PhoneFaceTimePacket::encode)

@@ -1647,11 +1647,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
         for (PhoneMessageStatePacket.Line l : threadLines) {
             boolean gone = l.photo() != null && !l.photoGone() && PhotoClient.removed(l.photo());
             shown.add(gone ? new PhoneMessageStatePacket.Line(l.id(), l.out(), l.text(), l.atMillis(),
-                    l.undelivered(), l.photo(), true) : l);
+                    l.undelivered(), l.photo(), true, l.extra(), l.extraGone()) : l);
         }
         bubbles = PhoneFallbackMessages.bubbles(shown, inner.width(), font::width,
                 Component.translatable(KEY + "messages.photo").getString(),
-                Component.translatable(KEY + "messages.photo_removed").getString());
+                Component.translatable(KEY + "messages.photo_removed").getString(), this::extraWord);
         threadScroll = PhoneFallbackMessages.clampScroll(threadScroll,
                 PhoneFallbackMessages.contentHeight(bubbles, font.lineHeight), layout.bubbles().height());
         Rect r = layout.input();
@@ -1698,6 +1698,18 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                     page = Page.MESSAGES;
                     rebuild();
                 }, null));
+    }
+
+    /** Le mot de la langue d'une bulle position, vocal ou contact. */
+    private String extraWord(PhoneMessageStatePacket.Line l) {
+        var e = l.extra();
+        return switch (e.kind()) {
+            case LOCATION -> Component.translatable(KEY + "messages.extra_location", e.x(), e.z()).getString();
+            case VOICE -> l.extraGone() ? Component.translatable(KEY + "messages.extra_voice_gone").getString()
+                    : Component.translatable(KEY + "messages.extra_voice",
+                            PhoneFallbackMessages.duration(e.n())).getString();
+            case CONTACT -> Component.translatable(KEY + "messages.extra_contact", e.label(), e.value()).getString();
+        };
     }
 
     private void sendThread() {

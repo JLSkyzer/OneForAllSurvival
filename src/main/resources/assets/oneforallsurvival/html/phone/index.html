@@ -562,8 +562,42 @@
         <div class="mt-typing" id="mt-typing"><i></i><i></i><i></i></div>
       </div>
       <div class="mt-compose">
+        <span class="mt-plus" id="mt-plus" aria-label="Ajouter : photo, position, vocal, contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
         <input class="mt-input" id="mt-input" type="text" maxlength="280" placeholder="Message" autocomplete="off" spellcheck="false">
         <span class="mt-send" id="mt-send" aria-label="Envoyer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+      <!-- Bouton « + » : le menu, l'enregistrement d'un vocal, le choix d'une photo ou d'un contact, l'image en grand. -->
+      <div class="mt-rec" id="mt-rec">
+        <span class="mt-rec-cancel" id="mt-rec-cancel">Annuler</span>
+        <span class="mt-rec-dot"></span>
+        <span class="mt-rec-time" id="mt-rec-time">0:00</span>
+        <span class="mt-rec-bar"><i id="mt-rec-level"></i></span>
+        <span class="mt-rec-send" id="mt-rec-send" aria-label="Envoyer le vocal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V6M6.5 11.5L12 6l5.5 5.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
+      <div class="mt-menu" id="mt-menu">
+        <span class="mt-m" id="mt-m-photo" data-mx="photo">Photo</span>
+        <span class="mt-m" id="mt-m-import" data-mx="import">Image de cet ordinateur</span>
+        <span class="mt-m" id="mt-m-loc" data-mx="loc">Position</span>
+        <span class="mt-m" id="mt-m-voice" data-mx="voice">Vocal</span>
+        <span class="mt-m" id="mt-m-contact" data-mx="contact">Contact</span>
+      </div>
+      <div class="mt-sheet" id="mt-picker">
+        <div class="mt-sheet-head"><span class="ant-close" id="mt-pick-cancel">Annuler</span><div class="mt-sheet-title">Choisir une photo</div></div>
+        <div class="mt-sheet-scroll ph-scroll" id="mt-pick-scroll">
+          <div class="ph-grid" id="mt-pick-grid"></div>
+          <div class="ph-empty" id="mt-pick-empty">Aucune photo</div>
+        </div>
+      </div>
+      <div class="mt-sheet" id="mt-contacts">
+        <div class="mt-sheet-head"><span class="ant-close" id="mt-cont-cancel">Annuler</span><div class="mt-sheet-title">Choisir un contact</div></div>
+        <div class="mt-sheet-scroll" id="mt-cont-scroll">
+          <div class="group" id="mt-cont-list"></div>
+          <div class="ph-empty gone" id="mt-cont-empty">Aucun contact</div>
+        </div>
+      </div>
+      <div class="mt-viewer" id="mt-viewer">
+        <img class="mt-vimg" id="mt-vimg" alt="">
+        <span class="mt-vclose" id="mt-vclose" aria-label="Fermer">×</span>
       </div>
     </div>
   </section>

@@ -69,9 +69,10 @@ public final class MessageService {
 
     /**
      * Les issues d'un envoi. {@code NO_PHOTO} (lot T4, tâche 7) : la photo à joindre n'est pas dans la galerie du
-     * téléphone de l'expéditeur, ou n'existe plus (retirée par l'équipe) ; rien n'est rangé.
+     * téléphone de l'expéditeur, ou n'existe plus (retirée par l'équipe) ; rien n'est rangé. {@code BAD_VOICE} : le
+     * vocal envoyé est refusé (trop gros, trop long, illisible, mémoire du serveur pleine) ; rien n'est rangé.
      */
-    public enum Outcome { DELIVERED, UNDELIVERED, BAD_NUMBER, SELF, EMPTY, TOO_FAST, FULL, NO_PHOTO }
+    public enum Outcome { DELIVERED, UNDELIVERED, BAD_NUMBER, SELF, EMPTY, TOO_FAST, FULL, NO_PHOTO, BAD_VOICE }
 
     /**
      * L'issue d'un envoi.
@@ -107,7 +108,16 @@ public final class MessageService {
      * le message chez l'expéditeur, {@code UNDELIVERED}, avec le motif dans {@link Send#message()}.
      */
     public static Send send(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber, String rawText) {
-        return run(sender, phone, airplane, rawNumber, rawText, null, null);
+        return run(sender, phone, airplane, rawNumber, rawText, null, null, null);
+    }
+
+    /**
+     * {@code sender} envoie une position, un vocal ou un contact ({@code extra}, bouton « + » de Messages) au numéro
+     * {@code rawNumber} : mêmes contrôles et même frein qu'un message. Un vocal doit déjà être rangé sur le disque par
+     * l'appelant ({@code VoiceNotes}), qui le retire si l'envoi n'est pas rangé. Un vocal coûte comme une photo.
+     */
+    public static Send sendExtra(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber, Extra extra) {
+        return run(sender, phone, airplane, rawNumber, "", null, null, extra);
     }
 
     /**
@@ -119,7 +129,7 @@ public final class MessageService {
      */
     public static Send sendPhoto(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber, UUID photo,
             String rawText) {
-        return run(sender, phone, airplane, rawNumber, rawText, null, photo);
+        return run(sender, phone, airplane, rawNumber, rawText, null, photo, null);
     }
 
     /**
@@ -128,7 +138,7 @@ public final class MessageService {
      * {@code EMPTY} si ce message n'est pas un message non distribué de cette conversation.
      */
     public static Send resend(ServerPlayer sender, ItemStack phone, boolean airplane, String number, UUID messageId) {
-        return run(sender, phone, airplane, number, null, messageId, null);
+        return run(sender, phone, airplane, number, null, messageId, null, null);
     }
 
     /**
@@ -167,7 +177,7 @@ public final class MessageService {
     // ---------------------------------------------------------------------------------------------
 
     private static Send run(ServerPlayer sender, ItemStack phone, boolean airplane, String rawNumber,
-            @Nullable String rawText, @Nullable UUID replaces, @Nullable UUID photo) {
+            @Nullable String rawText, @Nullable UUID replaces, @Nullable UUID photo, @Nullable Extra extraIn) {
         if (!usable(sender)) {
             return new Send(Outcome.UNDELIVERED, null);
         }
@@ -187,14 +197,16 @@ public final class MessageService {
         Optional<String> text;
         UUID id;
         UUID cited = photo;
+        Extra extra = extraIn;
         if (replaces == null) {
-            text = photo == null ? MessageRules.cleanText(rawText) : MessageRules.cleanCaption(rawText);
+            text = photo == null && extra == null ? MessageRules.cleanText(rawText) : MessageRules.cleanCaption(rawText);
             id = UUID.randomUUID();
         } else {
             Optional<Message> old = mine.flatMap(card -> store.find(card.simId(), number.get(), replaces))
                     .filter(m -> m.dir() == Message.Direction.OUT && m.status() == Message.Status.UNDELIVERED);
             text = old.map(Message::text);
             cited = old.map(Message::photo).orElse(null);
+            extra = old.map(Message::extra).orElse(null);
             id = replaces;
         }
         if (text.isEmpty()) {
@@ -210,7 +222,7 @@ public final class MessageService {
             return new Send(Outcome.UNDELIVERED,
                     new RelayFailure(RelayFailure.Reason.CALLER_SIM_INACTIVE, "").describe());
         }
-        Outgoing out = new Outgoing(server, store, mine.get(), number.get(), text.get(), id, replaces != null, cited);
+        Outgoing out = new Outgoing(server, store, mine.get(), number.get(), text.get(), id, replaces != null, cited, extra);
         if (PhoneItem.stored(phone) <= 0) {
             return out.undelivered(Component.translatable(PhoneService.MESSAGE + "battery_empty"));
         }
@@ -245,9 +257,11 @@ public final class MessageService {
         private final UUID id;
         private final boolean resend;
         @Nullable private final UUID photo;
+        @Nullable private final Extra extra;
 
         private Outgoing(MinecraftServer server, PhoneMessages store, SimCard mine, String number, String text,
-                UUID id, boolean resend, @Nullable UUID photo) {
+                UUID id, boolean resend, @Nullable UUID photo, @Nullable Extra extra) {
+            this.extra = extra;
             this.server = server;
             this.store = store;
             this.mine = mine;
@@ -262,7 +276,7 @@ public final class MessageService {
         private Send undelivered(Component why) {
             if (!resend) {
                 Message message = new Message(id, Message.Direction.OUT, text, EconomyClock.now(),
-                        Message.Status.UNDELIVERED, photo);
+                        Message.Status.UNDELIVERED, photo, extra);
                 if (!store.add(mine.simId(), number, message, false)) {
                     return refused(Outcome.FULL, "full");
                 }
@@ -289,7 +303,7 @@ public final class MessageService {
             TrafficHandle handle = route == null ? null : PhoneNetwork.openTraffic(server, route, TrafficKind.MESSAGE);
             try {
                 if (route != null) {
-                    if (photo == null) {
+                    if (photo == null && (extra == null || extra.kind() != Extra.Kind.VOICE)) {
                         PhoneNetwork.messageSent(server, route);
                     } else {
                         PhoneNetwork.photoMessageSent(server, route);
@@ -300,8 +314,8 @@ public final class MessageService {
                     store.remove(mine.simId(), number, id);
                 }
                 store.add(mine.simId(), number, new Message(id, Message.Direction.OUT, text, at,
-                        Message.Status.SENT, photo), false);
-                Message incoming = new Message(id, Message.Direction.IN, text, at, Message.Status.SENT, photo);
+                        Message.Status.SENT, photo, extra), false);
+                Message incoming = new Message(id, Message.Direction.IN, text, at, Message.Status.SENT, photo, extra);
                 store.add(target.simId(), mine.number(), incoming, true);
                 if (carrier != null) {
                     announce(listener -> listener.delivered(carrier.player().getUUID(), target.phoneId(),

@@ -1044,7 +1044,7 @@
       return;
     }
     setText('lock-prompt', 'Saisissez le code');
-    setText('lock-msg', state.faceMsg ? 'Visage non reconnu'
+    setText('lock-msg', state.faceMsg ? 'Visage non reconnu : retire ton casque ou ta cagoule'
       : state.showAttempts && state.view ? 'Essais restants : ' + state.view.attemptsLeft : '');
   }
 
@@ -5065,7 +5065,7 @@
   var MSG_LINES = 200; // MessageRules.MAX_MESSAGES
   var NUMBER_RE = /^06[0-9]{8}$/; // un numéro de carte : dix chiffres, « 06 » devant (SimNumbers.parse)
   var UUID_RE_ANY = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
-  var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL', 'NO_PHOTO'];
+  var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL', 'NO_PHOTO', 'BAD_VOICE'];
   var MSG_TYPING_SHOW_MS = 3500; // « écrit… » reste ce temps après le dernier signal (le serveur en relaie un toutes les 2 s)
   var MSG_TYPING_SEND_MS = 2000;
   var MSG_SEND_GAP_MS = 400; // deux envois plus proches ne partent pas (touche maintenue, double toucher)
@@ -5101,7 +5101,8 @@
           out: c.out === true,
           undelivered: c.undelivered === true,
           unread: num(c.unread, 0, MSG_LINES, 0),
-          photo: c.photo === true
+          photo: c.photo === true,
+          extra: c.extra === 'LOCATION' || c.extra === 'VOICE' || c.extra === 'CONTACT' ? c.extra : ''
         });
       }
     }
@@ -5121,11 +5122,29 @@
           at: finite(l.at) ? Math.max(0, l.at) : 0,
           undelivered: l.undelivered === true,
           photo: typeof l.photo === 'string' && UUID_RE_ANY.test(l.photo) ? l.photo.toLowerCase() : '',
-          photoGone: l.photoGone === true
+          photoGone: l.photoGone === true,
+          extra: cleanExtra(l.extra)
         });
       }
     }
     return out;
+  }
+
+  /** Une position, un vocal ou un contact d'une bulle (bouton « + ») ; nul si ce n'est pas l'un des trois, bien formé. */
+  function cleanExtra(x) {
+    if (!x || typeof x !== 'object') {
+      return null;
+    }
+    if (x.kind === 'LOCATION' && finite(x.x) && finite(x.z) && typeof x.dim === 'string') {
+      return { kind: 'LOCATION', x: Math.round(x.x), z: Math.round(x.z), dim: text(x.dim, 64) };
+    }
+    if (x.kind === 'VOICE' && typeof x.id === 'string' && UUID_RE_ANY.test(x.id) && finite(x.ms)) {
+      return { kind: 'VOICE', id: x.id.toLowerCase(), ms: Math.max(0, Math.round(x.ms)), gone: x.gone === true };
+    }
+    if (x.kind === 'CONTACT' && typeof x.number === 'string' && NUMBER_RE.test(x.number)) {
+      return { kind: 'CONTACT', name: text(x.name, 32), number: x.number };
+    }
+    return null;
   }
 
   /** Le nom d'un numéro : le carnet reçu, puis celui d'une conversation (le serveur le met à jour avec la liste). */
@@ -5256,7 +5275,8 @@
     }
     for (var i = 0; i < msgs.chats.length; i++) {
       var c = msgs.chats[i];
-      var shownPreview = c.photo ? 'Photo' + (c.preview ? ' · ' + c.preview : '') : c.preview;
+      var shownPreview = c.extra === 'LOCATION' ? 'Position' : c.extra === 'VOICE' ? 'Message vocal'
+        : c.extra === 'CONTACT' ? 'Contact' : c.photo ? 'Photo' + (c.preview ? ' · ' + c.preview : '') : c.preview;
       var sub = (c.undelivered ? 'Non distribué · ' : c.out ? 'Vous : ' : '') + shownPreview.replace(/\s+/g, ' ');
       var row = telRow('msg-chat-' + i, c.name || formatNumber(c.number), sub);
       row.classList.add('msg-row');
@@ -5295,9 +5315,12 @@
       }
       last = l.at;
       var hasPhoto = l.photo !== '';
-      var b = el('div', 'bubble ' + (l.out ? 'out' : 'in') + (l.undelivered ? ' bad' : '') + (hasPhoto ? ' photo' : ''),
-        hasPhoto ? '' : l.text);
+      var b = el('div', 'bubble ' + (l.out ? 'out' : 'in') + (l.undelivered ? ' bad' : '') + (hasPhoto ? ' photo' : '')
+        + (l.extra ? ' extra' : ''), hasPhoto || l.extra ? '' : l.text);
       b.id = 'bubble-' + i;
+      if (l.extra) {
+        fillExtra(b, l.extra, i);
+      }
       if (hasPhoto) {
         var pic = el('div', 'mt-photo');
         pic.setAttribute('data-photo', l.photo);
@@ -5341,6 +5364,7 @@
     if (near) {
       sc.scrollTop = sc.scrollHeight;
     }
+    paintVoices();
     wantThreadPhotos();
   }
 
@@ -5526,6 +5550,7 @@
     if (!msgs.thread) {
       return;
     }
+    mxReset();
     msgs.thread = null;
     thWantKey = '';
     msgs.typingUntil = 0;
@@ -5669,6 +5694,9 @@
       return;
     }
     if (msgs.thread) {
+      if (mxTap(t)) {
+        return;
+      }
       if (t.closest('#mt-back')) {
         closeThread();
       } else if (t.closest('#mt-delete')) {
@@ -5678,6 +5706,9 @@
       } else {
         var again = t.closest('[data-resend]');
         var keep = t.closest('[data-save]');
+        if (mxBubbleTap(t)) {
+          return;
+        }
         if (again) {
           resendMsg(again.getAttribute('data-resend'));
         } else if (keep) {
@@ -5748,8 +5779,12 @@
       return;
     }
     if (msgs.thread) {
+      if (mxRects(add)) {
+        return;
+      }
       add('mt-back');
       add('mt-delete');
+      add('mt-plus');
       add('mt-input');
       add('mt-send');
       var ts = $('mt-scroll').getBoundingClientRect();
@@ -5775,6 +5810,500 @@
       add(rows[i].id, clip);
     }
     add('home-bar');
+  }
+
+  // ------------------------------------------------------------------------------------------- Messages : le bouton « + »
+
+  // Le bouton « + » à gauche du champ : Photo (de la galerie du téléphone), Image de cet ordinateur (le jeu ouvre la boîte
+  // de choix du système, réduit l'image et l'envoie comme une photo), Position, Vocal (le micro est lu par Java : la page
+  // n'y a pas accès), Contact. Page -> Java : {"a":"msgSendLocation","number"} ; {"a":"msgSendContact","number","contact",
+  // "name"} ; {"a":"voiceRec"} ; {"a":"voiceSend","number"} ; {"a":"voiceCancel"} ; {"a":"voicePlay","id"} ;
+  // {"a":"voiceStopPlay"} ; {"a":"photoImport"} ; {"a":"msgOverlay","open":bool} (une couche est ouverte : Échap la ferme au
+  // lieu de fermer l'écran). Java -> page : phone.voice({kind}) : REC {ms, level, full}, REC_ERROR {reason}, SENT, SHORT,
+  // PLAY {id, ms, total}, ENDED {id}, READY {id}, MISSING {id}, PLAY_ERROR {id}, IMPORT {state, reason, id}. Le serveur
+  // décide de tout (droit de voir, de l'envoyer, tailles) ; la page ne montre que ce qu'il répond. Boîtes de layout de plus :
+  // mt-plus, mt-m-<photo|import|loc|voice|contact>, mt-pick-cancel, mt-pick-<n>, mt-cont-cancel, mt-cont-<n>, mt-rec-cancel,
+  // mt-rec-send, mt-vclose, mt-play-<n>.
+  var MX_IMPORT_REASONS = {
+    CANCEL: '',
+    NO_DIALOG: 'Choix de fichier indisponible',
+    UNREADABLE: 'Image illisible',
+    FILE_TOO_BIG: 'Fichier trop gros',
+    TOO_BIG: 'Image trop lourde',
+    PLAYER_FULL: 'Galerie pleine',
+    TOO_BIG_BYTES: 'Image trop lourde'
+  };
+  var MX_DIMS = { overworld: 'Surface', the_nether: 'Nether', the_end: 'End' };
+
+  var mx = {
+    menu: false,
+    picker: false,
+    contacts: false,
+    viewer: '', // l'image montrée en grand (data:) ; '' sans visionneuse
+    viewerId: '',
+    recording: false,
+    recMs: 0,
+    level: 0,
+    playing: '', // l'identifiant du vocal qu'on entend
+    playMs: 0,
+    playTotal: 0,
+    loading: '', // le vocal demandé au serveur
+    missing: {},
+    importNumber: '',
+    importing: false,
+    pickKey: '',
+    overlay: false
+  };
+
+  function mxDimName(dim) {
+    var key = dim.indexOf(':') >= 0 ? dim.slice(dim.indexOf(':') + 1) : dim;
+    return MX_DIMS[key] || key.replace(/_/g, ' ');
+  }
+
+  function mxClock(ms) {
+    var s = Math.floor(Math.max(0, ms) / 1000);
+    return Math.floor(s / 60) + ':' + two(s % 60);
+  }
+
+  /** Le contenu d'une bulle position, vocal ou contact. */
+  function fillExtra(b, x, i) {
+    if (x.kind === 'LOCATION') {
+      b.appendChild(el('div', 'mt-x-title', 'Position'));
+      b.appendChild(el('div', 'mt-x-sub', 'X ' + x.x + ' · Z ' + x.z));
+      b.appendChild(el('div', 'mt-x-sub', mxDimName(x.dim)));
+    } else if (x.kind === 'VOICE') {
+      var row = el('div', 'mt-voice');
+      if (x.gone) {
+        row.appendChild(el('span', 'mt-x-sub', 'Vocal introuvable'));
+      } else {
+        var play = el('span', 'mt-vplay');
+        play.id = 'mt-play-' + i;
+        play.setAttribute('data-play', x.id);
+        play.setAttribute('data-ms', String(x.ms));
+        play.appendChild(el('span', 'mt-vicon'));
+        row.appendChild(play);
+        var bar = el('span', 'mt-vbar');
+        bar.appendChild(document.createElement('i'));
+        row.appendChild(bar);
+        row.appendChild(el('span', 'mt-vtime', mxClock(x.ms)));
+      }
+      b.appendChild(row);
+    } else if (x.kind === 'CONTACT') {
+      b.appendChild(el('div', 'mt-x-title', 'Contact'));
+      b.appendChild(el('div', 'mt-x-sub', x.name || formatNumber(x.number)));
+      b.appendChild(el('div', 'mt-x-sub', formatNumber(x.number)));
+    }
+  }
+
+  /** Les boutons de lecture montrent où l'on en est (sans refaire le fil). */
+  function paintVoices() {
+    var plays = $('mt-bubbles').querySelectorAll('.mt-vplay');
+    for (var i = 0; i < plays.length; i++) {
+      var id = plays[i].getAttribute('data-play');
+      var total = Number(plays[i].getAttribute('data-ms')) || 0;
+      var on = mx.playing === id;
+      plays[i].classList.toggle('on', on);
+      plays[i].classList.toggle('wait', mx.loading === id);
+      var row = plays[i].parentNode;
+      var fill = row.querySelector('.mt-vbar i');
+      var label = row.querySelector('.mt-vtime');
+      var shownTotal = on && mx.playTotal > 0 ? mx.playTotal : total;
+      fill.style.width = on && shownTotal > 0 ? Math.min(100, Math.round(100 * mx.playMs / shownTotal)) + '%' : '0%';
+      label.textContent = on ? mxClock(mx.playMs) + ' / ' + mxClock(shownTotal) : mxClock(total);
+    }
+  }
+
+  function mxOverlayOpen() {
+    return mx.menu || mx.picker || mx.contacts || mx.viewer !== '' || mx.recording;
+  }
+
+  /** Java apprend si une couche est ouverte : Échap la ferme au lieu de fermer l'écran. */
+  function mxPaint() {
+    var open = mxOverlayOpen();
+    phoneEl.classList.toggle('mt-menu-open', mx.menu);
+    phoneEl.classList.toggle('mt-pick-open', mx.picker);
+    phoneEl.classList.toggle('mt-cont-open', mx.contacts);
+    phoneEl.classList.toggle('mt-view-open', mx.viewer !== '');
+    phoneEl.classList.toggle('mt-recording', mx.recording);
+    if (open !== mx.overlay) {
+      mx.overlay = open;
+      send({ a: 'msgOverlay', open: open });
+    }
+    scheduleLayout();
+  }
+
+  function mxReset() {
+    if (mx.recording) {
+      send({ a: 'voiceCancel' });
+    }
+    if (mx.playing || mx.loading) {
+      send({ a: 'voiceStopPlay' });
+    }
+    mx.menu = false;
+    mx.picker = false;
+    mx.contacts = false;
+    mx.viewer = '';
+    mx.viewerId = '';
+    mx.recording = false;
+    mx.playing = '';
+    mx.loading = '';
+    mx.importing = false;
+    mxPaint();
+  }
+
+  /** Échap : ferme la couche du dessus (visionneuse, feuille, menu, enregistrement), jamais la conversation. */
+  function mxEscape() {
+    if (!msgs.thread) {
+      return;
+    }
+    if (mx.viewer) {
+      mx.viewer = '';
+      mx.viewerId = '';
+    } else if (mx.recording) {
+      mx.recording = false;
+      send({ a: 'voiceCancel' });
+    } else if (mx.picker) {
+      mx.picker = false;
+    } else if (mx.contacts) {
+      mx.contacts = false;
+    } else if (mx.menu) {
+      mx.menu = false;
+    }
+    mxPaint();
+  }
+
+  function mxRects(add) {
+    if (mx.viewer) {
+      add('mt-vclose');
+      return true;
+    }
+    if (mx.picker) {
+      add('mt-pick-cancel');
+      var cells = $('mt-pick-grid').children;
+      var ps = $('mt-pick-scroll').getBoundingClientRect();
+      var pclip = { left: ps.left, top: ps.top, right: ps.right, bottom: ps.bottom };
+      for (var i = 0; i < cells.length; i++) {
+        add(cells[i].id, pclip);
+      }
+      wantMxPicker();
+      return true;
+    }
+    if (mx.contacts) {
+      add('mt-cont-cancel');
+      var rows = $('mt-cont-list').querySelectorAll('[id^="mt-cont-"]');
+      var cs = $('mt-cont-scroll').getBoundingClientRect();
+      var cclip = { left: cs.left, top: cs.top, right: cs.right, bottom: cs.bottom };
+      for (var c = 0; c < rows.length; c++) {
+        add(rows[c].id, cclip);
+      }
+      return true;
+    }
+    if (mx.recording) {
+      add('mt-rec-cancel');
+      add('mt-rec-send');
+      return true;
+    }
+    if (mx.menu) {
+      var items = ['photo', 'import', 'loc', 'voice', 'contact'];
+      for (var m = 0; m < items.length; m++) {
+        add('mt-m-' + items[m]);
+      }
+      add('mt-plus');
+      return true;
+    }
+    return false;
+  }
+
+  /** Un toucher de la conversation quand une couche est ouverte ou sur le « + » ; vrai s'il est pris. */
+  function mxTap(t) {
+    var number = msgs.thread.number;
+    if (mx.viewer) {
+      mx.viewer = '';
+      mx.viewerId = '';
+      mxPaint();
+      return true; // un clic n'importe où (le fond, l'image ou la croix) ferme la visionneuse
+    }
+    if (mx.recording) {
+      if (t.closest('#mt-rec-cancel')) {
+        mx.recording = false;
+        send({ a: 'voiceCancel' });
+        mxPaint();
+      } else if (t.closest('#mt-rec-send')) {
+        mx.recording = false;
+        send({ a: 'voiceSend', number: number });
+        mxPaint();
+      }
+      return true;
+    }
+    if (mx.picker) {
+      if (t.closest('#mt-pick-cancel')) {
+        mx.picker = false;
+        mxPaint();
+      } else {
+        var cell = t.closest('.ph-cell');
+        var id = cell ? cell.getAttribute('data-photo') : '';
+        if (id && UUID_RE_ANY.test(id)) {
+          mx.picker = false;
+          msgs.gesture = 'photo';
+          send({ a: 'msgSendPhoto', number: number, id: id });
+          mxPaint();
+        }
+      }
+      return true;
+    }
+    if (mx.contacts) {
+      if (t.closest('#mt-cont-cancel')) {
+        mx.contacts = false;
+        mxPaint();
+      } else {
+        var row = t.closest('[data-cont]');
+        if (row) {
+          var cn = row.getAttribute('data-cont');
+          var name = (row.getAttribute('data-name') || formatNumber(cn)).slice(0, 32).replace(/\s+/g, ' ').trim();
+          mx.contacts = false;
+          if (NUMBER_RE.test(cn) && name) {
+            msgs.gesture = 'contact';
+            send({ a: 'msgSendContact', number: number, contact: cn, name: name });
+          }
+          mxPaint();
+        }
+      }
+      return true;
+    }
+    if (mx.menu) {
+      var item = t.closest('[data-mx]');
+      mx.menu = false;
+      if (item) {
+        mxChoose(item.getAttribute('data-mx'), number);
+      }
+      mxPaint();
+      return true;
+    }
+    if (t.closest('#mt-plus')) {
+      var f = document.activeElement;
+      if (f && f.tagName === 'INPUT' && f.blur) {
+        f.blur();
+      }
+      mx.menu = true;
+      mxPaint();
+      return true;
+    }
+    return false;
+  }
+
+  function mxChoose(kind, number) {
+    if (kind === 'photo') {
+      mx.picker = true;
+      mx.pickKey = '';
+      $('mt-pick-scroll').scrollTop = 0;
+      paintMxPicker();
+      send({ a: 'photoList' });
+    } else if (kind === 'import') {
+      if (!mx.importing) {
+        mx.importNumber = number;
+        send({ a: 'photoImport' });
+      }
+    } else if (kind === 'loc') {
+      msgs.gesture = 'location';
+      send({ a: 'msgSendLocation', number: number });
+    } else if (kind === 'voice') {
+      mx.recording = true;
+      mx.recMs = 0;
+      mx.level = 0;
+      mxPaintRec();
+      send({ a: 'voiceRec' });
+    } else if (kind === 'contact') {
+      mx.contacts = true;
+      paintMxContacts();
+      send({ a: 'phoneApp' }); // le carnet (phone.directory)
+    }
+  }
+
+  function paintMxPicker() {
+    phoneEl.classList.toggle('mt-pick-none', phs.loaded && phs.photos.length === 0);
+    var box = $('mt-pick-grid');
+    while (box.children.length > phs.photos.length) {
+      box.removeChild(box.lastChild);
+    }
+    for (var i = 0; i < phs.photos.length; i++) {
+      var cell = box.children[i];
+      if (!cell) {
+        cell = el('div', 'ph-cell');
+        cell.id = 'mt-pick-' + i;
+        cell.appendChild(document.createElement('img'));
+        cell.firstChild.setAttribute('alt', '');
+        box.appendChild(cell);
+      }
+      cell.setAttribute('data-photo', phs.photos[i].id);
+      fillCell(cell, phs.photos[i]);
+    }
+  }
+
+  function wantMxPicker() {
+    var ids = [];
+    var sc = $('mt-pick-scroll').getBoundingClientRect();
+    var cells = $('mt-pick-grid').children;
+    for (var i = 0; i < cells.length && ids.length < PH_WANT; i++) {
+      var r = cells[i].getBoundingClientRect();
+      var id = cells[i].getAttribute('data-photo');
+      if (r.bottom > sc.top && r.top < sc.bottom && id && !phs.images[id] && !phs.missing[id] && !phs.removed[id]) {
+        ids.push(id);
+      }
+    }
+    var key = ids.join(',');
+    if (key !== mx.pickKey) {
+      mx.pickKey = key;
+      if (ids.length > 0) {
+        send({ a: 'photoWant', ids: ids });
+      }
+    }
+  }
+
+  /** Un état des photos est arrivé : la feuille « Photo » le suit. */
+  function mxPhotos() {
+    if (mx.picker) {
+      paintMxPicker();
+    }
+  }
+
+  function paintMxContacts() {
+    var box = $('mt-cont-list');
+    clearBox(box);
+    var n = 0;
+    for (var i = 0; i < tel.contacts.length; i++) {
+      var c = tel.contacts[i];
+      if (!NUMBER_RE.test(c.number)) {
+        continue;
+      }
+      var row = telRow('mt-cont-' + i, c.name || formatNumber(c.number), formatNumber(c.number));
+      row.setAttribute('data-cont', c.number);
+      row.setAttribute('data-name', c.name || '');
+      box.appendChild(row);
+      n++;
+    }
+    $('mt-cont-empty').classList.toggle('gone', n > 0);
+  }
+
+  function mxPaintRec() {
+    setText('mt-rec-time', mxClock(mx.recMs));
+    $('mt-rec-level').style.width = Math.round(100 * Math.max(0.04, Math.min(1, mx.level))) + '%';
+    mxPaint();
+  }
+
+  /** Ce que Java dit du micro, de la lecture et de l'import : voir l'en-tête de cette section. */
+  function onVoice(raw) {
+    if (!raw || typeof raw !== 'object') {
+      return;
+    }
+    var id = typeof raw.id === 'string' && UUID_RE_ANY.test(raw.id) ? raw.id.toLowerCase() : '';
+    switch (raw.kind) {
+      case 'REC':
+        if (mx.recording) {
+          mx.recMs = finite(raw.ms) ? Math.max(0, raw.ms) : 0;
+          mx.level = finite(raw.level) ? raw.level : 0;
+          mxPaintRec();
+          if (raw.full === true && msgs.thread) {
+            mx.recording = false; // la durée maximale est atteinte : le vocal part tel quel
+            send({ a: 'voiceSend', number: msgs.thread.number });
+            mxPaint();
+          }
+        }
+        break;
+      case 'REC_ERROR':
+        mx.recording = false;
+        mxPaint();
+        toast(raw.reason === 'NO_MIC' ? 'Micro indisponible' : 'Vocal non envoyé');
+        break;
+      case 'SHORT':
+        toast('Vocal trop court');
+        break;
+      case 'PLAY':
+        mx.loading = '';
+        mx.playing = id;
+        mx.playMs = finite(raw.ms) ? Math.max(0, raw.ms) : 0;
+        mx.playTotal = finite(raw.total) ? Math.max(0, raw.total) : 0;
+        paintVoices();
+        break;
+      case 'ENDED':
+        if (mx.playing === id) {
+          mx.playing = '';
+          paintVoices();
+        }
+        break;
+      case 'READY':
+        break;
+      case 'MISSING':
+        mx.loading = '';
+        mx.missing[id] = true;
+        paintVoices();
+        toast('Vocal introuvable');
+        break;
+      case 'PLAY_ERROR':
+        mx.loading = '';
+        paintVoices();
+        toast('Lecture impossible');
+        break;
+      case 'IMPORT':
+        onImport(raw);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function onImport(raw) {
+    if (raw.state === 'WAIT') {
+      mx.importing = true;
+    } else if (raw.state === 'SENDING') {
+      mx.importing = true;
+      toast('Envoi de l’image…');
+    } else if (raw.state === 'DONE') {
+      mx.importing = false;
+      var id = typeof raw.id === 'string' && UUID_RE_ANY.test(raw.id) ? raw.id.toLowerCase() : '';
+      if (id && msgs.thread && msgs.thread.number === mx.importNumber) {
+        msgs.gesture = 'photo';
+        send({ a: 'msgSendPhoto', number: mx.importNumber, id: id });
+      }
+    } else {
+      mx.importing = false;
+      var why = Object.prototype.hasOwnProperty.call(MX_IMPORT_REASONS, raw.reason) ? MX_IMPORT_REASONS[raw.reason]
+        : 'Image non envoyée';
+      if (why) {
+        toast(why);
+      }
+    }
+  }
+
+  /** Un toucher sur une bulle : une image s'ouvre en grand, un vocal se lit ou s'arrête. Vrai s'il est pris. */
+  function mxBubbleTap(t) {
+    var pic = t.closest('.mt-photo');
+    if (pic && pic.getAttribute('data-gone') !== '1') {
+      var pid = pic.getAttribute('data-photo');
+      var src = phs.images[pid];
+      if (src && phs.removed[pid] !== true) {
+        mx.viewer = src;
+        mx.viewerId = pid;
+        $('mt-vimg').setAttribute('src', src);
+        mxPaint();
+      }
+      return true;
+    }
+    var play = t.closest('[data-play]');
+    if (play) {
+      var vid = play.getAttribute('data-play');
+      if (mx.playing === vid || mx.loading === vid) {
+        mx.playing = '';
+        mx.loading = '';
+        send({ a: 'voiceStopPlay' });
+      } else if (UUID_RE_ANY.test(vid)) {
+        mx.playing = '';
+        mx.loading = vid;
+        send({ a: 'voicePlay', id: vid });
+      }
+      paintVoices();
+      return true;
+    }
+    return false;
   }
 
   // ------------------------------------------------------------------------------------------- Application Écho (T5, tâche 10)
@@ -6803,6 +7332,7 @@
       }
     }
     echoPhotos();
+    mxPhotos();
     scheduleLayout(150);
   }
 
@@ -8805,7 +9335,7 @@
   // ------------------------------------------------------------------------------------------- Démarrage
 
   window.phone = { render: render, antenna: antenna, antennaStatus: antennaStatus, call: onCall, directory: directory,
-    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho,
+    key: gameKey, share: onShare, messages: onMessages, photos: onPhotos, echo: onEcho, voice: onVoice, escape: mxEscape,
     shadow: onShadow, store: onStore, town: onTown };
 
   function start() {

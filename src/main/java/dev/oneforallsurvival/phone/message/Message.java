@@ -16,8 +16,15 @@ import net.minecraft.nbt.Tag;
  * @param status parti, ou non distribué (seulement chez l'expéditeur, et renvoyable)
  * @param photo l'identifiant de la photo que le message porte (lot T4, tâche 7), nul pour un message sans photo ; le
  *     texte peut alors être vide (une photo seule) ; l'image se demande à part, sous contrôle de droit
+ * @param extra une position, un vocal ou un contact (bouton « + ») ; nul sinon ; le texte est alors vide
  */
-public record Message(UUID id, Direction dir, String text, long atMillis, Status status, @Nullable UUID photo) {
+public record Message(UUID id, Direction dir, String text, long atMillis, Status status, @Nullable UUID photo,
+        @Nullable Extra extra) {
+
+    /** Un message sans extra (photo ou texte). */
+    public Message(UUID id, Direction dir, String text, long atMillis, Status status, @Nullable UUID photo) {
+        this(id, dir, text, atMillis, status, photo, null);
+    }
 
     /** Le sens d'un message, vu de la carte qui le garde. */
     public enum Direction { OUT, IN }
@@ -41,7 +48,8 @@ public record Message(UUID id, Direction dir, String text, long atMillis, Status
     /** Ni le texte ni l'identifiant de la photo ne sortent dans un journal : leur présence et la taille du texte. */
     @Override
     public String toString() {
-        return "Message[" + dir + ", " + status + ", " + text.length() + " car." + (photo != null ? ", photo" : "") + "]";
+        return "Message[" + dir + ", " + status + ", " + text.length() + " car." + (photo != null ? ", photo" : "")
+                + (extra != null ? ", " + extra.kind() : "") + "]";
     }
 
     CompoundTag save() {
@@ -53,6 +61,9 @@ public record Message(UUID id, Direction dir, String text, long atMillis, Status
         tag.putString("status", status.name());
         if (photo != null) {
             tag.putUUID("photo", photo);
+        }
+        if (extra != null) {
+            tag.put("extra", extra.save());
         }
         return tag;
     }
@@ -83,11 +94,18 @@ public record Message(UUID id, Direction dir, String text, long atMillis, Status
             }
             photo = tag.getUUID("photo");
         }
+        Extra extra = null;
+        if (tag.contains("extra")) {
+            extra = tag.contains("extra", Tag.TAG_COMPOUND) ? Extra.load(tag.getCompound("extra")) : null;
+            if (extra == null || photo != null) {
+                return null;
+            }
+        }
         String raw = tag.getString("text");
-        var clean = photo == null ? MessageRules.cleanText(raw) : MessageRules.cleanCaption(raw);
+        var clean = photo == null && extra == null ? MessageRules.cleanText(raw) : MessageRules.cleanCaption(raw);
         if (clean.filter(raw::equals).isEmpty()) {
             return null;
         }
-        return new Message(tag.getUUID("id"), dir, raw, tag.getLong("at"), status, photo);
+        return new Message(tag.getUUID("id"), dir, raw, tag.getLong("at"), status, photo, extra);
     }
 }

@@ -78,7 +78,8 @@ public final class MessageUpdates {
             Message last = c.last();
             chats.add(new PhoneMessageStatePacket.Chat(c.number(), directory.nameOf(simId, c.number()).orElse(""),
                     last.text(), last.atMillis(), last.dir() == Message.Direction.OUT,
-                    last.status() == Message.Status.UNDELIVERED, c.unread(), last.photo() != null));
+                    last.status() == Message.Status.UNDELIVERED, c.unread(), last.photo() != null,
+                    last.extra() == null ? null : last.extra().kind()));
         }
         return PhoneMessageStatePacket.list(chats);
     }
@@ -89,7 +90,9 @@ public final class MessageUpdates {
         for (Message m : PhoneMessages.get(server).thread(line.simId(), number)) {
             lines.add(new PhoneMessageStatePacket.Line(m.id(), m.dir() == Message.Direction.OUT, m.text(),
                     m.atMillis(), m.status() == Message.Status.UNDELIVERED, m.photo(),
-                    m.photo() != null && !PhotoAccess.staffMaySee(server, m.photo())));
+                    m.photo() != null && !PhotoAccess.staffMaySee(server, m.photo()), m.extra(),
+                    m.extra() != null && m.extra().kind() == Extra.Kind.VOICE
+                            && !dev.oneforallsurvival.phone.vocal.VoiceNotes.exists(server, m.extra().ref())));
         }
         return PhoneMessageStatePacket.thread(number,
                 PhoneDirectory.get(server).nameOf(line.simId(), number).orElse(""), lines);

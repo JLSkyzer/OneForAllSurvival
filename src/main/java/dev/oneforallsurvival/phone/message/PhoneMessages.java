@@ -158,6 +158,37 @@ public final class PhoneMessages extends SavedData {
         return out;
     }
 
+    /** Les vocaux que les messages de ce serveur citent, toutes cartes confondues (balayage des fichiers). */
+    public Set<UUID> referencedVoiceNotes() {
+        Set<UUID> out = new HashSet<>();
+        for (Book book : books.values()) {
+            for (Chat thread : book.threads.values()) {
+                for (Message m : thread.messages) {
+                    if (m.extra() != null && m.extra().kind() == Extra.Kind.VOICE) {
+                        out.add(m.extra().ref());
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Une conversation de cette carte cite-t-elle ce vocal ? (le droit d'écouter un vocal reçu ou envoyé) */
+    public boolean citesVoice(UUID simId, UUID voice) {
+        Book book = books.get(simId);
+        if (book == null || voice == null) {
+            return false;
+        }
+        for (Chat thread : book.threads.values()) {
+            for (Message m : thread.messages) {
+                if (m.extra() != null && m.extra().kind() == Extra.Kind.VOICE && voice.equals(m.extra().ref())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     /** Une conversation de cette carte cite-t-elle cette photo ? (le droit de voir d'une photo reçue ou envoyée) */
     public boolean cites(UUID simId, UUID photo) {
         Book book = books.get(simId);

@@ -81,9 +81,35 @@ public final class PhoneFallbackMessages {
      */
     public static List<Bubble> bubbles(List<PhoneMessageStatePacket.Line> lines, int room, ToIntFunction<String> width,
             String photoLabel, String goneLabel) {
+        return bubbles(lines, room, width, photoLabel, goneLabel, PhoneFallbackMessages::extraLabel);
+    }
+
+    /** Le mot d'une bulle position, vocal ou contact dans le repli (sans langue : pour les essais). */
+    static String extraLabel(PhoneMessageStatePacket.Line l) {
+        var e = l.extra();
+        return switch (e.kind()) {
+            case LOCATION -> "[Position " + e.x() + ", " + e.z() + "]";
+            case VOICE -> l.extraGone() ? "[Vocal introuvable]" : "[Vocal " + duration(e.n()) + "]";
+            case CONTACT -> "[Contact " + e.label() + " " + e.value() + "]";
+        };
+    }
+
+    /** « m:ss » d'une durée en millisecondes (arrondie à la seconde inférieure). */
+    public static String duration(int millis) {
+        int s = Math.max(0, millis) / 1000;
+        return (s / 60) + ":" + (s % 60 < 10 ? "0" : "") + (s % 60);
+    }
+
+    /** Comme ci-dessus, {@code extraLabel} disant en toutes lettres le mot d'une bulle à extra. */
+    public static List<Bubble> bubbles(List<PhoneMessageStatePacket.Line> lines, int room, ToIntFunction<String> width,
+            String photoLabel, String goneLabel, java.util.function.Function<PhoneMessageStatePacket.Line, String> extraLabel) {
         int bubbleRoom = Math.max(1, Math.round(room * BUBBLE_SHARE) - 4);
         List<Bubble> out = new ArrayList<>(lines.size());
         for (PhoneMessageStatePacket.Line l : lines) {
+            if (l.extra() != null) {
+                out.add(new Bubble(l.out(), wrap(extraLabel.apply(l), bubbleRoom, width), l.undelivered()));
+                continue;
+            }
             if (l.photo() == null) {
                 out.add(new Bubble(l.out(), wrap(l.text(), bubbleRoom, width), l.undelivered()));
                 continue;

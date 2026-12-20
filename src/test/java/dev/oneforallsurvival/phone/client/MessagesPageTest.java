@@ -156,7 +156,7 @@ class MessagesPageTest {
                 cles.add(k);
             }
         }
-        assertEquals(18, cles.size(), "clés de la messagerie : " + cles);
+        assertEquals(22, cles.size(), "clés de la messagerie : " + cles);
         for (String k : cles) {
             assertTrue(en.has(k), "en_us sans " + k);
             assertFalse(fr.get(k).getAsString().isBlank() || en.get(k).getAsString().isBlank(), k);
@@ -189,13 +189,34 @@ class MessagesPageTest {
         while (m.find()) {
             vus++;
             String a = m.group(1);
-            assertTrue(MessageBridgeMessages.isMessage(a) || MediaBridgeMessages.isMedia(a), "geste inconnu du jeu : " + a);
+            assertTrue(MessageBridgeMessages.isMessage(a) || MediaBridgeMessages.isMedia(a) || VoiceBridgeMessages.isVoice(a),
+                    "geste inconnu du jeu : " + a);
             envoiPhoto |= a.equals("msgSendPhoto");
             enregistrer |= a.equals("photoSave");
         }
         assertTrue(vus >= 12 && envoiPhoto && enregistrer, "gestes vus : " + vus);
         assertTrue(js.contains("send({ a: 'msgSendPhoto', number: number, id: shared })"));
         assertTrue(js.contains("send({ a: 'photoSave', id: id })"));
+    }
+
+    /** Bouton « + » : chaque geste de vocal ou d'import que la page envoie est relu par le jeu. */
+    @Test
+    void toutGesteDuBoutonPlusEstUnGesteQueLeJeuRelit() throws IOException {
+        String js = lire("html/phone/phone.js");
+        Matcher m = Pattern.compile("send\\(\\{ a: '((?:voice|photoImport)[A-Za-z]*)'").matcher(js);
+        java.util.Set<String> vus = new java.util.TreeSet<>();
+        while (m.find()) {
+            assertTrue(VoiceBridgeMessages.isVoice(m.group(1)), "geste inconnu du jeu : " + m.group(1));
+            vus.add(m.group(1));
+        }
+        assertEquals(java.util.Set.of("voiceRec", "voiceSend", "voiceCancel", "voicePlay", "voiceStopPlay", "photoImport"), vus);
+        String html = lire("html/phone/index.html");
+        for (String id : new String[] {"mt-plus", "mt-menu", "mt-m-photo", "mt-m-import", "mt-m-loc", "mt-m-voice", "mt-m-contact",
+                "mt-rec-send", "mt-viewer", "mt-vclose"}) {
+            assertTrue(html.contains("id=\"" + id + "\""), id);
+        }
+        // Échap : la page sait fermer sa couche du dessus, et dit au jeu quand il y en a une.
+        assertTrue(js.contains("escape: mxEscape") && js.contains("a: 'msgOverlay'"));
     }
 
     @Test

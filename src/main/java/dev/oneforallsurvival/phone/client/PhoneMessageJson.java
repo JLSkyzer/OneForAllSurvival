@@ -9,11 +9,12 @@ import javax.annotation.Nullable;
  * Lot T3, tâche 10 : ce que Java passe à la page du téléphone par {@code window.phone.messages(objet)} (contrat de
  * {@code html/phone/phone.js}). Aucune règle ici : l'état est recopié. {@code kind} vaut :
  * <ul>
- *   <li>{@code "LIST"} : {@code chats: [{number, name, preview, at (ms), out, undelivered, unread, photo}]}, la plus
- *       récente d'abord ({@code photo} : le dernier message porte une photo) ;
+ *   <li>{@code "LIST"} : {@code chats: [{number, name, preview, at (ms), out, undelivered, unread, photo, extra}]}, la plus
+ *       récente d'abord ({@code photo} : le dernier message porte une photo ; {@code extra} : "", "LOCATION", "VOICE"
+ *       ou "CONTACT") ;
  *   <li>{@code "THREAD"} : {@code number, name, lines: [{id, out, text, at (ms), undelivered, photo, photoGone}]}, du
  *       plus ancien au plus récent ({@code photo} : l'identifiant de la photo jointe ou "" ; {@code photoGone} : retirée
- *       par l'équipe) ;
+ *       par l'équipe ; {@code extra} facultatif : voir {@link #extra}) ;
  *   <li>{@code "OUTCOME"} : {@code number, outcome ("DELIVERED", "UNDELIVERED", "BAD_NUMBER", "SELF", "EMPTY",
  *       "TOO_FAST", "FULL", "NO_PHOTO"), message} (le texte du serveur, déjà traduit, "" sans texte) ;
  *   <li>{@code "TYPING"} : {@code number, name}.
@@ -40,6 +41,7 @@ public final class PhoneMessageJson {
                     o.addProperty("undelivered", c.undelivered());
                     o.addProperty("unread", c.unread());
                     o.addProperty("photo", c.photo());
+                    o.addProperty("extra", c.extraKind() == null ? "" : c.extraKind().name());
                     chats.add(o);
                 }
                 v.add("chats", chats);
@@ -57,6 +59,9 @@ public final class PhoneMessageJson {
                     o.addProperty("undelivered", l.undelivered());
                     o.addProperty("photo", l.photo() == null ? "" : l.photo().toString());
                     o.addProperty("photoGone", l.photoGone());
+                    if (l.extra() != null) {
+                        o.add("extra", extra(l.extra(), l.extraGone()));
+                    }
                     lines.add(o);
                 }
                 v.add("lines", lines);
@@ -72,6 +77,32 @@ public final class PhoneMessageJson {
             }
         }
         return v;
+    }
+
+    /**
+     * Un extra de bulle : {@code {kind: "LOCATION", x, z, dim}}, {@code {kind: "VOICE", id, ms, gone}} ou
+     * {@code {kind: "CONTACT", name, number}}.
+     */
+    static JsonObject extra(dev.oneforallsurvival.phone.message.Extra e, boolean gone) {
+        JsonObject o = new JsonObject();
+        o.addProperty("kind", e.kind().name());
+        switch (e.kind()) {
+            case LOCATION -> {
+                o.addProperty("x", e.x());
+                o.addProperty("z", e.z());
+                o.addProperty("dim", e.label());
+            }
+            case VOICE -> {
+                o.addProperty("id", e.ref().toString());
+                o.addProperty("ms", e.n());
+                o.addProperty("gone", gone);
+            }
+            case CONTACT -> {
+                o.addProperty("name", e.label());
+                o.addProperty("number", e.value());
+            }
+        }
+        return o;
     }
 
     /** Le total des messages non lus d'une liste (la pastille de l'icône). */

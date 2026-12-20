@@ -2226,6 +2226,120 @@ body {
 .mt-send svg { width: 22px; height: 22px; }
 .mt-send.off { background: #c8c8cc; }
 .mt-send:active { opacity: 0.6; }
+/* Le bouton « + » à gauche du champ. */
+.mt-plus {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin: 1px 8px 0 0;
+  border-radius: 50%;
+  background: #e9e9eb;
+  color: #3a3a3c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.mt-plus svg { width: 20px; height: 20px; }
+.mt-plus:active { opacity: 0.6; }
+#phone.mt-menu-open .mt-plus { background: #007aff; color: #fff; }
+/* Le menu du « + » : au-dessus du champ, à gauche. */
+.mt-menu {
+  position: absolute;
+  left: 12px;
+  bottom: 96px;
+  z-index: 6;
+  min-width: 190px;
+  display: none;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(249, 249, 251, 0.98);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+#phone.mt-menu-open .mt-menu { display: flex; }
+.mt-m { padding: 11px 16px; font-size: 16px; color: #1c1c1e; border-bottom: 0.5px solid rgba(60, 60, 67, 0.2); }
+.mt-m:last-child { border-bottom: 0; }
+.mt-m:active { background: #d1d1d6; }
+/* L'enregistrement d'un vocal prend la place du champ. */
+.mt-rec {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 92px;
+  padding: 10px 12px 0;
+  box-sizing: border-box;
+  z-index: 6;
+  display: none;
+  align-items: flex-start;
+  background: #f9f9fb;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.25);
+}
+#phone.mt-recording .mt-rec { display: flex; }
+.mt-rec-cancel { flex: none; height: 38px; line-height: 38px; margin-right: 8px; font-size: 15px; color: #ff3b30; }
+.mt-rec-dot { flex: none; width: 10px; height: 10px; margin: 14px 6px 0 0; border-radius: 50%; background: #ff3b30; animation: mt-dot 1s infinite; }
+.mt-rec-time { flex: none; height: 38px; line-height: 38px; font-size: 16px; font-variant-numeric: tabular-nums; color: #1c1c1e; }
+.mt-rec-bar { flex: 1; min-width: 0; height: 6px; margin: 16px 8px 0 10px; border-radius: 3px; background: #e5e5ea; overflow: hidden; }
+.mt-rec-bar i { display: block; height: 100%; width: 4%; background: #ff3b30; transition: width 0.1s linear; }
+.mt-rec-send { flex: none; width: 36px; height: 36px; margin-top: 1px; border-radius: 50%; background: #007aff; display: flex; align-items: center; justify-content: center; }
+.mt-rec-send svg { width: 22px; height: 22px; }
+.mt-rec-send:active { opacity: 0.6; }
+/* Les feuilles « Photo » et « Contact » du « + ». */
+.mt-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  background: #f2f2f7;
+  display: none;
+}
+#phone.mt-pick-open #mt-picker, #phone.mt-cont-open #mt-contacts { display: block; }
+.mt-sheet-head { position: absolute; left: 0; right: 0; top: 52px; height: 36px; }
+.mt-sheet-head .ant-close { position: absolute; left: 14px; top: 0; }
+.mt-sheet-title { position: absolute; left: 70px; right: 70px; top: 0; text-align: center; font-size: 16px; font-weight: 600; line-height: 22px; }
+.mt-sheet-scroll { position: absolute; left: 0; right: 0; top: 96px; bottom: 40px; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
+.mt-sheet-scroll::-webkit-scrollbar { display: none; }
+#phone.mt-pick-none #mt-pick-empty { display: block; }
+#mt-pick-empty { display: none; }
+/* L'image en grand : fond sombre sur toute la conversation, un toucher la ferme. */
+.mt-viewer {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  background: rgba(0, 0, 0, 0.92);
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+#phone.mt-view-open .mt-viewer { display: flex; }
+.mt-vimg { max-width: 100%; max-height: 100%; object-fit: contain; }
+.mt-vclose {
+  position: absolute;
+  right: 12px;
+  top: 52px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 26px;
+  line-height: 32px;
+  text-align: center;
+}
+.mt-photo { cursor: zoom-in; }
+/* Les bulles position, vocal et contact. */
+.bubble.extra { white-space: normal; min-width: 150px; }
+.mt-x-title { font-size: 12px; font-weight: 600; opacity: 0.8; text-transform: uppercase; letter-spacing: 0.04em; }
+.mt-x-sub { font-size: 15px; }
+.mt-voice { display: flex; align-items: center; min-width: 170px; }
+.mt-vplay { flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); display: flex; align-items: center; justify-content: center; }
+.bubble.in .mt-vplay { background: rgba(0, 0, 0, 0.12); }
+.mt-vicon { width: 0; height: 0; margin-left: 3px; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent currentColor; }
+.mt-vplay.on .mt-vicon { width: 11px; height: 11px; margin-left: 0; border: 0; background: currentColor; }
+.mt-vplay.wait { opacity: 0.5; }
+.mt-vbar { flex: 1; min-width: 0; height: 4px; margin: 0 8px; border-radius: 2px; background: rgba(255, 255, 255, 0.35); overflow: hidden; }
+.bubble.in .mt-vbar { background: rgba(0, 0, 0, 0.15); }
+.mt-vbar i { display: block; height: 100%; width: 0; background: currentColor; }
+.mt-vtime { flex: none; font-size: 13px; font-variant-numeric: tabular-nums; }
 
 /* La feuille « Nouveau message ». */
 #nform {

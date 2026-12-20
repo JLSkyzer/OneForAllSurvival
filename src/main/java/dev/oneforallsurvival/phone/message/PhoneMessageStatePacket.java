@@ -49,9 +49,16 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
      * @param undelivered le dernier message est non distribué
      * @param unread les messages reçus non lus
      * @param photo le dernier message porte une photo (l'aperçu dit « Photo », éventuellement suivi de la légende)
+     * @param extraKind le dernier message porte une position, un vocal ou un contact (l'aperçu le dit) ; nul sinon
      */
     public record Chat(String number, String name, String preview, long atMillis, boolean out, boolean undelivered,
-            int unread, boolean photo) {
+            int unread, boolean photo, @Nullable Extra.Kind extraKind) {
+
+        /** Une conversation dont le dernier message est une photo ou du texte. */
+        public Chat(String number, String name, String preview, long atMillis, boolean out, boolean undelivered,
+                int unread, boolean photo) {
+            this(number, name, preview, atMillis, out, undelivered, unread, photo, null);
+        }
 
         /** Une conversation dont le dernier message n'a pas de photo. */
         public Chat(String number, String name, String preview, long atMillis, boolean out, boolean undelivered,
@@ -73,9 +80,17 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
      *
      * @param photo l'identifiant de la photo jointe (lot T4, tâche 7), nul sans photo ; l'image se demande à part
      * @param photoGone la photo n'existe plus (retirée par l'équipe) : la bulle dit « Photo retirée »
+     * @param extra une position, un vocal ou un contact (bouton « + »), nul sinon
+     * @param extraGone le vocal n'existe plus (fichier balayé ou perdu) : la bulle dit « Vocal introuvable »
      */
     public record Line(UUID id, boolean out, String text, long atMillis, boolean undelivered, @Nullable UUID photo,
-            boolean photoGone) {
+            boolean photoGone, @Nullable Extra extra, boolean extraGone) {
+
+        /** Un message avec ou sans photo, sans extra. */
+        public Line(UUID id, boolean out, String text, long atMillis, boolean undelivered, @Nullable UUID photo,
+                boolean photoGone) {
+            this(id, out, text, atMillis, undelivered, photo, photoGone, null, false);
+        }
 
         /** Un message sans photo. */
         public Line(UUID id, boolean out, String text, long atMillis, boolean undelivered) {
@@ -84,6 +99,7 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
 
         public Line {
             photoGone = photo != null && photoGone;
+            extraGone = extra != null && extra.kind() == Extra.Kind.VOICE && extraGone;
             text = PhoneMessageActionPacket.bound(text, MessageRules.MAX_TEXT);
             atMillis = Math.max(0L, atMillis);
         }
@@ -148,6 +164,7 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                     buf.writeBoolean(c.undelivered());
                     buf.writeVarInt(c.unread());
                     buf.writeBoolean(c.photo());
+                    buf.writeByte(c.extraKind() == null ? 0 : c.extraKind().ordinal() + 1);
                 }
             }
             case THREAD -> {
@@ -164,6 +181,13 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                     if (l.photo() != null) {
                         buf.writeUUID(l.photo());
                         buf.writeBoolean(l.photoGone());
+                    }
+                    buf.writeBoolean(l.extra() != null);
+                    if (l.extra() != null) {
+                        writeExtra(buf, l.extra());
+                        if (l.extra().kind() == Extra.Kind.VOICE) {
+                            buf.writeBoolean(l.extraGone());
+                        }
                     }
                 }
             }
@@ -192,7 +216,7 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                 for (int i = 0; i < n; i++) {
                     chats.add(new Chat(buf.readUtf(MAX_NUMBER), buf.readUtf(MAX_NAME), buf.readUtf(MAX_PREVIEW),
                             buf.readLong(), buf.readBoolean(), buf.readBoolean(), buf.readVarInt(),
-                            buf.readBoolean()));
+                            buf.readBoolean(), extraKindOf(buf.readUnsignedByte())));
                 }
                 return list(chats);
             }
@@ -208,7 +232,10 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                     long at = buf.readLong();
                     boolean undelivered = buf.readBoolean();
                     UUID photo = buf.readBoolean() ? buf.readUUID() : null;
-                    lines.add(new Line(id, out, text, at, undelivered, photo, photo != null && buf.readBoolean()));
+                    boolean photoGone = photo != null && buf.readBoolean();
+                    Extra extra = buf.readBoolean() ? readExtra(buf) : null;
+                    boolean extraGone = extra != null && extra.kind() == Extra.Kind.VOICE && buf.readBoolean();
+                    lines.add(new Line(id, out, text, at, undelivered, photo, photoGone, extra, extraGone));
                 }
                 return thread(number, name, lines);
             }
@@ -223,6 +250,45 @@ public record PhoneMessageStatePacket(Kind kind, String number, String name, Lis
                 return typing(buf.readUtf(MAX_NUMBER), buf.readUtf(MAX_NAME));
             }
         }
+    }
+
+    private static Extra.Kind extraKindOf(int code) {
+        if (code == 0) {
+            return null;
+        }
+        return pick(Extra.Kind.values(), code - 1, "genre d'extra");
+    }
+
+    private static void writeExtra(FriendlyByteBuf buf, Extra e) {
+        buf.writeByte(e.kind().ordinal());
+        switch (e.kind()) {
+            case LOCATION -> {
+                buf.writeInt(e.x());
+                buf.writeInt(e.z());
+                buf.writeUtf(e.label(), Extra.MAX_DIMENSION);
+            }
+            case VOICE -> {
+                buf.writeUUID(e.ref());
+                buf.writeVarInt(e.n());
+            }
+            case CONTACT -> {
+                buf.writeUtf(e.label(), MAX_NAME);
+                buf.writeUtf(e.value(), MAX_NUMBER);
+            }
+        }
+    }
+
+    private static Extra readExtra(FriendlyByteBuf buf) {
+        Extra.Kind kind = pick(Extra.Kind.values(), buf.readUnsignedByte(), "genre d'extra");
+        return switch (kind) {
+            case LOCATION -> {
+                int x = buf.readInt();
+                int z = buf.readInt();
+                yield Extra.location(buf.readUtf(Extra.MAX_DIMENSION), x, z);
+            }
+            case VOICE -> Extra.voice(buf.readUUID(), buf.readVarInt());
+            case CONTACT -> Extra.contact(buf.readUtf(MAX_NAME), buf.readUtf(MAX_NUMBER));
+        };
     }
 
     private static int size(int n, int max, String what) {

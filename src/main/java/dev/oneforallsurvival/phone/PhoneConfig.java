@@ -52,6 +52,9 @@ public final class PhoneConfig {
     private static final int DEFAULT_PHOTOS_PER_MINUTE = 6;
     private static final int DEFAULT_CAMERA_MAX_SECONDS = 300;
     private static final int DEFAULT_GALLERY_MAX = 200;
+    private static final int DEFAULT_VOICE_NOTE_MAX_SECONDS = 60;
+    private static final int DEFAULT_VOICE_NOTE_MAX_BYTES = 400_000;
+    private static final int DEFAULT_VOICE_NOTE_STORE_MAX_MB = 512;
 
     public static final ForgeConfigSpec SPEC;
 
@@ -94,6 +97,9 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue PHOTOS_PER_MINUTE;
     private static final ForgeConfigSpec.IntValue GALLERY_MAX;
     private static final ForgeConfigSpec.IntValue CAMERA_MAX_SECONDS;
+    private static final ForgeConfigSpec.IntValue VOICE_NOTE_MAX_SECONDS;
+    private static final ForgeConfigSpec.IntValue VOICE_NOTE_MAX_BYTES;
+    private static final ForgeConfigSpec.IntValue VOICE_NOTE_STORE_MAX_MB;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -227,6 +233,18 @@ public final class PhoneConfig {
             setting.define(builder);
         }
         builder.pop();
+        VOICE_NOTE_MAX_SECONDS = builder
+                .comment("Durée au plus d'un message vocal de Messages (secondes) ; le client s'arrête là, le serveur refuse"
+                        + " plus long.")
+                .defineInRange("voiceNoteMaxSeconds", DEFAULT_VOICE_NOTE_MAX_SECONDS, 5, 180);
+        VOICE_NOTE_MAX_BYTES = builder
+                .comment("Taille maximale d'un message vocal (octets, ADPCM 4 bits à 11 025 Hz : environ 5,5 Ko par seconde"
+                        + ", soit 330 Ko pour 60 s) ; au-delà, le serveur le refuse.")
+                .defineInRange("voiceNoteMaxBytes", DEFAULT_VOICE_NOTE_MAX_BYTES, 20_000, 2_000_000);
+        VOICE_NOTE_STORE_MAX_MB = builder
+                .comment("Place totale (Mo) que les messages vocaux gardés peuvent prendre sur le disque du serveur ; au-delà,"
+                        + " « Mémoire pleine » pour les nouveaux vocaux.")
+                .defineInRange("voiceNoteStoreMaxMb", DEFAULT_VOICE_NOTE_STORE_MAX_MB, 1, 100_000);
         builder.push("social");
         for (Social setting : Social.values()) {
             setting.define(builder);
@@ -591,6 +609,30 @@ public final class PhoneConfig {
             return CAMERA_MAX_SECONDS.get() * 20L;
         } catch (IllegalStateException e) {
             return DEFAULT_CAMERA_MAX_SECONDS * 20L;
+        }
+    }
+
+    public static int voiceNoteMaxSeconds() {
+        try {
+            return VOICE_NOTE_MAX_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_VOICE_NOTE_MAX_SECONDS;
+        }
+    }
+
+    public static int voiceNoteMaxBytes() {
+        try {
+            return VOICE_NOTE_MAX_BYTES.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_VOICE_NOTE_MAX_BYTES;
+        }
+    }
+
+    public static long voiceNoteStoreMaxBytes() {
+        try {
+            return VOICE_NOTE_STORE_MAX_MB.get() * 1_048_576L;
+        } catch (IllegalStateException e) {
+            return DEFAULT_VOICE_NOTE_STORE_MAX_MB * 1_048_576L;
         }
     }
 

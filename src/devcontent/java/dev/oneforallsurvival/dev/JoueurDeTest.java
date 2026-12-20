@@ -73,6 +73,8 @@ public final class JoueurDeTest {
     /** Les états de la messagerie reçus (lot T3, tâche 10), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.message.PhoneMessageStatePacket> etatsMessage = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> etatsMedia = new ArrayList<>();
+    /** Les morceaux de vocaux reçus (messages vocaux), décodés depuis les octets réellement envoyés. */
+    private final List<dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket> etatsVocal = new ArrayList<>();
     /** Les états d'Écho, d'Ombre et de l'App Store reçus (lot T5), décodés depuis les octets réellement envoyés. */
     private final List<dev.oneforallsurvival.phone.echo.PhoneEchoStatePacket> etatsEcho = new ArrayList<>();
     private final List<dev.oneforallsurvival.phone.shadow.PhoneShadowStatePacket> etatsOmbre = new ArrayList<>();
@@ -389,6 +391,8 @@ public final class JoueurDeTest {
                     imagesAppel.add(dev.oneforallsurvival.phone.call.PhoneCallFrameDownPacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_MEDIA_STATE) {
                     etatsMedia.add(dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket.decode(donnees));
+                } else if (discriminant == BenchNetwork.ID_PHONE_VOICE_STATE) {
+                    etatsVocal.add(dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_PHONE_SHARE) {
                     partages.add(dev.oneforallsurvival.phone.call.PhoneSharePacket.decode(donnees));
                 } else if (discriminant == BenchNetwork.ID_OPERATOR_NOTICE) {
@@ -645,6 +649,14 @@ public final class JoueurDeTest {
         lire();
         List<dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket> out = new ArrayList<>(etatsMedia);
         etatsMedia.clear();
+        return out;
+    }
+
+    /** Les morceaux de vocaux reçus depuis le dernier appel, retirés. */
+    public List<dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket> etatsVocalRecus() {
+        lire();
+        List<dev.oneforallsurvival.phone.vocal.PhoneVoiceNoteStatePacket> out = new ArrayList<>(etatsVocal);
+        etatsVocal.clear();
         return out;
     }
 

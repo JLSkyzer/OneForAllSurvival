@@ -20,6 +20,7 @@ import dev.oneforallsurvival.phone.photo.PhoneMediaStatePacket;
 import dev.oneforallsurvival.phone.photo.PhoneMediaUploadPacket;
 import dev.oneforallsurvival.phone.photo.client.PhotoClient;
 import dev.oneforallsurvival.phone.photo.client.PhotoFetcher;
+import dev.oneforallsurvival.phone.vocal.client.VoiceClient;
 import java.util.UUID;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -64,6 +65,15 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     private static final String DEFAULT_PAGE = "phone/index.html";
 
     private PhoneStatePacket state;
+    private static final int IMPORT_UPLOAD_BASE = 50_000;
+    private static int importCount;
+    /** Le numéro de l'envoi de l'image importée en cours, {@code -1} sans import. */
+    private int importUpload = -1;
+    /** Le vocal à lire dès qu'il est reçu. */
+    @Nullable private UUID autoPlay;
+    private int voiceTicks;
+    /** Une couche de la conversation (image en grand, feuille, menu « + », enregistrement) est ouverte dans la page. */
+    private boolean overlayOpen;
     /** L'issue de l'ouverture (Face ID), due à la page : tout état montré passe par elle. */
     private final OpeningOutcome opening;
     /** L'heure locale ({@code System.currentTimeMillis()}) à la réception de {@link #state}, pour l'heure du serveur. */
@@ -113,6 +123,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         this.state = state;
         this.opening = new OpeningOutcome(state);
         bridge.screen = this;
+        VoiceClient.listen(voiceListener);
     }
 
     /** La page ouverte : celle du téléphone, ou une autre page du mod donnée par la propriété de développement. */
@@ -382,7 +393,13 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     public void showMedia(PhoneMediaStatePacket media, PhotoClient.Event event) {
         switch (event) {
             case GALLERY -> push(MediaBridgeMessages.gallery(PhotoClient.gallery()));
-            case OUTCOME -> push(MediaBridgeMessages.outcome(media.outcome().name()));
+            case OUTCOME -> {
+                if (importUpload >= 0 && media.upload() == importUpload) {
+                    importOutcome(media);
+                } else {
+                    push(MediaBridgeMessages.outcome(media.outcome().name()));
+                }
+            }
             case IMAGE_REQUESTED, IMAGE_PUSHED -> {
                 fetcher.done(media.photo());
                 if (media.photo().equals(echoFull)) {
@@ -513,6 +530,132 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
         if (fetcher.inFlight() > 0 || thumbs.inFlight() > 0 || isReady()) {
             pumpPhotos();
         }
+        pumpVoice();
+    }
+
+    // --- Vocaux, import d'image du PC (bouton « + » de Messages) ---------------------------------------------------
+
+    /** Un tic sur trois : la durée et le niveau du micro, ou l'avancée de la lecture, vont à la page. */
+    private void pumpVoice() {
+        if (!isReady() || ++voiceTicks % 3 != 0) {
+            return;
+        }
+        if (VoiceClient.recording()) {
+            pushVoice(VoiceBridgeMessages.recording(VoiceClient.recordingMillis(), VoiceClient.recordingLevel(),
+                    VoiceClient.recordingFull()));
+        }
+        UUID playing = VoiceClient.playingId();
+        if (playing != null) {
+            pushVoice(VoiceBridgeMessages.playing(playing, VoiceClient.playingMillis(),
+                    VoiceClient.playingTotalMillis()));
+        }
+        UUID ended = VoiceClient.pollEnded();
+        if (ended != null) {
+            pushVoice(VoiceBridgeMessages.withId("ENDED", ended));
+        }
+    }
+
+    private void pushVoice(JsonObject message) {
+        if (isReady()) {
+            run(WebScript.call("phone.voice", message));
+        }
+    }
+
+    private final VoiceClient.Listener voiceListener = new VoiceClient.Listener() {
+        @Override
+        public void voiceReady(UUID voice) {
+            pushVoice(VoiceBridgeMessages.withId("READY", voice));
+            if (voice.equals(autoPlay)) {
+                autoPlay = null;
+                playVoice(voice);
+            }
+        }
+
+        @Override
+        public void voiceMissing(UUID voice) {
+            if (voice.equals(autoPlay)) {
+                autoPlay = null;
+            }
+            pushVoice(VoiceBridgeMessages.withId("MISSING", voice));
+        }
+    };
+
+    private void playVoice(UUID voice) {
+        if (!VoiceClient.play(voice)) {
+            pushVoice(VoiceBridgeMessages.withId("PLAY_ERROR", voice));
+        }
+    }
+
+    /** Un geste du micro, de la lecture ou de l'import, relu ; le serveur rejoue tout ce qui s'envoie. */
+    private void onVoiceMessage(JsonObject message) {
+        VoiceBridgeMessages.toGesture(message).ifPresent(g -> {
+            if (state.lock() != PhoneStatePacket.Lock.UNLOCKED) {
+                return;
+            }
+            if (g instanceof VoiceBridgeMessages.Gesture.Record) {
+                if (!VoiceClient.startRecording()) {
+                    JsonObject error = VoiceBridgeMessages.of("REC_ERROR");
+                    error.addProperty("reason", "NO_MIC");
+                    pushVoice(error);
+                }
+            } else if (g instanceof VoiceBridgeMessages.Gesture.Send s) {
+                VoiceClient.Stop result = VoiceClient.finishRecording(state.session(), s.number());
+                pushVoice(VoiceBridgeMessages.of(result == VoiceClient.Stop.SENT ? "SENT"
+                        : result == VoiceClient.Stop.TOO_SHORT ? "SHORT" : "REC_ERROR"));
+            } else if (g instanceof VoiceBridgeMessages.Gesture.Cancel) {
+                VoiceClient.cancelRecording();
+            } else if (g instanceof VoiceBridgeMessages.Gesture.Play p) {
+                if (VoiceClient.note(p.id()) != null) {
+                    playVoice(p.id());
+                } else {
+                    autoPlay = p.id();
+                    VoiceClient.request(state.session(), p.id());
+                    if (VoiceClient.missing(p.id())) {
+                        autoPlay = null;
+                        pushVoice(VoiceBridgeMessages.withId("MISSING", p.id()));
+                    }
+                }
+            } else if (g instanceof VoiceBridgeMessages.Gesture.StopPlay) {
+                VoiceClient.stopPlayback();
+            } else if (g instanceof VoiceBridgeMessages.Gesture.ImportImage) {
+                importImage();
+            } else if (g instanceof VoiceBridgeMessages.Gesture.Overlay o) {
+                overlayOpen = o.open();
+            }
+        });
+    }
+
+    /** « Image de cet ordinateur » : la boîte de choix du système, puis l'envoi comme une photo ; la page suit l'issue. */
+    private void importImage() {
+        if (importUpload >= 0 || minecraft == null) {
+            return;
+        }
+        importUpload = IMPORT_UPLOAD_BASE + (importCount++ % 1000);
+        pushVoice(VoiceBridgeMessages.importing("WAIT", "", null));
+        int session = state.session();
+        ImageImport.pick(result -> minecraft.execute(() -> {
+            if (minecraft.screen != this || importUpload < 0) {
+                importUpload = -1;
+                return;
+            }
+            if (result.jpeg() == null) {
+                importUpload = -1;
+                pushVoice(VoiceBridgeMessages.importing("FAIL", result.reason(), null));
+                return;
+            }
+            pushVoice(VoiceBridgeMessages.importing("SENDING", "", null));
+            for (PhoneMediaUploadPacket packet : ImageImport.packets(session, importUpload, result.jpeg())) {
+                PhoneClient.sendMedia(packet);
+            }
+        }));
+    }
+
+    /** L'issue du serveur à l'envoi d'une image importée : la photo est rangée (la page l'envoie), ou refusée. */
+    private void importOutcome(PhoneMediaStatePacket media) {
+        importUpload = -1;
+        boolean stored = media.outcome() == dev.oneforallsurvival.phone.photo.PhotoStore.Outcome.STORED;
+        pushVoice(VoiceBridgeMessages.importing(stored ? "DONE" : "FAIL", stored ? "" : media.outcome().name(),
+                stored ? media.photo() : null));
     }
 
     /** Un geste de l'appli Photos ou Appareil photo, relu : rien ne part s'il n'est pas exactement celui du contrat. */
@@ -680,6 +823,11 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE) {
+            if (overlayOpen && isReady()) {
+                // Échap ferme d'abord la couche du dessus (image en grand...), jamais la conversation ni l'écran.
+                run("window.phone && window.phone.escape && window.phone.escape();");
+                return true;
+            }
             return super.keyPressed(key, scan, modifiers);
         }
         PhoneKeys.Decision d = PhoneKeys.press(key, modifiers, voiceKey(minecraft, key, scan), textFocus);
@@ -740,6 +888,7 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
     @Override
     public void removed() {
         super.removed();
+        VoiceClient.screenClosed();
         antenna.removed().ifPresent(this::closeAntennaPanel);
         if (!byServer && !toFallback && !toCamera) {
             PhoneClient.sendClose(state.session());
@@ -811,6 +960,9 @@ public final class PhoneWebScreen extends WebScreen implements PhoneClient.Shown
                 } else if (MediaBridgeMessages.isMedia(a)) {
                     // Lot T4, tâche 6 : Photos et Appareil photo ; le serveur juge le droit de voir et de supprimer.
                     onMediaMessage(message);
+                } else if (VoiceBridgeMessages.isVoice(a)) {
+                    // Bouton « + » de Messages : micro, lecture des vocaux, image du PC.
+                    onVoiceMessage(message);
                 } else if (MessageBridgeMessages.isMessage(a)) {
                     // Lot T3, tâche 10 : la messagerie ; le serveur rejoue tout, au numéro de session de cet écran.
                     MessageBridgeMessages.toAction(message, state.session()).ifPresent(PhoneClient::sendMessage);

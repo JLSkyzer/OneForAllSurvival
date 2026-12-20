@@ -269,6 +269,8 @@ public final class OneForAllSurvival {
         dev.oneforallsurvival.phone.message.MessageService.register(MinecraftForge.EVENT_BUS);
         // Lot T3, tâche 10 : la liste des conversations poussée à la livraison, « X écrit… », barre d'action.
         dev.oneforallsurvival.phone.message.MessageUpdates.install();
+        // Messages vocaux : envoi par morceaux, écoute sous contrôle de droit, balayage des fichiers sans message.
+        dev.oneforallsurvival.phone.vocal.VoiceNotes.register(MinecraftForge.EVENT_BUS);
         dev.oneforallsurvival.phone.photo.PhotoActions.install();
         // Lot T5, tâche 4 : Ombre (balayage des messages de 24 heures, au démarrage puis chaque minute).
         dev.oneforallsurvival.phone.shadow.ShadowService.install();

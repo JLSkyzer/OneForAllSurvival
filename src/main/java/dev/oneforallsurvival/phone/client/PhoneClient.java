@@ -150,6 +150,7 @@ public final class PhoneClient {
         DRAFTS.forgetSessions();
         OperatorPanelScreen.forgetSessions();
         dev.oneforallsurvival.phone.photo.client.PhotoClient.reset();
+        dev.oneforallsurvival.phone.vocal.client.VoiceClient.reset();
         dev.oneforallsurvival.phone.client.facetime.FaceTimeClient.reset();
     }
 
