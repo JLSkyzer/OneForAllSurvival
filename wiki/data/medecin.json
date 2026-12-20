@@ -2,7 +2,7 @@
   "v": 2,
   "id": "medecin",
   "title": "Médecin",
-  "tagline": "Tu peux te soigner seul : temps, sommeil, premiers secours. Le médecin soigne plus vite. Un mob ou un autre joueur te met à terre ; le reste du monde te laisse blessé.",
+  "tagline": "Le temps et les premiers secours soignent le léger ; l'infection et le saignement grave exigent un médecin. Un mob ou un autre joueur te met à terre ; le reste du monde te laisse blessé.",
   "icon": "oneforallsurvival:makeshift_bandage",
   "cover": "shots/medecin/cover.webp",
   "articles": [
@@ -10,7 +10,7 @@
       "id": "le-metier",
       "title": "Le métier de médecin : qui soigne quoi",
       "group": "Le métier",
-      "lead": "Tu peux te soigner seul : temps, sommeil et premiers secours suffisent. Le médecin va plus vite et plus fort : seringues, opérations.",
+      "lead": "Le léger se soigne seul ; infection et saignement grave exigent un médecin, qui va aussi plus loin que la régénération : seringues, opérations.",
       "cover": "shots/medecin/le-metier-cover.webp",
       "covers": [
         "metier-medecin",
@@ -40,7 +40,7 @@
               "label": "Blessé"
             },
             {
-              "label": "Premiers secours : tout le monde soigne, jusqu'à 100 %"
+              "label": "Premiers secours : tout le monde soigne, jusqu'à 50 %"
             },
             {
               "label": "Soins médicaux : le médecin va plus vite"
@@ -49,23 +49,23 @@
         },
         {
           "type": "step",
-          "title": "Tu peux te soigner seul",
+          "title": "Ce qui guérit seul, ce qui exige un médecin",
           "blocks": [
             {
               "type": "text",
-              "text": "Aucune blessure n'exige un médecin : chacune a un chemin solo, par le temps, le sommeil ou un objet simple."
+              "text": "Le temps ne soigne que le léger. Une infection, quel que soit son stade, et un saignement grave ne guérissent jamais seuls : il faut un médecin ou son traitement."
             },
             {
               "type": "text",
-              "text": "Saignement léger : il s'arrête seul en 2 min 30. Infection locale : une nuit dormie la chasse. Fracture : elle se ressoude seule en 2 heures, une nuit en retire 30 min."
+              "text": "Seuls guérissent d'eux-mêmes : le saignement léger (2 min 30) et la fracture (2 heures, 4 si ouverte, une nuit dormie en retire 30 min). L'infection ne guérit jamais seule, même en dormant."
             },
             {
               "type": "text",
-              "text": "Plus grave : un garrot pour un saignement de membre ; une hémorragie interne bandée s'arrête après 10 min ; une fracture ouverte guérit en 4 heures ; une infection grave recule d'un stade par nuit, ou passe en 30 min."
+              "text": "Médecin obligatoire : un saignement grave (membre sous garrot, hémorragie interne même ralentie) ne s'arrête plus seul ; une infection ne guérit qu'avec désinfectant, antibiotique ou opération du médecin."
             },
             {
               "type": "text",
-              "text": "Tes parties du corps se régénèrent aussi lentement, plus vite couché. Le médecin et l'hôpital font tout de suite la même chose, sans risque : antibiotiques, plâtre de 60 min, opération, lit d'hôpital."
+              "text": "Tes parties se régénèrent aussi lentement, plus vite couché, mais jusqu'à 50 % de leur maximum seulement. Au-delà : bandage, pansement, médecin, lit d'hôpital, antibiotiques, plâtre de 60 min, opération."
             }
           ],
           "actor": "toi",
@@ -81,7 +81,7 @@
             },
             {
               "type": "text",
-              "text": "Un premier secours remonte une partie du corps jusqu'à 100 %, comme un soin de médecin : plus de plafond (c'était 75 %, 50 % pour le bandage de fortune).",
+              "text": "Un premier secours remonte une partie jusqu'à 50 % de son maximum (4 points : jusqu'à 2). Médecin, lit d'hôpital et soins médicaux ne sont pas plafonnés.",
               "link": "#medecin/soigner"
             },
             {
@@ -197,7 +197,7 @@
         "Réserve par `RoleGate` : niveau 2 ou rôle médecin ; un faux joueur (déployeur) est toujours refusé. Choix validé : soins médicaux réservés même sur soi.",
         "Mods requis : First Aid (obligatoire), Medical Remedies 1.3.0.0 et Hospitals (pack) ; aucun des trois n'est modifié.",
         "Un non-médecin reçoit un message clair, une seule fois par geste ; un objet refusé n'est jamais consommé.",
-        "Guérison naturelle : tout est réglable dans `oneforallsurvival-medical.toml`, section `natural` (`regen*`, `bleedLightNaturalSeconds`, `bleedInternalNaturalMinutes`, `tourniquetNaturalMinutes`, `infection*Natural*`, `infectionSleepCures`, `fracture*Natural*`, `fractureSleepBonusMinutes`) ; 0 coupe la règle. Plafond des premiers secours : `firstAidCeiling` (1,0).",
+        "Guérison naturelle : réglable dans `oneforallsurvival-medical.toml`, section `natural` (`regen*`, dont `regenCapFraction` (0,5 ; 1,0 = pas de plafond), `bleedLightNaturalSeconds`, `fracture*Natural*`, `fractureSleepBonusMinutes`) ; 0 coupe la règle. Supprimées : `bleedInternalNaturalMinutes`, `tourniquetNaturalMinutes`, `infection*Natural*`, `infectionSleepCures` (infection et saignement grave ne guérissent plus seuls). Plafond des premiers secours : `firstAidCeiling` (0,5 ; 1,0 = pas de plafond).",
         "Un ancien fichier gardait `firstAidCap` = 0,75 : la clé a été renommée `firstAidCeiling`, l'ancienne valeur est ignorée (la clé reste inutilisée dans le fichier, on peut l'effacer).",
         "Recettes : `data/<mod>/recipes/` du mod remplace la recette du même identifiant (First Aid, Medical Remedies, Hospitals) ; les objets de premiers secours sont dans `oneforallsurvival:table_only` pour rester à la table, pas à la paillasse."
       ]
@@ -670,7 +670,7 @@
             {
               "at": "tete",
               "title": "Intacte",
-              "text": "Pleine : grisée et hachurée, rien à soigner. Il n'y a plus de plafond : un premier secours remplit une partie jusqu'au bout, comme un soin de médecin."
+              "text": "Pleine ou au plafond : grisée et hachurée, rien à soigner. Un premier secours s'arrête à 50 % du maximum ; le médecin remplit la partie."
             },
             {
               "at": "jambe",
@@ -741,7 +741,7 @@
             },
             {
               "k": "Plafond des premiers secours",
-              "v": "100 % de la partie (réglable)"
+              "v": "50 % du maximum de la partie (réglable)"
             },
             {
               "k": "Objet consommé",
@@ -771,7 +771,7 @@
             },
             {
               "msg": "Ce soin n'apporterait rien à cette partie.",
-              "text": "La partie est pleine : choisis-en une autre. Un objet qui ne fait rien à cette partie (un garrot sur la tête) est refusé de même."
+              "text": "La partie est pleine ou déjà à 50 % : choisis-en une autre ou va chez le médecin. Un objet qui ne fait rien à cette partie (un garrot sur la tête) est refusé de même."
             }
           ]
         }
@@ -779,7 +779,7 @@
       "staff": [
         "Le mod a son écran et ses paquets (`CareScreen`, protocole 18) ; sur soi, le pansement et le plâtre de First Aid gardent l'écran de First Aid, qui s'arrête à la partie pleine.",
         "Valeurs par objet dans `data/oneforallsurvival/medical_items/*.json` : `heal` (points de partie), `use_ticks`, `cap`, `effects`, `clears`, `returns`, `own_flow` ; rechargeable par `/reload`.",
-        "Plafond par défaut : `firstAidCeiling` (1,0) dans `oneforallsurvival-medical.toml` ; l'ancienne clé `firstAidCap` (0,75) est ignorée. Un `cap` dans `medical_items` reste possible par objet. Les soins de Medical Remedies, en points de vie vanilla, sont convertis en points de partie.",
+        "Plafond par défaut : `firstAidCeiling` (0,5 ; 1,0 = pas de plafond) dans `oneforallsurvival-medical.toml` ; l'ancienne clé `firstAidCap` (0,75) est ignorée. Un `cap` dans `medical_items` reste possible par objet. Les soins de Medical Remedies, en points de vie vanilla, sont convertis en points de partie.",
         "Chaque geste est revérifié par le serveur : même pile, patient à portée et en vue, rôle. Un soin interrompu ne consomme et ne soigne rien."
       ]
     },
@@ -787,7 +787,7 @@
       "id": "bandage-de-fortune",
       "title": "Le bandage de fortune",
       "group": "Les soins",
-      "lead": "Un bout de laine, un papier : 3 bandages. Pour tous, 1 cœur chacun, jusqu'à remplir la partie.",
+      "lead": "Un bout de laine, un papier : 3 bandages. Pour tous, 1 cœur chacun, jusqu'à 50 % de la partie.",
       "cover": "shots/medecin/bandage-cover.webp",
       "covers": [],
       "chips": [
@@ -805,7 +805,7 @@
         },
         {
           "k": "Plafond",
-          "v": "aucun (100 % de la partie)"
+          "v": "50 % du maximum de la partie"
         }
       ],
       "blocks": [
@@ -829,7 +829,7 @@
               "type": "shot",
               "img": "shots/medecin/soigner-plafond.webp",
               "alt": "L'écran Soins une fois le bras gauche bandé : le bras est monté de 1 à 2 points sur 4",
-              "note": "Un bandage a monté le bras de 1 à 2 points sur 4. Un second le remplit : il n'y a plus de plafond."
+              "note": "Un bandage a monté le bras de 1 à 2 points sur 4, soit 50 % : un second bandage n'ajoute rien. Pour aller plus loin : le médecin."
             }
           ]
         },
@@ -848,7 +848,7 @@
             },
             {
               "k": "Plafond",
-              "v": "aucun : jusqu'au maximum de la partie (4 sur 4, 6 sur 6)"
+              "v": "50 % du maximum de la partie (2 sur 4, 3 sur 6)"
             },
             {
               "k": "Durée",
@@ -867,7 +867,7 @@
         }
       ],
       "staff": [
-        "Valeurs dans `medical_items/oneforallsurvival.json` : `heal` 2, `use_ticks` 60, plus de `cap` (celui du réglage `firstAidCeiling`, 100 %). Recette gardée sur la table par le tag `oneforallsurvival:table_only`.",
+        "Valeurs dans `medical_items/oneforallsurvival.json` : `heal` 2, `use_ticks` 60, plus de `cap` (celui du réglage `firstAidCeiling`, 50 %). Recette gardée sur la table par le tag `oneforallsurvival:table_only`.",
         "Aucune autre recette du pack ne prend ces ingrédients (essai `aucuneRecetteNePrendLesIngredientsDuBandage`) ; aucune recette de premiers secours n'exige de ficelle (essais JUnit et GameTest `lesRecettesDePremiersSecoursSontSansFicelleEtGenereuses`)."
       ]
     },
@@ -1060,7 +1060,7 @@
             },
             {
               "type": "text",
-              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête ; la plaie se referme seule 15 minutes plus tard, un médecin la soigne tout de suite."
+              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête, mais la plaie ne se referme pas seule : le médecin la soigne."
             }
           ],
           "actor": "toi",
@@ -1095,12 +1095,12 @@
               "v": "après 2 min 30 de jeu connecté"
             },
             {
-              "k": "Interne ralenti : arrêt seul",
-              "v": "après 10 min (un premier secours d'abord)"
+              "k": "Grave ou interne",
+              "v": "ne s'arrête pas seul : médecin"
             },
             {
-              "k": "Garrot : plaie refermée",
-              "v": "15 min plus tard"
+              "k": "Garrot",
+              "v": "arrête le sang, la plaie reste ouverte : médecin"
             }
           ]
         },
@@ -1120,8 +1120,8 @@
         }
       ],
       "staff": [
-        "Causes : tag `oneforallsurvival:bleeding_causes`. Réglages `bleed*` et `internalSlowFactor` dans `oneforallsurvival-medical.toml` ; arrêts naturels : `bleedLightNaturalSeconds` (150), `bleedInternalNaturalMinutes` (10), `tourniquetNaturalMinutes` (15), 0 pour couper.",
-        "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. Un saignement grave de membre exige un garrot (ou un médecin) ; l'hémorragie interne se ralentit puis s'arrête seule, ou le médecin l'opère."
+        "Causes : tag `oneforallsurvival:bleeding_causes`. Réglages `bleed*` et `internalSlowFactor` dans `oneforallsurvival-medical.toml` ; arrêt naturel du léger : `bleedLightNaturalSeconds` (150), 0 pour couper ; `bleedInternalNaturalMinutes` et `tourniquetNaturalMinutes` sont supprimées.",
+        "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. Un saignement grave de membre exige un garrot puis un médecin ; l'hémorragie interne se ralentit mais ne s'arrête plus seule : le médecin l'opère."
       ]
     },
     {
@@ -1312,7 +1312,7 @@
             },
             {
               "type": "text",
-              "text": "Un message le dit. Les soins ne la remontent plus ; le lit d'hôpital, ou un peu le sommeil, sans chasser l'infection d'un coup. Après 20 min la fièvre monte, 20 min plus tard elle ronge le torse."
+              "text": "Un message le dit. Aucun soin ni sommeil ne la chasse. Après 20 min la fièvre monte (elle creuse la faim, plus de faiblesse), 20 min plus tard elle ronge le torse."
             }
           ],
           "actor": "toi",
@@ -1324,15 +1324,15 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Sans médecin : une nuit dormie chasse l'infection locale ; fièvre et grave reculent d'un stade. Plaie fermée, la locale s'efface en 10 min, la fièvre en 15."
+              "text": "L'infection ne guérit jamais seule, à aucun stade, et la nuit dormie ne la soigne plus : il faut un désinfectant, des antibiotiques ou le médecin."
             },
             {
               "type": "text",
-              "text": "Une infection grave passe seule en 30 min, plaie ouverte ou non. Avec des antibiotiques : trois doses espacées de 2 min."
+              "text": "Antibiotiques : trois doses espacées de 2 min. Une infection grave ne passe pas seule non plus."
             },
             {
               "type": "text",
-              "text": "Le médecin opère une infection grave pour la guérir tout de suite.",
+              "text": "Le médecin opère une infection grave pour la guérir tout de suite : c'est son travail.",
               "link": {
                 "href": "#medecin/operations",
                 "label": "Voir : opérations"
@@ -1364,15 +1364,15 @@
             },
             {
               "k": "Une nuit dormie",
-              "v": "locale : guérie ; fièvre et grave : un stade en moins"
+              "v": "ne soigne plus l'infection"
             },
             {
-              "k": "Plaie fermée",
-              "v": "locale 10 min, fièvre 15 min ; la plaie ouverte garde l'infection"
+              "k": "Avec le temps",
+              "v": "aucun stade ne guérit seul"
             },
             {
-              "k": "Grave : passe seule",
-              "v": "30 min connecté, plaie ouverte ou non"
+              "k": "Traitement",
+              "v": "désinfectant, antibiotique ou médecin"
             }
           ]
         },
@@ -1381,14 +1381,14 @@
           "title": "Si ça bloque",
           "list": [
             {
-              "msg": "La plaie (la partie) est vilaine et ne se referme pas : dors, patiente ou prends des antibiotiques.",
-              "text": "Un citoyen ne lit pas le mot « infection » : un médecin le lit. La plaie guérit seule : par le sommeil, ou avec le temps une fois fermée."
+              "msg": "La plaie (la partie) est vilaine et ne se referme pas : prends des antibiotiques ou va chez le médecin.",
+              "text": "Un citoyen ne lit pas le mot « infection » : un médecin le lit. La plaie ne guérit pas seule : ni le sommeil ni le temps n'y font rien."
             }
           ]
         }
       ],
       "staff": [
-        "Blocs : tag `oneforallsurvival:hand_washing`. Réglages `infection*`, `antibioticDoses`, `doseGapSeconds`, `cleanHandsMinutes` ; guérison seule : `infectionSleepCures` (vrai), `infectionLocalNaturalMinutes` (10), `infectionFeverNaturalMinutes` (15), `infectionSevereNaturalMinutes` (30), 0 pour couper."
+        "Blocs : tag `oneforallsurvival:hand_washing`. Réglages `infection*`, `antibioticDoses`, `doseGapSeconds`, `cleanHandsMinutes` ; plus aucune guérison seule : `infectionSleepCures` et `infection*NaturalMinutes` sont supprimées."
       ]
     },
     {
@@ -1484,7 +1484,7 @@
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
-      "lead": "Chute, feu, noyade, faim te laissent blessé à 2 cœurs, sprint 30 % plus lent, et ça se soigne seul. Seule la lave tue, si tu y restes.",
+      "lead": "Chute, feu, noyade, faim te laissent blessé à 2 cœurs, sprint 30 % plus lent ; la régénération lente plafonne à 50 %. Seule la lave tue, si tu y restes.",
       "cover": "shots/medecin/blesse-cover.webp",
       "covers": [],
       "chips": [
@@ -1557,7 +1557,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Rien d'obligatoire : tes parties du corps se régénèrent seules, lentement éveillé, plus vite couché ; le sommeil soigne aussi. Un bandage ou le médecin va plus vite.",
+              "text": "Tes parties du corps se régénèrent seules, lentement éveillé, plus vite couché, mais jamais au-delà de 50 % de leur maximum (4 points : jusqu'à 2). Au-delà : bandage, pansement, médecin, lit.",
               "link": "#medecin/soigner"
             },
             {
@@ -1592,7 +1592,7 @@
             },
             {
               "k": "Régénération",
-              "v": "0,5 point / 90 s éveillé, 3 fois plus vite couché"
+              "v": "0,5 point / 90 s éveillé, 3 fois plus vite couché, plafonnée à 50 %"
             },
             {
               "k": "Suspendue",
@@ -1620,7 +1620,7 @@
         }
       ],
       "staff": [
-        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `lavaDeathSeconds` (5 : secondes d'affilée dans la lave avant qu'elle tue ; 0 : elle ne tue jamais), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés) ; régénération : section `natural`, `regenSeconds` (90), `regenPoints` (0,5), `regenRestFactor` (3), `regenCombatPauseSeconds` (20), `regenMinFood` (6).",
+        "Réglages dans `oneforallsurvival-medical.toml` : `floorHearts` (2), `criticalLimbFloor` (1), `lavaDeathSeconds` (5 : secondes d'affilée dans la lave avant qu'elle tue ; 0 : elle ne tue jamais), `woundedSprint` (−0,30 : sprint plus lent ; remplace `woundedSpeed` et `woundedMining`, supprimés) ; régénération : section `natural`, `regenSeconds` (90), `regenPoints` (0,5), `regenRestFactor` (3), `regenCombatPauseSeconds` (20), `regenMinFood` (6), `regenCapFraction` (0,5 : plafond en part du maximum de chaque partie ; 1,0 = pas de plafond).",
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
         "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
         "Un autre joueur ou un mob (Overworld, Nether) n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
@@ -3319,12 +3319,12 @@
               "text": "Chaque minute d'affilée au lit rend 1 point à chacune des huit parties, jusqu'à leur maximum, en plus de la régénération lente : le lit d'hôpital reste le plus rapide (moniteur et perfusion jusqu'à trois fois plus).",
               "link": {
                 "href": "#medecin/le-metier",
-                "label": "Tu peux te soigner seul"
+                "label": "Ce qui guérit seul"
               }
             },
             {
               "type": "text",
-              "text": "Le lit ne referme pas un saignement, ne ressoude pas une fracture et ne chasse pas une infection : cela vient seul avec le temps et le sommeil. La convalescence, elle, passe deux fois plus vite.",
+              "text": "Le lit ne referme pas un saignement grave et ne chasse pas une infection : il faut un médecin. La fracture se ressoude seule. La convalescence, elle, passe deux fois plus vite.",
               "link": {
                 "href": "#medecin/convalescence",
                 "label": "La convalescence"
