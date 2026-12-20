@@ -221,7 +221,7 @@
       {"img": "shots/telephone/tel-ile.webp", "alt": "Accueil pendant l'appel : l'île dynamique montre le minuteur", "label": "La barre du bas quitte l'écran d'appel sans raccrocher ; l'île montre le minuteur : touche-la pour revenir. Téléphone fermé, un panneau reste en bas à droite (voir plus bas)", "points": [{"at": "island"}]},
       {"img": "shots/telephone/tel-silence.webp", "alt": "Appel en cours : le bouton rouge en bas", "label": "Le bouton rouge raccroche", "points": [{"at": "call-hangup"}]},
       {"img": "shots/telephone/tel-raccroche.webp", "alt": "Écran Appel terminé", "label": "« Appel terminé » : l'appel est fini"}]},
-    {"type": "step", "title": "Téléphone fermé pendant l'appel", "actor": "toi", "blocks": [{"type": "text", "text": "Ferme le téléphone (Échap, E) sans raccrocher : un petit panneau reste en bas à droite avec le nom, la durée, et trois boutons : **raccrocher** (rouge), **micro** (coupé ou rendu), **ouvrir** le téléphone."}, {"type": "text", "text": "Clique-les fenêtre ouverte (inventaire, chat), ou par touche : **H** raccrocher, **N** micro, **B** rouvrir (réglables dans Contrôles). Il disparaît à la fin de l'appel."}]},
+    {"type": "step", "title": "Téléphone fermé pendant l'appel", "actor": "toi", "blocks": [{"type": "text", "text": "Ferme le téléphone (Échap, E) sans raccrocher : un petit panneau reste en bas à droite avec le nom, la durée, et deux boutons : **raccrocher** (rouge) et **ouvrir** le téléphone."}, {"type": "text", "text": "Clique-les fenêtre ouverte (inventaire, chat). Aucune touche par défaut : « Appel : raccrocher » et « Appel : rouvrir le téléphone » se règlent dans Contrôles. Le micro, c'est Simple Voice Chat."}]},
     {"type": "step", "title": "Tes contacts", "blocks": [
       {"type": "text", "text": "Un contact s'ajoute par le bouton « + » de l'onglet Contacts, ou depuis le clavier par « Ajouter aux contacts ». On appelle aussi depuis les contacts et les appels récents."},
       {"type": "text", "text": "Dans « Nouveau contact », les chiffres du pavé numérique s'écrivent dans les deux champs ; dans « Numéro », la rangée du haut écrit aussi des chiffres sans Maj (depuis le 01/12)."},
@@ -500,7 +500,7 @@
    ]},
 
   {"id": "facetime", "title": "FaceTime", "group": "Les appels",
-   "lead": "Pendant un appel, allume ta caméra : l'autre voit ton personnage, ou, si tu le choisis, le monde autour de toi.",
+   "lead": "Pendant un appel, allume ta caméra : l'autre voit le monde autour de toi (ou ton personnage si tu coupes l'option).",
    "cover": "shots/telephone/couv-facetime.webp", "covers": ["facetime"],
    "chips": [{"k": "Il faut", "v": "Un appel décroché"}, {"k": "Pas pour", "v": "Le 17 et le 15"}, {"k": "Antenne", "v": "24 FE/t au lieu de 9"}],
    "blocks": [
@@ -508,20 +508,20 @@
       {"img": "shots/telephone/tel-facetime-contacts.webp", "alt": "Contacts : Maelle, l'icône caméra bleue à côté de l'icône i", "label": "Depuis les Contacts, l'icône caméra bleue appelle en FaceTime : ta caméra s'allume quand l'autre décroche", "points": [{"at": "contact-facetime-0"}]},
       {"img": "shots/telephone/tel-facetime-sonnerie.webp", "alt": "Appel en train de sonner : Maelle, Appel…, les boutons Silence, Haut-parleur, Caméra", "label": "Ça sonne ; le bouton Caméra ne change rien tant que l'autre n'a pas décroché"},
       {"img": "shots/telephone/tel-facetime-coupee.webp", "alt": "Cadre sombre : La caméra de Maelle est coupée, ta vignette en bas à droite ; Caméra en blanc", "label": "Ta caméra est allumée, pas la sienne : « La caméra de Maelle est coupée » et ta vignette", "points": [{"at": "call-camera"}]},
-      {"img": "shots/telephone/tel-facetime-autre.webp", "alt": "Le personnage de Maelle dans le cadre, ta vignette en bas à droite", "label": "Il allume la sienne : son personnage apparaît dans le cadre, tête et regard comme les siens"},
+      {"img": "shots/telephone/tel-facetime-autre.webp", "alt": "Le personnage de Maelle dans le cadre, ta vignette en bas à droite", "label": "Il allume la sienne : le monde autour de lui remplit le cadre ; s'il a coupé l'option, son personnage (image), tête et regard comme les siens"},
       {"img": "shots/telephone/tel-facetime-tete.webp", "alt": "Le personnage de Maelle, la tête tournée de côté", "label": "Il tourne la tête : son personnage la tourne aussi, quelques fois par seconde"},
       {"img": "shots/telephone/tel-facetime-parle.webp", "alt": "Le personnage dans un cadre à bord vert", "label": "Quand il parle, un anneau vert pulse autour du cadre et s'éteint dès qu'il se tait (une demi-seconde au plus)"},
       {"img": "shots/telephone/tel-facetime-ma-camera-coupee.webp", "alt": "Le personnage de Maelle sans ta vignette ; Caméra grisé", "label": "Tu coupes ta caméra : plus de vignette, il ne te voit plus, tu le vois toujours", "points": [{"at": "call-camera"}]},
       {"img": "shots/telephone/tel-facetime-fin.webp", "alt": "Écran Appel terminé", "label": "Raccrocher : le cadre disparaît"}]},
     {"type": "text", "text": "Chacun allume ou coupe **sa** caméra, avec le bouton « Caméra » (blanc quand elle est allumée, grisé téléphone verrouillé). On ne voit l'autre que s'il a allumé la sienne."},
-    {"type": "text", "text": "Par défaut, tu vois de l'autre sa tête et son buste, sa skin, ses mouvements de tête et l'anneau quand il parle : jamais le monde autour de lui, ni sa position. Il peut choisir de te montrer le sien (ci-dessous)."},
-    {"type": "text", "text": "**Caméra : voir le monde** : caméra allumée, une pastille du même nom apparaît sous les boutons. Activée, l'autre voit ta vue (le monde, les joueurs) au lieu de ton personnage. Éteinte par défaut ; ton choix est retenu."},
+    {"type": "text", "text": "Par défaut, tu vois ce que l'autre voit : le monde autour de lui, les joueurs compris. S'il coupe l'option (ci-dessous), tu vois sa tête, son buste, sa skin, l'anneau quand il parle."},
+    {"type": "text", "text": "**Caméra : voir le monde** : caméra allumée, une pastille du même nom apparaît sous les boutons. Activée par défaut : l'autre voit ta vue sur tout son cadre. Touche-la pour la couper ; ton choix est retenu."},
     {"type": "text", "text": "L'image est petite (192 × 108, 4 par seconde, 48 Kio/s au plus), sans main ni interface, relayée au seul autre bout et jamais gardée. Si elle s'arrête, il revoit ton personnage. Le serveur peut l'interdire."},
     {"type": "text", "text": "« Silence » et « Haut-parleur » marchent comme dans un appel normal ; la voix passe par Simple Voice Chat.", "link": "#telephone/appeler"},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Antenne, par appel", "v": "24 FE/t au lieu de 9", "item": "oneforallsurvival:antenna"},
       {"k": "Batterie", "v": "4 FE/t au lieu de 2, aux deux bouts", "item": "oneforallsurvival:phone"},
-      {"k": "Pas de FaceTime", "v": "17 et 15"}, {"k": "Personnage", "v": "dessiné par le jeu de celui qui regarde"}, {"k": "Caméra : voir le monde", "v": "192 × 108, 4 images/s, éteinte par défaut"}]},
+      {"k": "Pas de FaceTime", "v": "17 et 15"}, {"k": "Personnage", "v": "dessiné par le jeu de celui qui regarde"}, {"k": "Caméra : voir le monde", "v": "192 × 108, 4 images/s, activée par défaut"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "La caméra ne s'allume pas", "text": "L'appel sonne encore : il faut qu'il soit décroché. Le 17 et le 15 n'ont pas de FaceTime."},
       {"msg": "Pas de FaceTime avec les urgences : composez le numéro normalement", "text": "Le 17 et le 15 n'ont pas de FaceTime : appelle normalement."},
