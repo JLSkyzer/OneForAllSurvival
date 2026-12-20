@@ -218,9 +218,10 @@
       {"img": "shots/telephone/tel-sortant.webp", "alt": "Appel en train de sonner : Zoé Hélène, Appel…", "label": "Ça sonne (30 s au plus)"},
       {"img": "shots/telephone/tel-entrant.webp", "alt": "Appel entrant chez l'autre : Refuser ou Répondre", "label": "Chez l'autre, rien ne s'ouvre : « Appel entrant — prenez votre téléphone ». Il le prend en main, clic droit, « Répondre »", "points": [{"at": "call-answer"}]},
       {"img": "shots/telephone/tel-silence.webp", "alt": "Appel en cours, Silence et Haut-parleur activés", "label": "Silence · Haut-parleur (inactifs si on a répondu écran verrouillé)", "points": [{"at": "call-mute"}, {"at": "call-speaker"}]},
-      {"img": "shots/telephone/tel-ile.webp", "alt": "Accueil pendant l'appel : l'île dynamique montre le minuteur", "label": "La barre du bas quitte l'écran d'appel sans raccrocher ; l'île montre le minuteur : touche-la pour revenir", "points": [{"at": "island"}]},
+      {"img": "shots/telephone/tel-ile.webp", "alt": "Accueil pendant l'appel : l'île dynamique montre le minuteur", "label": "La barre du bas quitte l'écran d'appel sans raccrocher ; l'île montre le minuteur : touche-la pour revenir. Téléphone fermé, un panneau reste en bas à droite (voir plus bas)", "points": [{"at": "island"}]},
       {"img": "shots/telephone/tel-silence.webp", "alt": "Appel en cours : le bouton rouge en bas", "label": "Le bouton rouge raccroche", "points": [{"at": "call-hangup"}]},
       {"img": "shots/telephone/tel-raccroche.webp", "alt": "Écran Appel terminé", "label": "« Appel terminé » : l'appel est fini"}]},
+    {"type": "step", "title": "Téléphone fermé pendant l'appel", "actor": "toi", "blocks": [{"type": "text", "text": "Ferme le téléphone (Échap, E) sans raccrocher : un petit panneau reste en bas à droite avec le nom, la durée, et trois boutons : **raccrocher** (rouge), **micro** (coupé ou rendu), **ouvrir** le téléphone."}, {"type": "text", "text": "Clique-les fenêtre ouverte (inventaire, chat), ou par touche : **H** raccrocher, **N** micro, **B** rouvrir (réglables dans Contrôles). Il disparaît à la fin de l'appel."}]},
     {"type": "step", "title": "Tes contacts", "blocks": [
       {"type": "text", "text": "Un contact s'ajoute par le bouton « + » de l'onglet Contacts, ou depuis le clavier par « Ajouter aux contacts ». On appelle aussi depuis les contacts et les appels récents."},
       {"type": "text", "text": "Dans « Nouveau contact », les chiffres du pavé numérique s'écrivent dans les deux champs ; dans « Numéro », la rangée du haut écrit aussi des chiffres sans Maj (depuis le 01/12)."},
@@ -412,10 +413,12 @@
       {"type": "text", "text": "**Clic droit** : la caméra passe devant toi, « SELFIE » s'affiche. Ce que tu vois est ce qui part ; clic gauche prend la photo, clic droit revient en photo normale."},
       {"type": "shot", "img": "shots/telephone/photo-selfie.webp", "alt": "Le viseur en mode selfie : le joueur vu de face dans l'herbe, mot SELFIE en haut à gauche, Photo enregistrée",
        "note": "Le selfie : on te voit de face. Le réticule appartient au viseur, il n'est pas sur la photo."}]},
+    {"type": "step", "title": "Zoomer", "actor": "toi", "blocks": [{"type": "text", "text": "**Molette** : zoom, de ×1 à ×6 (réglable par le serveur). La barre d'objets ne change plus tant que le viseur est ouvert ; en sortant, le zoom revient à ×1. Photos et vidéos gardent le zoom du moment."}]},
+    {"type": "step", "title": "Filmer", "actor": "toi", "blocks": [{"type": "text", "text": "Touche **V** (réglable dans Contrôles) : « VIDÉO » remplace « PHOTO », le déclencheur devient rouge. **Clic gauche** lance la prise, un second clic l'arrête. « REC » et le temps s'affichent en haut."}, {"type": "text", "text": "Une vidéo dure 15 s au plus (la prise s'arrête seule), sans son, en 480 × 270 à 6 images par seconde au plus. Elle s'envoie comme une photo et se range dans « Photos ». Quitter le viseur en filmant jette la prise."}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Image", "v": "ton écran (3 840 × 2 160 au plus), 1 Mio au plus", "item": "oneforallsurvival:phone"},
       {"k": "Photos gardées", "v": "60 par joueur"}, {"k": "Vitesse", "v": "6 par minute"},
-      {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}]},
+      {"k": "Viseur ouvert", "v": "5 minutes au plus"}, {"k": "Batterie", "v": "2 FE/t, comme l'écran"}, {"k": "Zoom", "v": "×1 à ×6, à la molette"}, {"k": "Vidéo", "v": "15 s, 480 × 270, 3 Mio au plus, sans son"}, {"k": "Vidéos gardées", "v": "10 par joueur, 300 sur le serveur (comptées aussi dans les photos)"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Attends un peu", "text": "Déjà 6 photos dans la dernière minute : patiente, rien n'est parti."},
       {"msg": "Mémoire pleine", "text": "60 photos gardées, serveur plein ou galerie pleine (200). Supprimer dans « Photos » libère la galerie tout de suite, ton quota au minuit suivant (si ni message ni publication Écho ne garde la photo).", "link": "#telephone/galerie"},
@@ -443,6 +446,7 @@
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-photos-grille.webp", "alt": "Appli Photos : une grille de trois photos, dont un selfie marqué « Selfie », « 3 photos » dessous", "caption": "La grille"},
         {"img": "shots/telephone/tel-photos-visionneuse.webp", "alt": "Une photo en grand sur fond noir, boutons Partager et Publier sur Écho en bas, corbeille en haut à droite", "points": [{"at": "pv-delete"}], "caption": "En grand : Partager, Publier sur Écho, corbeille"}]}]},
+    {"type": "step", "title": "Lire une vidéo", "actor": "toi", "blocks": [{"type": "text", "text": "Une vidéo porte le repère « Vidéo » dans la grille. En grand, touche **Lire la vidéo** : elle se joue image après image, sans son ; « Arrêter » la coupe. Elle se supprime comme une photo."}]},
     {"type": "step", "title": "Supprimer", "actor": "toi", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-photos-supprimer.webp", "alt": "Supprimer la photo ? Elle sera retirée de ce téléphone. Annuler ou Supprimer", "caption": "Demande de confirmation"}]},
@@ -484,7 +488,7 @@
    ]},
 
   {"id": "facetime", "title": "FaceTime", "group": "Les appels",
-   "lead": "Pendant un appel, allume ta caméra : l'autre voit ton personnage, dessiné par son jeu. Ce n'est pas une vidéo.",
+   "lead": "Pendant un appel, allume ta caméra : l'autre voit ton personnage, ou, si tu le choisis, le monde autour de toi.",
    "cover": "shots/telephone/couv-facetime.webp", "covers": ["facetime"],
    "chips": [{"k": "Il faut", "v": "Un appel décroché"}, {"k": "Pas pour", "v": "Le 17 et le 15"}, {"k": "Antenne", "v": "24 FE/t au lieu de 9"}],
    "blocks": [
@@ -498,12 +502,14 @@
       {"img": "shots/telephone/tel-facetime-ma-camera-coupee.webp", "alt": "Le personnage de Maelle sans ta vignette ; Caméra grisé", "label": "Tu coupes ta caméra : plus de vignette, il ne te voit plus, tu le vois toujours", "points": [{"at": "call-camera"}]},
       {"img": "shots/telephone/tel-facetime-fin.webp", "alt": "Écran Appel terminé", "label": "Raccrocher : le cadre disparaît"}]},
     {"type": "text", "text": "Chacun allume ou coupe **sa** caméra, avec le bouton « Caméra » (blanc quand elle est allumée, grisé téléphone verrouillé). On ne voit l'autre que s'il a allumé la sienne."},
-    {"type": "text", "text": "Tu vois de l'autre sa tête et son buste, sa skin, ses mouvements de tête et l'anneau quand il parle. Jamais le monde autour de lui, ni sa position."},
+    {"type": "text", "text": "Par défaut, tu vois de l'autre sa tête et son buste, sa skin, ses mouvements de tête et l'anneau quand il parle : jamais le monde autour de lui, ni sa position. Il peut choisir de te montrer le sien (ci-dessous)."},
+    {"type": "text", "text": "**Caméra : voir le monde** : caméra allumée, une pastille du même nom apparaît sous les boutons. Activée, l'autre voit ta vue (le monde, les joueurs) au lieu de ton personnage. Éteinte par défaut ; ton choix est retenu."},
+    {"type": "text", "text": "L'image est petite (192 × 108, 4 par seconde, 48 Kio/s au plus), sans main ni interface, relayée au seul autre bout et jamais gardée. Si elle s'arrête, il revoit ton personnage. Le serveur peut l'interdire."},
     {"type": "text", "text": "« Silence » et « Haut-parleur » marchent comme dans un appel normal ; la voix passe par Simple Voice Chat.", "link": "#telephone/appeler"},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Antenne, par appel", "v": "24 FE/t au lieu de 9", "item": "oneforallsurvival:antenna"},
       {"k": "Batterie", "v": "4 FE/t au lieu de 2, aux deux bouts", "item": "oneforallsurvival:phone"},
-      {"k": "Pas de FaceTime", "v": "17 et 15"}, {"k": "Personnage", "v": "dessiné par le jeu de celui qui regarde"}]},
+      {"k": "Pas de FaceTime", "v": "17 et 15"}, {"k": "Personnage", "v": "dessiné par le jeu de celui qui regarde"}, {"k": "Caméra : voir le monde", "v": "192 × 108, 4 images/s, éteinte par défaut"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "La caméra ne s'allume pas", "text": "L'appel sonne encore : il faut qu'il soit décroché. Le 17 et le 15 n'ont pas de FaceTime."},
       {"msg": "Pas de FaceTime avec les urgences : composez le numéro normalement", "text": "Le 17 et le 15 n'ont pas de FaceTime : appelle normalement."},
