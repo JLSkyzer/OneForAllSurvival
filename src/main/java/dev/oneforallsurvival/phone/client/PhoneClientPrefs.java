@@ -9,14 +9,20 @@ import java.util.Properties;
 
 /**
  * Les préférences du téléphone propres à ce client (jamais envoyées au serveur), dans un petit fichier de propriétés du
- * dossier {@code config}. Pour l'instant une seule : {@code callWorld} (« Caméra : voir le monde »), éteinte par défaut :
- * ce que l'on voit autour de soi ne part à l'interlocuteur que si le joueur l'a choisi. Lecture et écriture ne lèvent
- * jamais : un fichier illisible rend les valeurs par défaut, une écriture qui échoue garde la valeur en mémoire.
+ * dossier {@code config}. Pour l'instant une seule : {@code callWorldCameraOn} (« Caméra : voir le monde »), ACTIVÉE par
+ * défaut : caméra d'appel allumée, l'interlocuteur voit le monde autour de soi ; le joueur la coupe dans l'écran d'appel.
+ * Seul son choix est écrit (jamais le défaut) et la clé est neuve : l'ancienne clé {@code callWorld}, écrite par la
+ * version où le défaut était « éteinte », n'est plus lue, pour que le nouveau défaut s'applique aussi à un fichier déjà
+ * écrit. Lecture et écriture ne lèvent jamais : un fichier illisible ou une valeur qui n'est ni « true » ni « false »
+ * rend la valeur par défaut, une écriture qui échoue garde la valeur en mémoire.
  */
 public final class PhoneClientPrefs {
 
     static final String FILE = "oneforallsurvival-phone-client.properties";
-    static final String CALL_WORLD = "callWorld";
+    /** La clé du choix ; l'ancienne {@code callWorld} (défaut « éteinte ») est volontairement ignorée. */
+    static final String CALL_WORLD = "callWorldCameraOn";
+    /** Le défaut : la caméra d'appel montre le monde. */
+    static final boolean CALL_WORLD_DEFAULT = true;
 
     private static PhoneClientPrefs instance;
 
@@ -42,9 +48,19 @@ public final class PhoneClientPrefs {
         return instance;
     }
 
-    /** « Caméra : voir le monde » est-elle choisie ? Faux par défaut. */
+    /** « Caméra : voir le monde » est-elle choisie ? Vrai par défaut. */
     public boolean callWorld() {
-        return Boolean.parseBoolean(values.getProperty(CALL_WORLD, "false").trim());
+        String value = values.getProperty(CALL_WORLD);
+        if (value != null) {
+            String v = value.trim();
+            if (v.equalsIgnoreCase("true")) {
+                return true;
+            }
+            if (v.equalsIgnoreCase("false")) {
+                return false;
+            }
+        }
+        return CALL_WORLD_DEFAULT;
     }
 
     public void setCallWorld(boolean on) {

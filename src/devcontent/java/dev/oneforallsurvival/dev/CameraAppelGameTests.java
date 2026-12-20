@@ -21,8 +21,9 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
  * La caméra d'appel (« Caméra : voir le monde ») et la surcouche d'appel, côté serveur : l'image du monde d'un côté ne
- * va qu'à l'autre bout de son appel, jamais sans caméra allumée, jamais trop grosse ni trop vite ; raccrocher et couper le
- * micro sans écran du téléphone (la surcouche d'appel, session 0) passent par le serveur qui rejoue tout.
+ * va qu'à l'autre bout de son appel, jamais sans caméra allumée, jamais trop grosse ni trop vite ; raccrocher sans écran
+ * du téléphone (la surcouche d'appel, session 0) passe par le serveur qui rejoue tout ; le micro n'y passe pas (c'est
+ * Simple Voice Chat).
  */
 @GameTestHolder("oneforallsurvival")
 @PrefixGameTestTemplate(false)
@@ -147,12 +148,14 @@ public final class CameraAppelGameTests {
                     CallActions.act(p.l().joueur(), new PhoneCallActionPacket(CallActions.NO_SCREEN, Action.HANGUP,
                             Integer.toString(id[0] + 7), ""));
                     helper.assertTrue(CallService.callOf(p.l().joueur()).isPresent(), "un mauvais numéro ne raccroche pas");
-                    // Un geste qui n'est ni raccrocher ni micro est ignoré sans écran.
+                    // Un geste qui n'est pas « raccrocher » est ignoré sans écran.
                     CallActions.act(p.l().joueur(), new PhoneCallActionPacket(CallActions.NO_SCREEN, Action.CAMERA_ON, "", ""));
                     helper.assertTrue(CallService.callOf(p.l().joueur()).map(c -> !c.calleeCamera()).orElse(false),
                             "la caméra ne s'allume pas sans écran");
                     CallActions.act(p.l().joueur(), new PhoneCallActionPacket(CallActions.NO_SCREEN, Action.MUTE, "on", ""));
-                    helper.assertTrue(CallService.callOf(p.l().joueur()).isPresent(), "couper le micro ne raccroche pas");
+                    helper.assertTrue(CallService.callOf(p.l().joueur()).isPresent(), "un geste micro sans écran ne raccroche pas");
+                    helper.assertTrue(CallService.callOf(p.l().joueur()).map(c -> !c.calleeMuted()).orElse(false),
+                            "sans écran, aucun geste micro : le silence ne change pas (le micro d'un appel est Simple Voice Chat)");
                     CallActions.act(p.l().joueur(), new PhoneCallActionPacket(CallActions.NO_SCREEN, Action.HANGUP,
                             Integer.toString(id[0]), ""));
                 })

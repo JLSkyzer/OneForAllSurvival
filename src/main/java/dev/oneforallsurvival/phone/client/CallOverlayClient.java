@@ -21,26 +21,25 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import org.lwjgl.glfw.GLFW;
 
 /**
  * La surcouche d'appel : un appel est en cours (qui sonne côté appelant, ou décroché) et l'écran du téléphone est fermé
- * (Échap, E) : un petit panneau reste en bas à droite de l'interface, avec le nom du correspondant, la durée et trois
- * boutons : raccrocher, couper le micro, rouvrir le téléphone. La souris est prise en jeu : trois touches réglables font
- * la même chose ({@code H}, {@code N}, {@code B} par défaut) ; un clic marche dès qu'un écran est ouvert (inventaire, chat).
- * Il disparaît à la fin de l'appel, à l'ouverture de l'écran du téléphone et pendant le viseur de l'appareil photo. L'état
- * vient du dernier état d'appel reçu ({@link PhoneClient#lastCall}) ; rien n'est décidé ici : raccrocher et le micro
- * partent au serveur (numéro de session 0, voir {@code CallActions#actWithoutScreen}), qui rejoue tout.
+ * (Échap, E) : un petit panneau reste en bas à droite de l'interface, avec le nom du correspondant, la durée et deux
+ * boutons : raccrocher, rouvrir le téléphone. La souris est prise en jeu : deux touches font la même chose, mais elles ne
+ * sont assignées à rien par défaut (elles entraient en conflit avec le jeu) ; le joueur les règle dans Contrôles. Un clic
+ * marche dès qu'un écran est ouvert (inventaire, chat). Il n'y a pas de bouton « micro » : la voix d'un appel passe par
+ * Simple Voice Chat et sa touche. Il disparaît à la fin de l'appel, à l'ouverture de l'écran du téléphone et pendant le
+ * viseur de l'appareil photo. L'état vient du dernier état d'appel reçu ({@link PhoneClient#lastCall}) ; rien n'est
+ * décidé ici : raccrocher part au serveur (numéro de session 0, voir {@code CallActions#actWithoutScreen}), qui rejoue tout.
  */
 @Mod.EventBusSubscriber(modid = "oneforallsurvival", bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public final class CallOverlayClient {
 
+    /** Non assignées par défaut ({@link CallOverlayModel#DEFAULT_KEY}) : le joueur les règle dans Contrôles. */
     public static final KeyMapping HANGUP = new KeyMapping("key.oneforallsurvival.call_hangup",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, "key.categories.oneforallsurvival");
-    public static final KeyMapping MUTE = new KeyMapping("key.oneforallsurvival.call_mute", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_N, "key.categories.oneforallsurvival");
+            InputConstants.Type.KEYSYM, CallOverlayModel.DEFAULT_KEY, "key.categories.oneforallsurvival");
     public static final KeyMapping OPEN = new KeyMapping("key.oneforallsurvival.call_open", InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_B, "key.categories.oneforallsurvival");
+            CallOverlayModel.DEFAULT_KEY, "key.categories.oneforallsurvival");
 
     private static int trackedCall;
     private static long trackedSince;
@@ -54,7 +53,6 @@ public final class CallOverlayClient {
         @SubscribeEvent
         public static void onRegisterCallKeys(RegisterKeyMappingsEvent event) {
             event.register(HANGUP);
-            event.register(MUTE);
             event.register(OPEN);
         }
     }
@@ -107,18 +105,6 @@ public final class CallOverlayClient {
         CallOverlayModel.Rect h = l.hangup();
         g.fill(h.x(), h.y(), h.x() + h.width(), h.y() + h.height(), 0xFFFF3B30);
         g.fill(h.x() + 5, h.y() + 9, h.x() + h.width() - 5, h.y() + 13, 0xFFFFFFFF);
-        // Micro : un micro, barré en rouge s'il est coupé.
-        CallOverlayModel.Rect m = l.mute();
-        g.fill(m.x(), m.y(), m.x() + m.width(), m.y() + m.height(), call.muted() ? 0xFFFFFFFF : 0xFF48484A);
-        int ink = call.muted() ? 0xFF1C1C1E : 0xFFFFFFFF;
-        g.fill(m.x() + 9, m.y() + 4, m.x() + 13, m.y() + 12, ink);
-        g.fill(m.x() + 6, m.y() + 13, m.x() + 16, m.y() + 14, ink);
-        g.fill(m.x() + 10, m.y() + 14, m.x() + 12, m.y() + 17, ink);
-        if (call.muted()) {
-            for (int i = 0; i < 14; i++) {
-                g.fill(m.x() + 4 + i, m.y() + 3 + i, m.x() + 6 + i, m.y() + 4 + i, 0xFFFF3B30);
-            }
-        }
         // Ouvrir : le téléphone.
         CallOverlayModel.Rect o = l.open();
         g.fill(o.x(), o.y(), o.x() + o.width(), o.y() + o.height(), 0xFF0A84FF);
@@ -152,15 +138,12 @@ public final class CallOverlayClient {
         PhoneCallStatePacket call = mc.screen == null ? shownCall(mc) : null;
         // Les appuis ne s'accumulent pas : sans appel à porter, ils sont jetés.
         boolean hang = consume(HANGUP);
-        boolean mute = consume(MUTE);
         boolean open = consume(OPEN);
         if (call == null) {
             return;
         }
         if (hang) {
             perform(mc, call, CallOverlayModel.Hit.HANGUP);
-        } else if (mute) {
-            perform(mc, call, CallOverlayModel.Hit.MUTE);
         } else if (open) {
             perform(mc, call, CallOverlayModel.Hit.OPEN);
         }
@@ -178,8 +161,6 @@ public final class CallOverlayClient {
         switch (hit) {
             case HANGUP -> PhoneClient.sendCall(new PhoneCallActionPacket(0, PhoneCallActionPacket.Action.HANGUP,
                     Integer.toString(call.callId()), ""));
-            case MUTE -> PhoneClient.sendCall(new PhoneCallActionPacket(0, PhoneCallActionPacket.Action.MUTE,
-                    call.muted() ? "off" : "on", ""));
             case OPEN -> openPhone(mc);
             default -> {
             }

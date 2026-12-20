@@ -5,8 +5,9 @@ import java.util.Locale;
 
 /**
  * La surcouche d'appel (le téléphone fermé pendant un appel), règle pure sans Minecraft : quand elle se montre, où sont
- * son panneau et ses trois boutons (raccrocher, micro, ouvrir le téléphone), lequel un clic touche, et comment s'écrit la
- * durée. Les coordonnées sont celles de l'interface du jeu (pixels d'interface, origine en haut à gauche).
+ * son panneau et ses deux boutons (raccrocher, ouvrir le téléphone), lequel un clic touche, et comment s'écrit la
+ * durée. Les coordonnées sont celles de l'interface du jeu (pixels d'interface, origine en haut à gauche). Aucun bouton
+ * « micro » : la voix d'un appel est celle de Simple Voice Chat, avec sa propre touche (parler, couper).
  */
 public final class CallOverlayModel {
 
@@ -15,11 +16,13 @@ public final class CallOverlayModel {
     public static final int MARGIN = 4;
     public static final int BUTTON = 22;
     private static final int GAP = 3;
+    /** Le code de « aucune touche » (GLFW_KEY_UNKNOWN) : les touches de la surcouche ne sont assignées à rien par défaut. */
+    public static final int DEFAULT_KEY = -1;
 
     private CallOverlayModel() {}
 
     /** Ce qu'un clic touche. */
-    public enum Hit { NONE, HANGUP, MUTE, OPEN }
+    public enum Hit { NONE, HANGUP, OPEN }
 
     public record Rect(int x, int y, int width, int height) {
         public boolean contains(double px, double py) {
@@ -27,8 +30,8 @@ public final class CallOverlayModel {
         }
     }
 
-    /** Le panneau et ses trois boutons. */
-    public record Layout(Rect panel, Rect hangup, Rect mute, Rect open) {}
+    /** Le panneau et ses deux boutons. */
+    public record Layout(Rect panel, Rect hangup, Rect open) {}
 
     /**
      * La surcouche se montre pendant un appel qui sonne côté appelant ou qui est décroché, quand aucun écran du téléphone
@@ -38,17 +41,15 @@ public final class CallOverlayModel {
         return (phase == Phase.ACTIVE || phase == Phase.OUTGOING) && !phoneScreenOpen && !cameraActive;
     }
 
-    /** En bas à droite de l'interface ; les trois boutons côte à côte, à droite du panneau. */
+    /** En bas à droite de l'interface ; les deux boutons côte à côte, à droite du panneau. */
     public static Layout layout(int guiWidth, int guiHeight) {
         int w = Math.min(PANEL_WIDTH, Math.max(0, guiWidth - 2 * MARGIN));
         Rect panel = new Rect(Math.max(0, guiWidth - w - MARGIN), Math.max(0, guiHeight - PANEL_HEIGHT - MARGIN), w,
                 PANEL_HEIGHT);
         int top = panel.y() + (PANEL_HEIGHT - BUTTON) / 2;
         int openX = panel.x() + panel.width() - BUTTON - GAP;
-        int muteX = openX - BUTTON - GAP;
-        int hangupX = muteX - BUTTON - GAP;
-        return new Layout(panel, new Rect(hangupX, top, BUTTON, BUTTON), new Rect(muteX, top, BUTTON, BUTTON),
-                new Rect(openX, top, BUTTON, BUTTON));
+        int hangupX = openX - BUTTON - GAP;
+        return new Layout(panel, new Rect(hangupX, top, BUTTON, BUTTON), new Rect(openX, top, BUTTON, BUTTON));
     }
 
     /** La largeur qui reste au texte (nom et durée), à gauche des boutons. */
@@ -59,9 +60,6 @@ public final class CallOverlayModel {
     public static Hit hit(Layout layout, double x, double y) {
         if (layout.hangup().contains(x, y)) {
             return Hit.HANGUP;
-        }
-        if (layout.mute().contains(x, y)) {
-            return Hit.MUTE;
         }
         return layout.open().contains(x, y) ? Hit.OPEN : Hit.NONE;
     }
