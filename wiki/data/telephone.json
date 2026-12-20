@@ -361,6 +361,12 @@
         {"img": "shots/telephone/tel-messages-non-distribue.webp", "alt": "Une bulle rouge Non distribué, avec le bouton Renvoyer", "points": [{"at": "mt-resend-4"}], "caption": "Non distribué, « Renvoyer »"},
         {"img": "shots/telephone/tel-messages-renvoye.webp", "alt": "Le même message renvoyé, devenu bleu", "caption": "Renvoyé : il part"}]},
       {"type": "text", "text": "Écrire à quelqu'un hors ligne, ou dont le téléphone est rangé ailleurs, à plat ou en mode avion, marche : le serveur garde le message, il le lit à sa prochaine ouverture."}]},
+    {"type": "step", "title": "Le bouton « + »", "blocks": [
+      {"type": "text", "text": "À gauche du champ, le « + » ouvre un menu : **Photo** (ta galerie), **Image de cet ordinateur**, **Position**, **Vocal** et **Contact**."},
+      {"type": "text", "text": "**Image de cet ordinateur** ouvre une fenêtre de ton PC : choisis un PNG, un JPEG, un BMP ou un GIF (25 Mo au plus). Elle est réduite puis part comme une photo, et se range aussi dans ta galerie."},
+      {"type": "text", "text": "**Position** envoie là où tu es à cet instant (X, Z et la dimension) ; la bulle dit « Position ». **Contact** envoie le nom et le numéro d'un contact de ton carnet."},
+      {"type": "text", "text": "**Vocal** : le téléphone écoute ton micro (rond rouge et durée). La flèche l'envoie, « Annuler » le jette ; 60 secondes au plus, l'envoi part tout seul à la fin. Dans la bulle, touche ▶ pour l'écouter."},
+      {"type": "text", "text": "Touche une image d'une bulle (reçue, envoyée ou importée) : elle s'ouvre en grand sur fond sombre. Un clic, la croix ou Échap la ferme ; la conversation reste dessous."}]},
     {"type": "step", "title": "Écrire à un nouveau numéro", "blocks": [
       {"type": "text", "text": "Le crayon, en haut de la liste : tape le numéro (dix chiffres, espaces permis) et « Écrire », ou touche un de tes contacts. Le fil s'ouvre ; rien n'existe tant que tu n'as rien envoyé."},
       {"type": "phones", "list": [
@@ -372,10 +378,15 @@
       {"k": "Un message", "v": "280 caractères (un émoji en compte deux)"}, {"k": "Conversations par carte", "v": "50"},
       {"k": "Messages par conversation", "v": "200, le plus ancien tombe"}, {"k": "Envois", "v": "20 par minute"},
       {"k": "Antenne, par message", "v": "100 FE d'un coup, à chaque antenne du trajet"},
-      {"k": "Avec une photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"}]},
+      {"k": "Avec une photo", "v": "400 FE par antenne", "item": "oneforallsurvival:antenna"},
+      {"k": "Avec un vocal", "v": "400 FE par antenne, comme une photo"},
+      {"k": "Un vocal", "v": "60 secondes, 400 Ko au plus (réglable par le serveur)"},
+      {"k": "Image de ton PC", "v": "25 Mo au plus, puis réduite sous la taille d'une photo"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
       {"msg": "Message vide ou trop long", "text": "Il ne reste rien après nettoyage (le signe § et les caractères de contrôle sont retirés), ou plus de 280 caractères."},
       {"msg": "Numéro invalide", "text": "Dix chiffres, en commençant par 06."},
+      {"msg": "Micro indisponible", "text": "Le jeu n'a pas trouvé ton micro (absent, pris par un autre programme, ou refusé par Windows). Le vocal n'est pas enregistré."},
+      {"msg": "Ce vocal est trop long", "text": "Plus de 60 secondes (réglage du serveur) : le téléphone s'arrête de lui-même à la limite. Trop lourd ou « Mémoire des vocaux pleine » : l'envoi est refusé."},
       {"msg": "Vous ne pouvez pas vous écrire à vous-même", "text": "C'est ton propre numéro."},
       {"msg": "Trop de messages : attendez un peu", "text": "Au-delà de 20 par minute, distribués ou non."},
       {"msg": "Messagerie pleine", "text": "50 conversations sur la carte : supprime-en une avant d'en ouvrir une nouvelle."},
@@ -383,6 +394,7 @@
       {"msg": "Un numéro inconnu dit « Injoignable · Hors réseau »", "text": "Le jeu ne dit jamais si un numéro existe : tu lis le même motif pour un numéro qui n'existe pas."}]}
    ],
    "staff": [
+    "Bouton « + » et vocaux (20/12) : réglages `voiceNoteMaxSeconds` (60), `voiceNoteMaxBytes` (400 000), `voiceNoteStoreMaxMb` (512) de la config du téléphone. Un vocal est un fichier ADPCM 4 bits (11 025 Hz, environ 5,5 Ko/s) sous `<monde>/oneforallsurvival/voicenotes/<id>.vnote`, hors des données du monde ; il ne s'écoute que depuis une carte dont un fil le cite (sinon « introuvable », comme une photo), personne de l'équipe n'a de commande pour l'entendre. Les fichiers qu'aucun message ne cite sont balayés au démarrage puis toutes les 30 minutes (5 minutes de grâce). La position est lue par le serveur sur l'expéditeur, jamais envoyée par le client. Le micro et le haut-parleur sont pilotés par Java (`javax.sound`) : la page n'y a pas accès. Aucune capture de ce bloc : écrit d'après le code et les tests, jamais vu dans un vrai client (ni micro, ni fenêtre de choix de fichier, ni image en grand).",
     "Conversations gardées par le serveur, par carte SIM (clé `oneforallsurvival_phone_messages`) : retirer la carte, ou changer de téléphone, les emporte avec elle. Une carte désactivée n'en reçoit plus ; au plafond de 2 048 cartes, celles des cartes mortes sont oubliées d'abord.",
     "Un message reçu qui trouve les 50 conversations pleines fait tomber la plus ancienne (une lue de préférence) ; un message envoyé vers une 51e est refusé (« Messagerie pleine »).",
     "Frein réglable : `messagesPerMinute` (1 à 1 000, 20 au départ) et `antennaMessageFe` (100 FE ; `antennaPhotoMessageFe`, 400 FE, pour un message avec photo) dans `oneforallsurvival-phone.toml`. Le texte d'un message n'est jamais écrit dans un journal.",
@@ -607,22 +619,23 @@
     {"type": "step", "title": "Tête couverte", "blocks": [
       {"type": "row", "blocks": [
         {"type": "phones", "list": [{"img": "shots/telephone/tel-faceid-refuse.webp", "alt": "Écran verrouillé : Saisissez le code, « Visage non reconnu » sous les points, le pavé", "caption": "« Visage non reconnu »"}]},
-        {"type": "text", "text": "Un casque, une citrouille ou tout objet dans la case du casque : le pavé s'affiche avec « Visage non reconnu ». Ton code marche comme d'habitude."}]}]},
+        {"type": "text", "text": "Un casque, une cagoule, une citrouille ou tout objet dans la case du casque : Face ID ne marche pas visage couvert. Le pavé dit « Visage non reconnu : retire ton casque ou ta cagoule », ton code marche comme d'habitude."}]}]},
     {"type": "numbers", "title": "À retenir", "list": [
       {"k": "Au départ", "v": "Coupé", "item": "oneforallsurvival:phone"},
       {"k": "Pour l'activer", "v": "Le code du téléphone"},
       {"k": "Qui en profite", "v": "Le propriétaire seul"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
-      {"msg": "Visage non reconnu", "text": "Quelque chose est dans ta case du casque : enlève-le, referme le téléphone et rouvre-le, ou tape ton code."},
+      {"msg": "Visage non reconnu", "text": "Visage couvert (casque, cagoule, citrouille) : enlève-le, referme le téléphone et rouvre-le, ou tape ton code."},
       {"msg": "Saisissez le code", "text": "Face ID ne joue pas : coupé, pas ton téléphone, attente après des faux codes, ou tu as touché « Verrouiller » sans refermer le téléphone."},
       {"msg": "Seul le propriétaire peut régler Face ID", "text": "L'interrupteur n'obéit qu'au propriétaire du téléphone."}]}
    ],
    "staff": [
-    "Le serveur seul décide, à l'ouverture seulement (`FaceId.atOpen`, `PhoneService.open`) : Face ID actif, un code posé, ouvert par le propriétaire, case de tête de Minecraft vide, aucune attente après des codes faux en cours. Rallumer l'écran après « Verrouiller » n'est pas une ouverture.",
+    "Le serveur seul décide, à l'ouverture seulement (`FaceId.atOpen`, `PhoneService.open`) : Face ID actif, un code posé, ouvert par le propriétaire, case de tête de Minecraft vide, aucune attente après des codes faux en cours. Rallumer l'écran après « Verrouiller » n'est pas une ouverture. Cause du « Face ID ne marche pas » du 20/12 (confirmée par le joueur) : il portait un casque ; le refus est voulu, le message dit maintenant quoi faire (page : « Visage non reconnu : retire ton casque ou ta cagoule » ; repli Java, plus court : « Visage couvert : retire casque/cagoule »).",
     "Un autre joueur n'en profite jamais, même téléphone braqué sur le propriétaire, et n'apprend pas que Face ID est actif : l'écran verrouillé n'en dit rien.",
     "Tête couverte : la case de tête de Minecraft seulement ; un objet porté par Curios ou la coiffe d'un autre mod ne comptent pas (pas essayé avec un tel mod).",
     "Un faux code tapé pour l'activer compte dans les essais, et peut bloquer le téléphone. Effacer le téléphone ou `/phone reset` l'oublient (le nouveau propriétaire le retrouve coupé).",
-    "Écran de repli (sans MCEF) : il montre l'ouverture par le visage et « Visage non reconnu », et la ligne « Face ID » des Réglages : si Face ID est actif, la toucher le coupe ; sinon, pour l'activer, tape d'abord ton code dans le champ « Code actuel », puis touche la ligne (pas joué en vrai client).",
+    "La capture `tel-faceid-refuse` montre l'ancien texte « Visage non reconnu » seul : à refaire (non refaite).",
+  "Écran de repli (sans MCEF) : il montre l'ouverture par le visage et « Visage non reconnu », et la ligne « Face ID » des Réglages : si Face ID est actif, la toucher le coupe ; sinon, pour l'activer, tape d'abord ton code dans le champ « Code actuel », puis touche la ligne (pas joué en vrai client).",
     "Depuis la mise à jour du 28/11 (serveur et client au même jar). Essai réel le 28/11 (`TelephoneShots`, mode `faceid`, téléphone chargé à 100 %) : images de cet article."
    ]},
 
