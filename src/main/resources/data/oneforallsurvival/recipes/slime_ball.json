@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:vine"
+    },
+    {
+      "item": "minecraft:vine"
+    },
+    {
+      "item": "minecraft:melon_seeds"
+    }
+  ],
+  "result": {
+    "item": "minecraft:slime_ball"
+  }
+}
