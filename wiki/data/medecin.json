@@ -1328,7 +1328,11 @@
             },
             {
               "type": "text",
-              "text": "Antibiotiques : trois doses espacées de 2 min. Une infection grave ne passe pas seule non plus."
+              "text": "Antibiotiques : trois doses espacées de 2 min ; chaque dose annonce « dose 1 sur 3 », « 2 sur 3 ». Une infection grave ne passe pas seule non plus."
+            },
+            {
+              "type": "text",
+              "text": "Une dose trop tôt ne compte pas : le message donne les secondes restantes. Quand la suivante est possible, tu en es prévenu (une fois par dose)."
             },
             {
               "type": "text",
@@ -1383,6 +1387,10 @@
             {
               "msg": "La plaie (la partie) est vilaine et ne se referme pas : prends des antibiotiques ou va chez le médecin.",
               "text": "Un citoyen ne lit pas le mot « infection » : un médecin le lit. La plaie ne guérit pas seule : ni le sommeil ni le temps n'y font rien."
+            },
+            {
+              "msg": "Trop tôt pour (la partie) : encore N s avant la prochaine dose d'antibiotique.",
+              "text": "La dose ne compte pas. Attends les N secondes (écart de 2 min) : un message dit « Tu peux prendre la dose suivante » quand c'est bon."
             }
           ]
         }
