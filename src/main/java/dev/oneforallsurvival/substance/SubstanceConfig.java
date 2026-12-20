@@ -11,6 +11,8 @@ public final class SubstanceConfig {
     private static final ForgeConfigSpec.DoubleValue DREAM_SEED_CHANCE;
     private static final ForgeConfigSpec.DoubleValue WILD_TOBACCO_CHANCE;
     private static final ForgeConfigSpec.DoubleValue WILD_DREAMHERB_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue WILD_COFFEE_CHANCE;
+    private static final ForgeConfigSpec.DoubleValue RUIN_MUSHROOM_CHANCE;
 
     private static final ForgeConfigSpec.IntValue LEVEL_TICKS;
 
@@ -25,6 +27,11 @@ public final class SubstanceConfig {
                 "plant de tabac sauvage (1 sur 15).").defineInRange("wildTobaccoChance", 1.0 / 15.0, 0.0, 1.0);
         WILD_DREAMHERB_CHANCE = builder.comment("Même chose pour l'herbe-songe sauvage (1 sur 40).")
                 .defineInRange("wildDreamherbChance", 1.0 / 40.0, 0.0, 1.0);
+        WILD_COFFEE_CHANCE = builder.comment("Poudre d'os sur l'herbe : chance par plante qui pousse de donner un",
+                "caféier sauvage (1 sur 20).").defineInRange("wildCoffeeChance", 1.0 / 20.0, 0.0, 1.0);
+        RUIN_MUSHROOM_CHANCE = builder.comment("Poudre d'os sur l'herbe : chance par plante qui pousse de donner un",
+                "champignon des ruines (1 sur 25). Il ne tient qu'à l'ombre : en pleine lumière, la chance est perdue.")
+                .defineInRange("ruinMushroomChance", 1.0 / 25.0, 0.0, 1.0);
         builder.pop();
         builder.comment("Ivresse (feature 132)").push("drink");
         LEVEL_TICKS = builder.comment("Durée d'un palier d'ivresse en ticks (2400 = deux minutes).")
@@ -57,5 +64,13 @@ public final class SubstanceConfig {
 
     public static double wildDreamherbChance() {
         return value(WILD_DREAMHERB_CHANCE);
+    }
+
+    public static double wildCoffeeChance() {
+        return value(WILD_COFFEE_CHANCE);
+    }
+
+    public static double ruinMushroomChance() {
+        return value(RUIN_MUSHROOM_CHANCE);
     }
 }

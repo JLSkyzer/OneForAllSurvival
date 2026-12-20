@@ -59,7 +59,7 @@
      "blocks": [
       {
        "type": "text",
-       "text": "Casse de l’herbe : parfois une graine de tabac ou d’herbe-songe. La poudre d’os sur un bloc d’herbe fait parfois pousser un plant sauvage."
+       "text": "Casse de l’herbe : parfois une graine de tabac ou d’herbe-songe. La poudre d’os sur un bloc d’herbe fait parfois pousser un plant sauvage : tabac, herbe-songe, caféier ou, à l’ombre, champignon des ruines."
       }
      ]
     },
@@ -84,7 +84,7 @@
      "blocks": [
       {
        "type": "text",
-       "text": "Il ne vient ni de l’herbe ni de la poudre d’os. Il pousse dans la pénombre autour des mécanismes anciens. Cueilli, il se replante sur un bloc plein, à l’ombre."
+       "text": "Il pousse dans la pénombre autour des mécanismes anciens, et parfois à l’ombre sous la poudre d’os sur l’herbe. Cueilli, il se replante sur un bloc plein, à l’ombre."
       }
      ]
     },
@@ -104,7 +104,7 @@
    ],
    "staff": [
     "Chances réglables en config.",
-    "Poudre d’os : plant sauvage 1 sur 15 (tabac), 1 sur 40 (herbe-songe), par plante poussée.",
+    "Poudre d’os : plant sauvage 1 sur 15 (tabac), 1 sur 40 (herbe-songe), 1 sur 20 (caféier, `wildCoffeeChance`), 1 sur 25 (champignon des ruines, à l’ombre seulement, `ruinMushroomChance`), par plante poussée.",
     "Les plants sauvages n’apparaissent que dans des chunks jamais visités."
    ]
   },
