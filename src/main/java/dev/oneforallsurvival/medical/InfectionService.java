@@ -21,9 +21,10 @@ import net.minecraft.world.effect.MobEffects;
 /**
  * L'infection des plaies (lot M4, features 43 et 35). Une plaie ouverte (saignement qui coule, fracture ouverte) peut
  * s'infecter : laissée sans soin, à chaque contrôle ; soignée, au moment du geste, davantage avec des mains sales. Une
- * partie infectée ne guérit plus. Sans antibiotiques elle donne la fièvre (faiblesse, faim), puis devient grave et fait
- * perdre de la vie au torse, jamais sous le plancher des blessés : elle ne tue pas et ne met pas à terre. Elle n'avance
- * que joueur connecté.
+ * partie infectée ne guérit plus, et l'infection ne guérit jamais seule, à aucun stade (ni par le temps ni par une
+ * nuit dormie) : seul un médecin ou un traitement (antibiotiques, opération) la guérit. Sans antibiotiques elle donne
+ * la fièvre (faim), puis devient grave et fait perdre de la vie au torse, jamais sous le plancher des blessés : elle
+ * ne tue pas et ne met pas à terre. Elle n'avance que joueur connecté.
  */
 public final class InfectionService {
 
@@ -135,11 +136,6 @@ public final class InfectionService {
                 continue;
             }
             InfectionRules.State before = InfectionRules.State.decode(w.a(), w.b());
-            if (NaturalHealingRules.infectionFades(before.stage(), before.ticks(), openWound(player, w.part()),
-                    MedicalConfig.infectionTimes())) {
-                cureNaturally(player, w.part());
-                continue;
-            }
             InfectionRules.State after = InfectionRules.tick(before, config);
             BodyWounds.replace(player, new Wound(w.part(), w.kind(), w.sinceGameTime(), after.a(), after.b()));
             if (after.stage() != before.stage()) {
@@ -153,7 +149,6 @@ public final class InfectionService {
             }
         }
         if (fever) {
-            fever(player, MobEffects.WEAKNESS);
             fever(player, MobEffects.HUNGER);
         }
     }
@@ -216,39 +211,6 @@ public final class InfectionService {
         record(patient, "healed", part);
         WoundsService.refresh(patient);
         return true;
-    }
-
-    /** Le corps a vaincu l'infection (temps ou sommeil) : le joueur est prévenu et le dossier la dit guérie. */
-    private static void cureNaturally(ServerPlayer patient, EnumPlayerPart part) {
-        BodyWounds.remove(patient, x -> x.part() == part && x.kind() == WoundKind.INFECTION);
-        tell(patient, "natural", part);
-        record(patient, "healed", part);
-        WoundsService.refresh(patient);
-    }
-
-    /**
-     * Une nuit dormie (réglage {@code infectionSleepCures}) : l'infection locale est chassée, la fièvre et l'infection
-     * grave retombent d'un stade (les doses d'antibiotique prises restent comptées).
-     */
-    public static void sleep(ServerPlayer player) {
-        for (Wound w : BodyWounds.get(player)) {
-            if (w.kind() != WoundKind.INFECTION) {
-                continue;
-            }
-            InfectionRules.State state = InfectionRules.State.decode(w.a(), w.b());
-            switch (NaturalHealingRules.sleepOnInfection(state.stage(), MedicalConfig.infectionSleepCures())) {
-                case CURE -> cureNaturally(player, w.part());
-                case EASE -> {
-                    InfectionRules.Stage stage = NaturalHealingRules.eased(state.stage());
-                    InfectionRules.State eased = new InfectionRules.State(stage, 0, state.doses(), state.gap());
-                    BodyWounds.replace(player, new Wound(w.part(), w.kind(), w.sinceGameTime(), eased.a(), eased.b()));
-                    tell(player, "eased", w.part());
-                    record(player, stage.name().toLowerCase(Locale.ROOT), w.part());
-                    WoundsService.refresh(player);
-                }
-                case NONE -> { }
-            }
-        }
     }
 
     private static void record(ServerPlayer patient, String step, EnumPlayerPart part) {

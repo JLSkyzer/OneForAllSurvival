@@ -12,9 +12,10 @@ import net.minecraftforge.event.level.SleepFinishedTimeEvent;
  * La guérison passive (demande de Killian du 19/12/2026 : se soigner quasiment seul, sans RP dur). First Aid coupe la
  * régénération de Minecraft ({@code allowNaturalRegeneration = false}) : sans ce service, une partie entamée ne
  * remontait qu'avec un objet, un lit d'hôpital ou le soin du sommeil. Ici, chaque partie qui ne saigne pas et n'est
- * pas infectée regagne des points, lentement éveillé, plus vite allongé ou endormi, et pas juste après un coup. Une nuit
- * dormie chasse aussi l'infection locale, fait retomber les autres stades et raccourcit la consolidation des fractures.
- * Les arrêts par le temps des saignements, infections et fractures vivent dans leurs services.
+ * pas infectée regagne des points, lentement éveillé, plus vite allongé ou endormi, et pas juste après un coup, sans
+ * jamais dépasser la moitié du maximum de la partie (réglage {@code regenCapFraction}). Une nuit dormie raccourcit la
+ * consolidation des fractures ; elle ne guérit pas l'infection, qui exige un médecin. Les arrêts par le temps du
+ * saignement léger et des fractures vivent dans leurs services.
  */
 public final class NaturalHealing {
 
@@ -65,7 +66,10 @@ public final class NaturalHealing {
         return player.isSleeping();
     }
 
-    /** Un pas de régénération, si rien ne l'empêche ; rend le nombre de parties qui ont monté. */
+    /**
+     * Un pas de régénération, si rien ne l'empêche ; rend le nombre de parties qui ont monté. Une partie au plafond
+     * (moitié de son maximum par défaut), même déjà au-dessus, ne monte pas.
+     */
     public static int step(ServerPlayer player) {
         long now = player.serverLevel().getGameTime();
         long since = now - LAST_DAMAGE.getOrDefault(player, Long.MIN_VALUE / 4);
@@ -74,11 +78,13 @@ public final class NaturalHealing {
             return 0;
         }
         int healed = 0;
+        double fraction = MedicalConfig.regenCapFraction();
         for (PartState part : FirstAidBody.parts(player)) {
-            if (part.current() >= part.max() || blocked(player, part)) {
+            if (NaturalHealingRules.atRegenCap(part.current(), part.max(), fraction) || blocked(player, part)) {
                 continue;
             }
-            float next = NaturalHealingRules.regenerated(part.current(), part.max(), MedicalConfig.regenPoints());
+            float next = NaturalHealingRules.regenerated(part.current(), part.max(), MedicalConfig.regenPoints(),
+                    fraction);
             if (FirstAidBody.set(player, part.part(), next)) {
                 healed++;
             }
@@ -97,7 +103,7 @@ public final class NaturalHealing {
         return false;
     }
 
-    /** Fin d'une nuit : ceux qui ont dormi assez guérissent un peu de leurs blessures durables. */
+    /** Fin d'une nuit : ceux qui ont dormi assez voient leurs fractures avancer (jamais l'infection). */
     public static void onSleepFinished(SleepFinishedTimeEvent event) {
         for (Player player : event.getLevel().players()) {
             if (player instanceof ServerPlayer sp && player.isSleepingLongEnough()) {
@@ -106,9 +112,8 @@ public final class NaturalHealing {
         }
     }
 
-    /** L'effet d'une nuit dormie sur un joueur (aussi appelé par les essais). */
+    /** L'effet d'une nuit dormie sur un joueur (aussi appelé par les essais) : les fractures avancent. */
     public static void sleep(ServerPlayer player) {
-        InfectionService.sleep(player);
         FractureService.sleep(player);
     }
 }

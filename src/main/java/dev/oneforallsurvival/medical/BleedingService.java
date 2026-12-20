@@ -150,7 +150,7 @@ public final class BleedingService {
         return result;
     }
 
-    /** Le saignement s'arrête de lui-même (délai de réglage) : le joueur est prévenu. */
+    /** Le saignement léger s'arrête de lui-même (délai de réglage) : le joueur est prévenu. */
     private static void stopNaturally(ServerPlayer player, Wound wound) {
         BodyWounds.remove(player, w -> w.part() == wound.part() && w.kind().family() == WoundKind.Family.BLEEDING);
         player.sendSystemMessage(Component.translatable("message.oneforallsurvival.bleeding.natural", at(wound.part())));
@@ -172,14 +172,13 @@ public final class BleedingService {
         if (!player.isAlive() || player.isSpectator() || DownedService.isDowned(player)) {
             return;
         }
-        long now = FractureService.now(player);
         for (Wound wound : BodyWounds.get(player)) {
             if (wound.kind().family() != WoundKind.Family.BLEEDING) {
                 continue;
             }
             boolean tourniquet = (wound.b() & BleedingRules.TOURNIQUET) != 0;
-            if (NaturalHealingRules.bleedStops(wound.kind(), (wound.b() & BleedingRules.SLOWED) != 0, tourniquet,
-                    wound.a(), now - wound.sinceGameTime(), MedicalConfig.bleedTimes())) {
+            // Seul le saignement léger s'arrête seul ; le garrot retient le grave sans refermer la plaie.
+            if (NaturalHealingRules.bleedStops(wound.kind(), wound.a(), MedicalConfig.bleedLightNaturalSeconds())) {
                 stopNaturally(player, wound);
                 continue;
             }

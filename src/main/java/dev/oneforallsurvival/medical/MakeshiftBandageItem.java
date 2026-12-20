@@ -11,7 +11,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Le bandage de fortune (cahier du médecin, 38 bis) : premiers secours libres à tous, fabriqués sur la table. L'objet
- * ne fait rien seul : son soin (1 cœur, sans plafond propre, 3 s) vient des données {@code medical_items}
+ * ne fait rien seul : son soin (1 cœur, plafond du réglage {@code firstAidCeiling} : la moitié d'une partie, 3 s) vient des données {@code medical_items}
  * et passe par le soin ciblé du mod ({@link CareGate}, {@link TreatmentService}).
  */
 public final class MakeshiftBandageItem extends Item {

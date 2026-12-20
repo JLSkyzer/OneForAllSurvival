@@ -34,7 +34,7 @@ public final class PillService {
     private static final int TOO_SOON_NAUSEA_TICKS = 200;
     /** Les effets que First Aid pose en malus. */
     private static final List<MobEffect> FIRST_AID_EFFECTS = List.of(MobEffects.MOVEMENT_SLOWDOWN,
-            MobEffects.DIG_SLOWDOWN, MobEffects.WEAKNESS, MobEffects.BLINDNESS, MobEffects.CONFUSION);
+            MobEffects.DIG_SLOWDOWN, MobEffects.BLINDNESS, MobEffects.CONFUSION);
 
     /**
      * Le joueur dont la pilule utile est en train de s'achever : posé au dernier tic d'utilisation, retiré à la fin. Le
