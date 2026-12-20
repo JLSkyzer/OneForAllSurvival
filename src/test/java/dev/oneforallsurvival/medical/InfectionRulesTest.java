@@ -69,6 +69,51 @@ class InfectionRulesTest {
     }
 
     @Test
+    void lesSecondesRestantesSArrondissentAuSuperieur() {
+        assertEquals(0, InfectionRules.secondsLeft(State.fresh()));
+        assertEquals(1, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 1)));
+        assertEquals(1, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 20)));
+        assertEquals(2, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 21)));
+        assertEquals(2, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 40)));
+        assertEquals(120, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 2400)));
+        assertEquals(119, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 2380)));
+        assertEquals(120, InfectionRules.secondsLeft(new State(Stage.LOCAL, 0, 1, 2381)));
+    }
+
+    @Test
+    void leRappelNArriveQuUneFoisAuTicOuLEcartFinit() {
+        State s = InfectionRules.dose(State.fresh(), C).state();
+        int rappels = 0;
+        for (int i = 0; i < 200; i++) {
+            State apres = InfectionRules.tick(s, C);
+            if (InfectionRules.reminderDue(s, apres, C)) {
+                rappels++;
+                assertEquals(0, apres.gap());
+                assertEquals(39, i, "au quarantième tic, pas avant");
+            }
+            s = apres;
+        }
+        assertEquals(1, rappels);
+    }
+
+    @Test
+    void pasDeRappelSansDoseEnGraveSansEcartOuQuandLaDerniereDoseGuerit() {
+        State sansDose = new State(Stage.LOCAL, 0, 0, 1);
+        assertEquals(false, InfectionRules.reminderDue(sansDose, InfectionRules.tick(sansDose, C), C));
+        State grave = new State(Stage.SEVERE, 0, 1, 1);
+        assertEquals(false, InfectionRules.reminderDue(grave, InfectionRules.tick(grave, C), C));
+        State bascule = new State(Stage.FEVER, 199, 1, 1);
+        assertEquals(Stage.SEVERE, InfectionRules.tick(bascule, C).stage());
+        assertEquals(false, InfectionRules.reminderDue(bascule, InfectionRules.tick(bascule, C), C), "grave au même tic");
+        State sansEcart = new State(Stage.LOCAL, 0, 1, 0);
+        assertEquals(false, InfectionRules.reminderDue(sansEcart, InfectionRules.tick(sansEcart, C), C));
+        State derniere = new State(Stage.LOCAL, 0, 3, 1);
+        assertEquals(false, InfectionRules.reminderDue(derniere, InfectionRules.tick(derniere, C), C), "déjà guérie");
+        State avant = new State(Stage.LOCAL, 0, 2, 1);
+        assertEquals(true, InfectionRules.reminderDue(avant, InfectionRules.tick(avant, C), C));
+    }
+
+    @Test
     void lEtatSeRangeDansDeuxEntiersPositifs() {
         for (State s : new State[] {State.fresh(), new State(Stage.FEVER, 123456, 20, 72000),
             new State(Stage.SEVERE, 7, 0, 1)}) {

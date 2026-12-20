@@ -143,6 +143,9 @@ public final class InfectionService {
                 tell(player, step, w.part());
                 record(player, step, w.part());
             }
+            if (InfectionRules.reminderDue(before, after, config)) {
+                tell(player, "next_dose", w.part(), after.doses(), config.doses());
+            }
             fever |= after.stage() != InfectionRules.Stage.LOCAL;
             if (after.stage() == InfectionRules.Stage.SEVERE && after.ticks() > 0 && after.ticks() % severe == 0) {
                 BleedingService.drain(player, EnumPlayerPart.BODY, DAMAGE, MedicalConfig.infectionLossPoints());
@@ -186,11 +189,12 @@ public final class InfectionService {
                 case COUNTED -> {
                     BodyWounds.replace(patient, new Wound(w.part(), w.kind(), w.sinceGameTime(), taken.state().a(),
                             taken.state().b()));
-                    tell(patient, "dose", w.part());
+                    tell(patient, "dose", w.part(), taken.state().doses(), config.doses());
                     counted++;
                 }
                 case SURGERY -> tell(patient, "surgery", w.part());
-                case TOO_SOON -> { }
+                case TOO_SOON -> tell(patient, "too_soon", w.part(),
+                        InfectionRules.secondsLeft(InfectionRules.State.decode(w.a(), w.b())));
             }
         }
         if (counted > 0) {
@@ -218,8 +222,10 @@ public final class InfectionService {
                 part.name().toLowerCase(Locale.ROOT)));
     }
 
-    private static void tell(ServerPlayer player, String what, EnumPlayerPart part) {
-        player.sendSystemMessage(Component.translatable("message.oneforallsurvival.infection." + what,
-                BleedingService.at(part)));
+    private static void tell(ServerPlayer player, String what, EnumPlayerPart part, Object... more) {
+        Object[] args = new Object[1 + more.length];
+        args[0] = BleedingService.at(part);
+        System.arraycopy(more, 0, args, 1, more.length);
+        player.sendSystemMessage(Component.translatable("message.oneforallsurvival.infection." + what, args));
     }
 }

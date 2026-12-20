@@ -121,6 +121,21 @@ public final class InfectionRules {
         return new Taken(doses >= Math.min(config.doses(), MAX_DOSES) ? Dose.CURED : Dose.COUNTED, after);
     }
 
+    /** Les secondes entières à attendre avant que la prochaine dose compte (arrondi au supérieur ; 0 si elle compte). */
+    public static int secondsLeft(State state) {
+        return state.gap() <= 0 ? 0 : (state.gap() + 19) / 20;
+    }
+
+    /**
+     * Faut-il dire « tu peux reprendre une dose » ? Vrai une seule fois par dose : au tic où l'écart finit de s'écouler
+     * ({@code gap} passe de plus de 0 à 0) pour une infection qui a reçu au moins une dose, qui n'est pas grave et qui
+     * attend encore des doses.
+     */
+    public static boolean reminderDue(State before, State after, Config config) {
+        return before.gap() > 0 && after.gap() == 0 && after.doses() > 0 && after.doses() < config.doses()
+                && after.stage() != Stage.SEVERE;
+    }
+
     /** Le stade d'une blessure d'infection ; vide pour une autre blessure. */
     public static Optional<Stage> stage(Wound wound) {
         return wound.kind() == WoundKind.INFECTION ? Optional.of(State.decode(wound.a(), wound.b()).stage())

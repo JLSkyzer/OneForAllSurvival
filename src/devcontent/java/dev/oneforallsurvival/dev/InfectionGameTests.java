@@ -19,6 +19,8 @@ import dev.oneforallsurvival.medical.record.MedicalRecords;
 import dev.oneforallsurvival.role.RoleBook;
 import ichttt.mods.firstaid.api.enums.EnumPlayerPart;
 import java.util.List;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -42,6 +44,7 @@ public final class InfectionGameTests {
 
     private static final String LOT = "medecin_infection";
     private static final String SUITE = "medecin_infection_suite";
+    private static final String DOSES = "medecin_infection_doses";
     private static final float EPS = 1e-3f;
     private static final ResourceLocation MAKESHIFT = new ResourceLocation("oneforallsurvival", "makeshift_bandage");
 
@@ -49,6 +52,13 @@ public final class InfectionGameTests {
 
     @AfterBatch(batch = LOT)
     public static void apres(ServerLevel level) {
+        InfectionDEssai.jamais();
+        TreatmentService.clear();
+        SoinsGameTests.apres(level);
+    }
+
+    @AfterBatch(batch = DOSES)
+    public static void apresDoses(ServerLevel level) {
         InfectionDEssai.jamais();
         TreatmentService.clear();
         SoinsGameTests.apres(level);
@@ -313,6 +323,147 @@ public final class InfectionGameTests {
             helper.assertTrue(temoin.clesRecues().stream().noneMatch(k -> k.contains("infect")), "rien au témoin");
             helper.assertTrue(!temoin.joueur().hasEffect(MedicalRegistry.INFECTED.get()), "ni icône");
             helper.assertTrue(dossier(patient.joueur()).contains("local"), "le dossier, que lit le médecin");
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    // --- Les doses d'antibiotique : trop tôt, progression, rappel (demande de Killian du 20/12) ---------------------
+
+    /** Les arguments des messages de cette clé reçus depuis le dernier appel (un élément par message). */
+    private static List<List<Object>> recus(JoueurDeTest j, String cle) {
+        List<List<Object>> out = new java.util.ArrayList<>();
+        for (Component c : j.composantsRecus()) {
+            if (c.getContents() instanceof TranslatableContents t && t.getKey().equals("message.oneforallsurvival.infection." + cle)) {
+                out.add(List.of(t.getArgs()));
+            }
+        }
+        return out;
+    }
+
+    /** Une dose donnée avant l'écart ne compte pas et dit les secondes restantes (arrondies au supérieur). */
+    @GameTest(template = "test/plancher", batch = DOSES)
+    public static void uneDoseTropTotDitLeTempsRestant(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = joueur(s, "in_tot", RoleBook.DEFAULT_ROLE_ID, 3.5);
+            ServerPlayer p = j.joueur();
+            InfectionService.infect(p, EnumPlayerPart.RIGHT_ARM);
+            int ecart = MedicalConfig.doseGapSeconds() * 20;
+            helper.assertTrue(InfectionService.dose(p) == 1, "première dose");
+            tics(p, 100);
+            j.composantsRecus();
+            helper.assertTrue(InfectionService.dose(p) == 0, "trop tôt : rien ne compte");
+            helper.assertTrue(etat(p, EnumPlayerPart.RIGHT_ARM).doses() == 1, "toujours une dose : " + etat(p, EnumPlayerPart.RIGHT_ARM));
+            List<List<Object>> tot = recus(j, "too_soon");
+            helper.assertTrue(tot.size() == 1 && tot.get(0).get(1).equals((ecart - 100 + 19) / 20), "secondes restantes : " + tot);
+            tics(p, 1);
+            j.composantsRecus();
+            InfectionService.dose(p);
+            tot = recus(j, "too_soon");
+            helper.assertTrue(tot.size() == 1 && tot.get(0).get(1).equals((ecart - 101 + 19) / 20), "arrondi au supérieur : " + tot);
+            tics(p, 20);
+            j.composantsRecus();
+            InfectionService.dose(p);
+            tot = recus(j, "too_soon");
+            helper.assertTrue(tot.size() == 1 && tot.get(0).get(1).equals((ecart - 121 + 19) / 20), "vingt tics de moins : " + tot);
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Deux doses espacées comptent, chacune dit « dose x sur 3 » ; le trop tôt entre les deux ne compte pas. */
+    @GameTest(template = "test/plancher", batch = DOSES)
+    public static void deuxDosesEspaceesDisentLaProgression(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = joueur(s, "in_prog", RoleBook.DEFAULT_ROLE_ID, 3.5);
+            ServerPlayer p = j.joueur();
+            InfectionService.infect(p, EnumPlayerPart.LEFT_LEG);
+            int ecart = MedicalConfig.doseGapSeconds() * 20;
+            j.composantsRecus();
+            helper.assertTrue(InfectionService.dose(p) == 1, "première dose");
+            List<List<Object>> un = recus(j, "dose");
+            helper.assertTrue(un.size() == 1 && un.get(0).get(1).equals(1) && un.get(0).get(2).equals(MedicalConfig.antibioticDoses()),
+                    "dose 1 sur n : " + un);
+            helper.assertTrue(InfectionService.dose(p) == 0 && etat(p, EnumPlayerPart.LEFT_LEG).doses() == 1, "trop tôt : pas comptée");
+            j.composantsRecus();
+            tics(p, ecart);
+            j.composantsRecus();
+            helper.assertTrue(InfectionService.dose(p) == 1, "deuxième dose");
+            List<List<Object>> deux = recus(j, "dose");
+            helper.assertTrue(deux.size() == 1 && deux.get(0).get(1).equals(2) && deux.get(0).get(2).equals(MedicalConfig.antibioticDoses()),
+                    "dose 2 sur n : " + deux);
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Une fois l'écart écoulé, le patient est prévenu une seule fois par dose, avec la progression. */
+    @GameTest(template = "test/plancher", batch = DOSES)
+    public static void leRappelArriveUneSeuleFoisQuandLEcartEstEcoule(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = joueur(s, "in_rappel", RoleBook.DEFAULT_ROLE_ID, 3.5);
+            ServerPlayer p = j.joueur();
+            InfectionService.infect(p, EnumPlayerPart.RIGHT_FOOT);
+            int ecart = MedicalConfig.doseGapSeconds() * 20;
+            helper.assertTrue(InfectionService.dose(p) == 1, "première dose");
+            j.composantsRecus();
+            tics(p, ecart - 1);
+            helper.assertTrue(recus(j, "next_dose").isEmpty(), "pas de rappel avant la fin de l'écart");
+            tics(p, 1);
+            List<List<Object>> r = recus(j, "next_dose");
+            helper.assertTrue(r.size() == 1 && r.get(0).get(1).equals(1) && r.get(0).get(2).equals(MedicalConfig.antibioticDoses()),
+                    "un rappel, dose 1 sur n : " + r);
+            tics(p, 300);
+            helper.assertTrue(recus(j, "next_dose").isEmpty(), "pas de second rappel pour la même dose");
+            helper.assertTrue(InfectionService.dose(p) == 1, "deuxième dose");
+            j.composantsRecus();
+            tics(p, ecart);
+            r = recus(j, "next_dose");
+            helper.assertTrue(r.size() == 1 && r.get(0).get(1).equals(2), "un rappel pour la dose suivante : " + r);
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Aucun rappel sans dose prise, ni au stade grave, ni quand le stade grave arrive au même tic que l'écart. */
+    @GameTest(template = "test/plancher", batch = DOSES)
+    public static void pasDeRappelSansDoseNiEnGrave(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = joueur(s, "in_norappel", RoleBook.DEFAULT_ROLE_ID, 3.5);
+            ServerPlayer p = j.joueur();
+            int ecart = MedicalConfig.doseGapSeconds() * 20;
+            InfectionService.infect(p, EnumPlayerPart.LEFT_ARM);
+            j.composantsRecus();
+            tics(p, ecart + 5);
+            helper.assertTrue(recus(j, "next_dose").isEmpty(), "aucune dose prise : aucun rappel");
+
+            BodyWounds.clear(p);
+            InfectionService.infect(p, EnumPlayerPart.BODY);
+            InfectionRules.State grave = new InfectionRules.State(InfectionRules.Stage.SEVERE, 0, 1, 3);
+            Wound w = InfectionService.find(p, EnumPlayerPart.BODY).orElseThrow();
+            BodyWounds.replace(p, new Wound(EnumPlayerPart.BODY, WoundKind.INFECTION, w.sinceGameTime(), grave.a(), grave.b()));
+            j.composantsRecus();
+            tics(p, 10);
+            helper.assertTrue(recus(j, "next_dose").isEmpty(), "stade grave : aucun rappel");
+
+            BodyWounds.clear(p);
+            InfectionService.infect(p, EnumPlayerPart.HEAD);
+            int fievre = MedicalConfig.infectionFeverMinutes() * 1200;
+            InfectionRules.State bascule = new InfectionRules.State(InfectionRules.Stage.FEVER, fievre - 1, 1, 1);
+            w = InfectionService.find(p, EnumPlayerPart.HEAD).orElseThrow();
+            BodyWounds.replace(p, new Wound(EnumPlayerPart.HEAD, WoundKind.INFECTION, w.sinceGameTime(), bascule.a(), bascule.b()));
+            j.composantsRecus();
+            tics(p, 1);
+            helper.assertTrue(etat(p, EnumPlayerPart.HEAD).stage() == InfectionRules.Stage.SEVERE, "devenue grave");
+            helper.assertTrue(recus(j, "next_dose").isEmpty(), "grave au tic où l'écart finit : aucun rappel");
         } finally {
             s.ranger();
         }
