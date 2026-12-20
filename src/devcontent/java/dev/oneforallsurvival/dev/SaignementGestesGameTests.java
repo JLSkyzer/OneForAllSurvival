@@ -378,7 +378,7 @@ public final class SaignementGestesGameTests {
 
     /**
      * Le pansement posé par l'écran de First Aid, dernier exemplaire compris (la pile en main est alors vide) : il arrête
-     * un saignement léger ; sur un grave il est retiré et rendu ; le pansement monte la partie jusqu'au maximum (plus de plafond).
+     * un saignement léger ; sur un grave il est retiré et rendu ; le plafond des premiers secours (la moitié) tient.
      */
     @GameTest(template = "test/plancher", batch = SUITE)
     public static void lePansementDeLEcranDeFirstAidTraiteAussi(GameTestHelper helper) {
@@ -400,7 +400,7 @@ public final class SaignementGestesGameTests {
                 model.tick(p.level(), p);
                 TreatmentService.enforceFirstAidCap(p);
             }
-            helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_ARM) - 4f) < EPS, "bras plein, sans plafond : "
+            helper.assertTrue(Math.abs(vie(j, EnumPlayerPart.LEFT_ARM) - 2f) < EPS, "plafond tenu à la moitié : "
                     + vie(j, EnumPlayerPart.LEFT_ARM));
             p.getInventory().clearContent();
             model.RIGHT_ARM.activeHealer = poser(p);

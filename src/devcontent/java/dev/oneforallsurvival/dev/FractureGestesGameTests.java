@@ -154,7 +154,7 @@ public final class FractureGestesGameTests {
             poser(p, EnumPlayerPart.LEFT_LEG, FractureRules.HIDDEN);
             ouvrir(helper, j, j, SPLINT, 1);
             helper.assertTrue(!choisir(j, j, EnumPlayerPart.LEFT_LEG, SPLINT), "pleine : refusée comme intacte");
-            FirstAidBody.set(p, EnumPlayerPart.LEFT_LEG, 2f);
+            FirstAidBody.set(p, EnumPlayerPart.LEFT_LEG, 1f);
             j.clesRecues();
             soigner(helper, j, j, EnumPlayerPart.LEFT_LEG, SPLINT);
             helper.assertTrue(fracture(p, EnumPlayerPart.LEFT_LEG).a()

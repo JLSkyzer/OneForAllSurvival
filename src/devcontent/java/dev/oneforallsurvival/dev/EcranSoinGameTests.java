@@ -188,8 +188,8 @@ public final class EcranSoinGameTests {
     }
 
     /**
-     * Les parties grisées de l'ouverture sont exactement celles que le serveur refuse ({@code no_need}) : seule la partie
-     * pleine (jambe droite) l'est, plus de plafond ; bras à 3 sur 4 et torse à 4,5 sur 6 partent.
+     * Les parties grisées de l'ouverture sont exactement celles que le serveur refuse ({@code no_need}) : plafond de 50 %
+     * dépassé (bras gauche à 3 sur 4, torse à 4,5 sur 6) et partie pleine (jambe droite) ; les autres partent.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
     public static void lesPartiesGriseesSontCellesQueLeServeurRefuse(GameTestHelper helper) {
@@ -203,7 +203,7 @@ public final class EcranSoinGameTests {
             FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 3f);
             FirstAidBody.set(p, EnumPlayerPart.BODY, 4.5f);
             FirstAidBody.set(p, EnumPlayerPart.RIGHT_LEG, 4f);
-            int attendu = masque(EnumPlayerPart.RIGHT_LEG);
+            int attendu = masque(EnumPlayerPart.LEFT_ARM, EnumPlayerPart.BODY, EnumPlayerPart.RIGHT_LEG);
             CarePackets.Open o = ouvrirSurSoi(helper, j, TEST_FIRST_AID, 2);
             helper.assertTrue(o.choosePart(), "un soin chiffré fait choisir une partie");
             helper.assertTrue(o.blocked() == attendu, "grisées : " + Integer.toBinaryString(o.blocked()) + ", attendu "

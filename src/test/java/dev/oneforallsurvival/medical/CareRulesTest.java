@@ -18,14 +18,18 @@ class CareRulesTest {
     private static final float EPS = 1e-5f;
 
     @Test
-    void parDefautLesPremiersSecoursNeSontPlusPlafonnes() {
-        assertEquals(1.0, MedicalConfig.DEFAULT_FIRST_AID_CAP, "plafond par défaut : 100 % de la partie");
-        assertEquals(1.0f, MedicalConfig.firstAidCap(), "même sans fichier de réglages chargé");
+    void parDefautLesPremiersSecoursSArretentALaMoitie() {
+        assertEquals(0.5, MedicalConfig.DEFAULT_FIRST_AID_CAP, "plafond par défaut : 50 % de la partie");
+        assertEquals(0.5f, MedicalConfig.firstAidCap(), "même sans fichier de réglages chargé");
+        net.minecraftforge.common.ForgeConfigSpec.ValueSpec reglage = MedicalConfig.SPEC.getSpec().get("medical.firstAidCeiling");
+        assertEquals(0.5, reglage.getDefault(), "clé firstAidCeiling, défaut 0,5");
         float plafond = MedicalConfig.firstAidCap();
-        assertEquals(4f, CareRules.healed(1f, 4, 8f, plafond, CareLevel.FIRST_AID), EPS, "un bandage remplit la partie");
-        assertEquals(3.5f, CareRules.healed(1.5f, 4, 2f, plafond, CareLevel.FIRST_AID), EPS, "soin entier, sans plafond");
-        assertTrue(CareRules.brings(3.5f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "à 87 % : encore utile");
-        assertFalse(CareRules.brings(4f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "pleine : rien à rendre");
+        assertEquals(2f, CareRules.healed(1f, 4, 8f, plafond, CareLevel.FIRST_AID), EPS, "un bandage s'arrête à la moitié");
+        assertEquals(2f, CareRules.healed(1.5f, 4, 2f, plafond, CareLevel.FIRST_AID), EPS, "1,5 + 2 : plafonné à 2");
+        assertEquals(2.5f, CareRules.healed(2.5f, 4, 2f, plafond, CareLevel.FIRST_AID), EPS, "au-dessus : aucune baisse");
+        assertTrue(CareRules.brings(1.5f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "à 37 % : encore utile");
+        assertFalse(CareRules.brings(2f, 4, 2f, plafond, CareLevel.FIRST_AID, false), "à la moitié : rien à rendre");
+        assertEquals(4f, CareRules.healed(1f, 4, 8f, plafond, CareLevel.MEDICAL), EPS, "le médecin n'est pas plafonné");
     }
 
     @Test

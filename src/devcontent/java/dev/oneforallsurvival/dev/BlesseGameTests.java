@@ -534,7 +534,7 @@ public final class BlesseGameTests {
 
     /**
      * Reporté de la tâche 5 : au plancher (6,8 points, blessé), le vrai bandage de fortune sur le bras gauche (0,7 →
-     * 2,7, plus de plafond) le fait remonter ; l'effet part au recalcul suivant.
+     * 2, plafond de la moitié) le fait remonter ; l'effet part au recalcul suivant.
      */
     @GameTest(template = "test/plancher", batch = EFFETS, timeoutTicks = 300)
     public static void leBandageFaitSortirDuPlancher(GameTestHelper helper) {
@@ -556,8 +556,8 @@ public final class BlesseGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isPresent(), "le soin part"))
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isEmpty(), "soin fini"))
-                .thenExecute(() -> helper.assertTrue(Math.abs(vie(p, EnumPlayerPart.LEFT_ARM) - 2.7f) < EPS,
-                        "bras gauche 0,7 → 2,7 : " + corps(p)))
+                .thenExecute(() -> helper.assertTrue(Math.abs(vie(p, EnumPlayerPart.LEFT_ARM) - 2f) < EPS,
+                        "bras gauche 0,7 → 2 : " + corps(p)))
                 .thenWaitUntil(() -> helper.assertTrue(!blesse(p), "effet retiré après le bandage : " + corps(p)))
                 .thenExecute(s::ranger)
                 .thenSucceed();

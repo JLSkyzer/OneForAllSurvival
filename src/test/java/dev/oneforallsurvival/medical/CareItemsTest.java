@@ -204,12 +204,12 @@ class CareItemsTest {
     }
 
     @Test
-    void leBandageDeFortuneLivreNAPlusDePlafondPropre() throws Exception {
+    void leBandageDeFortuneLivreSansPlafondPropre() throws Exception {
         Map<ResourceLocation, JsonElement> files = Map.of(FILE, JsonParser.parseString(Files.readString(
                 SHIPPED.resolve("oneforallsurvival.json"), StandardCharsets.UTF_8)));
         CareItems.Values v = CareItems.parse(files).get(new ResourceLocation("oneforallsurvival", "makeshift_bandage"));
         assertEquals(2f, v.heal(), "1 cœur");
-        assertTrue(Float.isNaN(v.cap()), "plus de plafond de 50 % : celui du réglage firstAidCeiling (100 %) s'applique");
+        assertTrue(Float.isNaN(v.cap()), "plus de plafond de 50 % : celui du réglage firstAidCeiling (50 %) s'applique");
     }
 }
 

@@ -159,14 +159,12 @@ public final class InfectionGameTests {
     // --- Les stades ------------------------------------------------------------------------------------------------
 
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void laFievreAffaiblit(GameTestHelper helper) {
+    public static void laFievreDonneFaimSansFaiblesse(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = joueur(s, "in_fievre", RoleBook.DEFAULT_ROLE_ID, 3.5);
             ServerPlayer p = j.joueur();
             int local = MedicalConfig.infectionLocalMinutes() * 1200;
-            // Plaie encore ouverte : sinon la locale s'efface seule avant la fièvre (guérison naturelle du 19/12).
-            SaignementGameTests.saigne(p, EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_LIGHT);
             poserStade(p, EnumPlayerPart.LEFT_LEG, InfectionRules.Stage.LOCAL, local - 2);
             tics(p, 1);
             helper.assertTrue(!p.hasEffect(MobEffects.WEAKNESS) && !p.hasEffect(MobEffects.HUNGER),
@@ -175,11 +173,29 @@ public final class InfectionGameTests {
             tics(p, 1);
             helper.assertTrue(etat(p, EnumPlayerPart.LEFT_LEG).stage() == InfectionRules.Stage.FEVER,
                     "fièvre : " + etat(p, EnumPlayerPart.LEFT_LEG));
-            MobEffectInstance faiblesse = p.getEffect(MobEffects.WEAKNESS);
-            helper.assertTrue(faiblesse != null && faiblesse.isAmbient() && !faiblesse.isVisible()
-                    && p.hasEffect(MobEffects.HUNGER), "faiblesse et faim discrètes");
+            MobEffectInstance faim = p.getEffect(MobEffects.HUNGER);
+            helper.assertTrue(faim != null && faim.isAmbient() && !faim.isVisible(), "faim discrète : " + faim);
+            helper.assertTrue(!p.hasEffect(MobEffects.WEAKNESS), "plus de faiblesse : " + p.getActiveEffects());
             helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.infection.fever"), "dit");
             helper.assertTrue(dossier(p).equals(List.of("local", "fever")), "au dossier : " + dossier(p));
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Le stade grave : la faim seule, jamais la faiblesse (demande de Killian du 19/12). */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void lInfectionGraveDonneFaimSansFaiblesse(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = joueur(s, "in_grave_faim", RoleBook.DEFAULT_ROLE_ID, 3.5);
+            ServerPlayer p = j.joueur();
+            poserStade(p, EnumPlayerPart.LEFT_LEG, InfectionRules.Stage.SEVERE, 100);
+            tics(p, 3);
+            helper.assertTrue(etat(p, EnumPlayerPart.LEFT_LEG).stage() == InfectionRules.Stage.SEVERE, "stade grave");
+            helper.assertTrue(p.hasEffect(MobEffects.HUNGER), "la faim reste : " + p.getActiveEffects());
+            helper.assertTrue(!p.hasEffect(MobEffects.WEAKNESS), "aucune faiblesse : " + p.getActiveEffects());
         } finally {
             s.ranger();
         }

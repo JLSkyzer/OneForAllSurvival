@@ -143,6 +143,15 @@ public final class GuerisonNaturelleGameTests {
         NaturalHealing.sleep(p);
     }
 
+    /** Une vraie fin de nuit : le joueur dort assez longtemps et l'événement du jeu est posté. */
+    private static void finDeNuit(GameTestHelper helper, ServerPlayer p, BlockPos relatif) {
+        p.startSleeping(helper.absolutePos(relatif));
+        ObfuscationReflectionHelper.setPrivateValue(Player.class, p, 100, "f_36110_");
+        helper.assertTrue(p.isSleepingLongEnough(), "endormi depuis assez longtemps");
+        MinecraftForge.EVENT_BUS.post(new SleepFinishedTimeEvent(helper.getLevel(), 1000L, 1000L));
+        p.stopSleeping();
+    }
+
     // --- Saignements -----------------------------------------------------------------------------------------------
 
     @GameTest(template = "test/plancher", batch = SAIGNEMENT)
@@ -153,7 +162,7 @@ public final class GuerisonNaturelleGameTests {
             ServerPlayer p = j.joueur();
             j.clesRecues();
             SaignementGameTests.saigne(p, EnumPlayerPart.LEFT_ARM, WoundKind.BLEED_LIGHT);
-            int delai = MedicalConfig.bleedTimes().lightSeconds() * 20;
+            int delai = MedicalConfig.bleedLightNaturalSeconds() * 20;
             helper.assertTrue(delai == 3000, "2 min 30 par défaut : " + delai);
             SaignementGameTests.tics(p, delai - 2);
             helper.assertTrue(saignement(p, EnumPlayerPart.LEFT_ARM) != null, "il coule encore à deux tics de la fin");
@@ -167,51 +176,39 @@ public final class GuerisonNaturelleGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "test/plancher", batch = SAIGNEMENT, timeoutTicks = 200)
-    public static void lesSaignementsImportantsDemandentUnSoin(GameTestHelper helper) {
+    /**
+     * Le grave (même sous garrot, qui le retient sans refermer la plaie) et l'interne (même ralenti par un premier
+     * secours) ne s'arrêtent jamais seuls, même après un temps très long ; le garrot, lui, retient toujours le sang.
+     */
+    @GameTest(template = "test/plancher", batch = SAIGNEMENT, timeoutTicks = 400)
+    public static void lesSaignementsGravesEtInternesNeSArretentJamaisSeuls(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = citoyen(s, "gn_grave", 3.5);
             ServerPlayer p = j.joueur();
-            SaignementGameTests.saigne(p, EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_SEVERE);
-            SaignementGameTests.saigne(p, EnumPlayerPart.BODY, WoundKind.BLEED_INTERNAL);
+            j.clesRecues();
+            long vieux = maintenant(p) - 9_000_000L;
+            int enorme = 1_000_000;
+            BodyWounds.add(p, new Wound(EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_SEVERE, vieux, enorme, 0));
+            BodyWounds.add(p, new Wound(EnumPlayerPart.BODY, WoundKind.BLEED_INTERNAL, vieux, enorme, 0));
+            BodyWounds.add(p, new Wound(EnumPlayerPart.RIGHT_LEG, WoundKind.BLEED_SEVERE, vieux, 0,
+                    dev.oneforallsurvival.medical.BleedingRules.TOURNIQUET));
+            float jambe = SoinsGameTests.vie(j, EnumPlayerPart.RIGHT_LEG);
             SaignementGameTests.tics(p, 3000 + 600);
             helper.assertTrue(saignement(p, EnumPlayerPart.LEFT_LEG) != null && saignement(p, EnumPlayerPart.BODY) != null,
                     "le grave de membre et l'interne ne s'arrêtent pas seuls : " + BodyWounds.get(p));
-        } finally {
-            s.ranger();
-        }
-        helper.succeed();
-    }
-
-    /** Un premier secours ralentit l'hémorragie interne, le temps l'arrête ; sous garrot, le grave cesse après 15 min. */
-    @GameTest(template = "test/plancher", batch = SAIGNEMENT, timeoutTicks = 200)
-    public static void unPremierSecoursPuisLeTempsArretentLesGraves(GameTestHelper helper) {
-        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
-        try {
-            JoueurDeTest j = citoyen(s, "gn_interne", 3.5);
-            ServerPlayer p = j.joueur();
-            j.clesRecues();
-            long maintenant = maintenant(p);
-            int dix = 10 * (int) MINUTE;
-            BodyWounds.add(p, new Wound(EnumPlayerPart.BODY, WoundKind.BLEED_INTERNAL, maintenant, dix - 2,
+            helper.assertTrue(saignement(p, EnumPlayerPart.RIGHT_LEG) != null,
+                    "le grave sous garrot reste aussi : la plaie ne se referme pas seule");
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(j, EnumPlayerPart.RIGHT_LEG) - jambe) < EPS,
+                    "mais le garrot retient le sang : aucune perte");
+            // L'interne ralenti par un premier secours ne s'arrête pas non plus.
+            BodyWounds.remove(p, w -> w.part() == EnumPlayerPart.BODY);
+            BodyWounds.add(p, new Wound(EnumPlayerPart.BODY, WoundKind.BLEED_INTERNAL, vieux, enorme,
                     dev.oneforallsurvival.medical.BleedingRules.SLOWED));
-            BodyWounds.add(p, new Wound(EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_SEVERE, maintenant - 15 * MINUTE - 3, 0,
-                    dev.oneforallsurvival.medical.BleedingRules.TOURNIQUET));
-            BodyWounds.add(p, new Wound(EnumPlayerPart.RIGHT_LEG, WoundKind.BLEED_SEVERE, maintenant - 10 * MINUTE, 0,
-                    dev.oneforallsurvival.medical.BleedingRules.TOURNIQUET));
-            BodyWounds.remove(p, w -> w.part() == EnumPlayerPart.LEFT_LEG);
-            SaignementGameTests.tics(p, 1);
-            helper.assertTrue(saignement(p, EnumPlayerPart.BODY) != null && saignement(p, EnumPlayerPart.RIGHT_LEG) != null,
-                    "pas tout à fait à l'heure : " + BodyWounds.get(p));
-            SaignementGameTests.tics(p, 5);
-            helper.assertTrue(saignement(p, EnumPlayerPart.BODY) == null, "interne ralentie : arrêtée après 10 min");
-            helper.assertTrue(saignement(p, EnumPlayerPart.RIGHT_LEG) != null, "garrot posé depuis 10 min : tient encore");
-            BodyWounds.add(p, new Wound(EnumPlayerPart.LEFT_LEG, WoundKind.BLEED_SEVERE, maintenant - 15 * MINUTE - 3, 0,
-                    dev.oneforallsurvival.medical.BleedingRules.TOURNIQUET));
-            SaignementGameTests.tics(p, 1);
-            helper.assertTrue(saignement(p, EnumPlayerPart.LEFT_LEG) == null, "grave sous garrot : cessée après 15 min");
-            helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.bleeding.natural"), "dit");
+            SaignementGameTests.tics(p, 3000 + 600);
+            helper.assertTrue(saignement(p, EnumPlayerPart.BODY) != null, "interne ralentie : ne s'arrête pas seule : "
+                    + BodyWounds.get(p));
+            helper.assertTrue(!j.clesRecues().contains("message.oneforallsurvival.bleeding.natural"), "rien n'est dit");
         } finally {
             s.ranger();
         }
@@ -220,54 +217,43 @@ public final class GuerisonNaturelleGameTests {
 
     // --- Infections ------------------------------------------------------------------------------------------------
 
-    @GameTest(template = "test/plancher", batch = SAIGNEMENT)
-    public static void uneNuitChasseLInfectionLocale(GameTestHelper helper) {
+    /** Une nuit dormie (par l'événement du jeu, trois fois) ne guérit ni ne fait reculer aucune infection. */
+    @GameTest(template = "test/plancher", batch = SAIGNEMENT, timeoutTicks = 200)
+    public static void uneNuitDormieNeGueritAucuneInfection(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = citoyen(s, "gn_nuit", 3.5);
             ServerPlayer p = j.joueur();
             InfectionGameTests.poserStade(p, EnumPlayerPart.LEFT_ARM, InfectionRules.Stage.LOCAL, 100);
+            InfectionGameTests.poserStade(p, EnumPlayerPart.RIGHT_ARM, InfectionRules.Stage.FEVER, 100);
+            InfectionGameTests.poserStade(p, EnumPlayerPart.LEFT_LEG, InfectionRules.Stage.SEVERE, 100);
             j.clesRecues();
+            for (int i = 0; i < 3; i++) {
+                finDeNuit(helper, p, new BlockPos(3, 1, 2));
+            }
             nuit(p);
-            helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "chassée par la nuit");
-            helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.infection.natural"), "le joueur le sait");
-            helper.assertTrue(dossier(p, "infection").stream().anyMatch(k -> k.endsWith(".healed")),
-                    "au dossier : " + dossier(p, "infection"));
+            helper.assertTrue(InfectionGameTests.etat(p, EnumPlayerPart.LEFT_ARM) != null
+                    && InfectionGameTests.etat(p, EnumPlayerPart.LEFT_ARM).stage() == InfectionRules.Stage.LOCAL,
+                    "locale : toujours là");
+            helper.assertTrue(InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_ARM) != null
+                    && InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_ARM).stage() == InfectionRules.Stage.FEVER,
+                    "fièvre : ne recule pas");
+            helper.assertTrue(InfectionGameTests.etat(p, EnumPlayerPart.LEFT_LEG) != null
+                    && InfectionGameTests.etat(p, EnumPlayerPart.LEFT_LEG).stage() == InfectionRules.Stage.SEVERE,
+                    "grave : ne recule pas");
+            var cles = j.clesRecues();
+            helper.assertTrue(cles.stream().noneMatch(k -> k.contains("infection.")), "rien n'est dit : " + cles);
+            helper.assertTrue(dossier(p, "infection").stream().noneMatch(k -> k.endsWith(".healed")),
+                    "aucune guérison au dossier : " + dossier(p, "infection"));
         } finally {
             s.ranger();
         }
         helper.succeed();
     }
 
-    /** La fièvre et l'infection grave reculent d'un stade par nuit : trois nuits guérissent tout, sans médecin. */
-    @GameTest(template = "test/plancher", batch = SAIGNEMENT)
-    public static void uneNuitFaitReculerLaFievreEtLInfectionGrave(GameTestHelper helper) {
-        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
-        try {
-            JoueurDeTest j = citoyen(s, "gn_recul", 3.5);
-            ServerPlayer p = j.joueur();
-            InfectionGameTests.poserStade(p, EnumPlayerPart.RIGHT_LEG, InfectionRules.Stage.SEVERE, 5000);
-            j.clesRecues();
-            nuit(p);
-            helper.assertTrue(InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_LEG) != null
-                    && InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_LEG).stage() == InfectionRules.Stage.FEVER
-                    && InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_LEG).ticks() == 0,
-                    "grave → fièvre : " + InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_LEG));
-            helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.infection.eased"), "dit");
-            nuit(p);
-            helper.assertTrue(InfectionGameTests.etat(p, EnumPlayerPart.RIGHT_LEG).stage() == InfectionRules.Stage.LOCAL,
-                    "fièvre → locale");
-            nuit(p);
-            helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.RIGHT_LEG), "troisième nuit : guérie");
-        } finally {
-            s.ranger();
-        }
-        helper.succeed();
-    }
-
-    /** Par l'événement du jeu : seul celui qui dort assez longtemps guérit. */
+    /** Par l'événement du jeu : seul celui qui dort assez longtemps voit sa fracture avancer ; l'infection reste. */
     @GameTest(template = "test/plancher", batch = SAIGNEMENT, timeoutTicks = 200)
-    public static void lEvenementDeFinDeNuitSoigneCeluiQuiDort(GameTestHelper helper) {
+    public static void lEvenementDeFinDeNuitAvanceLesFracturesSansGuerirLInfection(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest dort = citoyen(s, "gn_dort", 2.5);
@@ -277,58 +263,38 @@ public final class GuerisonNaturelleGameTests {
             InfectionGameTests.poserStade(p, EnumPlayerPart.LEFT_ARM, InfectionRules.Stage.LOCAL, 10);
             InfectionGameTests.poserStade(q, EnumPlayerPart.LEFT_ARM, InfectionRules.Stage.LOCAL, 10);
             poserFracture(p, EnumPlayerPart.LEFT_LEG, 0, 10);
+            poserFracture(q, EnumPlayerPart.LEFT_LEG, 0, 10);
             long avant = FractureService.find(p, EnumPlayerPart.LEFT_LEG).orElseThrow().sinceGameTime();
-            p.startSleeping(helper.absolutePos(new BlockPos(2, 1, 2)));
-            ObfuscationReflectionHelper.setPrivateValue(Player.class, p, 100, "f_36110_");
-            helper.assertTrue(p.isSleepingLongEnough(), "endormi depuis assez longtemps");
-            MinecraftForge.EVENT_BUS.post(new SleepFinishedTimeEvent(helper.getLevel(), 1000L, 1000L));
-            p.stopSleeping();
-            helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "celui qui dort est guéri");
-            helper.assertTrue(InfectionService.infected(q, EnumPlayerPart.LEFT_ARM), "celui qui veille ne l'est pas");
+            long avantQ = FractureService.find(q, EnumPlayerPart.LEFT_LEG).orElseThrow().sinceGameTime();
+            finDeNuit(helper, p, new BlockPos(2, 1, 2));
+            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "même celui qui dort reste infecté");
+            helper.assertTrue(InfectionService.infected(q, EnumPlayerPart.LEFT_ARM), "celui qui veille aussi");
             helper.assertTrue(FractureService.find(p, EnumPlayerPart.LEFT_LEG).orElseThrow().sinceGameTime()
                     == avant - 30 * MINUTE, "sa fracture avance de 30 minutes");
+            helper.assertTrue(FractureService.find(q, EnumPlayerPart.LEFT_LEG).orElseThrow().sinceGameTime() == avantQ,
+                    "celui qui veille : fracture inchangée");
         } finally {
             s.ranger();
         }
         helper.succeed();
     }
 
+    /** Le temps seul n'efface aucune infection : ni la locale d'une plaie propre, ni la grave, après leurs anciens délais. */
     @GameTest(template = "test/plancher", batch = SAIGNEMENT)
-    public static void uneInfectionLocaleSEffaceAvecLeTempsSiLaPlaieEstFermee(GameTestHelper helper) {
+    public static void uneInfectionNeSEffacePasAvecLeTemps(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = citoyen(s, "gn_propre", 3.5);
             ServerPlayer p = j.joueur();
             int dix = 10 * (int) MINUTE;
-            InfectionGameTests.poserStade(p, EnumPlayerPart.LEFT_ARM, InfectionRules.Stage.LOCAL, dix - 3);
-            InfectionGameTests.poserStade(p, EnumPlayerPart.RIGHT_ARM, InfectionRules.Stage.LOCAL, dix - 3);
-            SaignementGameTests.saigne(p, EnumPlayerPart.RIGHT_ARM, WoundKind.BLEED_LIGHT);
-            j.clesRecues();
-            InfectionGameTests.tics(p, 1);
-            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "pas encore");
-            InfectionGameTests.tics(p, 5);
-            helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "plaie propre : effacée seule");
-            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.RIGHT_ARM), "plaie qui saigne : elle reste");
-            helper.assertTrue(j.clesRecues().contains("message.oneforallsurvival.infection.natural"), "dit");
-        } finally {
-            s.ranger();
-        }
-        helper.succeed();
-    }
-
-    @GameTest(template = "test/plancher", batch = SAIGNEMENT)
-    public static void uneInfectionGravePasseSeuleTresLentement(GameTestHelper helper) {
-        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
-        try {
-            JoueurDeTest j = citoyen(s, "gn_lent", 3.5);
-            ServerPlayer p = j.joueur();
             int trente = 30 * (int) MINUTE;
-            InfectionGameTests.poserStade(p, EnumPlayerPart.BODY, InfectionRules.Stage.SEVERE, trente - 3);
-            InfectionGameTests.tics(p, 1);
-            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.BODY), "30 minutes pas tout à fait écoulées");
-            InfectionGameTests.tics(p, 5);
-            helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.BODY),
-                    "après 30 minutes : passée, sans opération");
+            InfectionGameTests.poserStade(p, EnumPlayerPart.LEFT_ARM, InfectionRules.Stage.LOCAL, dix - 3);
+            InfectionGameTests.poserStade(p, EnumPlayerPart.RIGHT_LEG, InfectionRules.Stage.SEVERE, trente - 3);
+            j.clesRecues();
+            InfectionGameTests.tics(p, 20);
+            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "plaie propre, 10 min : elle reste");
+            helper.assertTrue(InfectionService.infected(p, EnumPlayerPart.RIGHT_LEG), "grave, 30 min : elle reste");
+            helper.assertTrue(j.clesRecues().stream().noneMatch(k -> k.contains("infection.natural")), "rien n'est dit");
         } finally {
             s.ranger();
         }
@@ -581,6 +547,57 @@ public final class GuerisonNaturelleGameTests {
         helper.succeed();
     }
 
+    /** Le plafond de 50 % : une partie à 4 points régénère jusqu'à 2 puis s'arrête ; au-dessus, elle ne baisse pas. */
+    @GameTest(template = "test/plancher", batch = REGEN)
+    public static void unePartieAQuatrePointsRegenereJusquADeuxPuisSArrete(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest j = citoyen(s, "gn_plafond", 3.5);
+            ServerPlayer p = j.joueur();
+            NaturalHealing.forget(p);
+            helper.assertTrue(Math.abs(MedicalConfig.regenCapFraction() - 0.5) < 1e-9, "plafond par défaut : 50 %");
+            FirstAidBody.set(p, EnumPlayerPart.LEFT_ARM, 1f);
+            FirstAidBody.set(p, EnumPlayerPart.RIGHT_ARM, 3f);
+            helper.assertTrue(NaturalHealing.step(p) == 1, "une seule partie monte (l'autre est au-dessus du plafond)");
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(j, EnumPlayerPart.LEFT_ARM) - 1.5f) < EPS, "1 → 1,5");
+            helper.assertTrue(NaturalHealing.step(p) == 1, "1,5 → 2");
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(j, EnumPlayerPart.LEFT_ARM) - 2f) < EPS, "au plafond : 2");
+            for (int i = 0; i < 20; i++) {
+                helper.assertTrue(NaturalHealing.step(p) == 0, "plus aucun pas au plafond");
+            }
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(j, EnumPlayerPart.LEFT_ARM) - 2f) < EPS,
+                    "toujours 2 : " + SoinsGameTests.vie(j, EnumPlayerPart.LEFT_ARM));
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(j, EnumPlayerPart.RIGHT_ARM) - 3f) < EPS,
+                    "la partie à 3 n'est pas abaissée");
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /** Le plafond vaut aussi couché ou endormi : le lit accélère la régénération, il ne lève pas le plafond. */
+    @GameTest(template = "test/plancher", batch = REGEN)
+    public static void leCoucheEstPlafonneAussi(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            JoueurDeTest couche = citoyen(s, "gn_lit_plafond", 3.5);
+            ServerPlayer q = couche.joueur();
+            NaturalHealing.forget(q);
+            FirstAidBody.set(q, EnumPlayerPart.LEFT_ARM, 1.5f);
+            q.startSleeping(helper.absolutePos(new BlockPos(3, 1, 2)));
+            int pas = MedicalConfig.regenSeconds() * 20 / MedicalConfig.regenRestFactor();
+            for (int i = 0; i < pas * 4; i++) {
+                NaturalHealing.tick(q);
+            }
+            q.stopSleeping();
+            helper.assertTrue(Math.abs(SoinsGameTests.vie(couche, EnumPlayerPart.LEFT_ARM) - 2f) < EPS,
+                    "quatre pas au lit : arrêtée à 2 : " + SoinsGameTests.vie(couche, EnumPlayerPart.LEFT_ARM));
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
     // --- Recettes --------------------------------------------------------------------------------------------------
 
     private record Recette(String mod, String id, int quantite) {
@@ -629,12 +646,12 @@ public final class GuerisonNaturelleGameTests {
     }
 
     @GameTest(template = "test/plancher", batch = RECETTES)
-    public static void leBandageDeFirstAidSoigneJusquAuMaximum(GameTestHelper helper) {
+    public static void leBandageDeFirstAidSoigneJusquALaMoitie(GameTestHelper helper) {
         var bandage = BuiltInRegistries.ITEM.get(new ResourceLocation("firstaid", "bandage"));
         helper.assertTrue(bandage != Items.AIR, "First Aid présent");
         var soin = CareItems.get(new ItemStack(bandage));
-        helper.assertTrue(soin.isPresent() && Math.abs(soin.get().capFraction() - 1f) < EPS,
-                "plafond du bandage de First Aid : 100 % : " + soin);
+        helper.assertTrue(soin.isPresent() && Math.abs(soin.get().capFraction() - 0.5f) < EPS,
+                "plafond du bandage de First Aid : 50 % : " + soin);
         helper.succeed();
     }
 }

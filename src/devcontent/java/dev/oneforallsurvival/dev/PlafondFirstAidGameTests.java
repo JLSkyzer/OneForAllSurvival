@@ -44,11 +44,11 @@ public final class PlafondFirstAidGameTests {
 
     /**
      * Pansement de First Aid (4 soins de 1 point) posé sur un bras à 1 : le modèle tiqué de quoi finir le pansement,
-     * le bras monte jusqu'à 4 (100 %, plus de plafond depuis le 19/12) et le pansement s'achève. Un bras déjà à 3,5
-     * monte aussi jusqu'à 4 sans jamais baisser.
+     * le bras s'arrête à 2 (50 %, plafond par défaut) et le pansement est retiré. Un bras déjà à 3,5 ne baisse pas, et
+     * son pansement est retiré aussi.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
-    public static void unPansementDeFirstAidSurSoiMontePartieJusquAuMaximum(GameTestHelper helper) {
+    public static void unPansementDeFirstAidSurSoiSArreteALaMoitie(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest j = s.joueur("pf_j", RoleBook.DEFAULT_ROLE_ID, new Vec3(3.5, 1, 3.5));
@@ -66,13 +66,13 @@ public final class PlafondFirstAidGameTests {
                 model.tick(p.level(), p);
                 TreatmentService.enforceFirstAidCap(p);
                 float bras = FirstAidBody.part(p, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
-                helper.assertTrue(bras <= 4f + EPS, "bras gauche au-delà du maximum au tic " + i + " : " + bras);
+                helper.assertTrue(bras <= 2f + EPS, "bras gauche au-delà du plafond au tic " + i + " : " + bras);
             }
             List<PartState> parts = FirstAidBody.parts(p);
             float gauche = FirstAidBody.part(p, EnumPlayerPart.LEFT_ARM).orElseThrow().current();
             float droit = FirstAidBody.part(p, EnumPlayerPart.RIGHT_ARM).orElseThrow().current();
-            helper.assertTrue(Math.abs(gauche - 4f) < EPS, "bras gauche plein (4) : " + parts);
-            helper.assertTrue(Math.abs(droit - 4f) < EPS, "bras droit de 3,5 à 4 : aucune baisse : " + parts);
+            helper.assertTrue(Math.abs(gauche - 2f) < EPS, "bras gauche arrêté à 2 : " + parts);
+            helper.assertTrue(Math.abs(droit - 3.5f) < EPS, "bras droit à 3,5 : aucune baisse : " + parts);
             helper.assertTrue(model.LEFT_ARM.activeHealer == null && model.RIGHT_ARM.activeHealer == null,
                     "pansements retirés");
             helper.succeed();
@@ -82,8 +82,8 @@ public final class PlafondFirstAidGameTests {
     }
 
     /**
-     * Un vrai bandage de Medical Remedies sur soi : le soin ciblé s'ouvre (l'objet ne commence pas son usage), la jambe
-     * gauche choisie monte de 2,4 points (12 points de vie vanilla convertis), aucune autre partie ne bouge, la pile perd
+     * Un vrai bandage de Medical Remedies sur soi : le soin ciblé s'ouvre (l'objet ne commence pas son usage), le torse
+     * (6 points, plafond 3) choisi monte de 2,4 points (12 points de vie vanilla convertis), aucune autre partie ne bouge, la pile perd
      * un exemplaire à la fin.
      */
     @GameTest(template = "test/plancher", batch = LOT, timeoutTicks = 200)
@@ -99,9 +99,9 @@ public final class PlafondFirstAidGameTests {
         helper.startSequence()
                 .thenExecute(() -> {
                     ServerPlayer p = j.joueur();
-                    FirstAidBody.set(p, EnumPlayerPart.LEFT_LEG, 0f);
+                    FirstAidBody.set(p, EnumPlayerPart.BODY, 0f);
                     FirstAidBody.set(p, EnumPlayerPart.RIGHT_ARM, 1f);
-                    avant.set(SoinsGameTests.autres(j, EnumPlayerPart.LEFT_LEG));
+                    avant.set(SoinsGameTests.autres(j, EnumPlayerPart.BODY));
                     SoinsReservesGameTests.enMain(p, SoinsReservesGameTests.pile(bandages, 3));
                     j.soinsOuvertsRecus();
                     SoinsReservesGameTests.utiliser(p);
@@ -109,15 +109,15 @@ public final class PlafondFirstAidGameTests {
                     var ouverts = j.soinsOuvertsRecus();
                     helper.assertTrue(ouverts.size() == 1 && ouverts.get(0).useTicks() == 30
                             && ouverts.get(0).parts().size() == 8, "soin ouvert sur soi : " + ouverts);
-                    helper.assertTrue(TreatmentService.choose(p, j.uuid(), EnumPlayerPart.LEFT_LEG,
+                    helper.assertTrue(TreatmentService.choose(p, j.uuid(), EnumPlayerPart.BODY,
                             InteractionHand.MAIN_HAND, bandages), "le soin part");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(TreatmentService.running(j.uuid()).isEmpty(), "soin fini"))
                 .thenExecute(() -> {
                     try {
-                        float jambe = SoinsGameTests.vie(j, EnumPlayerPart.LEFT_LEG);
-                        helper.assertTrue(Math.abs(jambe - 2.4f) < EPS, "jambe gauche 0 → 2,4 : " + jambe);
-                        helper.assertTrue(SoinsGameTests.autres(j, EnumPlayerPart.LEFT_LEG).equals(avant.get()),
+                        float jambe = SoinsGameTests.vie(j, EnumPlayerPart.BODY);
+                        helper.assertTrue(Math.abs(jambe - 2.4f) < EPS, "torse 0 → 2,4 (sous le plafond de 3 sur 6) : " + jambe);
+                        helper.assertTrue(SoinsGameTests.autres(j, EnumPlayerPart.BODY).equals(avant.get()),
                                 "aucune autre partie ne bouge : " + FirstAidBody.parts(j.joueur()));
                         helper.assertTrue(j.joueur().getMainHandItem().getCount() == 2,
                                 "un bandage consommé : " + j.joueur().getMainHandItem());
