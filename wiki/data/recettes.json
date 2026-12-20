@@ -244,23 +244,15 @@
    },
    {
     "item": "create:iron_sheet",
-    "nombre": 2,
+    "nombre": 1,
     "etiquette": "forge:plates/iron"
    },
    {
     "item": "oneforallsurvival:coil",
     "nombre": 1
-   },
-   {
-    "item": "oneforallsurvival:fuse",
-    "nombre": 1
-   },
-   {
-    "item": "create:fluid_pipe",
-    "nombre": 1
    }
   ],
-  "secondes": 21
+  "secondes": 11
  },
  {
   "recette": "oneforallsurvival:bearing",
@@ -398,25 +390,16 @@
    },
    {
     "item": "create:copper_sheet",
-    "nombre": 2,
+    "nombre": 1,
     "etiquette": "forge:plates/copper"
    },
    {
     "item": "oneforallsurvival:aviation_wire",
     "nombre": 1,
     "etiquette": "oneforallsurvival:wire"
-   },
-   {
-    "item": "minecraft:redstone",
-    "nombre": 1
-   },
-   {
-    "item": "minecraft:white_wool",
-    "nombre": 1,
-    "etiquette": "minecraft:wool"
    }
   ],
-  "secondes": 10
+  "secondes": 7
  },
  {
   "recette": "oneforallsurvival:desalinator",
@@ -854,7 +837,7 @@
   "ingredients": [
    {
     "item": "create:iron_sheet",
-    "nombre": 2,
+    "nombre": 1,
     "etiquette": "forge:plates/iron"
    },
    {
@@ -862,20 +845,11 @@
     "nombre": 1
    },
    {
-    "item": "oneforallsurvival:fuse",
-    "nombre": 1
-   },
-   {
-    "item": "oneforallsurvival:aviation_wire",
-    "nombre": 1,
-    "etiquette": "oneforallsurvival:wire"
-   },
-   {
     "item": "minecraft:red_dye",
     "nombre": 1
    }
   ],
-  "secondes": 18
+  "secondes": 11
  },
  {
   "recette": "oneforallsurvival:metal_detector",
@@ -1272,7 +1246,7 @@
     "nombre": 1
    },
    {
-    "item": "hospitals:stainless_steel",
+    "item": "minecraft:iron_ingot",
     "nombre": 1
    }
   ],
@@ -1286,14 +1260,14 @@
   "ingredients": [
    {
     "item": "hospitals:stainless_steel",
-    "nombre": 2
+    "nombre": 1
    },
    {
     "item": "minecraft:redstone",
     "nombre": 1
    }
   ],
-  "secondes": 7
+  "secondes": 6
  },
  {
   "recette": "hospitals:cfmr",
@@ -1303,14 +1277,14 @@
   "ingredients": [
    {
     "item": "hospitals:stainless_steel",
-    "nombre": 3
+    "nombre": 2
    },
    {
-    "item": "hospitals:block_of_stainless_steel",
+    "item": "minecraft:iron_ingot",
     "nombre": 1
    }
   ],
-  "secondes": 8
+  "secondes": 7
  },
  {
   "recette": "hospitals:pcir",
@@ -1320,14 +1294,14 @@
   "ingredients": [
    {
     "item": "hospitals:stainless_steel",
-    "nombre": 6
+    "nombre": 3
    },
    {
     "item": "minecraft:glass",
-    "nombre": 3
+    "nombre": 2
    }
   ],
-  "secondes": 13
+  "secondes": 9
  },
  {
   "recette": "oneforallsurvival:iv_kit",
@@ -1342,17 +1316,9 @@
    {
     "item": "minecraft:sugar",
     "nombre": 1
-   },
-   {
-    "item": "minecraft:string",
-    "nombre": 1
-   },
-   {
-    "item": "minecraft:iron_nugget",
-    "nombre": 1
    }
   ],
-  "secondes": 8
+  "secondes": 6
  },
  {
   "recette": "oneforallsurvival:activated_charcoal",
@@ -1362,14 +1328,14 @@
   "ingredients": [
    {
     "item": "minecraft:charcoal",
-    "nombre": 2
+    "nombre": 1
    },
    {
     "item": "minecraft:paper",
     "nombre": 1
    }
   ],
-  "secondes": 7
+  "secondes": 6
  },
  {
   "recette": "oneforallsurvival:empty_pill_flask",
@@ -1384,10 +1350,10 @@
    },
    {
     "item": "minecraft:glass",
-    "nombre": 3
+    "nombre": 2
    }
   ],
-  "secondes": 8
+  "secondes": 7
  },
  {
   "recette": "oneforallsurvival:breathalyzer",
@@ -1609,13 +1575,9 @@
    {
     "item": "minecraft:redstone",
     "nombre": 1
-   },
-   {
-    "item": "minecraft:iron_nugget",
-    "nombre": 1
    }
   ],
-  "secondes": 7
+  "secondes": 6
  },
  {
   "recette": "oneforallsurvival:wanted_poster",

@@ -43,7 +43,7 @@
               "label": "Premiers secours : tout le monde soigne, jusqu'à 50 %"
             },
             {
-              "label": "Soins médicaux : le médecin va plus vite"
+              "label": "Le médecin : aucun plafond, jusqu'à 100 %"
             }
           ]
         },
@@ -65,7 +65,7 @@
             },
             {
               "type": "text",
-              "text": "Tes parties se régénèrent aussi lentement, plus vite couché, mais jusqu'à 50 % de leur maximum seulement. Au-delà : bandage, pansement, médecin, lit d'hôpital, antibiotiques, plâtre de 60 min, opération."
+              "text": "Tes parties se régénèrent aussi lentement, plus vite couché, mais jusqu'à 50 % de leur maximum seulement. Au-delà : médecin, lit d'hôpital, antibiotiques, plâtre, opération."
             }
           ],
           "actor": "toi",
@@ -81,7 +81,7 @@
             },
             {
               "type": "text",
-              "text": "Un premier secours remonte une partie jusqu'à 50 % de son maximum (4 points : jusqu'à 2). Médecin, lit d'hôpital et soins médicaux ne sont pas plafonnés.",
+              "text": "Un premier secours remonte une partie jusqu'à 50 % de son maximum (4 points : jusqu'à 2). Le médecin n'est jamais plafonné, ni le lit d'hôpital : jusqu'à 100 %.",
               "link": "#medecin/soigner"
             },
             {
@@ -129,7 +129,7 @@
             },
             {
               "k": "Plâtre médical (paillasse)",
-              "v": "2 poudres d'os + 1 argile + 1 bandage de fortune = 1"
+              "v": "1 poudre d'os + 1 bandage de fortune = 1"
             }
           ]
         },
@@ -140,6 +140,10 @@
             {
               "type": "text",
               "text": "Seringues (morphine, adrénaline, stimpack), antidote, élixir, tonique, trousse médicale, sac médical, perfusion, poches de sang, instruments et défibrillateur. Même sur soi : un citoyen ne s'en sert pas."
+            },
+            {
+              "type": "text",
+              "text": "Le médecin soigne tout, jusqu'à 100 % : n'importe quel bandage ou pansement remonte une partie au maximum et ferme un saignement grave ; son plâtre retire la fracture aussitôt."
             },
             {
               "type": "text",
@@ -199,7 +203,9 @@
         "Un non-médecin reçoit un message clair, une seule fois par geste ; un objet refusé n'est jamais consommé.",
         "Guérison naturelle : réglable dans `oneforallsurvival-medical.toml`, section `natural` (`regen*`, dont `regenCapFraction` (0,5 ; 1,0 = pas de plafond), `bleedLightNaturalSeconds`, `fracture*Natural*`, `fractureSleepBonusMinutes`) ; 0 coupe la règle. Supprimées : `bleedInternalNaturalMinutes`, `tourniquetNaturalMinutes`, `infection*Natural*`, `infectionSleepCures` (infection et saignement grave ne guérissent plus seuls). Plafond des premiers secours : `firstAidCeiling` (0,5 ; 1,0 = pas de plafond).",
         "Un ancien fichier gardait `firstAidCap` = 0,75 : la clé a été renommée `firstAidCeiling`, l'ancienne valeur est ignorée (la clé reste inutilisée dans le fichier, on peut l'effacer).",
-        "Recettes : `data/<mod>/recipes/` du mod remplace la recette du même identifiant (First Aid, Medical Remedies, Hospitals) ; les objets de premiers secours sont dans `oneforallsurvival:table_only` pour rester à la table, pas à la paillasse."
+        "Recettes : `data/<mod>/recipes/` du mod remplace la recette du même identifiant (First Aid, Medical Remedies, Hospitals) ; les objets de premiers secours sont dans `oneforallsurvival:table_only` pour rester à la table, pas à la paillasse.",
+        "Plafond : il ne vaut que pour les citoyens (`CareRules.capFor`, `CareItem.forHands`) ; un médecin (rôle ou équipe, jamais un faux joueur) soigne jusqu'au maximum avec tout objet de soin, et un objet qui arrête le saignement léger arrête aussi le grave entre ses mains (`BleedingRules.treatsFor`). La régénération lente reste plafonnée pour tous (`regenCapFraction`).",
+        "Plâtre : `doctorCastAtOnce` (vrai par défaut) fait retirer la fracture aussitôt par le plâtre d'un médecin ; faux : l'ancienne consolidation de `consolidationMinutes` (60). Un serveur dont le fichier ne porte pas la clé la reçoit à `true` au prochain démarrage."
       ]
     },
     {
@@ -351,6 +357,76 @@
           ]
         },
         {
+          "type": "text",
+          "text": "Depuis le 21/12/2026 : environ 40 % de matière en moins (instruments, lits, machines d'hôpital et de pharmacie, trousses, seringues). Plus de ficelle, de quartz, de pomme d'or ni de bloc d'acier."
+        },
+        {
+          "type": "numbers",
+          "title": "Ce que coûtent les équipements du médecin (acier = acier inoxydable)",
+          "list": [
+            {
+              "k": "Scalpel",
+              "v": "1 acier + 1 lingot de fer"
+            },
+            {
+              "k": "Pince (forceps)",
+              "v": "2 aciers"
+            },
+            {
+              "k": "Écarteur, ciseaux chirurgicaux",
+              "v": "3 aciers chacun"
+            },
+            {
+              "k": "Marqueur chirurgical",
+              "v": "1 pépite de fer + 1 poche d'encre"
+            },
+            {
+              "k": "Stéthoscope d'Hospitals",
+              "v": "1 acier + 1 lingot de fer + 1 laine"
+            },
+            {
+              "k": "Seringue (Hospitals)",
+              "v": "1 vitre + 1 pépite de fer"
+            },
+            {
+              "k": "Lit d'hôpital",
+              "v": "2 aciers + 1 laine blanche + 2 bleu clair"
+            },
+            {
+              "k": "Table d'opération",
+              "v": "2 aciers + 2 laines noires"
+            },
+            {
+              "k": "Lampe chirurgicale",
+              "v": "2 aciers + 1 lanterne"
+            },
+            {
+              "k": "Moniteur cardiaque",
+              "v": "2 aciers + 3 redstone"
+            },
+            {
+              "k": "Perche à perfusion",
+              "v": "3 aciers + 1 lingot de fer"
+            },
+            {
+              "k": "Centrifugeuse",
+              "v": "2 seringues + 2 aciers + 1 vitre + 1 redstone"
+            },
+            {
+              "k": "Autoclave",
+              "v": "1 chaudron + 1 plaque de fer + 1 bobine"
+            },
+            {
+              "k": "Coffret électrique médical",
+              "v": "1 plaque de fer + 1 bobine + 1 colorant rouge"
+            },
+            {
+              "k": "Défibrillateur (ingénieur)",
+              "v": "1 cellule + 1 plaque de cuivre + 1 fil"
+            }
+          ]
+        },
+        {
           "type": "step",
           "title": "L'alambic",
           "blocks": [
@@ -431,7 +507,8 @@
         "Pilules d'Hospitals : uniquement par la chaîne de pharmacie. Les cinq pilules de Medical Remedies et leur flacon sont à la paillasse. Pharmacien villageois sans échange, pharmacies non générées (celles déjà sur la carte restent).",
         "C'est une machine du mod : elle s'use et tombe en panne, l'ingénieur la répare ; sans courant elle fabrique à la main. La file avance même joueur parti.",
         "Alambic : un non-médecin ne distille aucun objet médical ; un alambic jamais ouvert (rempli par entonnoirs) n'en produit aucun. Si un citoyen est le dernier à l'avoir ouvert quand une distillation se termine, elle échoue (une unité de combustible perdue) : le médecin le rouvre avant la fin.",
-        "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette."
+        "Blocs sans fonction d'Hospitals (sols, murs, mobilier) à la table pour tous. Une conversion un pour un relie les sept paires de blocs de décor qui avaient la même recette.",
+        "Coûts : une surcharge de la paillasse par objet, `data/oneforallsurvival/bench_overrides/<mod>_<objet>.json` (champ `ingredients`, un élément par matière) pour Hospitals, Medical Remedies et First Aid ; les recettes du mod (autoclave, défibrillateur, coffret, paillasse, kit de perfusion, plâtre, flacon, charbon actif) sont dans `recipes/`."
       ]
     },
     {
@@ -741,7 +818,7 @@
             },
             {
               "k": "Plafond des premiers secours",
-              "v": "50 % du maximum de la partie (réglable)"
+              "v": "50 % du maximum de la partie (réglable) ; le médecin n'est pas plafonné"
             },
             {
               "k": "Objet consommé",
@@ -780,7 +857,8 @@
         "Le mod a son écran et ses paquets (`CareScreen`, protocole 18) ; sur soi, le pansement et le plâtre de First Aid gardent l'écran de First Aid, qui s'arrête à la partie pleine.",
         "Valeurs par objet dans `data/oneforallsurvival/medical_items/*.json` : `heal` (points de partie), `use_ticks`, `cap`, `effects`, `clears`, `returns`, `own_flow` ; rechargeable par `/reload`.",
         "Plafond par défaut : `firstAidCeiling` (0,5 ; 1,0 = pas de plafond) dans `oneforallsurvival-medical.toml` ; l'ancienne clé `firstAidCap` (0,75) est ignorée. Un `cap` dans `medical_items` reste possible par objet. Les soins de Medical Remedies, en points de vie vanilla, sont convertis en points de partie.",
-        "Chaque geste est revérifié par le serveur : même pile, patient à portée et en vue, rôle. Un soin interrompu ne consomme et ne soigne rien."
+        "Chaque geste est revérifié par le serveur : même pile, patient à portée et en vue, rôle. Un soin interrompu ne consomme et ne soigne rien.",
+        "Le plafond des premiers secours ne vaut que pour les citoyens : pour un médecin (rôle ou équipe), le plafond de l'objet est ramené à 1 (`TreatmentService.doctorHands`), sur autrui comme sur soi par l'écran de First Aid."
       ]
     },
     {
@@ -1110,7 +1188,7 @@
           "list": [
             {
               "msg": "Ça saigne beaucoup (la partie) : il faut d'abord un garrot ou un médecin.",
-              "text": "Un pansement ne suffit pas à un saignement important."
+              "text": "Un pansement ne suffit pas à un saignement important, sauf entre les mains d'un médecin, qui le ferme avec un bandage."
             },
             {
               "msg": "Un garrot ne se pose que sur un bras, une jambe ou un pied.",
@@ -1121,14 +1199,15 @@
       ],
       "staff": [
         "Causes : tag `oneforallsurvival:bleeding_causes`. Réglages `bleed*` et `internalSlowFactor` dans `oneforallsurvival-medical.toml` ; arrêt naturel du léger : `bleedLightNaturalSeconds` (150), 0 pour couper ; `bleedInternalNaturalMinutes` et `tourniquetNaturalMinutes` sont supprimées.",
-        "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. Un saignement grave de membre exige un garrot puis un médecin ; l'hémorragie interne se ralentit mais ne s'arrête plus seule : le médecin l'opère."
+        "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. Un saignement grave de membre exige un garrot puis un médecin ; l'hémorragie interne se ralentit mais ne s'arrête plus seule : le médecin l'opère.",
+        "Entre les mains d'un médecin, un objet qui traite le saignement léger traite aussi le grave (`treats` complété par `BleedingRules.treatsFor`) ; l'hémorragie interne reste ralentie par l'objet et fermée par l'opération."
       ]
     },
     {
       "id": "fractures",
       "title": "Fractures : attelle et plâtre",
       "group": "Les blessures",
-      "lead": "Une chute ou un coup violent peut casser un membre : icône et message, sans gêne. L'os se ressoude seul en 2 heures, le plâtre en 1 heure.",
+      "lead": "Une chute ou un coup violent peut casser un membre : icône et message, sans gêne. L'os se ressoude seul en 2 heures ; le plâtre du médecin le guérit aussitôt.",
       "cover": "shots/medecin/fractures-cover.webp",
       "covers": [
         "fractures"
@@ -1193,7 +1272,7 @@
             },
             {
               "type": "text",
-              "text": "Le plâtre médical (accroupi, clic droit sur le blessé, puis la jambe cassée) ramène la consolidation à 60 min au plus ; le médecin lit ce qui reste au stéthoscope."
+              "text": "Le plâtre médical (accroupi, clic droit sur le blessé, puis la jambe cassée) retire la fracture aussitôt : le médecin n'attend pas la consolidation, le blessé est prévenu."
             }
           ],
           "actor": "toi",
@@ -1209,7 +1288,7 @@
             },
             {
               "k": "Plâtre",
-              "v": "60 min au plus ; corticoïde : 6 min de moins (3 au plus)"
+              "v": "retire la fracture aussitôt (60 min si le réglage est coupé)"
             },
             {
               "k": "Chute",
@@ -1256,7 +1335,8 @@
       ],
       "staff": [
         "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; guérison seule : `fractureNaturalMinutes` (120), `fractureOpenNaturalMinutes` (240), `fractureSleepBonusMinutes` (30), 0 pour couper ; gênes par partie dans `fracture_malus/*.json` (`default.json` vide : aucune gêne par défaut).",
-        "Fracture ouverte : opération (ou 4 h) ; cachée : radiographie puis plâtre (ou 2 h). Le temps compté est celui du monde, déconnecté ou non, comme la consolidation du plâtre."
+        "Fracture ouverte : opération (ou 4 h) ; cachée : radiographie puis plâtre (ou 2 h). Le temps compté est celui du monde, déconnecté ou non, comme la consolidation du plâtre.",
+        "Plâtre du médecin : réglage `doctorCastAtOnce` (vrai : la fracture disparaît au geste, dossier : « plâtrée » signée du médecin, puis « consolidée » ; faux : `consolidationMinutes`). Un plâtre déjà posé avant le changement consolide comme avant."
       ]
     },
     {
@@ -2254,7 +2334,7 @@
       ],
       "staff": [
         "Réglages : `defibCapacity` (3 000), `defibCost` (1 000), `defibUseTicks` (20), `defibCooldownSeconds` (10), `defibBonusHearts` (1).",
-        "Recette de l'établi d'ingénieur sans forme, à condition que Create soit chargé : cellule de batterie, deux plaques de cuivre, un fil, de la redstone, de la laine. Absente de la table de craft.",
+        "Recette de l'établi d'ingénieur sans forme, à condition que Create soit chargé : cellule de batterie, une plaque de cuivre, un fil. Absente de la table de craft.",
         "Un refus (batterie vide, délai, joueur debout) ne dépense rien. Un joueur debout n'est jamais choqué.",
         "Le cahier du médecin le classe chez l'ingénieur pour la fabrication (choix de l'auteur du cahier, §9)."
       ]
@@ -3362,7 +3442,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "Le médecin fabrique le kit à sa paillasse : une fiole, du sucre, de la ficelle et une pépite de fer. La perche et le moniteur s'y fabriquent aussi.",
+                  "text": "Le médecin fabrique le kit à sa paillasse : une fiole et du sucre. La perche et le moniteur s'y fabriquent aussi.",
                   "link": {
                     "href": "#medecin/paillasse",
                     "label": "La paillasse"
@@ -3846,7 +3926,7 @@
             },
             {
               "msg": "Il manque un flacon vide",
-              "text": "Fabrique-le à la paillasse : 3 verres et un bouton en bois en donnent 2."
+              "text": "Fabrique-le à la paillasse : 2 verres et un bouton en bois en donnent 2."
             },
             {
               "msg": "Videz la sortie",
