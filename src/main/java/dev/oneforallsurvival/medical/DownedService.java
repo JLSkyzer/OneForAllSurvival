@@ -288,7 +288,9 @@ public final class DownedService {
                 max[i] = parts.get(i).max();
                 sumMax += max[i];
             }
-            float target = WoundEvents.floorPoints(patient, sumMax);
+            // Un relevé retrouve reviveHealthPercent de sa vie (40 % : quatre cœurs sur dix), jamais moins que le plancher.
+            float target = Math.max(WoundEvents.floorPoints(patient, sumMax),
+                    sumMax * MedicalConfig.reviveHealthPercent() / 100f);
             if (how == Revival.DEFIBRILLATOR) {
                 float vanillaMax = patient.getMaxHealth() > 0f ? patient.getMaxHealth() : 20f;
                 target += WoundFloor.heartsToPoints(MedicalConfig.defibBonusHearts(), sumMax, vanillaMax);

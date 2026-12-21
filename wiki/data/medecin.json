@@ -2103,7 +2103,7 @@
       ],
       "staff": [
         "Durée réglable : `doctorReviveSeconds` (10). Mêmes interruptions qu'un soin. Le délai de 90 secondes relève au plus tard (`downedTimeSeconds`).",
-        "La vie au relevage : plancher des blessés (somme des huit parties à 6,8), jamais de baisse ; tête et torse à 1 point au moins.",
+        "La vie au relevage : `reviveHealthPercent` (40 % de la vie maximale, jamais moins que le plancher des blessés, 6,8 points) ; jamais de baisse ; tête et torse à 1 point au moins.",
         "`/medical revive <joueur>` (niveau 2) relève comme le garde-fou et donne la convalescence."
       ]
     },

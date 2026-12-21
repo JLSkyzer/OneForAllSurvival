@@ -20,6 +20,8 @@ public final class MedicalConfig {
     static final double DEFAULT_DOWNED_SPEED = -0.50;
     /** Après un relevage, un mob ne remet pas à terre pendant ce délai (secondes de convalescence écoulées). */
     static final int DEFAULT_REVIVE_GRACE_SECONDS = 60;
+    /** Vie rendue à un relevé, en pour cent de sa vie maximale (le plancher des blessés, 2 cœurs, en est le minimum). */
+    static final int DEFAULT_REVIVE_HEALTH_PERCENT = 40;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
     static final int DEFAULT_DEFIB_CAPACITY = 3000;
     static final int DEFAULT_DEFIB_COST = 1000;
@@ -54,6 +56,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.BooleanValue MOB_KNOCKOUT;
     private static final ForgeConfigSpec.BooleanValue DOWNED_MOBS_FLEE;
     private static final ForgeConfigSpec.IntValue REVIVE_GRACE_SECONDS;
+    private static final ForgeConfigSpec.IntValue REVIVE_HEALTH_PERCENT;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
     private static final ForgeConfigSpec.IntValue DEFIB_CAPACITY;
@@ -148,6 +151,11 @@ public final class MedicalConfig {
                 .comment("Vrai : un monstre à moins de 8 blocs d'un joueur à terre s'éloigne de lui. Quel que soit ce",
                         "réglage, tout mob qui visait un joueur à terre perd sa cible et ne la reprend pas.")
                 .define("downedMobsFlee", true);
+        REVIVE_HEALTH_PERCENT = builder
+                .comment("Vie rendue à un joueur qu'on relève (médecin, défibrillateur, fin du temps à terre), en pour cent de",
+                        "sa vie maximale : 40 = quatre cœurs sur dix, répartis sur le corps. Jamais moins que le plancher des",
+                        "blessés (floorHearts). Le défibrillateur y ajoute defibBonusHearts.")
+                .defineInRange("reviveHealthPercent", DEFAULT_REVIVE_HEALTH_PERCENT, 0, 100);
         REVIVE_GRACE_SECONDS = builder
                 .comment("Secondes de grâce après un relevage (médecin, défibrillateur, fin du temps à terre) : un mob ne",
                         "remet pas à terre (le plancher des blessés retient le coup comme avant) et les mobs qui visaient",
@@ -558,6 +566,15 @@ public final class MedicalConfig {
             return DOCTOR_REVIVE_SECONDS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_DOCTOR_REVIVE_SECONDS;
+        }
+    }
+
+    /** Vie rendue à un relevé, en pour cent de sa vie maximale. */
+    public static int reviveHealthPercent() {
+        try {
+            return REVIVE_HEALTH_PERCENT.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_REVIVE_HEALTH_PERCENT;
         }
     }
 
