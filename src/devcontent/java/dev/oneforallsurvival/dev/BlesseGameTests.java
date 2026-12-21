@@ -159,6 +159,19 @@ public final class BlesseGameTests {
         return p.hasEffect(MedicalRegistry.WOUNDED.get());
     }
 
+    /**
+     * Vivant, relevé à 40 % de sa vie (reviveHealthPercent) : au-dessus du plancher des blessés, donc plus « Blessé »
+     * (plus de sprint ralenti) ; tête et torse à 1 point au moins.
+     */
+    static void releve(GameTestHelper helper, ServerPlayer p, String cas, float cible) {
+        helper.assertTrue(p.isAlive() && !p.isDeadOrDying(), "vivant : " + cas + " " + corps(p));
+        float s = somme(p);
+        helper.assertTrue(s >= cible - EPS && s <= cible + 2 * TETE_TORSE + EPS, "relevé à " + cible + " : " + cas + " " + corps(p));
+        helper.assertTrue(vie(p, EnumPlayerPart.HEAD) >= TETE_TORSE - EPS
+                && vie(p, EnumPlayerPart.BODY) >= TETE_TORSE - EPS, "tête et torse à 1 au moins : " + cas + " " + corps(p));
+        helper.assertFalse(blesse(p), "au-dessus du plancher : plus « Blessé » : " + cas + " " + corps(p));
+    }
+
     /** Vivant, au plancher (tête et torse relevés compris), effet « Blessé » posé. */
     static void auPlancher(GameTestHelper helper, ServerPlayer p, String cas, float plancher) {
         var derniere = p.getLastDamageSource();

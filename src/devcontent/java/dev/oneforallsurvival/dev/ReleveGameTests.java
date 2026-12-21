@@ -34,6 +34,8 @@ public final class ReleveGameTests {
     private static final String LOT = "medecin_releve";
     private static final ResourceLocation TEST_MEDICAL = new ResourceLocation("oneforallsurvival", "test_medical");
     private static final float PLANCHER = 6.8f;
+    /** Un relevé retrouve 40 % de ses 34 points (reviveHealthPercent). */
+    private static final float RELEVE = 13.6f;
     private static final float EPS = 1e-3f;
     /** Dix secondes de relevage. */
     private static final int DIX_SECONDES = 200;
@@ -102,7 +104,7 @@ public final class ReleveGameTests {
                     try {
                         ServerPlayer p = patient.joueur();
                         ATerreGameTests.pasATerre(helper, p, "relevé par le médecin");
-                        BlesseGameTests.auPlancher(helper, p, "relevé par le médecin", PLANCHER);
+                        BlesseGameTests.releve(helper, p, "relevé par le médecin", RELEVE);
                         helper.assertTrue(p.hasEffect(MedicalRegistry.CONVALESCENT.get()),
                                 "en convalescence : " + p.getActiveEffects());
                         helper.assertTrue(!relevage(medecin), "plus de relevage en cours");

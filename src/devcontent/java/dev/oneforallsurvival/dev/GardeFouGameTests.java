@@ -31,7 +31,8 @@ public final class GardeFouGameTests {
     private static final String LOT = "medecin_aterre_temps";
     /** Trois secondes de jeu connecté. */
     private static final int DELAI = 60;
-    private static final float PLANCHER = 6.8f;
+    /** Un relevé retrouve 40 % de ses 34 points (reviveHealthPercent). */
+    private static final float RELEVE = 13.6f;
     private static final float EPS = 1e-3f;
 
     private static Object secondesAvant;
@@ -84,9 +85,9 @@ public final class GardeFouGameTests {
                         helper.assertTrue(!p.hasEffect(MedicalRegistry.DOWNED.get()), "effet À terre parti");
                         helper.assertTrue(p.getForcedPose() == null || p.getForcedPose() != Pose.SWIMMING, "plus couché de force");
                         float somme = BlesseGameTests.somme(p);
-                        helper.assertTrue(somme >= PLANCHER - EPS && somme <= PLANCHER + EPS,
-                                "au plancher des blessés : " + BlesseGameTests.corps(p));
-                        BlesseGameTests.auPlancher(helper, p, "relevé", PLANCHER);
+                        helper.assertTrue(somme >= RELEVE - EPS && somme <= RELEVE + EPS,
+                                "relevé à 40 % de sa vie : " + BlesseGameTests.corps(p));
+                        BlesseGameTests.releve(helper, p, "relevé", RELEVE);
                     } finally {
                         s.ranger();
                     }

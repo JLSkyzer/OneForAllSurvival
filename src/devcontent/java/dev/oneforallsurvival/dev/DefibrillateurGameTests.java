@@ -37,8 +37,8 @@ public final class DefibrillateurGameTests {
 
     private static final String LOT = "medecin_defibrillateur";
     private static final float PLANCHER = 6.8f;
-    /** Plancher + 1 cœur : 2 + 1 cœurs de la barre de vie sur 10, soit 30 % des 34 points de partie. */
-    private static final float PLANCHER_PLUS_UN_COEUR = 10.2f;
+    /** 40 % de la vie + 1 cœur : 4 + 1 cœurs de la barre de vie sur 10, soit 50 % des 34 points de partie. */
+    private static final float PLANCHER_PLUS_UN_COEUR = 17.0f;
     private static final int CHARGE_PLEINE = 3000;
     private static final int COUT = 1000;
     private static final int DELAI = 200;
