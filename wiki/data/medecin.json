@@ -2,15 +2,286 @@
   "v": 2,
   "id": "medecin",
   "title": "Médecin",
-  "tagline": "Le temps et les premiers secours soignent le léger ; l'infection et le saignement grave exigent un médecin. Un mob ou un autre joueur te met à terre ; le reste du monde te laisse blessé.",
+  "tagline": "Tout le monde fait les premiers secours (jusqu'à la moitié d'une partie) ; seul le médecin guérit l'infection et le saignement grave. Un mob ou un joueur te met à terre ; le reste du monde te laisse blessé.",
   "icon": "oneforallsurvival:makeshift_bandage",
   "cover": "shots/medecin/cover.webp",
   "articles": [
     {
+      "id": "par-ou-commencer",
+      "title": "Par où commencer ?",
+      "group": "Pour démarrer",
+      "lead": "Trouve ta situation (saigner, fracture, infection, à terre, soigner), fais le geste indiqué, puis ouvre l'article pour le détail.",
+      "covers": [],
+      "chips": [
+        {
+          "k": "Pour qui",
+          "v": "Tous les joueurs"
+        },
+        {
+          "k": "Lecture",
+          "v": "2 minutes"
+        },
+        {
+          "k": "Médecin",
+          "v": "Rôle donné par l'équipe"
+        }
+      ],
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Lis seulement la ligne qui te ressemble. Chaque situation donne le geste, l'objet à avoir en main et qui peut le faire."
+        },
+        {
+          "type": "step",
+          "title": "Le geste de base, pour tout soin",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Sur toi : prends l'objet de soin en main et fais clic droit. Sur un autre joueur : accroupis-toi, vise-le (3 blocs au plus) et fais clic droit."
+            },
+            {
+              "type": "text",
+              "text": "Un écran de soin s'ouvre. Clique la partie du corps à soigner, puis ne bouge plus quelques secondes. Échap pour renoncer : rien n'est consommé.",
+              "link": {
+                "href": "#medecin/soigner",
+                "label": "Détail : soigner une partie du corps"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Je saigne",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un message dit où tu saignes : « Vous saignez au bras gauche. » L'icône « Saignement » s'affiche. Si le message dit « beaucoup », le saignement est grave."
+            },
+            {
+              "type": "text",
+              "text": "Saignement léger : pansement, bandage ou bandage de fortune en main, clic droit, clique la partie qui saigne. Sans soin, il finit par s'arrêter seul."
+            },
+            {
+              "type": "text",
+              "text": "Saignement grave : garrot en main, clic droit, clique le bras, la jambe ou le pied. Le sang s'arrête, mais seul un médecin ferme la plaie : va le voir."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/garrot-ecran.webp",
+              "alt": "L'écran Soins, garrot en main : une goutte de sang sur le bras gauche de Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Tout joueur fait ces gestes, sur lui comme sur un autre. Au torse, un bandage ralentit seulement l'hémorragie : seul le médecin l'opère.",
+              "link": {
+                "href": "#medecin/hemorragie",
+                "label": "Détail : saigner"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Je suis à terre",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un mob ou un joueur t'a mis à terre : tu rampes, tu peux parler et téléphoner, rien d'autre. Appelle le 15 : les médecins connectés sont déjà prévenus."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/aterre-ramper.webp",
+              "alt": "Robin couché à plat ventre sur le sable, vu de derrière : il rampe"
+            },
+            {
+              "type": "text",
+              "text": "Un médecin te relève. Sans médecin, tu te relèves seul quand le délai est fini. Dans les deux cas, tu gardes une convalescence."
+            },
+            {
+              "type": "text",
+              "text": "Tu es médecin ? Accroupi, les deux mains vides, clic droit sur le joueur à terre, sans bouger : le relevage se fait en quelques secondes.",
+              "link": {
+                "href": "#medecin/relever",
+                "label": "Détail : relever un joueur"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "À terre"
+        },
+        {
+          "type": "step",
+          "title": "J'ai une fracture",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un message dit quelle partie est cassée : « Fracture à la jambe gauche. » Elle vient d'une chute de haut ou d'un coup violent. En général, elle ne te ralentit pas."
+            },
+            {
+              "type": "text",
+              "text": "Tu peux attendre : l'os se ressoude seul, mais c'est long (une nuit dormie dans un lit aide). L'attelle, pour tout joueur, soulage sans réparer."
+            },
+            {
+              "type": "text",
+              "text": "Plâtre médical (médecin seulement) : accroupi, clic droit sur le blessé, puis clique le membre cassé. La fracture disparaît tout de suite."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/platre-ecran.webp",
+              "alt": "L'écran Soins, plâtre en main : un os sur la jambe droite de Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Plâtre refusé ? La fracture est ouverte (le médecin opère d'abord) ou cachée (radiographie d'abord).",
+              "link": {
+                "href": "#medecin/fractures",
+                "label": "Détail : fractures"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin pour le plâtre"
+        },
+        {
+          "type": "step",
+          "title": "Je suis infecté",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Un message te prévient : « La plaie à la jambe gauche s'infecte. Il faut des antibiotiques. » L'icône « Infecté » apparaît. Rien ne la guérit seule, ni le temps ni le sommeil."
+            },
+            {
+              "type": "text",
+              "text": "Avale des pilules antibiotiques (amoxicilline, azithromycine, céfalexine) : maintiens le clic droit, comme pour manger. Le médecin les fabrique."
+            },
+            {
+              "type": "text",
+              "text": "Il faut trois doses, deux minutes entre chaque : « dose 1 sur 3 », « 2 sur 3 », puis « guérie ». Une dose trop tôt ne compte pas et donne la nausée."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/infection-effets.webp",
+              "alt": "L'inventaire avec l'effet « Infecté »"
+            },
+            {
+              "type": "text",
+              "text": "Message « grave » : les pilules ne suffisent plus, le médecin doit opérer. Pour éviter l'infection, lave-toi les mains avant de soigner une plaie.",
+              "link": {
+                "href": "#medecin/infection",
+                "label": "Détail : infection"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Je suis « Blessé »",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'icône « Blessé » dit que ta vie est au plus bas. Tu marches, tu mines et tu te bats comme d'habitude : seul ton sprint est plus lent."
+            },
+            {
+              "type": "text",
+              "text": "Repose-toi, dors dans un lit ou bande-toi, la tête et le torse d'abord. Ta vie remonte seule, jusqu'à la moitié de chaque partie.",
+              "link": {
+                "href": "#medecin/blesse",
+                "label": "Détail : blessé"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Je veux soigner quelqu'un",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Fabrique des bandages de fortune à la table de craft : 1 laine + 1 papier = 3 bandages. Aucun métier n'est nécessaire."
+            },
+            {
+              "type": "shot",
+              "img": "shots/medecin/autrui-geste.webp",
+              "alt": "Robin, accroupi, un bandage en main, face à Maelle à un bloc et demi"
+            },
+            {
+              "type": "text",
+              "text": "Accroupis-toi face au blessé, clic droit avec le bandage en main, clique la partie touchée, puis ne bouge plus 3 secondes."
+            },
+            {
+              "type": "text",
+              "text": "Un premier secours remonte une partie jusqu'à la moitié de sa vie, pas plus. Pour le reste, il faut un médecin.",
+              "link": {
+                "href": "#medecin/bandage-de-fortune",
+                "label": "Détail : bandage de fortune"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Je veux devenir médecin",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "L'équipe du serveur donne le rôle de médecin : demande-le-lui. Sans le rôle, tu fais tous les premiers secours, mais pas les soins médicaux."
+            },
+            {
+              "type": "text",
+              "text": "Le médecin soigne à fond, pose le plâtre, relève les joueurs à terre, opère, tient les dossiers et fabrique les soins à la paillasse."
+            },
+            {
+              "type": "text",
+              "text": "Le stéthoscope t'aide à voir qui est blessé : clic droit sur un joueur, à 3 blocs au plus.",
+              "link": {
+                "href": "#medecin/le-metier",
+                "label": "Détail : le métier"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Futur médecin"
+        },
+        {
+          "type": "problems",
+          "title": "Si ça bloque",
+          "list": [
+            {
+              "msg": "Seul un médecin sait faire ce soin.",
+              "text": "L'objet est réservé au médecin : porte-le à un médecin. Rien n'est consommé."
+            },
+            {
+              "msg": "Soin interrompu : rien n'est consommé.",
+              "text": "Tu as bougé, le patient a bougé ou a été frappé. Recommence sans bouger.",
+              "link": "#medecin/soigner"
+            },
+            {
+              "msg": "Le patient est trop loin.",
+              "text": "Approche-toi à 3 blocs au plus du joueur à soigner."
+            }
+          ]
+        }
+      ],
+      "staff": [
+        "Guide d'entrée du chapitre : il ne décrit que des gestes vérifiés dans les articles détaillés (lot soins, 21/12/2026). À mettre à jour avec eux.",
+        "Les noms d'objets des autres mods (pansement, bandage, attelle) viennent de leurs fichiers de langue : à relire en jeu si un pack de traduction change."
+      ]
+    },
+    {
       "id": "le-metier",
       "title": "Le métier de médecin : qui soigne quoi",
       "group": "Le métier",
-      "lead": "Le léger se soigne seul ; infection et saignement grave exigent un médecin, qui va aussi plus loin que la régénération : seringues, opérations.",
+      "lead": "Tout le monde fait les premiers secours, jusqu'à la moitié d'une partie. Le médecin soigne à fond et seul il guérit infection et saignement grave.",
       "cover": "shots/medecin/le-metier-cover.webp",
       "covers": [
         "metier-medecin",
@@ -32,6 +303,14 @@
       ],
       "blocks": [
         {
+          "type": "text",
+          "text": "Pressé ? Le guide « Par où commencer ? » donne le bon geste selon ta situation.",
+          "link": {
+            "href": "#medecin/par-ou-commencer",
+            "label": "Voir le guide"
+          }
+        },
+        {
           "type": "flow",
           "title": "Deux niveaux de soin",
           "nodes": [
@@ -40,32 +319,32 @@
               "label": "Blessé"
             },
             {
-              "label": "Premiers secours : tout le monde soigne, jusqu'à 50 %"
+              "label": "Tout le monde : premiers secours, jusqu'à 50 %"
             },
             {
-              "label": "Le médecin : aucun plafond, jusqu'à 100 %"
+              "label": "Le médecin : soigne jusqu'à 100 %"
             }
           ]
         },
         {
           "type": "step",
-          "title": "Ce qui guérit seul, ce qui exige un médecin",
+          "title": "Ce qui guérit seul, ce qui demande un médecin",
           "blocks": [
             {
               "type": "text",
-              "text": "Le temps ne soigne que le léger. Une infection, quel que soit son stade, et un saignement grave ne guérissent jamais seuls : il faut un médecin ou son traitement."
+              "text": "Deux familles de blessures. Les légères guérissent seules, lentement : le saignement léger, la fracture, et la vie qui remonte un peu."
             },
             {
               "type": "text",
-              "text": "Seuls guérissent d'eux-mêmes : le saignement léger (2 min 30) et la fracture (2 heures, 4 si ouverte, une nuit dormie en retire 30 min). L'infection ne guérit jamais seule, même en dormant."
+              "text": "Les graves ne guérissent jamais seules : l'infection (à tous les stades), le saignement grave et l'hémorragie interne. Il faut un médecin ou son traitement."
             },
             {
               "type": "text",
-              "text": "Médecin obligatoire : un saignement grave (membre sous garrot, hémorragie interne même ralentie) ne s'arrête plus seul ; une infection ne guérit qu'avec désinfectant, antibiotique ou opération du médecin."
+              "text": "Exemple : un coup violent t'ouvre le bras. Un garrot arrête le sang, mais seul le médecin ferme la plaie. Une infection, elle, se soigne aux antibiotiques."
             },
             {
               "type": "text",
-              "text": "Tes parties se régénèrent aussi lentement, plus vite couché, mais jusqu'à 50 % de leur maximum seulement. Au-delà : médecin, lit d'hôpital, antibiotiques, plâtre, opération."
+              "text": "Ta vie remonte aussi toute seule, plus vite dans un lit, mais jamais au-delà de la moitié de chaque partie. Plus loin : médecin, lit d'hôpital, plâtre, opération."
             }
           ],
           "actor": "toi",
@@ -77,16 +356,16 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Bandage de fortune, pansement et bandage de First Aid ; avec le pack : bandages, sparadraps, trousse de premiers secours, attelle, collyre, garrot. Sur soi comme sur autrui."
+              "text": "Tu peux utiliser, sur toi comme sur un autre : bandage de fortune, pansement, bandage, sparadrap, trousse de premiers secours, attelle, collyre et garrot."
             },
             {
               "type": "text",
-              "text": "Un premier secours remonte une partie jusqu'à 50 % de son maximum (4 points : jusqu'à 2). Le médecin n'est jamais plafonné, ni le lit d'hôpital : jusqu'à 100 %.",
+              "text": "Un premier secours remonte une partie jusqu'à la moitié de son maximum, jamais plus. Un second bandage au même endroit n'ajoute rien. Le médecin, lui, va jusqu'à 100 %.",
               "link": "#medecin/soigner"
             },
             {
               "type": "text",
-              "text": "Ouvert à tous aussi : avaler une pilule reçue et soigner un animal (Medical Remedies garde la main : accroupi, en le visant)."
+              "text": "Tout joueur peut aussi avaler une pilule qu'on lui a donnée, et soigner un animal (accroupi, en le visant)."
             }
           ]
         },
@@ -139,15 +418,15 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Seringues (morphine, adrénaline, stimpack), antidote, élixir, tonique, trousse médicale, sac médical, perfusion, poches de sang, instruments et défibrillateur. Même sur soi : un citoyen ne s'en sert pas."
+              "text": "Seringues (morphine, adrénaline, stimpack), antidote, élixir, tonique, trousse médicale, sac médical, perfusion, poches de sang, instruments, défibrillateur. Un citoyen ne s'en sert pas, même sur lui."
             },
             {
               "type": "text",
-              "text": "Le médecin soigne tout, jusqu'à 100 % : n'importe quel bandage ou pansement remonte une partie au maximum et ferme un saignement grave ; son plâtre retire la fracture aussitôt."
+              "text": "Le médecin soigne tout à 100 % : n'importe quel bandage ou pansement remonte une partie au maximum et ferme un saignement grave. Son plâtre retire la fracture tout de suite."
             },
             {
               "type": "text",
-              "text": "L'équipe du serveur garde la main sur tout. Paillasse, dossier médical, radios, opérations, centrifugeuse, pharmacie, perfusion : réservés au médecin. Le stéthoscope sert à tous."
+              "text": "L'équipe du serveur peut tout faire. Paillasse, dossier, radios, opérations, centrifugeuse, pharmacie et perfusion sont réservés au médecin. Le stéthoscope sert à tous."
             },
             {
               "type": "text",
@@ -205,7 +484,8 @@
         "Un ancien fichier gardait `firstAidCap` = 0,75 : la clé a été renommée `firstAidCeiling`, l'ancienne valeur est ignorée (la clé reste inutilisée dans le fichier, on peut l'effacer).",
         "Recettes : `data/<mod>/recipes/` du mod remplace la recette du même identifiant (First Aid, Medical Remedies, Hospitals) ; les objets de premiers secours sont dans `oneforallsurvival:table_only` pour rester à la table, pas à la paillasse.",
         "Plafond : il ne vaut que pour les citoyens (`CareRules.capFor`, `CareItem.forHands`) ; un médecin (rôle ou équipe, jamais un faux joueur) soigne jusqu'au maximum avec tout objet de soin, et un objet qui arrête le saignement léger arrête aussi le grave entre ses mains (`BleedingRules.treatsFor`). La régénération lente reste plafonnée pour tous (`regenCapFraction`).",
-        "Plâtre : `doctorCastAtOnce` (vrai par défaut) fait retirer la fracture aussitôt par le plâtre d'un médecin ; faux : l'ancienne consolidation de `consolidationMinutes` (60). Un serveur dont le fichier ne porte pas la clé la reçoit à `true` au prochain démarrage."
+        "Plâtre : `doctorCastAtOnce` (vrai par défaut) fait retirer la fracture aussitôt par le plâtre d'un médecin ; faux : l'ancienne consolidation de `consolidationMinutes` (60). Un serveur dont le fichier ne porte pas la clé la reçoit à `true` au prochain démarrage.",
+        "Valeurs par défaut retirées du texte principal : saignement léger arrêté seul après 150 s connecté ; fracture fermée 120 min, ouverte 240 min, une nuit dormie en retire 30 min ; plafond des premiers secours et de la régénération lente 50 % (`firstAidCeiling`, `regenCapFraction`)."
       ]
     },
     {
@@ -515,7 +795,7 @@
       "id": "dossier-medical",
       "title": "Le dossier médical",
       "group": "Le dossier",
-      "lead": "Chaque joueur a un dossier qui se remplit seul. Seul le médecin l'ouvre, y écrit et en remet une copie.",
+      "lead": "Chaque joueur a un dossier qui se remplit tout seul. Seul le médecin l'ouvre, y écrit une note et en remet une copie au patient.",
       "cover": "shots/medecin/dossier-cover.webp",
       "covers": [
         "dossier-medical"
@@ -549,7 +829,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "Le porte-bloc (Clipboard) ou le dossier (Folder) d'Hospitals, fabriqués à la paillasse.",
+                  "text": "Le porte-bloc (Clipboard) ou le dossier (Folder) d'Hospitals, fabriqués à la paillasse. Tiens-le en main pour t'en servir.",
                   "link": "#medecin/paillasse"
                 }
               ]
@@ -585,12 +865,12 @@
                 {
                   "at": "note",
                   "title": "Ajouter la note",
-                  "text": "Écris dans le champ (200 caractères au plus), puis ce bouton."
+                  "text": "Écris dans le champ (200 caractères au plus), puis clique ce bouton."
                 },
                 {
                   "at": "copie",
                   "title": "Remettre une copie",
-                  "text": "Le patient reçoit un papier avec les 30 dernières lignes."
+                  "text": "Le patient reçoit un papier avec les dernières lignes du dossier."
                 }
               ]
             },
@@ -609,11 +889,11 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Les soins reçus d'autrui ou faits sur toi par l'écran du mod (bandage de fortune, Medical Remedies, garrot), les mises à terre, les relevages et les séjours au lit d'une minute ou plus."
+              "text": "Les soins reçus d'un autre joueur ou faits sur toi par l'écran du mod (bandage de fortune, Medical Remedies, garrot), les mises à terre, les relevages et les séjours au lit d'une minute ou plus."
             },
             {
               "type": "text",
-              "text": "Chaque ligne a le jour du monde et la date réelle. Jamais : un agresseur, un groupe sanguin, le pansement, le bandage ou la morphine de First Aid pris sur toi, la perfusion ni la seringue d'Hospitals."
+              "text": "Chaque ligne porte le jour du monde et la date réelle. Jamais écrits : un agresseur, un groupe sanguin, le pansement, le bandage ou la morphine de First Aid pris sur toi, la perfusion, la seringue d'Hospitals."
             }
           ]
         },
@@ -643,7 +923,7 @@
             },
             {
               "type": "text",
-              "text": "La copie se lit par clic droit, par n'importe qui. Inventaire plein : elle tombe aux pieds du patient, pour lui seul."
+              "text": "N'importe qui lit la copie par clic droit. Si l'inventaire du patient est plein, elle tombe à ses pieds, pour lui seul."
             }
           ]
         },
@@ -652,16 +932,12 @@
           "title": "À retenir",
           "list": [
             {
-              "k": "Lignes",
-              "v": "200 au plus ; les plus anciennes partent, les notes en dernier"
-            },
-            {
               "k": "Note",
               "v": "200 caractères au plus"
             },
             {
               "k": "Copie",
-              "v": "les 30 dernières lignes, une par patient toutes les 30 s"
+              "v": "une par patient toutes les 30 s"
             },
             {
               "k": "Portée",
@@ -703,14 +979,15 @@
       "staff": [
         "Nombre de lignes par dossier plafonné : `recordMaxLines` (200), `recordNoteMax` (200), `recordCopyLines` (30) dans `oneforallsurvival-medical.toml`.",
         "Consultation par l'équipe, joueur absent compris : `/medical record <joueur>` (niveau 2), 20 lignes au plus. L'équipe ouvre aussi l'écran sans le rôle.",
-        "Pas de groupe sanguin : transfusion universelle. Le patient ne voit pas son dossier ; un patient masqué n'est pas nommé."
+        "Pas de groupe sanguin : transfusion universelle. Le patient ne voit pas son dossier ; un patient masqué n'est pas nommé.",
+        "Valeurs par défaut retirées du texte principal : 200 lignes par dossier (les plus anciennes partent, les notes en dernier) ; la copie porte les 30 dernières lignes."
       ]
     },
     {
       "id": "soigner",
       "title": "Soigner une partie du corps",
       "group": "Les soins",
-      "lead": "Clic droit avec un objet de soin : l'écran des parties du corps s'ouvre. Choisis la partie, ne bouge pas, le soin se fait.",
+      "lead": "Objet de soin en main, clic droit : l'écran « Soins » s'ouvre. Clique la partie du corps, ne bouge pas, le soin se fait.",
       "cover": "shots/medecin/soigner-cover.webp",
       "covers": [
         "pansements-cibles"
@@ -742,39 +1019,39 @@
             {
               "at": "bras",
               "title": "Une partie à soigner",
-              "text": "Rouge à vide, ambre à moitié, vert à plein. Clique la silhouette ou la ligne : le soin vise cette partie seule."
+              "text": "Rouge : presque vide. Ambre : à moitié. Vert : plein. Clique la silhouette ou la ligne : le soin vise cette partie seulement."
             },
             {
               "at": "tete",
               "title": "Intacte",
-              "text": "Pleine ou au plafond : grisée et hachurée, rien à soigner. Un premier secours s'arrête à 50 % du maximum ; le médecin remplit la partie."
+              "text": "Grisée et hachurée : rien à soigner ici. Un premier secours s'arrête à la moitié de la partie ; le médecin la remplit."
             },
             {
               "at": "jambe",
               "title": "La liste",
-              "text": "Chaque ligne dit la partie, sa barre de vie et son état : « Intacte » si elle est pleine."
+              "text": "Chaque ligne donne la partie, sa barre de vie et son état. « Intacte » veut dire qu'elle est pleine."
             }
           ]
         },
         {
           "type": "step",
-          "title": "Sur soi",
+          "title": "Sur toi",
           "blocks": [
             {
               "type": "text",
-              "text": "Prends l'objet en main et fais clic droit. L'écran « Soins » s'ouvre, « Patient : vous-même ». Échap : tu renonces, rien n'est consommé."
+              "text": "Prends l'objet en main et fais clic droit. L'écran « Soins » s'ouvre avec « Patient : vous-même ». Clique la partie à soigner. Échap : tu renonces, rien n'est consommé."
             },
             {
               "type": "shot",
               "img": "shots/medecin/soigner-en-cours.webp",
               "alt": "Le même écran pendant le soin : « Soin en cours, ne bougez pas. » et la barre d'avancement bleue",
-              "note": "Ne bouge pas : s'éloigner de plus d'un demi-bloc interrompt le soin."
+              "note": "Ne bouge pas : si tu t'éloignes de plus d'un demi-bloc, le soin s'arrête."
             }
           ]
         },
         {
           "type": "step",
-          "title": "Sur autrui",
+          "title": "Sur un autre joueur",
           "blocks": [
             {
               "type": "shot",
@@ -783,18 +1060,22 @@
             },
             {
               "type": "text",
-              "text": "Accroupis-toi, vise le joueur (5 blocs au plus), clic droit. Pour que le soin dure, reste à 3 blocs ou moins et face à lui : vous ne bougez ni l'un ni l'autre."
+              "text": "Accroupis-toi, vise le joueur et fais clic droit. Reste à 3 blocs au plus, face à lui. Pendant le soin, ni toi ni lui ne bougez."
             },
             {
               "type": "shot",
               "img": "shots/medecin/autrui-ecran.webp",
               "alt": "L'écran Soins ouvert chez Robin : « Patient : Maelle », avec les parties de Maelle"
+            },
+            {
+              "type": "text",
+              "text": "Exemple : le bras gauche de Maelle est à moitié vide. Tu t'accroupis face à elle avec un bandage de fortune, clic droit, tu cliques « Bras gauche » : 3 secondes plus tard, le bras remonte."
             }
           ]
         },
         {
           "type": "text",
-          "text": "Sur la silhouette : une goutte (saigne), un os (fracture), une bande (garrot ou plâtre). L'infection ne s'y voit jamais. Survole une partie pour lire les signes.",
+          "text": "Sur la silhouette : une goutte = ça saigne, un os = fracture, une bande = garrot ou plâtre. L'infection ne s'y voit jamais : c'est le message qui la dit. Survole une partie pour lire les signes.",
           "link": {
             "href": "#medecin/hemorragie",
             "label": "Voir : saigner"
@@ -802,7 +1083,7 @@
         },
         {
           "type": "text",
-          "text": "Un objet sans soin chiffré (collyre, adrénaline) n'a pas de partie à choisir : « Ce soin agit sur tout le corps. » Il se fait et se consomme de la même façon."
+          "text": "Un objet sans partie à choisir (collyre, adrénaline) affiche « Ce soin agit sur tout le corps. » Il se fait et se consomme de la même façon."
         },
         {
           "type": "numbers",
@@ -814,11 +1095,15 @@
             },
             {
               "k": "Immobile",
-              "v": "0,5 bloc de tolérance, soignant et patient"
+              "v": "toi et le patient, sans bouger"
             },
             {
-              "k": "Plafond des premiers secours",
-              "v": "50 % du maximum de la partie (réglable) ; le médecin n'est pas plafonné"
+              "k": "Premiers secours",
+              "v": "jusqu'à la moitié de la partie"
+            },
+            {
+              "k": "Médecin",
+              "v": "soigne jusqu'à 100 %"
             },
             {
               "k": "Objet consommé",
@@ -836,7 +1121,11 @@
           "list": [
             {
               "msg": "Soin interrompu : rien n'est consommé.",
-              "text": "Tu as bougé, le patient a bougé ou a été frappé, ou l'objet a changé de main : recommence."
+              "text": "Tu as bougé, le patient a bougé ou a été frappé, ou l'objet a changé de main. Recommence sans bouger."
+            },
+            {
+              "msg": "Un soin est déjà en cours.",
+              "text": "Un seul soin à la fois : attends la fin ou renonce avec Échap."
             },
             {
               "msg": "Le patient est trop loin.",
@@ -848,7 +1137,26 @@
             },
             {
               "msg": "Ce soin n'apporterait rien à cette partie.",
-              "text": "La partie est pleine ou déjà à 50 % : choisis-en une autre ou va chez le médecin. Un objet qui ne fait rien à cette partie (un garrot sur la tête) est refusé de même."
+              "text": "La partie est déjà pleine, ou déjà à la moitié (premiers secours) : choisis-en une autre, ou va chez le médecin."
+            },
+            {
+              "msg": "Ça saigne beaucoup à la jambe gauche : il faut d'abord un garrot ou un médecin.",
+              "text": "Un pansement ne ferme pas un saignement grave. Pose un garrot, puis va chez le médecin.",
+              "link": "#medecin/hemorragie"
+            },
+            {
+              "msg": "Plaie infectée à la jambe gauche : elle ne guérit plus. Il faut des antibiotiques.",
+              "text": "Un bandage ne soigne plus une partie infectée. Prends des antibiotiques ou va chez le médecin.",
+              "link": "#medecin/infection"
+            },
+            {
+              "msg": "La plaie à la jambe gauche est vilaine et ne se referme pas : il faut un médecin.",
+              "text": "Tu soignes quelqu'un d'autre sans être médecin et sa plaie est infectée : envoie-le chez un médecin."
+            },
+            {
+              "msg": "Seul un médecin sait faire ce soin.",
+              "text": "L'objet est réservé au médecin : porte-le à un médecin. Rien n'est consommé.",
+              "link": "#medecin/le-metier"
             }
           ]
         }
@@ -858,14 +1166,16 @@
         "Valeurs par objet dans `data/oneforallsurvival/medical_items/*.json` : `heal` (points de partie), `use_ticks`, `cap`, `effects`, `clears`, `returns`, `own_flow` ; rechargeable par `/reload`.",
         "Plafond par défaut : `firstAidCeiling` (0,5 ; 1,0 = pas de plafond) dans `oneforallsurvival-medical.toml` ; l'ancienne clé `firstAidCap` (0,75) est ignorée. Un `cap` dans `medical_items` reste possible par objet. Les soins de Medical Remedies, en points de vie vanilla, sont convertis en points de partie.",
         "Chaque geste est revérifié par le serveur : même pile, patient à portée et en vue, rôle. Un soin interrompu ne consomme et ne soigne rien.",
-        "Le plafond des premiers secours ne vaut que pour les citoyens : pour un médecin (rôle ou équipe), le plafond de l'objet est ramené à 1 (`TreatmentService.doctorHands`), sur autrui comme sur soi par l'écran de First Aid."
+        "Le plafond des premiers secours ne vaut que pour les citoyens : pour un médecin (rôle ou équipe), le plafond de l'objet est ramené à 1 (`TreatmentService.doctorHands`), sur autrui comme sur soi par l'écran de First Aid.",
+        "Valeurs par défaut retirées du texte principal : portée 3 blocs, tolérance de mouvement 0,5 bloc ; bandage de fortune 2 points (1 cœur) en 3 s ; plafond `firstAidCeiling` 0,5.",
+        "Refus d'une partie infectée ou à saignement grave ouvert : `TreatmentService.refusal` (messages `care.infected` pour soi ou un médecin, `care.wound_unhealthy` pour un citoyen qui soigne autrui, `care.severe_bleeding`)."
       ]
     },
     {
       "id": "bandage-de-fortune",
       "title": "Le bandage de fortune",
       "group": "Les soins",
-      "lead": "Un bout de laine, un papier : 3 bandages. Pour tous, 1 cœur chacun, jusqu'à 50 % de la partie.",
+      "lead": "1 laine + 1 papier = 3 bandages, à la table de craft. Chacun rend un cœur à une partie du corps, jusqu'à la moitié de sa vie.",
       "cover": "shots/medecin/bandage-cover.webp",
       "covers": [],
       "chips": [
@@ -883,7 +1193,7 @@
         },
         {
           "k": "Plafond",
-          "v": "50 % du maximum de la partie"
+          "v": "La moitié de la partie"
         }
       ],
       "blocks": [
@@ -893,7 +1203,7 @@
         },
         {
           "type": "text",
-          "text": "Sans forme : laine de n'importe quelle couleur et papier, dans n'importe quel ordre. Plus de ficelle, la table de craft suffit, aucun métier."
+          "text": "Mets une laine (de n'importe quelle couleur) et un papier n'importe où dans la grille de craft. Pas de ficelle, aucun métier requis."
         },
         {
           "type": "step",
@@ -901,15 +1211,27 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Sur soi : clic droit. Sur autrui : accroupi, clic droit sur lui. L'écran de soin s'ouvre ; choisis la partie. Le soin dure 3 secondes."
+              "text": "Sur toi : clic droit. Sur un autre joueur : accroupi, clic droit sur lui. L'écran de soin s'ouvre : clique la partie. Le soin dure 3 secondes, ne bouge pas."
             },
             {
               "type": "shot",
               "img": "shots/medecin/soigner-plafond.webp",
               "alt": "L'écran Soins une fois le bras gauche bandé : le bras est monté de 1 à 2 points sur 4",
-              "note": "Un bandage a monté le bras de 1 à 2 points sur 4, soit 50 % : un second bandage n'ajoute rien. Pour aller plus loin : le médecin."
+              "note": "Le bras est monté de 1 à 2 sur 4, soit la moitié. Un second bandage n'ajoute rien : pour la suite, il faut le médecin."
+            },
+            {
+              "type": "text",
+              "text": "Exemple : tu tombes de haut et ta jambe est presque vide. Un bandage la remonte d'un cœur. Un deuxième au même endroit ne fait plus rien : le reste, c'est le médecin."
             }
           ]
+        },
+        {
+          "type": "text",
+          "text": "Il arrête aussi un saignement léger sur la partie. Un saignement grave demande un garrot, et une partie infectée ne se soigne plus au bandage.",
+          "link": {
+            "href": "#medecin/hemorragie",
+            "label": "Voir : saigner"
+          }
         },
         {
           "type": "numbers",
@@ -922,15 +1244,15 @@
             },
             {
               "k": "Soin",
-              "v": "2 points = 1 cœur"
+              "v": "1 cœur par bandage"
             },
             {
               "k": "Plafond",
-              "v": "50 % du maximum de la partie (2 sur 4, 3 sur 6)"
+              "v": "la moitié de la partie"
             },
             {
               "k": "Durée",
-              "v": "3 s"
+              "v": "3 s, sans bouger"
             },
             {
               "k": "Fabrication",
@@ -940,20 +1262,21 @@
         },
         {
           "type": "text",
-          "text": "Il aide à sortir de l'état blessé quand la partie la plus basse est celle que tu bandes.",
+          "text": "Il aide à sortir de l'état « Blessé » seulement si tu bandes la partie la plus basse (tête et torse d'abord).",
           "link": "#medecin/blesse"
         }
       ],
       "staff": [
         "Valeurs dans `medical_items/oneforallsurvival.json` : `heal` 2, `use_ticks` 60, plus de `cap` (celui du réglage `firstAidCeiling`, 50 %). Recette gardée sur la table par le tag `oneforallsurvival:table_only`.",
-        "Aucune autre recette du pack ne prend ces ingrédients (essai `aucuneRecetteNePrendLesIngredientsDuBandage`) ; aucune recette de premiers secours n'exige de ficelle (essais JUnit et GameTest `lesRecettesDePremiersSecoursSontSansFicelleEtGenereuses`)."
+        "Aucune autre recette du pack ne prend ces ingrédients (essai `aucuneRecetteNePrendLesIngredientsDuBandage`) ; aucune recette de premiers secours n'exige de ficelle (essais JUnit et GameTest `lesRecettesDePremiersSecoursSontSansFicelleEtGenereuses`).",
+        "Valeurs retirées du texte principal : 2 points de partie = 1 cœur ; plafond 2 sur 4 (3 sur 6) ; durée 60 tics."
       ]
     },
     {
       "id": "stethoscope",
       "title": "Le stéthoscope : écouter un joueur",
       "group": "Les soins",
-      "lead": "Le stéthoscope d'Hospitals ausculte enfin : fiche complète pour le médecin, une ligne pour tous les autres.",
+      "lead": "Clic droit sur un joueur : le médecin lit sa fiche complète, tout autre joueur lit une seule ligne (« saigne », « boite »).",
       "cover": "shots/medecin/stethoscope-cover.webp",
       "covers": [
         "stethoscope"
@@ -1006,7 +1329,7 @@
               "x": 46,
               "y": 90,
               "title": "Les effets",
-              "text": "Les effets en cours (ceux du mod ne sont pas redits), vingt-quatre au plus."
+              "text": "Les effets en cours (ceux du mod ne sont pas répétés)."
             }
           ]
         },
@@ -1022,7 +1345,11 @@
             },
             {
               "type": "text",
-              "text": "Clic droit sur un joueur à 3 blocs au plus et en vue. Clic droit dans le vide : tu t'ausculte toi-même. Tu ne peux pas ausculter si tu es toi-même à terre."
+              "text": "Clic droit sur un joueur à 3 blocs au plus et en vue. Clic droit dans le vide : tu t'auscultes toi-même. Tu ne peux pas ausculter si tu es à terre."
+            },
+            {
+              "type": "text",
+              "text": "Exemple : un joueur se plaint après une chute. Tu sors le stéthoscope, clic droit sur lui : tu lis ses parties, ses blessures et son état."
             }
           ],
           "actor": "toi",
@@ -1034,7 +1361,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Médecin ou équipe : la fiche Diagnostic. Chaque partie montre ses cœurs et ses blessures ; le survol donne le détail (temps de plâtre, doses)."
+              "text": "Médecin ou équipe : la fiche « Diagnostic ». Chaque partie montre ses cœurs et ses blessures ; survole-la pour le détail (plâtre, doses d'antibiotique)."
             },
             {
               "type": "shot",
@@ -1043,7 +1370,7 @@
             },
             {
               "type": "text",
-              "text": "Tout autre joueur : une seule ligne en barre d'action : « respire », avec « Saigne. », « Boite. » ou « Saigne et boite. » ; à terre, « respire faiblement ». Aucune fiche."
+              "text": "Tout autre joueur : une seule ligne dans la barre d'action, par exemple « respire. Saigne. » ou « respire. Boite. » ; à terre : « respire faiblement, à terre, a besoin d'un médecin. » Aucune fiche."
             }
           ]
         },
@@ -1065,14 +1392,15 @@
       "staff": [
         "L'objet est celui d'Hospitals (`hospitals:stethoscope`), sans geste à lui. Tag `oneforallsurvival:stethoscopes` (le pack est facultatif : un objet d'essai tient lieu du vrai).",
         "Il est sorti de la réserve des soins médicaux (tag `medical_care`) : un citoyen l'utilise, avec la seule ligne de barre d'action. Un faux joueur (déployeur) n'ausculte pas.",
-        "Une fracture cachée et une infection ne sont jamais envoyées à un citoyen, ni dans la ligne ni sur l'écran de soin (protocole 28)."
+        "Une fracture cachée et une infection ne sont jamais envoyées à un citoyen, ni dans la ligne ni sur l'écran de soin (protocole 28).",
+        "Valeur retirée du texte principal : la fiche liste au plus 24 effets. Le médecin lit aussi la nature du dernier coup reçu pendant `lastBlowMinutes` (30 min) : tranchante, contondante, projectile, chute, brûlure, électricité."
       ]
     },
     {
       "id": "hemorragie",
       "title": "Saigner : l'arrêter à temps",
       "group": "Les blessures",
-      "lead": "Un coup assez fort fait saigner la partie touchée : elle perd de la vie tant que rien ne l'arrête.",
+      "lead": "Un coup fort fait saigner la partie touchée : elle perd de la vie tant que le sang coule. Le saignement ne tue pas.",
       "cover": "shots/medecin/hemorragie-cover.webp",
       "covers": [
         "hemorragie"
@@ -1109,7 +1437,11 @@
             },
             {
               "type": "text",
-              "text": "Un message dit où tu saignes et quoi faire. L'icône « Saignement » reste, et les autres voient les gouttes. La perte de vie est silencieuse : ni cri ni secousse d'écran, seulement le bruit d'une goutte."
+              "text": "Un message dit où tu saignes et quoi faire, par exemple « Vous saignez au bras gauche. » L'icône « Saignement » reste, et les autres voient les gouttes de sang."
+            },
+            {
+              "type": "text",
+              "text": "Tu perds de la vie sans bruit : ni cri ni secousse d'écran, seulement le bruit d'une goutte. Le saignement ne te tue pas et ne te met pas à terre."
             }
           ],
           "actor": "toi",
@@ -1117,11 +1449,38 @@
         },
         {
           "type": "step",
+          "title": "Trois sortes de saignement",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Léger : n'importe quelle partie. Un pansement, un bandage ou un bandage de fortune l'arrête. Sinon, il finit par s'arrêter seul."
+            },
+            {
+              "type": "text",
+              "text": "Grave : un bras, une jambe ou un pied, après un très gros coup. Il ne s'arrête jamais seul. Un garrot arrête le sang, mais seul le médecin ferme la plaie."
+            },
+            {
+              "type": "text",
+              "text": "Interne : le torse, après un très gros coup. Un bandage le ralentit, rien de plus : seul le médecin l'opère.",
+              "link": "#medecin/operations"
+            },
+            {
+              "type": "text",
+              "text": "Exemple : un zombie te frappe très fort à la jambe. Si le message dit « Vous saignez beaucoup à la jambe gauche. », c'est un saignement grave : sors le garrot."
+            }
+          ]
+        },
+        {
+          "type": "step",
           "title": "Arrêter un saignement léger",
           "blocks": [
             {
               "type": "text",
-              "text": "Un pansement, un bandage ou le bandage de fortune suffit : choisis la partie sur l'écran « Soins ». Sans rien faire, un saignement léger s'arrête seul au bout de 2 min 30."
+              "text": "Prends un pansement, un bandage ou un bandage de fortune. Clic droit sur toi, ou accroupi + clic droit sur l'autre joueur. Choisis la partie qui saigne sur l'écran de soin."
+            },
+            {
+              "type": "text",
+              "text": "Message de réussite : « Saignement arrêté : Bras gauche. »"
             }
           ],
           "actor": "toi",
@@ -1138,11 +1497,39 @@
             },
             {
               "type": "text",
-              "text": "Saignement important : accroupi, clic droit sur le blessé avec le garrot, puis clique le membre. Le sang s'arrête, mais la plaie ne se referme pas seule : le médecin la soigne."
+              "text": "Prends le garrot. Sur toi : clic droit. Sur un autre joueur : accroupi, clic droit sur lui. Clique le bras, la jambe ou le pied qui saigne : « Garrot posé : Jambe gauche. »"
+            },
+            {
+              "type": "text",
+              "text": "Le sang s'arrête, mais la plaie reste ouverte : va chez le médecin. Un garrot ne se pose ni sur la tête ni sur le torse."
             }
           ],
           "actor": "toi",
           "actorLabel": "Tout joueur"
+        },
+        {
+          "type": "step",
+          "title": "Chez le médecin",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Le médecin ferme un saignement grave avec n'importe quel bandage ou pansement, garrot ou non. Une hémorragie interne se ralentit, puis il l'opère.",
+              "link": {
+                "href": "#medecin/operations",
+                "label": "Voir : opérations"
+              }
+            },
+            {
+              "type": "text",
+              "text": "Une plaie ouverte (qui saigne sans garrot) peut s'infecter avec le temps : arrête le sang vite.",
+              "link": {
+                "href": "#medecin/infection",
+                "label": "Voir : infection"
+              }
+            }
+          ],
+          "actor": "toi",
+          "actorLabel": "Médecin"
         },
         {
           "type": "numbers",
@@ -1150,35 +1537,23 @@
           "list": [
             {
               "k": "Léger",
-              "v": "0,5 point toutes les 8 s"
+              "v": "pansement ou bandage, sinon il s'arrête seul"
             },
             {
-              "k": "Important (membre)",
-              "v": "0,5 point toutes les 4 s"
+              "k": "Grave (membre)",
+              "v": "garrot, puis médecin"
             },
             {
               "k": "Interne (torse)",
-              "v": "0,5 point toutes les 6 s ; pansé, 3 fois plus lent"
-            },
-            {
-              "k": "Déclenchement",
-              "v": "3 points retirés d'un coup : léger ; 4 : important ou interne"
-            },
-            {
-              "k": "Limite",
-              "v": "le saignement ne tue pas et ne met pas à terre"
-            },
-            {
-              "k": "Léger : arrêt seul",
-              "v": "après 2 min 30 de jeu connecté"
-            },
-            {
-              "k": "Grave ou interne",
-              "v": "ne s'arrête pas seul : médecin"
+              "v": "bandage = ralenti ; médecin = opère"
             },
             {
               "k": "Garrot",
-              "v": "arrête le sang, la plaie reste ouverte : médecin"
+              "v": "bras, jambe et pied seulement"
+            },
+            {
+              "k": "Saignement",
+              "v": "ne tue pas, ne met pas à terre"
             }
           ]
         },
@@ -1187,12 +1562,16 @@
           "title": "Si ça bloque",
           "list": [
             {
-              "msg": "Ça saigne beaucoup (la partie) : il faut d'abord un garrot ou un médecin.",
-              "text": "Un pansement ne suffit pas à un saignement important, sauf entre les mains d'un médecin, qui le ferme avec un bandage."
+              "msg": "Ça saigne beaucoup à la jambe gauche : il faut d'abord un garrot ou un médecin.",
+              "text": "Un pansement est refusé sur un saignement grave, sauf entre les mains d'un médecin, qui le ferme avec un bandage. Pose un garrot."
             },
             {
               "msg": "Un garrot ne se pose que sur un bras, une jambe ou un pied.",
               "text": "La tête et le torse ne se garrottent pas."
+            },
+            {
+              "msg": "L'hémorragie au torse est ralentie, pas arrêtée.",
+              "text": "Normal : un bandage ne fait que ralentir une hémorragie interne. Va chez le médecin."
             }
           ]
         }
@@ -1200,14 +1579,15 @@
       "staff": [
         "Causes : tag `oneforallsurvival:bleeding_causes`. Réglages `bleed*` et `internalSlowFactor` dans `oneforallsurvival-medical.toml` ; arrêt naturel du léger : `bleedLightNaturalSeconds` (150), 0 pour couper ; `bleedInternalNaturalMinutes` et `tourniquetNaturalMinutes` sont supprimées.",
         "Ce qu'arrête chaque soin : `treats` dans `medical_items/*.json`. Un saignement grave de membre exige un garrot puis un médecin ; l'hémorragie interne se ralentit mais ne s'arrête plus seule : le médecin l'opère.",
-        "Entre les mains d'un médecin, un objet qui traite le saignement léger traite aussi le grave (`treats` complété par `BleedingRules.treatsFor`) ; l'hémorragie interne reste ralentie par l'objet et fermée par l'opération."
+        "Entre les mains d'un médecin, un objet qui traite le saignement léger traite aussi le grave (`treats` complété par `BleedingRules.treatsFor`) ; l'hémorragie interne reste ralentie par l'objet et fermée par l'opération.",
+        "Valeurs par défaut retirées du texte principal : pertes de 0,5 point toutes les 8 s (léger), 4 s (grave), 6 s (interne ; 3 fois plus lent pansé) ; déclenchement : 3 points retirés d'un coup = léger, 4 = grave (membre) ou interne (torse) ; la tête ne saigne que légèrement ; arrêt seul du léger après 150 s de jeu connecté (`bleedLightNaturalSeconds`). Un garrot ne retire jamais le saignement : il le retient. Une plaie sous garrot ne s'infecte plus."
       ]
     },
     {
       "id": "fractures",
       "title": "Fractures : attelle et plâtre",
       "group": "Les blessures",
-      "lead": "Une chute ou un coup violent peut casser un membre : icône et message, sans gêne. L'os se ressoude seul en 2 heures ; le plâtre du médecin le guérit aussitôt.",
+      "lead": "Une grosse chute ou un coup violent casse un membre. Ça ne te ralentit pas : l'os se ressoude seul, et le plâtre du médecin le guérit tout de suite.",
       "cover": "shots/medecin/fractures-cover.webp",
       "covers": [
         "fractures"
@@ -1223,7 +1603,7 @@
         },
         {
           "k": "Plâtre",
-          "v": "Médecin, plus vite"
+          "v": "Médecin, tout de suite"
         }
       ],
       "blocks": [
@@ -1235,11 +1615,15 @@
         },
         {
           "type": "step",
-          "title": "Ce que tu sens",
+          "title": "Ce que tu vois",
           "blocks": [
             {
               "type": "text",
-              "text": "Une icône et un message disent quoi faire ; par défaut, la fracture ne ralentit ni la marche, ni le minage, ni les coups. Une fracture cachée ne donne qu'une douleur sourde, sans icône."
+              "text": "Un message dit quelle partie est cassée, par exemple « Fracture à la jambe gauche. », et l'icône « Fracture » s'affiche. En général, elle ne ralentit ni la marche, ni le minage, ni les coups."
+            },
+            {
+              "type": "text",
+              "text": "Exemple : tu tombes d'une grande hauteur, ta jambe se casse. Un coup violent peut aussi casser un bras. La tête et le torse ne se cassent pas."
             }
           ],
           "actor": "toi",
@@ -1247,11 +1631,37 @@
         },
         {
           "type": "step",
+          "title": "Trois sortes de fracture",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Fermée : la fracture ordinaire. Message, icône, attelle et plâtre fonctionnent."
+            },
+            {
+              "type": "text",
+              "text": "Ouverte : l'os a percé la peau (chute ou coup très violent). « Fracture ouverte à la jambe gauche : le médecin la referme tout de suite, sinon elle se ressoudera très lentement. »"
+            },
+            {
+              "type": "text",
+              "text": "Cachée : ni icône ni message d'os, seulement « Une douleur sourde à la jambe gauche : quelque chose ne va pas. » Une radiographie la révèle.",
+              "link": {
+                "href": "#medecin/radiographie",
+                "label": "Voir : radiographie"
+              }
+            }
+          ]
+        },
+        {
+          "type": "step",
           "title": "Soulager : l'attelle",
           "blocks": [
             {
               "type": "text",
-              "text": "Une attelle, posée par n'importe qui sur l'écran « Soins », réduit de moitié la gêne (aucune par défaut). Elle ne répare pas l'os."
+              "text": "L'attelle se pose comme un bandage : clic droit sur toi, ou accroupi + clic droit sur l'autre joueur, puis clique le membre cassé. Message : « Attelle posée : Jambe gauche. »"
+            },
+            {
+              "type": "text",
+              "text": "Elle soulage le blessé mais ne répare pas l'os. Un médecin doit encore le plâtrer."
             }
           ],
           "actor": "toi",
@@ -1268,11 +1678,11 @@
             },
             {
               "type": "text",
-              "text": "Sans rien faire, une fracture fermée se consolide seule en 2 heures de monde, même déconnecté ; chaque nuit dormie en retire 30 min."
+              "text": "Sans médecin, une fracture fermée se ressoude seule, lentement. Chaque nuit dormie dans un lit raccourcit l'attente. Une fracture ouverte met bien plus longtemps."
             },
             {
               "type": "text",
-              "text": "Le plâtre médical (accroupi, clic droit sur le blessé, puis la jambe cassée) retire la fracture aussitôt : le médecin n'attend pas la consolidation, le blessé est prévenu."
+              "text": "Le plâtre médical (médecin seulement) : accroupi, clic droit sur le blessé, puis clique le membre cassé. La fracture disparaît tout de suite, le blessé est prévenu."
             }
           ],
           "actor": "toi",
@@ -1284,27 +1694,27 @@
           "list": [
             {
               "k": "Gêne",
-              "v": "aucune par défaut (un datapack peut en rétablir une)"
+              "v": "aucune par défaut (le staff peut en remettre)"
             },
             {
-              "k": "Plâtre",
-              "v": "retire la fracture aussitôt (60 min si le réglage est coupé)"
-            },
-            {
-              "k": "Chute",
-              "v": "3 points retirés à une jambe ou un pied"
-            },
-            {
-              "k": "Coup",
-              "v": "4 points retirés à un membre"
-            },
-            {
-              "k": "Sans plâtre",
-              "v": "2 h fermée, 4 h ouverte, cachée aussi"
+              "k": "Sans médecin",
+              "v": "l'os se ressoude seul, longtemps"
             },
             {
               "k": "Une nuit dormie",
-              "v": "30 min de moins, plâtre ou non"
+              "v": "raccourcit l'attente"
+            },
+            {
+              "k": "Plâtre du médecin",
+              "v": "retire la fracture tout de suite"
+            },
+            {
+              "k": "Fracture ouverte",
+              "v": "opération d'abord"
+            },
+            {
+              "k": "Fracture cachée",
+              "v": "radiographie d'abord"
             }
           ]
         },
@@ -1313,22 +1723,26 @@
           "title": "Si ça bloque",
           "list": [
             {
-              "msg": "Fracture ouverte (la partie) : le médecin doit opérer, ou attends.",
-              "text": "Le plâtre est refusé : le médecin opère d'abord, puis plâtre. Sans médecin, une fracture ouverte se ressoude seule en 4 heures.",
+              "msg": "Fracture ouverte à la jambe gauche : une opération est nécessaire.",
+              "text": "Le plâtre est refusé : le médecin opère d'abord, puis plâtre. Sans médecin, une fracture ouverte se ressoude seule, très lentement.",
               "link": "#medecin/operations"
             },
             {
-              "msg": "Quelque chose ne va pas (la partie) : une radiographie est nécessaire.",
-              "text": "La fracture est cachée : une radio la révèle. Sans radio, elle guérit seule aussi, avec un message de douleur qui passe.",
+              "msg": "Quelque chose ne va pas à la jambe gauche : une radiographie est nécessaire.",
+              "text": "La fracture est cachée : une radio la révèle. Sans radio, elle guérit seule aussi, et la douleur finit par passer.",
               "link": "#medecin/radiographie"
             },
             {
-              "msg": "Pas de fracture à plâtrer (la partie).",
+              "msg": "Pas de fracture à plâtrer à la jambe gauche.",
               "text": "Ce membre n'est pas cassé."
             },
             {
-              "msg": "Déjà plâtré (la partie) : il faut laisser consolider.",
-              "text": "Attends la fin, dors, ou donne un corticoïde."
+              "msg": "Déjà plâtré à la jambe gauche : il faut laisser consolider.",
+              "text": "Rare : seulement si le staff a coupé le plâtre immédiat. Le plâtre consolide alors un temps réglé : dors, ou prends un corticoïde."
+            },
+            {
+              "msg": "Seul un médecin sait faire ce soin.",
+              "text": "Le plâtre est un soin de médecin : porte-le à un médecin. Rien n'est consommé."
             }
           ]
         }
@@ -1336,14 +1750,16 @@
       "staff": [
         "Réglages `fracture*`, `splintReduction`, `consolidationMinutes`, `corticoid*` ; guérison seule : `fractureNaturalMinutes` (120), `fractureOpenNaturalMinutes` (240), `fractureSleepBonusMinutes` (30), 0 pour couper ; gênes par partie dans `fracture_malus/*.json` (`default.json` vide : aucune gêne par défaut).",
         "Fracture ouverte : opération (ou 4 h) ; cachée : radiographie puis plâtre (ou 2 h). Le temps compté est celui du monde, déconnecté ou non, comme la consolidation du plâtre.",
-        "Plâtre du médecin : réglage `doctorCastAtOnce` (vrai : la fracture disparaît au geste, dossier : « plâtrée » signée du médecin, puis « consolidée » ; faux : `consolidationMinutes`). Un plâtre déjà posé avant le changement consolide comme avant."
+        "Plâtre du médecin : réglage `doctorCastAtOnce` (vrai : la fracture disparaît au geste, dossier : « plâtrée » signée du médecin, puis « consolidée » ; faux : `consolidationMinutes`). Un plâtre déjà posé avant le changement consolide comme avant.",
+        "Valeurs par défaut retirées du texte principal : chute = 3 points retirés à une jambe ou un pied, coup = 4 points à un membre ; ouverte : 4 points et 35 % de chance ; cachée : 30 % des autres ; sans plâtre, fermée ou cachée 2 h, ouverte 4 h ; une nuit dormie retire 30 min ; plâtre non immédiat : 60 min ; corticoïde 6 min par dose, 3 doses.",
+        "Le corticoïde n'agit que sur un plâtre qui consolide (`doctorCastAtOnce` faux) ; avec le plâtre immédiat il ne sert à rien. L'attelle ne change rien de visible tant qu'aucune gêne n'est réglée (`fracture_malus` vide)."
       ]
     },
     {
       "id": "infection",
       "title": "Infection : laver, puis soigner",
       "group": "Les blessures",
-      "lead": "Une plaie ouverte, ou touchée avec des mains sales, peut s'infecter. Une nuit de sommeil, du temps ou des antibiotiques la guérissent.",
+      "lead": "Une plaie ouverte peut s'infecter, surtout soignée avec des mains sales. L'infection ne guérit jamais seule : antibiotiques ou médecin.",
       "cover": "shots/medecin/infection-cover.webp",
       "covers": [
         "infection"
@@ -1354,12 +1770,12 @@
           "v": "Lavabo ou distributeur"
         },
         {
-          "k": "Dure",
-          "v": "5 min"
+          "k": "Mains propres",
+          "v": "Quelques minutes"
         },
         {
           "k": "Remède",
-          "v": "Sommeil, temps, antibiotiques"
+          "v": "Antibiotiques ou médecin"
         }
       ],
       "blocks": [
@@ -1371,11 +1787,15 @@
         },
         {
           "type": "step",
-          "title": "Avant de soigner",
+          "title": "Avant de soigner : se laver les mains",
           "blocks": [
             {
               "type": "text",
-              "text": "Clic droit, debout, sur un lavabo ou un gel d'Hospitals : « Mains propres » 5 minutes. Sans elles, une plaie ouverte soignée s'infecte 3 fois plus. Près du point d'apparition, un non-opérateur peut être refusé."
+              "text": "Clic droit, debout, sur un lavabo ou un distributeur de gel d'Hospitals. Message : « Vous avez les mains propres pour N min. » Soigne tant que l'effet « Mains propres » dure."
+            },
+            {
+              "type": "text",
+              "text": "Pourquoi : soigner une plaie ouverte (qui saigne, ou fracture ouverte) avec des mains sales risque beaucoup plus de l'infecter. Près du point d'apparition, un non-opérateur peut être refusé."
             }
           ],
           "actor": "toi",
@@ -1392,7 +1812,15 @@
             },
             {
               "type": "text",
-              "text": "Un message le dit. Aucun soin ni sommeil ne la chasse. Après 20 min la fièvre monte (elle creuse la faim, plus de faiblesse), 20 min plus tard elle ronge le torse."
+              "text": "Un message te prévient : « La plaie à la jambe gauche s'infecte. Il faut des antibiotiques. » L'icône « Infecté » apparaît. Ni un soin ni une nuit de sommeil ne la chassent."
+            },
+            {
+              "type": "text",
+              "text": "Elle empire en trois stades : locale, puis fièvre (« La fièvre monte », tu as plus faim), puis grave. Au stade grave, elle ronge ton torse, sans jamais te tuer."
+            },
+            {
+              "type": "text",
+              "text": "Exemple : une flèche te blesse au bras et tu te bandes sans te laver les mains. Avec de la malchance, le message d'infection tombe aussitôt : cours chercher des antibiotiques."
             }
           ],
           "actor": "toi",
@@ -1400,23 +1828,23 @@
         },
         {
           "type": "step",
-          "title": "Guérir",
+          "title": "Guérir : les antibiotiques",
           "blocks": [
             {
               "type": "text",
-              "text": "L'infection ne guérit jamais seule, à aucun stade, et la nuit dormie ne la soigne plus : il faut un désinfectant, des antibiotiques ou le médecin."
+              "text": "Les antibiotiques sont des pilules (amoxicilline, azithromycine, céfalexine) que le médecin fabrique. Avale-les en maintenant le clic droit, comme un aliment."
             },
             {
               "type": "text",
-              "text": "Antibiotiques : trois doses espacées de 2 min ; chaque dose annonce « dose 1 sur 3 », « 2 sur 3 ». Une infection grave ne passe pas seule non plus."
+              "text": "Il faut trois doses, espacées de deux minutes. Chaque dose dit : « L'antibiotique agit sur la plaie à la jambe gauche (dose 1 sur 3). » Puis : « L'infection à la jambe gauche est guérie. »"
             },
             {
               "type": "text",
-              "text": "Une dose trop tôt ne compte pas : le message donne les secondes restantes. Quand la suivante est possible, tu en es prévenu (une fois par dose)."
+              "text": "Entre deux doses, un message te prévient quand la suivante est possible : « Tu peux prendre la dose suivante d'antibiotique pour… ». Une dose trop tôt ne compte pas."
             },
             {
               "type": "text",
-              "text": "Le médecin opère une infection grave pour la guérir tout de suite : c'est son travail.",
+              "text": "Stade grave : « L'infection à la jambe gauche est grave : il faut une opération. » Les pilules ne suffisent plus : le médecin opère.",
               "link": {
                 "href": "#medecin/operations",
                 "label": "Voir : opérations"
@@ -1431,32 +1859,28 @@
           "title": "À retenir",
           "list": [
             {
-              "k": "Plaie ouverte",
-              "v": "2 % de risque par minute"
+              "k": "Infection",
+              "v": "ne guérit jamais seule, à aucun stade"
             },
             {
-              "k": "Soin d'une plaie ouverte",
-              "v": "2 % mains propres, 6 % sinon"
+              "k": "Antibiotiques",
+              "v": "3 doses, 2 min d'écart"
             },
             {
-              "k": "Stades",
-              "v": "locale 20 min, fièvre 20 min, puis grave"
-            },
-            {
-              "k": "Grave",
-              "v": "0,5 point au torse toutes les 10 s, jusqu'au plancher des blessés"
+              "k": "Stade grave",
+              "v": "opération par le médecin"
             },
             {
               "k": "Une nuit dormie",
-              "v": "ne soigne plus l'infection"
+              "v": "ne soigne pas l'infection"
             },
             {
-              "k": "Avec le temps",
-              "v": "aucun stade ne guérit seul"
+              "k": "Mains propres",
+              "v": "lavabo ou gel avant de soigner"
             },
             {
-              "k": "Traitement",
-              "v": "désinfectant, antibiotique ou médecin"
+              "k": "Plaie infectée",
+              "v": "un bandage ne la soigne plus"
             }
           ]
         },
@@ -1465,25 +1889,36 @@
           "title": "Si ça bloque",
           "list": [
             {
-              "msg": "La plaie (la partie) est vilaine et ne se referme pas : prends des antibiotiques ou va chez le médecin.",
-              "text": "Un citoyen ne lit pas le mot « infection » : un médecin le lit. La plaie ne guérit pas seule : ni le sommeil ni le temps n'y font rien."
+              "msg": "Plaie infectée à la jambe gauche : elle ne guérit plus. Il faut des antibiotiques.",
+              "text": "Le bandage est refusé sur une partie infectée. Prends des antibiotiques ou va chez le médecin.",
+              "link": "#medecin/soigner"
+            },
+            {
+              "msg": "La plaie à la jambe gauche est vilaine et ne se referme pas : il faut un médecin.",
+              "text": "Tu soignes quelqu'un d'autre sans être médecin et sa plaie est infectée : envoie-le chez un médecin ou donne-lui des antibiotiques."
+            },
+            {
+              "msg": "Trop tôt : une autre pilule de ce genre ne fait rien de plus.",
+              "text": "Tu as pris la même famille de pilules il y a moins de deux minutes : la dose est perdue et tu as la nausée. Attends deux minutes."
             },
             {
               "msg": "Trop tôt pour (la partie) : encore N s avant la prochaine dose d'antibiotique.",
-              "text": "La dose ne compte pas. Attends les N secondes (écart de 2 min) : un message dit « Tu peux prendre la dose suivante » quand c'est bon."
+              "text": "La dose ne compte pas. Le décompte n'avance que connecté et debout : attends les N secondes."
             }
           ]
         }
       ],
       "staff": [
-        "Blocs : tag `oneforallsurvival:hand_washing`. Réglages `infection*`, `antibioticDoses`, `doseGapSeconds`, `cleanHandsMinutes` ; plus aucune guérison seule : `infectionSleepCures` et `infection*NaturalMinutes` sont supprimées."
+        "Blocs : tag `oneforallsurvival:hand_washing`. Réglages `infection*`, `antibioticDoses`, `doseGapSeconds`, `cleanHandsMinutes` ; plus aucune guérison seule : `infectionSleepCures` et `infection*NaturalMinutes` sont supprimées.",
+        "Valeurs par défaut retirées du texte principal : risque d'une plaie ouverte 2 % par minute (`infectionBaseChance`, `infectionCheckSeconds`) ; soin d'une plaie ouverte 2 % mains propres, 6 % sinon (5 fois plus avec un instrument sale) ; mains propres 5 min (`cleanHandsMinutes`) ; locale 20 min puis fièvre 20 min (connecté) ; grave : 0,5 point au torse toutes les 10 s jusqu'au plancher des blessés ; fièvre : effet Faim, plus de faiblesse.",
+        "Une plaie sous garrot n'est plus ouverte (plus de risque). Une partie infectée ne régénère pas. Le message « Trop tôt pour … » (secondes restantes) ne sort que si le décompte de 120 s, qui ne tourne que connecté et debout, n'est pas fini alors que la pilule est déjà permise (`pillRepeatSeconds`, temps du monde)."
       ]
     },
     {
       "id": "pilules",
       "title": "Les pilules qui servent",
       "group": "Les blessures",
-      "lead": "Neuf pilules d'Hospitals ont un vrai effet. Leur infobulle dit la famille, jamais la dose.",
+      "lead": "Neuf pilules d'Hospitals ont un vrai effet, par famille : antalgique, opioïde, antibiotique, corticoïde. L'infobulle dit la famille, jamais la dose.",
       "cover": "shots/medecin/pilules-cover.webp",
       "covers": [
         "pilules-utiles"
@@ -1504,6 +1939,10 @@
       ],
       "blocks": [
         {
+          "type": "text",
+          "text": "Une pilule se prend comme un aliment : maintiens le clic droit. N'importe quel joueur peut en avaler une ; le médecin les fabrique à la pharmacie."
+        },
+        {
           "type": "shot",
           "img": "shots/medecin/pilule-antalgique.webp",
           "alt": "Infobulle d'une pilule : « Famille : antalgique »"
@@ -1516,7 +1955,41 @@
         },
         {
           "type": "text",
-          "text": "Les pilules se fabriquent à la pharmacie du médecin, puis se vendent en flacon.",
+          "text": "Une famille, c'est un type de pilule : toutes celles d'une même famille agissent de la même façon. Passe la souris sur la pilule : « Famille : antibiotique »."
+        },
+        {
+          "type": "step",
+          "title": "Ce que fait chaque famille",
+          "blocks": [
+            {
+              "type": "text",
+              "text": "Antibiotique (amoxicilline, azithromycine, céfalexine) : une dose contre l'infection. Il en faut trois, deux minutes entre chaque.",
+              "link": {
+                "href": "#medecin/infection",
+                "label": "Voir : infection"
+              }
+            },
+            {
+              "type": "text",
+              "text": "Antalgique (paracétamol, ibuprofène) : suspend un moment les gênes des blessures. Opioïde (oxycodone, hydrocodone) : pareil, plus longtemps, avec un peu de nausée."
+            },
+            {
+              "type": "text",
+              "text": "Sur ce serveur, les blessures ne te gênent en général plus : tu ne verras rien changer, sauf si le staff a remis une gêne (fracture, par exemple)."
+            },
+            {
+              "type": "text",
+              "text": "Corticoïde (prednisone, hydrocortisone) : raccourcit la consolidation d'un plâtre. Avec le plâtre immédiat du médecin, il ne sert à rien."
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Exemple : Léa est infectée. Elle prend une amoxicilline, attend deux minutes, en prend une deuxième, attend encore, puis une troisième : l'infection est guérie."
+        },
+        {
+          "type": "text",
+          "text": "Les pilules sont fabriquées à la pharmacie du médecin, puis vendues en flacon.",
           "link": {
             "href": "#medecin/chaine-pharmacie",
             "label": "La pharmacie"
@@ -1527,30 +2000,30 @@
           "title": "À retenir",
           "list": [
             {
-              "k": "Antalgique",
-              "v": "90 s sans les malus de First Aid ni la gêne éventuelle des fractures"
-            },
-            {
-              "k": "Opioïde",
-              "v": "240 s, avec 5 s de nausée"
-            },
-            {
               "k": "Antibiotique",
               "v": "une dose contre l'infection"
             },
             {
+              "k": "Antalgique",
+              "v": "suspend les gênes un moment"
+            },
+            {
+              "k": "Opioïde",
+              "v": "plus long, avec de la nausée"
+            },
+            {
               "k": "Corticoïde",
-              "v": "le plâtre finit 6 min plus tôt"
+              "v": "raccourcit un plâtre qui consolide"
             },
             {
               "k": "Trop tôt",
-              "v": "la même famille avant 2 min : nausée, rien de plus"
+              "v": "même famille avant 2 min : rien, et la nausée"
             }
           ]
         },
         {
           "type": "text",
-          "text": "Ces neuf pilules ne donnent plus les effets d'Hospitals : seulement ceux ci-dessus. Les autres pilules n'ont pas changé."
+          "text": "Ces neuf pilules ne donnent plus les effets d'origine d'Hospitals : seulement ceux ci-dessus. Les autres pilules n'ont pas changé."
         },
         {
           "type": "problems",
@@ -1558,31 +2031,33 @@
           "list": [
             {
               "msg": "Trop tôt : une autre pilule de ce genre ne fait rien de plus.",
-              "text": "Attends 2 minutes avant la même famille."
+              "text": "Tu as repris la même famille avant deux minutes : la pilule est perdue et tu as la nausée. Attends deux minutes avant la même famille."
             }
           ]
         }
       ],
       "staff": [
         "Familles : `pill_families/*.json` (antalgiques `pill_1`, `pill_2` ; antibiotiques `pill_11` à `13` ; corticoïdes `pill_18`, `19` ; opioïdes `pill_22`, `23`).",
-        "`keepOriginalPillEffects = true` rend les effets d'Hospitals (et leur ligne d'infobulle). Fabrication : la chaîne de pharmacie (ou le créatif et les commandes)."
+        "`keepOriginalPillEffects = true` rend les effets d'Hospitals (et leur ligne d'infobulle). Fabrication : la chaîne de pharmacie (ou le créatif et les commandes).",
+        "Valeurs par défaut retirées du texte principal : antalgique 90 s (`painkillerSeconds`), opioïde 240 s avec 5 s de nausée (`opioidSeconds`), corticoïde 6 min de moins par dose, 3 doses au plus (`corticoidBonusMinutes`, `corticoidMaxDoses`), même famille avant 120 s : nausée 10 s (`pillRepeatSeconds`).",
+        "Constat du 21/12 : tous les malus de First Aid sont neutralisés (`data/firstaid/firstaid/debuffs`, listes vides) et `fracture_malus/default.json` est vide : l'antalgique et l'opioïde n'ont rien à suspendre tant qu'aucune gêne n'est réglée."
       ]
     },
     {
       "id": "blesse",
       "title": "Blessé au lieu de mort",
       "group": "Le blessé",
-      "lead": "Chute, feu, noyade, faim te laissent blessé à 2 cœurs, sprint 30 % plus lent ; la régénération lente plafonne à 50 %. Seule la lave tue, si tu y restes.",
+      "lead": "Chute, feu, noyade ou faim ne te tuent plus : ils te laissent « Blessé », au plancher des blessés. Seule la lave tue, si tu y restes.",
       "cover": "shots/medecin/blesse-cover.webp",
       "covers": [],
       "chips": [
         {
           "k": "Plancher",
-          "v": "2 cœurs"
+          "v": "Réglé par le staff"
         },
         {
           "k": "Sprint",
-          "v": "−30 %"
+          "v": "Plus lent"
         }
       ],
       "blocks": [
@@ -1595,7 +2070,7 @@
               "x": 4,
               "y": 14,
               "title": "Les huit parties",
-              "text": "First Aid répartit le coup sur tout le corps. Tête et torse gardent au moins un demi-cœur : ils ne se vident jamais."
+              "text": "First Aid répartit chaque coup sur tout le corps. La tête et le torse gardent toujours un petit reste de vie : ils ne se vident jamais."
             },
             {
               "x": 97,
@@ -1611,11 +2086,19 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Chute, feu, noyade, faim, asphyxie, mur, clôture électrique : un dégât qui viderait ta barre s'arrête à 2 cœurs, tu restes blessé. Exception : la lave tue après 5 secondes d'affilée. Sors vite !"
+              "text": "Le plancher des blessés est une vie minimale fixée par le serveur. Chute, feu, noyade, faim, asphyxie, mur, clôture électrique : tu ne descends pas plus bas. Tu restes en vie, « Blessé »."
             },
             {
               "type": "text",
-              "text": "Tuent encore : le vide et la commande /kill. Un autre joueur ou un mob (Overworld, Nether) ne te tue plus : il te met à terre.",
+              "text": "Exemple : tu tombes d'une très haute falaise. Au lieu de mourir, tu te retrouves au plancher, avec l'icône « Blessé » et un message qui te dit de te reposer."
+            },
+            {
+              "type": "text",
+              "text": "Exception : la lave. Si tu y restes 5 secondes d'affilée, elle te tue. Sors vite !"
+            },
+            {
+              "type": "text",
+              "text": "Tuent encore : le vide et la commande /kill. Un autre joueur ou un mob (Overworld, Nether) ne te tue pas : il te met à terre.",
               "link": "#medecin/a-terre"
             }
           ]
@@ -1631,11 +2114,11 @@
             },
             {
               "type": "text",
-              "text": "Un simple avertissement : la marche et le minage ne changent pas ; le sprint reste permis, mais 30 % plus lent. Petit nuage de souffle court toutes les 2 s. Le lait ne l'enlève pas."
+              "text": "« Blessé » est un simple avertissement : tu marches, tu mines et tu te bats comme d'habitude. Seul ton sprint est plus lent. Un petit nuage de souffle court apparaît de temps en temps. Le lait ne l'enlève pas."
             },
             {
               "type": "text",
-              "text": "First Aid garde ses malus de cécité (écran qui s'assombrit) et de nausée quand la tête ou le torse sont atteints. Il ne ralentit plus et ne fatigue plus le minage."
+              "text": "First Aid ne te gêne plus du tout : ni lenteur, ni fatigue au minage, ni faiblesse, ni écran noir quand la tête est touchée."
             }
           ]
         },
@@ -1645,16 +2128,25 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Tes parties du corps se régénèrent seules, lentement éveillé, plus vite couché, mais jamais au-delà de 50 % de leur maximum (4 points : jusqu'à 2). Au-delà : bandage, pansement, médecin, lit.",
+              "text": "Tes parties du corps se régénèrent seules, lentement, plus vite si tu dors dans un lit. Il faut ne pas avoir été touché depuis un moment et avoir mangé. Une partie qui saigne ou est infectée ne régénère pas."
+            },
+            {
+              "type": "text",
+              "text": "La régénération s'arrête à la moitié de chaque partie. Au-delà : bandage, pansement, médecin ou lit d'hôpital.",
               "link": "#medecin/soigner"
             },
             {
               "type": "text",
-              "text": "L'effet part dès que ta vie remonte au-dessus du plancher et que tête et torse ont plus d'un point."
+              "text": "L'effet part dès que ta vie remonte au-dessus du plancher et que ta tête et ton torse ne sont plus à leur minimum. Message : « Vous n'êtes plus blessé. »"
             },
             {
               "type": "text",
-              "text": "Reste blessé après avoir bandé un bras ? Regarde la tête et le torse : tant que l'un est à son minimum (un demi-cœur), tu restes blessé. L'écran de soin ne le dit pas."
+              "text": "Reste blessé après avoir bandé un bras ? Regarde la tête et le torse : si l'un des deux est à son minimum, tu restes blessé. L'écran de soin ne le dit pas."
+            },
+            {
+              "type": "text",
+              "text": "Un joueur relevé par un médecin retrouve en général assez de vie pour ne plus être « Blessé » : il est seulement en convalescence.",
+              "link": "#medecin/convalescence"
             }
           ]
         },
@@ -1664,15 +2156,15 @@
           "list": [
             {
               "k": "Plancher",
-              "v": "2 cœurs de la barre, soit 6,8 points de partie"
+              "v": "fixé par le staff"
             },
             {
               "k": "Tête et torse",
-              "v": "1 point au moins"
+              "v": "ne se vident jamais"
             },
             {
               "k": "Sprint",
-              "v": "−30 %"
+              "v": "plus lent, rien d'autre"
             },
             {
               "k": "Déconnexion",
@@ -1680,11 +2172,11 @@
             },
             {
               "k": "Régénération",
-              "v": "0,5 point / 90 s éveillé, 3 fois plus vite couché, plafonnée à 50 %"
+              "v": "jusqu'à la moitié de chaque partie"
             },
             {
-              "k": "Suspendue",
-              "v": "20 s après un coup, sous 6 de faim, partie qui saigne ou infectée"
+              "k": "Régénération suspendue",
+              "v": "après un coup, si tu as faim, ou si la partie saigne ou est infectée"
             }
           ]
         },
@@ -1693,16 +2185,20 @@
           "title": "Si ça bloque",
           "list": [
             {
+              "msg": "Vous êtes blessé : vous courez moins vite. Reposez-vous, dormez ou soignez-vous, la tête et le torse d'abord.",
+              "text": "Message d'avertissement. Ta vie est au plancher, ou ta tête ou ton torse est à son minimum : repose-toi ou bande-les."
+            },
+            {
               "msg": "Je suis encore blessé après un bandage.",
               "text": "La tête ou le torse est encore à son minimum : soigne-les d'abord, puis le reste."
             },
             {
-              "msg": "L'écran est noir.",
-              "text": "C'est la cécité de First Aid, posée quand la tête est atteinte : un malus de First Aid, pas du mod."
+              "msg": "Je n'arrive plus à sprinter vite.",
+              "text": "Blessé et convalescent ralentissent le sprint, jamais deux fois. La marche reste normale."
             },
             {
-              "msg": "Je suis coincé dans la lave ou sous l'eau.",
-              "text": "Tu ne meurs pas : nage, creuse, attends un joueur ou l'équipe."
+              "msg": "Je suis coincé dans un trou, sous l'eau ou dans la lave.",
+              "text": "Sous l'eau ou dans un trou, tu ne meurs pas : nage, creuse, attends un joueur. Dans la lave, sors vite : elle tue après 5 secondes."
             }
           ]
         }
@@ -1712,14 +2208,16 @@
         "Types qui tuent toujours : tag `oneforallsurvival:always_lethal` (`out_of_world`, `generic_kill`). `/kill` ne passe jamais par le plancher.",
         "L'effet est recalculé toutes les secondes et à la connexion ; l'état suit le joueur dans sa sauvegarde, rien d'autre n'est écrit.",
         "Un autre joueur ou un mob (Overworld, Nether) n'est plus mortel : voir « À terre » (lot M2). Un faux joueur (déployeur) compte comme le monde.",
-        "Un déployeur de Create, une clôture, un piège, du feu posés par un joueur comptent comme le monde (blessé, pas à terre)."
+        "Un déployeur de Create, une clôture, un piège, du feu posés par un joueur comptent comme le monde (blessé, pas à terre).",
+        "Valeurs par défaut retirées du texte principal : plancher 2 cœurs (6,8 points de partie ; le serveur de Lost Island le règle plus haut), tête et torse 1 point au moins, sprint −30 %, régénération 0,5 point toutes les 90 s éveillé (3 fois plus vite couché), suspendue 20 s après un coup et sous 6 de faim, plafond 50 % (`regenCapFraction`).",
+        "Plus aucun malus de First Aid (cécité à la tête, lenteur, fatigue, faiblesse) : `data/firstaid/firstaid/debuffs` surchargé avec des listes vides. Relevage : `reviveHealthPercent` (40 %) au-dessus du plancher, donc plus « Blessé » dans la foulée (sauf plancher réglé à 40 % ou plus)."
       ]
     },
     {
       "id": "a-terre",
       "title": "À terre : mis KO par un mob ou un joueur",
       "group": "À terre",
-      "lead": "Un mob ou un joueur vide ta tête ou ton torse : tu tombes à terre au lieu de mourir. Les monstres te fuient ; attends un médecin ou 90 s.",
+      "lead": "Un mob ou un joueur te met à terre au lieu de te tuer. Les monstres te fuient ; attends un médecin, ou la fin du délai réglé par le staff.",
       "cover": "shots/medecin/a-terre-cover.webp",
       "covers": [
         "a-terre"
@@ -1731,7 +2229,7 @@
         },
         {
           "k": "Attente",
-          "v": "90 s"
+          "v": "Réglée par le staff"
         },
         {
           "k": "Marche",
@@ -1780,7 +2278,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Un coup, une flèche ou une TNT allumée par un autre joueur, qui viderait ta tête ou ton torse : tu tombes à terre, vie au plancher, où que tu sois."
+              "text": "Un coup, une flèche ou une TNT allumée par un autre joueur, qui viderait ta tête ou ton torse : tu tombes à terre, où que tu sois. Un mob (Overworld, Nether) te met à terre dès que son coup te ferait tomber au plancher."
             },
             {
               "type": "text",
@@ -1827,7 +2325,7 @@
             },
             {
               "type": "text",
-              "text": "Sans médecin, tu te relèves seul au bout de 90 secondes de jeu connecté, au plancher des blessés. Dans tous les cas, la convalescence suit.",
+              "text": "Sans médecin, tu te relèves seul à la fin du délai (jeu connecté), avec une partie de ta vie. Dans tous les cas, la convalescence suit ; un mob ne te remet pas à terre tout de suite.",
               "link": "#medecin/convalescence"
             },
             {
@@ -1870,7 +2368,7 @@
           "list": [
             {
               "k": "Attente",
-              "v": "90 s de jeu connecté"
+              "v": "délai réglé par le staff, jeu connecté"
             },
             {
               "k": "Marche",
@@ -1878,11 +2376,11 @@
             },
             {
               "k": "Relevage seul",
-              "v": "au plancher des blessés (2 cœurs)"
+              "v": "avec une partie de ta vie (40 % par défaut)"
             },
             {
               "k": "Convalescence",
-              "v": "5 min après chaque relevage"
+              "v": "après chaque relevage, durée réglée par le staff"
             },
             {
               "k": "Mort",
@@ -1900,12 +2398,12 @@
             },
             {
               "msg": "Personne ne vient.",
-              "text": "Aucun médecin connecté ou personne ne t'a vu : attends, tu te relèves seul au bout des 90 secondes.",
+              "text": "Aucun médecin connecté ou personne ne t'a vu : attends, tu te relèves seul à la fin du délai.",
               "link": "#medecin/alerte-reperes"
             },
             {
               "msg": "Vous vous relevez, affaibli.",
-              "text": "Tu es relevé (médecin, défibrillateur ou délai) : tu es convalescent : simple avertissement, sprint 30 % plus lent.",
+              "text": "Tu es relevé (médecin, défibrillateur ou délai) : tu es en convalescence. C'est un simple avertissement : ton sprint est plus lent.",
               "link": "#medecin/convalescence"
             }
           ]
@@ -1916,7 +2414,7 @@
         "Vide et /kill (tag `oneforallsurvival:always_lethal`) tuent toujours, un coup de `Float.MAX_VALUE` d'un joueur aussi (limite de First Aid). Les hostiles perdent l'aggro d'un joueur à terre. Mis à terre par un mob, le dossier note « mis à terre par <nom du mob> ».",
         "Vérifié : le plancher se pose dans le dégât déjà réparti par First Aid, sans annuler son événement. L'état à terre est dans les données persistantes du joueur ; l'effet n'en est que la vue (le lait, `/effect clear` ne le retirent pas).",
         "Traces : registre caché de 500 lignes (`assaultTraceMax`), une ligne par agresseur et par mise à terre. Lecture : `/medical traces [joueur]` (niveau 2). Relever par commande : `/medical revive <joueur>` (niveau 2).",
-        "Plus de protection contre les mobs après un relevage (retirée le 03/12). Un relevage manqué ou un achèvement ne rallonge pas le temps."
+        "Après un relevage, un mob ne remet pas à terre pendant `reviveGraceSeconds` (60 par défaut, pris sur la convalescence) et les mobs oublient le joueur : la protection a été rétablie le 21/12. Un relevage manqué ou un achèvement ne rallonge pas le temps. Défauts du mod : 90 s à terre, convalescence 300 s (le serveur règle les siens)."
       ]
     },
     {
@@ -2035,7 +2533,7 @@
       "id": "relever",
       "title": "Relever un joueur à terre",
       "group": "À terre",
-      "lead": "Le médecin accroupi, les mains vides, relève un joueur à terre en dix secondes. Le défibrillateur le fait en une seconde. Sinon : 90 secondes.",
+      "lead": "Le médecin accroupi, les mains vides, relève un joueur à terre en quelques secondes. Le défibrillateur le fait en une seconde. Sinon : à la fin du délai.",
       "cover": "shots/medecin/relever-cover.webp",
       "covers": [],
       "chips": [
@@ -2045,7 +2543,7 @@
         },
         {
           "k": "À mains nues",
-          "v": "10 s"
+          "v": "Quelques secondes"
         },
         {
           "k": "Portée",
@@ -2108,11 +2606,11 @@
               "type": "shot",
               "img": "shots/medecin/releve-fait.webp",
               "alt": "Maelle debout devant Robin ; la barre d'action dit « Maelle est relevé. »",
-              "note": "Au plancher des blessés : la convalescence commence."
+              "note": "Il retrouve une partie de sa vie : la convalescence commence."
             },
             {
               "type": "text",
-              "text": "Elle revient au plancher des blessés (2 cœurs) avec la convalescence de 5 minutes.",
+              "text": "Elle retrouve une partie de sa vie (40 % par défaut), n'est plus « Blessé » et entre en convalescence. Un mob ne la remet pas à terre tout de suite.",
               "link": "#medecin/convalescence"
             }
           ]
@@ -2132,7 +2630,7 @@
             },
             {
               "type": "text",
-              "text": "Seul : après 90 secondes de jeu connecté. L'équipe peut aussi le relever par commande."
+              "text": "Seul : à la fin du délai à terre (jeu connecté). L'équipe peut aussi le relever par commande."
             }
           ]
         },
@@ -2146,15 +2644,15 @@
             },
             {
               "k": "Durée",
-              "v": "10 s"
+              "v": "quelques secondes, sans bouger"
             },
             {
               "k": "Vie au relevage",
-              "v": "plancher des blessés"
+              "v": "40 % de la vie max (réglable)"
             },
             {
               "k": "Après",
-              "v": "convalescence 5 min"
+              "v": "convalescence"
             }
           ]
         },
@@ -2184,7 +2682,8 @@
       "staff": [
         "Durée réglable : `doctorReviveSeconds` (10). Mêmes interruptions qu'un soin. Le délai de 90 secondes relève au plus tard (`downedTimeSeconds`).",
         "La vie au relevage : `reviveHealthPercent` (40 % de la vie maximale, jamais moins que le plancher des blessés, 6,8 points) ; jamais de baisse ; tête et torse à 1 point au moins.",
-        "`/medical revive <joueur>` (niveau 2) relève comme le garde-fou et donne la convalescence."
+        "`/medical revive <joueur>` (niveau 2) relève comme le garde-fou et donne la convalescence.",
+        "Défauts du mod : relevage de 10 s (`doctorReviveSeconds`), délai à terre 90 s, convalescence 300 s ; le serveur règle les siens."
       ]
     },
     {
@@ -2265,7 +2764,7 @@
               "type": "shot",
               "img": "shots/medecin/defibrillateur-choc.webp",
               "alt": "Maelle debout devant Robin ; la barre d'action dit « Choc délivré : Maelle est relevé. »",
-              "note": "Elle revient avec un cœur de plus que le plancher des blessés, et la convalescence.",
+              "note": "Elle revient avec le même minimum de vie qu'au relevage du médecin, plus un cœur, et la convalescence.",
               "marks": [
                 {
                   "x": 50,
@@ -2305,7 +2804,7 @@
             },
             {
               "k": "Vie",
-              "v": "plancher + 1 cœur"
+              "v": "relevage normal + 1 cœur"
             }
           ]
         },
@@ -2343,7 +2842,7 @@
       "id": "convalescence",
       "title": "La convalescence après un relevage",
       "group": "À terre",
-      "lead": "Après tout relevage : cinq minutes d'avertissement, sprint 30 % plus lent. Elle ne s'additionne jamais.",
+      "lead": "Après tout relevage : un temps d'avertissement réglé par le staff, sprint plus lent. Elle ne s'additionne jamais.",
       "cover": "shots/medecin/convalescence-cover.webp",
       "covers": [
         "convalescence"
@@ -2351,11 +2850,11 @@
       "chips": [
         {
           "k": "Durée",
-          "v": "5 min"
+          "v": "Réglée par le staff"
         },
         {
           "k": "Sprint",
-          "v": "−30 %"
+          "v": "Plus lent"
         }
       ],
       "blocks": [
@@ -2372,7 +2871,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Après tout relevage : par un médecin à mains nues, par le défibrillateur, seul au bout de 90 secondes, ou par la commande de l'équipe."
+              "text": "Après tout relevage : par un médecin à mains nues, par le défibrillateur, seul à la fin du délai à terre, ou par la commande de l'équipe."
             },
             {
               "type": "text",
@@ -2386,13 +2885,17 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Un simple avertissement : marche et minage inchangés ; le sprint reste permis, 30 % plus lent. Avec « Blessé », le sprint n'est ralenti qu'une fois : toujours −30 %, sans cumul.",
+              "text": "Un simple avertissement : marche et minage inchangés ; le sprint reste permis, mais plus lent. Avec « Blessé », le sprint n'est ralenti qu'une fois, sans cumul.",
               "link": "#medecin/blesse"
             },
             {
               "type": "text",
               "text": "Allongé dans un lit d'hôpital, elle passe deux fois plus vite.",
               "link": "#medecin/repos-hopital"
+            },
+            {
+              "type": "text",
+              "text": "Au début de la convalescence, un mob ne te remet pas à terre pendant un court moment (réglé par le staff) : le temps de t'éloigner."
             }
           ]
         },
@@ -2402,21 +2905,22 @@
           "list": [
             {
               "k": "Durée",
-              "v": "5 min"
+              "v": "réglée par le staff"
             },
             {
               "k": "Sprint",
-              "v": "−30 %"
+              "v": "plus lent"
             },
             {
               "k": "Avec « Blessé »",
-              "v": "−30 % une seule fois"
+              "v": "ralenti une seule fois"
             }
           ]
         }
       ],
       "staff": [
-        "Réglages : `convalescenceSeconds` (300), `woundedSprint` (−0,30, partagé avec « Blessé » ; `convalescentSpeed` et `convalescentMining` supprimés). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`."
+        "Réglages : `convalescenceSeconds` (300), `woundedSprint` (−0,30, partagé avec « Blessé » ; `convalescentSpeed` et `convalescentMining` supprimés). Effet `oneforallsurvival:convalescent`, gardé contre le lait et `/effect clear`.",
+        "Défauts du mod : 300 s (`convalescenceSeconds`), sprint −30 % ; protection contre un nouveau KO par un mob : `reviveGraceSeconds` (60 par défaut, pris sur la durée de la convalescence)."
       ]
     },
     {
