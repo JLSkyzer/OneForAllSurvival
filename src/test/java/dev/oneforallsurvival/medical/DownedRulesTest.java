@@ -250,4 +250,14 @@ class DownedRulesTest {
         assertThrows(IllegalArgumentException.class, () -> DownedRules.keepAlive(plein(), plein(), HEAD, BODY, Float.NaN));
         assertThrows(IllegalArgumentException.class, () -> DownedRules.keepAlive(plein(), plein(), 9, BODY, LIMB));
     }
+
+    @Test
+    void lesPremieresSecondesApresUnRelevageSontALAbri() {
+        int full = 300 * 20;
+        assertTrue(DownedRules.reviveGrace(full, full, 60), "à l'instant du relevage");
+        assertTrue(DownedRules.reviveGrace(full - 60 * 20 + 1, full, 60), "juste avant la fin de la grâce");
+        assertFalse(DownedRules.reviveGrace(full - 60 * 20, full, 60), "la grâce est finie");
+        assertFalse(DownedRules.reviveGrace(0, full, 60), "plus de convalescence");
+        assertFalse(DownedRules.reviveGrace(full, full, 0), "réglage à zéro : aucune grâce");
+    }
 }

@@ -115,6 +115,15 @@ public final class DownedRules {
         return out;
     }
 
+    /**
+     * Un joueur relevé est-il encore à l'abri d'une nouvelle mise à terre par un mob ? La grâce part du relevage : la
+     * convalescence, donnée à ce moment, a perdu {@code fullTicks - remainingTicks} tics depuis. Faux sans convalescence
+     * ({@code remainingTicks} nul ou négatif) ou si {@code graceSeconds} est nul.
+     */
+    public static boolean reviveGrace(int remainingTicks, int fullTicks, int graceSeconds) {
+        return graceSeconds > 0 && remainingTicks > 0 && (long) fullTicks - remainingTicks < graceSeconds * 20L;
+    }
+
     /** Ce qu'il reste à attendre après {@code elapsed} tics : jamais négatif. */
     public static int remainingAfter(int ticksLeft, int elapsed) {
         if (ticksLeft < 0 || elapsed < 0) {

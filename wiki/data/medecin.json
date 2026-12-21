@@ -1832,7 +1832,7 @@
         }
       ],
       "staff": [
-        "Délai : `downedTimeSeconds` (90 ; remplace `downedSeconds` (300), supprimé) ; vitesse `downedSpeed` (−0,50) ; `mobKnockout` (vrai : un mob met à terre dans l'Overworld et le Nether seulement) ; `downedMobsFlee` (vrai : les hostiles fuient à moins de 8 blocs environ). Se déconnecter ne remet pas le compteur à zéro : le temps ne se décompte que connecté.",
+        "Délai : `downedTimeSeconds` (90 ; remplace `downedSeconds` (300), supprimé) ; vitesse `downedSpeed` (−0,50) ; `mobKnockout` (vrai : un mob met à terre dans l'Overworld et le Nether seulement) ; `downedMobsFlee` (vrai : les hostiles fuient à moins de 8 blocs environ) ; `reviveGraceSeconds` (60 : après un relevage, un mob ne remet pas à terre et les mobs oublient le joueur). Se déconnecter ne remet pas le compteur à zéro : le temps ne se décompte que connecté.",
         "Vide et /kill (tag `oneforallsurvival:always_lethal`) tuent toujours, un coup de `Float.MAX_VALUE` d'un joueur aussi (limite de First Aid). Les hostiles perdent l'aggro d'un joueur à terre. Mis à terre par un mob, le dossier note « mis à terre par <nom du mob> ».",
         "Vérifié : le plancher se pose dans le dégât déjà réparti par First Aid, sans annuler son événement. L'état à terre est dans les données persistantes du joueur ; l'effet n'en est que la vue (le lait, `/effect clear` ne le retirent pas).",
         "Traces : registre caché de 500 lignes (`assaultTraceMax`), une ligne par agresseur et par mise à terre. Lecture : `/medical traces [joueur]` (niveau 2). Relever par commande : `/medical revive <joueur>` (niveau 2).",

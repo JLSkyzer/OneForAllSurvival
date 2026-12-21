@@ -144,11 +144,19 @@ public final class DownedService {
             reached[0] = outcome.reached();
             return outcome.parts();
         });
-        if (reached[0]) {
+        // Un relevé de l'instant est à l'abri : le plancher retient le coup, il reste blessé (reviveGraceSeconds).
+        if (reached[0] && !inReviveGrace(player)) {
             knockDownByMob(player, mob, event.getSource());
         } else {
             WoundEvents.update(player);
         }
+    }
+
+    /** Ce joueur vient-il d'être relevé (grâce prise sur sa convalescence, {@code reviveGraceSeconds}) ? */
+    public static boolean inReviveGrace(ServerPlayer player) {
+        MobEffectInstance convalescence = player.getEffect(MedicalRegistry.CONVALESCENT.get());
+        return convalescence != null && DownedRules.reviveGrace(convalescence.getDuration(),
+                MedicalConfig.convalescenceSeconds() * 20, MedicalConfig.reviveGraceSeconds());
     }
 
     /** Met ce joueur à terre : état, effet, pose, gestes en cours arrêtés, mobs qui oublient. */
@@ -299,6 +307,7 @@ public final class DownedService {
         patient.displayClientMessage(Component.translatable(KEY + "revived"), true);
         MedicalSounds.revived(patient);
         WoundEvents.update(patient);
+        forgetTargets(patient);
         DoctorAlerts.markDirty();
         return true;
     }
@@ -394,7 +403,7 @@ public final class DownedService {
 
     /** Un mob ne prend plus pour cible un joueur à terre (il garde l'ancienne cible : annulé, fait E6). */
     public static void onChangeTarget(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() instanceof ServerPlayer player && isDowned(player)) {
+        if (event.getNewTarget() instanceof ServerPlayer player && (isDowned(player) || inReviveGrace(player))) {
             event.setCanceled(true);
         }
     }

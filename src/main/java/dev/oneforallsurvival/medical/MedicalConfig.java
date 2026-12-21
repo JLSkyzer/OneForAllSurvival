@@ -18,6 +18,8 @@ public final class MedicalConfig {
     /** Depuis le 19/12/2026 : 90 s à terre (c'était 300 s, clé {@code downedSeconds}, supprimée et ignorée). */
     static final int DEFAULT_DOWNED_TIME_SECONDS = 90;
     static final double DEFAULT_DOWNED_SPEED = -0.50;
+    /** Après un relevage, un mob ne remet pas à terre pendant ce délai (secondes de convalescence écoulées). */
+    static final int DEFAULT_REVIVE_GRACE_SECONDS = 60;
     static final double DEFAULT_DEFIB_BONUS_HEARTS = 1.0;
     static final int DEFAULT_DEFIB_CAPACITY = 3000;
     static final int DEFAULT_DEFIB_COST = 1000;
@@ -51,6 +53,7 @@ public final class MedicalConfig {
     private static final ForgeConfigSpec.IntValue DOWNED_TIME_SECONDS;
     private static final ForgeConfigSpec.BooleanValue MOB_KNOCKOUT;
     private static final ForgeConfigSpec.BooleanValue DOWNED_MOBS_FLEE;
+    private static final ForgeConfigSpec.IntValue REVIVE_GRACE_SECONDS;
     private static final ForgeConfigSpec.DoubleValue DOWNED_SPEED;
     private static final ForgeConfigSpec.DoubleValue DEFIB_BONUS_HEARTS;
     private static final ForgeConfigSpec.IntValue DEFIB_CAPACITY;
@@ -145,6 +148,11 @@ public final class MedicalConfig {
                 .comment("Vrai : un monstre à moins de 8 blocs d'un joueur à terre s'éloigne de lui. Quel que soit ce",
                         "réglage, tout mob qui visait un joueur à terre perd sa cible et ne la reprend pas.")
                 .define("downedMobsFlee", true);
+        REVIVE_GRACE_SECONDS = builder
+                .comment("Secondes de grâce après un relevage (médecin, défibrillateur, fin du temps à terre) : un mob ne",
+                        "remet pas à terre (le plancher des blessés retient le coup comme avant) et les mobs qui visaient",
+                        "le joueur l'oublient. Pris sur la convalescence : pas plus long qu'elle. 0 : aucune grâce.")
+                .defineInRange("reviveGraceSeconds", DEFAULT_REVIVE_GRACE_SECONDS, 0, 600);
         DOWNED_SPEED = builder
                 .comment("Vitesse de déplacement d'un joueur à terre, en fraction ajoutée (-0,50 : deux fois plus lent,",
                         "en plus du ramper).")
@@ -550,6 +558,15 @@ public final class MedicalConfig {
             return DOCTOR_REVIVE_SECONDS.get();
         } catch (IllegalStateException e) {
             return DEFAULT_DOCTOR_REVIVE_SECONDS;
+        }
+    }
+
+    /** Secondes pendant lesquelles un relevé ne retombe pas à terre sous les coups d'un mob (0 : aucune). */
+    public static int reviveGraceSeconds() {
+        try {
+            return REVIVE_GRACE_SECONDS.get();
+        } catch (IllegalStateException e) {
+            return DEFAULT_REVIVE_GRACE_SECONDS;
         }
     }
 
