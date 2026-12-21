@@ -55,4 +55,3 @@ waveletNoiseTile.bin
 # Fichier des alertes Discord du serveur : contient l'adresse secrète d'un webhook, jamais dans le dépôt
 config/oneforall/alertes-discord.json
 **/alertes-discord.json
-wiki/medical/
