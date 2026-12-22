@@ -1,5 +1,7 @@
 # Suivi : One For All Survival
 
+- [x] Menottes : pose directe sans demande, contrôles et journal conservés. 30 GameTests police avec pack, tests unitaires police et JAR vérifiés.
+
 - [x] Mine (22/12) : sans markWorldsDirty, bloc intact et aucun butin. Sur main, terre cassée en survie et objet au sol, 8/8 GameTests minetest avec et sans pack. Appel vérifié dans le JAR reconstruit.
 
 Cahier des charges : [features Lost Island](../docs/superpowers/specs/archive/2026-11-06-features-lost-island-design.md).

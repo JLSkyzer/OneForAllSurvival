@@ -9,11 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.function.DoubleSupplier;
 import java.util.function.LongSupplier;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,7 +18,6 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.ChatFormatting;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -30,7 +25,7 @@ import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.network.PacketDistributor;
 
 /**
- * Les menottes (lot P1) : poser, demander la reddition, ouvrir (clé, lutte, délai, mort, équipe) et compter le temps.
+ * Les menottes (lot P1) : poser, ouvrir (clé, lutte, délai, mort, équipe) et compter le temps.
  *
  * <p>Le délai est un temps <b>connecté</b> : une seconde est ajoutée au compte du menotté chaque fois que le serveur
  * l'échantillonne en ligne (écart plafonné à 60 s, comme {@code RoleTimeTracker}) ; une déconnexion crédite jusqu'à
@@ -43,7 +38,7 @@ import net.minecraftforge.network.PacketDistributor;
 public final class RestraintService {
 
     /** Le résultat d'une tentative de pose. */
-    public enum Outcome { DONE, NOT_ALLOWED, TOO_FAR, ALREADY, STANDING, ASKED }
+    public enum Outcome { DONE, NOT_ALLOWED, TOO_FAR, ALREADY }
 
     /** Pourquoi les menottes s'ouvrent. */
     public enum Reason { KEY, STRUGGLE, TIMEOUT, DEATH, STAFF, JAILED }
@@ -53,7 +48,6 @@ public final class RestraintService {
     private static final int SAMPLE_PERIOD_TICKS = 20;
     /** Écart compté au plus entre deux échantillons d'un joueur (comme la paie). */
     static final long MAX_GAP_MILLIS = 60_000L;
-    private static final String SURRENDER_COMMAND = "/police surrender ";
     /** La clé de touche de lutte (inscrite côté client à la tâche 5) : la phrase du joueur nomme la touche réelle. */
     static final String STRUGGLE_KEY = "key.oneforallsurvival.struggle";
 
@@ -94,21 +88,17 @@ public final class RestraintService {
         roll = source == null ? () -> java.util.concurrent.ThreadLocalRandom.current().nextDouble(100.0) : source;
     }
 
-    /** Pour les essais et l'arrêt : oublie les comptes en mémoire et les demandes. */
+    /** Pour les essais et l'arrêt : oublie les comptes en mémoire. */
     public static void reset() {
         LAST.clear();
         STRUGGLING.clear();
         EscortService.reset();
         tickCounter = 0;
-        SurrenderRequests.clear();
     }
 
     // --- Poser -----------------------------------------------------------------------------------------------------
 
-    /**
-     * Le policier tient des menottes ({@code hand}) et agit sur {@code target} : un étourdi est menotté aussitôt ; un joueur
-     * debout reçoit une demande de reddition ({@code ASKED}) ; rien ne se pose sur un joueur qui ne s'est pas rendu.
-     */
+    /** Pose immédiate au clic, sans réponse de la cible. */
     public static Outcome cuff(ServerPlayer police, ServerPlayer target, InteractionHand hand) {
         if (police == target || !RoleGate.requirePolice(police) || PoliceRestraints.level(police) != RestraintRules.Level.FREE
                 || !police.getItemInHand(hand).is(PoliceRegistry.HANDCUFFS.get())) {
@@ -126,75 +116,13 @@ public final class RestraintService {
             police.displayClientMessage(Component.translatable(KEY + "too_far", name), true);
             return Outcome.TOO_FAR;
         }
-        if (StunEffect.isStunned(target)) {
-            put(police, target, police.getItemInHand(hand), "étourdi");
-            return Outcome.DONE;
-        }
-        ask(police, target);
-        return Outcome.ASKED;
-    }
-
-    private static void ask(ServerPlayer police, ServerPlayer target) {
-        String code = SurrenderRequests.ask(police, target, police.server.overworld().getGameTime());
-        PoliceLog.gesture(police, target, PoliceAction.SURRENDER_ASKED, "demande de reddition");
-        MutableComponent link = Component.translatable(KEY + "surrender_link").withStyle(Style.EMPTY
-                .withColor(ChatFormatting.GREEN).withUnderlined(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, SURRENDER_COMMAND + code))
-                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                        Component.translatable(KEY + "surrender_hover", police.getDisplayName()))));
-        target.sendSystemMessage(Component.translatable(KEY + "surrender_asked", police.getDisplayName(),
-                PoliceConfig.surrenderSeconds()).append(" ").append(link));
-        police.displayClientMessage(Component.translatable(KEY + "surrender_sent", PoliceLog.visibleName(target)), true);
-    }
-
-    /**
-     * La cible accepte la demande de code {@code code}. Menottée aussitôt si le policier est encore à portée avec des
-     * menottes ; sinon rien ne se pose. Vrai si les menottes sont posées.
-     */
-    public static boolean surrender(ServerPlayer target, String code) {
-        long tick = target.server.overworld().getGameTime();
-        Optional<UUID> id = SurrenderRequests.accept(target, code.toLowerCase(java.util.Locale.ROOT), tick);
-        if (id.isEmpty()) {
-            target.sendSystemMessage(Component.translatable(KEY + "surrender_invalid"));
-            return false;
-        }
-        ServerPlayer police = target.server.getPlayerList().getPlayer(id.get());
-        if (police == null || !RoleGate.canDoPoliceWork(police) || PoliceRestraints.level(police) != RestraintRules.Level.FREE
-                || Restraint.isCuffed(target) || !PoliceRestraints.mayAct(police, target)) {
-            target.sendSystemMessage(Component.translatable(KEY + "surrender_invalid"));
-            return false;
-        }
-        if (outOfReach(police, target)) {
-            target.sendSystemMessage(Component.translatable(KEY + "surrender_far", police.getDisplayName()));
-            return false;
-        }
-        ItemStack cuffs = findCuffs(police);
-        if (cuffs.isEmpty()) {
-            target.sendSystemMessage(Component.translatable(KEY + "surrender_no_cuffs", police.getDisplayName()));
-            return false;
-        }
-        PoliceLog.gesture(police, target, PoliceAction.SURRENDERED, "reddition acceptée");
-        put(police, target, cuffs, "reddition");
-        return true;
+        put(police, target, police.getItemInHand(hand), StunEffect.isStunned(target) ? "étourdi" : "pose directe");
+        return Outcome.DONE;
     }
 
     /** Plus loin que la portée, ou dans une autre dimension : la distance seule ne compare pas les mondes. */
     private static boolean outOfReach(ServerPlayer police, ServerPlayer target) {
         return police.level() != target.level() || police.distanceTo(target) > PoliceConfig.actionReach();
-    }
-
-    private static ItemStack findCuffs(ServerPlayer police) {
-        for (InteractionHand hand : InteractionHand.values()) {
-            if (police.getItemInHand(hand).is(PoliceRegistry.HANDCUFFS.get())) {
-                return police.getItemInHand(hand);
-            }
-        }
-        for (ItemStack stack : police.getInventory().items) {
-            if (stack.is(PoliceRegistry.HANDCUFFS.get())) {
-                return stack;
-            }
-        }
-        return ItemStack.EMPTY;
     }
 
     /** Pose : prend un exemplaire de la pile du policier, écrit l'état, la lenteur, le journal, les messages. */
@@ -395,7 +323,6 @@ public final class RestraintService {
         if (event.getEntity() instanceof ServerPlayer player) {
             loggedOut(player);
         }
-        SurrenderRequests.forget(event.getEntity().getUUID());
     }
 
     static void loggedOut(ServerPlayer player) {

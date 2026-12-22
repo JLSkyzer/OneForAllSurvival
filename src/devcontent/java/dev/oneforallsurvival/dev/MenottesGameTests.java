@@ -13,10 +13,8 @@ import dev.oneforallsurvival.police.RestraintRules;
 import dev.oneforallsurvival.police.RestraintService;
 import dev.oneforallsurvival.police.RestraintService.Outcome;
 import dev.oneforallsurvival.police.StunEffect;
-import dev.oneforallsurvival.police.SurrenderRequests;
 import dev.oneforallsurvival.role.RoleBook;
 import java.util.List;
-import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -46,8 +44,8 @@ import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Les menottes, la clé, la reddition et la lutte (lot P1, tâche 4), par les vrais chemins du serveur : le clic droit de
- * l'objet sur un joueur, la commande de reddition, la clé, la mort. Le délai en temps connecté a son lot
+ * Les menottes, la clé et la lutte par les vrais chemins du serveur : clic droit de l'objet sur un joueur, clé, mort.
+ * Le délai en temps connecté a son lot
  * ({@link MenottesTempsGameTests}).
  */
 @GameTestHolder("oneforallsurvival")
@@ -126,27 +124,24 @@ public final class MenottesGameTests {
 
     // --- Poser -----------------------------------------------------------------------------------------------------
 
-    /** §7 du cahier : un joueur debout qui ne s'est pas rendu n'est pas menotté ; il reçoit une demande, rien n'est posé. */
+    /** Le clic droit suffit, même sans étourdissement ni réponse de la cible. */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void onNeMenottePasUnJoueurDeboutQuiNeSEstPasRendu(GameTestHelper helper) {
+    public static void unClicMenotteUnJoueurDeboutSansConfirmation(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
             JoueurDeTest police = joueur(s, "me_pol", RoleBook.POLICE_ROLE_ID, 2.5, 2.5);
             JoueurDeTest cible = joueur(s, "me_deb", RoleBook.DEFAULT_ROLE_ID, 3.5, 2.5);
             enMain(police.joueur(), new ItemStack(PoliceRegistry.HANDCUFFS.get(), 2));
             cible.composantsRecus();
-            Outcome sortie = RestraintService.cuff(police.joueur(), cible.joueur(), InteractionHand.MAIN_HAND);
-            helper.assertTrue(sortie == Outcome.ASKED, "debout : une demande, pas de menottes : " + sortie);
-            helper.assertTrue(!Restraint.isCuffed(cible.joueur())
-                    && PoliceRestraints.level(cible.joueur()) == RestraintRules.Level.FREE, "rien n'est posé");
-            helper.assertTrue(police.joueur().getMainHandItem().getCount() == 2, "les menottes restent en main");
-            List<String> commandes = cible.composantsRecus().stream()
-                    .flatMap(c -> JoueurDeTest.commandes(c).stream()).toList();
-            helper.assertTrue(commandes.stream().anyMatch(c -> c.startsWith("/police surrender ")),
-                    "la cible lit un lien « Se rendre » : " + commandes);
-            helper.assertTrue(lignes(helper, PoliceAction.SURRENDER_ASKED, cible.joueur()).size() == 1
-                    && lignes(helper, PoliceAction.CUFF, cible.joueur()).isEmpty(),
-                    "une ligne de demande au journal, aucune de menottes");
+            InteractionResult clic = police.joueur().interactOn(cible.joueur(), InteractionHand.MAIN_HAND);
+            helper.assertTrue(clic.consumesAction() && Restraint.isCuffed(cible.joueur()),
+                    "le premier clic doit menotter un joueur debout sans confirmation");
+            helper.assertTrue(police.joueur().getMainHandItem().getCount() == 1, "une seule paire utilisée");
+            helper.assertTrue(cible.composantsRecus().stream().flatMap(c -> JoueurDeTest.commandes(c).stream())
+                    .noneMatch(c -> c.startsWith("/police surrender")), "aucun lien de reddition");
+            helper.assertTrue(lignes(helper, PoliceAction.SURRENDER_ASKED, cible.joueur()).isEmpty()
+                    && lignes(helper, PoliceAction.SURRENDERED, cible.joueur()).isEmpty()
+                    && lignes(helper, PoliceAction.CUFF, cible.joueur()).size() == 1, "seule la pose est journalisée");
         } finally {
             s.ranger();
         }
@@ -208,59 +203,17 @@ public final class MenottesGameTests {
         helper.succeed();
     }
 
-    /**
-     * Un joueur qui se rend se menotte : par la commande du lien, la cible acceptant elle-même, aussitôt. Le code est
-     * refusé à un autre joueur, valable à 30 s moins un tic et refusé à 30 s. Trop loin, rien ne se pose.
-     */
     @GameTest(template = "test/plancher", batch = LOT)
-    public static void unJoueurQuiSeRendSeMenotte(GameTestHelper helper) {
+    public static void horsDePorteeOnGardeSesMenottes(GameTestHelper helper) {
         SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
         try {
-            JoueurDeTest police = joueur(s, "me_sp", RoleBook.POLICE_ROLE_ID, 2.5, 2.5);
-            JoueurDeTest cible = joueur(s, "me_sc", RoleBook.DEFAULT_ROLE_ID, 3.5, 2.5);
-            JoueurDeTest autre = joueur(s, "me_sa", RoleBook.DEFAULT_ROLE_ID, 5.5, 5.5);
-            ServerPlayer pol = police.joueur();
-
-            // Le délai, au tic près, par les règles : 599 tics passe, 600 non, et pas pour un autre.
-            long t0 = 100_000L;
-            String code = SurrenderRequests.ask(pol, cible.joueur(), t0);
-            helper.assertTrue(SurrenderRequests.accept(autre.joueur(), code, t0 + 10).isEmpty(),
-                    "un autre joueur ne peut pas accepter");
-            helper.assertTrue(SurrenderRequests.accept(cible.joueur(), code, t0 + 600).isEmpty(),
-                    "à 30 s : refusé");
-            code = SurrenderRequests.ask(pol, cible.joueur(), t0);
-            Optional<java.util.UUID> accepte = SurrenderRequests.accept(cible.joueur(), code, t0 + 599);
-            helper.assertTrue(accepte.isPresent() && accepte.get().equals(police.uuid()), "à 30 s moins un tic : accepté");
-            helper.assertTrue(SurrenderRequests.accept(cible.joueur(), code, t0 + 5).isEmpty(),
-                    "un code ne sert qu'une fois");
-
-            // Le chemin réel : le lien du chat, la commande lancée par la cible (niveau 0).
-            enMain(pol, new ItemStack(PoliceRegistry.HANDCUFFS.get(), 2));
-            cible.composantsRecus();
-            helper.assertTrue(RestraintService.cuff(pol, cible.joueur(), InteractionHand.MAIN_HAND) == Outcome.ASKED,
-                    "demande");
-            String commande = cible.composantsRecus().stream().flatMap(c -> JoueurDeTest.commandes(c).stream())
-                    .filter(c -> c.startsWith("/police surrender ")).findFirst().orElseThrow();
-            // Trop loin : la cible s'éloigne, la demande échoue (et se consomme), le policier garde ses menottes.
-            cible.joueur().moveTo(helper.absoluteVec(new Vec3(7.5, 1, 7.5)));
-            helper.getLevel().getServer().getCommands().performPrefixedCommand(
-                    cible.joueur().createCommandSourceStack(), commande.substring(1));
-            helper.assertTrue(!Restraint.isCuffed(cible.joueur()) && pol.getMainHandItem().getCount() == 2,
-                    "trop loin : rien ne se pose");
-            cible.joueur().moveTo(helper.absoluteVec(new Vec3(3.5, 1, 2.5)));
-            helper.assertTrue(RestraintService.cuff(pol, cible.joueur(), InteractionHand.MAIN_HAND) == Outcome.ASKED,
-                    "nouvelle demande");
-            String neuf = cible.composantsRecus().stream().flatMap(c -> JoueurDeTest.commandes(c).stream())
-                    .filter(c -> c.startsWith("/police surrender ")).findFirst().orElseThrow();
-            helper.getLevel().getServer().getCommands().performPrefixedCommand(
-                    autre.joueur().createCommandSourceStack(), neuf.substring(1));
-            helper.assertTrue(!Restraint.isCuffed(cible.joueur()), "la commande d'un autre joueur ne menotte personne");
-            helper.getLevel().getServer().getCommands().performPrefixedCommand(
-                    cible.joueur().createCommandSourceStack(), neuf.substring(1));
-            helper.assertTrue(Restraint.isCuffed(cible.joueur()) && pol.getMainHandItem().getCount() == 1,
-                    "la cible se rend : menottée, une paire de moins");
-            helper.assertTrue(lignes(helper, PoliceAction.SURRENDERED, cible.joueur()).size() == 1
-                    && lignes(helper, PoliceAction.CUFF, cible.joueur()).size() == 1, "reddition puis menottes au journal");
+            ServerPlayer police = joueur(s, "me_dist", RoleBook.POLICE_ROLE_ID, 2.5, 2.5).joueur();
+            ServerPlayer cible = joueur(s, "me_loin", RoleBook.DEFAULT_ROLE_ID, 3.5, 2.5).joueur();
+            enMain(police, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
+            cible.setPos(police.getX() + dev.oneforallsurvival.police.PoliceConfig.actionReach() + 1,
+                    police.getY(), police.getZ());
+            helper.assertTrue(RestraintService.cuff(police, cible, InteractionHand.MAIN_HAND) == Outcome.TOO_FAR
+                    && !Restraint.isCuffed(cible) && police.getMainHandItem().getCount() == 1, "hors de portée");
         } finally {
             s.ranger();
         }

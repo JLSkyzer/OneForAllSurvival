@@ -78,8 +78,6 @@ public final class PoliceCommands {
         root.then(Commands.literal("extract").then(name().executes(PoliceCommands::extract)));
         root.then(Commands.literal("erase").requires(s -> s.hasPermission(2)).then(name()
                 .then(Commands.argument("numero", LongArgumentType.longArg(1)).executes(PoliceCommands::erase))));
-        root.then(Commands.literal("surrender").requires(s -> s.getEntity() instanceof ServerPlayer)
-                .then(Commands.argument("code", StringArgumentType.word()).executes(PoliceCommands::surrender)));
         root.then(Commands.literal("release").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("joueur", EntityArgument.player()).executes(PoliceCommands::release)));
         root.then(Commands.literal("fine")
@@ -387,10 +385,5 @@ public final class PoliceCommands {
         ctx.getSource().sendSuccess(() -> Component.translatable(KEY + (jailed ? "release.done_cell" : "release.done"),
                 target.getDisplayName()), true);
         return 1;
-    }
-
-    private static int surrender(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ServerPlayer player = ctx.getSource().getPlayerOrException();
-        return RestraintService.surrender(player, StringArgumentType.getString(ctx, "code")) ? 1 : 0;
     }
 }

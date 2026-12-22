@@ -106,17 +106,11 @@ public final class PoliceSocleGameTests {
             dev.oneforallsurvival.machine.ItemBattery.store(taser, 6000, 6000);
             dev.oneforallsurvival.police.TaserItem.fire(p, taser);
             StunEffect.remove(c);
-            // Reddition.
+            // Menottage direct.
             p.getInventory().clearContent();
             MenottesGameTests.enMain(p, new ItemStack(PoliceRegistry.HANDCUFFS.get()));
-            cible.composantsRecus();
-            helper.assertTrue(RestraintService.cuff(p, c, InteractionHand.MAIN_HAND) == RestraintService.Outcome.ASKED,
-                    "demandée");
-            String lien = cible.composantsRecus().stream().flatMap(m -> JoueurDeTest.commandes(m).stream())
-                    .filter(x -> x.startsWith("/police surrender "))
-                    .findFirst().orElse("");
-            helper.assertTrue(serveur.getCommands().performPrefixedCommand(source(cible, 0), lien) == 1,
-                    "acceptée : " + lien);
+            helper.assertTrue(RestraintService.cuff(p, c, InteractionHand.MAIN_HAND) == RestraintService.Outcome.DONE,
+                    "menotté sans demande");
             // Escorte, fouille, saisie.
             p.getInventory().clearContent();
             helper.assertTrue(EscortService.toggle(p, c) == EscortService.Outcome.STARTED
@@ -198,6 +192,8 @@ public final class PoliceSocleGameTests {
                                 .toList();
                         List<PoliceAction> sans = java.util.Arrays.stream(PoliceAction.values())
                                 // « Payée » n'est le geste de personne : le trésor l'écrit au casier quand il encaisse.
+                                // Les anciennes redditions restent lisibles, mais ne sont plus produites.
+                                .filter(a -> a != PoliceAction.SURRENDER_ASKED && a != PoliceAction.SURRENDERED)
                                 // Les gestes du lot P3 (serrures, mandat, bande, avis) ont leurs propres essais.
                                 .filter(a -> a != PoliceAction.FINE_PAID && a.ordinal() < PoliceAction.LOCKPICK.ordinal()
                                         && lignes.stream().noneMatch(e -> e.action() == a)).toList();

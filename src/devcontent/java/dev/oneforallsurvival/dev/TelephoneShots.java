@@ -11825,7 +11825,7 @@ public final class TelephoneShots {
     private static final int DP_MARCHE = 30;
     private static final String DP_NOTE = "Contrôle au ponton, sans incident.";
     private static final List<String> DP_CASIER = List.of("CUFF", "ESCORT_START", "ESCORT_END", "SEARCH", "CONFISCATE",
-            "SEARCH", "CONFISCATE", "RECORD_NOTE", "UNCUFF_STRUGGLE", "SURRENDER_ASKED", "SURRENDERED", "CUFF",
+            "SEARCH", "CONFISCATE", "RECORD_NOTE", "UNCUFF_STRUGGLE", "CUFF",
             "UNCUFF_KEY");
     private static long dpDernierNs;
     private static int dpMenottesAvant;
@@ -12039,8 +12039,8 @@ public final class TelephoneShots {
      * Mode {@code duo-police} (lot P1, tâche 11), serveur dédié sans le pack : a (policier) et b (citoyenne), sans
      * droits. Matraque jusqu'à l'étourdissement, menottes posées alors que b tient le viseur de son téléphone, gestes
      * d'une personne menottée (aucun bloc ni objet fantôme), escorte de 30 blocs avec une marche, fouille sans puis avec
-     * un sac vide, sac scellé à la main puis saisi, casier, extrait, déconnexion de b, lutte à la touche, reddition par
-     * le lien du chat et clé. Chaque relevé est lu au serveur ; chaque attente passe par un drapeau.
+     * un sac vide, sac scellé à la main puis saisi, casier, extrait, déconnexion de b, lutte à la touche, pose directe
+     * des menottes et clé. Chaque relevé est lu au serveur ; chaque attente passe par un drapeau.
      */
     private static void composerDuoPolice(Minecraft mc) {
         if (SERVEUR == null || AUTRE.isEmpty()) {
@@ -12364,7 +12364,7 @@ public final class TelephoneShots {
         }, () -> mc.screen instanceof net.minecraft.client.gui.screens.inventory.BookViewScreen && attendu(1.0), 8,
                 "p15-a-extrait");
         echap(mc, "dp-a-livre-fin");
-        // 7. b se déconnecte et revient, se débat, puis se rend.
+        // 7. b se déconnecte et revient, se débat, puis est menottée de nouveau.
         pas("dp-a-casier-pose", () -> poser("a_casier"), () -> true, 5, null);
         attendreDrapeau("dp-a-attente-libre", "b_libre", 400);
         pas("dp-a-menottes-neuves", () -> {
@@ -12375,13 +12375,13 @@ public final class TelephoneShots {
             E2eReseau.rcon("tp " + nomB + " " + (x + 10.5) + " 150 " + z + " 90 5");
             E2eReseau.rcon("tp " + nomA + " " + (x + 8.5) + " 150 " + z + " -90 5");
         }, () -> attendu(2.0), 8, null);
-        pas("dp-a-demander-viser", () -> dpTenir(mc, "dp-a-demander-viser", dpMod("handcuffs")), () -> {
+        pas("dp-a-menotter-viser", () -> dpTenir(mc, "dp-a-menotter-viser", dpMod("handcuffs")), () -> {
             viserLAutreAuCentre(mc);
             return attendu(1.0);
         }, 6, null);
-        pas("dp-a-demander", () -> clicDroitDuo(mc), () -> attendu(0.8), 5, "p19-a-demande");
-        pas("dp-a-demande", () -> poser("a_demande"), () -> true, 5, null);
-        attendreDrapeau("dp-a-attente-rendu", "b_rendu", 40);
+        pas("dp-a-menotter", () -> clicDroitDuo(mc), () -> attendu(0.8), 5, "p19-a-pose_directe");
+        pas("dp-a-pose_directe", () -> poser("a_pose_directe"), () -> true, 5, null);
+        attendreDrapeau("dp-a-attente-pose", "b_pose_lue", 40);
         pas("dp-a-cle-viser", () -> dpTenir(mc, "dp-a-cle-viser", dpMod("handcuffs_key")), () -> {
             viserLAutreAuCentre(mc);
             return attendu(1.0);
@@ -12647,31 +12647,12 @@ public final class TelephoneShots {
             }
             poser("b_libre");
         }, () -> true, 5, null);
-        // 8. Se rendre par le lien du chat.
-        attendreDrapeau("dp-b-attente-demande", "a_demande", 60);
-        pas("dp-b-chat", () -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("")), () -> attendu(1.0), 5,
-                "p20-b-demande");
-        pas("dp-b-se-rendre", () -> {
-            var chat = mc.gui.getChat();
-            for (int y = mc.getWindow().getGuiScaledHeight() - 20; y > 20; y--) {
-                for (int x = 2; x < 340; x += 2) {
-                    var style = chat.getClickedComponentStyleAt(x, y);
-                    if (style != null && style.getClickEvent() != null
-                            && style.getClickEvent().getValue().startsWith("/police surrender")) {
-                        journal("lien « Se rendre » cliqué en " + x + " " + y);
-                        mc.screen.mouseClicked(x, y, 0);
-                        return;
-                    }
-                }
-            }
-            echec("dp-b-se-rendre", "lien « Se rendre » introuvable au chat");
-        }, () -> dev.oneforallsurvival.police.client.RestraintClient.isCuffed() && attendu(1.0), 8, null);
-        pas("dp-b-chat-ferme", () -> {
-            if (mc.screen != null) {
-                mc.setScreen(null);
-            }
-        }, () -> attendu(0.8), 5, null);
-        pas("dp-b-rendue", () -> poser("b_rendu"), () -> true, 5, null);
+        // 8. La cible ne fait rien : le clic du policier suffit.
+        attendreDrapeau("dp-b-attente-pose", "a_pose_directe", 60);
+        pas("dp-b-menottes-directes", () -> {},
+                () -> dev.oneforallsurvival.police.client.RestraintClient.isCuffed() && attendu(1.0), 8, "p20-b-menottes");
+        pas("dp-b-pose-lue", () -> poser("b_pose_lue"), () -> true, 5, null);
+
         attendreDrapeau("dp-b-attente-cle", "a_cle", 60);
         pas("dp-b-libre-a-la-cle", () -> {
             if (dev.oneforallsurvival.police.client.RestraintClient.isCuffed()) {

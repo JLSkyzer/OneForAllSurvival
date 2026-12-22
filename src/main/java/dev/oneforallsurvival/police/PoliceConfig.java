@@ -112,7 +112,7 @@ public final class PoliceConfig {
                         "ligne : une déconnexion fige le compte).")
                 .defineInRange("handcuffTimeoutMinutes", DEFAULT_HANDCUFF_TIMEOUT_MINUTES, 1, 1440);
         SURRENDER_SECONDS = builder
-                .comment("Secondes pendant lesquelles une demande de reddition peut être acceptée.")
+                .comment("Délai pour accepter un dépistage, en secondes. Ne concerne pas les menottes.")
                 .defineInRange("surrenderSeconds", DEFAULT_SURRENDER_SECONDS, 5, 600);
         ACTION_REACH = builder
                 .comment("Distance maximale, en blocs, d'un geste du policier sur quelqu'un (menotter, fouiller).")
