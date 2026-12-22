@@ -103,7 +103,6 @@ public final class MineLevels {
         levels(server).remove(key);
         MinecraftForge.EVENT_BUS.post(new LevelEvent.Unload(level));
         level.noSave = true;
-        server.markWorldsDirty();
         synchronized (RETIRED) {
             RETIRED.add(new Retired(level, generation, server.getTickCount() + CLOSE_DELAY_TICKS));
         }
@@ -113,7 +112,6 @@ public final class MineLevels {
     /** Ferme les niveaux retirés dont le délai est passé (tous si {@code force}) et supprime leur dossier. */
     public static void finishRetired(MinecraftServer server, boolean force) {
         List<Retired> due = new ArrayList<>();
-        server.markWorldsDirty();
         synchronized (RETIRED) {
             RETIRED.removeIf(r -> {
                 if (force || server.getTickCount() >= r.dueTick()) {
@@ -137,7 +135,6 @@ public final class MineLevels {
     }
 
     private static boolean pending(int generation) {
-        server.markWorldsDirty();
         synchronized (RETIRED) {
             return RETIRED.stream().anyMatch(r -> r.generation() == generation);
         }
