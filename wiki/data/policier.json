@@ -39,7 +39,7 @@
               "x": 8.6,
               "y": 6.4,
               "title": "Menottes",
-              "text": "Elles retiennent quelqu’un d’étourdi ou qui se rend."
+              "text": "Tu peux menotter un joueur debout ou étourdi, mais pas un joueur KO."
             },
             {
               "x": 40.5,
@@ -79,7 +79,7 @@
           "nodes": [
             {
               "item": "oneforallsurvival:police_baton",
-              "label": "Étourdir"
+              "label": "Étourdir (facultatif)"
             },
             {
               "item": "oneforallsurvival:handcuffs",
@@ -501,7 +501,7 @@
       "id": "menottes",
       "title": "Menotter, se débattre, libérer",
       "group": "Interpeller",
-      "lead": "On menotte un joueur étourdi ou qui accepte de se rendre. La clé, la lutte ou le temps libèrent.",
+      "lead": "Le policier menotte immédiatement un joueur debout ou étourdi, sans demande ni reddition. La clé, la lutte ou le temps libèrent.",
       "cover": "shots/policier/menottes-posees.webp",
       "covers": [
         "menottes"
@@ -512,8 +512,8 @@
           "v": "Policier, équipe"
         },
         {
-          "k": "Se rend",
-          "v": "La cible"
+          "k": "Cible",
+          "v": "Debout ou étourdie"
         },
         {
           "k": "Clé",
@@ -527,7 +527,7 @@
       "blocks": [
         {
           "type": "step",
-          "title": "Étourdi : clic droit, menottes en main",
+          "title": "Menottes en main, fais un clic droit sur le joueur",
           "blocks": [
             {
               "type": "shot",
@@ -536,43 +536,10 @@
             },
             {
               "type": "text",
-              "text": "De près, à portée de main (environ 3 blocs). Une paire de menottes quitte ta main."
+              "text": "À portée de main (environ 3 blocs), tu le menottes aussitôt. Une paire quitte ta main. Si le joueur est KO, tu ne peux pas le menotter."
             }
           ],
           "actor": "toi"
-        },
-        {
-          "type": "step",
-          "title": "Debout : demande-lui de se rendre",
-          "blocks": [
-            {
-              "type": "shot",
-              "img": "shots/policier/demande.webp",
-              "alt": "Chez Robin : « Demande de reddition envoyée à Maelle. »"
-            },
-            {
-              "type": "text",
-              "text": "Même clic sur quelqu’un qui n’est pas étourdi : rien n’est posé, une demande lui est envoyée."
-            }
-          ],
-          "actor": "toi"
-        },
-        {
-          "type": "step",
-          "title": "Pour te rendre : clique [Se rendre]",
-          "blocks": [
-            {
-              "type": "shot",
-              "img": "shots/policier/se-rendre.webp",
-              "alt": "Chez Maelle, au chat : la demande de Robin, le lien vert [Se rendre], puis les menottes"
-            },
-            {
-              "type": "text",
-              "text": "Ouvre le chat et clique le lien dans les 30 s : tu es menotté aussitôt, si le policier est resté à 4 blocs avec des menottes."
-            }
-          ],
-          "actor": "autre",
-          "actorLabel": "La cible"
         },
         {
           "type": "step",
@@ -632,14 +599,6 @@
               "v": "≈ 3 blocs"
             },
             {
-              "k": "Lien [Se rendre]",
-              "v": "4 blocs"
-            },
-            {
-              "k": "Reddition",
-              "v": "30 s"
-            },
-            {
               "k": "Délai",
               "v": "30 min"
             },
@@ -663,12 +622,8 @@
               "text": "Débats-toi, attends le délai ou demande à quelqu’un qui a une clé."
             },
             {
-              "msg": "Cette demande de reddition n’est plus valable.",
-              "text": "Les 30 s sont passées, ou le policier ne peut plus agir (à terre, menotté, plus policier) : il doit redemander."
-            },
-            {
-              "msg": "<pseudo> est trop loin pour vous menotter : rapprochez-vous.",
-              "text": "Tu as cliqué le lien à plus de 4 blocs, ou le policier est dans une autre dimension."
+              "msg": "Cette personne est à terre : la police n'a aucun geste sur elle, seul un médecin peut intervenir.",
+              "text": "Appelle un médecin. Attends que le joueur soit relevé pour le menotter."
             },
             {
               "msg": "<pseudo> est déjà menotté.",
@@ -680,7 +635,7 @@
       "staff": [
         "Ouvertes par la lutte, le délai, l’équipe ou la mort : les menottes tombent aux pieds du joueur.",
         "Pose et ouverture s’inscrivent au casier et au journal ; sous la cagoule, rien n’entre au casier.",
-        "Réglables : `handcuffTimeoutMinutes`, `struggle…Percent`, `surrenderSeconds`, `actionReach` (4 ; un clic reste limité à la portée du jeu, 3 blocs).",
+        "Réglables : `handcuffTimeoutMinutes`, `struggle…Percent`, `actionReach` (4 ; un clic reste limité à la portée du jeu, 3 blocs).",
         "`/police release <joueur>` (niveau 2) ouvre les menottes."
       ]
     },
