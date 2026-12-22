@@ -737,6 +737,40 @@ public final class AbonnementGameTests {
         });
     }
 
+    /**
+     * Un impayé refusé à minuit (rien sur lui à ce moment) est représenté dès que ses pièces le couvrent, à sa
+     * connexion : il n'attend pas le minuit suivant, et un impayé qu'il ne couvre toujours pas ne compte aucun refus de
+     * plus.
+     */
+    @GameTest(template = "test/plancher", batch = LOT_REGIME)
+    public static void unImpayeEstRepresenteALaConnexionQuandLePorteMonnaieLeCouvre(GameTestHelper helper) {
+        essai(helper, false, true, e -> {
+            JoueurDeTest f = e.joueur("ab_ret_f", POS_F);
+            JoueurDeTest a = e.joueur("ab_ret_a", POS_A);
+            PhoneOperator op = e.fonder(f);
+            e.antenne(op);
+            helper.assertTrue(e.operateurs.setNextTariff(op.id(), 10L), "tarif 10");
+            e.operateurs.applyNextTariffs();
+            e.carte(op, a);
+            e.tourner();
+            List<Invoice> emises = e.facturation.issueDay(e.serveur, J, EconomyClock.now());
+            helper.assertTrue(emises.size() == 1, "une facture : " + emises);
+            Invoice facture = emises.get(0);
+            DirectDebit.Outcome refus = DirectDebit.present(e.serveur, e.factures, facture, EconomyClock.now());
+            helper.assertTrue(refus == DirectDebit.Outcome.REFUSED && e.factures.refusals(facture.id()) == 1,
+                    "refusée à minuit : " + refus);
+            helper.assertTrue(DirectDebit.retryDue(a.joueur(), e.factures, EconomyClock.now()) == 0
+                    && e.factures.refusals(facture.id()) == 1, "toujours rien : aucun refus de plus");
+            e.donner(a, 15);
+            a.messagesRecus();
+            helper.assertTrue(DirectDebit.retryDue(a.joueur(), e.factures, EconomyClock.now()) == 1,
+                    "payée à la connexion");
+            helper.assertTrue(e.statut(facture) == Status.PAID && Essai.porte(a) == 5L && e.caisse(op) == 10L,
+                    "abonné " + Essai.porte(a) + ", caisse " + e.caisse(op));
+            helper.assertTrue(combien(a.messagesRecus(), DirectDebit.MESSAGE + "paid.held") == 1, "avis de prélèvement");
+        });
+    }
+
     @GameTest(template = "test/plancher", batch = LOT_REGIME)
     public static void leFondateurAbsentApprendLeRefusASaConnexion(GameTestHelper helper) {
         essai(helper, true, false, e -> {

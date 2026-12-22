@@ -375,7 +375,41 @@ public final class DirectDebit {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        announce(player, InvoiceRegistry.get(player.server));
+        InvoiceRegistry registry = InvoiceRegistry.get(player.server);
+        retryDue(player, registry, EconomyClock.now());
+        announce(player, registry);
+    }
+
+    /**
+     * À la connexion, représente les factures publiques dues de ce joueur que ses pièces couvrent maintenant : un
+     * refus de minuit (joueur absent avec ses pièces dans l'inventaire, bourse vide à ce moment) ne devait pas attendre
+     * le minuit suivant. Rien n'est compté ni annoncé pour celles que ses pièces ne couvrent toujours pas : leur refus a
+     * déjà été noté.
+     *
+     * @return le nombre de factures payées
+     */
+    public static int retryDue(ServerPlayer player, InvoiceRegistry registry, long now) {
+        MinecraftServer server = player.server;
+        UUID id = player.getUUID();
+        int paid = 0;
+        for (Invoice invoice : registry.owedBy(id)) {
+            if (invoice.status() != Status.DUE || !invoice.isPublic()) {
+                continue;
+            }
+            Optional<DebitPlan> plan = DebitPlan.plan(PlayerCoins.held(player), HeldGoods.get(server).pendingCoins(id),
+                    SafeAccounts.get(server).balance(id), invoice.amount());
+            if (plan.isEmpty()) {
+                continue;
+            }
+            try {
+                if (present(server, registry, invoice, now).name().startsWith("PAID_")) {
+                    paid++;
+                }
+            } catch (RuntimeException e) {
+                LOGGER.error("Prelevement : nouvelle presentation de la facture {} en echec", invoice.shortId(), e);
+            }
+        }
+        return paid;
     }
 
     /** Les avis de connexion de ce joueur, lus dans {@code registry} (une seule fois). */
