@@ -13,6 +13,10 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.LongSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -287,6 +291,51 @@ public final class MineGameTests {
 
     // ---------------------------------------------------------------------------------------------
     // Portail, règles, limite
+
+    /** Sans tic manuel : le serveur doit avancer lui-même la casse entre les deux actions. */
+    @GameTest(template = "test/plancher", batch = "mine_casse", setupTicks = 5, timeoutTicks = 3000)
+    public static void casserEnSurvieDonneUnObjet(GameTestHelper helper) {
+        JoueurDeTest[] jt = new JoueurDeTest[1];
+        BlockPos[] cible = new BlockPos[1];
+        helper.startSequence()
+                .thenExecute(() -> jt[0] = faireEntrer(helper, "MineurTest", new BlockPos(2, 1, 2)))
+                .thenWaitUntil(() -> {
+                    if (!MineKeys.isMine(jt[0].joueur().level())) {
+                        helper.fail("pas arrivé dans la mine");
+                    }
+                })
+                .thenExecuteAfter(5, () -> {
+                    ServerPlayer p = jt[0].joueur();
+                    // La connexion embarquée n'envoie pas les paquets de mouvement du client (pieds au sol).
+                    p.setOnGround(true);
+                    cible[0] = p.blockPosition().east(2);
+                    p.serverLevel().setBlockAndUpdate(cible[0], Blocks.DIRT.defaultBlockState());
+                    p.gameMode.handleBlockBreakAction(cible[0], Action.START_DESTROY_BLOCK, Direction.WEST,
+                            p.level().getMaxBuildHeight(), 1);
+                })
+                .thenExecuteAfter(20, () -> {
+                    ServerPlayer p = jt[0].joueur();
+                    System.out.println("[mine-preuve] casse : mode=" + p.gameMode.getGameModeForPlayer()
+                            + ", au sol=" + p.onGround() + ", progression par tic="
+                            + p.level().getBlockState(cible[0]).getDestroyProgress(p, p.level(), cible[0])
+                            + ", interaction=" + p.level().mayInteract(p, cible[0]) + ", position=" + p.position());
+                    p.gameMode.handleBlockBreakAction(cible[0], Action.STOP_DESTROY_BLOCK, Direction.WEST,
+                            p.level().getMaxBuildHeight(), 2);
+                })
+                .thenExecuteAfter(3, () -> {
+                    ServerLevel mine = jt[0].joueur().serverLevel();
+                    boolean air = mine.isEmptyBlock(cible[0]);
+                    boolean terre = mine.getEntitiesOfClass(ItemEntity.class, new AABB(cible[0]).inflate(1),
+                            item -> item.getItem().is(Blocks.DIRT.asItem())).size() == 1;
+                    System.out.println("[mine-preuve] bloc disparu=" + air + ", terre au sol=" + terre);
+                    jt[0].quitter();
+                    if (!air || !terre) {
+                        helper.fail("casse survie : air=" + air + ", terre au sol=" + terre
+                                + ", mine tiquée=" + (serveur(helper).getTickTime(mine.dimension()) != null));
+                    }
+                })
+                .thenSucceed();
+    }
 
     /** Clic droit sur le portail : le joueur arrive sur la plate-forme de la mine ; rien ne peut le blesser ni le tuer. */
     @GameTest(template = "test/plancher", batch = "mine_regles", setupTicks = 5, timeoutTicks = 3000)
