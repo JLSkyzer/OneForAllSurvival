@@ -42,9 +42,8 @@ public final class MineCommands {
                 }))
                 .then(Commands.literal("enter").requires(s -> s.hasPermission(2)).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
-                    var pos = p.blockPosition();
                     if (!MineKeys.isMine(p.level())) {
-                        MineWorld.later(() -> MineWorld.enterNow(p, pos));
+                        MineWorld.queueTravel(p, p.blockPosition());
                     }
                     return 1;
                 }))
@@ -54,7 +53,7 @@ public final class MineCommands {
                         c.getSource().sendFailure(Component.translatable("command.oneforallsurvival.mine.not_inside"));
                         return 0;
                     }
-                    MineWorld.later(() -> MineWorld.leaveNow(p));
+                    MineWorld.queueTravel(p, p.blockPosition());
                     return 1;
                 })));
     }

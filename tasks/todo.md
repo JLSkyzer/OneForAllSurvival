@@ -1,5 +1,7 @@
 # Suivi : One For All Survival
 
+- [x] Mine (22/12) : sortie impossible. Reproduite en GameTest sur l'ancien code (2 cas sur 5 restent dans la mine : commande et portail dans le même tic, visite pointant dans la mine), corrigée (trajet décidé depuis le niveau d'origine, retour confirmé avant d'effacer la visite). 13/13 GameTests minetest avec et sans pack. Pas rejoué avec un vrai client.
+
 - [x] Menottes : pose directe sans demande, contrôles et journal conservés. 30 GameTests police avec pack, tests unitaires police et JAR vérifiés.
 
 - [x] Mine (22/12) : sans markWorldsDirty, bloc intact et aucun butin. Sur main, terre cassée en survie et objet au sol, 8/8 GameTests minetest avec et sans pack. Appel vérifié dans le JAR reconstruit.

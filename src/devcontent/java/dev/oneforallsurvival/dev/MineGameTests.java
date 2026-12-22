@@ -292,6 +292,79 @@ public final class MineGameTests {
     // ---------------------------------------------------------------------------------------------
     // Portail, règles, limite
 
+    @GameTest(template = "test/plancher", batch = "mine_retour_clic", timeoutTicks = 3000)
+    public static void retourParClic(GameTestHelper helper) {
+        verifierRetour(helper, "RetourClic", Sortie.CLIC);
+    }
+
+    @GameTest(template = "test/plancher", batch = "mine_retour_marche", timeoutTicks = 3000)
+    public static void retourEnTraversant(GameTestHelper helper) {
+        verifierRetour(helper, "RetourPied", Sortie.MARCHE);
+    }
+
+    @GameTest(template = "test/plancher", batch = "mine_retour_double", timeoutTicks = 3000)
+    public static void retourParCommandeEtPortailLeMemeTic(GameTestHelper helper) {
+        verifierRetour(helper, "RetourDouble", Sortie.DOUBLE);
+    }
+
+    @GameTest(template = "test/plancher", batch = "mine_retour_commande", timeoutTicks = 3000)
+    public static void retourParCommande(GameTestHelper helper) {
+        verifierRetour(helper, "RetourCmd", Sortie.COMMANDE);
+    }
+
+    @GameTest(template = "test/plancher", batch = "mine_retour_visite", timeoutTicks = 3000)
+    public static void uneVisitePointantDansLaMineRameneAuSpawn(GameTestHelper helper) {
+        verifierRetour(helper, "RetourInvalide", Sortie.VISITE_INVALIDE);
+    }
+
+    private enum Sortie { CLIC, MARCHE, DOUBLE, COMMANDE, VISITE_INVALIDE }
+
+    private static void verifierRetour(GameTestHelper helper, String nom, Sortie sortie) {
+        JoueurDeTest[] jt = new JoueurDeTest[1];
+        BlockPos entree = new BlockPos(2, 1, 2);
+        BlockPos origine = helper.absolutePos(entree);
+        helper.startSequence()
+                .thenExecute(() -> jt[0] = faireEntrer(helper, nom, entree))
+                .thenWaitUntil(() -> attendreMine(helper))
+                .thenExecuteAfter(MineWorld.PORTAL_COOLDOWN_TICKS + 3, () -> {
+                    ServerPlayer p = jt[0].joueur();
+                    ServerLevel mine = p.serverLevel();
+                    BlockPos retour = new BlockPos(0, MineSavedData.get(serveur(helper)).arrivalY(), 0);
+                    BlockState etat = mine.getBlockState(retour);
+                    helper.assertTrue(MineKeys.isMine(mine) && etat.is(MineRegistry.PORTAL.get()), "portail absent");
+                    if (sortie == Sortie.VISITE_INVALIDE) {
+                        MineSavedData d = MineSavedData.get(serveur(helper));
+                        d.putVisit(p.getUUID(), new MineSavedData.Visit(d.generation(), mine.dimension().location(), retour, 0));
+                    }
+                    if (sortie == Sortie.COMMANDE || sortie == Sortie.DOUBLE || sortie == Sortie.VISITE_INVALIDE) {
+                        helper.assertTrue(serveur(helper).getCommands().performPrefixedCommand(
+                                p.createCommandSourceStack(), "mine leave") == 1, "commande refusée");
+                        if (sortie != Sortie.DOUBLE) {
+                            return;
+                        }
+                    }
+                    if (sortie == Sortie.MARCHE || sortie == Sortie.DOUBLE) {
+                        p.setPos(Vec3.atBottomCenterOf(retour));
+                        etat.entityInside(mine, retour, p);
+                    } else {
+                        etat.use(mine, p, InteractionHand.MAIN_HAND,
+                                new BlockHitResult(Vec3.atCenterOf(retour), Direction.SOUTH, retour, false));
+                    }
+                })
+                .thenExecuteAfter(MineWorld.PORTAL_COOLDOWN_TICKS + 5, () -> {
+                    ServerPlayer p = jt[0].joueur();
+                    boolean dehors = p.level() == serveur(helper).overworld();
+                    BlockPos attendu = sortie == Sortie.VISITE_INVALIDE
+                            ? serveur(helper).overworld().getSharedSpawnPos() : origine;
+                    double distance = Math.hypot(p.getX() - attendu.getX() - 0.5, p.getZ() - attendu.getZ() - 0.5);
+                    boolean visite = MineSavedData.get(serveur(helper)).visit(p.getUUID()) != null;
+                    String bilan = nom + " : " + p.level().dimension().location() + ", distance=" + distance + ", visite=" + visite;
+                    System.out.println("[mine-retour] " + bilan);
+                    jt[0].quitter();
+                    helper.assertTrue(dehors && distance < 4 && !visite, bilan);
+                }).thenSucceed();
+    }
+
     /** Sans tic manuel : le serveur doit avancer lui-même la casse entre les deux actions. */
     @GameTest(template = "test/plancher", batch = "mine_casse", setupTicks = 5, timeoutTicks = 3000)
     public static void casserEnSurvieDonneUnObjet(GameTestHelper helper) {

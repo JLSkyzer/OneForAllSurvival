@@ -2,6 +2,8 @@
 
 Format : [date] | ce qui a mal tourné | cause | règle pour l'éviter.
 
+- [2026-12-22] | Une sortie de mine pouvait devenir une entrée dans le même tic | Le portail choisissait le sens après une autre téléportation en file | Capturer le niveau source et ignorer la demande si le joueur en a changé ; tester commande et portail ensemble, puis vérifier la dimension après le délai.
+
 - [2026-12-22] | Le JAR livré ne contenait pas le correctif de la mine présent sur main | Un ancien JAR de build/libs a été recopié sans vérifier le résultat du build ; le GameTest était resté dans une autre copie | Exiger assemble réussi, inspecter la classe livrée avec javap, comparer les empreintes et rejouer runGameTestServer -PgtNs=minetest sur main (pas le filtre JUnit).
 
 - [2026-11-08] | Des déplacements de plans faits par le contrôleur (`git mv`) sont partis dans le commit d'un sous-agent (bcaa1bd, « build.gradle » seul annoncé) | `git mv` met le changement dans l'index partagé ; le sous-agent, qui travaillait dans le même dossier, a fait `git commit` avec cet index | Pendant qu'un agent travaille dans le même dossier, ne rien laisser dans l'index : déplacer avec `Move-Item`/`mv`, puis commiter seulement ses chemins par `git commit -- <chemins>` (qui ignore le reste de l'index), dans la même commande.

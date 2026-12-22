@@ -292,12 +292,18 @@ public final class MineWorld {
             return;
         }
         COOLDOWN.put(player.getUUID(), tick + PORTAL_COOLDOWN_TICKS);
+        queueTravel(player, portal);
+    }
+
+    /** Portail et commandes : une seconde action du même tic ne doit jamais inverser le trajet. */
+    static void queueTravel(ServerPlayer player, BlockPos portal) {
+        ServerLevel source = player.serverLevel();
         BlockPos pos = portal.immutable();
         later(() -> {
-            if (!player.isAlive() || player.hasDisconnected()) {
+            if (player.serverLevel() != source || !player.isAlive() || player.hasDisconnected()) {
                 return;
             }
-            if (MineKeys.isMine(player.level())) {
+            if (MineKeys.isMine(source)) {
                 leaveNow(player);
             } else {
                 enterNow(player, pos);
@@ -305,7 +311,7 @@ public final class MineWorld {
         });
     }
 
-    static void enterNow(ServerPlayer player, BlockPos portal) {
+    private static void enterNow(ServerPlayer player, BlockPos portal) {
         MinecraftServer server = player.server;
         if (!allowed(player)) {
             player.sendSystemMessage(Component.translatable("message.oneforallsurvival.mine.denied"));
@@ -326,7 +332,10 @@ public final class MineWorld {
     public static void leaveNow(ServerPlayer player) {
         MinecraftServer server = player.server;
         MineSavedData d = MineSavedData.get(server);
-        MineSavedData.Visit v = d.removeVisit(player.getUUID());
+        MineSavedData.Visit v = d.visit(player.getUUID());
+        if (v == null && !MineKeys.isMine(player.level())) {
+            return;
+        }
         ServerLevel target = null;
         BlockPos portal = null;
         float yaw = player.getYRot();
@@ -338,7 +347,8 @@ public final class MineWorld {
         double x;
         double y;
         double z;
-        if (target != null && portal != null) {
+        boolean auPortail = target != null && !MineKeys.isMine(target) && portal != null;
+        if (auPortail) {
             BlockPos spot = MinePortalSpot.find(target, portal);
             x = spot.getX() + 0.5;
             y = spot.getY();
@@ -352,7 +362,14 @@ public final class MineWorld {
             y = top.getY();
             z = top.getZ() + 0.5;
         }
+        LOGGER.info("[mine] retour {} -> {} ({})", player.level().dimension().location(), target.dimension().location(),
+                auPortail ? "portail" : "apparition");
         player.teleportTo(target, x, y, z, yaw, 0f);
+        if (player.serverLevel() != target) {
+            LOGGER.warn("[mine] retour non effectué, dimension actuelle : {}", player.level().dimension().location());
+            return;
+        }
+        d.removeVisit(player.getUUID());
         COOLDOWN.put(player.getUUID(), (long) server.getTickCount() + PORTAL_COOLDOWN_TICKS);
     }
 
