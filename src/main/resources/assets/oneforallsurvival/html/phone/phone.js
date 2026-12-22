@@ -4,7 +4,7 @@
 //   d'écran, défilement ou redimensionnement) ; {"a":"unlock","code":"…"} ;
 //   {"a":"setup","code":"…","wallpaper":"…"} (le fond choisi par l'assistant, envoyé avec le code) ; {"a":"lock"} ;
 //   {"a":"changeCode","old":"…","new":"…"} ; {"a":"wallpaper","id":"…"} ; {"a":"airplane","on":true|false} ;
-//   {"a":"erase","code":"…"} ; lot T2 : {"a":"insertSim","slot":N} (entier de 0 à 40) ; {"a":"removeSim"} ;
+//   {"a":"erase","code":"…"} ; lot T2 : {"a":"insertSim","slot":N} (entier de 0 à 40) ; {"a":"removeSim"} ; {"a":"payPlan"} (règle les impayés de l'abonnement) ;
 //   {"a":"requestSim","op":"<identifiant d'opérateur, 12 hexadécimaux>"} ; {"a":"antennaApp"} ; appli « Antenne »
 //   (tâche 10) : {"a":"opTariff","value":N} (0 à 1 000 000) ; {"a":"opIssue"|"opRefuse"|"opSuspend"|"opReactivate"|
 //   "opReplace"|"opDeactivate"|"opMain","id":"<uuid>"} (opDeactivate, tâche 15 : déjà confirmé par un second toucher
@@ -153,14 +153,16 @@
   var SIM_TOASTS = {
     SIM_INSERTED: 'Carte SIM insérée.',
     SIM_REMOVED: 'Carte SIM retirée.',
-    SIM_REQUESTED: "Demande envoyée à l'opérateur."
+    SIM_REQUESTED: "Demande envoyée à l'opérateur.",
+    PLAN_PAID: 'Impayé réglé.'
   };
   var SIM_ALERTS = {
     SIM_UNKNOWN: ['Carte SIM', 'Carte SIM non valable.'],
     INVENTORY_FULL: ['Carte SIM', 'Inventaire plein : carte gardée.'],
     ALREADY_REQUESTED: ['Demande de carte', 'Déjà demandée à cet opérateur.'],
     REQUESTS_FULL: ['Demande de carte', 'File pleine : réessayez plus tard.'],
-    NO_NETWORK: ['Réseau', 'Pas de réseau.']
+    NO_NETWORK: ['Réseau', 'Pas de réseau.'],
+    PLAN_CANNOT_PAY: ['Abonnement', 'Pas assez de pièces sur vous pour régler l\'impayé.']
   };
   var DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
   var MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre',
@@ -487,6 +489,9 @@
     st.textContent = simStateText(n);
     st.classList.toggle('warn', n.sim !== 'ACTIVE');
     $('sim-remove-group').classList.toggle('gone', n.sim === 'NONE');
+    $('sim-pay-group').classList.toggle('gone', !(n.plan && n.plan.unpaid > 0));
+    $('sim-pay').textContent = n.plan && n.plan.unpaid > 0
+      ? "Payer l'impayé (" + planAmount(n.plan.unpaidText, n.plan.unpaid) + ')' : "Payer l'impayé";
     var offered = requestOffered(v);
     if (!offered) {
       state.requestsOpen = false;
@@ -7827,6 +7832,9 @@
       if (!$('sim-remove-group').classList.contains('gone')) {
         add('sim-remove', simClip);
       }
+      if (!$('sim-pay-group').classList.contains('gone')) {
+        add('sim-pay', simClip);
+      }
       var simRows = $('simsheet').querySelectorAll('[id^="sim-choice-"], [id^="request-"]');
       for (i = 0; i < simRows.length; i++) {
         add(simRows[i].id, simClip);
@@ -8110,6 +8118,10 @@
       if (OPERATOR_ID.test(id)) {
         simGesture({ a: 'requestSim', op: id });
       }
+      return;
+    }
+    if (t.closest('#sim-pay')) {
+      simGesture({ a: 'payPlan' });
       return;
     }
     if (t.closest('#sim-remove')) {
@@ -8607,6 +8619,9 @@
         mock.lodged = null;
         return 'SIM_REMOVED';
       }
+      if (m.a === 'payPlan') {
+        return 'PLAN_PAID';
+      }
       if (m.a === 'requestSim') {
         if (mock.airplane || !operatorOf(m.op)) {
           return 'NO_NETWORK';
@@ -9041,6 +9056,7 @@
           return;
         case 'insertSim':
         case 'removeSim':
+        case 'payPlan':
         case 'requestSim':
         case 'antennaApp':
           r = mockSimGesture(m);

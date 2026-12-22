@@ -32,7 +32,9 @@ public record PhoneActionPacket(int session, Action action, String first, String
         // Retours d'essai du 27/11 : l'interrupteur Face ID des Réglages (code demandé pour l'activer).
         FACE_ID,
         // Lot T4, tâche 5 : le viseur de l'appareil photo s'ouvre (l'écran se ferme, la session reste) puis se ferme.
-        CAMERA_ENTER, CAMERA_EXIT
+        CAMERA_ENTER, CAMERA_EXIT,
+        // Payer les impayés de l'abonnement depuis la feuille « Carte SIM » (la carte suspendue se réactive).
+        PAY_PLAN
     }
 
     public PhoneActionPacket {

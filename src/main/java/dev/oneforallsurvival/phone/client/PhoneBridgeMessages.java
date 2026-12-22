@@ -96,6 +96,9 @@ public final class PhoneBridgeMessages {
             case "removeSim" -> exactly(message, ONLY_A)
                     ? Optional.of(new PhoneActionPacket(session, Action.REMOVE_SIM, "", "", false))
                     : Optional.empty();
+            case "payPlan" -> exactly(message, ONLY_A)
+                    ? Optional.of(new PhoneActionPacket(session, Action.PAY_PLAN, "", "", false))
+                    : Optional.empty();
             case "requestSim" -> {
                 String op = string(message.get("op"));
                 yield exactly(message, OPERATOR) && op != null && OPERATOR_ID.matcher(op).matches()

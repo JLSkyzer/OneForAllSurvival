@@ -1829,6 +1829,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
             int slot = c.slot();
             actions.put(id, () -> send(Action.INSERT_SIM, String.valueOf(slot), "", false));
         }
+        if (n.plan() != null && n.plan().unpaid() > 0L) {
+            ids.add("sim-pay");
+            labels.put("sim-pay", Component.translatable(KEY + "sim_pay", CoinMath.format(n.plan().unpaid())));
+            actions.put("sim-pay", () -> send(Action.PAY_PLAN, "", "", false));
+        }
         if (n.choices().isEmpty()) {
             ids.add("sim-none");
             labels.put("sim-none", Component.translatable(KEY + "no_choices"));
@@ -2051,6 +2056,11 @@ public final class PhoneFallbackScreen extends Screen implements PhoneClient.Sho
                 message = Component.translatable(KEY + r.name().toLowerCase(Locale.ROOT));
                 messageAlert = false;
             }
+            case PLAN_PAID -> {
+                message = Component.translatable(KEY + "plan_paid");
+                messageAlert = false;
+            }
+            case PLAN_CANNOT_PAY -> alert(Component.translatable(KEY + "plan_cannot_pay"));
             case SIM_UNKNOWN, INVENTORY_FULL, ALREADY_REQUESTED, NO_NETWORK, REQUESTS_FULL ->
                     alert(Component.translatable(KEY + r.name().toLowerCase(Locale.ROOT)));
             // Retours d'essai du 27/11, Face ID : le repli montre le déverrouillage par le visage et le visage couvert ;

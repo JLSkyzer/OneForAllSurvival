@@ -192,6 +192,15 @@ class PhoneBridgeMessagesTest {
     }
 
     @Test
+    void payPlanSansChamp() {
+        PhoneActionPacket paiement = action("{\"a\":\"payPlan\"}").orElseThrow();
+        assertEquals(Action.PAY_PLAN, paiement.action());
+        assertEquals("", paiement.first());
+        assertEquals(SESSION, paiement.session());
+        assertEquals(java.util.Optional.empty(), action("{\"a\":\"payPlan\",\"amount\":5}"));
+    }
+
+    @Test
     void removeSimEtAntennaAppSansChamp() {
         PhoneActionPacket retrait = action("{\"a\":\"removeSim\"}").orElseThrow();
         assertEquals(Action.REMOVE_SIM, retrait.action());

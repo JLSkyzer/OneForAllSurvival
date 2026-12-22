@@ -771,6 +771,46 @@ public final class AbonnementGameTests {
         });
     }
 
+    /**
+     * Une carte suspendue pour impayé se réactive quand son titulaire règle l'impayé par le téléphone (paiement
+     * tout ou rien avec les pièces portées) ; sans assez de pièces rien ne change.
+     */
+    @GameTest(template = "test/plancher", batch = LOT_REGIME)
+    public static void payerSonImpayeReactiveLaCarteSuspendue(GameTestHelper helper) {
+        essai(helper, false, true, e -> {
+            JoueurDeTest f = e.joueur("ab_pay_f", POS_F);
+            JoueurDeTest a = e.joueur("ab_pay_a", POS_A);
+            PhoneOperator op = e.fonder(f);
+            e.antenne(op);
+            helper.assertTrue(e.operateurs.setNextTariff(op.id(), 10L), "tarif 10");
+            e.operateurs.applyNextTariffs();
+            SimCard carte = e.carte(op, a);
+            e.tourner();
+            List<Invoice> emises = e.facturation.issueDay(e.serveur, J, EconomyClock.now());
+            helper.assertTrue(emises.size() == 1, "une facture : " + emises);
+            Invoice facture = emises.get(0);
+            helper.assertTrue(DirectDebit.present(e.serveur, e.factures, facture, EconomyClock.now())
+                    == DirectDebit.Outcome.REFUSED, "refusée à minuit");
+            helper.assertTrue(e.operateurs.setState(carte.simId(), SimCard.State.SUSPENDED), "suspendue");
+            helper.assertTrue(e.facturation.unpaid(e.serveur, carte) == 10L, "10 dus");
+
+            helper.assertTrue(e.facturation.payUnpaid(a.joueur(), carte) == PhoneBilling.PayOutcome.CANNOT_PAY,
+                    "rien sur lui");
+            helper.assertTrue(e.operateurs.card(carte.simId()).orElseThrow().state() == SimCard.State.SUSPENDED
+                    && e.statut(facture) == Status.DUE, "rien n'a changé");
+
+            e.donner(a, 15);
+            a.messagesRecus();
+            helper.assertTrue(e.facturation.payUnpaid(a.joueur(), carte) == PhoneBilling.PayOutcome.PAID, "payé");
+            helper.assertTrue(e.statut(facture) == Status.PAID && Essai.porte(a) == 5L && e.caisse(op) == 10L,
+                    "abonné " + Essai.porte(a) + ", caisse " + e.caisse(op));
+            helper.assertTrue(e.operateurs.card(carte.simId()).orElseThrow().state() == SimCard.State.ACTIVE,
+                    "carte réactivée");
+            helper.assertTrue(e.facturation.payUnpaid(a.joueur(), carte) == PhoneBilling.PayOutcome.NOTHING_DUE,
+                    "plus rien à payer");
+        });
+    }
+
     @GameTest(template = "test/plancher", batch = LOT_REGIME)
     public static void leFondateurAbsentApprendLeRefusASaConnexion(GameTestHelper helper) {
         essai(helper, true, false, e -> {

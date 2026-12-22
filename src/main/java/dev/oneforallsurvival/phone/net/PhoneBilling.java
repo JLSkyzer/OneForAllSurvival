@@ -10,6 +10,8 @@ import dev.oneforallsurvival.economy.MoneyTransfer;
 import dev.oneforallsurvival.economy.TreasuryAccount;
 import dev.oneforallsurvival.economy.debit.DebitPayee;
 import dev.oneforallsurvival.economy.debit.DebitPayees;
+import dev.oneforallsurvival.economy.debit.DirectDebit;
+import dev.oneforallsurvival.economy.invoice.InvoiceService.PayResult;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry;
 import dev.oneforallsurvival.economy.invoice.InvoiceRegistry.Invoice;
 import dev.oneforallsurvival.economy.town.TreasuryLedger;
@@ -319,6 +321,64 @@ public final class PhoneBilling implements DebitPayee {
         }
         toTill.forEach((coin, count) -> registry.deposit(op.id(), coin, count));
         EconomyLedger.get(server).phonePaid(amount);
+        reactivateIfSettled(server, registry, op, ref.simId());
+    }
+
+    /**
+     * Une carte suspendue dont le dernier impayé vient d'être réglé se réactive d'elle-même : le titulaire (qui paie par
+     * le téléphone, le papier de la facture ou le prélèvement) n'a pas à attendre le fondateur. La facture réglée est
+     * déjà marquée payée quand le créancier la reçoit : elle ne compte plus dans les impayés.
+     */
+    private void reactivateIfSettled(MinecraftServer server, PhoneOperators registry, PhoneOperator op, UUID simId) {
+        SimCard card = registry.card(simId).orElse(null);
+        if (card == null || card.state() != SimCard.State.SUSPENDED || unpaid(server, card) > 0L
+                || !registry.setState(simId, SimCard.State.ACTIVE)) {
+            return;
+        }
+        String number = SimNumbers.format(card.number());
+        LOGGER.info("Telephone : carte {} de {} reactivee, impaye regle", number, op.name());
+        if (card.holder() != null) {
+            OperatorActions.notify(server, registry, card.holder(),
+                    Component.translatable(MESSAGE + "sim_reactivated", number, op.name()));
+        }
+        OperatorActions.notify(server, registry, op.founder(),
+                Component.translatable(MESSAGE + "founder_reactivated", op.name(), number));
+    }
+
+    /** Ce qu'a donné {@link #payUnpaid}. */
+    public enum PayOutcome { PAID, NOTHING_DUE, CANNOT_PAY, NO_ROOM }
+
+    /**
+     * Le titulaire règle les impayés de sa carte avec ce qu'il porte (tout ou rien par facture, de la plus ancienne à la
+     * plus récente, monnaie rendue dans l'inventaire) ; la carte suspendue dont plus rien n'est dû se réactive
+     * ({@link #receive}). S'arrête à la première facture qu'il ne peut pas payer.
+     */
+    public PayOutcome payUnpaid(ServerPlayer player, SimCard card) {
+        if (card.holder() == null || !card.holder().equals(player.getUUID())) {
+            return PayOutcome.NOTHING_DUE;
+        }
+        InvoiceRegistry bills = invoices(player.server);
+        List<Invoice> mine = new ArrayList<>();
+        for (Invoice invoice : due(bills, card.operatorId())) {
+            if (ref(invoice).map(r -> r.simId().equals(card.simId())).orElse(false)
+                    && invoice.debtor().equals(player.getUUID())) {
+                mine.add(invoice);
+            }
+        }
+        if (mine.isEmpty()) {
+            return PayOutcome.NOTHING_DUE;
+        }
+        mine.sort(java.util.Comparator.comparingLong(Invoice::issuedAt));
+        for (Invoice invoice : mine) {
+            PayResult result = DirectDebit.payNow(player, invoice);
+            if (result == PayResult.NO_ROOM) {
+                return PayOutcome.NO_ROOM;
+            }
+            if (result != PayResult.PAID_TO_INVENTORY && result != PayResult.ALREADY_SETTLED) {
+                return PayOutcome.CANNOT_PAY;
+            }
+        }
+        return PayOutcome.PAID;
     }
 
     /**

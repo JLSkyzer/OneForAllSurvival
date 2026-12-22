@@ -280,6 +280,7 @@ public final class PhoneService {
             case ERASE -> erase(player, session, data, record, packet.first(), last);
             case INSERT_SIM -> insertSim(player, session, record, packet.first(), last);
             case REMOVE_SIM -> removeSim(player, session, record, last);
+            case PAY_PLAN -> payPlan(player, session, record, last);
             case REQUEST_SIM -> requestSim(player, session, record, packet.first(), last);
             case OPEN_OPERATOR_APP -> openOperatorApp(player, session, record, last);
             case FACE_ID -> faceId(player, session, data, record, packet.flag(), packet.first(), last);
@@ -499,6 +500,28 @@ public final class PhoneService {
             case NO_PHONE, REFUSED -> { }
         }
         return r == PhoneSims.Insert.DONE ? Outcome.DONE : Outcome.REFUSED;
+    }
+
+    /** Règle les impayés de la carte du téléphone avec les pièces portées ; une carte suspendue se réactive d'elle-même. */
+    private static Outcome payPlan(ServerPlayer player, PhoneSession session, PhoneRecord record, Result[] last) {
+        Outcome refused = cardGestureRefused(player, session, record, last);
+        if (refused != null) {
+            return refused;
+        }
+        SimCard card = PhoneSims.line(player.server, player.getItemInHand(session.hand())).orElse(null);
+        if (card == null) {
+            return Outcome.REFUSED;
+        }
+        switch (PhoneBilling.installed().payUnpaid(player, card)) {
+            case PAID -> {
+                last[0] = Result.PLAN_PAID;
+                return Outcome.DONE;
+            }
+            case NO_ROOM -> last[0] = Result.INVENTORY_FULL;
+            case CANNOT_PAY -> last[0] = Result.PLAN_CANNOT_PAY;
+            case NOTHING_DUE -> { }
+        }
+        return Outcome.REFUSED;
     }
 
     private static Outcome removeSim(ServerPlayer player, PhoneSession session, PhoneRecord record, Result[] last) {

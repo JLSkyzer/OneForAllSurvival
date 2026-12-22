@@ -49,7 +49,9 @@ public record PhoneStatePacket(int session, Kind kind, Lock lock, int battery, l
         REQUESTS_FULL,
         // Retours d'essai du 27/11, Face ID : déverrouillé par le visage à l'ouverture ; visage couvert à l'ouverture
         // (le pavé s'affiche) ; interrupteur posé (code reconnu) ou coupé.
-        FACE_UNLOCKED, FACE_NOT_RECOGNIZED, FACE_ID_ON, FACE_ID_OFF
+        FACE_UNLOCKED, FACE_NOT_RECOGNIZED, FACE_ID_ON, FACE_ID_OFF,
+        // Impayés de l'abonnement réglés depuis le téléphone ; pièces portées insuffisantes.
+        PLAN_PAID, PLAN_CANNOT_PAY
     }
 
     /**
