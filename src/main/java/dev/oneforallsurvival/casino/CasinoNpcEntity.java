@@ -12,7 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -114,10 +116,54 @@ public final class CasinoNpcEntity extends Mob {
         return false;
     }
 
+    /**
+     * Rien ne le tue : ni un joueur (même en créatif), ni /kill, ni explosion. Seul le vide l'emporte. Un PNJ se retire
+     * par la commande du casino, pas à coups d'épée (signalé le 22/12 : on pouvait les tuer).
+     */
+    @Override
+    public boolean isInvulnerableTo(DamageSource source) {
+        return !source.is(DamageTypes.FELL_OUT_OF_WORLD);
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return false;
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        // Invulnérable, sauf aux dégâts qui contournent l'invulnérabilité (/kill, le vide), comme tout PNJ.
-        return super.hurt(source, amount);
+        return !isInvulnerableTo(source) && super.hurt(source, amount);
+    }
+
+    /** Distance, en blocs, à laquelle le PNJ tourne la tête vers un joueur. */
+    private static final double LOOK_RANGE = 10.0D;
+    /** Degrés tournés au plus par tic : un mouvement souple plutôt qu'un claquement. */
+    private static final float TURN_SPEED = 25.0F;
+
+    /**
+     * Sans intelligence, un PNJ ne fait jamais tourner son contrôle du regard : il gardait l'orientation de son
+     * apparition (face à un mur). Il suit donc le joueur le plus proche à la main, côté serveur.
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide) {
+            return;
+        }
+        Player target = level().getNearestPlayer(getX(), getY(), getZ(), LOOK_RANGE, false);
+        if (target == null) {
+            return;
+        }
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        double dy = target.getEyeY() - getEyeY();
+        float wantedYaw = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+        float wantedPitch = (float) -(Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * (180.0D / Math.PI));
+        float yaw = Mth.approachDegrees(getYRot(), wantedYaw, TURN_SPEED);
+        setYRot(yaw);
+        setYHeadRot(yaw);
+        setYBodyRot(yaw);
+        setXRot(Mth.approachDegrees(getXRot(), Mth.clamp(wantedPitch, -40.0F, 40.0F), TURN_SPEED));
     }
 
     @Override

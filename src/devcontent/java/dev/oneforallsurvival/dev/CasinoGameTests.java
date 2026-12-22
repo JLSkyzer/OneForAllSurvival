@@ -489,6 +489,58 @@ public final class CasinoGameTests {
         }
     }
 
+    /** Signalé le 22/12 : on pouvait tuer les PNJ du casino. Ni un joueur (même en créatif) ni /kill ne les emportent. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void unPnjDuCasinoNeSeTuePas(GameTestHelper helper) {
+        try (Essai e = new Essai(helper)) {
+            JoueurDeTest chef = e.equipe("ck_chef");
+            JoueurDeTest client = e.citoyen("ck_client");
+            e.coffrePose(chef);
+            CasinoNpcEntity pnj = e.pnj(CasinoNpcEntity.VENDOR);
+            float vie = pnj.getHealth();
+            ServerPlayer survie = client.joueur();
+            survie.attack(pnj);
+            pnj.hurt(helper.getLevel().damageSources().playerAttack(survie), 1000.0F);
+            ServerPlayer creatif = chef.joueur();
+            creatif.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+            creatif.attack(pnj);
+            pnj.hurt(helper.getLevel().damageSources().playerAttack(creatif), 1000.0F);
+            pnj.hurt(helper.getLevel().damageSources().genericKill(), 1000.0F);
+            pnj.hurt(helper.getLevel().damageSources().explosion(null, null), 1000.0F);
+            helper.assertTrue(pnj.isAlive() && pnj.getHealth() == vie,
+                    "le PNJ doit rester intact : vie " + pnj.getHealth() + " sur " + vie + ", en vie " + pnj.isAlive());
+            helper.succeed();
+        }
+    }
+
+    /** Signalé le 22/12 : les PNJ gardaient leur orientation (face à un mur) au lieu de suivre le joueur. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void unPnjSeTourneVersLeJoueur(GameTestHelper helper) {
+        try (Essai e = new Essai(helper)) {
+            JoueurDeTest chef = e.equipe("cr_chef");
+            JoueurDeTest client = e.citoyen("cr_client");
+            e.coffrePose(chef);
+            CasinoNpcEntity pnj = e.pnj(CasinoNpcEntity.VENDOR);
+            // Le PNJ naît tourné vers le sud (lacet 0) ; le joueur se tient à l'est : il doit regarder vers l'est (-90).
+            client.joueur().moveTo(pnj.getX() + 5.0D, pnj.getY(), pnj.getZ(), 0.0F, 0.0F);
+            for (int i = 0; i < 12; i++) {
+                pnj.tick();
+            }
+            float ecart = net.minecraft.util.Mth.degreesDifferenceAbs(pnj.getYRot(), -90.0F);
+            helper.assertTrue(ecart < 2.0F, "le PNJ doit faire face au joueur (-90), vu " + pnj.getYRot());
+            helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(pnj.getYHeadRot(), -90.0F) < 2.0F,
+                    "la tête aussi : " + pnj.getYHeadRot());
+            // Le joueur passe à l'ouest : le PNJ se retourne.
+            client.joueur().moveTo(pnj.getX() - 5.0D, pnj.getY(), pnj.getZ(), 0.0F, 0.0F);
+            for (int i = 0; i < 12; i++) {
+                pnj.tick();
+            }
+            helper.assertTrue(net.minecraft.util.Mth.degreesDifferenceAbs(pnj.getYRot(), 90.0F) < 2.0F,
+                    "le PNJ doit suivre le joueur à l'ouest (90), vu " + pnj.getYRot());
+            helper.succeed();
+        }
+    }
+
     /** Cahier : liaison à la pose (statut, sélection de l'équipe, ou refus) et règles de pose du coffre. */
     @GameTest(template = "test/plancher", batch = LOT)
     public static void laLiaisonEtLaPoseSuiventLesRegles(GameTestHelper helper) {
