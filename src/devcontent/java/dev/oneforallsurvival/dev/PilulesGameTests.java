@@ -48,6 +48,7 @@ public final class PilulesGameTests {
 
     private static final String LOT = "medecin_pilules";
     private static final String DOSES = "medecin_pilules_doses";
+    private static final String REEL = "medecin_pilules_reel";
     private static final String ANTALGIQUE = "minecraft:poisonous_potato";
     private static final String OPIOIDE = "minecraft:rotten_flesh";
     private static final String ANTIBIOTIQUE = "minecraft:spider_eye";
@@ -76,6 +77,11 @@ public final class PilulesGameTests {
     public static void apresDoses(ServerLevel level) {
         reglage("PILL_REPEAT_SECONDS", 120);
         reglage("DOSE_GAP_SECONDS", 120);
+        SoinsGameTests.apres(level);
+    }
+
+    @AfterBatch(batch = REEL)
+    public static void apresReel(ServerLevel level) {
         SoinsGameTests.apres(level);
     }
 
@@ -208,6 +214,41 @@ public final class PilulesGameTests {
             }
             avaler(helper, p, ANTIBIOTIQUE);
             helper.assertTrue(!InfectionService.infected(p, EnumPlayerPart.LEFT_ARM), "guérie");
+        } finally {
+            s.ranger();
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Les délais réels (120 s entre deux pilules d'une famille et entre deux doses), des pilules prises une à une
+     * comme au jeu : la troisième dose guérit, et la progression se lit à chaque prise.
+     */
+    @GameTest(template = "test/plancher", batch = REEL, timeoutTicks = 600)
+    public static void troisAntibiotiquesAuxDelaisReels(GameTestHelper helper) {
+        SoinsGameTests.Scene s = new SoinsGameTests.Scene(helper);
+        try {
+            ServerPlayer p = joueur(s, "pi_reel", RoleBook.DEFAULT_ROLE_ID, 3.5).joueur();
+            InfectionService.infect(p, EnumPlayerPart.LEFT_ARM);
+            ServerLevel monde = p.server.overworld();
+            for (int i = 1; i <= MedicalConfig.antibioticDoses(); i++) {
+                ItemStack une = new ItemStack(ForgeRegistries.ITEMS.getValue(new ResourceLocation(ANTIBIOTIQUE)), 1);
+                p.setItemInHand(InteractionHand.MAIN_HAND, une);
+                p.startUsingItem(InteractionHand.MAIN_HAND);
+                for (int t = 0; t < 80 && p.isUsingItem(); t++) {
+                    p.doTick();
+                }
+                boolean guerie = !InfectionService.infected(p, EnumPlayerPart.LEFT_ARM);
+                String bilan = "prise " + i + " : " + BodyWounds.get(p);
+                if (i < MedicalConfig.antibioticDoses()) {
+                    helper.assertTrue(!guerie && InfectionGameTests.etat(p, EnumPlayerPart.LEFT_ARM).doses() == i, bilan);
+                    ((net.minecraft.world.level.storage.ServerLevelData) monde.getLevelData())
+                            .setGameTime(monde.getGameTime() + MedicalConfig.doseGapSeconds() * 20L);
+                    InfectionGameTests.tics(p, MedicalConfig.doseGapSeconds() * 20);
+                } else {
+                    helper.assertTrue(guerie, bilan);
+                }
+            }
         } finally {
             s.ranger();
         }
