@@ -350,6 +350,45 @@ public final class CoffretGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * Pack seulement : un connecteur de Crafts & Additions posé contre un APPAREIL de la salle (et non contre le coffret)
+     * alimente le coffret qui le possède. Signalé le 22/12 : les appareils d'Hospitals n'ont pas de prise d'énergie, le
+     * connecteur collé à eux ne donnait rien.
+     */
+    @GameTest(template = "test/plancher", batch = "hopital_coffret_fil_appareil", timeoutTicks = 600, setupTicks = 20)
+    public static void unConnecteurContreUnAppareilAlimenteLeCoffret(GameTestHelper helper) {
+        if (!ReseauxDev.Reseau.CREATE_ADDITION.disponible()) {
+            helper.succeed();
+            return;
+        }
+        degager(helper);
+        forcer(helper, true);
+        List<String> journal = new ArrayList<>();
+        CabinetBlockEntity be = poser(helper, C);
+        BlockPos appareil = C.east(2);
+        BlockPos source = C.east(6);
+        helper.setBlock(appareil, salle());
+        helper.setBlock(source, ForgeRegistries.BLOCKS.getValue(new ResourceLocation("createaddition", "creative_energy")));
+        ReseauxDev.cliquer(helper.getLevel(), "createaddition:connector", helper.absolutePos(source), Direction.UP,
+                Direction.DOWN, 1, journal);
+        ReseauxDev.cliquer(helper.getLevel(), "createaddition:connector", helper.absolutePos(appareil), Direction.UP,
+                Direction.DOWN, 1, journal);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(dansLaSalle(helper, be, appareil), "l'appareil est dans la salle"))
+                .thenExecute(() -> {
+                    helper.assertTrue(be.energy().getEnergyStored() == 0, "avant le fil : réserve vide attendue, vu "
+                            + be.energy().getEnergyStored());
+                    ReseauxDev.tirerFil(helper.getLevel(), "createaddition:copper_spool", helper.absolutePos(source.above()),
+                            helper.absolutePos(appareil.above()), journal);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(be.energy().getEnergyStored() >= 1000,
+                        "le fil contre l'appareil doit recharger le coffret : " + be.energy().getEnergyStored()
+                                + " FE, connecteur de l'appareil "
+                                + ReseauxDev.propriete(helper.getBlockState(appareil.above()), "mode") + ", journal " + journal))
+                .thenExecute(() -> ranger(helper))
+                .thenSucceed();
+    }
+
     /** Pack seulement : un vrai fil de Crafts & Additions, connecteur posé contre le coffret (leçon du 25/11). */
     @GameTest(template = "test/plancher", batch = "hopital_coffret_fil", timeoutTicks = 600, setupTicks = 20)
     public static void leCoffretSeRechargeParUnFil(GameTestHelper helper) {

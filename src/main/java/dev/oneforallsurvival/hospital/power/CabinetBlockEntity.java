@@ -284,10 +284,38 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
         List<BlockPos> found = scan(level);
         pruneStations(level, found);
         if (!found.equals(room)) {
+            List<BlockPos> before = room;
             room = List.copyOf(found);
             setChanged();
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, 3);
+            wakeConnectors(level, before);
+        }
+    }
+
+    /**
+     * Un connecteur de Crafts &amp; Additions posé contre un appareil de la salle lui donne son courant ({@code
+     * ConnectorWallSocketMixin}) : il ne relit pourtant son voisin qu'à un changement de voisinage. Les appareils
+     * entrés dans la salle ou sortis de la salle préviennent donc leurs voisins.
+     */
+    private void wakeConnectors(ServerLevel level, List<BlockPos> before) {
+        List<BlockPos> touched = new ArrayList<>(room);
+        for (BlockPos pos : before) {
+            if (!touched.contains(pos)) {
+                touched.add(pos);
+            }
+        }
+        for (BlockPos wall : touched) {
+            if (!level.isLoaded(wall)) {
+                continue;
+            }
+            for (net.minecraft.core.Direction side : net.minecraft.core.Direction.values()) {
+                BlockPos pos = wall.relative(side);
+                if (level.isLoaded(pos) && "createaddition".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                        .getKey(level.getBlockState(pos).getBlock()).getNamespace())) {
+                    level.neighborChanged(pos, level.getBlockState(wall).getBlock(), wall);
+                }
+            }
         }
     }
 
