@@ -166,6 +166,27 @@ public final class SurnomGameTests {
         }
     }
 
+    /** « set » était réservé à l'équipe : un joueur ne voyait que « reset » en complétant, et « set <nom> » échouait. */
+    @GameTest(template = "test/plancher", batch = LOT)
+    public static void toutJoueurPeutPoserSonSurnomAvecSet(GameTestHelper helper) {
+        try (Essai e = new Essai(helper)) {
+            JoueurDeTest robin = e.joueur("sn_set_self");
+            e.cles(robin);
+            helper.assertTrue(e.commande(robin, false, "nickname set Moussaillon") == 1, "set <nom> par un joueur");
+            assertCle(helper, e.cles(robin), "set", "pose par set");
+            helper.assertTrue(e.donnees().nickname(robin.uuid()).equals(Optional.of("Moussaillon")),
+                    "surnom gardé : " + e.donnees().nickname(robin.uuid()));
+
+            // Un joueur ordinaire ne touche pas au surnom d'un autre : « set <joueur> <nom> » est lu comme SON surnom.
+            JoueurDeTest maelle = e.joueur("sn_set_autre");
+            e.cles(maelle);
+            e.commande(robin, false, "nickname set sn_set_autre Intrus");
+            helper.assertTrue(e.donnees().nickname(maelle.uuid()).isEmpty(), "le surnom d'un autre ne doit pas changer");
+            helper.assertTrue(e.commande(robin, false, "nickname reset sn_set_autre") == 0, "reset <joueur> refusé");
+            helper.succeed();
+        }
+    }
+
     @GameTest(template = "test/plancher", batch = LOT)
     public static void chaqueRefusDitSaRaison(GameTestHelper helper) {
         try (Essai e = new Essai(helper)) {
@@ -326,8 +347,9 @@ public final class SurnomGameTests {
             e.commande(simple, false, "nickname reset sn_droits_b");
             e.commande(simple, false, "nickname whois sn_droits_b");
             helper.assertTrue(e.donnees().nickname(cible.uuid()).isEmpty(), "rien n'a été posé par un joueur");
-            helper.assertTrue(e.donnees().nickname(simple.uuid()).isEmpty(),
-                    "« set ... » n'est pas pris pour un surnom : " + e.donnees().nickname(simple.uuid()));
+            // Depuis que « set <nom> » est ouvert à tous, le texte est lu comme SON surnom (jamais celui de la cible).
+            helper.assertTrue(e.donnees().nickname(simple.uuid()).equals(Optional.of("sn_droits_b Voleur")),
+                    "« set <texte> » pose le surnom de celui qui l'écrit : " + e.donnees().nickname(simple.uuid()));
 
             // L'équipe pose sans délai ni règle de ressemblance, et la cible est prévenue.
             e.cles(cible);

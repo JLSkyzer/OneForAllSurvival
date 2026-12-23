@@ -30,6 +30,7 @@ import org.slf4j.Logger;
  * <pre>
  * /nickname                      affiche ton surnom
  * /nickname &lt;nom&gt;                définit ton surnom
+ * /nickname set &lt;nom&gt;            idem (pour qui n'est pas de l'équipe ; l'équipe a « set &lt;joueur&gt; &lt;nom&gt; »)
  * /nickname reset                retire ton surnom
  * /nickname set &lt;joueur&gt; &lt;nom&gt;   (équipe) définit le surnom d'un joueur, sans délai ni règle de ressemblance
  * /nickname reset &lt;joueur&gt;       (équipe) retire le surnom d'un joueur
@@ -59,10 +60,16 @@ public final class NicknameCommands {
         root.then(Commands.literal("reset").executes(NicknameCommands::resetSelf)
                 .then(Commands.argument("player", StringArgumentType.word()).requires(s -> s.hasPermission(2))
                         .suggests(ONLINE_NAMES).executes(NicknameCommands::resetOther)));
-        root.then(Commands.literal("set").requires(s -> s.hasPermission(2))
-                .then(Commands.argument("player", StringArgumentType.word()).suggests(ONLINE_NAMES)
+        // « set » est visible de tous (sans lui, un joueur ne voit que « reset » en complétant) :
+        // l'équipe pose celui d'un autre (« set <joueur> <nom> »), les autres le leur (« set <nom> »).
+        // Deux branches exclusives par le droit : à égalité, Brigadier prendrait la première sans repli.
+        root.then(Commands.literal("set")
+                .then(Commands.argument("player", StringArgumentType.word()).requires(s -> s.hasPermission(2))
+                        .suggests(ONLINE_NAMES)
                         .then(Commands.argument("name", StringArgumentType.greedyString())
-                                .executes(NicknameCommands::setOther))));
+                                .executes(NicknameCommands::setOther)))
+                .then(Commands.argument("self", StringArgumentType.greedyString())
+                        .requires(s -> !s.hasPermission(2)).executes(NicknameCommands::setSelfExplicit)));
         root.then(Commands.literal("whois").requires(s -> s.hasPermission(2))
                 .then(Commands.argument("who", StringArgumentType.greedyString()).executes(NicknameCommands::whois)));
         root.then(Commands.argument("name", StringArgumentType.greedyString()).executes(NicknameCommands::setSelf));
@@ -85,9 +92,16 @@ public final class NicknameCommands {
     }
 
     private static int setSelf(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        return setSelf(ctx, StringArgumentType.getString(ctx, "name"));
+    }
+
+    private static int setSelfExplicit(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+        return setSelf(ctx, StringArgumentType.getString(ctx, "self"));
+    }
+
+    private static int setSelf(CommandContext<CommandSourceStack> ctx, String name) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        Verdict verdict = NicknameService.trySet(ctx.getSource().getServer(), player.getUUID(),
-                StringArgumentType.getString(ctx, "name"), false);
+        Verdict verdict = NicknameService.trySet(ctx.getSource().getServer(), player.getUUID(), name, false);
         if (!verdict.ok()) {
             ctx.getSource().sendFailure(refusal(verdict));
             return 0;
