@@ -75,9 +75,12 @@ public final class CabinetBlockEntity extends ElectricMachineBlockEntity {
         return room;
     }
 
-    /** Vrai quand le coffret est en marche : seul cet état alimente la salle. */
+    /**
+     * Vrai quand le coffret sert sa salle : en marche, ou toujours quand l'hôpital n'exige pas d'énergie
+     * ({@link HospitalConfig#requiresPower}).
+     */
     public boolean isSupplying() {
-        return state() == MachineState.RUNNING;
+        return !HospitalConfig.requiresPower() || state() == MachineState.RUNNING;
     }
 
     /** Le rayon d'alimentation, en blocs. */

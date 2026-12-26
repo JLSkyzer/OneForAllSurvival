@@ -175,6 +175,26 @@ public final class CoffretGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test/plancher", batch = "hopital_coffret_sans_electricite", timeoutTicks = 200)
+    public static void sansExigenceDEnergieLaSalleRepondSansCourant(GameTestHelper helper) {
+        degager(helper);
+        HospitalConfig.forcePowerRequirement(false);
+        CabinetBlockEntity be = poser(helper, C);
+        BlockPos bloc = C.east(2);
+        helper.setBlock(bloc, salle());
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(be.room().size() == 1, "salle d'un bloc attendue : " + etat(be)))
+                .thenExecute(() -> {
+                    helper.assertTrue(be.energy().getEnergyStored() == 0, "témoin : la réserve est vide");
+                    helper.assertTrue(alimente(helper, bloc), "sans exigence d'énergie, le bloc répond réserve vide");
+                    HospitalConfig.forcePowerRequirement(true);
+                    helper.assertTrue(!alimente(helper, bloc), "témoin : avec l'exigence, la réserve vide coupe la salle");
+                    HospitalConfig.forcePowerRequirement(true);
+                    ranger(helper);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "test/plancher", batch = "hopital_coffret_panne", timeoutTicks = 200)
     public static void lesPanneCoupeToutDUnCoup(GameTestHelper helper) {
         degager(helper);

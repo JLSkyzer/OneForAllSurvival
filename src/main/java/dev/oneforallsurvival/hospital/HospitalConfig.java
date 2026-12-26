@@ -96,6 +96,10 @@ public final class HospitalConfig {
     private static final ForgeConfigSpec.IntValue IV_SECONDS;
     private static final ForgeConfigSpec.DoubleValue IV_RANGE;
     private static final ForgeConfigSpec.DoubleValue SLEEP_HEAL_FACTOR;
+    private static final ForgeConfigSpec.BooleanValue REQUIRES_POWER;
+
+    /** Réglage d'essai : remplace le réglage du fichier tant qu'il n'est pas nul. */
+    private static volatile Boolean powerOverride;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -242,6 +246,10 @@ public final class HospitalConfig {
         SLEEP_HEAL_FACTOR = builder
                 .comment("Part gardée du soin que First Aid donne au réveil d'une nuit dans un lit ordinaire (1 : sans changement).")
                 .defineInRange("sleepHealFactor", DEFAULT_SLEEP_HEAL_FACTOR, 0.0, 1.0);
+        REQUIRES_POWER = builder
+                .comment("Faux (défaut) : les appareils de la salle marchent sans électricité, le coffret suffit à les rattacher."
+                        + " Vrai : la salle n'est servie que si son coffret est alimenté en énergie.")
+                .define("requiresPower", false);
         builder.pop();
         SPEC = builder.build();
     }
@@ -582,5 +590,23 @@ public final class HospitalConfig {
         } catch (IllegalStateException e) {
             return DEFAULT_SLEEP_HEAL_FACTOR;
         }
+    }
+
+    /** L'hôpital exige-t-il de l'énergie dans le coffret pour que la salle réponde ? */
+    public static boolean requiresPower() {
+        Boolean forced = powerOverride;
+        if (forced != null) {
+            return forced;
+        }
+        try {
+            return REQUIRES_POWER.get();
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    /** Pour les essais : force le réglage (nul pour revenir à celui du fichier). */
+    public static void forcePowerRequirement(Boolean required) {
+        powerOverride = required;
     }
 }

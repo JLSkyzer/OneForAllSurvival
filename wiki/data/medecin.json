@@ -2985,7 +2985,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Pose le coffret près des appareils et donne-lui du courant (FE). Il alimente ceux qui sont à 8 blocs ou moins ; avec deux coffrets, le plus proche s'en charge."
+              "text": "Pose le coffret près des appareils : il rattache ceux qui sont à 8 blocs ou moins ; avec deux coffrets, le plus proche s'en charge. Pas besoin de courant par défaut."
             },
             {
               "type": "recipe",
@@ -3091,7 +3091,7 @@
         "Consommation selon le nombre de blocs alimentés en marche.",
         "Blocs alimentés réglés par le tag powered_medical.",
         "Réparation par l'ingénieur.",
-        "Réglages `cabinet*` dans `oneforallsurvival-hospital.toml`. Casser le coffret fait tomber le contenu de tous ses appareils ; un coffret posé plus près d'un appareil en reprend le contenu."
+        "Réglage `requiresPower` (faux par défaut) dans `oneforallsurvival-hospital.toml` : faux, les appareils répondent sans énergie dans le coffret ; vrai, il faut du courant (FE) et le texte « Sans courant » ci-dessous s'applique. Réglages `cabinet*` dans le même fichier. Casser le coffret fait tomber le contenu de tous ses appareils ; un coffret posé plus près d'un appareil en reprend le contenu."
       ]
     },
     {
