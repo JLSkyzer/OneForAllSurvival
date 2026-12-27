@@ -1,6 +1,7 @@
 package dev.oneforallsurvival.hospital.power;
 
 import dev.oneforallsurvival.OneForAllSurvival;
+import dev.oneforallsurvival.hospital.HospitalConfig;
 import dev.oneforallsurvival.hospital.station.StationData;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -107,8 +108,15 @@ public final class PoweredRooms {
         return owner(level, pos).flatMap(cabinet -> cabinet.stationData(pos));
     }
 
-    /** Le bloc est-il alimenté, c'est-à-dire servi par un coffret en marche ? */
+    /**
+     * Le bloc est-il alimenté, c'est-à-dire servi par un coffret en marche ? Quand l'hôpital n'exige pas d'énergie
+     * ({@link HospitalConfig#requiresPower} faux, le défaut), tout appareil du tag répond, même sans coffret à portée :
+     * le coffret ne sert plus alors qu'à garder le contenu des stations (pharmacie, centrifugeuse, perfusion).
+     */
     public static boolean isPowered(Level level, BlockPos pos) {
+        if (!HospitalConfig.requiresPower() && level instanceof ServerLevel && level.getBlockState(pos).is(POWERED_MEDICAL)) {
+            return true;
+        }
         return supplier(level, pos).isPresent();
     }
 

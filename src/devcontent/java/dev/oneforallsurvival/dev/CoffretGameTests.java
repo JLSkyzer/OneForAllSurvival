@@ -195,6 +195,22 @@ public final class CoffretGameTests {
                 .thenSucceed();
     }
 
+    @GameTest(template = "test/plancher", batch = "hopital_sans_coffret", timeoutTicks = 100)
+    public static void sansExigenceDEnergieUnAppareilRepondMemeSansCoffret(GameTestHelper helper) {
+        degager(helper);
+        HospitalConfig.forcePowerRequirement(false);
+        BlockPos bloc = C.east(2);
+        helper.setBlock(bloc, salle());
+        helper.startSequence()
+                .thenExecuteAfter(2, () -> {
+                    helper.assertTrue(alimente(helper, bloc), "sans exigence d'énergie, l'appareil répond sans coffret à portée");
+                    HospitalConfig.forcePowerRequirement(true);
+                    helper.assertTrue(!alimente(helper, bloc), "témoin : avec l'exigence, sans coffret il ne répond pas");
+                    ranger(helper);
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = "test/plancher", batch = "hopital_coffret_panne", timeoutTicks = 200)
     public static void lesPanneCoupeToutDUnCoup(GameTestHelper helper) {
         degager(helper);
