@@ -1,11 +1,11 @@
 {"v": 2, "id": "telephone", "title": "Téléphone",
- "tagline": "Un téléphone façon iOS, relié à des antennes posées par les joueurs et payé en pièces.",
+ "tagline": "Un téléphone façon iOS : chaque téléphone a sa ligne 555-xxxx, sans carte SIM ni antenne.",
  "icon": "oneforallsurvival:phone",
  "cover": "shots/telephone/cover.webp",
  "articles": [
 
   {"id": "antenne", "title": "Poser une antenne", "group": "Le réseau",
-   "lead": "Pas d'antenne alimentée, pas de réseau. C'est la première chose à faire.",
+   "lead": "Plus nécessaire : le téléphone capte partout. Les antennes ne servent qu'au serveur qui coupe freeLine.",
    "cover": "shots/telephone/antenne-hero.webp", "covers": ["antenne", "tuto-antenne"],
    "chips": [{"k": "Fabrique", "v": "Ingénieur"}, {"k": "Pose", "v": "Tout le monde"}, {"k": "Portée", "v": "270 blocs"}],
    "blocks": [
@@ -86,7 +86,7 @@
    ]},
 
   {"id": "ligne", "title": "Avoir une ligne", "group": "La ligne",
-   "lead": "Un téléphone, une carte SIM émise par le fondateur d'une antenne, et tu as un numéro. Il faut être au moins deux.",
+   "lead": "Chaque téléphone a d'office son numéro 555-xxxx : ni carte SIM, ni antenne. Il faut être au moins deux.",
    "cover": "shots/telephone/couv-ligne.webp", "covers": ["carte-sim", "tuto-ligne"],
    "chips": [{"k": "Carte", "v": "Émise par l'opérateur"}, {"k": "Numéro", "v": "06 xx xx xx xx"}],
    "blocks": [
@@ -142,6 +142,7 @@
    "staff": [
     "Essai rapide en créatif : `/give @s oneforallsurvival:phone{energy:72000}` (téléphone chargé) et `/give @s oneforallsurvival:wall_socket`.",
     "« Pas de service » ou aucune barre : antenne sans courant, trop loin, ou mode avion. On ne peut pas s'appeler soi-même : les essais d'appel demandent deux joueurs.",
+        "Réglage `freeLine` (vrai par défaut) : chaque téléphone reçoit sa ligne d'office au premier usage, numéro « 555 » et quatre chiffres (10 000 au plus, jamais réattribués), signal plein hors mode avion, sans antenne ni opérateur ni facture. Cartes SIM, antennes et opérateurs restent dans le jeu mais ne servent plus à rien. `freeLine` faux : l'ancien fonctionnement (carte « 06 », antenne à portée). Les anciennes cartes déjà émises gardent leur numéro, sans effet tant que `freeLine` est vrai. Constaté par essais de serveur seulement, pas en jeu.",
     "Aucune recette : seul le fondateur d'un opérateur l'émet. Une carte émise sans titulaire s'appelle « SIM sans nom ».",
     "Se donne, se vend, se vole ; la fouille par le policier viendra avec son lot.",
     "« Retirer la carte » la rend à l'inventaire (refusé s'il est plein). Changer de téléphone : retirer la carte et la glisser dans l'autre, le numéro la suit.",
@@ -156,7 +157,7 @@
    ]},
 
   {"id": "abonnement", "title": "L'abonnement de ta carte", "group": "La ligne",
-   "lead": "Chaque minuit, une carte SIM à ton nom paie le tarif de son opérateur. Une SIM sans nom est prépayée ; les cartes du fondateur sont gratuites.",
+   "lead": "Par défaut, ni abonnement ni facture : la ligne d'office est gratuite. Ce qui suit vaut si le serveur coupe freeLine.",
    "cover": "shots/telephone/tel-abo-tarif.webp", "covers": ["abonnement"],
    "chips": [{"k": "Quand", "v": "Chaque minuit"}, {"k": "Qui paie", "v": "Le titulaire d'une carte nommée"}, {"k": "Taxe du maire", "v": "0 à 20 %"}],
    "blocks": [

@@ -10,7 +10,7 @@
       "id": "metiers",
       "title": "Les métiers",
       "group": "L'ingénieur",
-      "lead": "Chacun a un métier, affiché devant son pseudo. Seul l'ingénieur se sert de l'établi et répare les machines.",
+      "lead": "Chacun a un métier, affiché devant son pseudo. Tout le monde se sert de l'établi ; seul l'ingénieur répare les machines.",
       "cover": "shots/electricite/metiers.webp",
       "covers": [
         "roles",
@@ -100,7 +100,7 @@
                 {
                   "item": "oneforallsurvival:engineer_bench",
                   "label": "Fabrique",
-                  "text": "Le matériel électrique, à l'établi d'ingénieur (le téléphone et la prise murale, eux, se font à la table, par tous)."
+                  "text": "Le matériel électrique, à l'établi d'ingénieur (ouvert à tous ; le téléphone et la prise murale, eux, se font à la table)."
                 },
                 {
                   "item": "oneforallsurvival:welder",
@@ -141,7 +141,7 @@
       "id": "etabli",
       "title": "L'établi d'ingénieur",
       "group": "L'ingénieur",
-      "lead": "Le seul endroit où l'on fabrique le matériel électrique, par file d'attente. Réservé à l'ingénieur, quatre fois plus rapide alimenté.",
+      "lead": "Le seul endroit où l'on fabrique le matériel électrique, par file d'attente. Ouvert à tous, quatre fois plus rapide alimenté.",
       "cover": "shots/electricite/etabli-hero.webp",
       "covers": [
         "etabli-ingenieur"
@@ -173,7 +173,7 @@
             {
               "at": "plateau",
               "title": "Clic droit",
-              "text": "Ingénieur : l'écran de l'établi. Les autres lisent « Seul un Ingénieur peut faire cela. »"
+              "text": "L'écran de l'établi, ouvert à tous."
             },
             {
               "at": "courant",
@@ -196,7 +196,7 @@
                 },
                 {
                   "type": "text",
-                  "text": "Tout le monde le fabrique et le pose ; seul l'ingénieur s'en sert. Il se casse à la hache et se ramasse."
+                  "text": "Tout le monde le fabrique, le pose et s'en sert. Il se casse à la hache et se ramasse."
                 }
               ]
             }
@@ -302,7 +302,7 @@
           "list": [
             {
               "msg": "Seul un Ingénieur peut faire cela.",
-              "text": "Ton métier n'est pas ingénieur : demande-le à l'équipe.",
+              "text": "Seulement si le serveur coupe `engineerBenchOpenToAll` : alors ton métier n'est pas ingénieur, demande-le à l'équipe.",
               "link": "#electricite/metiers"
             },
             {
@@ -326,7 +326,8 @@
         "Surcharges de recettes par datapack : `bench_overrides/<nom>.json`.",
         "Retirer réacteurs, PC et CPU avec `excludedItems`.",
         "La file avance même joueur parti ; un établi dans une zone déchargée garde la vitesse de son dernier état connu. L'établi ne consomme que quand une tête de file est chez lui.",
-        "C'est une machine du mod : il s'use et tombe en panne ; sans courant il fabrique à la main."
+        "C'est une machine du mod : il s'use et tombe en panne ; sans courant il fabrique à la main.",
+        "Réglage `engineerBenchOpenToAll` (vrai par défaut) : l'établi d'ingénieur s'ouvre et commande sans être ingénieur. Faux : réservé au métier et à l'équipe (message « Seul un Ingénieur peut faire cela. »). Réparer reste à l'ingénieur."
       ]
     },
     {
