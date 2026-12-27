@@ -183,8 +183,8 @@
       {"type": "phones", "list": [
         {"img": "shots/telephone/tel-abo-impaye.webp", "alt": "Réglages : la ligne Abonnement, « 7 cuivres par jour » puis « Impayé : 7 cuivres »", "caption": "Dans les Réglages"},
         {"img": "shots/telephone/tel-abo-suspendue.webp", "alt": "Réglages : « Impayé : 7 cuivres » et « Carte suspendue : seules les urgences passent »", "caption": "Si le fondateur suspend"}]},
-      {"type": "text", "text": "Le lien « [Recevoir la facture] » de l'avis te donne le papier : clic droit, facture en main, puis « Payer ». Aucun bouton de paiement dans le téléphone."},
-      {"type": "text", "text": "Le fondateur reçoit aussi l'avis et décide de **suspendre ou non** : rien ne se suspend tout seul. Une carte suspendue à minuit ne reçoit pas la facture du jour, et ses dettes restent dues."}]},
+      {"type": "text", "text": "Dans Réglages, la feuille Carte SIM propose « Payer l'impayé (7 cuivres) » : il règle avec les pièces que tu portes. Sinon, le lien « [Recevoir la facture] » te donne le papier : clic droit, puis « Payer »."},
+      {"type": "text", "text": "Le fondateur décide de **suspendre ou non** : rien ne se suspend tout seul. Une carte suspendue ne reçoit plus de facture, ses dettes restent dues ; une fois l'impayé réglé, elle se réactive d'elle-même."}]},
     {"type": "step", "title": "Les jours sans facture", "blocks": [
       {"type": "text", "text": "Un jour où aucune antenne de l'opérateur n'a consommé de courant n'est pas facturé. Serveur éteint plusieurs jours : au démarrage, seuls les jours où le réseau a tourné le sont."},
       {"type": "text", "text": "Quand le maire change le fondateur, rien ne change tout de suite. Au minuit suivant, les cartes du nouveau fondateur sont gratuites, celles de l'ancien payantes. Les factures déjà dues restent dues."},
@@ -194,8 +194,9 @@
       {"k": "Tarif", "v": "0 à 1 000 cuivres par jour"}, {"k": "Plafond de départ", "v": "20 cuivres par jour"},
       {"k": "Taxe du maire", "v": "0 à 20 %, au lendemain"}, {"k": "Un refus", "v": "présenté chaque minuit"}]},
     {"type": "problems", "title": "Si ça bloque", "list": [
-      {"msg": "Impayé : 7 cuivres", "text": "Une facture est due. Mets des pièces sur toi ou au coffre-fort avant minuit, ou paie le papier du lien « [Recevoir la facture] »."},
-      {"msg": "Carte suspendue : seules les urgences passent", "text": "Le fondateur a suspendu ta carte. Lui seul la réactive.", "link": "#telephone/operateur"},
+      {"msg": "Impayé : 7 cuivres", "text": "Une facture est due. Paie-la avec « Payer l'impayé » (feuille Carte SIM), ou mets des pièces sur toi ou au coffre-fort avant minuit : un refus est représenté à ta connexion dès que tes pièces la couvrent."},
+      {"msg": "Pas assez de pièces sur vous pour régler l'impayé.", "text": "« Payer l'impayé » règle tout ou rien par facture, de la plus ancienne à la plus récente, et s'arrête à la première que tu ne peux pas payer. Il manque des pièces sur toi."},
+      {"msg": "Carte suspendue : seules les urgences passent", "text": "Le fondateur a suspendu ta carte. Règle l'impayé : elle se réactive d'elle-même ; le fondateur peut aussi la réactiver.", "link": "#telephone/operateur"},
       {"msg": "Opérateur Mairie : la caisse (ou le trésor) est pleine, des abonnements n'ont pas pu être encaissés", "text": "Pour le fondateur : vide la caisse en personne ; les factures restent dues et reviennent chaque minuit."}]}
    ],
    "staff": [

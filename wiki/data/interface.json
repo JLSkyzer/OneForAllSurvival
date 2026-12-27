@@ -355,7 +355,7 @@
           "blocks": [
             {
               "type": "text",
-              "text": "Écris /nickname suivi du nom voulu, par exemple /nickname Capitaine Éclair. Le chat confirme : « Ton surnom est maintenant « … ». »"
+              "text": "Écris /nickname suivi du nom voulu, par exemple /nickname Capitaine Éclair (ou /nickname set Capitaine Éclair, pareil). Le chat confirme : « Ton surnom est maintenant « … ». »"
             }
           ]
         },
@@ -434,7 +434,7 @@
       ],
       "staff": [
         "Le surnom est gardé par joueur dans le monde (fichier oneforallsurvival_nicknames) : il survit aux reconnexions et aux redémarrages. Le profil et le vrai nom du joueur ne changent pas ; le journal des commandes /nickname garde toujours le vrai nom.",
-        "/nickname set <joueur> <nom> et /nickname reset <joueur> (niveau 2) : sans délai ni règle de ressemblance à un vrai nom ; le joueur, s'il est connecté, est prévenu. Cela ne déclenche pas son délai.",
+        "/nickname set <nom> est ouvert aux joueurs sans droit d'équipe et revient à /nickname <nom> (mêmes règles, même délai) ; l'équipe utilise /nickname <nom> ; un joueur ordinaire ne peut pas changer le surnom d'un autre. /nickname set <joueur> <nom> et /nickname reset <joueur> (niveau 2) : sans délai ni règle de ressemblance à un vrai nom ; le joueur, s'il est connecté, est prévenu. Cela ne déclenche pas son délai.",
         "/nickname whois <nom ou joueur> donne le vrai nom derrière un surnom et inversement ; chaque consultation est écrite dans le journal du serveur.",
         "Règles dans la configuration serveur (oneforallsurvival-nickname.toml) : longueur minimale et maximale, délai en minutes.",
         "Images : banc à deux vrais clients (deux-clients.ps1, mode surnom), serveur dédié, vraie commande /nickname."

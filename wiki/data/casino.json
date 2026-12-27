@@ -562,7 +562,7 @@
    ],
    "staff": [
     "Exemple : `/casino pnj vendeur <casino>` ; sans nom, le coffre retenu, sinon le casino de ton statut. Le casino doit avoir son coffre posé.",
-    "Invulnérable et immobile ; il ne disparaît jamais seul. Seuls `/kill` et le vide le suppriment.",
+    "Invulnérable, même en créatif et à `/kill` : seul le vide l'emporte (ou `/casino pnj retirer`). Il ne bouge pas, mais se tourne vers le joueur le plus proche à moins de 10 blocs.",
     "Réglages, sur le PNJ le plus proche (6 blocs) : `/casino pnj nom <texte>` (1 à 32 caractères, sans §), `/casino pnj apparence` (villageois ou colporteur), `/casino pnj retirer`.",
     "Nom par défaut : « Vendeur de jetons ». Le plafond de 500 par valeur est `shopMaxPerValue` dans la config du casino."
    ]

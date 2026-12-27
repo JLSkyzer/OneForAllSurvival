@@ -2927,7 +2927,7 @@
       "id": "coffret-medical",
       "title": "Le coffret électrique médical",
       "group": "L'hôpital",
-      "lead": "Il alimente la salle d'Hospitals. Sans courant : ni radio, ni anesthésie, ni centrifugeuse, ni purificateur, ni pharmacie, ni bonus au lit.",
+      "lead": "Il rattache les appareils de la salle d'Hospitals. Si le serveur exige du courant, sans lui ils ne répondent plus (radio, anesthésie, pharmacie, lit…).",
       "cover": "shots/medecin/salle.webp",
       "covers": [
         "coffret-electrique-medical"
@@ -3020,7 +3020,7 @@
                   "type": "shot",
                   "img": "shots/medecin/coffret-coupe.webp",
                   "alt": "Le coffret médical sans courant, voyant de façade rouge",
-                  "note": "Voyants rouges : sans courant. Rouge qui clignote : en panne."
+                  "note": "Voyants rouges : sans courant (si le serveur l'exige). Rouge qui clignote : en panne."
                 }
               ]
             }
@@ -3072,7 +3072,7 @@
           "list": [
             {
               "msg": "Sans courant : cet appareil ne répond pas.",
-              "text": "Aucun coffret alimenté à 8 blocs : vérifie son voyant et son câble."
+              "text": "Aucun coffret à 8 blocs : pose-en un. Si le serveur exige du courant, il doit aussi être alimenté : vérifie son voyant et son câble."
             },
             {
               "msg": "Coffret en veille : aucun bloc à 8 blocs.",
@@ -4069,7 +4069,7 @@
             },
             {
               "msg": "Sans courant : cet appareil ne répond pas.",
-              "text": "Pose un coffret électrique médical alimenté à 8 blocs ou moins.",
+              "text": "Pose un coffret électrique médical à 8 blocs ou moins (alimenté, si le serveur exige du courant).",
               "link": "#medecin/coffret-medical"
             }
           ]
