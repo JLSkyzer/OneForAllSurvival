@@ -35,6 +35,7 @@ public final class BenchConfig {
     private static final ForgeConfigSpec.DoubleValue POWERED_SPEED;
     private static final ForgeConfigSpec.IntValue MAX_QUEUE;
     private static final ForgeConfigSpec.BooleanValue FARMER_BENCH_OPEN_TO_ALL;
+    private static final ForgeConfigSpec.BooleanValue ENGINEER_BENCH_OPEN_TO_ALL;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
@@ -79,6 +80,10 @@ public final class BenchConfig {
                 .comment("Vrai : l'établi d'agriculteur est utilisable par tout le monde (pas seulement les agriculteurs et",
                         "l'équipe). Faux : réservé au métier. Les autres établis restent réservés à leur métier.")
                 .define("farmerBenchOpenToAll", true);
+        ENGINEER_BENCH_OPEN_TO_ALL = builder
+                .comment("Vrai : l'établi d'ingénieur (la table d'ingénieur) se fabrique et s'utilise sans être ingénieur.",
+                        "Faux : réservé au métier et à l'équipe.")
+                .define("engineerBenchOpenToAll", true);
         SPEC = builder.build();
     }
 
@@ -135,6 +140,27 @@ public final class BenchConfig {
     public static boolean farmerBenchOpenToAll() {
         try {
             return FARMER_BENCH_OPEN_TO_ALL.get();
+        } catch (IllegalStateException e) {
+            return true;
+        }
+    }
+
+    /** Valeur imposée par un essai à {@link #engineerBenchOpenToAll()} (nulle : le fichier fait foi). */
+    private static volatile Boolean engineerOpenOverride;
+
+    /** Essais seulement : impose {@link #engineerBenchOpenToAll()}, ou rend la main au fichier avec {@code null}. */
+    public static void forceEngineerBenchOpenToAll(Boolean value) {
+        engineerOpenOverride = value;
+    }
+
+    /** L'établi d'ingénieur est-il ouvert à tous ? Vrai tant que le fichier n'est pas chargé. */
+    public static boolean engineerBenchOpenToAll() {
+        Boolean forced = engineerOpenOverride;
+        if (forced != null) {
+            return forced;
+        }
+        try {
+            return ENGINEER_BENCH_OPEN_TO_ALL.get();
         } catch (IllegalStateException e) {
             return true;
         }

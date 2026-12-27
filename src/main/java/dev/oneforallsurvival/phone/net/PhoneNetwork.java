@@ -104,6 +104,13 @@ public final class PhoneNetwork {
     /** {@link #status}, avec l'antenne captée (lot T5 : la mémoire de la Carte), sans second calcul. */
     public static Reading reading(ServerPlayer holder, ItemStack phone, boolean airplane) {
         MinecraftServer server = holder.server;
+        if (PhoneConfig.freeLine() && phone != null && phone.is(dev.oneforallsurvival.phone.PhoneRegistry.PHONE.get())) {
+            SimCard free = PhoneSims.lineFor(holder, phone).orElseThrow();
+            // Ligne d'office : le signal est toujours plein (sauf mode avion), il n'y a ni opérateur ni antenne.
+            int full = airplane ? 0 : SignalMath.bars(0, PhoneConfig.antennaRange());
+            return new Reading(new NetworkStatus(PhoneSims.Validity.ACTIVE, free.number(), free.holderName(), "",
+                    full, airplane), Optional.empty());
+        }
         PhoneSims.Validity sim = phone == null ? PhoneSims.Validity.NONE : PhoneSims.check(server, phone);
         Optional<SimCard> line = phone == null ? Optional.empty() : PhoneSims.line(server, phone);
         if (line.isEmpty()) {
@@ -148,7 +155,24 @@ public final class PhoneNetwork {
         PhoneOperators registry = PhoneOperators.get(server);
         return registry.cardByNumber(number)
                 .filter(card -> card.state() != SimCard.State.DEACTIVATED)
-                .filter(card -> registry.byId(card.operatorId()).isPresent());
+                .filter(card -> PhoneConfig.freeLine() ? PhoneOperators.isFreeLine(card)
+                        : registry.byId(card.operatorId()).isPresent());
+    }
+
+    /**
+     * L'antenne de la ligne d'office (réglage {@code freeLine}) : une seule, fictive, toujours en service, partagée par
+     * tous les téléphones. Elle n'est inscrite nulle part (aucun bloc, aucune réserve à vider) ; les trajets qui la
+     * portent sont constants, donc jamais rouverts à cause d'un déplacement.
+     */
+    public static RelayPlanner.AntennaPoint freeAntenna() {
+        // Créée à la demande : les registres du jeu n'existent pas dans un essai JUnit.
+        return new RelayPlanner.AntennaPoint(new UUID(0x5555L, 0x5555L), PhoneOperators.FREE_OPERATOR,
+                net.minecraft.world.level.Level.OVERWORLD, BlockPos.ZERO, true);
+    }
+
+    private static RelayPlanner.Route freeRoute() {
+        RelayPlanner.AntennaPoint a = freeAntenna();
+        return new RelayPlanner.Route(a, a);
     }
 
     /**
@@ -172,6 +196,17 @@ public final class PhoneNetwork {
             return Either.right(start.right().get());
         }
         PhoneOperators registry = PhoneOperators.get(server);
+        if (PhoneConfig.freeLine()) {
+            Optional<SimCard> line = calleeNumber == null ? Optional.empty() : registry.cardByNumber(calleeNumber)
+                    .filter(PhoneOperators::isFreeLine);
+            if (line.isEmpty()) {
+                return fail(RelayFailure.Reason.CALLEE_UNKNOWN);
+            }
+            if (calleePos == null) {
+                return fail(RelayFailure.Reason.CALLEE_NO_COVERAGE);
+            }
+            return Either.left(freeRoute());
+        }
         RelayPlanner.Snapshot net = start.left().get().net();
         RelayPlanner.Endpoint from = start.left().get().from();
         Optional<SimCard> callee = calleeNumber == null ? Optional.empty() : registry.cardByNumber(calleeNumber);
@@ -220,6 +255,12 @@ public final class PhoneNetwork {
             ItemStack callerPhone, boolean airplane) {
         if (airplane) {
             return Either.right(new RelayFailure(RelayFailure.Reason.CALLER_AIRPLANE, ""));
+        }
+        if (PhoneConfig.freeLine()) {
+            RelayPlanner.AntennaPoint a = freeAntenna();
+            RelayPlanner.Endpoint anywhere = new RelayPlanner.Endpoint(PhoneOperators.FREE_OPERATOR, a.dimension(),
+                    a.pos());
+            return Either.left(new Departure(anywhere, new RelayPlanner.Snapshot(List.of(), Map.of(), 1), a));
         }
         PhoneOperators registry = PhoneOperators.get(server);
         Optional<SimCard> mine = lodged(server, registry, callerPhone);
@@ -275,6 +316,9 @@ public final class PhoneNetwork {
      * plus, donc ne tourne plus, donc n'est jamais en service ({@link RelayPlanner#anyInService}).
      */
     public static Optional<RelayPlanner.AntennaPoint> emergencyAntenna(MinecraftServer server, GlobalPos pos) {
+        if (PhoneConfig.freeLine()) {
+            return Optional.of(freeAntenna());
+        }
         return RelayPlanner.anyInService(pos.dimension(), pos.pos(), snapshot(server, now(server)));
     }
 
@@ -285,6 +329,9 @@ public final class PhoneNetwork {
     public static int emergencyBars(MinecraftServer server, GlobalPos pos, boolean airplane) {
         if (airplane) {
             return 0;
+        }
+        if (PhoneConfig.freeLine()) {
+            return SignalMath.bars(0, PhoneConfig.antennaRange());
         }
         RelayPlanner.Snapshot net = snapshot(server, now(server));
         return RelayPlanner.anyInService(pos.dimension(), pos.pos(), net)

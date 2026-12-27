@@ -50,11 +50,13 @@ public enum BenchKind {
     }
 
     /**
-     * Le joueur peut-il se servir de cet établi ? Le métier ou l'équipe ; l'établi d'agriculteur est ouvert à tous
-     * (réglage {@code farmerBenchOpenToAll}). Jamais un faux joueur.
+     * Le joueur peut-il se servir de cet établi ? Le métier ou l'équipe ; les établis d'agriculteur et d'ingénieur sont
+     * ouverts à tous (réglages {@code farmerBenchOpenToAll} et {@code engineerBenchOpenToAll}). Jamais un faux joueur.
      */
     public boolean canUse(ServerPlayer player) {
-        if (this == FARMER && BenchConfig.farmerBenchOpenToAll() && !(player instanceof FakePlayer)) {
+        boolean openToAll = this == FARMER && BenchConfig.farmerBenchOpenToAll()
+                || this == ENGINEER && BenchConfig.engineerBenchOpenToAll();
+        if (openToAll && !(player instanceof FakePlayer)) {
             return true;
         }
         return RoleGate.canDoWork(player, roleId);

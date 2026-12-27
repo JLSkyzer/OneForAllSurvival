@@ -146,6 +146,9 @@ public final class PhoneFallbackCall {
         if (digits.length() <= 2) {
             return digits;
         }
+        if (digits.startsWith("555")) {
+            return digits.length() > 3 ? "555-" + digits.substring(3) : digits;
+        }
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < digits.length(); i += 2) {
             if (i > 0) {

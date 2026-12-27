@@ -1,5 +1,6 @@
 package dev.oneforallsurvival.phone.net;
 
+import dev.oneforallsurvival.phone.PhoneConfig;
 import dev.oneforallsurvival.phone.PhoneItem;
 import dev.oneforallsurvival.phone.PhoneRegistry;
 import java.util.ArrayList;
@@ -85,6 +86,10 @@ public final class PhoneSims {
      * jeton n'est pas celui du registre, ou si le registre la dit dans un autre téléphone ; sinon son état.
      */
     public static Validity check(MinecraftServer server, ItemStack phone) {
+        if (PhoneConfig.freeLine()) {
+            // Ligne d'office : aucune carte n'est nécessaire, celle qui serait logée ne compte pas.
+            return phone.is(PhoneRegistry.PHONE.get()) ? Validity.ACTIVE : Validity.NONE;
+        }
         if (!phone.is(PhoneRegistry.PHONE.get()) || PhoneItem.sim(phone).isEmpty()) {
             return Validity.NONE;
         }
@@ -96,7 +101,22 @@ public final class PhoneSims {
         if (!phone.is(PhoneRegistry.PHONE.get())) {
             return Optional.empty();
         }
+        if (PhoneConfig.freeLine()) {
+            return Optional.of(PhoneOperators.get(server).freeLine(PhoneItem.ensurePhoneId(phone), null, null));
+        }
         return lodged(PhoneOperators.get(server), phone).filter(card -> card.state() != SimCard.State.DEACTIVATED);
+    }
+
+    /**
+     * La ligne d'office de ce téléphone au nom de son porteur (réglage {@code freeLine}) : le titulaire affiché est
+     * {@code holder}. Hors du réglage, ou sans téléphone : rien.
+     */
+    public static Optional<SimCard> lineFor(ServerPlayer holder, ItemStack phone) {
+        if (!PhoneConfig.freeLine() || !phone.is(PhoneRegistry.PHONE.get())) {
+            return line(holder.server, phone);
+        }
+        return Optional.of(PhoneOperators.get(holder.server).freeLine(PhoneItem.ensurePhoneId(phone),
+                holder.getUUID(), holder.getGameProfile().getName()));
     }
 
     // ---------------------------------------------------------------------------------------------

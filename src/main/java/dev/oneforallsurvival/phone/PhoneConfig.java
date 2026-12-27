@@ -77,6 +77,7 @@ public final class PhoneConfig {
     private static final ForgeConfigSpec.IntValue ANTENNA_MAX_RECEIVE;
     private static final ForgeConfigSpec.BooleanValue ANTENNA_KEEPS_CHUNK_LOADED;
     private static final ForgeConfigSpec.IntValue ANTENNA_STALE_TICKS;
+    private static final ForgeConfigSpec.BooleanValue FREE_LINE;
     private static final ForgeConfigSpec.IntValue SIM_REQUESTS_MAX;
     private static final ForgeConfigSpec.IntValue SIM_CARDS_MAX;
     private static final ForgeConfigSpec.IntValue TARIFF_MAX;
@@ -162,6 +163,11 @@ public final class PhoneConfig {
         ANTENNA_STALE_TICKS = builder
                 .comment("Ticks sans nouvelle d'une antenne avant qu'elle ne soit tenue pour éteinte.")
                 .defineInRange("antennaStaleTicks", DEFAULT_ANTENNA_STALE_TICKS, 2, 1_200);
+        FREE_LINE = builder
+                .comment("Vrai (défaut) : chaque téléphone a sa ligne d'office (numéro 555-xxxx), sans carte SIM ni antenne ;"
+                        + " cartes, antennes et opérateurs restent dans le jeu mais ne servent plus à rien. Faux : le"
+                        + " fonctionnement d'avant (carte SIM d'un opérateur et antenne à portée).")
+                .define("freeLine", true);
         SIM_REQUESTS_MAX = builder
                 .comment("Demandes de carte SIM en attente, au plus, chez un même opérateur.")
                 .defineInRange("simRequestsMax", DEFAULT_SIM_REQUESTS_MAX, 1, 10_000);
@@ -427,6 +433,27 @@ public final class PhoneConfig {
             return SIM_REQUESTS_MAX.get();
         } catch (IllegalStateException e) {
             return DEFAULT_SIM_REQUESTS_MAX;
+        }
+    }
+
+    /** Valeur imposée par un essai à {@link #freeLine()} (nulle : le fichier fait foi). En mémoire seulement. */
+    private static volatile Boolean freeLineOverride;
+
+    /** Essais seulement : impose {@link #freeLine()}, ou rend la main au fichier avec {@code null}. */
+    public static void forceFreeLine(Boolean value) {
+        freeLineOverride = value;
+    }
+
+    /** Ligne d'office pour chaque téléphone : ni carte SIM ni antenne nécessaires (vrai par défaut). */
+    public static boolean freeLine() {
+        Boolean forced = freeLineOverride;
+        if (forced != null) {
+            return forced;
+        }
+        try {
+            return FREE_LINE.get();
+        } catch (IllegalStateException e) {
+            return true;
         }
     }
 

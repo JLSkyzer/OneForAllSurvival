@@ -2079,6 +2079,10 @@
     if (n.length <= 2) {
       return n;
     }
+    // Ligne d'office : « 5551234 » s'écrit « 555-1234 » (SimNumbers.format).
+    if (n.indexOf('555') === 0) {
+      return n.length > 3 ? '555-' + n.slice(3) : n;
+    }
     var out = '';
     for (var i = 0; i < n.length; i += 2) {
       out += (i > 0 ? ' ' : '') + n.slice(i, i + 2);
@@ -5068,7 +5072,7 @@
   var MSG_MAX = 280; // MessageRules.MAX_TEXT
   var MSG_CHATS = 50; // MessageRules.MAX_CONVERSATIONS
   var MSG_LINES = 200; // MessageRules.MAX_MESSAGES
-  var NUMBER_RE = /^06[0-9]{8}$/; // un numéro de carte : dix chiffres, « 06 » devant (SimNumbers.parse)
+  var NUMBER_RE = /^(555[0-9]{4}|06[0-9]{8})$/; // un numéro : « 555 » et quatre chiffres, ou ancienne carte « 06 » (SimNumbers.parse)
   var UUID_RE_ANY = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
   var MSG_OUTCOMES = ['DELIVERED', 'UNDELIVERED', 'BAD_NUMBER', 'SELF', 'EMPTY', 'TOO_FAST', 'FULL', 'NO_PHOTO', 'BAD_VOICE'];
   var MSG_TYPING_SHOW_MS = 3500; // « écrit… » reste ce temps après le dernier signal (le serveur en relaie un toutes les 2 s)

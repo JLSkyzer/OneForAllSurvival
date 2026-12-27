@@ -287,6 +287,52 @@ public final class PhoneOperators extends SavedData {
         return card;
     }
 
+    /** L'« opérateur » des lignes d'office : n'existe pas au registre, ne reçoit ni antenne ni facture. */
+    public static final String FREE_OPERATOR = "reseau";
+
+    /** Index (non sauvegardé, refait à la lecture) : téléphone → carte de sa ligne d'office. */
+    private final Map<UUID, UUID> freeByPhone = new HashMap<>();
+
+    /** Cette carte est-elle une ligne d'office (sans opérateur ni antenne) ? */
+    public static boolean isFreeLine(SimCard card) {
+        return FREE_OPERATOR.equals(card.operatorId());
+    }
+
+    /**
+     * La ligne d'office de ce téléphone (réglage {@code freeLine}) : créée au premier besoin, avec un numéro « 555-xxxx »
+     * jamais émis, puis gardée pour toujours (le numéro suit le téléphone). {@code holder} et {@code holderName}, s'ils
+     * sont connus, mettent le nom du titulaire à jour (le porteur d'un téléphone qui change de main devient le titulaire).
+     * Fil du serveur seulement.
+     */
+    public SimCard freeLine(UUID phoneId, @Nullable UUID holder, @Nullable String holderName) {
+        UUID known = freeByPhone.get(phoneId);
+        SimCard card = known == null ? null : cards.get(known);
+        if (card == null) {
+            String number = SimNumbers.drawFree(RandomSource.create(), usedNumbers::contains);
+            UUID simId;
+            do {
+                simId = UUID.randomUUID();
+            } while (cards.containsKey(simId));
+            card = new SimCard(simId, number, FREE_OPERATOR, holder, holderName == null ? "" : holderName,
+                    SimCard.State.ACTIVE, UUID.randomUUID(), phoneId, 0L);
+            cards.put(simId, card);
+            cardByNumber.put(number, simId);
+            usedNumbers.add(number);
+            freeByPhone.put(phoneId, simId);
+            cardRevision++;
+            setDirty();
+            return card;
+        }
+        if (holder != null && holderName != null
+                && (!holder.equals(card.holder()) || !holderName.equals(card.holderName()))) {
+            card = new SimCard(card.simId(), card.number(), card.operatorId(), holder, holderName, card.state(),
+                    card.token(), card.phoneId(), card.issuedAt());
+            cards.put(card.simId(), card);
+            setDirty();
+        }
+        return card;
+    }
+
     /**
      * Change à chaque émission, à chaque changement d'état d'une carte et à chaque retrait d'opérateur : tant qu'elle
      * ne bouge pas, {@link #activeCards} rend la même chose pour chaque opérateur. Une antenne y garde son décompte
@@ -921,6 +967,9 @@ public final class PhoneOperators extends SavedData {
                     && !registry.cardByNumber.containsKey(card.number())) {
                 registry.cards.put(card.simId(), card);
                 registry.cardByNumber.put(card.number(), card.simId());
+                if (isFreeLine(card) && card.phoneId() != null) {
+                    registry.freeByPhone.putIfAbsent(card.phoneId(), card.simId());
+                }
             }
         }
         for (Tag entry : tag.getList("usedNumbers", Tag.TAG_STRING)) {
