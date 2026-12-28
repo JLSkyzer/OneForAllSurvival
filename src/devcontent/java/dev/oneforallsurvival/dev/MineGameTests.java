@@ -44,12 +44,13 @@ import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 /**
- * La mine : dimension de 1000 x 1000 sans océan, sans mort ni hostile, reset à chaud. Un lot par essai : la mine, le
+ * La mine : dimension de 1000 x 1000 sans océan, sans mort, hostiles à 40 % de dégâts, reset à chaud. Un lot par essai : la mine, le
  * planning et l'horloge sont globaux au serveur. Création, retrait et changement de dimension se font à la fin du
  * tic ({@link MineWorld#later}), jamais dans la boucle des niveaux.
  */
@@ -410,7 +411,10 @@ public final class MineGameTests {
                 .thenSucceed();
     }
 
-    /** Clic droit sur le portail : le joueur arrive sur la plate-forme de la mine ; rien ne peut le blesser ni le tuer. */
+    /**
+     * Clic droit sur le portail : le joueur arrive sur la plate-forme de la mine ; seuls les hostiles peuvent le blesser,
+     * à 40 % de leurs dégâts, et rien ne peut le tuer.
+     */
     @GameTest(template = "test/plancher", batch = "mine_regles", setupTicks = 5, timeoutTicks = 3000)
     public static void aucunDegatAucunHostileDansLaMine(GameTestHelper helper) {
         MinecraftServer s = serveur(helper);
@@ -434,8 +438,7 @@ public final class MineGameTests {
                     DamageSource[] sources = {mine.damageSources().generic(), mine.damageSources().fall(),
                             mine.damageSources().lava(), mine.damageSources().inFire(), mine.damageSources().starve(),
                             mine.damageSources().drown(), mine.damageSources().outOfBorder(), mine.damageSources().genericKill(),
-                            mine.damageSources().fellOutOfWorld(), mine.damageSources().magic(),
-                            mine.damageSources().mobAttack(new Zombie(mine))};
+                            mine.damageSources().fellOutOfWorld(), mine.damageSources().magic()};
                     float partiesAvant = parties(p);
                     boolean[] touche = new boolean[sources.length];
                     int k = 0;
@@ -460,27 +463,38 @@ public final class MineGameTests {
                     if (p.getHealth() < vie[0]) {
                         helper.fail("le joueur a perdu de la vie : " + vie[0] + " -> " + p.getHealth());
                     }
-                    // Hostiles : refusés à l'entrée, y compris ceux d'un mod (catégorie MONSTER) ; un animal passe.
+                    // Hostiles : ils entrent (y compris ceux d'un mod) ; un animal aussi.
                     Zombie zombie = EntityType.ZOMBIE.create(mine);
                     zombie.moveTo(p.getX() + 3, p.getY(), p.getZ(), 0, 0);
                     boolean zombieEntre = mine.addFreshEntity(zombie);
-                    Mob phantom = EntityType.PHANTOM.create(mine);
-                    phantom.moveTo(p.getX(), p.getY() + 3, p.getZ(), 0, 0);
-                    boolean phantomEntre = mine.addFreshEntity(phantom);
                     Mob creeper = EntityType.CREEPER.create(mine);
                     creeper.moveTo(p.getX(), p.getY(), p.getZ() + 3, 0, 0);
                     boolean creeperEntre = mine.addFreshEntity(creeper);
                     Cow vache = EntityType.COW.create(mine);
                     vache.moveTo(p.getX() - 3, p.getY(), p.getZ(), 0, 0);
                     boolean vacheEntre = mine.addFreshEntity(vache);
-                    System.out.println("[mine-preuve] zombie=" + zombieEntre + " phantom=" + phantomEntre
-                            + " creeper=" + creeperEntre + " vache=" + vacheEntre + " vie=" + p.getHealth());
-                    if (zombieEntre || phantomEntre || creeperEntre) {
-                        helper.fail("un hostile est entré dans la mine");
+                    System.out.println("[mine-preuve] zombie=" + zombieEntre + " creeper=" + creeperEntre
+                            + " vache=" + vacheEntre + " vie=" + p.getHealth());
+                    if (!zombieEntre || !creeperEntre || !vacheEntre) {
+                        helper.fail("un mob n'est pas entré dans la mine : zombie=" + zombieEntre + " creeper=" + creeperEntre
+                                + " vache=" + vacheEntre);
                     }
-                    if (!vacheEntre) {
-                        helper.fail("un animal passif doit pouvoir entrer");
+                    // Un coup de hostile passe à 40 % (60 % de réduction) ; tout autre dégât est annulé.
+                    LivingHurtEvent coupDeZombie = new LivingHurtEvent(p, mine.damageSources().mobAttack(zombie), 10f);
+                    MineEvents.onHurt(coupDeZombie);
+                    LivingHurtEvent chute = new LivingHurtEvent(p, mine.damageSources().fall(), 10f);
+                    MineEvents.onHurt(chute);
+                    System.out.println("[mine-preuve] coup de zombie 10 -> " + coupDeZombie.getAmount()
+                            + " (annulé=" + coupDeZombie.isCanceled() + "), chute annulée=" + chute.isCanceled());
+                    if (coupDeZombie.isCanceled() || Math.abs(coupDeZombie.getAmount() - 4f) > 0.001f) {
+                        helper.fail("le coup du zombie devait valoir 4 sur 10, vaut " + coupDeZombie.getAmount()
+                                + " (annulé=" + coupDeZombie.isCanceled() + ")");
                     }
+                    if (!chute.isCanceled()) {
+                        helper.fail("la chute n'a pas été annulée");
+                    }
+                    zombie.discard();
+                    creeper.discard();
                     // Une vache ne prend jamais un joueur de la mine pour cible.
                     vache.setTarget(p);
                     if (vache.getTarget() == p) {
@@ -516,28 +530,6 @@ public final class MineGameTests {
                     jt[0].quitter();
                     helper.succeed();
                 });
-    }
-
-    /** Le purgeur détruit les hostiles déjà présents (rendu sur un niveau d'essai). */
-    @GameTest(template = "test/plancher", batch = "mine_purge", setupTicks = 5)
-    public static void lePurgeurDetruitLesHostilesPresents(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 2));
-        Cow c = helper.spawn(EntityType.COW, new BlockPos(3, 1, 3));
-        int n = MineEvents.purgeHostiles(level);
-        helper.runAfterDelay(2, () -> {
-            if (!z.isRemoved()) {
-                helper.fail("le zombie présent n'a pas été détruit");
-            }
-            if (c.isRemoved()) {
-                helper.fail("la vache a été détruite");
-            }
-            if (n < 1) {
-                helper.fail("aucune entité purgée");
-            }
-            c.discard();
-            helper.succeed();
-        });
     }
 
     /** Mur invisible à 500 blocs ; chunks hors zone laissés vides. */

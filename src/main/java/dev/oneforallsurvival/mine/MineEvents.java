@@ -14,23 +14,22 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingChangeTargetEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
-import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Les règles de la mine : aucun joueur n'y subit de dégât (donc ne meurt, ne tombe à terre, n'est blessé), aucun mob
- * hostile n'y entre ni n'y apparaît, un mur invisible borne la zone, la file de fin de tic et le planning du reset.
+ * Les règles de la mine : les mobs hostiles y apparaissent comme dans le monde normal, mais leurs coups font
+ * {@link MineConfig#hostileDamageReductionPercent()} % de dégâts en moins (60 % par défaut) ; aucun autre dégât ne touche un
+ * joueur (chute, feu, faim…), et personne n'y meurt ni ne tombe à terre. Un mur invisible borne la zone ; la file de fin
+ * de tic et le planning du reset sont ici aussi.
  */
 @Mod.EventBusSubscriber(modid = OneForAllSurvival.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class MineEvents {
@@ -49,15 +48,21 @@ public final class MineEvents {
                 && (entity instanceof Enemy || entity.getType().getCategory() == MobCategory.MONSTER);
     }
 
+    /** Un coup venu d'un mob hostile (en direct, ou par son projectile ou son explosion). */
+    private static boolean fromHostile(net.minecraft.world.damagesource.DamageSource source) {
+        Entity attacker = source.getEntity();
+        return attacker != null && isHostile(attacker);
+    }
+
     private static boolean inMine(LevelAccessor level) {
         return level instanceof net.minecraft.world.level.Level l && !l.isClientSide && MineKeys.isMine(l);
     }
 
-    // ---- joueurs : aucun dégât ----------------------------------------------------------------
+    // ---- joueurs : seuls les hostiles blessent, à 40 % ------------------------------------------
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onAttack(LivingAttackEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && inMine(p.level())) {
+        if (event.getEntity() instanceof ServerPlayer p && inMine(p.level()) && !fromHostile(event.getSource())) {
             CANCELLED_HITS.incrementAndGet();
             event.setCanceled(true);
         }
@@ -66,13 +71,17 @@ public final class MineEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity() instanceof ServerPlayer p && inMine(p.level())) {
-            event.setCanceled(true);
+            if (fromHostile(event.getSource())) {
+                event.setAmount(event.getAmount() * MineConfig.hostileDamageFactor());
+            } else {
+                event.setCanceled(true);
+            }
         }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onDamage(LivingDamageEvent event) {
-        if (event.getEntity() instanceof ServerPlayer p && inMine(p.level())) {
+        if (event.getEntity() instanceof ServerPlayer p && inMine(p.level()) && !fromHostile(event.getSource())) {
             event.setCanceled(true);
         }
     }
@@ -86,51 +95,17 @@ public final class MineEvents {
         }
     }
 
-    // ---- mobs : aucun hostile, aucune cible humaine ------------------------------------------------
+    // ---- mobs ------------------------------------------------------------------------------------
 
-    @SubscribeEvent
-    public static void onJoin(EntityJoinLevelEvent event) {
-        if (inMine(event.getLevel()) && isHostile(event.getEntity())) {
-            event.setCanceled(true);
-        }
-    }
-
-    @SubscribeEvent
-    public static void onPositionCheck(MobSpawnEvent.PositionCheck event) {
-        if (inMine(event.getLevel()) && isHostile(event.getEntity())) {
-            event.setResult(Event.Result.DENY);
-        }
-    }
-
-    /** Même un animal « neutre » ne prend jamais un joueur de la mine pour cible. */
+    /** Un animal « neutre » ne prend jamais un joueur de la mine pour cible ; un hostile, si. */
     @SubscribeEvent
     public static void onTarget(LivingChangeTargetEvent event) {
-        if (event.getNewTarget() instanceof Player p && inMine(p.level())) {
+        if (event.getNewTarget() instanceof Player p && inMine(p.level()) && !isHostile(event.getEntity())) {
             event.setCanceled(true);
         }
-    }
-
-    /** Détruit les hostiles présents (arrivés sans passer par l'événement d'entrée) ; rendu pour les essais. */
-    public static int purgeHostiles(ServerLevel level) {
-        int n = 0;
-        for (Entity e : level.getAllEntities()) {
-            if (isHostile(e) && !e.isRemoved()) {
-                e.discard();
-                n++;
-            }
-        }
-        return n;
     }
 
     // ---- tics ------------------------------------------------------------------------------------
-
-    @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.level instanceof ServerLevel level && MineKeys.isMine(level)
-                && level.getGameTime() % 100 == 0) {
-            purgeHostiles(level);
-        }
-    }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
