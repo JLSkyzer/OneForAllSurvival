@@ -71,6 +71,7 @@ public final class OneForAllSurvival {
         ExploreRegistry.register(modEventBus);
         EconomyRegistry.register(modEventBus);
         dev.oneforallsurvival.casino.CasinoRegistry.register(modEventBus);
+        dev.oneforallsurvival.companion.CompanionRegistry.register(modEventBus);
         dev.oneforallsurvival.phone.PhoneRegistry.register(modEventBus);
         dev.oneforallsurvival.identity.IdentityRegistry.register(modEventBus);
         // Lot M1 : objets de soin en données, soins médicaux réservés au médecin.
@@ -169,6 +170,7 @@ public final class OneForAllSurvival {
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoAlerts::onLoggedIn);
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.CasinoSelection::onLoggedOut);
         MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.casino.CasinoCommands());
+        MinecraftForge.EVENT_BUS.register(new dev.oneforallsurvival.companion.CompanionCommand());
         // Lot casino C7 : l'alerte de trésorerie sur Discord (fichier du serveur, envoi hors du fil du serveur).
         dev.oneforallsurvival.casino.discord.DiscordAlerts.register();
         MinecraftForge.EVENT_BUS.addListener(dev.oneforallsurvival.casino.discord.DiscordAlerts::onServerStarting);

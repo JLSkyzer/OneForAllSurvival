@@ -3543,5 +3543,9 @@
   "block.oneforallsurvival.lore_com_003": "COM-003 — Communication privée — « Vous êtes devenu une variable »",
   "block.oneforallsurvival.lore_com_004": "COM-004 — Communication privée — inversion",
   "tooltip.oneforallsurvival.lore.read": "Right click: read",
-  "tooltip.oneforallsurvival.lore.place": "Sneak + right click on a surface: place"
+  "tooltip.oneforallsurvival.lore.place": "Sneak + right click on a surface: place",
+  "entity.oneforallsurvival.compagnon": "Companion",
+  "command.oneforallsurvival.companion.spawned": "%s appears and now follows %s.",
+  "command.oneforallsurvival.companion.removed": "%s left %s.",
+  "command.oneforallsurvival.companion.unknown": "Unknown companion: %s. Choices: %s."
 }
