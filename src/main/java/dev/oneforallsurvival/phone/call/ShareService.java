@@ -124,7 +124,7 @@ public final class ShareService {
         }
         double d = sender.distanceToSqr(target);
         Optional<Lodged> card = receiverCard(target);
-        boolean listed = ShareRules.listed(d, sender.hasLineOfSight(target), target.isSpectator(),
+        boolean listed = ShareRules.listed(d, target.isSpectator(),
                 target.isInvisible(), card.isPresent());
         if (!listed) {
             return Optional.empty();

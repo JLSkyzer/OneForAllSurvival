@@ -1603,6 +1603,26 @@ body {
   transform: scale(1);
   transition: opacity 0.25s, transform 0.4s cubic-bezier(0.2, 0.9, 0.25, 1), visibility 0s;
 }
+/* Ajouter l'appelant inconnu au carnet : en haut à droite, seulement quand le numéro n'est pas connu. */
+.call-add {
+  position: absolute;
+  top: 56px;
+  right: 18px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.call-add svg { width: 24px; height: 24px; }
+.call-add:active { filter: brightness(0.8); }
+#phone.call-open.call-unknown .call-add { display: flex; }
+/* La feuille d'un contact passe par-dessus l'écran d'appel quand on l'y ouvre. */
+#phone.call-open.cform-open #cform { z-index: 50; }
+
 .call-top {
   position: absolute;
   left: 24px;

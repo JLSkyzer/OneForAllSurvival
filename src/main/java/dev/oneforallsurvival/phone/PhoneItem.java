@@ -36,6 +36,9 @@ import org.jetbrains.annotations.Nullable;
 public class PhoneItem extends Item {
 
     public static final String TAG_ID = "phone_id";
+    /** Le numéro de la ligne d'office et le pseudo de qui l'a initialisée, inscrits par le serveur pour l'infobulle. */
+    public static final String TAG_LINE_NUMBER = "line_number";
+    public static final String TAG_LINE_HOLDER = "line_holder";
     /** La carte SIM logée : la pile entière, telle que {@link ItemStack#save} l'écrit (lot T2). */
     public static final String TAG_SIM = "sim";
     private static final int BAR_COLOR = 0x6FB1E8;
@@ -163,8 +166,17 @@ public class PhoneItem extends Item {
     public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("tooltip.oneforallsurvival.phone.energy", stored(stack), capacity()));
         ItemStack sim = sim(stack);
-        if (sim.isEmpty()) {
-            tooltip.add(Component.translatable("tooltip.oneforallsurvival.phone.no_sim"));
+        CompoundTag own = stack.getTag();
+        String line = own == null ? "" : own.getString(TAG_LINE_NUMBER);
+        if (!line.isEmpty()) {
+            // Ligne d'office : le pseudo de qui l'a initialisée, puis son numéro (555-xxxx).
+            String holder = own.getString(TAG_LINE_HOLDER);
+            if (!holder.isEmpty()) {
+                tooltip.add(Component.translatable("tooltip.oneforallsurvival.phone.holder", holder));
+            }
+            tooltip.add(Component.translatable("tooltip.oneforallsurvival.phone.line", SimNumbers.format(line)));
+        } else if (sim.isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.oneforallsurvival.phone.not_started"));
         } else {
             CompoundTag simTag = sim.getTag();
             String number = simTag == null ? "" : simTag.getString(SimCardItem.TAG_NUMBER);

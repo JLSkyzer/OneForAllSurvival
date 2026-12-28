@@ -57,7 +57,8 @@ public final class PhoneStatusText {
     }
 
     private static Shown service(int bars, String operator) {
-        return bars > 0 && operator != null && !operator.isEmpty() ? Shown.OPERATOR : Shown.NO_SERVICE;
+        // Des barres suffisent : la ligne d'office (freeLine) n'a pas de nom d'opérateur, et rien ne s'écrit alors.
+        return bars > 0 ? Shown.OPERATOR : Shown.NO_SERVICE;
     }
 
     /** La carte logée en une ligne (Réglages, tête de la feuille « Carte SIM ») : le numéro d'une ligne, sinon l'état. */

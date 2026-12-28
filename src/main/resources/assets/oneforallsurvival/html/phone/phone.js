@@ -410,12 +410,13 @@
     if (unlocked && n.sim === 'DEACTIVATED') {
       return 'INACTIVE';
     }
-    return n.bars > 0 && n.operator ? 'OPERATOR' : 'NO_SERVICE';
+    // Des barres suffisent : la ligne d'office (freeLine) n'a pas de nom d'opérateur, et rien ne s'écrit alors.
+    return n.bars > 0 ? 'OPERATOR' : 'NO_SERVICE';
   }
 
   function carrierText(v) {
     var key = carrierKey(v);
-    return key === 'OPERATOR' ? v.net.operator : STATUS_TEXTS[key];
+    return key === 'OPERATOR' ? (v.net.operator || '') : STATUS_TEXTS[key];
   }
 
   /**
@@ -2235,6 +2236,9 @@
       $('call-name').textContent = shown;
       $('call-name').classList.toggle('long', shown.length > 16);
       paintAvatar($('call-avatar'), sos ? '' : name);
+      // Un appelant inconnu (ni urgence, ni nom, ni contact) peut être ajouté au carnet, téléphone déverrouillé.
+      phoneEl.classList.toggle('call-unknown', !sos && !name && !!number && DIGITS_RE.test(number)
+        && !nameOf(number) && !!state.view && state.view.lock === 'UNLOCKED');
       paintCallSub();
       var locked = !state.view || state.view.lock !== 'UNLOCKED';
       $('call-mute').classList.toggle('on', !!v && v.muted);
@@ -2260,6 +2264,7 @@
     } else {
       phoneEl.classList.remove('call-face-on');
       phoneEl.classList.remove('call-world-on');
+      phoneEl.classList.remove('call-unknown');
     }
     paintIsland();
     paintChrome();
@@ -2462,10 +2467,16 @@
 
   function callTap(t) {
     var v = call.view;
+    if (tel.form) {
+      formTap(t);
+      return;
+    }
     if (call.ending || !v) {
       return;
     }
-    if (t.closest('#call-answer') && v.phase === 'INCOMING') {
+    if (t.closest('#call-add') && phoneEl.classList.contains('call-unknown')) {
+      openForm(false, v.number, '');
+    } else if (t.closest('#call-answer') && v.phase === 'INCOMING') {
       send({ a: 'callAnswer' });
     } else if (t.closest('#call-decline') && v.phase === 'INCOMING') {
       send({ a: 'callDecline' });
@@ -2485,8 +2496,15 @@
   }
 
   function callRects(add) {
+    if (tel.form) {
+      formRects(add);
+      return;
+    }
     if (call.ending || !call.view) {
       return;
+    }
+    if (phoneEl.classList.contains('call-unknown')) {
+      add('call-add');
     }
     if (call.view.phase === 'INCOMING') {
       add('call-decline');
@@ -2859,7 +2877,7 @@
       return;
     }
     var name = $('cform-name').value.trim().slice(0, MAX_TEXT);
-    var number = f.edit ? f.number : $('cform-number').value.replace(/\s+/g, '');
+    var number = f.edit ? f.number : $('cform-number').value.replace(/[\s-]+/g, '');
     if (!DIGITS_RE.test(number)) {
       toast(CALL_TEXTS.BAD_NUMBER);
       return;
@@ -2869,6 +2887,15 @@
       return;
     }
     send({ a: 'contactSave', number: number, name: name });
+    // Un numéro 555 pour un nom déjà au carnet sous un ancien 06 : l'ancien numéro (carte SIM disparue) est retiré.
+    if (/^555/.test(number)) {
+      for (var i = 0; i < tel.contacts.length; i++) {
+        var old = tel.contacts[i];
+        if (/^06/.test(old.number) && old.name.toLowerCase() === name.toLowerCase()) {
+          send({ a: 'contactRemove', number: old.number });
+        }
+      }
+    }
     closeForm();
   }
 
@@ -2887,6 +2914,22 @@
         } }]);
   }
 
+  /** Un clic sur la feuille d'un contact. */
+  function formTap(t) {
+    if (t.closest('#cform-cancel')) {
+      closeForm();
+    } else if (t.closest('#cform-save')) {
+      saveForm();
+    } else if (t.closest('#cform-delete')) {
+      removeFromForm();
+    } else if (!t.closest('input')) {
+      var focused = document.activeElement;
+      if (focused && focused.tagName === 'INPUT' && focused.blur) {
+        focused.blur();
+      }
+    }
+  }
+
   function telTap(t) {
     if (share.open) {
       shareTap(t);
@@ -2897,18 +2940,7 @@
       return;
     }
     if (tel.form) {
-      if (t.closest('#cform-cancel')) {
-        closeForm();
-      } else if (t.closest('#cform-save')) {
-        saveForm();
-      } else if (t.closest('#cform-delete')) {
-        removeFromForm();
-      } else if (!t.closest('input')) {
-        var focused = document.activeElement;
-        if (focused && focused.tagName === 'INPUT' && focused.blur) {
-          focused.blur();
-        }
-      }
+      formTap(t);
       return;
     }
     if (t.closest('#tel-close') || t.closest('#home-bar')) {
@@ -3013,16 +3045,21 @@
     return { left: sc.left, top: sc.top, right: sc.right, bottom: sc.bottom };
   }
 
+  /** Les zones de la feuille d'un contact (ouverte depuis le carnet ou depuis l'écran d'appel). */
+  function formRects(add) {
+    add('cform-cancel');
+    add('cform-save');
+    add('cform-name');
+    if (!tel.form.edit) {
+      add('cform-number');
+    } else {
+      add('cform-delete');
+    }
+  }
+
   function telRects(add) {
     if (tel.form) {
-      add('cform-cancel');
-      add('cform-save');
-      add('cform-name');
-      if (!tel.form.edit) {
-        add('cform-number');
-      } else {
-        add('cform-delete');
-      }
+      formRects(add);
       return;
     }
     add('tel-close');

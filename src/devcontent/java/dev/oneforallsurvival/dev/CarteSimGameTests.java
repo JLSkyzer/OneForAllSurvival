@@ -436,7 +436,7 @@ public final class CarteSimGameTests {
                     && !PhoneItem.phoneId(a).get().equals(carte.phoneId()), "le registre note B");
             helper.assertTrue(PhoneSims.check(srv, a) == PhoneSims.Validity.NONE && PhoneSims.line(srv, a).isEmpty(),
                     "A n'a plus de ligne");
-            helper.assertTrue(dit(infobulle(a), "tooltip.oneforallsurvival.phone.no_sim"), "A : « Aucune carte SIM »");
+            helper.assertTrue(dit(infobulle(a), "tooltip.oneforallsurvival.phone.not_started"), "A : « Ligne pas encore activée »");
             helper.assertTrue(dit(infobulle(b), "tooltip.oneforallsurvival.phone.sim"), "B montre sa carte");
             helper.assertTrue(numero.equals(PhoneItem.sim(b).getTag().getString(SimCardItem.TAG_NUMBER)),
                     "numéro sur la pile logée");
@@ -494,7 +494,7 @@ public final class CarteSimGameTests {
         helper.assertTrue(PhoneItem.sim(t1).isEmpty(), "aucune carte logée");
         helper.assertTrue(avant.equals(t1.getShareTag()), "le NBT envoyé au client est celui du lot T1");
         helper.assertTrue(avant.equals(t1.getTag()), "rien n'a changé");
-        helper.assertTrue(dit(infobulle(t1), "tooltip.oneforallsurvival.phone.no_sim"), "« Aucune carte SIM »");
+        helper.assertTrue(dit(infobulle(t1), "tooltip.oneforallsurvival.phone.not_started"), "« Ligne pas encore activée »");
         helper.succeed();
     }
 
@@ -703,7 +703,7 @@ public final class CarteSimGameTests {
             helper.assertTrue(PhoneSims.check(srv, phone) == PhoneSims.Validity.NONE, "sim illisible : NONE");
             helper.assertTrue(PhoneSims.line(srv, phone).isEmpty() && PhoneItem.sim(phone).isEmpty(), "aucune ligne");
             helper.assertTrue(phone.getShareTag() != null, "le partage ne plante pas");
-            helper.assertTrue(dit(infobulle(phone), "tooltip.oneforallsurvival.phone.no_sim"), "« Aucune carte SIM »");
+            helper.assertTrue(dit(infobulle(phone), "tooltip.oneforallsurvival.phone.not_started"), "« Ligne pas encore activée »");
             helper.assertTrue(PhoneSims.remove(p, phone) == PhoneSims.Remove.NO_SIM, "rien à retirer");
 
             // Jetons mal formés : refusés, rien ne bouge.

@@ -102,7 +102,7 @@ public final class PhoneSims {
             return Optional.empty();
         }
         if (PhoneConfig.freeLine()) {
-            return Optional.of(PhoneOperators.get(server).freeLine(PhoneItem.ensurePhoneId(phone), null, null));
+            return Optional.of(stamp(phone, PhoneOperators.get(server).freeLine(PhoneItem.ensurePhoneId(phone), null, null)));
         }
         return lodged(PhoneOperators.get(server), phone).filter(card -> card.state() != SimCard.State.DEACTIVATED);
     }
@@ -115,8 +115,24 @@ public final class PhoneSims {
         if (!PhoneConfig.freeLine() || !phone.is(PhoneRegistry.PHONE.get())) {
             return line(holder.server, phone);
         }
-        return Optional.of(PhoneOperators.get(holder.server).freeLine(PhoneItem.ensurePhoneId(phone),
-                holder.getUUID(), holder.getGameProfile().getName()));
+        return Optional.of(stamp(phone, PhoneOperators.get(holder.server).freeLine(PhoneItem.ensurePhoneId(phone),
+                holder.getUUID(), holder.getGameProfile().getName())));
+    }
+
+    /**
+     * Inscrit sur le téléphone le numéro de sa ligne d'office et le pseudo de qui l'a initialisée, pour que l'infobulle
+     * (côté client, qui ne voit pas le registre) les dise. N'écrit que ce qui change.
+     */
+    private static SimCard stamp(ItemStack phone, SimCard card) {
+        net.minecraft.nbt.CompoundTag tag = phone.getOrCreateTag();
+        if (!card.number().equals(tag.getString(PhoneItem.TAG_LINE_NUMBER))) {
+            tag.putString(PhoneItem.TAG_LINE_NUMBER, card.number());
+        }
+        String name = card.holderName();
+        if (name != null && !name.isEmpty() && !name.equals(tag.getString(PhoneItem.TAG_LINE_HOLDER))) {
+            tag.putString(PhoneItem.TAG_LINE_HOLDER, name);
+        }
+        return card;
     }
 
     // ---------------------------------------------------------------------------------------------

@@ -22,17 +22,16 @@ class ShareRulesTest {
 
     @Test
     void huitBlocsCompris() {
-        assertTrue(ShareRules.listed(64.0, true, false, false, true), "8 blocs pile");
-        assertFalse(ShareRules.listed(64.0001, true, false, false, true), "au-delà de 8 blocs");
-        assertTrue(ShareRules.listed(0.0, true, false, false, true));
+        assertTrue(ShareRules.listed(64.0, false, false, true), "8 blocs pile");
+        assertFalse(ShareRules.listed(64.0001, false, false, true), "au-delà de 8 blocs");
+        assertTrue(ShareRules.listed(0.0, false, false, true));
     }
 
     @Test
     void chaqueConditionCompte() {
-        assertFalse(ShareRules.listed(4.0, false, false, false, true), "un mur entre");
-        assertFalse(ShareRules.listed(4.0, true, true, false, true), "spectateur");
-        assertFalse(ShareRules.listed(4.0, true, false, true, true), "invisible");
-        assertFalse(ShareRules.listed(4.0, true, false, false, false), "sans téléphone à carte");
+        assertFalse(ShareRules.listed(4.0, true, false, true), "spectateur");
+        assertFalse(ShareRules.listed(4.0, false, true, true), "invisible");
+        assertFalse(ShareRules.listed(4.0, false, false, false), "sans téléphone à carte");
     }
 
     @Test

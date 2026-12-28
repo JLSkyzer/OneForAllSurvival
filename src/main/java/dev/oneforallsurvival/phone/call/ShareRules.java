@@ -5,7 +5,8 @@ import javax.annotation.Nullable;
 
 /**
  * Qui l'envoyeur d'un numéro (« AirDrop », retours d'essai du 27/11) voit dans sa liste, règle pure : un autre joueur à
- * {@value #RANGE} blocs au plus, en vue (aucun mur entre les yeux), ni spectateur ni invisible, qui porte un téléphone
+ * {@value #RANGE} blocs au plus (un mur n'y change rien : le rayon de l'envoi traverse les cloisons, et un décor plein de
+ * dalles ou de vitres coupait la vue sans raison), ni spectateur ni invisible, qui porte un téléphone
  * à lui ({@link #own}) avec une carte SIM. {@link ShareService} la joue à la liste et la rejoue à l'envoi ;
  * l'acceptation, elle, n'exige plus la proximité.
  */
@@ -31,13 +32,12 @@ public final class ShareRules {
 
     /**
      * @param distanceSqr le carré de la distance entre les deux joueurs
-     * @param inSight aucun bloc entre leurs yeux
      * @param spectator le destinataire est en mode spectateur
      * @param invisible le destinataire est invisible (effet ou commande)
      * @param hasCard le destinataire porte un téléphone à lui ({@link #own}) dont la carte peut recevoir une fiche
      */
-    public static boolean listed(double distanceSqr, boolean inSight, boolean spectator, boolean invisible,
+    public static boolean listed(double distanceSqr, boolean spectator, boolean invisible,
             boolean hasCard) {
-        return distanceSqr <= RANGE * RANGE && inSight && !spectator && !invisible && hasCard;
+        return distanceSqr <= RANGE * RANGE && !spectator && !invisible && hasCard;
     }
 }

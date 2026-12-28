@@ -42,7 +42,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
  * « Partager mon numéro » (« AirDrop », retours d'essai du 27/11) : chaque règle jouée par de vrais paquets (les gestes
  * de l'écran, {@link PhoneCallActionPacket} par {@link JoueurDeTest#envoyer}) et par la commande des liens du chat
  * ({@code /phoneshare}, tapée comme le joueur). Les listes et les messages reçus sont décodés des octets envoyés.
- * Négatifs : distance, mur, spectateur, invisible, sans carte, envoyeur sans carte active, réponse d'un autre joueur,
+ * Négatifs : distance, spectateur, invisible, sans carte, envoyeur sans carte active, réponse d'un autre joueur,
  * demande expirée, départ, carte perdue, débit, verrouillé ; reprise de la relecture : le téléphone d'un autre, la liste
  * sans carte active, une réponse après 60 s avant tout relevé, une nouvelle offre avant la fin des 60 s.
  *
@@ -309,19 +309,18 @@ public final class PartageNumeroGameTests {
         });
     }
 
-    /** Un mur entre les deux : ni listé ni envoyé. */
+    /** Un mur entre les deux ne change rien : listé, et l'envoi passe. */
     @GameTest(template = "test/plancher", batch = LOT_A, timeoutTicks = 200)
-    public static void unMurEntreLesDeux(GameTestHelper helper) {
+    public static void unMurNEmpecheRien(GameTestHelper helper) {
         essai(helper, "mur", d -> {
             JoueurDeTest b = d.avecLigne("pn_mu_b", 6.5, 5.5);
-            helper.assertTrue(d.liste(d.a, b), "sans mur : listé");
             for (int y = 0; y <= 2; y++) {
                 for (int z = 3; z <= 7; z++) {
                     helper.setBlock(new BlockPos(4, y, z), Blocks.STONE);
                 }
             }
-            helper.assertTrue(!d.liste(d.a, b), "derrière un mur : pas listé");
-            helper.assertTrue(d.envoyer(d.a, b).equals(mot("gone")), "derrière un mur : refusé");
+            helper.assertTrue(d.liste(d.a, b), "derrière un mur : listé quand même");
+            helper.assertTrue(!d.envoyer(d.a, b).equals(mot("gone")), "derrière un mur : l'envoi n'est pas refusé");
             for (int y = 0; y <= 2; y++) {
                 for (int z = 3; z <= 7; z++) {
                     helper.setBlock(new BlockPos(4, y, z), Blocks.AIR);
