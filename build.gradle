@@ -160,6 +160,11 @@ minecraft {
             if (project.hasProperty('debugShotsFilm')) {
                 property 'lostisland.debugShots.film', 'true'
             }
+            // `-PcompagnonShots=<dossier>` : captures des compagnons (repos et marche, un par un puis tous ensemble), puis
+            // fermeture du client. Voir CompagnonShots (devcontent).
+            if (project.hasProperty('compagnonShots')) {
+                property 'oneforallsurvival.compagnonShots', project.compagnonShots ?: 'frames-compagnon'
+            }
             // `-PtabShots=<dossier>` : captures de contrôle de la liste des joueurs (relatif au dossier du jeu), puis
             // fermeture du client. Voir TabShots (devcontent).
             if (project.hasProperty('tabShots')) {

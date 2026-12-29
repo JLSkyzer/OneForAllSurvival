@@ -187,7 +187,7 @@ public final class CompanionEntity extends PathfinderMob {
         Vec3 base = player.position();
         float yaw = player.getYRot();
         for (int i = 0; i < 8; i++) {
-            double angle = Math.toRadians(yaw + 180.0D + i * 45.0D);
+            double angle = Math.toRadians(yaw + 180.0D + (kind().ordinal() - 1.5D) * 80.0D + i * 45.0D);
             Vec3 candidate = base.add(-Math.sin(angle) * 1.4D, 0.0D, Math.cos(angle) * 1.4D);
             moveTo(candidate.x, candidate.y, candidate.z, yaw, 0.0F);
             if (level().noCollision(this)) {
