@@ -44,10 +44,10 @@ def simplifier(p, cible, sq):
     if len(F) <= cible: return V, UV, F
     dom = poids(V, p['type'], sq)[0][:, 0].astype(np.int64)
     lo, hi = 0.0005, 0.12
-    best = grouper(V, UV, F, hi, 16, dom)
+    best = grouper(V, UV, F, hi, 32, dom)
     for _ in range(14):
         mid = (lo * hi) ** 0.5
-        r = grouper(V, UV, F, mid, 16, dom)
+        r = grouper(V, UV, F, mid, 32, dom)
         if len(r[2]) > cible: lo = mid
         else: hi = mid; best = r
     return best
@@ -141,7 +141,7 @@ def ecrire(nom, parts, sq, hauteur, sortie_bin, dossier_tex):
         if cle not in vus:
             nomtex = f'{nom}_{len(vus)}'
             t = tex.copy()
-            if max(t.size) > 512: t = t.resize((512, 512), Image.LANCZOS)
+            if max(t.size) > 1024: t = t.resize((1024, 1024), Image.LANCZOS)
             t.save(os.path.join(dossier_tex, nomtex + '.png'), optimize=True)
             vus[cle] = nomtex
         V, UV, F = p['Vs'], p['UVs'], p['Fs']
@@ -168,7 +168,7 @@ def main(nom, racine):
     jp, jn = jambes_auto(P, sq)
     print('jambes (haut, bas) +x', np.round(jp, 3).tolist(), '-x', np.round(jn, 3).tolist())
     tot = sum(len(p['F']) for p in P)
-    poidsp = np.array([len(p['F']) ** 0.5 for p in P]); poidsp = poidsp / poidsp.sum()
+    poidsp = np.array([len(p['F']) ** 0.5 * (2.0 if p['type'] == 'head' else 1.0) for p in P]); poidsp = poidsp / poidsp.sum()
     for p, w in zip(P, poidsp):
         p['Vs'], p['UVs'], p['Fs'] = simplifier(p, max(300, int(BUDGET * w)), sq)
         if p['type'] in ('body', 'cloth'):      # aucun triangle ne relie les deux jambes (il s'étirerait à chaque pas)

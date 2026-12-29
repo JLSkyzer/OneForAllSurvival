@@ -143,6 +143,7 @@ public final class CompagnonShots {
                     idJoueur = mc.player.getUUID();
                     mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
                     mc.options.hideGui = true;
+                    mc.options.fov().set(32); // gros plan, en mémoire seulement
                     mc.getWindow().setWindowed(1280, 720);
                     mc.resizeDisplay();
                     preparer(mc.getSingleplayerServer());

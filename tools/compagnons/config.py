@@ -31,4 +31,4 @@ SQUELETTES = {
     'rudeus':     dict(cou=1.23, hanche=(0.06, 0.62), epaule=(0.14, 1.10), main=(0.30, 0.78), ampli_bras=(1.0, 0.5), tete=0.32),
 }
 # nombre total de triangles visé par personnage
-BUDGET = 9000
+BUDGET = 20000

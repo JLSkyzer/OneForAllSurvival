@@ -25,7 +25,7 @@ class CompanionModelDataTest {
         for (CompanionKind kind : CompanionKind.values()) {
             CompanionModelData model = load(kind);
             int triangles = model.triangleCount();
-            assertTrue(triangles >= 3000 && triangles <= 12000, kind.id() + " : " + triangles + " triangles");
+            assertTrue(triangles >= 3000 && triangles <= 30000, kind.id() + " : " + triangles + " triangles");
         }
     }
 
