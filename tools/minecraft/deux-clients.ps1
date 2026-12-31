@@ -20,8 +20,8 @@ param([int]$MaxMinutes = 25, [int]$RamLibreMinMo = 2000, [string]$NomA = 'Robin'
       [string]$LangueA = 'fr_fr', [switch]$AvecPack, [string]$XmxServeur = '')
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
-$verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
-$file = Join-Path $env:USERPROFILE '.claude\lancement-minecraft-attente.txt'
+$verrou = 'D:\verrou-minecraft\lancement-minecraft.txt'
+$file = 'D:\verrou-minecraft\lancement-minecraft-attente.txt'
 $projet = 'OneForAllSurvival'
 $script:depart = Get-Date
 $libelle = 'deux clients (serveur + 2 clients, 3 JVM, ~15 min)'

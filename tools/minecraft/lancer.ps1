@@ -9,8 +9,8 @@ param([Parameter(Mandatory)][string]$Libelle, [Parameter(Mandatory)][string]$Gra
 $racine = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $ici = $PSScriptRoot
 $journaux = Join-Path $racine 'build\lancements-minecraft'
-$verrou = Join-Path $env:USERPROFILE '.claude\lancement-minecraft.txt'
-$file = Join-Path $env:USERPROFILE '.claude\lancement-minecraft-attente.txt'
+$verrou = 'D:\verrou-minecraft\lancement-minecraft.txt'
+$file = 'D:\verrou-minecraft\lancement-minecraft-attente.txt'
 $projet = 'OneForAllSurvival'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 
